@@ -33,6 +33,32 @@ public sealed class SurfaceHeightEditsTests
     }
 
     [TestMethod]
+    public void SmoothingACornerBesideAPortalGoesByTheHeightsInTheLevel()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room low = level.Rooms[0];
+        var high = new Room(level, low.NumXSectors, low.NumZSectors, Vector3.One, "High") { Position = low.Position + new VectorInt3(low.NumXSectors - 2, 8 * Step, 0) };
+        int last = low.NumXSectors - 2;
+
+        level.Rooms[1] = high;
+        low.AddObject(level, new PortalInstance(new RectangleInt2(last + 1, 1, last + 1, low.NumZSectors - 2), PortalDirection.WallPositiveX, high));
+
+        // The floor of the low room goes up to the floor behind the portal, so the four corners at the portal meet at one height.
+        foreach (int z in new[] { 2, 3 })
+        {
+            low.Sectors[last, z].Floor.SetHeight(SectorEdge.XpZn, 8 * Step);
+            low.Sectors[last, z].Floor.SetHeight(SectorEdge.XpZp, 8 * Step);
+        }
+
+        SurfaceHeightEdits.SmoothCorner(low, last, 2, SectorEdge.XpZp, SectorVerticalPart.QA, Step);
+
+        Assert.AreEqual(8 * Step, low.Sectors[last, 2].Floor.XpZp);
+        Assert.AreEqual(8 * Step, low.Sectors[last, 3].Floor.XpZn);
+        Assert.AreEqual(0, high.Sectors[1, 2].Floor.XnZp);
+        Assert.AreEqual(0, high.Sectors[1, 3].Floor.XnZn);
+    }
+
+    [TestMethod]
     public void TheSmoothRandomMovesTheCornersThatSectorsShareTogether_AndOnlyTheSectorsOfTheRegion()
     {
         Room room = CreateRoom(6);

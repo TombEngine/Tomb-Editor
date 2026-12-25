@@ -779,7 +779,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public class TombEngineKeyFrame
     {
-        public TombEngineBoundingBox BoundingBox;
+        public TombEngineFrameBox BoundingBox;
         public Vector3 RootOffset;
         public List<Quaternion> BoneOrientations;
 
@@ -794,6 +794,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         }
     }
 
+    // The box of a static mesh, which the level file holds in 16 bits.
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct TombEngineBoundingBox
     {
@@ -803,6 +804,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
         public short Y2;
         public short Z1;
         public short Z2;
+    }
+
+    // The box of a key frame, which the level file holds as its center and its extents in floating point numbers.
+    public struct TombEngineFrameBox
+    {
+        public int X1;
+        public int X2;
+        public int Y1;
+        public int Y2;
+        public int Z1;
+        public int Z2;
 
         public Vector3 Center
         {

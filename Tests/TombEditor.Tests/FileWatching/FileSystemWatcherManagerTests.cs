@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using TombEditor.FileWatching;
 
 namespace TombEditor.Tests.FileWatching;
@@ -86,6 +87,42 @@ public sealed class FileSystemWatcherManagerTests
 
         WaitFor(() => good.Reloads >= 1);
     }
+
+    // Windows gives a leftover error object of a thread back when the thread ends. An error of .NET would then run code on a thread that .NET has left, which ends the program.
+    [TestMethod]
+    public void AFileThatIsStillWritten_LeavesNoErrorObjectOnTheThreadOfTheWatcher()
+    {
+        if (!OperatingSystem.IsWindows())
+            Assert.Inconclusive("Only Windows keeps an error object for a thread.");
+
+        using var manager = new FileSystemWatcherManager();
+        int errorObject = -1;
+        var file = new WatchedFile(Path.Combine(_folder, "a.txt"), args =>
+        {
+            errorObject = GetErrorInfo(0, out nint error);
+
+            if (error != 0)
+                Marshal.Release(error);
+
+            return true;
+        });
+
+        manager.UpdateAllFiles([file]);
+
+        using (var written = new FileStream(file.Path, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            written.WriteByte(1);
+            written.Flush();
+            Thread.Sleep(500);
+            Assert.AreEqual(0, file.Attempts, "The watcher waits for the file.");
+        }
+
+        WaitFor(() => file.Reloads >= 1);
+        Assert.AreEqual(1, errorObject, "There is no error object (S_FALSE).");
+    }
+
+    [DllImport("oleaut32.dll")]
+    private static extern int GetErrorInfo(uint reserved, out nint errorInfo);
 
     private static void WaitFor(Func<bool> condition)
     {

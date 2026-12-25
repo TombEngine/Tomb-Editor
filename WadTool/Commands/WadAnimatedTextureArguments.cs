@@ -118,4 +118,4 @@ public sealed record AnimatedSetEditResult(
     [property: Description("Whether something changed; false when the set had the values already, and then there is no undo step.")] bool Changed,
     [property: Description("The set that was added or edited, as it is now; null after animatedSets.remove.")] AnimatedSetValues? Set,
     [property: Description("The number of sets of the wad after the change.")] int Total,
-    [property: Description("The fingerprint of the sets after the change, for the next command.")] string Fingerprint);
+    [property: Description("The fingerprint of the sets after the change, for the next command.")] string Fingerprint) : WadEditAnswer;

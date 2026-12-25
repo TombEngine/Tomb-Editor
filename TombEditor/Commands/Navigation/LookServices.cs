@@ -14,6 +14,7 @@ using TombEditor.Rendering;
 using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -75,7 +76,8 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
             ObjectQuality = (ObjectTextureQuality)settings.Get(ViewportSettings.ObjectQuality),
             SafeMode = settings.Get(ViewportSettings.SafeMode),
             UseServiceSprites = settings.Get(ViewportSettings.UseSpritesForServiceObjects),
-            Antialias = settings.Get(ViewportSettings.Antialias)
+            Antialias = settings.Get(ViewportSettings.Antialias),
+            Lara = arguments.Lara is { } place ? Stand(level, framing, place) : null
         };
 
         LookPicture picture = new LevelLookRenderer(GetDevice()).Render(request);
@@ -103,6 +105,35 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
             fingerprint);
 
         return new LookAnswer(result, ToPng(picture.Image));
+    }
+
+    private static LookLara Stand(Level level, Framing framing, LookLaraPlace place)
+    {
+        LookLara lara = FindPlace(level, framing, place);
+
+        return LookLara.FindStanding(level.Settings) is null
+            ? throw new CommandRefusedException("No wad of the level has Lara, so she cannot stand in the picture.", PopupType.Error)
+            : lara;
+    }
+
+    private static LookLara FindPlace(Level level, Framing framing, LookLaraPlace place)
+    {
+        if (place.X is not null || place.Z is not null)
+        {
+            if (place.X is not { } x || place.Z is not { } z || framing.Room is not { } room)
+                throw new CommandInvalidArgumentsException("Give x and z of a sector for Lara, and a look that starts from a room.");
+
+            return LookLara.OnSector(framing.Camera, room, x, z)
+                ?? throw new CommandInvalidArgumentsException($"Lara cannot stand on the sector ({x}, {z}): it is a wall or not in the room.");
+        }
+
+        // Beside an object, or in the middle of a room or an area.
+        if (framing.Object is not PositionBasedObjectInstance instance)
+            return LookLara.Beside(level, framing.Camera, framing.Camera.Target, 0.0f);
+
+        MeasuredSize? size = ObjectDetailsReader.SizeOf(instance, level.Settings);
+
+        return LookLara.Beside(level, framing.Camera, instance.WorldPosition, size is null ? 0.0f : new Vector2(size.X, size.Z).Length() / 2.0f);
     }
 
     private Framing Frame(Level level, LookArguments arguments)

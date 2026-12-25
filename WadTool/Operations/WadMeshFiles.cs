@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -26,10 +27,18 @@ internal static class WadMeshFiles
     /// <summary>Finds an import preset of the 3D window.</summary>
     /// <param name="name">The name, or <see langword="null"/> for the default.</param>
     /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>
+    /// <param name="scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
     /// <returns>The settings of the preset, for a wad mesh.</returns>
-    /// <exception cref="ArgumentException">No preset has the name.</exception>
-    public static IOGeometrySettings GetImportSettings(string? name, string? lastUsed)
-        => FindPreset(IOSettingsPresets.GeometryImportSettingsPresets, name, lastUsed, "import").Settings with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
+    /// <exception cref="ArgumentException">No preset has the name, or the scale is not a number above 0.</exception>
+    public static IOGeometrySettings GetImportSettings(string? name, string? lastUsed, float? scale = null)
+    {
+        if (scale is { } given && (!float.IsFinite(given) || given <= 0.0f))
+            throw new ArgumentException("The scale is a number above 0, not " + given.ToString(CultureInfo.InvariantCulture) + ".");
+
+        var settings = FindPreset(IOSettingsPresets.GeometryImportSettingsPresets, name, lastUsed, "import").Settings with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
+
+        return scale is { } units ? settings with { Scale = units } : settings;
+    }
 
     /// <summary>Finds an export preset of the 3D window.</summary>
     /// <param name="name">The name, or <see langword="null"/> for the default.</param>

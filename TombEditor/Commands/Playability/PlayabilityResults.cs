@@ -96,7 +96,7 @@ public sealed record PlayEntry(
     [property: Description("For a room, the number of its sectors that Lara can stand or swim in; null for the other kinds.")] int? Sectors,
     [property: Description("For a room, how many of those sectors she reaches; null for the other kinds.")] int? ReachedSectors,
     [property: Description("For a door, the triggers that name it; for a hole, its key triggers; at most 10. Null for the other kinds.")] IReadOnlyList<PlayOpener>? Openers,
-    [property: Description("What is wrong, with the place of the cause, or null when nothing is.")] string? Message,
+    [property: Description("What is wrong, with the place of the cause, or that only a script may open the door; null when nothing is.")] string? Message,
     [property: Description("How to fix it, or null.")] string? Suggestion);
 
 /// <summary>A trigger that opens a door or uses a hole, and whether Lara sets it off.</summary>

@@ -27,6 +27,9 @@ public sealed record LookRequest(Level Level, LookCamera Camera, int Width, int 
     /// <summary>Gets the object to tint as the selected object of the editor is tinted, or <see langword="null"/> for none.</summary>
     public ObjectInstance? MarkedObject { get; init; }
 
+    /// <summary>Gets where Lara stands in the picture to show the scale, without being part of the level, or <see langword="null"/> for a picture without her.</summary>
+    public LookLara? Lara { get; init; }
+
     /// <summary>Gets the colors of the sectors and the overlays, as the editor shows them.</summary>
     public SectorColoringInfo Coloring { get; init; } = SectorColoringInfo.Default;
 

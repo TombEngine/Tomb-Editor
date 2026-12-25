@@ -79,4 +79,4 @@ public sealed record SpriteList(
     [property: Description("The wad of the sequence: destination or source.")] string Area,
     [property: Description("The sprite sequence.")] WadObjectIdArgument Id,
     [property: Description("The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment.")] string Fingerprint,
-    [property: Description("The sprites, in the order of their indices.")] IReadOnlyList<SpriteSummary> Sprites);
+    [property: Description("The sprites, in the order of their indices.")] IReadOnlyList<SpriteSummary> Sprites) : WadEditAnswer;

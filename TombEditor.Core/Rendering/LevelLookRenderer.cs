@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Navigation;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Rendering;
 
@@ -38,6 +40,9 @@ public sealed class LevelLookRenderer(IRhiDevice device)
 
     /// <summary>The shortest edge of a picture, in pixels.</summary>
     public const int MinEdge = 64;
+
+    // A width that leaves no line of the grid at any distance.
+    private const float NoGridLines = -1000000.0f;
 
     private static readonly Vector4 s_labelColor = new(1.0f, 1.0f, 1.0f, 1.0f);
     private static readonly Vector2 s_center = new(0.5f, 0.5f);
@@ -132,7 +137,7 @@ public sealed class LevelLookRenderer(IRhiDevice device)
             showLightingWhiteTextureOnly: false,
             showHorizon: options.Horizon,
             mode: mode,
-            gridLineWidth: request.GridLineWidth,
+            gridLineWidth: options.Markers || options.Shading == LookShading.Geometry ? request.GridLineWidth : NoGridLines,
             highlighted: request.MarkedObject is { } marked ? HighlightedObjects.Create(marked) : null,
             selectionTint: scheme.ColorSelection,
             labels: options.RoomLabels ? CreateRoomLabels(request.Level, rooms) : null,
@@ -142,7 +147,17 @@ public sealed class LevelLookRenderer(IRhiDevice device)
             showVolumes: options.Volumes,
             volumeColor: scheme.ColorTrigger,
             ghostBlockColor: scheme.ColorFloor,
-            useServiceSprites: request.UseServiceSprites);
+            useServiceSprites: request.UseServiceSprites,
+            showRealTintForObjects: options.Shading == LookShading.Lit,
+            scaleFigure: CreateScaleFigure(request));
+    }
+
+    private static (WadMoveable Moveable, Matrix4x4 Transform)? CreateScaleFigure(LookRequest request)
+    {
+        if (request.Lara is not { } lara || LookLara.FindStanding(request.Level.Settings) is not { } moveable)
+            return null;
+
+        return (moveable, Matrix4x4.CreateRotationY(lara.HeadingDegrees * (MathF.PI / 180.0f)) * Matrix4x4.CreateTranslation(lara.Position));
     }
 
     private static List<TextLabel> CreateRoomLabels(Level level, Room[] rooms)

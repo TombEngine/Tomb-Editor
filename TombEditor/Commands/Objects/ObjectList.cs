@@ -78,8 +78,14 @@ internal static class ObjectList
             area,
             (instance as IHasScriptID)?.ScriptId,
             instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
-            MissingObjects.IsMissing(instance, settings));
+            MissingObjects.IsMissing(instance, settings),
+            instance is StaticInstance placed && settings.WadTryGetStatic(placed.WadObjectId) is { Mesh.Name: { Length: > 0 } mesh } ? mesh : null,
+            instance is ItemInstance item ? WadOf(item, settings) : null);
     }
+
+    // Null when it says nothing: with one wad every object comes from it.
+    private static int? WadOf(ItemInstance item, LevelSettings settings)
+        => settings.Wads.Count > 1 && settings.WadTryGetWad(item.ItemType, out _) is { } wad ? settings.Wads.IndexOf(wad) : null;
 
     /// <summary>Computes the fingerprint of an object list.</summary>
     /// <param name="objects">The list.</param>

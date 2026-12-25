@@ -531,6 +531,11 @@ public class LevelDataCommandTests
             Assert.IsFalse(string.IsNullOrWhiteSpace(failure.Error), "The answer says why the file did not load.");
             Assert.IsNull(settings.Wads[0].LoadException, "The wad on the disk loaded again.");
             Assert.AreEqual(steps, rig.UndoSteps, "A reload makes no undo step.");
+            CollectionAssert.AreEqual(new[] { 0 }, reloaded.UnchangedWads?.ToArray(), "The file is the one that was loaded when the wad was added.");
+
+            File.SetLastWriteTimeUtc(WadFile, File.GetLastWriteTimeUtc(WadFile).AddMinutes(1));
+
+            Assert.IsNull(rig.Run(LevelSetupCommandIds.ReloadResources, Json(new { kinds = new[] { "wads" } })).ReadValue<ReloadResourcesResult>()!.UnchangedWads, "Another program wrote the file.");
 
             settings.Textures.Add(new LevelTexture());
 

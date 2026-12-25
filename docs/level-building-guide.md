@@ -8,7 +8,10 @@ TRX (the LostArtefacts project, TR1 to TR3 and parts of TR4) for the classic eng
 movement rules are the same in every engine Tomb Editor builds for; the engines differ in the moves they have and in
 their limits.
 
-Units: a sector is 1024 world units (about 2 meters), a click is 256 units, Y points up, angles are in degrees.
+Units: a sector is 1024 world units (about 2.4 metres, see Sizes of objects), a click is 256 units, Y points up, angles
+are in degrees. Sectors and positions of a room count from its corner with the lowest X and Z, border walls included: the
+middle of sector (x, z) is at 1024 x + 512, 1024 z + 512. At rotation 0 Lara and the enemies look along +Z (north), and
+a switch, a keyhole or another object for a wall hangs on the +Z wall of its sector with its front towards -Z.
 
 **Whole clicks.** In every engine except TombEngine, build every floor, ceiling, split floor and room at a height
 divisible by 256. Those engines hold collision in clicks only: a floor at another height is drawn where you put it but
@@ -46,7 +49,8 @@ to write them, write the file at the path that the answer names, also when it do
    and monkey swings. Each building block checks its numbers against the movement limits before it changes anything
    and refuses with the reason.
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
-   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture).
+   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture; `lara`
+   stands her in it for the scale).
 6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
@@ -61,6 +65,28 @@ to write them, write the file at the path that the answer names, also when it do
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
+
+## Sizes of objects
+
+Rooms in these games are larger than life, objects are not. A sector is about 2.4 metres and a real metre about 420
+units, so furniture that is modelled with a metre as a sector comes out more than twice too large. Import a model in
+metres with the scale 420.
+
+| Object | World units | From |
+| --- | --- | --- |
+| Lara, standing | 762 high, about 300 wide | the engines; her skin in the wad of TombEngine is 798 high |
+| Chair seat | 190 to 210 high | 45 to 50 cm |
+| Table | 300 to 340 high | 71 to 81 cm |
+| Counter, workbench | 370 to 400 high | 88 to 95 cm |
+| Door leaf | 380 to 600 wide, 880 to 1024 high | 2.1 m and more; an opening in a wall is a sector wide |
+| Bed | 850 to 950 long | 2 to 2.2 m |
+| Quad bike | 599 wide, 528 high, 959 long | the wad of TombEngine |
+| Small jeep | 599 wide, 715 high, 1283 long | the wad of TombEngine |
+| Car | 1750 to 2000 long | 4.2 to 4.7 m |
+| Climbable pushable block | 1024 each way | the wad of TombEngine |
+
+`placeables.list`, `objects.get`, `importedGeometry.list` and the import commands of WadTool answer the size of an
+object, with its height as a multiple of Lara: a table above 0.5 or a door below 1.1 does not fit her.
 
 ## Movement limits of this level
 

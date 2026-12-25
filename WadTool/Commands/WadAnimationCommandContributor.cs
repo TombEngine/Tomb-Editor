@@ -20,10 +20,15 @@ namespace WadTool.Commands;
 /// whole animations, the bounding boxes, and the export and the import of numbered files.
 /// </summary>
 /// <remarks>The rules of <see cref="WadContentCommandContributor"/> hold here too. What names a frame of an animation (its commands, state changes and the links of others) follows each edit.</remarks>
+/// <param name="workspace">The open wads, which tell whether a change still has to be saved.</param>
 /// <param name="content">Finds the objects of the open wads.</param>
 /// <param name="animations">Changes, writes and reads the animations.</param>
 /// <param name="text">The texts of the titles, categories and descriptions.</param>
-public sealed class WadAnimationCommandContributor(WadContentService content, WadAnimationService animations, ILocalizationService text) : ICommandContributor
+public sealed class WadAnimationCommandContributor(
+    IWadWorkspace workspace,
+    WadContentService content,
+    WadAnimationService animations,
+    ILocalizationService text) : ICommandContributor
 {
     /// <inheritdoc />
     public string Contributor => "wadtool.animations";
@@ -276,5 +281,5 @@ public sealed class WadAnimationCommandContributor(WadContentService content, Wa
         => (content.RequireWad(WadArea.Destination), content.RequireMoveable(WadArea.Destination, id));
 
     private CommandDescriptor Create<TArguments, TResult>(string id, CommandKind kind, string titleKey, Func<TArguments, TResult> run)
-        => WadAnswers.CreateCommand(text, id, kind, titleKey, "CategoryAnimation", run);
+        => WadAnswers.CreateCommand(text, workspace, id, kind, titleKey, "CategoryAnimation", run);
 }

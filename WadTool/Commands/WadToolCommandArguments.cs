@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 
 namespace WadTool.Commands;
 
@@ -75,15 +77,33 @@ public sealed record AssignIdArguments(
     [property: Description("The object of the destination wad, by its slot now.")] WadObjectIdArgument From,
     [property: Description("The slot to move it to, of the same kind; it must be free.")] WadObjectIdArgument To);
 
-/// <summary>The arguments of <c>wad.info</c> and <c>objects.list</c>.</summary>
+/// <summary>What <c>object.assignId</c> answers.</summary>
+/// <param name="Id">The new slot of the object.</param>
+/// <param name="Name">The name of the slot in the game version of the wad.</param>
+public sealed record AssignIdResult(
+    [property: Description("The new slot of the object, as the other commands take it.")] WadObjectIdArgument Id,
+    [property: Description("The name of the slot in the game version of the wad.")] string Name) : WadEditAnswer;
+
+/// <summary>The arguments of <c>wad.info</c>.</summary>
 /// <param name="Area">The wad: <c>destination</c> (the default) or <c>source</c>.</param>
 public sealed record WadAreaArguments(
     [property: Description("The wad: destination (the default), the wad that the commands change, or source, a wad that is only read.")] string? Area = null);
 
+/// <summary>The arguments of <c>objects.list</c>: the wad, the filter and the page.</summary>
+/// <param name="Area">The wad: <c>destination</c> (the default) or <c>source</c>.</param>
+/// <param name="Name">Only objects whose name or mesh name contains this text, or <see langword="null"/> for every name.</param>
+/// <param name="Offset">How many matching objects to skip.</param>
+/// <param name="Limit">The most objects to answer.</param>
+public sealed record ListObjectsArguments(
+    [property: Description("The wad: destination (the default), the wad that the commands change, or source, a wad that is only read.")] string? Area = null,
+    [property: Description("Only objects whose name, or the name of whose mesh for a static, contains this text, ignoring case. Without it every object.")] string? Name = null,
+    [property: Description("How many matching objects to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its objects.")] int Offset = 0,
+    [property: Description("The most objects to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);
+
 /// <summary>What a command that changes meshes or objects did.</summary>
 /// <param name="Changed">The number of meshes, objects or ids that the command changed; zero when it did nothing.</param>
 public sealed record ConversionResult(
-    [property: Description("The number of meshes, objects or ids that the command changed; zero when it did nothing.")] int Changed);
+    [property: Description("The number of meshes, objects or ids that the command changed; zero when it did nothing.")] int Changed) : WadEditAnswer;
 
 /// <summary>What <c>reference.load</c> answers.</summary>
 /// <param name="Loaded">Whether a reference level is loaded now.</param>
@@ -114,13 +134,23 @@ public sealed record WadSummary(
 /// <summary>An object in the answer of <c>objects.list</c>.</summary>
 /// <param name="Id">The slot of the object, as the other commands take it.</param>
 /// <param name="Name">The name of the slot in the game version of the wad.</param>
+/// <param name="Mesh">The name of the mesh of a static, or <see langword="null"/>.</param>
 public sealed record WadObjectSummary(
     [property: Description("The slot of the object, as the other commands take it.")] WadObjectIdArgument Id,
-    [property: Description("The name of the slot in the game version of the wad.")] string Name);
+    [property: Description("The name of the slot in the game version of the wad.")] string Name,
+    [property: Description("The name of the mesh of a static; left out when there is none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Mesh = null);
 
 /// <summary>What <c>objects.list</c> answers.</summary>
 /// <param name="Area">The wad that was asked about.</param>
-/// <param name="Objects">The objects of the wad: the moveables, then the static meshes, then the sprite sequences, each in the order of its ids.</param>
+/// <param name="Objects">The objects of the page: the moveables, then the static meshes, then the sprite sequences, each in the order of its ids.</param>
+/// <param name="Total">The number of objects that match the filter.</param>
+/// <param name="Offset">The offset of the first object of the page among the matches.</param>
+/// <param name="Remaining">The number of matching objects after the page.</param>
 public sealed record WadObjectList(
     [property: Description("The wad that was asked about: destination or source.")] string Area,
-    [property: Description("The objects of the wad: the moveables, then the static meshes, then the sprite sequences, each in the order of its slots.")] IReadOnlyList<WadObjectSummary> Objects);
+    [property: Description("The objects of this page: the moveables, then the static meshes, then the sprite sequences, each in the order of its slots.")] IReadOnlyList<WadObjectSummary> Objects,
+    [property: Description("The number of objects of the wad that match the filter, on all pages.")] int Total,
+    [property: Description("The position of the first object of this page among the matches, from 0.")] int Offset,
+    [property: Description("The number of matching objects after this page; ask again with a larger offset to read them.")] int Remaining);

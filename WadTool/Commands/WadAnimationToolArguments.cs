@@ -88,7 +88,7 @@ public sealed record SplitAnimationResult(
     [property: Description("The first part, at the index of the animation.")] AnimationSummary First,
     [property: Description("The second part, at the end of the list.")] AnimationSummary Second,
     [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint,
-    [property: Description("The number of animations of the moveable after the change.")] int Count);
+    [property: Description("The number of animations of the moveable after the change.")] int Count) : WadEditAnswer;
 
 /// <summary>The arguments of <c>animation.fix</c>.</summary>
 /// <param name="Id">The moveable of the destination wad.</param>
@@ -110,7 +110,7 @@ public sealed record FixAnimationsArguments(
 /// <param name="Fingerprint">The fingerprint of the animation list after the change.</param>
 public sealed record FixAnimationsResult(
     [property: Description("The indices of the animations that were repaired; empty when nothing was broken, and there is no undo step then.")] IReadOnlyList<int> Changed,
-    [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint);
+    [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint) : WadEditAnswer;
 
 /// <summary>The arguments of <c>animation.setBoundingBoxes</c>.</summary>
 /// <param name="Id">The moveable of the destination wad.</param>
@@ -146,7 +146,7 @@ public sealed record SetBoundingBoxesResult(
     [property: Description("The number of animations that the command went over.")] int Animations,
     [property: Description("The fingerprint of the animation list of the moveable, for the next command.")] string Fingerprint,
     [property: Description("The fingerprint of the key frames after the change when index named one animation, or null.")] string? FramesFingerprint,
-    [property: Description("The box around the boxes of all key frames of the animations after the change, to check the size; animation.getFrames answers the box of each key frame. null without key frames.")] KeyFrameBox? Enclosing);
+    [property: Description("The box around the boxes of all key frames of the animations after the change, to check the size; animation.getFrames answers the box of each key frame. null without key frames.")] KeyFrameBox? Enclosing) : WadEditAnswer;
 
 /// <summary>The arguments of <c>animation.export</c>.</summary>
 /// <param name="Id">The moveable.</param>
@@ -210,4 +210,4 @@ public sealed record ImportAnimationBatchResult(
     [property: Description("The fingerprint of the animation list of the moveable after the import, for the next command.")] string Fingerprint,
     [property: Description("The number of animations of the moveable after the import.")] int Count,
     [property: Description("What may need a fix, in words: next animations, state changes and next frames that name an animation or a frame that the moveable does not have. At most 100; animation.fix repairs them all.")] IReadOnlyList<string> Warnings,
-    [property: Description("The number of further warnings that this answer leaves out.")] int MoreWarnings);
+    [property: Description("The number of further warnings that this answer leaves out.")] int MoreWarnings) : WadEditAnswer;

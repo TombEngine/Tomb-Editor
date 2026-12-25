@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Text.Json.Serialization;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
@@ -365,7 +366,7 @@ public sealed record ObjectDetailsResult(
     [property: Description("The rotation in degrees, for an object that turns; otherwise null.")] ObjectRotation? Rotation,
     [property: Description("The color or tint, each component from 0 to 2 where 1 is normal; null for an object without a color.")] ColorValue? Color,
     [property: Description("The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale.")] float? Scale,
-    [property: Description("The size in world units, for a box volume; otherwise null.")] ObjectSize? Size,
+    [property: Description("The size, before the rotation, of a box volume, a moveable (in its first key frame), a static mesh or an imported geometry, with its scale; null for an object without a size.")] MeasuredSize? Size,
     [property: Description("The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null.")] ItemDetails? Item,
     [property: Description("The settings of a light; otherwise null.")] LightDetails? Light,
     [property: Description("The shape, size and event set of a volume; otherwise null.")] VolumeDetails? Volume,

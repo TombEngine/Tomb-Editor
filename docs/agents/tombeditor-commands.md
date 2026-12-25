@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -261,6 +261,8 @@ Lists the portals of a room, or of every room when no room is given: each with i
 | `portals[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `portals[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `portals[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `portals[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `portals[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `portals[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `portals[].portal` | object | The direction, the destination and the faces of the portal. |
 | `portals[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -315,6 +317,8 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggers[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggers[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -334,6 +338,8 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `triggers[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -403,6 +409,8 @@ Lists the lights of a room, or of every room when no room is given: each with it
 | `lights[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `lights[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `lights[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `lights[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `lights[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `lights[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `lights[].rotation` | object | The direction of the light in degrees (y turns it, x tilts it), which matters for spot, sun and shadow lights. |
 | `lights[].rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -467,6 +475,8 @@ Lists the volumes of a room, or of every room when no room is given (Tomb Engine
 | `volumes[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `volumes[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `volumes[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `volumes[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `volumes[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `volumes[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `volumes[].rotation` | object or null | The rotation of a box volume in degrees; null for a sphere. |
 | `volumes[].rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -883,7 +893,7 @@ Compiles the level as level.compile does and starts the game with it, as Build a
 
 **Check playability**. Query: it reads and never asks.
 
-Plays the level through from Lara's start and answers what she reaches and what keeps the level from being finished, so an agent can fix it. Lara's moves are those of space.route (walking, crawling, climbing, ladders, safe drops, swimming and running jumps along the axes, by the movement setting of the level that rules.get shows). A door that triggers open (the door slots; not trapdoors, and not the push, pull, kick, double and underwater doors that Lara opens herself, nor a door whose five code bits are set, which starts open) shuts its doorway as the engines do: the sector one step behind it against the way it faces (turned 0 degrees the -Z side, 180 the +Z side, 90 the -X side, 270 the +X side), and when that sector is a wall portal, also the sector under the door in the room beyond. The check goes in steps: in step 0 Lara reaches what she can from her start; every trigger sector she reaches then fires (a switch trigger when she reaches its switch, a key trigger only when she holds the item its hole takes, a plain trigger or pad when she gets there, a heavy trigger is taken to fire when she gets there, anti triggers and dummies open nothing), picks up the items she reaches (an invisible item once a trigger names it), and opens the doors whose code bits are then all set (all triggers of a sector use the type and the code bits of its setup trigger, as triggers.add explains); the places behind them are step 1, and so on until nothing more opens. Key holes take the key of the same number and puzzle holes the puzzle item of the same number, by the slot names of the catalogs (KEY_HOLE2 takes KEY_ITEM2; PUZZLE_ITEM3_COMBO1 and _COMBO2 make PUZZLE_ITEM3). A key is taken as kept after use; shortages lists the items that more holes take than the level has. The answer gives Lara's start, allOpen (every door opens and every hole with a key trigger is used), finishable (she reaches a finish trigger; null when there is none, and then finishHint tells how to add one), the number of steps, counts of every kind (reached and total), the shortages, and a page of entries: locks, doors, finish triggers, key items, puzzle items, pickups, secrets and rooms by default, and sectors when asked (kinds), each with its room slot and sector, its object address for the objects commands, whether Lara reaches, opens or uses it and in which step, the problem when she does not (notReached, noTrigger, missing, deviceMissing, triggerNotReached, itemMissing, itemNotReached, codeBitsMissing, notJudged) with a message and a suggestion, the item a hole takes, and the triggers that open a door or use a hole with whether she reaches them. Problems come first. An object that no loaded wad has is not in the game, so it is missing and never reached, and a trigger that the engine does not have is left out. Filter by kinds, reached and room; the page holds 50 entries by default and at most 200. Not followed: flip maps (the level is read with every flip map off, so flip rooms and their objects and triggers are left out), monkey swings, ropes, poles, pushable blocks, bridges and other moveables that change where Lara can go, volumes, event sets and scripts that open doors, crowbar doors, timers that close a door again, and enemies that carry items. The check stops after 100000 places and then says exhausted; a large level takes a few seconds. The level check playability (level.check) reports the same problems as findings. The answer has a fingerprint of its values. Changes nothing.
+Plays the level through from Lara's start and answers what she reaches and what keeps the level from being finished, so an agent can fix it. Lara's moves are those of space.route (walking, crawling, climbing, ladders, safe drops, swimming and running jumps along the axes, by the movement setting of the level that rules.get shows). A door that triggers open (the door slots; not trapdoors, and not the push, pull, kick, double and underwater doors that Lara opens herself, nor a door whose five code bits are set, which starts open) shuts its doorway as the engines do: the sector one step behind it against the way it faces (turned 0 degrees the -Z side, 180 the +Z side, 90 the -X side, 270 the +X side), and when that sector is a wall portal, also the sector under the door in the room beyond. The check goes in steps: in step 0 Lara reaches what she can from her start; every trigger sector she reaches then fires (a switch trigger when she reaches its switch, a key trigger only when she holds the item its hole takes, a plain trigger or pad when she gets there, a heavy trigger is taken to fire when she gets there, anti triggers and dummies open nothing), picks up the items she reaches (an invisible item once a trigger names it), and opens the doors whose code bits are then all set (all triggers of a sector use the type and the code bits of its setup trigger, as triggers.add explains); the places behind them are step 1, and so on until nothing more opens. Key holes take the key of the same number and puzzle holes the puzzle item of the same number, by the slot names of the catalogs (KEY_HOLE2 takes KEY_ITEM2; PUZZLE_ITEM3_COMBO1 and _COMBO2 make PUZZLE_ITEM3). A key is taken as kept after use; shortages lists the items that more holes take than the level has. The answer gives Lara's start, allOpen (every door opens and every hole with a key trigger is used), finishable (she reaches a finish trigger; null when there is none, and then finishHint tells how to add one), the number of steps, counts of every kind (reached and total), the shortages, and a page of entries: locks, doors, finish triggers, key items, puzzle items, pickups, secrets and rooms by default, and sectors when asked (kinds), each with its room slot and sector, its object address for the objects commands, whether Lara reaches, opens or uses it and in which step, the problem when she does not (notReached, noTrigger, missing, deviceMissing, triggerNotReached, itemMissing, itemNotReached, codeBitsMissing, notJudged) with a message and a suggestion, the item a hole takes, and the triggers that open a door or use a hole with whether she reaches them. Problems come first. An object that no loaded wad has is not in the game, so it is missing and never reached, and a trigger that the engine does not have is left out. Filter by kinds, reached and room; the page holds 50 entries by default and at most 200. Not followed: flip maps (the level is read with every flip map off, so flip rooms and their objects and triggers are left out), monkey swings, ropes, poles, pushable blocks, bridges and other moveables that change where Lara can go, volumes, event sets and scripts that open doors (a door that no trigger names but the Lua script of the level or an event set names in quotes is taken as open, and its message says so), crowbar doors, timers that close a door again, and enemies that carry items. The check stops after 100000 places and then says exhausted; a large level takes a few seconds. The level check playability (level.check) reports the same problems as findings. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -943,6 +953,8 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `entries[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `entries[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `entries[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `entries[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `entries[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `entries[].objectListFingerprint` | string or null | For an object, the fingerprint of the object list of its room, which the objects commands take with the room and the index. Null for the other kinds. |
 | `entries[].reached` | boolean | Whether Lara reaches it (a room: any of its sectors), opens it (a door) or uses it (a hole: she reaches its key trigger holding the item it takes), from her start. |
 | `entries[].step` | integer or null | The step at which she does: 0 from her start without opening anything, 1 once the doors that the first round of switches, keys and triggers opens are open, and so on. Null when she does not. |
@@ -961,7 +973,7 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `entries[].openers[].device` | string or null | The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector. |
 | `entries[].openers[].reachedSectors` | integer | How many of its sectors Lara reaches. |
 | `entries[].openers[].step` | integer or null | The step at which it first fires, or null when it never does. |
-| `entries[].message` | string or null | What is wrong, with the place of the cause, or null when nothing is. |
+| `entries[].message` | string or null | What is wrong, with the place of the cause, or that only a script may open the door; null when nothing is. |
 | `entries[].suggestion` | string or null | How to fix it, or null. |
 | `total` | integer | The number of entries that match the filters, on every page. |
 | `offset` | integer | The number of matching entries skipped before this page. |
@@ -1136,6 +1148,8 @@ Finds whether two rooms connect and through which portals: the portals between t
 | `direct[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `direct[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `direct[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `direct[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `direct[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `direct[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `direct[].portal` | object | The direction, the destination and the faces of the portal. |
 | `direct[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -1660,6 +1674,8 @@ Reads one room in full: what rooms.list gives for it (with the flip room or base
 | `portals[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `portals[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `portals[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `portals[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `portals[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `portals[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `portals[].portal` | object | The direction, the destination and the faces of the portal. |
 | `portals[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -2006,6 +2022,8 @@ Changes the environment of a room, as the room options panel does: its type (nor
 | `room.portals[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `room.portals[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `room.portals[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `room.portals[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `room.portals[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `room.portals[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `room.portals[].portal` | object | The direction, the destination and the faces of the portal. |
 | `room.portals[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -2525,7 +2543,7 @@ Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 1
 | `sectors[].faces[].area.y1` | number | The bottom edge, in pixels of the texture. |
 | `sectors[].faces[].blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend | The blending mode of the face: normal, alphaTest, additive, subtract and so on. |
 | `sectors[].faces[].doubleSided` | boolean | Whether the face is drawn from both sides. |
-| `sectors[].faces[].drawn` | boolean | Whether the room draws the face. False: the geometry has no such face now, for example since its step was levelled; the texture is only kept for the day the face comes back, and textures.apply-faces refuses the face. |
+| `sectors[].faces[].drawn` | boolean | Whether the room draws the face. False: the geometry has no such face now, for example since its step was levelled; the texture is only kept for the day the face comes back, and textures.apply-faces skips the face. |
 | `sectors[].floorTriangles` | object or null | Given when the two triangles of the floor are not alike: one opens into the room below and the other is solid (the edge of a pool), one is higher (a triangular step), one is flat and the other a slope, or one is the solid half of a diagonal wall. Each triangle is a face of its own and wants a texture of its own; textures.apply takes one of them with opening or half. Left out when they are alike and for walls. |
 | `sectors[].floorTriangles.first` | object | The triangle of the first face (floor or ceiling). |
 | `sectors[].floorTriangles.first.face` | one of: wall_PositiveZ_QA, wall_NegativeZ_QA, wall_NegativeX_QA, wall_PositiveX_QA, wall_Diagonal_QA, wall_PositiveZ_Floor2, wall_NegativeZ_Floor2, wall_NegativeX_Floor2, wall_PositiveX_Floor2, wall_Diagonal_Floor2, wall_PositiveZ_Middle, wall_NegativeZ_Middle, wall_NegativeX_Middle, wall_PositiveX_Middle, wall_Diagonal_Middle, wall_PositiveZ_WS, wall_NegativeZ_WS, wall_NegativeX_WS, wall_PositiveX_WS, wall_Diagonal_WS, wall_PositiveZ_Ceiling2, wall_NegativeZ_Ceiling2, wall_NegativeX_Ceiling2, wall_PositiveX_Ceiling2, wall_Diagonal_Ceiling2, floor, floor_Triangle2, ceiling, ceiling_Triangle2, wall_PositiveZ_Floor3, wall_NegativeZ_Floor3, wall_NegativeX_Floor3, wall_PositiveX_Floor3, wall_Diagonal_Floor3, wall_PositiveZ_Ceiling3, wall_NegativeZ_Ceiling3, wall_NegativeX_Ceiling3, wall_PositiveX_Ceiling3, wall_Diagonal_Ceiling3, wall_PositiveZ_Floor4, wall_NegativeZ_Floor4, wall_NegativeX_Floor4, wall_PositiveX_Floor4, wall_Diagonal_Floor4, wall_PositiveZ_Ceiling4, wall_NegativeZ_Ceiling4, wall_NegativeX_Ceiling4, wall_PositiveX_Ceiling4, wall_Diagonal_Ceiling4, wall_PositiveZ_Floor5, wall_NegativeZ_Floor5, wall_NegativeX_Floor5, wall_PositiveX_Floor5, wall_Diagonal_Floor5, wall_PositiveZ_Ceiling5, wall_NegativeZ_Ceiling5, wall_NegativeX_Ceiling5, wall_PositiveX_Ceiling5, wall_Diagonal_Ceiling5, wall_PositiveZ_Floor6, wall_NegativeZ_Floor6, wall_NegativeX_Floor6, wall_PositiveX_Floor6, wall_Diagonal_Floor6, wall_PositiveZ_Ceiling6, wall_NegativeZ_Ceiling6, wall_NegativeX_Ceiling6, wall_PositiveX_Ceiling6, wall_Diagonal_Ceiling6, wall_PositiveZ_Floor7, wall_NegativeZ_Floor7, wall_NegativeX_Floor7, wall_PositiveX_Floor7, wall_Diagonal_Floor7, wall_PositiveZ_Ceiling7, wall_NegativeZ_Ceiling7, wall_NegativeX_Ceiling7, wall_PositiveX_Ceiling7, wall_Diagonal_Ceiling7, wall_PositiveZ_Floor8, wall_NegativeZ_Floor8, wall_NegativeX_Floor8, wall_PositiveX_Floor8, wall_Diagonal_Floor8, wall_PositiveZ_Ceiling8, wall_NegativeZ_Ceiling8, wall_NegativeX_Ceiling8, wall_PositiveX_Ceiling8, wall_Diagonal_Ceiling8, wall_PositiveZ_Floor9, wall_NegativeZ_Floor9, wall_NegativeX_Floor9, wall_PositiveX_Floor9, wall_Diagonal_Floor9, wall_PositiveZ_Ceiling9, wall_NegativeZ_Ceiling9, wall_NegativeX_Ceiling9, wall_PositiveX_Ceiling9, wall_Diagonal_Ceiling9, wall_Diagonal_QA_Reverse, wall_Diagonal_WS_Reverse, count | The face that shows the triangle, the name for textures.apply-faces: floor, floor_Triangle2, ceiling or ceiling_Triangle2. |
@@ -2601,6 +2619,7 @@ Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.set-flag`
 
@@ -2650,6 +2669,7 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.set-diagonal`
 
@@ -2700,6 +2720,7 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2748,6 +2769,7 @@ Toggles the forced solid floor of the sectors of an area.
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `seams.list`
 
@@ -2859,6 +2881,7 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.randomize`
 
@@ -2914,6 +2937,7 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.realign`
 
@@ -2966,6 +2990,7 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.convert-to-quads`
 
@@ -3018,6 +3043,7 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.smooth`
 
@@ -3070,6 +3096,7 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.average`
 
@@ -3122,6 +3149,7 @@ Gives every sector of an area the average height of its corners, using the step 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.flip-split`
 
@@ -3171,6 +3199,7 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.detach-halves`
 
@@ -3222,6 +3251,7 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.join-halves`
 
@@ -3271,6 +3301,7 @@ Joins the detached diagonal halves of the floor or ceiling of the sectors of an 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.grid-walls`
 
@@ -3321,6 +3352,7 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.flatten`
 
@@ -3370,6 +3402,7 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.reset`
 
@@ -3418,6 +3451,7 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ### `geometry.add-portal`
 
@@ -3462,6 +3496,7 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
+| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
 
 ## Objects
 
@@ -3500,6 +3535,8 @@ Lists the objects of a room with their indexes, kinds, positions, script ids and
 | `objects[].scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `objects[].luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `objects[].missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `objects[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `objects[].wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 
 ### `objects.get`
 
@@ -3539,6 +3576,8 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of the room, to pass with the room and the index to the objects commands. |
 | `stateFingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 | `rotation` | object or null | The rotation in degrees, for an object that turns; otherwise null. |
@@ -3550,10 +3589,11 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `color.g` | number | The green component, from 0; 1 is the full color. |
 | `color.b` | number | The blue component, from 0; 1 is the full color. |
 | `scale` | number or null | The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale. |
-| `size` | object or null | The size in world units, for a box volume; otherwise null. |
-| `size.x` | number | The size along x, in world units (1024 units are a sector). |
-| `size.y` | number | The size upwards, in world units (256 units are a click). |
+| `size` | object or null | The size, before the rotation, of a box volume, a moveable (in its first key frame), a static mesh or an imported geometry, with its scale; null for an object without a size. |
+| `size.x` | number | The size along x, in world units. |
+| `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -3637,6 +3677,8 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -3726,6 +3768,8 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `triggeredBy[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggeredBy[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggeredBy[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggeredBy[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggeredBy[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggeredBy[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggeredBy[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggeredBy[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -3775,6 +3819,8 @@ Reads the Lua properties of a moveable or a static mesh (Tomb Engine and TRX), n
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of the room, to pass with the room and the index to the objects commands. |
 | `properties` | array of object | Every property that the property catalog defines for the slot of the object, in the order of the catalog, with its value; empty when the catalog defines none. |
 | `properties[].name` | string | The internal name of the property, which objects.set-lua-properties takes. |
@@ -3832,6 +3878,8 @@ Rotates an object around the y, x or roll axis by an angle in degrees. Name the 
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.move`
@@ -3875,6 +3923,8 @@ Moves an object by a distance in world units (1024 units are a sector). The posi
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.move-to-room`
@@ -3916,6 +3966,8 @@ Moves an object to another room, which is given by its slot.
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.rename`
@@ -3957,6 +4009,8 @@ Sets the Lua name of an object (Tomb Engine and TRX levels). An empty name clear
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.add`
@@ -4002,6 +4056,8 @@ Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block,
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.add-ghost-blocks`
@@ -4064,6 +4120,8 @@ Moves the Lara object of the level to a sector of a room, or adds one when the l
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.assign-script-id`
@@ -4104,6 +4162,8 @@ Gives an object a script id when it has none (TRNG and TRNG Community Edition le
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.generate-lua-names`
@@ -4165,6 +4225,8 @@ Splits a portal, a trigger or a ghost block at the border of an area of sectors:
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string |  |
 
 ### `objects.delete`
@@ -4311,6 +4373,8 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `object.fingerprint` | string | The fingerprint of the object list of the room, to pass with the room and the index to the objects commands. |
 | `object.stateFingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 | `object.rotation` | object or null | The rotation in degrees, for an object that turns; otherwise null. |
@@ -4322,10 +4386,11 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.color.g` | number | The green component, from 0; 1 is the full color. |
 | `object.color.b` | number | The blue component, from 0; 1 is the full color. |
 | `object.scale` | number or null | The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale. |
-| `object.size` | object or null | The size in world units, for a box volume; otherwise null. |
-| `object.size.x` | number | The size along x, in world units (1024 units are a sector). |
-| `object.size.y` | number | The size upwards, in world units (256 units are a click). |
+| `object.size` | object or null | The size, before the rotation, of a box volume, a moveable (in its first key frame), a static mesh or an imported geometry, with its scale; null for an object without a size. |
+| `object.size.x` | number | The size along x, in world units. |
+| `object.size.y` | number | The height, in world units. |
 | `object.size.z` | number | The size along z, in world units. |
+| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `object.item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `object.item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `object.item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4409,6 +4474,8 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `object.trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `object.trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `object.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -4498,6 +4565,8 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.triggeredBy[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.triggeredBy[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.triggeredBy[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.triggeredBy[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.triggeredBy[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `object.triggeredBy[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `object.triggeredBy[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `object.triggeredBy[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -4560,6 +4629,8 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 | `copies[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `copies[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `copies[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `copies[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `copies[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `copies[].fingerprint` | string |  |
 
 ### `objects.replace`
@@ -4602,6 +4673,8 @@ Replaces every moveable or every static mesh of one id with another id, as Searc
 | `objects[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `objects[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `objects[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `objects[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `objects[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `objects[].fingerprint` | string |  |
 | `more` | integer | The number of replaced objects that are not listed in objects; find them with objects.list. |
 
@@ -4647,6 +4720,8 @@ Sets Lua properties of a moveable or a static mesh (Tomb Engine and TRX), as the
 | `properties.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `properties.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `properties.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `properties.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `properties.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `properties.fingerprint` | string | The fingerprint of the object list of the room, to pass with the room and the index to the objects commands. |
 | `properties.properties` | array of object | Every property that the property catalog defines for the slot of the object, in the order of the catalog, with its value; empty when the catalog defines none. |
 | `properties.properties[].name` | string | The internal name of the property, which objects.set-lua-properties takes. |
@@ -4679,7 +4754,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 |---|---|---|---|---|
 | `kind` | one of: moveable, static, spriteSequence, null | no |  | Only objects of this kind: moveable, static or spriteSequence. Without it every kind. |
 | `category` | one of: lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal, other, null | no |  | Only objects of this category: lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal or other. Without it every category. |
-| `name` | string or null | no |  | Only objects whose name or Tomb Engine slot contains this text, ignoring case, for example "door" or "medi". Without it every name. |
+| `name` | string or null | no |  | Only objects whose name, Tomb Engine slot or mesh name (of a static mesh) contains this text, ignoring case, for example "door" or "medi". Without it every name. |
 | `includeInternal` | boolean | no | `false` | Whether to list the internal objects too: the animations of Lara, mesh swaps and the other objects that the engine uses but that are not placed in rooms. False by default; asking for the category internal lists them as well. |
 | `offset` | integer | no | `0` | How many matching objects to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its objects. |
 | `limit` | integer | no | `50` | The most objects to answer, from 1 to 200; 50 by default. |
@@ -4699,6 +4774,12 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `objects[].wad` | integer | The index of the wad that the level takes the object from (the first loaded wad that has it), as level.summary lists the wads. |
 | `objects[].wadCount` | integer | How many loaded wads have the object; the level uses the one of the first of them. |
 | `objects[].frames` | integer or null | The number of sprites of a sprite sequence, or null for a moveable or a static mesh. |
+| `objects[].size` | object or null | The size of a static mesh, and of a moveable in its first key frame; left out for an object without a mesh. |
+| `objects[].size.x` | number | The size along x, in world units. |
+| `objects[].size.y` | number | The height, in world units. |
+| `objects[].size.z` | number | The size along z, in world units. |
+| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `objects[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
 | `total` | integer | The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad. |
 | `offset` | integer | The position of the first object of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching objects after this page; ask again with a larger offset to read them. |
@@ -4871,6 +4952,8 @@ Shows the user what you work on: selects a room (room), an area of its sectors (
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `cameraTarget` | object | The point that the camera of the 3D view looks at now, in world units of the level. |
 | `cameraTarget.x` | number | The x coordinate, in world units of the level (1024 units are a sector). |
 | `cameraTarget.y` | number | The height, in world units of the level (256 units are a click); up is positive. |
@@ -4924,6 +5007,8 @@ None.
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `objectFingerprint` | string or null | The fingerprint of the object list of the room of the selected object, as objects.list gives it: with the room and the index of the object it addresses the object in the objects commands. Null when no single object is selected. |
 | `group` | array of object or null | The selected objects (at most 200), by room and index, when the user selected several, with Ctrl or in the object list; null when no more than one is selected. Address one with objects.list of its room. |
 | `group[].room` | integer | The slot of the room of the object. |
@@ -4935,6 +5020,8 @@ None.
 | `group[].scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `group[].luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `group[].missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `group[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `group[].wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `moreGrouped` | integer | The number of selected objects after the 200 listed. |
 | `shownIn3D` | boolean | Whether the 3D view is showing. It is false while the user has the 2D map open, where the selected rooms are what the user works on. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when the selection of the user changes. |
@@ -4943,7 +5030,7 @@ None.
 
 **Look at the level**. Query: it reads and never asks.
 
-Draws a picture of the level and attaches it to the answer as a PNG image, so you can see what you built: the shape of the rooms, the textures, the lighting, the objects. The camera is your own: frame a room, an area of its sectors or an object as view.focus does (room, area, object), turn around a point (target with heading, pitch and distance), or stand at a point and look at another (position and target). The picture is drawn offscreen: the view, the camera and the selection of the user do not move, and nothing in the level changes. Pick the size (at most 1024 by 1024 pixels, 768 by 512 by default), the shading (textured, lit or geometry) and what is drawn (rooms through portals or all rooms, objects, markers of lights and cameras, room labels). Use pitch 90 for a floor plan from above. Answers where the camera stood and looked, in world units and degrees, the rooms drawn and a fingerprint of the picture.
+Draws a picture of the level and attaches it to the answer as a PNG image, so you can see what you built: the shape of the rooms, the textures, the lighting, the objects. The camera is your own: frame a room, an area of its sectors or an object as view.focus does (room, area, object), turn around a point (target with heading, pitch and distance), or stand at a point and look at another (position and target). The picture is drawn offscreen: the view, the camera and the selection of the user do not move, and nothing in the level changes. Pick the size (at most 1024 by 1024 pixels, 768 by 512 by default), the shading (textured, lit or geometry) and what is drawn (rooms through portals or all rooms, objects, markers of lights and cameras, room labels). For a clean picture without the icons, lines and tints of the editor give markers false, markTarget false and shading lit. With lara she stands in the picture to show the scale. Use pitch 90 for a floor plan from above. Answers where the camera stood and looked, in world units and degrees, the rooms drawn and a fingerprint of the picture.
 
 **Arguments**
 
@@ -4975,17 +5062,20 @@ Draws a picture of the level and attaches it to the answer as a PNG image, so yo
 | `fieldOfView` | number | no | `50` | The vertical field of view, in degrees from 10 to 120; 50 by default, as the 3D view of the editor. |
 | `width` | integer | no | `768` | The width of the picture in pixels, from 64 to 1024; 768 by default. |
 | `height` | integer | no | `512` | The height of the picture in pixels, from 64 to 1024; 512 by default. |
-| `shading` | one of: geometry, textured, lit | no | `"textured"` | How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures with the lighting of the rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor). |
+| `shading` | one of: geometry, textured, lit | no | `"textured"` | How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures and objects in the lighting of their rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor). |
 | `rooms` | one of: room, portals, all | no | `"portals"` | Which rooms are drawn: room (only the room the look starts from), portals (that room and the rooms its portals lead to, as the 3D view draws them; the default) or all (every room of the level). The look starts from the framed room, or from the room whose open space holds the camera (else the target), as space.at finds it, flip rooms left out; when the open space of no room holds either (both in walls, under floors, over ceilings or outside the rooms), every room is drawn. Only the rooms inside the view are drawn. |
 | `moveables` | boolean | no | `true` | Whether moveables are drawn: Lara, enemies, pickups, doors, switches and the other animated objects. On by default. |
 | `statics` | boolean | no | `true` | Whether static meshes are drawn. On by default. |
 | `importedGeometry` | boolean | no | `true` | Whether imported geometry is drawn. On by default. |
-| `markers` | boolean | no | `true` | Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, and the room sprites. On by default. |
+| `markers` | boolean | no | `true` | Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, the room sprites, and the outlines of invisible faces. On by default. |
 | `ghostBlocks` | boolean | no | `false` | Whether ghost blocks are drawn. Off by default. |
 | `volumes` | boolean | no | `false` | Whether volumes are drawn: their markers, and their shapes in Tomb Engine levels. Off by default. |
 | `horizon` | boolean | no | `true` | Whether the horizon (the sky of the level) is drawn behind the rooms, when the wads of the level have one: the background is black behind it. On by default; off, or without a horizon, the background is the gray of the 3D view (darker behind flip rooms). |
 | `roomLabels` | boolean | no | `false` | Whether every drawn room is labeled with its slot and name at its middle. Off by default. |
 | `markTarget` | boolean | no | `true` | Whether the framed area is outlined and the framed object tinted, as the editor shows a selection, so you can find it in the picture. On by default; it marks nothing for a camera given by target. |
+| `lara` | object or null | no |  | Stands Lara in the picture, and only there, to show how large things are: {} beside what the look frames, or x and z for a sector of the room. |
+| `lara.x` | integer or null | no |  | The sector on X, in the coordinates of the room that the look starts from. Give it with z, or neither to stand her beside what is framed. |
+| `lara.z` | integer or null | no |  | The sector on Z. |
 
 **Answer**
 
@@ -5209,19 +5299,20 @@ Textures the faces of an area of a room by rule: floors, ceilings or walls, with
 | `alikeTriangles[].triangles.isOneFace` | boolean | Whether the room draws both triangles as one square with the first face, so that one texture covers both. With the difference portal that is a water surface that also covers the solid triangle: split the surface with sectors.set-diagonal to texture the two apart. |
 | `alikeTriangles[].triangles.higher` | one of: wall_PositiveZ_QA, wall_NegativeZ_QA, wall_NegativeX_QA, wall_PositiveX_QA, wall_Diagonal_QA, wall_PositiveZ_Floor2, wall_NegativeZ_Floor2, wall_NegativeX_Floor2, wall_PositiveX_Floor2, wall_Diagonal_Floor2, wall_PositiveZ_Middle, wall_NegativeZ_Middle, wall_NegativeX_Middle, wall_PositiveX_Middle, wall_Diagonal_Middle, wall_PositiveZ_WS, wall_NegativeZ_WS, wall_NegativeX_WS, wall_PositiveX_WS, wall_Diagonal_WS, wall_PositiveZ_Ceiling2, wall_NegativeZ_Ceiling2, wall_NegativeX_Ceiling2, wall_PositiveX_Ceiling2, wall_Diagonal_Ceiling2, floor, floor_Triangle2, ceiling, ceiling_Triangle2, wall_PositiveZ_Floor3, wall_NegativeZ_Floor3, wall_NegativeX_Floor3, wall_PositiveX_Floor3, wall_Diagonal_Floor3, wall_PositiveZ_Ceiling3, wall_NegativeZ_Ceiling3, wall_NegativeX_Ceiling3, wall_PositiveX_Ceiling3, wall_Diagonal_Ceiling3, wall_PositiveZ_Floor4, wall_NegativeZ_Floor4, wall_NegativeX_Floor4, wall_PositiveX_Floor4, wall_Diagonal_Floor4, wall_PositiveZ_Ceiling4, wall_NegativeZ_Ceiling4, wall_NegativeX_Ceiling4, wall_PositiveX_Ceiling4, wall_Diagonal_Ceiling4, wall_PositiveZ_Floor5, wall_NegativeZ_Floor5, wall_NegativeX_Floor5, wall_PositiveX_Floor5, wall_Diagonal_Floor5, wall_PositiveZ_Ceiling5, wall_NegativeZ_Ceiling5, wall_NegativeX_Ceiling5, wall_PositiveX_Ceiling5, wall_Diagonal_Ceiling5, wall_PositiveZ_Floor6, wall_NegativeZ_Floor6, wall_NegativeX_Floor6, wall_PositiveX_Floor6, wall_Diagonal_Floor6, wall_PositiveZ_Ceiling6, wall_NegativeZ_Ceiling6, wall_NegativeX_Ceiling6, wall_PositiveX_Ceiling6, wall_Diagonal_Ceiling6, wall_PositiveZ_Floor7, wall_NegativeZ_Floor7, wall_NegativeX_Floor7, wall_PositiveX_Floor7, wall_Diagonal_Floor7, wall_PositiveZ_Ceiling7, wall_NegativeZ_Ceiling7, wall_NegativeX_Ceiling7, wall_PositiveX_Ceiling7, wall_Diagonal_Ceiling7, wall_PositiveZ_Floor8, wall_NegativeZ_Floor8, wall_NegativeX_Floor8, wall_PositiveX_Floor8, wall_Diagonal_Floor8, wall_PositiveZ_Ceiling8, wall_NegativeZ_Ceiling8, wall_NegativeX_Ceiling8, wall_PositiveX_Ceiling8, wall_Diagonal_Ceiling8, wall_PositiveZ_Floor9, wall_NegativeZ_Floor9, wall_NegativeX_Floor9, wall_PositiveX_Floor9, wall_Diagonal_Floor9, wall_PositiveZ_Ceiling9, wall_NegativeZ_Ceiling9, wall_NegativeX_Ceiling9, wall_PositiveX_Ceiling9, wall_Diagonal_Ceiling9, wall_Diagonal_QA_Reverse, wall_Diagonal_WS_Reverse, count, null | The face of the higher triangle; null when neither is higher. |
 | `moreAlikeTriangles` | integer | The number of such floors and ceilings that are not listed. |
+| `skipped` | array of (same shape as changed[]) or null | Only for textures.apply-faces: the faces of the list that the room does not draw, which got no texture. Left out when there are none. |
 
 ### `textures.apply-faces`
 
 **Apply texture to listed faces**. Action, recommended: Auto runs it without asking.
 
-Textures a list of faces of a room, each named by its sector and its face id (as sectors.get names them), with a tile or a rectangle of a level texture or the invisible texture, as textures.apply does with perFace. Every face must be one that the room draws. One undo step, also when no face changes. Answers the faces that changed and a fingerprint of the textures of the area around them.
+Textures a list of faces of a room, each named by its sector and its face id (as sectors.get names them), with a tile or a rectangle of a level texture or the invisible texture, as textures.apply does with perFace. A face that the room does not draw is skipped and listed in the answer. One undo step, also when no face changes. Answers the faces that changed and a fingerprint of the textures of the area around them.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer | yes |  | The slot of the room in the level. |
-| `faces` | array of object | yes |  | The faces to texture, at most 256; each must be a face that the room draws (sectors.get with faces lists the textured ones and tells which are drawn). |
+| `faces` | array of object | yes |  | The faces to texture, at most 256. Faces that the room does not draw are skipped and listed in the answer (sectors.get with faces lists the textured ones and tells which are drawn). |
 | `faces[].x` | integer | yes |  | The X of the sector, in sectors from the corner of the room. |
 | `faces[].z` | integer | yes |  | The Z of the sector, in sectors from the corner of the room. |
 | `faces[].face` | one of: wall_PositiveZ_QA, wall_NegativeZ_QA, wall_NegativeX_QA, wall_PositiveX_QA, wall_Diagonal_QA, wall_PositiveZ_Floor2, wall_NegativeZ_Floor2, wall_NegativeX_Floor2, wall_PositiveX_Floor2, wall_Diagonal_Floor2, wall_PositiveZ_Middle, wall_NegativeZ_Middle, wall_NegativeX_Middle, wall_PositiveX_Middle, wall_Diagonal_Middle, wall_PositiveZ_WS, wall_NegativeZ_WS, wall_NegativeX_WS, wall_PositiveX_WS, wall_Diagonal_WS, wall_PositiveZ_Ceiling2, wall_NegativeZ_Ceiling2, wall_NegativeX_Ceiling2, wall_PositiveX_Ceiling2, wall_Diagonal_Ceiling2, floor, floor_Triangle2, ceiling, ceiling_Triangle2, wall_PositiveZ_Floor3, wall_NegativeZ_Floor3, wall_NegativeX_Floor3, wall_PositiveX_Floor3, wall_Diagonal_Floor3, wall_PositiveZ_Ceiling3, wall_NegativeZ_Ceiling3, wall_NegativeX_Ceiling3, wall_PositiveX_Ceiling3, wall_Diagonal_Ceiling3, wall_PositiveZ_Floor4, wall_NegativeZ_Floor4, wall_NegativeX_Floor4, wall_PositiveX_Floor4, wall_Diagonal_Floor4, wall_PositiveZ_Ceiling4, wall_NegativeZ_Ceiling4, wall_NegativeX_Ceiling4, wall_PositiveX_Ceiling4, wall_Diagonal_Ceiling4, wall_PositiveZ_Floor5, wall_NegativeZ_Floor5, wall_NegativeX_Floor5, wall_PositiveX_Floor5, wall_Diagonal_Floor5, wall_PositiveZ_Ceiling5, wall_NegativeZ_Ceiling5, wall_NegativeX_Ceiling5, wall_PositiveX_Ceiling5, wall_Diagonal_Ceiling5, wall_PositiveZ_Floor6, wall_NegativeZ_Floor6, wall_NegativeX_Floor6, wall_PositiveX_Floor6, wall_Diagonal_Floor6, wall_PositiveZ_Ceiling6, wall_NegativeZ_Ceiling6, wall_NegativeX_Ceiling6, wall_PositiveX_Ceiling6, wall_Diagonal_Ceiling6, wall_PositiveZ_Floor7, wall_NegativeZ_Floor7, wall_NegativeX_Floor7, wall_PositiveX_Floor7, wall_Diagonal_Floor7, wall_PositiveZ_Ceiling7, wall_NegativeZ_Ceiling7, wall_NegativeX_Ceiling7, wall_PositiveX_Ceiling7, wall_Diagonal_Ceiling7, wall_PositiveZ_Floor8, wall_NegativeZ_Floor8, wall_NegativeX_Floor8, wall_PositiveX_Floor8, wall_Diagonal_Floor8, wall_PositiveZ_Ceiling8, wall_NegativeZ_Ceiling8, wall_NegativeX_Ceiling8, wall_PositiveX_Ceiling8, wall_Diagonal_Ceiling8, wall_PositiveZ_Floor9, wall_NegativeZ_Floor9, wall_NegativeX_Floor9, wall_PositiveX_Floor9, wall_Diagonal_Floor9, wall_PositiveZ_Ceiling9, wall_NegativeZ_Ceiling9, wall_NegativeX_Ceiling9, wall_PositiveX_Ceiling9, wall_Diagonal_Ceiling9, wall_Diagonal_QA_Reverse, wall_Diagonal_WS_Reverse, count | yes |  | The face, with the names that sectors.get uses: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or wall_<Side>_<Part> such as wall_PositiveX_QA; wall_Diagonal_QA_Reverse and wall_Diagonal_WS_Reverse are the wall past the point where the halves of a diagonal step cross. |
@@ -5282,6 +5373,7 @@ Textures a list of faces of a room, each named by its sector and its face id (as
 | `alikeTriangles[].triangles.isOneFace` | boolean | Whether the room draws both triangles as one square with the first face, so that one texture covers both. With the difference portal that is a water surface that also covers the solid triangle: split the surface with sectors.set-diagonal to texture the two apart. |
 | `alikeTriangles[].triangles.higher` | one of: wall_PositiveZ_QA, wall_NegativeZ_QA, wall_NegativeX_QA, wall_PositiveX_QA, wall_Diagonal_QA, wall_PositiveZ_Floor2, wall_NegativeZ_Floor2, wall_NegativeX_Floor2, wall_PositiveX_Floor2, wall_Diagonal_Floor2, wall_PositiveZ_Middle, wall_NegativeZ_Middle, wall_NegativeX_Middle, wall_PositiveX_Middle, wall_Diagonal_Middle, wall_PositiveZ_WS, wall_NegativeZ_WS, wall_NegativeX_WS, wall_PositiveX_WS, wall_Diagonal_WS, wall_PositiveZ_Ceiling2, wall_NegativeZ_Ceiling2, wall_NegativeX_Ceiling2, wall_PositiveX_Ceiling2, wall_Diagonal_Ceiling2, floor, floor_Triangle2, ceiling, ceiling_Triangle2, wall_PositiveZ_Floor3, wall_NegativeZ_Floor3, wall_NegativeX_Floor3, wall_PositiveX_Floor3, wall_Diagonal_Floor3, wall_PositiveZ_Ceiling3, wall_NegativeZ_Ceiling3, wall_NegativeX_Ceiling3, wall_PositiveX_Ceiling3, wall_Diagonal_Ceiling3, wall_PositiveZ_Floor4, wall_NegativeZ_Floor4, wall_NegativeX_Floor4, wall_PositiveX_Floor4, wall_Diagonal_Floor4, wall_PositiveZ_Ceiling4, wall_NegativeZ_Ceiling4, wall_NegativeX_Ceiling4, wall_PositiveX_Ceiling4, wall_Diagonal_Ceiling4, wall_PositiveZ_Floor5, wall_NegativeZ_Floor5, wall_NegativeX_Floor5, wall_PositiveX_Floor5, wall_Diagonal_Floor5, wall_PositiveZ_Ceiling5, wall_NegativeZ_Ceiling5, wall_NegativeX_Ceiling5, wall_PositiveX_Ceiling5, wall_Diagonal_Ceiling5, wall_PositiveZ_Floor6, wall_NegativeZ_Floor6, wall_NegativeX_Floor6, wall_PositiveX_Floor6, wall_Diagonal_Floor6, wall_PositiveZ_Ceiling6, wall_NegativeZ_Ceiling6, wall_NegativeX_Ceiling6, wall_PositiveX_Ceiling6, wall_Diagonal_Ceiling6, wall_PositiveZ_Floor7, wall_NegativeZ_Floor7, wall_NegativeX_Floor7, wall_PositiveX_Floor7, wall_Diagonal_Floor7, wall_PositiveZ_Ceiling7, wall_NegativeZ_Ceiling7, wall_NegativeX_Ceiling7, wall_PositiveX_Ceiling7, wall_Diagonal_Ceiling7, wall_PositiveZ_Floor8, wall_NegativeZ_Floor8, wall_NegativeX_Floor8, wall_PositiveX_Floor8, wall_Diagonal_Floor8, wall_PositiveZ_Ceiling8, wall_NegativeZ_Ceiling8, wall_NegativeX_Ceiling8, wall_PositiveX_Ceiling8, wall_Diagonal_Ceiling8, wall_PositiveZ_Floor9, wall_NegativeZ_Floor9, wall_NegativeX_Floor9, wall_PositiveX_Floor9, wall_Diagonal_Floor9, wall_PositiveZ_Ceiling9, wall_NegativeZ_Ceiling9, wall_NegativeX_Ceiling9, wall_PositiveX_Ceiling9, wall_Diagonal_Ceiling9, wall_Diagonal_QA_Reverse, wall_Diagonal_WS_Reverse, count, null | The face of the higher triangle; null when neither is higher. |
 | `moreAlikeTriangles` | integer | The number of such floors and ceilings that are not listed. |
+| `skipped` | array of (same shape as changed[]) or null | Only for textures.apply-faces: the faces of the list that the room does not draw, which got no texture. Left out when there are none. |
 
 ### `textures.clear`
 
@@ -5348,6 +5440,7 @@ Removes the textures of the faces of an area of a room by rule, as textures.appl
 | `alikeTriangles[].triangles.isOneFace` | boolean | Whether the room draws both triangles as one square with the first face, so that one texture covers both. With the difference portal that is a water surface that also covers the solid triangle: split the surface with sectors.set-diagonal to texture the two apart. |
 | `alikeTriangles[].triangles.higher` | one of: wall_PositiveZ_QA, wall_NegativeZ_QA, wall_NegativeX_QA, wall_PositiveX_QA, wall_Diagonal_QA, wall_PositiveZ_Floor2, wall_NegativeZ_Floor2, wall_NegativeX_Floor2, wall_PositiveX_Floor2, wall_Diagonal_Floor2, wall_PositiveZ_Middle, wall_NegativeZ_Middle, wall_NegativeX_Middle, wall_PositiveX_Middle, wall_Diagonal_Middle, wall_PositiveZ_WS, wall_NegativeZ_WS, wall_NegativeX_WS, wall_PositiveX_WS, wall_Diagonal_WS, wall_PositiveZ_Ceiling2, wall_NegativeZ_Ceiling2, wall_NegativeX_Ceiling2, wall_PositiveX_Ceiling2, wall_Diagonal_Ceiling2, floor, floor_Triangle2, ceiling, ceiling_Triangle2, wall_PositiveZ_Floor3, wall_NegativeZ_Floor3, wall_NegativeX_Floor3, wall_PositiveX_Floor3, wall_Diagonal_Floor3, wall_PositiveZ_Ceiling3, wall_NegativeZ_Ceiling3, wall_NegativeX_Ceiling3, wall_PositiveX_Ceiling3, wall_Diagonal_Ceiling3, wall_PositiveZ_Floor4, wall_NegativeZ_Floor4, wall_NegativeX_Floor4, wall_PositiveX_Floor4, wall_Diagonal_Floor4, wall_PositiveZ_Ceiling4, wall_NegativeZ_Ceiling4, wall_NegativeX_Ceiling4, wall_PositiveX_Ceiling4, wall_Diagonal_Ceiling4, wall_PositiveZ_Floor5, wall_NegativeZ_Floor5, wall_NegativeX_Floor5, wall_PositiveX_Floor5, wall_Diagonal_Floor5, wall_PositiveZ_Ceiling5, wall_NegativeZ_Ceiling5, wall_NegativeX_Ceiling5, wall_PositiveX_Ceiling5, wall_Diagonal_Ceiling5, wall_PositiveZ_Floor6, wall_NegativeZ_Floor6, wall_NegativeX_Floor6, wall_PositiveX_Floor6, wall_Diagonal_Floor6, wall_PositiveZ_Ceiling6, wall_NegativeZ_Ceiling6, wall_NegativeX_Ceiling6, wall_PositiveX_Ceiling6, wall_Diagonal_Ceiling6, wall_PositiveZ_Floor7, wall_NegativeZ_Floor7, wall_NegativeX_Floor7, wall_PositiveX_Floor7, wall_Diagonal_Floor7, wall_PositiveZ_Ceiling7, wall_NegativeZ_Ceiling7, wall_NegativeX_Ceiling7, wall_PositiveX_Ceiling7, wall_Diagonal_Ceiling7, wall_PositiveZ_Floor8, wall_NegativeZ_Floor8, wall_NegativeX_Floor8, wall_PositiveX_Floor8, wall_Diagonal_Floor8, wall_PositiveZ_Ceiling8, wall_NegativeZ_Ceiling8, wall_NegativeX_Ceiling8, wall_PositiveX_Ceiling8, wall_Diagonal_Ceiling8, wall_PositiveZ_Floor9, wall_NegativeZ_Floor9, wall_NegativeX_Floor9, wall_PositiveX_Floor9, wall_Diagonal_Floor9, wall_PositiveZ_Ceiling9, wall_NegativeZ_Ceiling9, wall_NegativeX_Ceiling9, wall_PositiveX_Ceiling9, wall_Diagonal_Ceiling9, wall_Diagonal_QA_Reverse, wall_Diagonal_WS_Reverse, count, null | The face of the higher triangle; null when neither is higher. |
 | `moreAlikeTriangles` | integer | The number of such floors and ceilings that are not listed. |
+| `skipped` | array of (same shape as changed[]) or null | Only for textures.apply-faces: the faces of the list that the room does not draw, which got no texture. Left out when there are none. |
 
 ### `textures.copy-room`
 
@@ -5894,6 +5987,8 @@ Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open 
 | `light.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `light.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `light.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `light.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `light.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `light.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `light.rotation` | object | The direction of the light in degrees (y turns it, x tilts it), which matters for spot, sun and shadow lights. |
 | `light.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -5966,6 +6061,8 @@ Places a light at a position of its room: toX and toZ are the new coordinates in
 | `light.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `light.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `light.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `light.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `light.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `light.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `light.rotation` | object | The direction of the light in degrees (y turns it, x tilts it), which matters for spot, sun and shadow lights. |
 | `light.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -6055,6 +6152,8 @@ Changes the type and the settings of a light named by room, index and fingerprin
 | `light.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `light.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `light.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `light.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `light.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `light.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `light.rotation` | object | The direction of the light in degrees (y turns it, x tilts it), which matters for spot, sun and shadow lights. |
 | `light.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -6171,6 +6270,8 @@ Sets the sun light of rooms: the directional light that lights every face turned
 | `rooms[].sun.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `rooms[].sun.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `rooms[].sun.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `rooms[].sun.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `rooms[].sun.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `rooms[].sun.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `rooms[].sun.rotation` | object | The direction of the light in degrees (y turns it, x tilts it), which matters for spot, sun and shadow lights. |
 | `rooms[].sun.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -6521,6 +6622,8 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `trigger.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `trigger.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `trigger.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `trigger.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `trigger.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `trigger.trigger` | object | The type, the target and the parameters of the trigger. |
 | `trigger.trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -6540,6 +6643,8 @@ Adds a trigger to an area of sectors of a room with a type, a target type and it
 | `trigger.trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `trigger.trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `trigger.trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `trigger.trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `trigger.trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `trigger.trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `trigger.trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `trigger.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -6644,6 +6749,8 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `trigger.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `trigger.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `trigger.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `trigger.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `trigger.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `trigger.trigger` | object | The type, the target and the parameters of the trigger. |
 | `trigger.trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -6663,6 +6770,8 @@ Changes a trigger named by its address from triggers.list: its area, type, targe
 | `trigger.trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `trigger.trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `trigger.trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `trigger.trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `trigger.trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `trigger.trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `trigger.trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `trigger.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -6748,6 +6857,8 @@ Adds a box or sphere volume (Tomb Engine only) at the middle of a sector of a ro
 | `volume.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `volume.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `volume.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `volume.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `volume.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `volume.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `volume.rotation` | object or null | The rotation of a box volume in degrees; null for a sphere. |
 | `volume.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -6820,6 +6931,8 @@ Changes a volume (Tomb Engine only): the size and rotation of a box, the diamete
 | `volume.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `volume.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `volume.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `volume.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `volume.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `volume.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `volume.rotation` | object or null | The rotation of a box volume in degrees; null for a sphere. |
 | `volume.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
@@ -6897,6 +7010,8 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggersWithOldName[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggersWithOldName[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggersWithOldName[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggersWithOldName[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggersWithOldName[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggersWithOldName[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggersWithOldName[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -6916,6 +7031,8 @@ Adds a volume or global event set (Tomb Engine only) with a name that is unique 
 | `triggersWithOldName[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggersWithOldName[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggersWithOldName[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggersWithOldName[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggersWithOldName[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggersWithOldName[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `triggersWithOldName[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggersWithOldName[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -7009,6 +7126,8 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggersWithOldName[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggersWithOldName[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggersWithOldName[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggersWithOldName[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggersWithOldName[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggersWithOldName[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggersWithOldName[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -7028,6 +7147,8 @@ Changes an event set by index or name (Tomb Engine only): its name, folder, acti
 | `triggersWithOldName[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggersWithOldName[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggersWithOldName[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggersWithOldName[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggersWithOldName[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggersWithOldName[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `triggersWithOldName[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggersWithOldName[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -7111,6 +7232,8 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggers[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggers[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -7130,6 +7253,8 @@ Removes an event set by index or name (Tomb Engine only). The volumes that ran i
 | `triggers[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `triggers[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -7209,6 +7334,8 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `groups[].triggers[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `groups[].triggers[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `groups[].triggers[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `groups[].triggers[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `groups[].triggers[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `groups[].triggers[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `groups[].triggers[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -7228,6 +7355,8 @@ Lists the flip groups (flip maps) that rooms or triggers use: the room pairs of 
 | `groups[].triggers[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `groups[].triggers[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `groups[].triggers[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `groups[].triggers[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `groups[].triggers[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `groups[].triggers[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `groups[].triggers[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `groups[].triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -7375,6 +7504,8 @@ Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its m
 | `camera.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `camera.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `camera.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `camera.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `camera.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `values` | object | The mode, the move timer and the glide out of the camera after the change. |
 | `values.mode` | one of: default, locked, sniper | The mode of the camera: default, locked or sniper. |
@@ -7427,6 +7558,8 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].cameras[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `sequences[].cameras[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `sequences[].cameras[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `sequences[].cameras[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `sequences[].cameras[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `sequences[].cameras[].fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `sequences[].cameras[].flyby` | object | The values of the flyby camera. |
 | `sequences[].cameras[].flyby.sequence` | integer | The sequence, from 0 to 255. |
@@ -7458,6 +7591,8 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `sequences[].triggers[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `sequences[].triggers[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `sequences[].triggers[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `sequences[].triggers[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `sequences[].triggers[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `sequences[].triggers[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `sequences[].triggers[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -7477,6 +7612,8 @@ Lists the flyby sequences of the level: their cameras in the order of their numb
 | `sequences[].triggers[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `sequences[].triggers[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `sequences[].triggers[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `sequences[].triggers[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `sequences[].triggers[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `sequences[].triggers[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `sequences[].triggers[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `sequences[].triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
@@ -7557,6 +7694,8 @@ Adds a flyby camera to a sequence over the middle of a sector of a room, at a he
 | `camera.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `camera.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `camera.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `camera.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `camera.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `camera.fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `camera.flyby` | object | The values of the flyby camera. |
 | `camera.flyby.sequence` | integer | The sequence, from 0 to 255. |
@@ -7635,6 +7774,8 @@ Changes a flyby camera: its sequence (0 to 7 in TR4, to 15 in TR5, to 255 in the
 | `camera.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `camera.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `camera.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `camera.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `camera.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `camera.fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `camera.flyby` | object | The values of the flyby camera. |
 | `camera.flyby.sequence` | integer | The sequence, from 0 to 255. |
@@ -7696,6 +7837,8 @@ Sets the strength of a sink as the sink window shows it, from 1 (weak) to 32 (st
 | `sink.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `sink.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `sink.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `sink.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `sink.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `strength` | integer | The strength as the sink window shows it, from 1 to 32 (objects.get shows the stored value, one less). |
 | `changed` | boolean | Whether the strength changed; false when the sink already had it, and then no undo step was made. |
@@ -7729,6 +7872,11 @@ Lists the imported geometry models of the level: index, name, path, import scale
 | `models[].error` | string or null | Why the model did not load, or null. |
 | `models[].triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `models[].objects` | integer | The number of objects in the rooms that place the model. |
+| `models[].size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `models[].size.x` | number | The size along x, in world units. |
+| `models[].size.y` | number | The height, in world units. |
+| `models[].size.z` | number | The size along z, in world units. |
+| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `offset` | integer | The number of models skipped before the page. |
@@ -7739,7 +7887,7 @@ Lists the imported geometry models of the level: index, name, path, import scale
 
 **Load imported geometry**. Action, recommended: Auto runs it without asking.
 
-Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index. One undo step.
+Loads a model file into the level without a dialog, with an import preset (the first by default), an import scale and a name. A file that is already a model, or that cannot be read, is refused and nothing changes. Answers the model with its index and its size: compare it with Lara, who stands 762 units tall (a real metre is about 420 units, not a sector). One undo step.
 
 **Arguments**
 
@@ -7747,7 +7895,7 @@ Loads a model file into the level without a dialog, with an import preset (the f
 |---|---|---|---|---|
 | `path` | string | yes |  | The full path of the model file (obj, fbx, dae, 3ds, mqo, ply and the other formats of the import window), or a path relative to the folder of a saved level. |
 | `preset` | string or null | no |  | The import preset by name, as importedGeometry.list lists them; left out, the first one ('Normal scale to TR scale'). |
-| `scale` | number or null | no |  | The scale of the import: world units per unit of the file. Left out, that of the preset. |
+| `scale` | number or null | no |  | The scale of the import: world units per unit of the file, 420 for a model of a real thing in metres. Left out, that of the preset, which is 1024 (a sector) for most of them. |
 | `name` | string or null | no |  | The name of the model in the level; left out, the file name without its extension. |
 
 **Answer**
@@ -7763,6 +7911,11 @@ Loads a model file into the level without a dialog, with an import preset (the f
 | `model.error` | string or null | Why the model did not load, or null. |
 | `model.triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `model.objects` | integer | The number of objects in the rooms that place the model. |
+| `model.size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `model.size.x` | number | The size along x, in world units. |
+| `model.size.y` | number | The height, in world units. |
+| `model.size.z` | number | The size along z, in world units. |
+| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `fingerprint` | string | The fingerprint of importedGeometry.list after the load. |
 
 ### `importedGeometry.remove`
@@ -7791,6 +7944,11 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `removed.error` | string or null | Why the model did not load, or null. |
 | `removed.triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `removed.objects` | integer | The number of objects in the rooms that place the model. |
+| `removed.size` | object or null | The size of a loaded model at scale 1; left out otherwise. |
+| `removed.size.x` | number | The size along x, in world units. |
+| `removed.size.y` | number | The height, in world units. |
+| `removed.size.z` | number | The size along z, in world units. |
+| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
 | `objectsWithoutModel` | integer | The number of imported geometry objects in the rooms that placed the model. They stay in their rooms without a model and are not compiled; give them another model with importedGeometry.edit or delete them with objects.delete. |
 | `list` | object | The first page of importedGeometry.list after the removal: the later models moved down one index, and its fingerprint is new. |
 | `list.models` | array of object | The models of the page, in the order of their indexes. |
@@ -7802,6 +7960,7 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `list.models[].error` | string or null | Why the model did not load, or null. |
 | `list.models[].triangles` | integer | The number of triangles of a loaded model; 0 otherwise. |
 | `list.models[].objects` | integer | The number of objects in the rooms that place the model. |
+| `list.models[].size` | same shape as removed.size | The size of a loaded model at scale 1; left out otherwise. |
 | `list.presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `list.total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `list.offset` | integer | The number of models skipped before the page. |
@@ -7849,6 +8008,8 @@ Places a model of the level, by index or name, at the middle of a sector of a ro
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `model` | integer or null | The index of the model of the object in importedGeometry.list, or null when it has none. |
 | `scale` | number | The scale of the object. |
@@ -7915,6 +8076,8 @@ Changes an imported geometry object: its model, scale, tint (each component 0 to
 | `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `model` | integer or null | The index of the model of the object in importedGeometry.list, or null when it has none. |
 | `scale` | number | The scale of the object. |
@@ -8360,6 +8523,7 @@ Reads the wads, the sound catalogs or the level textures of the level again from
 | `missingObjects` | integer | The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out. |
 | `missingSounds` | integer | The number of selected sounds that no loaded sound catalog holds after the reload; the compiler leaves them out. |
 | `fingerprint` | string | The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take. |
+| `unchangedWads` | array of integer or null | The indices of the wads whose file has not changed since the editor loaded it before, so the reload brought nothing new: when you changed such a wad in WadTool, it is not saved yet (wad.save there). Left out when there are none. |
 
 ## Building blocks
 
@@ -8375,7 +8539,7 @@ Carves a straight corridor between two rooms that face each other across a gap a
 |---|---|---|---|---|
 | `from` | integer | yes |  | The slot of the first room. Not a flip room: the portals reach the flip rooms by themselves. |
 | `to` | integer | yes |  | The slot of the second room, which must face the first across a gap along X or Z (rooms that touch already take build.connect-rooms). Not a flip room. |
-| `width` | integer | no | `1` | The width of the corridor across its way, in sectors; default 1 (two metres). |
+| `width` | integer | no | `1` | The width of the corridor across its way, in sectors; default 1. |
 | `height` | integer | no | `1024` | The room between the floor and the ceiling of the corridor, in world units (256 per click); default 1024 (four clicks). Less than Lara's headroom (762 by default, rules.get gives the level's) makes a crawlspace, where the level is judged with crawling (rules.get moves.crawl). |
 | `floor` | integer or null | no |  | The world height of the flat floor of the corridor (Y up, 256 per click); without it the floor of the first room in front of the corridor. At each end the floor may differ from the room's by at most Lara's climb. |
 | `at` | integer or null | no |  | The first sector of the corridor across its way, in the sector coordinates of the first room: its Z for a corridor along X, its X for one along Z. Without it the corridor is in the middle of where the rooms face each other. |
@@ -8429,6 +8593,8 @@ Carves a straight corridor between two rooms that face each other across a gap a
 | `corridor.portals[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `corridor.portals[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `corridor.portals[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `corridor.portals[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `corridor.portals[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `corridor.portals[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `corridor.portals[].portal` | object | The direction, the destination and the faces of the portal. |
 | `corridor.portals[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -8515,6 +8681,8 @@ Joins two rooms that touch with a portal over where they touch: side by side, wh
 | `portal.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `portal.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `portal.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `portal.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `portal.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `portal.fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `portal.portal` | object | The direction, the destination and the faces of the portal. |
 | `portal.portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
@@ -8598,6 +8766,8 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `door.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `door.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `door.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `door.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `door.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `door.fingerprint` | string |  |
 | `opener` | object or null | The new switch or key hole with its address; null for the opener trigger. |
 | `opener.object` | same shape as door.object |  |
@@ -8613,6 +8783,8 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
 | `triggers[].trigger` | object | The type, the target and the parameters of the trigger. |
 | `triggers[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
@@ -8632,6 +8804,8 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `triggers[].trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `triggers[].trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `triggers[].trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `triggers[].trigger.target.object.mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `triggers[].trigger.target.object.wad` | integer or null | The index of the wad that the object comes from; left out with only one wad. |
 | `triggers[].trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
 | `triggers[].trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggers[].trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |

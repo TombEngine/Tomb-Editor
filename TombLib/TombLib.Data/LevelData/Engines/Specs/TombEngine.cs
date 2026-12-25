@@ -170,6 +170,7 @@ internal static class TombEngine
             HasAnimationBlending = true,
             HasRootMotion = true,
             HasKeyFrameLimit = false,
+            HasUnlimitedMeshReach = true,
             AnimCommands = [.. WadRules.ClassicAnimCommands, WadAnimCommandType.DisableInterpolation],
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water, WadSoundEnvironmentType.Quicksand, WadSoundEnvironmentType.Underwater],
             HasFootConditions = false,

@@ -407,6 +407,13 @@ internal sealed class ObjectRenderer : IDisposable
             }
         }
 
+        if (scene.ScaleFigure is var (figure, figureTransform) && GetMoveable(figure, level.Settings) is { } figureMesh && IsVisible(figureMesh.Bounds, figureTransform))
+        {
+            EnsureMoveableUploaded(figureMesh, figure, level.Settings);
+            figureMesh.Instances.Add(new InstanceData { Model = Matrix4x4.Transpose(figureTransform), Tint = Vector4.One, NormalTint = Vector4.One });
+            totalInstances++;
+        }
+
         if (totalInstances == 0)
             return;
         if (totalInstances > _instanceCapacity)

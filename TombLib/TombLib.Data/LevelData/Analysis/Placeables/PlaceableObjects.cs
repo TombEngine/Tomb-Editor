@@ -51,16 +51,16 @@ public static class PlaceableObjects
         return offer.First switch
         {
             WadStatic staticMesh => new Placeable(kind, id, TrCatalog.GetStaticName(version, id), PlaceableCategories.OfStatic(version, staticMesh),
-                CategoryOrNull(TrCatalog.GetStaticCategory(version, id)), null, offer.Wad, offer.Count, null),
+                TextOrNull(TrCatalog.GetStaticCategory(version, id)), null, offer.Wad, offer.Count, null, TextOrNull(staticMesh.Mesh.Name)),
             WadSpriteSequence sequence => new Placeable(kind, id, TrCatalog.GetSpriteSequenceName(version, id), PlaceableCategory.Other,
                 null, PlaceableCategories.TombEngineSpriteSlotOf(version, id), offer.Wad, offer.Count, sequence.Sprites.Count),
             _ => new Placeable(kind, id, TrCatalog.GetMoveableName(version, id), PlaceableCategories.OfMoveable(version, id),
-                CategoryOrNull(TrCatalog.GetMoveableCategory(version, id)), PlaceableCategories.TombEngineSlotOf(version, id), offer.Wad, offer.Count, null)
+                TextOrNull(TrCatalog.GetMoveableCategory(version, id)), PlaceableCategories.TombEngineSlotOf(version, id), offer.Wad, offer.Count, null)
         };
     }
 
-    private static string? CategoryOrNull(string? category)
-        => string.IsNullOrEmpty(category) ? null : category;
+    private static string? TextOrNull(string? text)
+        => string.IsNullOrEmpty(text) ? null : text;
 
     // The object of the first wad that has the slot (the one the level uses), the index of that wad, and how many wads have the slot.
     private readonly record struct Offer(IWadObject First, int Wad, int Count);

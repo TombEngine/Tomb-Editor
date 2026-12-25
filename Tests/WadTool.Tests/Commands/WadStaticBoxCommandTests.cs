@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Numerics;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.Wad;
 using WadTool.Commands;
 
@@ -71,6 +72,17 @@ public sealed class WadStaticBoxCommandTests : WadCommandTestBase
         => AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.StaticSetProperties, new SetStaticPropertiesArguments(s_static, CollisionBox: new BoxValue(0, 10, 0, 1, 0, 1)));
 
     [TestMethod]
+    public void ABoxFurtherAwayThanTheLevelFileHoldsIsSetWithAWarning()
+    {
+        var arguments = new SetStaticPropertiesArguments(s_static, VisibilityBox: new BoxValue(39936, 0, 0, 99328, 512, 1024));
+        string? warning = Get<ObjectDetails>(WadToolCommandIds.StaticSetProperties, arguments).Warning;
+
+        StringAssert.Contains(warning, "99328 units");
+        Assert.AreEqual(warning, Get<ObjectDetails>(WadToolCommandIds.ObjectGet, new ObjectArguments(s_static)).Warning);
+        Assert.IsNull(Get<ObjectDetails>(WadToolCommandIds.StaticSetProperties, new SetStaticPropertiesArguments(s_static, FitVisibilityBoxToMesh: true)).Warning);
+    }
+
+    [TestMethod]
     public void AnImportedStaticAndAnImportedMeshGetTheBoxOfTheStaticEditor()
     {
         string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");
@@ -84,6 +96,11 @@ public sealed class WadStaticBoxCommandTests : WadCommandTestBase
 
             _ = Get<ObjectDetails>(WadToolCommandIds.MeshImport, new ImportMeshArguments(s_static, file, Preset: "Metasequoia MQO unscaled"));
             AssertBoxesLieAroundTheMesh(Static);
+
+            // The scale of the caller wins over the one of the preset, and the answer shows the size next to Lara.
+            Assert.AreEqual(new MeasuredSize(128, 256, 0, 0.34f), Get<ObjectDetails>(WadToolCommandIds.StaticImport, new ImportStaticArguments(file, Slot: 51, Scale: 0.5f)).Size);
+            Assert.AreEqual(256.0f, Get<ObjectDetails>(WadToolCommandIds.MeshImport, new ImportMeshArguments(s_static, file, Scale: 0.5f)).Size?.Y);
+            _ = AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.StaticImport, new ImportStaticArguments(file, Slot: 52, Scale: 0.0f));
         }
         finally
         {

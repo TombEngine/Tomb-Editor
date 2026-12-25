@@ -32,7 +32,7 @@ public enum LookRoomScope
 /// <param name="Moveables">Whether moveables (Lara, enemies, pickups, doors) are drawn.</param>
 /// <param name="Statics">Whether static meshes are drawn.</param>
 /// <param name="ImportedGeometry">Whether imported geometry is drawn.</param>
-/// <param name="Markers">Whether the markers of the objects that the game does not draw as meshes are drawn: lights, cameras, flyby cameras, sinks, sound sources and the like, and the room sprites.</param>
+/// <param name="Markers">Whether the markers of the objects that the game does not draw as meshes are drawn: lights, cameras, flyby cameras, sinks, sound sources and the like, the room sprites, and in the texture views the grid outlines of invisible faces.</param>
 /// <param name="GhostBlocks">Whether ghost blocks are drawn.</param>
 /// <param name="Volumes">Whether trigger volumes are drawn.</param>
 /// <param name="Horizon">Whether the horizon (the sky) is drawn behind the rooms, when the level has one.</param>

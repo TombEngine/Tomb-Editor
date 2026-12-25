@@ -41,6 +41,8 @@ public class LookCommandTests
     [DataRow("{\"room\": 0, \"fieldOfView\": 170}", DisplayName = "A field of view too wide")]
     [DataRow("{\"room\": 0, \"width\": 4096}", DisplayName = "A picture too wide")]
     [DataRow("{\"room\": 99}", DisplayName = "A room that does not exist")]
+    [DataRow("{\"room\": 0, \"lara\": {\"x\": 1}}", DisplayName = "Half a sector for Lara")]
+    [DataRow("{\"room\": 0, \"lara\": {\"x\": 0, \"z\": 0}}", DisplayName = "Lara in a wall")]
     public void ACameraThatCannotBeMadeIsRefusedBeforeTheDeviceIsAsked(string argumentsJson)
     {
         StaUiThread.Run(() =>
@@ -68,6 +70,11 @@ public class LookCommandTests
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, result.Message);
             StringAssert.Contains(result.Message, "graphics device");
+
+            CommandRunResult withLara = RunAsAgent(rig, "{\"room\": 0, \"lara\": {}}");
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, withLara.Outcome, withLara.Message);
+            StringAssert.Contains(withLara.Message, "Lara", "The level has no wad with her.");
         });
     }
 

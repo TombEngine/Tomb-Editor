@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombEditor.Commands.Objects;
 using TombLib.LevelData;
 using TombLib.LevelData.LevelOptions;
@@ -211,6 +212,7 @@ public sealed record ReloadFailure(
 /// <param name="MissingObjects">The number of missing objects after the reload.</param>
 /// <param name="MissingSounds">The number of selected sounds that no catalog holds after the reload.</param>
 /// <param name="Fingerprint">The fingerprint of <c>levelSettings.get</c> after the reload.</param>
+/// <param name="UnchangedWads">The indices of the wads whose file is the one that was loaded before, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record ReloadResourcesResult(
     [property: Description("The number of wads that were read again; 0 when wads were not asked for.")] int Wads,
     [property: Description("The number of sound catalogs that were read again; 0 when soundCatalogs were not asked for.")] int SoundCatalogs,
@@ -219,4 +221,7 @@ public sealed record ReloadResourcesResult(
     [property: Description("The number of files that did not load after the 200 listed.")] int MoreFailed,
     [property: Description("The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out.")] int MissingObjects,
     [property: Description("The number of selected sounds that no loaded sound catalog holds after the reload; the compiler leaves them out.")] int MissingSounds,
-    [property: Description("The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take.")] string Fingerprint);
+    [property: Description("The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take.")] string Fingerprint,
+    [property: Description("The indices of the wads whose file has not changed since the editor loaded it before, so the reload brought nothing new: when you changed such a wad in WadTool, it is not saved yet (wad.save there). Left out when there are none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<int>? UnchangedWads = null);

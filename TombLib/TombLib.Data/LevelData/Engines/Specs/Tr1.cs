@@ -169,6 +169,7 @@ internal static class Tr1
             HasAnimationBlending = false,
             HasRootMotion = false,
             HasKeyFrameLimit = true,
+            HasUnlimitedMeshReach = false,
             AnimCommands = WadRules.ClassicAnimCommands,
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water],
             HasFootConditions = true,

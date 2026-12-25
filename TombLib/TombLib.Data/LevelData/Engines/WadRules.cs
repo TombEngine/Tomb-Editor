@@ -66,6 +66,12 @@ public sealed record WadRules
     /// <summary>Gets a value indicating whether a key frame has a largest size, one byte that counts its words.</summary>
     public required bool HasKeyFrameLimit { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the level file holds the vertices of the meshes and the boxes of the key frames at any distance from the origin of their object. Without it they end at
+    /// <see cref="Analysis.ObjectReach.Limit"/>, as the boxes of the static meshes do in every engine.
+    /// </summary>
+    public required bool HasUnlimitedMeshReach { get; init; }
+
     /// <summary>Gets the commands that an animation can have, in the order of their numbers.</summary>
     public required IReadOnlyList<WadAnimCommandType> AnimCommands { get; init; }
 

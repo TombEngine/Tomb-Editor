@@ -277,5 +277,5 @@ public sealed class WadLibraryCommandContributor(
     }
 
     private CommandDescriptor Create<TArguments, TResult>(string id, CommandKind kind, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => WadAnswers.CreateCommand(text, id, kind, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(text, workspace, id, kind, titleKey, categoryKey, run);
 }

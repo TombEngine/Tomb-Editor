@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombEditor.LevelResources;
 using TombLib;
 using TombLib.GeometryIO;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -218,7 +219,8 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
             model.LoadedModel is not null && model.LoadException is null,
             model.LoadException?.Message,
             model.LoadedModel?.TotalTriangles ?? 0,
-            placed.Count(instance => ReferenceEquals(instance.Model, model)));
+            placed.Count(instance => ReferenceEquals(instance.Model, model)),
+            MeasuredSize.OfModel(model));
 
     private ImportedGeometryResult Describe(ImportedGeometryInstance instance, IReadOnlyList<string> changed)
     {

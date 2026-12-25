@@ -18,6 +18,8 @@ public sealed record PlayText(string Message, string? Suggestion);
 /// </summary>
 public static class PlayabilityText
 {
+    private const int MaxNamedDoors = 5;
+
     private const string Limits = "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the movement setting of the level; monkey swings, ropes, "
         + "poles, pushable blocks and other moveables are not followed.";
 
@@ -52,10 +54,10 @@ public static class PlayabilityText
             "Load a wad that has the object, replace the object with one that the wads have, or delete it.");
     }
 
-    /// <summary>Tells why a door stays shut, or that the check does not judge it.</summary>
-    /// <param name="door">The door, with a problem.</param>
+    /// <summary>Tells why a door stays shut, that a script may open it, or that the check does not judge it.</summary>
+    /// <param name="door">The door.</param>
     /// <param name="game">The game version of the level.</param>
-    /// <returns>The text, or <see langword="null"/> when the door opens.</returns>
+    /// <returns>The text, or <see langword="null"/> when the door opens as far as the check can tell.</returns>
     public static PlayText? Of(DoorReach door, TRVersion.Game game)
     {
         string name = "The door " + NameOf(door.Door, game);
@@ -83,8 +85,27 @@ public static class PlayabilityText
                 "Set all five code bits on the triggers that Lara reaches, or make the triggers with the missing bits reachable. All triggers of a sector use the code bits of the one that sets it up: "
                     + "the switch, key or pickup trigger, otherwise the oldest."),
             PlayProblem.NotJudged => Stopped,
+            _ when door.ScriptedIn is { } place => new PlayText(name + " may be opened by a script (named in " + place + "); no trigger names it. The check takes it as open.", null),
             _ => null
         };
+    }
+
+    /// <summary>Tells that scripts may open doors, in one sentence for all of them.</summary>
+    /// <param name="doors">The doors that a script or an event set names and no trigger does, at least one.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    public static PlayText Scripted(IReadOnlyList<DoorReach> doors, TRVersion.Game game)
+    {
+        if (doors.Count == 1 && Of(doors[0], game) is { } single)
+            return single;
+
+        string named = string.Join(", ", doors.Take(MaxNamedDoors).Select(door => NameOf(door.Door, game)));
+        string more = doors.Count > MaxNamedDoors ? $" and {doors.Count - MaxNamedDoors} more" : string.Empty;
+
+        return new PlayText(
+            $"{doors.Count} doors that no trigger names may be opened by a script (named in {string.Join(", ", doors.Select(static door => door.ScriptedIn).Distinct())}), so the check takes them as open: "
+                + named + more + ".",
+            null);
     }
 
     /// <summary>Tells why a hole cannot be used, or why the check does not judge it.</summary>

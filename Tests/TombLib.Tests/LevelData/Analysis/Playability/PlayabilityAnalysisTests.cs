@@ -1,3 +1,4 @@
+using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
@@ -5,6 +6,7 @@ using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.VisualScripting;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
@@ -100,6 +102,59 @@ public class PlayabilityAnalysisTests
         Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning));
         Assert.AreEqual(new VectorInt2(6, 2), findings[0].Sector, "The finding of the door is at the door.");
         Assert.AreSame(level.East.Room, findings[1].Room, "Portals join the room behind the door to Lara's room, so not getting in is this check's finding.");
+    }
+
+    [TestMethod]
+    [DataRow("DoorsOfTheHall = { 'hall_door', 'other' }", true)]
+    [DataRow("GetMoveableByName(\"hall_door\"):Enable()", true)]
+    [DataRow("-- GetMoveableByName(\"hall_door\")", false, DisplayName = "In a comment")]
+    [DataRow("--[[ Old:\nGetMoveableByName(\"hall_door\")\n]]", false, DisplayName = "In a comment of several lines")]
+    [DataRow("--[[ Old\n]] GetMoveableByName(\"hall_door\")", true, DisplayName = "Behind a comment")]
+    [DataRow("GetMoveableByName(\"hall_door_2\")", false, DisplayName = "Another name")]
+    public void ADoorThatOnlyTheLevelScriptNamesIsTakenAsOpen_AndTheCheckSaysSoOnce(string script, bool opens)
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllText(path, script);
+            level.Level.Settings.TenLuaScriptFile = path;
+
+            PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+            LevelFinding[] findings = [.. PlayabilityCheck.Findings(report, level.Level)];
+
+            Assert.AreEqual(opens ? PlayProblem.None : PlayProblem.NoTrigger, report.Doors.Single().Problem);
+            Assert.AreEqual(opens, RoomOf(report, level.East).Reached > 0, "The room behind the door is judged as if the door were open.");
+            Assert.AreEqual(opens ? 1 : 2, findings.Length, "Shut, the door and the room behind it are findings.");
+            Assert.AreEqual(opens, findings[0].Message.Contains("may be opened by a script (named in the level script " + Path.GetFileName(path), StringComparison.Ordinal), findings[0].Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void ADoorThatANodeOfAnEventSetNamesIsTakenAsOpen()
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        var set = new VolumeEventSet { Name = "Open the hall" };
+        var first = new TriggerNodeAction();
+        var second = new TriggerNodeAction();
+
+        second.Arguments.Add(new TriggerNodeArgument { Name = "moveable", Value = "\"hall_door\"" });
+        first.Next = second;
+        set.Events[EventType.OnVolumeEnter].Nodes.Add(first);
+        level.Level.Settings.VolumeEventSets.Add(set);
+
+        DoorReach door = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual((0, "the event set Open the hall"), (door.OpenedAt, door.ScriptedIn));
     }
 
     [TestMethod]

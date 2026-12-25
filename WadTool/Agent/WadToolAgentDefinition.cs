@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombLib.Graphics;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using WadTool.Commands;
@@ -17,6 +18,7 @@ public static class WadToolAgentDefinition
         "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the "
         + "objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, "
         + "each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
+        + "Sizes are in world units, 1024 to a sector of the level. " + MeasuredSize.Guidance + "Lara, the enemies and the vehicles look along +Z, and an object for a wall has its back at +Z. "
         + "Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and "
         + "wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, "
         + "object.assignId (move to a free slot), object.setLuaProperties, static.import, static.setProperties and static.setLights. wad.convertToTombEngine makes a Tomb Engine wad of the destination "

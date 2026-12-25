@@ -6,6 +6,7 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
+using TombLib.Wad;
 using TombEditor;
 
 namespace TombEditor.Rendering;
@@ -100,6 +101,8 @@ public readonly struct RenderScene
     // body fill (derived shades match the legacy DrawGhostBlockBodies formula).
     public readonly Vector4 GhostBlockColor;
     public readonly float GhostBlockUnfold;
+    // A moveable that is not part of the level, such as the Lara that a look stands in its picture to show the scale.
+    public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
 
     public RenderScene(
         Level             level,
@@ -152,7 +155,8 @@ public readonly struct RenderScene
         bool cameraPreview = false,
         float ghostBlockUnfold = 1.0f,
         IReadOnlyList<Room>? selectedRooms = null,
-        bool showSeamCracks = false)
+        bool showSeamCracks = false,
+        (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -200,6 +204,7 @@ public readonly struct RenderScene
         VolumeColor                   = volumeColor;
         GhostBlockColor               = ghostBlockColor;
         GhostBlockUnfold              = ghostBlockUnfold;
+        ScaleFigure                   = scaleFigure;
         ShowRealTintForObjects = showRealTintForObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;

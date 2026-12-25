@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombEditor.Commands.Objects;
+using TombLib.Graphics;
 
 namespace TombEditor.Commands.ImportedGeometries;
 
@@ -15,6 +17,7 @@ namespace TombEditor.Commands.ImportedGeometries;
 /// <param name="Error">Why the model did not load.</param>
 /// <param name="Triangles">The number of triangles.</param>
 /// <param name="Objects">The number of objects that place the model.</param>
+/// <param name="Size">The size of a loaded model, or <see langword="null"/>.</param>
 public sealed record ImportedModelInfo(
     [property: Description("The index of the model in the list of the level, from 0.")] int Index,
     [property: Description("The name of the model.")] string Name,
@@ -23,7 +26,10 @@ public sealed record ImportedModelInfo(
     [property: Description("Whether the model is loaded; an object of a model that did not load is missing and is not compiled.")] bool Loaded,
     [property: Description("Why the model did not load, or null.")] string? Error,
     [property: Description("The number of triangles of a loaded model; 0 otherwise.")] int Triangles,
-    [property: Description("The number of objects in the rooms that place the model.")] int Objects);
+    [property: Description("The number of objects in the rooms that place the model.")] int Objects,
+    [property: Description("The size of a loaded model at scale 1; left out otherwise.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    MeasuredSize? Size = null);
 
 /// <summary>What <c>importedGeometry.list</c> answers.</summary>
 /// <param name="Models">The models of the page.</param>

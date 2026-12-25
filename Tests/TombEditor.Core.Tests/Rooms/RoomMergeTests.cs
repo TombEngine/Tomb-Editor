@@ -75,6 +75,24 @@ public sealed class RoomMergeTests
     }
 
     [TestMethod]
+    public void APortalThatIsWiderThanTheOtherRoomGoesWhole()
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2);
+
+        merged.Position = new VectorInt3(Size - 2, 0, 2);
+
+        // The sector at Z 2 leads to a corner of the border walls of the other room, which is no sector of the merged room.
+        kept.AddObject(_level, new PortalInstance(new RectangleInt2(Size - 1, 2, Size - 1, Size - 2), PortalDirection.WallPositiveX, merged));
+
+        var changed = new RoomMerge([kept, merged]).Run(_level);
+
+        Assert.AreEqual(0, kept.Portals.Count(), "A portal to a room that is gone would be left.");
+        Assert.AreEqual(0, merged.Portals.Count());
+        Assert.IsTrue(changed.Contains(kept));
+    }
+
+    [TestMethod]
     public void AFloorPortalBetweenMergedRoomsGoes_AndSoDoesTheOneOfTheFlipRoom()
     {
         Room upper = AddRoom(0, 0, 3072);
