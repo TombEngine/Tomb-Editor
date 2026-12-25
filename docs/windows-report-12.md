@@ -15,12 +15,11 @@ measured files and sounds are in `docs/windows-report-12/`.
 2. **Listen to the notes boxes with Narrator once.** It was the middle of the night, so speech was not switched on.
    What a screen reader is given was read instead, and it lacks the name of the box (item 4.5).
 3. **A `.prj` file for a real import.** There is none on the laptop; only the dialog could be opened (item 3).
-4. **Decide the points of part D** (section 14): the sector buttons for a ghost block, and where the notes box of
-   TombIDE goes.
+4. Part D is decided (section 14). Only the advice in 14.7 has no answer yet.
 5. Job 3 needs nothing: the raised corners are gone from the last version of the level (section "Job 3").
-6. **Decide three names of TR5** in the catalogs: 135, 344 and 413 (item 2.5), and whether TR3 322 becomes
-   BLINKING_LIGHT (item 2.3).
-7. **Listen to the examples in `windows-report-12/sounds/`**, and decide the three sounds in doubt (item 2.6).
+6. **One name of TR5 is left to decide**: 344, "Grappling hook" is suggested (item 2.5). The owner keeps the names of
+   135 and 413. TR3 322 can stay as it is; BLINKING_LIGHT was not tried in a game (item 2.3).
+7. The three sounds in doubt are decided: the owner listened to them (item 2.6).
 8. TR5 can only be looked at in TombEngine, because no engine for it is on the laptop. TR4 486 and TR5 276 and 324
    are in no original level here.
 
@@ -73,8 +72,18 @@ Found, the same in the old build:
 
 ## Summary of job 2
 
-**No correction was proved wrong.** Of 150 changed entries, 46 were confirmed in the game, 18 by the engine's own list
-and 40 sounds by their recording. 6 are in doubt, and 13 could not be tested. The full count is at the top of "Job 2".
+**No correction points to a wrong object, but two sounds of TR2 should get another number** (item 2.6). Of 150 changed
+entries, 46 were confirmed in the game, 18 by the engine's own list and 40 sounds by their recording. One name is in
+doubt, and 13 entries could not be tested. The full count is at the top of "Job 2".
+
+To change in the catalogs, after the decisions of the owner:
+
+- TR2 sound 352 EXPLOSION2: 454 instead of 106.
+- TR2 sound 317 CRUNCH1: 513 instead of 642.
+- TR5 344: the name "Grappling hook" instead of "Crossbow bolt" (suggested). The slot stays.
+- Nothing for TR2 210, TR5 135 and TR5 413.
+
+To change in the sound pack of TombEngine: the recordings of 679 and 682 are swapped.
 
 Found:
 
@@ -82,7 +91,6 @@ Found:
 - **The box "Enable" of the event window does not work, in both builds** (item 2.11).
 - With the old catalogs, the embers of TR2 crash TombEngine (item 2.7). The new ones cure this.
 - Two objects of TR3 now share one slot, so WadTool warns about it (item 2.3).
-- Three names and three sounds are in doubt (items 2.5 and 2.6).
 
 ## Machine, commits and games
 
@@ -305,11 +313,11 @@ says that no trigger names the door.
 | Subject | What the owner said | What was found |
 | --- | --- | --- |
 | 14.1 Handles of a diagonal ghost block | Easy to hit. "How do you turn a diagonal ghost block back to a normal ghost block?" | It is "Remove diagonal" in the context menu; the owner did not find it. |
-| 14.2 Which half moves | Alright, but clicking the floor, ceiling and wall buttons of the sector options would be more intuitive | With a ghost block selected these buttons could also take its diagonal away. Today only the context menu does. |
-| 14.3 Context menu | "Extremely offset, not under the cursor at all" | Measured: it opened at 1.25 times the position of the pointer (593,662 became 741,827; `14-context-menu.jpg`). The old build does the same. |
-| 14.4 Font of the notes boxes | Too small | Both boxes use the font of the window, 12. |
-| 14.5 Examples in the notes boxes | Should differ: one per level, one per game | One text for both, `AgentNotes` in `TombLib.json`. |
-| 14.6 Place in TombIDE | At the bottom of the Game page, and taller | Now the second section, 120 to 420 high. |
+| 14.2 Which half moves | Alright, but clicking the floor, ceiling and wall buttons of the sector options would be more intuitive | Decided: with a ghost block selected these buttons should also take its diagonal away. Today only the context menu does. |
+| 14.3 Context menu | "Extremely offset, not under the cursor at all" | Measured: it opened at 1.25 times the position of the pointer (593,662 became 741,827; `14-context-menu.jpg`). The old build does the same. Decided: it has to open at the pointer. |
+| 14.4 Font of the notes boxes | Too small | Both boxes use the font of the window, 12. Decided: a larger font. |
+| 14.5 Examples in the notes boxes | Should differ: one per level, one per game | One text for both, `AgentNotes` in `TombLib.json`. Decided: two different texts. |
+| 14.6 Place in TombIDE | At the bottom of the Game page, and taller | Now the second section, 120 to 420 high. Decided: at the bottom, and taller. |
 | 14.7 Popup, or AvalonEdit with the font settings of TombIDE? | Asked for an opinion | Both boxes are AvalonEdit already. Advice: no popup; keep it on the page, at the bottom and taller, with the font of the script editor (Consolas 16 by default), and in Tomb Editor a larger font. |
 
 To 14.3: during part D the window was on a monitor of 100 percent, while the system stood at 125 percent. Later, with
@@ -321,12 +329,16 @@ system divided by the scale of the monitor. `Open()` in `WpfContextMenuHelper.cs
 
 Old is `Nickelony/NEW-WPF` at `74bd1809d`, new is `claude/catalogs` at `2bc9d01de`. TEN is TombEngine 2.0.2.
 
-**No correction was proved wrong.** All 150 changed entries have a result:
+**No correction points to a wrong object, but two sounds should get another number.** All 150 changed entries have a
+result:
 
 | Result | Entries |
 | --- | --- |
-| **The correction is wrong** | **0** |
-| In doubt | 6 (three names and three sounds, see 2.5 and 2.6) |
+| **The correction points to a wrong object** | **0** |
+| Another number is better, decided by the owner after listening | 2 (TR2 317 and 352, see 2.6) |
+| The number is right, but the sound pack has two recordings swapped | 1 (TR2 210, see 2.6) |
+| Name confirmed by the owner | 2 (TR5 135 and 413, see 2.5) |
+| In doubt | 1 (the name of TR5 344, see 2.5) |
 | Confirmed in the game | 46 |
 | Confirmed by the engine's own list (and by the conversion) | 18 |
 | Confirmed by the conversion only | 4 |
@@ -380,35 +392,52 @@ converter of both builds. In every line the old build does what the column "Befo
 TombEngine..."; the saved wads hold the same. The question of WadTool shows the difference well
 (`j2-convert-warnings.jpg`, old above, new below): 23 objects without a slot before, 5 now.
 
-2.3. **New: "Another object takes the same slot: (321) Light #2".** 321 had no slot and now goes to 1033 PULSE_LIGHT,
-like 322. Three original levels hold both: Lud's Gate, RX-Tech Mines and Meteorite Cavern. Nothing visible is lost,
-because both are only lights, but WadTool now warns about each of these levels. This speaks for BLINKING_LIGHT for 322,
-the open point of the pull request.
+2.3. **New: "Another object takes the same slot: (321) Light #2".** 322 went to 1033 PULSE_LIGHT before as well, and it
+was not changed. 321 had no slot and was lost; now it goes to 1033 too. So the sharing comes from the correction of 321,
+and that one is right: 321 pulses in the game. Three original levels hold both: Lud's Gate, RX-Tech Mines and Meteorite
+Cavern. Nothing visible is lost, because both are only lights, but WadTool now warns about each of these levels.
+BLINKING_LIGHT for 322, the open point of the pull request, would end the warning. It was not tried in a game.
 
 2.4. **The colors of the TR3 lights are lost.** In TR3X 318 is red, 319 white and 321 amber. In TombEngine all are
 white, because the light takes the color of the object, and that is white after a conversion. They turn, flicker and
 pulse as they should (`j2-lights-smoke-tr3x.jpg`, `j2-effects-tombengine.jpg`). The embers of TR2 are orange in TR2X
 and white in TombEngine. A hint in the documentation would be enough.
 
-2.5. **Three new names of TR5 describe the code, not the object** (`j2-doubtful-names.jpg`):
+2.5. **Names of TR5** (`j2-doubtful-names.jpg`):
 
-- 344 "Crossbow bolt" is a **grappling hook** with three claws. The slot CROSSBOW_BOLT is right, but its neighbors are
-  called "Grappling gun" and "Grappling type 1". "Grappling hook" would be clear.
-- 135 "Raising block 2" is four crossed beams of light in "Escape with the Iris". Nobody would look for it under a
-  block. Its old name was "Teleport (?)".
-- 413 "Fish tank" is a sheet that runs level and then bends down, like a waterfall. It still goes to WATERFALL4, so the
-  old name "Waterfall 4" fits what one sees and what TombEngine does.
+- 344 "Crossbow bolt" is a **grappling hook** with three claws. Only TR5 is concerned: in TR4 the slot 360 is a real
+  bolt, next to the crossbow and its three kinds of ammunition. TR5 took over the slots of the crossbow for its new
+  grappling gun, and the code of the game kept the old name. 341 "Grappling gun", 342 "Grappling type 1" and 344 are
+  only in "Red Alert", and 343 is in no original level. The slot CROSSBOW_BOLT is right. Suggested name, for TR5 only:
+  "Grappling hook".
+- 135 "Raising block 2" **stays, decided by the owner**. It looks like four crossed beams of light in "Escape with the
+  Iris", but it is a raising block.
+- 413 "Fish tank" **stays, decided by the owner**. It belongs to the fish tank and is seen when the tank is shot and the
+  glass breaks. The form of falling water fits that.
 
-No engine for TR5 is here, so this is only what the objects look like.
+No engine for TR5 is here, so the objects were only looked at.
 
-2.6. **Three sounds in doubt.** The numbers fit the names, but not the recordings:
+2.6. **Three sounds of TR2, judged by the owner.** The numbers fitted the names, but not the recordings. The owner
+listened to the original, the old number, the new number and the alternatives, all about equally loud. The originals
+were matched with the levels of TR2 and its `MAIN.SFX`.
 
-- TR2 210 SWINGING to 682 TR2_SWINGING: the TombEngine pack has the recordings of 679 TR2_Swing and 682 TR2_Swinging
-  the wrong way round. So TR2 65 and 210 each play the sound of the other. This is a fault of the pack, not of the
-  catalog.
-- TR2 317 CRUNCH1 to 642 TR2_CRUNCH1: the pack has another recording there (0.18). The closest one is 513
-  TR2_Spider_Explode (0.95). 642 and 643 both hold the recording of 318 CRUNCH2.
-- TR2 352 EXPLOSION2 to 106 TR4_EXPLOSION2: the recording is the one of 454 TR1_EXPLOSION (1.00), not of 106 (0.14).
+| Sound | Before | Correction | Decision of the owner | Reason |
+| --- | --- | --- | --- | --- |
+| 352 EXPLOSION2 | 352 | 106 TR4_EXPLOSION2 | **454 TR1_EXPLOSION** | "exactly the same sound" (1.00; 106 has 0.14) |
+| 317 CRUNCH1 | 641 | 642 TR2_CRUNCH1 | **513 TR2_SPIDER_EXPLODE** | "indistinguishable really" (0.95; 642 has 0.18) |
+| 210 SWINGING | 210 | 682 TR2_SWINGING | 682 stays | the fault is in the pack |
+
+- **The pack of TombEngine has the recordings of 679 TR2_Swing and 682 TR2_Swinging swapped.** The owner hears it too.
+  So TR2 65 and 210 each play the sound of the other. The numbers must not be swapped instead, because the settings
+  are right: 682 repeats, like 210, and 679 plays once, like 65. `TR2_Swing_01.wav` and `TR2_Swinging_01.wav` have to
+  change places in the pack.
+- 642 and 643 both hold recordings of 318 CRUNCH2. So the pack has no exact recording of CRUNCH1.
+- The settings of the chosen sounds differ a little from the originals. 454 does not start again while it still plays
+  (1.2 seconds), has no random pitch and is heard over 8 sectors; EXPLOSION2 may overlap, has a random pitch and is
+  heard over 10. 513 is heard over 20 sectors instead of 10, with volume 70 instead of 80. 349 SPIDER_EXPLODE uses 513
+  too.
+- No animation of an original TR2 level plays 65, 210, 317, 318 or 352, and the conversion changes only the sounds of
+  animations. So this matters only for wads whose own animations play them. It was not tried in a game.
 
 ### 2.7. Objects and names
 
@@ -476,7 +505,7 @@ TombEngine. Each object had a trigger under Lara, and OCB 0 if nothing else is s
 | TR4 | 486 ENEMY_SUB_MARINE | ID_ATTACK_SUB | 282 ATTACK_SUB | not tested: no original level has it; number and conversion are right |
 | TR5 | 95 Spider | SPIDER | 134 SPIDERS_EMITTER | confirmed in the game: TombEngine only; the OCB is the number of spiders, 0 gives none |
 | TR5 | 96 Spider generator | 134 SPIDERS_EMITTER | (none) | confirmed by the conversion only: no original level has it |
-| TR5 | 135 | name: Teleport (?) | name: Raising block 2 | **in doubt**: the object is four crossed beams of light, no block (2.5) |
+| TR5 | 135 | name: Teleport (?) | name: Raising block 2 | confirmed by the owner: it is a raising block, although it looks like beams of light (2.5) |
 | TR5 | 136 Headset talk point (?) | HEADSET_TALKING_POINT | (none) | confirmed by the conversion only |
 | TR5 | 149 | name: Bomb | name: Explosion | not tested: no engine for TR5; TombEngine shows an explosion |
 | TR5 | 149 Bomb | (none) | 446 EXPLOSION | confirmed in the game: TombEngine only |
@@ -484,13 +513,13 @@ TombEngine. Each object had a trigger under Lara, and OCB 0 if nothing else is s
 | TR5 | 301 Door 9_mip | 859 DOOR_TYPE10 | (none) | confirmed by the conversion only: 302 is not replaced by it any more |
 | TR5 | 324 Underwater door | UNDERWATER_DOOR | 890 UNDERWATER_DOOR1 | not tested: no original level has it; number and conversion are right |
 | TR5 | 326 Double doors | DOUBLE_DOORS | 894 DOUBLE_DOORS1 | confirmed in the game: TombEngine only: opens; before, nothing arrived |
-| TR5 | 344 | name: Grappling type 3 | name: Crossbow bolt | **in doubt**: the object is a grappling hook (2.5) |
+| TR5 | 344 | name: Grappling type 3 | name: Crossbow bolt | **in doubt**: the object is a grappling hook, "Grappling hook" is suggested (2.5) |
 | TR5 | 344 Grappling type 3 | 962 CROSSBOW_AMMO3_ITEM | 963 CROSSBOW_BOLT | confirmed by the engine's own list |
 | TR5 | 356 Timer | (none) | 987 STOPWATCH_ITEM | confirmed in the game: TombEngine only |
 | TR5 | 359 Disk load | (none) | 990 PC_LOAD_INV_ITEM | confirmed by the engine's own list |
 | TR5 | 360 Disk save | (none) | 991 PC_SAVE_INV_ITEM | confirmed by the engine's own list |
 | TR5 | 365 Steam emitter | STEAM_EMITTER | 1022 SMOKE_EMITTER | confirmed in the game: TombEngine only |
-| TR5 | 413 | name: Waterfall 4 | name: Fish tank | **in doubt**: the object has the form of a waterfall (2.5) |
+| TR5 | 413 | name: Waterfall 4 | name: Fish tank | confirmed by the owner: seen when the fish tank breaks (2.5) |
 | TEN | 433 | CLASSIC_ROLLINGBALL | 433 CLASSIC_ROLLING_BALL | confirmed in the game: an event node colors the balls |
 | TEN | 434 | BIG_ROLLINGBALL | 434 BIG_ROLLING_BALL | confirmed by the engine's own list |
 | TEN | 1004 | INVENTORY_POLAROID | 1004 INVENTORY_PHOTO | confirmed by the engine's own list |
@@ -515,7 +544,7 @@ Pictures: `j2-flames-embers-tr1x-tr2x.jpg`, `j2-lights-smoke-tr3x.jpg`, `j2-bats
 
 Compared were the recordings of the old game with those of the TombEngine pack that TombIDE brings. The two numbers say
 how alike the waveforms are, 1.00 is the same. The files for TR5 were taken from original levels. The folder `sounds/`
-has three examples of each kind to listen to; nobody has listened to them yet.
+has three examples of each kind to listen to. The owner has judged the sounds of 2.6; nobody has listened to the others.
 
 | Game | Sound | Before | After | Like before | Like after | Result |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -532,14 +561,14 @@ has three examples of each kind to listen to; nobody has listened to them yet.
 | TR1 | 204 SKATE_SPEECH | 204 TR4_SPINNING_GEM_SLOTS | 1199 TR1_SKATEBOARDKID_SPEECH | 0.04 | 1.00 | confirmed by the recording |
 | TR2 | 12 LARA_FLARE_BURN | 373 TR4_HARPOON_LOAD_DRY | 378 TR4_FLARE_BURN_DRY | 0.03 | 0.03 | only the name fits: another recording |
 | TR2 | 196 BOAT_ACCELERATE | 619 TR2_VEHICLE_SNOWMOBILE_ACCELERATE | 609 TR2_VEHICLE_SPEEDBOAT_ACCELERATE | 0.10 | 1.00 | confirmed by the recording |
-| TR2 | 210 SWINGING | 210 TR4_WARTHOG_FEET | 682 TR2_SWINGING | 0.07 | 0.11 | **in doubt**: the pack has the recordings of 679 and 682 the wrong way round (2.6) |
+| TR2 | 210 SWINGING | 210 TR4_WARTHOG_FEET | 682 TR2_SWINGING | 0.07 | 0.11 | the number is right; the pack has the recordings of 679 and 682 swapped (2.6) |
 | TR2 | 227 ROLLING2 | 227 TR4_KNIGHTS_SWORD_CLANG | 1200 TR2_ROLLING_BARREL_ROLL | 0.01 | 1.00 | confirmed by the recording |
 | TR2 | 228 ROLLING2_HIT | 228 TR4_KNIGHTS_SWORD_SWOOSH | 1201 TR2_ROLLING_BARREL_STOP | 0.03 | 1.00 | confirmed by the recording |
-| TR2 | 317 CRUNCH1 | 641 TR2_VEHICLE_IMPACT3 | 642 TR2_CRUNCH1 | 0.11 | 0.18 | **in doubt**: another recording than CRUNCH1 (2.6) |
+| TR2 | 317 CRUNCH1 | 641 TR2_VEHICLE_IMPACT3 | 642 TR2_CRUNCH1 | 0.11 | 0.18 | **better: 513 TR2_SPIDER_EXPLODE** (0.95), decided by the owner (2.6) |
 | TR2 | 318 CRUNCH2 | 642 TR2_CRUNCH1 | 643 TR2_CRUNCH2 | 1.00 | 1.00 | the recording fits both numbers |
 | TR2 | 329 DRIPS_REVERB | 662 TR2_VEHICLE_SPEEDBOAT_BODY_SLUMP | 664 TR2_DRIPS_REVERB | 0.10 | 1.00 | confirmed by the recording |
 | TR2 | 337 BOAT_INTO_WATER | 337 TR4_LARA_LEVER_PART1 | 612 TR2_VEHICLE_SPEEDBOAT_INTO_WATER | 0.06 | 1.00 | confirmed by the recording |
-| TR2 | 352 EXPLOSION2 | 352 TR4_BOWL_ANIM | 106 TR4_EXPLOSION2 | 0.02 | 0.14 | **in doubt**: the recording is 454 TR1_EXPLOSION (2.6) |
+| TR2 | 352 EXPLOSION2 | 352 TR4_BOWL_ANIM | 106 TR4_EXPLOSION2 | 0.02 | 0.14 | **better: 454 TR1_EXPLOSION** (1.00), decided by the owner (2.6) |
 | TR3 | 176 DOG_ATTACK_1 | 176 TR4_DOG_HIT_GROUND | 180 TR4_DOG_BITE | 0.07 | 0.99 | confirmed by the recording |
 | TR3 | 177 DOG_AWARE | 175 TR4_DOG_HOWL | 179 TR4_DOG_JUMP | 0.11 | 1.00 | confirmed by the recording |
 | TR3 | 201 QUAD_SIDE_IMPACT | 710 TR3_WILLARD_LEGS_SHUFFLE | 720 TR3_VEHICLE_QUADBIKE_SIDE_IMPACT | - | - | not tested: no file |
