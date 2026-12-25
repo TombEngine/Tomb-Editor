@@ -27,7 +27,8 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// </para>
 /// <para>
 /// The check reads the level with every flip map off, as the spatial queries do: rooms that are flip rooms, and their triggers and objects, are not followed. Monkey swings, ropes,
-/// poles, pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors. A key is
+/// poles, pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors; but a door that no
+/// trigger names and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
 /// </remarks>
@@ -82,6 +83,7 @@ public sealed class PlayabilityAnalysis
     {
         ReadObjects();
         ReadTriggers();
+        OpenScriptedDoors();
 
         MoveableInstance? lara = LaraStart.Of(_level);
         RoomCell? start = lara is null ? null : StartOf(lara);
@@ -362,6 +364,24 @@ public sealed class PlayabilityAnalysis
         }
     }
 
+    private void OpenScriptedDoors()
+    {
+        DoorState[] unnamed = [.. _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && !string.IsNullOrEmpty(door.Door.LuaName) && !OpenersNaming(door.Door).Any())];
+
+        if (unnamed.Length == 0)
+            return;
+
+        var names = new ScriptedNames(_level.Settings);
+
+        foreach (DoorState door in unnamed)
+        {
+            door.ScriptedIn = names.PlaceOf(door.Door.LuaName);
+
+            if (door.ScriptedIn is not null)
+                door.OpenedAt = 0;
+        }
+    }
+
     private void AddSpot(Room room, int x, int z)
     {
         Sector sector = room.Sectors[x, z];
@@ -500,7 +520,7 @@ public sealed class PlayabilityAnalysis
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.Missing, null);
 
         if (door.OpenedAt is not null)
-            return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null);
+            return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null, door.ScriptedIn);
 
         if (openers.Count == 0)
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null);
@@ -680,6 +700,9 @@ public sealed class PlayabilityAnalysis
         public byte Bits { get; set; } = bits;
 
         public int? OpenedAt { get; set; }
+
+        // What names the door, when no trigger does.
+        public string? ScriptedIn { get; set; }
 
         public List<RoomCell> Waiting { get; } = [];
     }

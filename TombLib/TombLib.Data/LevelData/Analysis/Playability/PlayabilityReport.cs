@@ -56,10 +56,21 @@ public sealed record OpenerReach(TriggerInstance Trigger, TriggerType Type, Move
 /// <param name="Role">A door that triggers open (<see cref="PlayRole.Door"/>) or one Lara opens herself (<see cref="PlayRole.InteractiveDoor"/>).</param>
 /// <param name="StartsOpen">Whether the door is open when the level starts: all five code bits of the object are set.</param>
 /// <param name="Openers">The triggers that name the door, in the order of the rooms.</param>
-/// <param name="OpenedAt">The step at which the door opens (0 when it starts open or Lara opens it herself), or <see langword="null"/> when it stays shut.</param>
+/// <param name="OpenedAt">The step at which the door opens (0 when it starts open, Lara opens it herself or a script may open it), or <see langword="null"/> when it stays shut.</param>
 /// <param name="Problem">Why it stays shut, or <see cref="PlayProblem.None"/>.</param>
 /// <param name="Takes">For a door that a key trigger opens and that stays shut for want of the item, the item; otherwise <see langword="null"/>.</param>
-public sealed record DoorReach(MoveableInstance Door, PlayRole Role, bool StartsOpen, IReadOnlyList<OpenerReach> Openers, int? OpenedAt, PlayProblem Problem, QuestItem? Takes);
+/// <param name="ScriptedIn">
+/// For a door that no trigger names, the level script or the event set that does, in words: it may open the door, so the check takes the door as open. Otherwise <see langword="null"/>.
+/// </param>
+public sealed record DoorReach(
+    MoveableInstance Door,
+    PlayRole Role,
+    bool StartsOpen,
+    IReadOnlyList<OpenerReach> Openers,
+    int? OpenedAt,
+    PlayProblem Problem,
+    QuestItem? Takes,
+    string? ScriptedIn = null);
 
 /// <summary>A key hole or puzzle hole, and whether Lara uses it.</summary>
 /// <param name="Hole">The hole.</param>

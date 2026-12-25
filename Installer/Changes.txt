@@ -186,6 +186,7 @@ Tomb Editor - AI agents:
  * Added level checks for agents, such as missing Lara, bad portals, unreachable rooms, keys that cannot be reached and enemy pathfinding.
  * Changed the texturing of a list of faces by agents to skip the faces that a room does not draw, instead of refusing the whole list.
  * Added the name of the mesh to the static meshes that agents list, and a name filter and pages to the object list of WadTool.
+ * Changed the playability check to take doors as open that no trigger names but the level script or an event set does, with one remark about them.
  * Added level checks for large static meshes that Lara walks through, for single floor corners that block a portal, and for sounds without samples.
  * Added hints for agents that a wad is not saved yet in WadTool, or has not changed when Tomb Editor loads it again.
  * Added Lara as a measure to the pictures that agents take of the level, and a clean picture without icons and lines.
