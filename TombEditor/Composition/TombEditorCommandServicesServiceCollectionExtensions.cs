@@ -39,8 +39,8 @@ namespace TombEditor.Composition;
 public static class TombEditorCommandServicesServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the cores of the commands, each one per level session but for those of the level files, which replace the level. The command groups live as long as the program: they take a handle on a core
-    /// (<see cref="ICurrent{T}"/>) and ask the open session for it when a command runs, so no command keeps the core of a level that closed.
+    /// Registers the cores of the commands, each one per level session but for those of the level files, which replace the level. The command groups live as long as the
+    /// program: they take a handle on a core (<see cref="ICurrent{T}"/>) and ask the open session for it when a command runs, so no command keeps the core of a level that closed.
     /// </summary>
     /// <param name="services">The service collection, with the services of a level session.</param>
     /// <returns>The service collection.</returns>
@@ -85,9 +85,14 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddScoped<ILightServices, LightServices>();
         services.TryAddScoped<ITriggerServices, TriggerServices>();
         services.TryAddScoped<IVolumeServices, VolumeServices>();
+        services.TryAddScoped<ObjectEdits>();
+        services.TryAddScoped<ObjectLookup>();
+        services.TryAddScoped<ObjectProperties>();
+        services.TryAddScoped<SectorObjectSplit>();
 
         // The textures and the settings of the level.
         services.TryAddScoped<ILevelSetupServices, LevelSetupServices>();
+        services.TryAddScoped<IRulesServices, RulesServices>();
         services.TryAddScoped<ITexturingServices, TexturingServices>();
 
         // The level files: one for the program, because its methods replace the level. A caller that must not write the list of the user registers recent files of its own first.
@@ -104,13 +109,6 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.TryAddScoped<ILookServices, LookServices>();
         services.TryAddScoped<INavigationServices, NavigationServices>();
-        services.TryAddScoped<ObjectEdits>();
-        services.TryAddScoped<ObjectLookup>();
-        services.TryAddScoped<ObjectProperties>();
-        services.TryAddScoped<SectorObjectSplit>();
-
-        // The settings of the level.
-        services.TryAddScoped<IRulesServices, RulesServices>();
 
         return services;
     }
