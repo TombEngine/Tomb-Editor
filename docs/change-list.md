@@ -419,6 +419,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | "Find & replace anim commands" said as many animations as commands, for example "3 replacements in 3 animations" for two animations | Each animation counts once |
 | fix | Animation editor, sound preview "Land with material": with exactly two footstep sounds in the reference level WadTool hung for good. The last footstep sound was never played, and a single one neither | The footsteps change between all footstep sounds of the level |
 | fix | Mesh editor: painting the shades or the weights of vertices built the whole mesh again for each vertex, which is slow in large meshes | Only the colors change while you paint |
+| fix | Animation editor, "Smooth reverse" and "Linear reverse": the change did not fade out over the selected key frames when the selection did not start at the first key frame | It fades from the key frame at the cursor to the last selected one, wherever the selection starts |
 
 ## TombIDE
 

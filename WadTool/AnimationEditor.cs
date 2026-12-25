@@ -255,7 +255,7 @@ namespace WadTool
             int index = 0;
             foreach (var keyframe in ActiveFrames)
             {
-                float midFrame = loop ? CurrentFrameIndex - Selection.X : (reverse ? CurrentFrameIndex : frameCount);
+                float midFrame = CurrentFrameIndex - Selection.X;
                 float bias = (currentStep <= midFrame) ? (reverse ? 1.0f : currentStep / midFrame) : (frameCount - currentStep) / (frameCount - midFrame);
 
                 // Single-pass smoothstep doesn't look organic on fast animations, hence we're using 2-pass smootherstep here.
