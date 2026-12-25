@@ -3,18 +3,17 @@
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombEditor.Objects;
+using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombLib.LevelData;
+using TombEditor.Viewport;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.DockableViews.PalettePanel;
@@ -36,7 +35,10 @@ public class PaletteGrid : FrameworkElement
     private static readonly Pen SelectionPen = BrushHelpers.CreateFrozenPen(Colors.White, BorderThickness);
     private static readonly Brush DesignPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
 
-    private readonly Editor? _editor;
+    private ICurrent<PaletteColorEdits>? _edits;
+    private IViewportService? _viewport;
+    private ISettings? _settings;
+    private IColorPickerService? _colorPicker;
     private List<ColorC> _palette = [];
     private List<Brush> _paletteBrushes = [];
     private int _selectedIndex = -1;
@@ -77,11 +79,20 @@ public class PaletteGrid : FrameworkElement
         UseLayoutRounding = true;
 
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+    }
 
-        if (DesignerProperties.GetIsInDesignMode(this))
-            return;
-
-        _editor = Editor.Instance;
+    /// <summary>Lets the user use the colors from now on. Before that, the grid draws a placeholder.</summary>
+    /// <param name="edits">What a click on a color does in the open level.</param>
+    /// <param name="viewport">Hides the marks of the selection while the selected object is colored.</param>
+    /// <param name="settings">The settings.</param>
+    /// <param name="colorPicker">Asks the user for a color.</param>
+    internal void Attach(ICurrent<PaletteColorEdits> edits, IViewportService viewport, ISettings settings, IColorPickerService colorPicker)
+    {
+        _edits = edits;
+        _viewport = viewport;
+        _settings = settings;
+        _colorPicker = colorPicker;
+        InvalidateVisual();
     }
 
     /// <summary>
@@ -106,15 +117,13 @@ public class PaletteGrid : FrameworkElement
     /// </summary>
     public void PickColor()
     {
-        var editor = _editor;
-
-        if (editor is null || !editor.Settings.Get(InterfaceSettings.PickColorFromSelectedObject) || editor.SelectedObject is null)
+        if (_edits is null || _settings?.Get(InterfaceSettings.PickColorFromSelectedObject) != true)
             return;
 
-        if (editor.SelectedObject is not IColorable instance)
+        if (_edits.Value.ColorOfSelectedObject is not { } objectColor)
             return;
 
-        var normalizedColor = instance.Color / 2.0f;
+        var normalizedColor = objectColor / 2.0f;
         var color = new ColorC(
             (byte)(normalizedColor.X * 255.0f),
             (byte)(normalizedColor.Y * 255.0f),
@@ -125,7 +134,7 @@ public class PaletteGrid : FrameworkElement
             if (_palette[i] == color)
             {
                 _selectedIndex = i;
-                editor.LastUsedPaletteColorChange(SelectedColorC);
+                _edits.Value.Use(SelectedColorC);
 
                 InvalidateVisual();
                 return;
@@ -151,9 +160,7 @@ public class PaletteGrid : FrameworkElement
     {
         base.OnMouseLeftButtonDown(e);
 
-        var editor = _editor;
-
-        if (editor is null)
+        if (_edits is null)
             return;
 
         Focus();
@@ -176,10 +183,8 @@ public class PaletteGrid : FrameworkElement
 
         CaptureMouse();
 
-        if (editor.SelectedObject is PositionBasedObjectInstance selectedObject && selectedObject is IColorable)
-            editor.UndoManager.PushObjectPropertyChanged(selectedObject);
-
-        editor.ToggleHiddenSelection(true);
+        _edits.Value.BeginUndoStep();
+        _viewport?.HideSelection(true);
         ChangeColorByMouse(e.GetPosition(this));
         e.Handled = true;
     }
@@ -191,13 +196,13 @@ public class PaletteGrid : FrameworkElement
         if (IsMouseCaptured)
             ReleaseMouseCapture();
         else
-            _editor?.ToggleHiddenSelection(false);
+            _viewport?.HideSelection(false);
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
-        _editor?.ToggleHiddenSelection(false);
+        _viewport?.HideSelection(false);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -210,9 +215,7 @@ public class PaletteGrid : FrameworkElement
 
     private void ChangeColorByMouse(Point position)
     {
-        var editor = _editor;
-
-        if (editor is null)
+        if (_edits is null)
             return;
 
         int columns = ColumnCount;
@@ -228,53 +231,37 @@ public class PaletteGrid : FrameworkElement
 
         if (HasSelectedPaletteColor)
         {
-            ApplySelectedColorToObject(editor);
-            editor.LastUsedPaletteColorChange(SelectedColorC);
+            ApplySelectedColorToObject(_edits.Value);
+            _edits.Value.Use(SelectedColorC);
         }
 
         InvalidateVisual();
     }
 
-    private void ApplySelectedColorToObject(Editor editor)
+    private void ApplySelectedColorToObject(PaletteColorEdits edits)
     {
-        var selectedObject = editor.SelectedObject;
-
-        if (selectedObject is null || !selectedObject.CanBeColored())
+        if (!edits.CanColorSelectedObject)
             return;
 
-        editor.ToggleHiddenSelection(true);
-
-        if (selectedObject is IColorable instance)
-            editor.Service<ObjectColors>().Apply(instance, SelectedColor.ToFloat3Color() * 2.0f);
+        _viewport?.HideSelection(true);
+        edits.ColorSelectedObject(SelectedColor.ToFloat3Color() * 2.0f);
     }
 
     private void PickColorFromDialog(bool onlyFromPalette = true)
     {
-        var editor = _editor;
-
-        if (editor is null || !Editable)
+        if (_edits is null || _colorPicker is null || !Editable)
             return;
 
         var initialColor = SelectedColor.ToFloat3Color();
 
         if (!onlyFromPalette)
-        {
-            initialColor = editor.SelectedObject switch
-            {
-                LightInstance light => light.Color * 0.5f,
-                StaticInstance staticInstance => staticInstance.Color * 0.5f,
-                MoveableInstance moveable when editor.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color,
-                _ => initialColor
-            };
-        }
+            initialColor = _edits.Value.GetPickerStart(initialColor);
 
-        var colorPicker = ServiceLocator.ResolveService<IColorPickerService>();
-
-        if (colorPicker.PickColor(initialColor) is { } picked)
+        if (_colorPicker.PickColor(initialColor) is { } picked)
         {
             var color = picked.ToWPFColor();
             SetColorAtSelection(new ColorC(color.R, color.G, color.B));
-            editor.SetPalette(Palette);
+            _edits.Value.SetPalette(Palette);
         }
     }
 
@@ -288,7 +275,7 @@ public class PaletteGrid : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (_editor is null)
+        if (_edits is null)
         {
             DrawDesignPlaceholder(dc);
             return;

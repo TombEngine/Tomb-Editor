@@ -5,6 +5,7 @@ using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Objects;
 using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -23,7 +24,7 @@ public class ObjectListViewModelTests
     public void SeveralRowsAreTheGroupThatThe3DViewMakes_AndOneRowIsItsObject()
     {
         using var scenario = new RoomStructureScenario();
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, scenario.Camera, scenario.Light));
 
@@ -47,7 +48,7 @@ public class ObjectListViewModelTests
     public void ASelectionMadeElsewhereShowsItsRowsOfTheRoom()
     {
         using var scenario = new RoomStructureScenario();
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
         ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Light);
@@ -75,7 +76,7 @@ public class ObjectListViewModelTests
     {
         using var scenario = new RoomStructureScenario();
         GhostBlockInstance ghost = AddGhostBlock(scenario);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, ghost, scenario.Camera, scenario.Light));
         scenario.AssertRoundTrip(() => CommandHandler.GetCommand("Delete").Execute(new CommandArgs(null, scenario.Editor)));
@@ -92,7 +93,7 @@ public class ObjectListViewModelTests
     {
         using var scenario = new RoomStructureScenario();
         GhostBlockInstance ghost = AddGhostBlock(scenario);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
         Vector3 camera = scenario.Camera.Position;
         Vector3 light = scenario.Light.Position;
         var step = new Vector3(Level.SectorSizeUnit, 0, 0);
@@ -119,7 +120,7 @@ public class ObjectListViewModelTests
     {
         using var scenario = new RoomStructureScenario();
         GhostBlockInstance ghost = AddGhostBlock(scenario);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, ghost, scenario.Light));
         scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
@@ -135,7 +136,7 @@ public class ObjectListViewModelTests
         var otherLight = new LightInstance(LightType.Point) { Position = new Vector3(7168.0f, 512.0f, 7168.0f) };
         scenario.Room1.AddObject(scenario.Level, otherLight);
         _ = scenario.Editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, scenario.Light, otherLight, scenario.Camera));
 
@@ -158,7 +159,7 @@ public class ObjectListViewModelTests
         using var scenario = new RoomStructureScenario();
         var otherLight = new LightInstance(LightType.Point) { Position = new Vector3(7168.0f, 512.0f, 7168.0f) };
         scenario.Room1.AddObject(scenario.Level, otherLight);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, scenario.Light, otherLight));
         scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
@@ -171,7 +172,7 @@ public class ObjectListViewModelTests
     public void TheDeleteOfAGroupSelectsNoMemberOnTheWay()
     {
         using var scenario = new RoomStructureScenario();
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
         var selected = new List<ObjectInstance>();
 
         list.SelectRows(Rows(list, scenario.Camera, scenario.Light));
@@ -191,7 +192,7 @@ public class ObjectListViewModelTests
         using var scenario = new RoomStructureScenario();
         GhostBlockInstance ghost = AddGhostBlock(scenario);
         GhostBlockInstance otherGhost = AddGhostBlock(scenario, 5);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
         int messages = 0;
 
         list.SelectRows(Rows(list, ghost, otherGhost));
@@ -212,7 +213,7 @@ public class ObjectListViewModelTests
         using var scenario = new RoomStructureScenario();
         GhostBlockInstance ghost = AddGhostBlock(scenario);
         GhostBlockInstance otherGhost = AddGhostBlock(scenario, 5);
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, ghost, otherGhost));
         scenario.AssertRoundTrip(() => CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor)));
@@ -235,7 +236,7 @@ public class ObjectListViewModelTests
     public void OnlyObjectsAndGhostBlocksHaveARow()
     {
         using var scenario = new RoomStructureScenario();
-        var list = new ObjectListViewModel(scenario.Editor);
+        var list = scenario.Editor.MakePanel<ObjectListViewModel>();
         var trigger = new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Camera, Target = scenario.Camera };
 
         scenario.Room1.AddObject(scenario.Level, trigger);

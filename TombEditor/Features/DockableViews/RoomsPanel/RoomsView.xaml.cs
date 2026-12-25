@@ -6,16 +6,22 @@ namespace TombEditor.Features.DockableViews.RoomsPanel;
 
 public partial class RoomsView : UserControl
 {
-    private readonly RoomsViewModel _viewModel;
+    private RoomsViewModel? _viewModel;
 
     public RoomsView()
     {
         InitializeComponent();
-        _viewModel = new RoomsViewModel(Editor.Instance);
-        DataContext = _viewModel;
     }
 
-    public void Cleanup() => _viewModel.Cleanup();
+    /// <summary>Shows the rooms of the open level from now on.</summary>
+    /// <param name="viewModel">The view model, which the panel ends.</param>
+    internal void Attach(RoomsViewModel viewModel)
+    {
+        _viewModel = viewModel;
+        DataContext = viewModel;
+    }
+
+    public void Cleanup() => _viewModel?.Cleanup();
 
     private void RoomsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

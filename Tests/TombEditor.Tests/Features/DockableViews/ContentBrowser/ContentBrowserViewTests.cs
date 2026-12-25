@@ -12,6 +12,7 @@ using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Wad;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Tests.Features.DockableViews.ContentBrowser;
 
@@ -28,7 +29,7 @@ public sealed class ContentBrowserViewTests
             using var services = new DialogServiceScope();
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(editor).Attach(view, _ => { });
 
             try
             {
@@ -77,7 +78,7 @@ public sealed class ContentBrowserViewTests
         {
             using var services = new DialogServiceScope();
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-            var model = new ContentBrowserViewModel();
+            var model = editor.MakePanel<ContentBrowserViewModel>();
             LevelSettings settings = editor.Level.Settings;
 
             settings.Wads.Clear();
@@ -101,7 +102,7 @@ public sealed class ContentBrowserViewTests
             using var services = new DialogServiceScope();
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(editor).Attach(view, _ => { });
             var model = (ContentBrowserViewModel)view.DataContext;
             var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
 
@@ -160,7 +161,7 @@ public sealed class ContentBrowserViewTests
             using var services = new DialogServiceScope();
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(editor).Attach(view, _ => { });
             var model = (ContentBrowserViewModel)view.DataContext;
             var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
 
@@ -221,7 +222,7 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            var view = new ContentBrowserView { DataContext = new ContentBrowserViewModel { TileWidth = 100 } };
+            var view = new ContentBrowserView { DataContext = new ContentBrowserViewModel(new LocalizationService()) { TileWidth = 100 } };
             var items = Enumerable.Range(0, 100).Select(i => new AssetItemViewModel(
                 new WadStatic(new WadStaticId((uint)i)), $"Item {i}", AssetCategory.Statics, "Statics", "Test", false)).ToArray();
             var list = view.AssetListBox;

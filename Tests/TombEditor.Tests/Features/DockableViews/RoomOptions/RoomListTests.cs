@@ -118,6 +118,7 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             var view = new RoomOptionsView();
+            TestPanels.Of(rig.Editor).Attach(view);
 
             using (new ShownView(view, width: 340.0, height: 700.0))
             {
@@ -242,7 +243,7 @@ public class RoomListTests
 
         level.Rooms[1] = second;
 
-        var model = new RoomOptionsViewModel(editor, new LocalizationService());
+        var model = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         // A list box can select the first of its new items by itself.
         model.PropertyChanged += (_, e) =>

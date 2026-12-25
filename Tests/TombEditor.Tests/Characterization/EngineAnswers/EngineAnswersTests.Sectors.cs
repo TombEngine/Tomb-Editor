@@ -1,6 +1,7 @@
 using System.Windows.Media;
 using TestSupport;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Icons;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
@@ -18,7 +19,7 @@ public partial class EngineAnswersTests
         table.Section("Sectors and geometry");
 
         void Ask(string question, Func<SectorOptionsViewModel, object?> read)
-            => table.Ask(question, Of(bench, static bench => new SectorOptionsViewModel(bench.Editor), static panel => panel.Cleanup(), read));
+            => table.Ask(question, Of(bench, static bench => bench.Editor.MakePanel<SectorOptionsViewModel>(), static panel => panel.Cleanup(), read));
 
         Ask("climbing: enabled in the sector panel", static panel => panel.SupportsClimbing);
         Ask("monkey swing: enabled in the sector panel", static panel => panel.SupportsMonkeySwing);

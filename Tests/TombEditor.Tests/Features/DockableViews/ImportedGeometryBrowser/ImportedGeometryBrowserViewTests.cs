@@ -6,6 +6,7 @@ using TombEditor.Commands;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -79,6 +80,7 @@ public sealed class ImportedGeometryBrowserViewTests
         {
             using var rig = SurfaceRig.Create();
             var view = new ImportedGeometryBrowserView();
+            TestPanels.Of(rig.Editor).Attach(view);
             var directory = Directory.CreateTempSubdirectory();
 
             try

@@ -22,7 +22,7 @@ public sealed class ItemPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         MoveableInstance door = AddDoor(editor);
         long now = 0;
-        var undo = new ItemPropertyUndo(editor, () => now);
+        var undo = editor.MakePanel<ItemPropertyUndo>((Func<long>)(() => now));
 
         undo.Track(door);
 
@@ -58,7 +58,7 @@ public sealed class ItemPropertyUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
         MoveableInstance door = AddDoor(editor);
-        var undo = new ItemPropertyUndo(editor);
+        var undo = editor.MakePanel<ItemPropertyUndo>();
 
         undo.Track(door);
         undo.Commit("Speed");
@@ -78,6 +78,7 @@ public sealed class ItemPropertyUndoTests
         editor.SelectedObject = door;
 
         var view = new ItemPropertiesView();
+        TestPanels.Of(editor).Attach(view);
 
         try
         {

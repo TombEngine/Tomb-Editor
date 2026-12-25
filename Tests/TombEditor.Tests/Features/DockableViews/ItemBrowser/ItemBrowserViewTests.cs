@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ItemBrowser;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -64,6 +65,7 @@ public sealed class ItemBrowserViewTests
         {
             using var rig = SurfaceRig.Create();
             var view = new ItemBrowserView();
+            TestPanels.Of(rig.Editor).Attach(view);
 
             try
             {

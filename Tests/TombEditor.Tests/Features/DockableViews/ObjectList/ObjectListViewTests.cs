@@ -107,6 +107,7 @@ public class ObjectListViewTests
             _ = scenario.Editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
 
             var view = new ObjectListView();
+            TestPanels.Of(scenario.Editor).Attach(view);
 
             // The bindings of a view get their values when the dispatcher has the time.
             view.Dispatcher.Invoke(static () => { }, DispatcherPriority.Loaded);

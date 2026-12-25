@@ -1,5 +1,6 @@
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
@@ -20,7 +21,7 @@ public class FlipMapListTests
         Room room = editor.SelectedRoom;
         editor.Service<FlipRooms>().Make(room, 12);
 
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(12).Select(static flipMap => flipMap.ToString()).ToArray(), viewModel.FlipMaps.Skip(1).ToArray());
         Assert.AreEqual("12", viewModel.FlipMaps[viewModel.SelectedFlipMap]);
@@ -44,7 +45,7 @@ public class FlipMapListTests
         using Editor editor = UndoTestSupport.CreateEditor();
         editor.Level.Settings.GameVersion = version;
 
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         Assert.AreEqual(entries, viewModel.FlipMaps.Count);
         Assert.AreEqual(hasTooltip, viewModel.FlipMapsTooltip?.Length > 0);

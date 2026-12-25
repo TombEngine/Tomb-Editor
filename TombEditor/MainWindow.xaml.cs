@@ -22,6 +22,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Panel3D.ObjectBrush;
@@ -163,6 +164,8 @@ public partial class MainWindow : Window, IShellCommands
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
         itemBrowserView.ActivationRequested += (_, _) => ActivatePanel("itemBrowser");
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
+        var panels = new DockPanels(services, editor);
+        panels.AttachTo(this);
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
         _panel3D = services.GetRequiredService<Func<Editor, Panel3D>>()(editor);
@@ -178,7 +181,7 @@ public partial class MainWindow : Window, IShellCommands
             itemBrowserView.InitializeRendering();
         }
 
-        contentBrowserView.AttachToEditor(_editor, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));
+        panels.Attach(contentBrowserView, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));
 
         _toolPaletteView = new ToolboxView();
         _objectBrushView = new ObjectBrushToolboxView();
@@ -477,8 +480,8 @@ public partial class MainWindow : Window, IShellCommands
         _editor.EditorEventRaised -= OnEditorEventRaised;
         _shellAttachment.Dispose();
 
-        // Each migrated WPF view subscribes to Editor.EditorEventRaised in its constructor;
-        // Cleanup() unsubscribes and releases ViewModels. Without this the Editor leaks event
+        // Each view listens for the changes of the editor since it was made or attached;
+        // Cleanup() stops that and releases ViewModels. Without this the Editor leaks event
         // handlers across MainWindow lifetimes (and ViewModels go on receiving events).
         roomsView?.Cleanup();
         roomOptionsView?.Cleanup();

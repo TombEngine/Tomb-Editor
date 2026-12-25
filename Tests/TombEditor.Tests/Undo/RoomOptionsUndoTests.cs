@@ -1,6 +1,7 @@
 using System.Reflection;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -40,15 +41,15 @@ public class RoomOptionsUndoTests
 
     [DataTestMethod]
     [DynamicData(nameof(PropertyWrites))]
-    public void PropertyWriteUndoesAndRedoes(string name, Action<RoomOptionsViewModel> write)
+    public void PropertyWriteUndoesAndRedoes(string name, object write)
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
         var room = editor.SelectedRoom;
 
         string before = Describe(room.Properties);
 
-        write(viewModel);
+        ((Action<RoomOptionsViewModel>)write)(viewModel);
 
         string after = Describe(room.Properties);
 
@@ -70,18 +71,18 @@ public class RoomOptionsUndoTests
 
     [DataTestMethod]
     [DynamicData(nameof(PropertyWrites))]
-    public void WritingTheSameValueAgainPushesNothing(string name, Action<RoomOptionsViewModel> write)
+    public void WritingTheSameValueAgainPushesNothing(string name, object write)
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
-        write(viewModel);
+        ((Action<RoomOptionsViewModel>)write)(viewModel);
         editor.UndoManager.Undo();
         editor.UndoManager.Redo();
         editor.UndoManager.UndoClear();
         editor.UndoManager.RedoClear();
 
-        write(viewModel);
+        ((Action<RoomOptionsViewModel>)write)(viewModel);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible, name);
     }
@@ -90,7 +91,7 @@ public class RoomOptionsUndoTests
     public void NormalizedTagsThatEqualTheCurrentTagsPushNothing()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         viewModel.Tags = "alpha beta";
         editor.UndoManager.UndoClear();
@@ -104,7 +105,7 @@ public class RoomOptionsUndoTests
     public void FlipGroupNumberChangeUndoesBothRooms()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
         editor.Service<FlipRooms>().Make(baseRoom, 1);
@@ -146,7 +147,7 @@ public class RoomOptionsUndoTests
     public void FlipGroupUndoIsIgnoredWhenThePairWasBroken()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
         editor.Service<FlipRooms>().Make(baseRoom, 1);

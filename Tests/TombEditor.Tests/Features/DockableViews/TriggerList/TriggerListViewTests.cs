@@ -28,6 +28,7 @@ public class TriggerListViewTests
             scenario.Editor.SelectRoom(scenario.Room1);
 
             var view = new TriggerListView();
+            TestPanels.Of(scenario.Editor).Attach(view);
 
             try
             {
@@ -63,6 +64,7 @@ public class TriggerListViewTests
                 room.AddObject(editor.Level, trigger);
 
             var view = new TriggerListView();
+            TestPanels.Of(editor).Attach(view);
             var window = new Window { Content = view, Width = 300, Height = 220, ShowActivated = false };
 
             window.Show();

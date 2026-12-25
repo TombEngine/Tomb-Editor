@@ -6,19 +6,22 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombEditor.Commands;
-using TombEditor.Rooms;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Notifications;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.RoomEnvironment;
+using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.DockableViews.RoomOptionsPanel;
 
-public partial class RoomOptionsViewModel : ObservableObject
+internal partial class RoomOptionsViewModel : ObservableObject
 {
     private readonly record struct UnsupportedRoomTypeWarningKey(Room Room, RoomType Type, TRVersion.Game Version);
 
@@ -107,11 +110,22 @@ public partial class RoomOptionsViewModel : ObservableObject
         "ReverbPlate"
     ];
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<RoomOptionEdits> _edits;
+    private readonly INotificationService _notifications;
     private readonly ILocalizationService _localizationService;
 
-    private readonly CommandArgs _commandArgs;
+    // The window that asks before a flip room is deleted.
+    private readonly IWindowOwner _owner = WPFUtils.GetWindowOwner();
+
     private UnsupportedRoomTypeWarningKey? _lastUnsupportedRoomTypeWarning;
+
+    private Level Level => (_sessions.Current ?? throw new InvalidOperationException("The room options need an open level.")).Level;
+
+    // Every level has a room, and one is always selected.
+    private Room Room => _selection.Value.Room!;
 
     // A box whose entries are replaced writes that it lost its entry and reads its selection again at once. An answer to that read would arrive in the middle of the change of the box, which then
     // knows the entry but not its place, shows nothing and does not notice the same answer later. So nothing is selected until the entries are there.
@@ -153,27 +167,27 @@ public partial class RoomOptionsViewModel : ObservableObject
             if (_isReplacingEntries)
                 return null;
 
-            int slot = Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
+            int slot = Array.IndexOf(Level.Rooms, Room);
 
             return slot >= 0 && slot < _rooms.Count ? _rooms[slot] : null;
         }
         set
         {
-            if (_isReplacingEntries || value is null || value.Slot >= _editor.Level.Rooms.Length)
+            if (_isReplacingEntries || value is null || value.Slot >= Level.Rooms.Length)
                 return;
 
-            var selectedRoom = _editor.Level.Rooms[value.Slot];
+            var selectedRoom = Level.Rooms[value.Slot];
 
             if (selectedRoom is null)
             {
-                _editor.Service<NewRooms>().Make(value.Slot);
+                _edits.Value.MakeRoom(value.Slot);
                 return;
             }
 
-            if (selectedRoom == _editor.SelectedRoom)
+            if (selectedRoom == Room)
                 return;
 
-            _editor.SelectRoom(selectedRoom);
+            _edits.Value.Select(selectedRoom);
         }
     }
 
@@ -184,7 +198,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     {
         get
         {
-            List<string> tags = _editor.SelectedRoom.Properties.Tags;
+            List<string> tags = Room.Properties.Tags;
 
             return _typedTags is { } typed && RoomTags.Parse(typed).SequenceEqual(tags) ? typed : string.Join(' ', tags);
         }
@@ -193,7 +207,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool Skybox
     {
-        get => _editor.SelectedRoom.Properties.FlagHorizon;
+        get => Room.Properties.FlagHorizon;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagHorizon,
             static (properties, newValue) => properties.FlagHorizon = newValue,
@@ -202,7 +216,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool Wind
     {
-        get => _editor.SelectedRoom.Properties.FlagOutside;
+        get => Room.Properties.FlagOutside;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagOutside,
             static (properties, newValue) => properties.FlagOutside = newValue,
@@ -211,7 +225,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool Damage
     {
-        get => _editor.SelectedRoom.Properties.FlagDamage;
+        get => Room.Properties.FlagDamage;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagDamage,
             static (properties, newValue) => properties.FlagDamage = newValue,
@@ -220,7 +234,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool Cold
     {
-        get => _editor.SelectedRoom.Properties.FlagCold;
+        get => Room.Properties.FlagCold;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagCold,
             static (properties, newValue) => properties.FlagCold = newValue,
@@ -229,7 +243,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool NoPathfinding
     {
-        get => _editor.SelectedRoom.Properties.FlagExcludeFromPathFinding;
+        get => Room.Properties.FlagExcludeFromPathFinding;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagExcludeFromPathFinding,
             static (properties, newValue) => properties.FlagExcludeFromPathFinding = newValue,
@@ -238,7 +252,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool NoLensflare
     {
-        get => _editor.SelectedRoom.Properties.FlagNoLensflare;
+        get => Room.Properties.FlagNoLensflare;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagNoLensflare,
             static (properties, newValue) => properties.FlagNoLensflare = newValue,
@@ -247,7 +261,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public bool NoCaustics
     {
-        get => _editor.SelectedRoom.Properties.FlagNoCaustics;
+        get => Room.Properties.FlagNoCaustics;
         set => UpdateSelectedRoomProperty(
             static properties => properties.FlagNoCaustics,
             static (properties, newValue) => properties.FlagNoCaustics = newValue,
@@ -284,7 +298,7 @@ public partial class RoomOptionsViewModel : ObservableObject
                 _ => (RoomType.Snow, (byte)(value - 7))
             };
 
-            UpdateSelectedRoomType(newType, newStrength);
+            _edits.Value.SetType(Room, newType, newStrength);
         }
     }
 
@@ -295,7 +309,7 @@ public partial class RoomOptionsViewModel : ObservableObject
             if (_isReplacingEntries)
                 return -1;
 
-            var room = _editor.SelectedRoom;
+            var room = Room;
 
             if (!room.Alternated)
                 return 0;
@@ -307,53 +321,28 @@ public partial class RoomOptionsViewModel : ObservableObject
             if (_isReplacingEntries)
                 return;
 
-            var room = _editor.SelectedRoom;
+            var room = Room;
 
             if (value < 0 || value >= FlipMaps.Count)
             {
                 // Restore the current selection when the combo box temporarily reports no valid item.
-                EditorEventRaised(new Editor.RoomPropertiesChangedEvent { Room = room });
+                OnRoomPropertiesChanged(room);
                 return;
             }
 
             short alternateGroupIndex = _keptFlipMap is { } kept && value == FlipMaps.Count - 1 ? kept : (short)(value - 1);
 
-            if (room.Alternated)
-            {
-                if (alternateGroupIndex == -1)
-                {
-                    // Delete flipped room.
-                    RoomInteractiveCommands.DeleteFlipRoom(_editor, room, _commandArgs.Window);
-                }
-                else if (room.AlternateOpposite is { } alternateOpposite &&
-                    room.AlternateGroup != alternateGroupIndex &&
-                    alternateOpposite.AlternateGroup != alternateGroupIndex)
-                {
-                    // Change flipped map number.
-                    _editor.UndoManager.PushAlternateGroupChanged(room, alternateOpposite);
-
-                    room.AlternateGroup = alternateGroupIndex;
-                    alternateOpposite.AlternateGroup = alternateGroupIndex;
-
-                    _editor.RoomPropertiesChange(room);
-                    _editor.RoomPropertiesChange(alternateOpposite);
-                }
-            }
-            else if (alternateGroupIndex != -1)
-            {
-                // Create a new flipped room.
-                _editor.Service<FlipRooms>().Make(room, alternateGroupIndex);
-            }
+            _edits.Value.SetFlipMap(room, alternateGroupIndex, _owner);
 
             // Update combo box even if nothing changed internally to correct invalid user input.
-            EditorEventRaised(new Editor.RoomPropertiesChangedEvent { Room = room });
+            OnRoomPropertiesChanged(room);
         }
     }
 
     public int SelectedReverb
     {
-        get => !_isReplacingEntries && _editor.SelectedRoom.Properties.Reverberation < ReverbValues.Count
-            ? _editor.SelectedRoom.Properties.Reverberation
+        get => !_isReplacingEntries && Room.Properties.Reverberation < ReverbValues.Count
+            ? Room.Properties.Reverberation
             : -1;
         set
         {
@@ -367,7 +356,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         }
     }
 
-    public string? ReverbTooltip => _editor.Level.Settings.GameEnableExtraReverbPresets &&
+    public string? ReverbTooltip => Level.Settings.GameEnableExtraReverbPresets &&
         SelectedReverb > 0 &&
         SelectedReverb < ReverbValues.Count
             ? ReverbValues[SelectedReverb]
@@ -375,7 +364,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public int SelectedPortalShade
     {
-        get => _isReplacingEntries ? -1 : (int)_editor.SelectedRoom.Properties.LightInterpolationMode;
+        get => _isReplacingEntries ? -1 : (int)Room.Properties.LightInterpolationMode;
         set
         {
             if (_isReplacingEntries || value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightInterpolationMode)value))
@@ -390,7 +379,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public int SelectedEffect
     {
-        get => _isReplacingEntries ? -1 : (int)_editor.SelectedRoom.Properties.LightEffect;
+        get => _isReplacingEntries ? -1 : (int)Room.Properties.LightEffect;
         set
         {
             if (_isReplacingEntries || value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightEffect)value))
@@ -405,16 +394,16 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public byte EffectStrength
     {
-        get => _editor.SelectedRoom.Properties.LightEffectStrength;
+        get => Room.Properties.LightEffectStrength;
         set => UpdateSelectedRoomProperty(
             static properties => properties.LightEffectStrength,
             static (properties, newValue) => properties.LightEffectStrength = newValue,
             value);
     }
 
-    public bool Hidden => _editor.SelectedRoom.Properties.Hidden;
+    public bool Hidden => Room.Properties.Hidden;
 
-    public Color AmbientLightColor => (_editor.SelectedRoom.Properties.AmbientLight * 0.5f).ToWPFColor();
+    public Color AmbientLightColor => (Room.Properties.AmbientLight * 0.5f).ToWPFColor();
 
     [ObservableProperty] private bool supportsHorizon;
     [ObservableProperty] private bool supportsFlagOutside;
@@ -450,15 +439,38 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     /// <summary>Gets the reason why there is one flip map only, or <see langword="null"/> in an engine with several.</summary>
     public string? FlipMapsTooltip
-        => _editor.Level.Settings.Engine is { Rooms.MaxFlipGroupInRoomPanel: 0 } engine ? _localizationService.Format("FlipmapOnlyOneTooltip", engine.Name) : null;
+        => Level.Settings.Engine is { Rooms.MaxFlipGroupInRoomPanel: 0 } engine ? _localizationService.Format("FlipmapOnlyOneTooltip", engine.Name) : null;
 
-    public RoomOptionsViewModel(Editor editor, ILocalizationService? localizationService = null)
+    /// <summary>Initializes a new instance of the <see cref="RoomOptionsViewModel"/> class, which shows the options of the selected room until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="edits">What the panel changes in the level.</param>
+    /// <param name="notifications">Shows messages to the user.</param>
+    /// <param name="localizationService">Gives the texts.</param>
+    /// <param name="actions">Gives the commands.</param>
+    public RoomOptionsViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<RoomOptionEdits> edits,
+        INotificationService notifications,
+        ILocalizationService localizationService,
+        IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += EditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _edits = edits;
+        _notifications = notifications;
+        _localizationService = localizationService.WithKeysFor(this);
 
-        _localizationService = ServiceLocator.ResolveService(localizationService)
-            .WithKeysFor(this);
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (panel, _) => panel.OnLevelOpened())
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.OnGameVersionChanged())
+            .On<RoomListChangedMessage>(static (panel, _) => panel.OnRoomListChanged())
+            .On<RoomSelectionChangedMessage>(static (panel, change) => panel.OnRoomSelectionChanged(change))
+            .On<RoomPropertiesChangedMessage>(static (panel, change) => panel.OnRoomPropertiesChanged(change.Room));
 
         RefreshVersionSpecificState();
         RefreshRooms();
@@ -466,24 +478,22 @@ public partial class RoomOptionsViewModel : ObservableObject
         RefreshSelectedRoomLockState();
         RepopulateFlipMaps();
 
-        _commandArgs = new CommandArgs(WPFUtils.GetWindowOwner(), _editor);
-
-        EditRoomNameCommand = HostedCommands.GetCommand("EditRoomName", _editor);
-        AddNewRoomCommand = HostedCommands.GetCommand("AddNewRoom", _editor);
-        DuplicateRoomCommand = HostedCommands.GetCommand("DuplicateRoom", _editor);
-        DeleteRoomsCommand = HostedCommands.GetCommand("DeleteRooms", _editor);
-        CropRoomCommand = HostedCommands.GetCommand("CropRoom", _editor);
-        MoveRoomUpCommand = HostedCommands.GetCommand("MoveRoomUp", _editor);
-        SplitRoomCommand = HostedCommands.GetCommand("SplitRoom", _editor);
-        MoveRoomDownCommand = HostedCommands.GetCommand("MoveRoomDown", _editor);
-        SelectPreviousRoomCommand = HostedCommands.GetCommand("SelectPreviousRoom", _editor);
-        LockRoomCommand = HostedCommands.GetCommand("LockRoom", _editor);
-        HideRoomCommand = HostedCommands.GetCommand("HideRoom", _editor);
-        EditAmbientLightCommand = HostedCommands.GetCommand("EditAmbientLight", _editor);
+        EditRoomNameCommand = actions.GetCommand("EditRoomName");
+        AddNewRoomCommand = actions.GetCommand("AddNewRoom");
+        DuplicateRoomCommand = actions.GetCommand("DuplicateRoom");
+        DeleteRoomsCommand = actions.GetCommand("DeleteRooms");
+        CropRoomCommand = actions.GetCommand("CropRoom");
+        MoveRoomUpCommand = actions.GetCommand("MoveRoomUp");
+        SplitRoomCommand = actions.GetCommand("SplitRoom");
+        MoveRoomDownCommand = actions.GetCommand("MoveRoomDown");
+        SelectPreviousRoomCommand = actions.GetCommand("SelectPreviousRoom");
+        LockRoomCommand = actions.GetCommand("LockRoom");
+        HideRoomCommand = actions.GetCommand("HideRoom");
+        EditAmbientLightCommand = actions.GetCommand("EditAmbientLight");
     }
 
     public void Cleanup()
-        => _editor.EditorEventRaised -= EditorEventRaised;
+        => _messages.Stop(this);
 
     /// <summary>Ends an input into the tags, so the next change of the tags is an undo step of its own.</summary>
     public void EndTagInput()
@@ -512,11 +522,11 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private int GetSelectedRoomTypeIndex()
     {
-        var room = _editor.SelectedRoom;
+        var room = Room;
 
         // Map room types to UI indices while hiding engine-specific unsupported values.
         // TombEngine expects rain and snow to be configured through triggers or script.
-        if (!_editor.Level.Settings.Engine.Rooms.Types.Contains(room.Properties.Type))
+        if (!Level.Settings.Engine.Rooms.Types.Contains(room.Properties.Type))
             return -1;
 
         return room.Properties.Type switch
@@ -552,11 +562,11 @@ public partial class RoomOptionsViewModel : ObservableObject
     }
 
     private void RefreshRooms()
-        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}", room is null))];
+        => _rooms = [.. Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}", room is null))];
 
     private void RefreshSelectedRoomLockState()
     {
-        var room = _editor.SelectedRoom;
+        var room = Room;
 
         if (room.AlternateBaseRoom is { } alternateBaseRoom)
         {
@@ -572,8 +582,8 @@ public partial class RoomOptionsViewModel : ObservableObject
     // The tags of the selected room are in the box already, among them the beginning of the word that is being typed.
     private void RefreshTagsAutoCompleteData()
     {
-        _tagsAutoCompleteData = [.. _editor.Level.Rooms
-            .Where(room => room?.ExistsInLevel == true && room != _editor.SelectedRoom)
+        _tagsAutoCompleteData = [.. Level.Rooms
+            .Where(room => room?.ExistsInLevel == true && room != Room)
             .SelectMany(room => room.Properties.Tags)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(tag => tag, StringComparer.Ordinal)];
@@ -581,7 +591,7 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private void RefreshVersionSpecificState()
     {
-        LevelSettings settings = _editor.Level.Settings;
+        LevelSettings settings = Level.Settings;
         RoomRules rules = settings.Engine.Rooms;
 
         SupportsHorizon = rules.HasSkyAndOutsideInRoomPanel;
@@ -623,11 +633,11 @@ public partial class RoomOptionsViewModel : ObservableObject
         => [.. keys.Select(key => _localizationService[key])];
 
     private short? FindKeptFlipMap()
-        => _editor.SelectedRoom is { Alternated: true } room && room.AlternateGroup > _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel ? room.AlternateGroup : null;
+        => Room is { Alternated: true } room && room.AlternateGroup > Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel ? room.AlternateGroup : null;
 
     private void RepopulateFlipMaps()
     {
-        int flipmapCount = _editor.Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel + 1;
+        int flipmapCount = Level.Settings.Engine.Rooms.MaxFlipGroupInRoomPanel + 1;
 
         _keptFlipMap = FindKeptFlipMap();
 
@@ -645,28 +655,13 @@ public partial class RoomOptionsViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedFlipMap));
     }
 
-    private void UpdateSelectedRoomType(RoomType newType, byte newStrength)
-    {
-        var room = _editor.SelectedRoom;
-
-        if (room.Properties.Type == newType && room.Properties.TypeStrength == newStrength)
-            return;
-
-        _editor.UndoManager.PushRoomPropertiesChanged(room);
-
-        room.Properties.Type = newType;
-        room.Properties.TypeStrength = newStrength;
-
-        _editor.RoomPropertiesChange(room);
-    }
-
     private void UpdateTags(string? value)
     {
         // The box gives its text also when it loses the focus. Text that nobody changed must not rewrite tags that hold capitals.
         if (value == Tags)
             return;
 
-        var room = _editor.SelectedRoom;
+        var room = Room;
 
         _typedTags = value ?? string.Empty;
 
@@ -675,16 +670,12 @@ public partial class RoomOptionsViewModel : ObservableObject
         if (room.Properties.Tags.SequenceEqual(newTags))
             return;
 
-        // The letters of one input are one undo step.
-        if (_tagInputRoom != room)
-            _editor.UndoManager.PushRoomPropertiesChanged(room);
-
-        room.Properties.Tags = newTags;
         _isApplyingTags = true;
 
         try
         {
-            _editor.RoomPropertiesChange(room);
+            // The letters of one input are one undo step.
+            _edits.Value.SetTags(room, newTags, continuesInput: _tagInputRoom == room);
         }
         finally
         {
@@ -695,28 +686,18 @@ public partial class RoomOptionsViewModel : ObservableObject
     }
 
     private void UpdateSelectedRoomProperty<T>(Func<RoomProperties, T> getter, Action<RoomProperties, T> setter, T value)
-    {
-        var room = _editor.SelectedRoom;
-
-        if (EqualityComparer<T>.Default.Equals(getter(room.Properties), value))
-            return;
-
-        _editor.UndoManager.PushRoomPropertiesChanged(room);
-
-        setter(room.Properties, value);
-        _editor.RoomPropertiesChange(room);
-    }
+        => _edits.Value.SetProperty(Room, getter, setter, value);
 
     private void WarnUnsupportedSelectedRoomType()
     {
-        var room = _editor.SelectedRoom;
-        var warningKey = new UnsupportedRoomTypeWarningKey(room, room.Properties.Type, _editor.Level.Settings.GameVersion);
+        var room = Room;
+        var warningKey = new UnsupportedRoomTypeWarningKey(room, room.Properties.Type, Level.Settings.GameVersion);
 
         if (_lastUnsupportedRoomTypeWarning == warningKey)
             return;
 
         _lastUnsupportedRoomTypeWarning = warningKey;
-        _editor.SendMessage(_localizationService["UnsupportedRoomTypeMessage"], PopupType.Warning);
+        _notifications.Notify(_localizationService["UnsupportedRoomTypeMessage"], PopupType.Warning);
     }
 
     // Gives the boxes the entries of the lists. The selection of each box has to be announced after it.
@@ -735,53 +716,91 @@ public partial class RoomOptionsViewModel : ObservableObject
         }
     }
 
-    private void EditorEventRaised(IEditorEvent obj)
+    /// <summary>Announces everything that the panel shows. The panel calls it when it has its bindings, so each box selects its entry again after it got its entries.</summary>
+    public void ShowLevel()
     {
-        bool isSelectedRoomPropertyChanged = _editor.IsSelectedRoomEvent(obj as Editor.RoomPropertiesChangedEvent);
+        ShowRules();
+        ShowRooms();
+        ShowTagsToComplete();
+        ShowSelectedRoom();
+    }
 
-        if (obj is Editor.SelectedRoomChangedEvent or Editor.LevelChangedEvent)
-            _typedTags = null;
+    private void OnLevelOpened()
+    {
+        ForgetTagInput();
+        ShowLevel();
+    }
 
-        // Another room, or another change of the properties such as an undo, ends the input into the tags.
-        if (obj is Editor.SelectedRoomChangedEvent or Editor.LevelChangedEvent || isSelectedRoomPropertyChanged && !_isApplyingTags)
+    private void OnGameVersionChanged()
+    {
+        ShowRules();
+        ShowSelectedRoom();
+    }
+
+    private void OnRoomListChanged()
+    {
+        ShowRooms();
+        ShowTagsToComplete();
+    }
+
+    private void OnRoomSelectionChanged(RoomSelectionChangedMessage change)
+    {
+        if (!change.IsOtherRoom)
+            return;
+
+        ForgetTagInput();
+        ShowTagsToComplete();
+        OnPropertyChanged(nameof(SelectedRoom));
+        ShowSelectedRoom();
+    }
+
+    private void OnRoomPropertiesChanged(Room room)
+    {
+        if (room != Room)
+            return;
+
+        // A change of the properties that the panel did not make itself, such as an undo, ends the input into the tags.
+        if (!_isApplyingTags)
             EndTagInput();
 
-        // Disable version-specific controls.
-        if (obj is Editor.InitEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent)
-        {
-            RefreshVersionSpecificState();
-            ShowEntries(nameof(RoomTypes), nameof(ReverbValues), nameof(Effects), nameof(PortalShades));
+        ShowTagsToComplete();
+        ShowSelectedRoom();
+    }
+
+    // Another room ends the input into the tags, and the text that was typed is not the one of its tags.
+    private void ForgetTagInput()
+    {
+        _typedTags = null;
+        EndTagInput();
+    }
+
+    // The options that the engine of the level has.
+    private void ShowRules()
+    {
+        RefreshVersionSpecificState();
+        ShowEntries(nameof(RoomTypes), nameof(ReverbValues), nameof(Effects), nameof(PortalShades));
+        RepopulateFlipMaps();
+    }
+
+    private void ShowRooms()
+    {
+        RefreshRooms();
+        ShowEntries(nameof(Rooms));
+        OnPropertyChanged(nameof(SelectedRoom));
+    }
+
+    private void ShowTagsToComplete()
+    {
+        RefreshTagsAutoCompleteData();
+        OnPropertyChanged(nameof(TagsAutoCompleteData));
+    }
+
+    private void ShowSelectedRoom()
+    {
+        if (_keptFlipMap != FindKeptFlipMap())
             RepopulateFlipMaps();
-        }
 
-        // Update the room list.
-        if (obj is Editor.InitEvent or Editor.LevelChangedEvent or Editor.RoomListChangedEvent)
-        {
-            RefreshRooms();
-            ShowEntries(nameof(Rooms));
-            OnPropertyChanged(nameof(SelectedRoom));
-        }
-
-        // Update tag list.
-        if (obj is Editor.InitEvent or Editor.LevelChangedEvent or Editor.RoomListChangedEvent or Editor.SelectedRoomChangedEvent ||
-            isSelectedRoomPropertyChanged)
-        {
-            RefreshTagsAutoCompleteData();
-            OnPropertyChanged(nameof(TagsAutoCompleteData));
-        }
-
-        // Update all room property controls.
-        if (obj is Editor.InitEvent or Editor.SelectedRoomChangedEvent or Editor.LevelChangedEvent or Editor.GameVersionChangedEvent ||
-            isSelectedRoomPropertyChanged)
-        {
-            if (obj is Editor.SelectedRoomChangedEvent)
-                OnPropertyChanged(nameof(SelectedRoom));
-
-            if (_keptFlipMap != FindKeptFlipMap())
-                RepopulateFlipMaps();
-
-            NotifySelectedRoomPropertiesChanged();
-            RefreshSelectedRoomLockState();
-        }
+        NotifySelectedRoomPropertiesChanged();
+        RefreshSelectedRoomLockState();
     }
 }

@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Controls;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombLib.Utils;
 using TombLib.WPF;
 
@@ -20,6 +22,23 @@ public sealed class MainTextureMapView : WpfTextureMapView
     private const float ContextMenuMaxTravelSquared = 16.0f;
 
     private static readonly Pen DefaultTexturePen = CreateFrozenPen(Color.FromArgb(230, 238, 150, 238), 2.0);
+
+    private ICurrent<IPickService>? _picks;
+    private ICurrent<LevelSettingsChoices>? _choices;
+
+    public MainTextureMapView() : base(null)
+    { }
+
+    /// <summary>Lets the map read the settings and the open level from now on.</summary>
+    /// <param name="source">What the map reads.</param>
+    /// <param name="picks">Has the texture that the user picked.</param>
+    /// <param name="choices">Stores the default texture in the level.</param>
+    internal void Attach(TextureMapSource source, ICurrent<IPickService> picks, ICurrent<LevelSettingsChoices> choices)
+    {
+        _picks = picks;
+        _choices = choices;
+        Attach(source);
+    }
 
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
@@ -39,7 +58,7 @@ public sealed class MainTextureMapView : WpfTextureMapView
 
     private void ShowContextMenu()
     {
-        if (_editor?.Level?.Settings is not { } settings)
+        if (Level?.Settings is not { } settings || _picks is not { } picks || _choices is not { } choices)
             return;
 
         string setLabel = AppLocalization.Instance["TombEditor.MainTextureMap.SetAsDefaultTexture"];
@@ -47,12 +66,12 @@ public sealed class MainTextureMapView : WpfTextureMapView
 
         var menu = new ContextMenu { PlacementTarget = this };
 
-        if (_editor.SelectedTexture != TextureArea.None)
+        if (picks.Value.Texture != TextureArea.None)
         {
             var setDefault = new MenuItem { Header = setLabel };
             setDefault.Click += (_, _) =>
             {
-                _editor.SetDefaultTexture(_editor.SelectedTexture);
+                choices.Value.SetDefaultTexture(picks.Value.Texture);
                 InvalidateVisual();
             };
             menu.Items.Add(setDefault);
@@ -63,7 +82,7 @@ public sealed class MainTextureMapView : WpfTextureMapView
             var clearDefault = new MenuItem { Header = clearLabel };
             clearDefault.Click += (_, _) =>
             {
-                _editor.SetDefaultTexture(TextureArea.None);
+                choices.Value.SetDefaultTexture(TextureArea.None);
                 InvalidateVisual();
             };
             menu.Items.Add(clearDefault);
@@ -77,10 +96,10 @@ public sealed class MainTextureMapView : WpfTextureMapView
     {
         base.OnPaintSelection(drawingContext);
 
-        if (_editor?.Level is null)
+        if (Level is not { } level)
             return;
 
-        TextureArea defaultTexture = _editor.Level.Settings.DefaultTexture;
+        TextureArea defaultTexture = level.Settings.DefaultTexture;
 
         if (defaultTexture == TextureArea.None || defaultTexture.Texture is null)
             return;

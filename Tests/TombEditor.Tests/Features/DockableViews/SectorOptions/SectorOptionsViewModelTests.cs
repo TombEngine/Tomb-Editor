@@ -1,4 +1,5 @@
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.Icons;
 using TombLib.LevelData;
@@ -22,7 +23,7 @@ public class SectorOptionsViewModelTests
         try
         {
             using var editor = UndoTestSupport.CreateEditor(version);
-            var panel = new SectorOptionsViewModel(editor);
+            var panel = editor.MakePanel<SectorOptionsViewModel>();
 
             Assert.AreSame(IconSources.LoadLive(triggerer), panel.TriggerTriggererIcon);
             Assert.AreSame(IconSources.LoadLive(beetle), panel.BeetleIcon);

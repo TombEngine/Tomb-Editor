@@ -7,14 +7,17 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using TombEditor.Commands;
-using TombEditor.LevelResources;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Notifications;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 
 namespace TombEditor.Features.DockableViews.TexturePanel;
@@ -35,11 +38,18 @@ public sealed class TextureListEntry(LevelTexture texture)
     public override string ToString() => _name;
 }
 
-public partial class TexturePanelViewModel : ObservableObject
+internal partial class TexturePanelViewModel : ObservableObject
 {
     private static readonly float[] _tileSizes = { 2, 4, 8, 16, 32, 64, 128, 256 };
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ICurrent<LevelTextureRequests> _files;
+    private readonly ISettings _settings;
+    private readonly ISettingsAnnouncer _announcer;
+    private readonly INotificationService _notifications;
+    private readonly IPanelActions _actions;
     private bool _suppressEditorSync;
     private bool _disposed;
 
@@ -62,7 +72,7 @@ public partial class TexturePanelViewModel : ObservableObject
 
             // Every change of the visible level texture is announced to the editor,
             // including list rebuilds and selection changes coming from the editor itself.
-            _editor.SelectedLevelTextureChanged(value);
+            _picks.Value.AnnounceShownTexture(value);
         }
     }
 
@@ -91,9 +101,9 @@ public partial class TexturePanelViewModel : ObservableObject
             if (_suppressEditorSync || value < 0)
                 return;
 
-            var area = _editor.SelectedTexture;
+            var area = _picks.Value.Texture;
             area.BlendMode = TextureExtensions.ToBlendMode(value);
-            _editor.SelectedTexture = area;
+            _picks.Value.SelectTexture(area);
         }
     }
 
@@ -107,8 +117,8 @@ public partial class TexturePanelViewModel : ObservableObject
                 return;
             if (_suppressEditorSync)
                 return;
-            _ = _editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Wrap(value));
-            _editor.ConfigurationChange();
+            _ = _settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Wrap(value));
+            _announcer.AnnounceApplied();
         }
     }
 
@@ -185,24 +195,54 @@ public partial class TexturePanelViewModel : ObservableObject
     public ICommand BumpMapsCommand { get; }
     public ICommand MaterialEditorCommand { get; }
 
-    public TexturePanelViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="TexturePanelViewModel"/> class, which hears the changes of the textures until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="picks">Has the texture that the user picked.</param>
+    /// <param name="files">Asks the user for the files of the textures.</param>
+    /// <param name="settings">The settings, with the size of the tiles.</param>
+    /// <param name="announcer">Announces a new size of the tiles.</param>
+    /// <param name="notifications">Shows messages to the user.</param>
+    /// <param name="actions">The interactive commands, and the windows for the sounds and the bumps of a texture.</param>
+    public TexturePanelViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<IPickService> picks,
+        ICurrent<LevelTextureRequests> files,
+        ISettings settings,
+        ISettingsAnnouncer announcer,
+        INotificationService notifications,
+        IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _picks = picks;
+        _files = files;
+        _settings = settings;
+        _announcer = announcer;
+        _notifications = notifications;
+        _actions = actions;
+
+        messages.For(this)
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.ShowLevel())
+            .On<LevelOpenedMessage>(static (panel, _) => panel.OnLevelOpened())
+            .On<LoadedTexturesChangedMessage>(static (panel, change) => panel.OnLoadedTexturesChanged(change))
+            .On<SelectedTextureChangedMessage>(static (panel, change) => panel.OnSelectedTextureChanged(change))
+            .On<SettingsAppliedMessage>(static (panel, _) => panel.OnSettingsApplied());
 
         // Start from the configured tile size instead of the field default.
-        if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
-            _selectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
+        if (_tileSizes.Contains(_settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
+            _selectedTileSize = _settings.Get(UiStateSettings.TextureMapTileSelectionSize);
 
-        AddTextureCommand = HostedCommands.GetCommand("AddTexture", _editor);
+        AddTextureCommand = actions.GetCommand("AddTexture");
 
-        RotateCommand = HostedCommands.GetCommand("RotateTexture", _editor);
+        RotateCommand = actions.GetCommand("RotateTexture");
 
-        MirrorCommand = HostedCommands.GetCommand("MirrorTexture", _editor);
+        MirrorCommand = actions.GetCommand("MirrorTexture");
 
-        SetDoubleSidedCommand = HostedCommands.GetCommand("SetTextureDoubleSided", _editor);
+        SetDoubleSidedCommand = actions.GetCommand("SetTextureDoubleSided");
 
-        var editAnimationRanges = HostedCommands.GetCommand("EditAnimationRanges", _editor);
+        var editAnimationRanges = actions.GetCommand("EditAnimationRanges");
         EditAnimationRangesCommand = new RelayCommand(() => editAnimationRanges.Execute(null), () => AreMainButtonsEnabled);
 
         DeleteTextureCommand = new RelayCommand(DeleteSelected, () => AreMainButtonsEnabled);
@@ -217,7 +257,7 @@ public partial class TexturePanelViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
     /// <summary>Shows a texture area of a level texture: selects its texture and its area, scrolls the map to it and asks to bring the panel forward.</summary>
@@ -241,62 +281,69 @@ public partial class TexturePanelViewModel : ObservableObject
         }
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    /// <summary>Picks a texture area, which the user marked on the map.</summary>
+    /// <param name="texture">The texture area.</param>
+    public void PickTexture(TextureArea texture)
+        => _picks.Value.SelectTexture(texture);
+
+    /// <summary>Fits the blend modes and the buttons to the engine of the open level.</summary>
+    public void ShowLevel()
     {
-        if (obj is Editor.InitEvent || obj is Editor.GameVersionChangedEvent || obj is Editor.LevelChangedEvent)
+        RebuildBlendModes();
+        UpdateButtonStates();
+    }
+
+    private void OnLevelOpened()
+    {
+        ShowLevel();
+        RebuildTextureList(preserveSelection: false);
+    }
+
+    private void OnLoadedTexturesChanged(LoadedTexturesChangedMessage change)
+    {
+        RebuildTextureList(preserveSelection: true);
+
+        if (change.TextureToSelect is { } added)
+            SelectedTexture = Textures.FirstOrDefault(entry => entry.Texture == added)?.Texture;
+
+        RequestInvalidate?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnSelectedTextureChanged(SelectedTextureChangedMessage change)
+    {
+        _suppressEditorSync = true;
+        try
         {
-            RebuildBlendModes();
-            UpdateButtonStates();
+            if (change.Current.Texture is LevelTexture toSelect)
+                SelectedTexture = toSelect;
+            ApplyTextureControls(change.Current);
+            RequestSelectTexture?.Invoke(this, change.Current);
         }
-
-        if (obj is Editor.LevelChangedEvent)
+        finally
         {
-            RebuildTextureList(preserveSelection: false);
+            _suppressEditorSync = false;
         }
+    }
 
-        if (obj is Editor.LoadedTexturesChangedEvent loaded)
+    private void OnSettingsApplied()
+    {
+        if (!_tileSizes.Contains(_settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
+            return;
+
+        _suppressEditorSync = true;
+        try
         {
-            RebuildTextureList(preserveSelection: true);
-
-            if (loaded.NewToSelect is LevelTexture nts)
-                SelectedTexture = Textures.FirstOrDefault(entry => entry.Texture == nts)?.Texture;
-
-            RequestInvalidate?.Invoke(this, EventArgs.Empty);
+            SelectedTileSize = _settings.Get(UiStateSettings.TextureMapTileSelectionSize);
         }
-
-        if (obj is Editor.SelectedTexturesChangedEvent e)
+        finally
         {
-            _suppressEditorSync = true;
-            try
-            {
-                if (e.Current.Texture is LevelTexture toSelect)
-                    SelectedTexture = toSelect;
-                ApplyTextureControls(e.Current);
-                RequestSelectTexture?.Invoke(this, e.Current);
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
-        }
-
-        if (obj is Editor.ConfigurationChangedEvent cfg)
-        {
-            if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
-            {
-                _suppressEditorSync = true;
-                try
-                {
-                    SelectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
-                }
-                finally { _suppressEditorSync = false; }
-            }
+            _suppressEditorSync = false;
         }
     }
 
     private void RebuildTextureList(bool preserveSelection)
     {
-        if (_editor.Level?.Settings is not { } settings)
+        if (_sessions.Current?.Level.Settings is not { } settings)
         {
             Textures.Clear();
             return;
@@ -336,7 +383,7 @@ public partial class TexturePanelViewModel : ObservableObject
 
     private void RebuildBlendModes()
     {
-        if (_editor.Level?.Settings is not { } settings)
+        if (_sessions.Current?.Level.Settings is not { } settings)
             return;
 
         _suppressEditorSync = true;
@@ -346,7 +393,7 @@ public partial class TexturePanelViewModel : ObservableObject
             foreach (BlendMode mode in settings.Engine.Textures.BlendModes(settings))
                 BlendModeNames.Add(mode.UserName());
 
-            ApplyTextureControls(_editor.SelectedTexture);
+            ApplyTextureControls(_picks.Value.Texture);
         }
         finally
         {
@@ -373,7 +420,7 @@ public partial class TexturePanelViewModel : ObservableObject
     {
         AreMainButtonsEnabled = SelectedTexture is not null;
 
-        var level = _editor.Level;
+        var level = _sessions.Current?.Level;
         if (level is null)
         {
             IsTextureSoundsEnabled = false;
@@ -390,43 +437,37 @@ public partial class TexturePanelViewModel : ObservableObject
     private void DeleteSelected()
     {
         if (SelectedTexture is { } tex)
-            _editor.Service<LevelTextureFiles>().Remove(WPFUtils.GetWindowOwner(), tex);
+            _files.Value.Remove(WPFUtils.GetWindowOwner(), tex);
     }
 
     private void BrowseSelected()
     {
-        if (SelectedTexture is { } tex && _editor.Level?.Settings is { } settings)
-            _editor.Service<ResourceReplacement>().Ask(WPFUtils.GetWindowOwner(), settings, tex);
+        if (SelectedTexture is { } tex)
+            _files.Value.Replace(WPFUtils.GetWindowOwner(), tex);
     }
 
     private void OpenTextureSounds()
     {
-        if (SelectedTexture is not { } tex)
-            return;
-
-        var vm = new TombEditor.Features.Dialogs.FootStepSounds.FootStepSoundsWindowViewModel(tex, _editor);
-        DialogHost.Show(vm, WPFUtils.GetWindowOwner());
+        if (SelectedTexture is { } tex)
+            _actions.EditTextureSounds(tex, WPFUtils.GetWindowOwner());
     }
 
     private void OpenBumpMaps()
     {
-        if (SelectedTexture is not { } tex)
-            return;
-
-        var vm = new TombEditor.Features.Dialogs.BumpMaps.BumpMapsWindowViewModel(tex, _editor);
-        DialogHost.Show(vm, WPFUtils.GetWindowOwner());
+        if (SelectedTexture is { } tex)
+            _actions.EditBumpMaps(tex, WPFUtils.GetWindowOwner());
     }
 
     private void OpenMaterialEditor()
     {
-        if (_editor.Level?.Settings is not { } settings)
+        if (_sessions.Current?.Level.Settings is not { } settings)
             return;
 
         var list = Textures.Select(entry => (Texture)entry.Texture);
-        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture, "MaterialEditor");
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_settings), SelectedTexture, "MaterialEditor");
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
-            _editor.SendMessage(
+            _notifications.NotifyOrClear(
                 "Material settings for selected texture were saved to " + result.MaterialFileName + ".",
                 PopupType.Info);
         }

@@ -3,6 +3,7 @@ using TombEditor.Controls;
 using TombEditor.Features.Dialogs.BumpMaps;
 using TombEditor.Features.Dialogs.FootStepSounds;
 using TombEditor.Features.DockableViews.TexturePanel;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -26,7 +27,7 @@ public partial class EngineAnswersTests
 
         object? Panel(TRVersion.Game engine, Func<TexturePanelViewModel, object?> read, Action<LevelSettings>? change = null)
         {
-            var panel = new TexturePanelViewModel(bench.Editor);
+            var panel = bench.Editor.MakePanel<TexturePanelViewModel>();
 
             try
             {

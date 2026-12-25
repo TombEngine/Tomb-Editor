@@ -25,7 +25,7 @@ public partial class WadPreviewWindow : Window
     {
         InitializeComponent();
 
-        _panelItem = new EditorItemPreview(editor, allowDragging: false)
+        _panelItem = new EditorItemPreview(editor.Messages, editor.Settings, allowDragging: false)
         {
             AnimatePreview = editor.Settings.Get(ItemPreviewSettings.Animate)
         };

@@ -66,7 +66,7 @@ public class ResizeRoomGridControl : FrameworkElement
                     gridStep,
                     gridStep);
 
-                PaintSectorTile(dc, editor, room, colorScheme, probeThroughPortals, resources, tileRect, x, z);
+                PaintSectorTile(dc, editor.SectorColoringInfo, room, colorScheme, probeThroughPortals, resources, tileRect, x, z);
             }
         }
 
@@ -79,7 +79,7 @@ public class ResizeRoomGridControl : FrameworkElement
         dc.DrawRectangleInside(BorderPen, totalArea);
     }
 
-    private void PaintSectorTile(DrawingContext dc, Editor editor, Room room, ColorScheme colorScheme, bool probeThroughPortals,
+    private void PaintSectorTile(DrawingContext dc, SectorColoringInfo coloring, Room room, ColorScheme colorScheme, bool probeThroughPortals,
         SectorTileRenderer.Resources resources, Rect sectorArea, int x, int z)
     {
         RectangleInt2 newArea = NewArea;
@@ -93,7 +93,7 @@ public class ResizeRoomGridControl : FrameworkElement
                 (newArea.X1 == room.NumXSectors - 1 && x == newArea.Width && room.LocalArea.Inflate(0, -1).Contains(old) && 0 < z && z < newArea.Height) ||
                 (newArea.Y1 == room.NumZSectors - 1 && z == newArea.Height && room.LocalArea.Inflate(-1, 0).Contains(old) && 0 < x && x < newArea.Width))
             {
-                SectorTileRenderer.PaintSectorTile(dc, editor, colorScheme, probeThroughPortals, room, resources, sectorArea, old.X, old.Y);
+                SectorTileRenderer.PaintSectorTile(dc, coloring, colorScheme, probeThroughPortals, room, resources, sectorArea, old.X, old.Y);
             }
             else
             {
@@ -106,7 +106,7 @@ public class ResizeRoomGridControl : FrameworkElement
         // Draw inner parts of the old room
         if (old.X > 0 && old.Y > 0 && old.X < (room.NumXSectors - 1) && old.Y < (room.NumZSectors - 1))
         {
-            SectorTileRenderer.PaintSectorTile(dc, editor, colorScheme, probeThroughPortals, room, resources, sectorArea, old.X, old.Y);
+            SectorTileRenderer.PaintSectorTile(dc, coloring, colorScheme, probeThroughPortals, room, resources, sectorArea, old.X, old.Y);
             return;
         }
 

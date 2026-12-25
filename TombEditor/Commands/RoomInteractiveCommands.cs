@@ -115,13 +115,6 @@ internal sealed class RoomInteractiveCommands(
     public static void Delete(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
         => editor.Service<RoomStructureCommands>().Delete(rooms, owner);
 
-    /// <summary>Deletes the flip room of a room after a question that says how many triggers go with it.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="room">The room, or its flip room.</param>
-    /// <param name="owner">The window that asks.</param>
-    public static void DeleteFlipRoom(Editor editor, Room room, IWindowOwner? owner)
-        => editor.Service<RoomStructureCommands>().DeleteFlipRoom(room, owner);
-
     /// <summary>Turns or mirrors the selected rooms and selects the new ones, after a question when portals lead to other rooms.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="transformation">The turn or the mirror.</param>

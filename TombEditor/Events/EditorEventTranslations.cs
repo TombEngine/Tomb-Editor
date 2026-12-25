@@ -70,7 +70,7 @@ internal static class EditorEventTranslations
         For<LevelStatisticsChangedMessage>(static _ => new Editor.StatisticsChangedEvent()),
 
         // The selection and the picks.
-        For<RoomSelectionChangedMessage>(static message => CreateRoomEvent(message.Previous, message.Current)),
+        For<RoomSelectionChangedMessage>(CreateRoomEvent),
         For<ObjectSelectionChangedMessage>(static message => new Editor.SelectedObjectChangedEvent { Previous = message.Previous, Current = message.Current }),
         For<SectorSelectionChangedMessage>(static message => new Editor.SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }),
         For<SectorHighlightChangedMessage>(static message => new Editor.HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }),
@@ -116,14 +116,13 @@ internal static class EditorEventTranslations
         => new(message => [translate(message)]);
 
     // One event only: the one of the selected room when that is another one, otherwise the one of the list.
-    private static IEditorEvent CreateRoomEvent(IReadOnlyList<Room>? previous, IReadOnlyList<Room> current)
+    private static IEditorEvent CreateRoomEvent(RoomSelectionChangedMessage message)
     {
-        IReadOnlyList<Room>? before = previous is { Count: > 0 } ? previous : null;
+        IReadOnlyList<Room>? before = message.Previous is { Count: > 0 } previous ? previous : null;
 
-        if (before is null || before[0] != current[0])
-            return new Editor.SelectedRoomChangedEvent(before, current);
-
-        return new Editor.SelectedRoomsChangedEvent { Previous = before, Current = current };
+        return message.IsOtherRoom
+            ? new Editor.SelectedRoomChangedEvent(before, message.Current)
+            : new Editor.SelectedRoomsChangedEvent { Previous = before, Current = message.Current };
     }
 
     private sealed class Translation<TMessage>(Func<TMessage, IEditorEvent[]> translate, bool handOverAtOnce = false) : IEditorEventTranslation where TMessage : class

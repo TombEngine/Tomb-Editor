@@ -103,6 +103,7 @@ public class RoomTagsInputTests
             rig.Editor.SelectedRoom = rig.Handles.Hall;
 
             var view = new RoomOptionsView();
+            TestPanels.Of(rig.Editor).Attach(view);
 
             using (new ShownView(view, width: 340.0, height: 700.0))
             {

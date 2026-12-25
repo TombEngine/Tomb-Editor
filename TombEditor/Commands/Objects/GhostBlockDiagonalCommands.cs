@@ -29,11 +29,6 @@ internal sealed class GhostBlockDiagonalCommands(
     private const string DrawnWallMessage = "The sector of the ghost block is a drawn wall, and no diagonal of a ghost block has an effect there.";
 
     /// <summary>Gets whether the diagonal commands act on the selected ghost blocks: when the last thing that was selected is a ghost block and not sectors, as for the keys that raise and lower.</summary>
-    /// <param name="editor">The editor.</param>
-    public static bool IsTarget(Editor editor)
-        => For(editor).IsTarget();
-
-    /// <summary>Gets whether the diagonal commands act on the selected ghost blocks: when the last thing that was selected is a ghost block and not sectors, as for the keys that raise and lower.</summary>
     public bool IsTarget()
         => selection.LastKind == LastSelectionType.SpatialObject && selection.Object is GhostBlockInstance;
 

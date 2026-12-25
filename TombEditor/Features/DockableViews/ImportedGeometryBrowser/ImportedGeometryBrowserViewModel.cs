@@ -6,11 +6,15 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Picks;
+using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombLib.LevelData;
-using TombLib.Wad;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -26,9 +30,13 @@ public sealed class ImportedGeometryItem
     }
 }
 
-public partial class ImportedGeometryBrowserViewModel : ObservableObject
+internal partial class ImportedGeometryBrowserViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ICurrent<ObjectSelectionCommands> _search;
+    private readonly ISettings _settings;
     private bool _suppressEditorSync;
     private bool _disposed;
 
@@ -59,25 +67,58 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
                 return;
 
             if (value?.Geometry is { } geo)
-                _editor.ChosenItems = new IWadObject[] { geo };
+                _picks.Value.ChooseItems([geo]);
         }
     }
 
     // The preview also reframes when a different tool chooses the displayed geometry again.
     public event EventHandler<ImportedGeometry?>? SelectedGeometryChanged;
 
+    /// <summary>Raised when the panel asks to be brought to the front, because a geometry was chosen elsewhere.</summary>
+    public event EventHandler? ActivationRequested;
+
+    /// <summary>Raised when the settings of the preview may have changed.</summary>
+    public event EventHandler? PreviewSettingsChanged;
+
+    /// <summary>Gets a value indicating whether the preview turns the geometry that it shows.</summary>
+    public bool AnimatesPreview => _settings.Get(ItemPreviewSettings.Animate);
+
     public ICommand AddCommand { get; }
     public ICommand PreviousCommand { get; }
     public ICommand NextCommand { get; }
     public ICommand LocateCommand { get; }
 
-    public ImportedGeometryBrowserViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="ImportedGeometryBrowserViewModel"/> class, which follows the open level until <see cref="Cleanup"/>.</summary>
+    /// <param name="preview">The state of the preview, which ends with this view model.</param>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="picks">The items that the user chose.</param>
+    /// <param name="search">Shows the objects of a geometry.</param>
+    /// <param name="settings">The settings of the editor.</param>
+    /// <param name="actions">Gives the commands.</param>
+    public ImportedGeometryBrowserViewModel(
+        ResourcePreviewViewModel preview,
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<IPickService> picks,
+        ICurrent<ObjectSelectionCommands> search,
+        ISettings settings,
+        IPanelActions actions)
     {
-        _editor = editor;
-        Preview = new ResourcePreviewViewModel(editor, importedGeometry: true);
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        Preview = preview;
+        _messages = messages;
+        _sessions = sessions;
+        _picks = picks;
+        _search = search;
+        _settings = settings;
 
-        ICommand place = HostedCommands.GetCommand("AddImportedGeometry", _editor);
+        messages.For(this)
+            .On<LoadedImportedGeometriesChangedMessage>(static (browser, _) => browser.OnGeometriesChanged())
+            .On<GameVersionChangedMessage>(static (browser, _) => browser.OnGeometriesChanged())
+            .On<ChosenItemsChangedMessage>(static (browser, change) => browser.OnChosenItemsChanged(change))
+            .On<SettingsAppliedMessage>(static (browser, _) => browser.PreviewSettingsChanged?.Invoke(browser, EventArgs.Empty));
+
+        ICommand place = actions.GetCommand("AddImportedGeometry");
 
         AddCommand = new RelayCommand(() => PlaceSelected(place));
 
@@ -92,40 +133,43 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             return;
         _disposed = true;
         Preview.Dispose();
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void OnGeometriesChanged()
     {
-        if (obj is Editor.LoadedImportedGeometriesChangedEvent || obj is Editor.GameVersionChangedEvent)
+        RebuildList();
+        ChooseShownGeometry();
+    }
+
+    private void OnChosenItemsChanged(ChosenItemsChangedMessage change)
+    {
+        if (change.Current.OfType<ImportedGeometry>().FirstOrDefault() is not { } geo)
+            return;
+
+        ShowChosenGeometry(geo);
+
+        if (!IsChoosingShownGeometry)
+            ActivationRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowChosenGeometry(ImportedGeometry geo)
+    {
+        if (SelectedGeometry?.Geometry == geo)
         {
-            RebuildList();
-            ChooseShownGeometry();
+            SelectedGeometryChanged?.Invoke(this, geo);
             return;
         }
 
-        if (obj is Editor.ChosenItemsChangedEvent itemsChanged)
+        _suppressEditorSync = true;
+
+        try
         {
-            var geo = itemsChanged.Current?.OfType<ImportedGeometry>().FirstOrDefault();
-            if (geo is null)
-                return;
-
-            if (SelectedGeometry?.Geometry == geo)
-            {
-                SelectedGeometryChanged?.Invoke(this, geo);
-                return;
-            }
-
-            _suppressEditorSync = true;
-
-            try
-            {
-                SelectedGeometry = Geometries.FirstOrDefault(g => g.Geometry == geo);
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
+            SelectedGeometry = Geometries.FirstOrDefault(g => g.Geometry == geo);
+        }
+        finally
+        {
+            _suppressEditorSync = false;
         }
     }
 
@@ -138,7 +182,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
 
             Geometries.Clear();
 
-            if (_editor.Level?.Settings is not { } settings)
+            if (_sessions.Current?.Level.Settings is not { } settings)
             {
                 SelectedGeometry = null;
                 return;
@@ -170,14 +214,14 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         if (SelectedGeometry?.Geometry is not { } shown)
             return;
 
-        if (_editor.ChosenItems.Any(item => item is not ImportedGeometry geo || Geometries.Any(entry => entry.Geometry == geo)))
+        if (_picks.Value.ChosenItems.Any(item => item is not ImportedGeometry geo || Geometries.Any(entry => entry.Geometry == geo)))
             return;
 
         IsChoosingShownGeometry = true;
 
         try
         {
-            _editor.ChosenItems = new IWadObject[] { shown };
+            _picks.Value.ChooseItems([shown]);
         }
         finally
         {
@@ -189,8 +233,8 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
     // leaves the selection of the list as it is, so the geometry that the panel shows is chosen first.
     private void PlaceSelected(ICommand place)
     {
-        if (SelectedGeometry?.Geometry is { } geo && !_editor.ChosenItems.Contains(geo))
-            _editor.ChosenItems = new IWadObject[] { geo };
+        if (SelectedGeometry?.Geometry is { } geo && !_picks.Value.ChosenItems.Contains(geo))
+            _picks.Value.ChooseItems([geo]);
 
         place.Execute(null);
     }
@@ -216,6 +260,6 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
     private void LocateSelected()
     {
         if (SelectedGeometry?.Geometry is { } geo)
-            ObjectInteractiveCommands.LocateImportedGeometry(_editor, geo);
+            _search.Value.LocateImportedGeometry(geo);
     }
 }

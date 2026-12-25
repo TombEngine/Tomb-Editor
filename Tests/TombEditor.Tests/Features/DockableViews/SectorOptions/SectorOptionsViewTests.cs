@@ -2,6 +2,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using TestSupport;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Theming;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -28,6 +29,7 @@ public class SectorOptionsViewTests
             try
             {
                 var view = new SectorOptionsView();
+                TestPanels.Of(editor).Attach(view);
                 view.Measure(new System.Windows.Size(300, 300));
                 view.Arrange(new System.Windows.Rect(0, 0, 300, 300));
                 view.UpdateLayout();

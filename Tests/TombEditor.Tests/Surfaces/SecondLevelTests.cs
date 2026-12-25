@@ -8,10 +8,15 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.Map2D;
 using TombEditor.Objects;
 using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Undo;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -96,7 +101,7 @@ public sealed class SecondLevelTests
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
-            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands()
+            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands().AddTombEditorDockPanels()
             .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
             .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType, service.ImplementationType?.BaseType }.OfType<Type>())
             .Where(static type => type != typeof(object))];
@@ -109,6 +114,28 @@ public sealed class SecondLevelTests
             .Select(static type => type.FullName!)];
 
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
+    }
+
+    [TestMethod]
+    public void NoPanelKeepsAServiceOfALevel()
+    {
+        HashSet<Type> services = [.. new ServiceCollection().AddTombEditorState()
+            .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
+            .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType }.OfType<Type>())];
+
+        Assert.IsTrue(services.Contains(typeof(ISelectionService)) && services.Contains(typeof(LevelSession)) && services.Contains(typeof(EditorUndoManager)), "The registrations are read.");
+
+        Type[] panels = [.. typeof(Editor).Assembly.GetTypes()
+            .Where(static type => type.Namespace?.StartsWith("TombEditor.Features.DockableViews", StringComparison.Ordinal) == true || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
+            .Where(type => !services.Contains(type) && !type.Name.StartsWith('<'))];
+
+        Assert.IsTrue(panels.Contains(typeof(RoomsViewModel)), "The panels are read.");
+
+        string[] keepers = [.. panels
+            .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(field => services.Contains(field.FieldType)))
+            .Select(static type => type.FullName!)];
+
+        Assert.AreEqual(0, keepers.Length, "A panel lives longer than a level, so it takes the service as ICurrent and asks for it at each use: " + string.Join(", ", keepers));
     }
 
     private static Room OpenLevel(Editor editor)

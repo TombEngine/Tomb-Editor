@@ -5,6 +5,7 @@ using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.DockableViews.ContentBrowser;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -216,7 +217,7 @@ public partial class EngineAnswersTests
                 {
                     _ = bench.Open(engine, settings => settings.AddStatic(slot, shatter: shatter));
 
-                    var browser = new ContentBrowserViewModel();
+                    var browser = bench.Editor.MakePanel<ContentBrowserViewModel>();
 
                     browser.RefreshAssets(bench.LevelSettings);
 

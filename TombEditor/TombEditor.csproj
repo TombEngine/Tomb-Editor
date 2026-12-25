@@ -30,6 +30,7 @@
     <Resource Include="TE.ico" />
     <Resource Include="Resources\misc\misc_AboutScreen_800.png" />
     <InternalsVisibleTo Include="TombEditor.Tests" />
+    <InternalsVisibleTo Include="ViewRender" />
   </ItemGroup>
   <!-- The level-building guide for agents is documentation, kept in docs with the rest, and built into the program so the agent bridge can serve it. -->
   <ItemGroup>

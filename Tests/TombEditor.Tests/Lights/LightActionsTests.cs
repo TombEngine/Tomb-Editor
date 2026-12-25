@@ -25,7 +25,7 @@ public sealed class LightActionsTests
             {
                 log.Write($"{type} in {game}", static s => s.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32)), s =>
                 {
-                    LightInteractiveCommands.BeginPlacement(s.Editor, type);
+                    s.Editor.Service<LightInteractiveCommands>().BeginPlacement(type);
 
                     var action = (EditorActionPlace)s.Editor.Action;
                     var light = (LightInstance)action.CreateInstance(s.Level, s.Room1);
@@ -47,12 +47,12 @@ public sealed class LightActionsTests
         {
             log.Write($"type, mode {mode}", s => Select(s, mode), static s =>
             {
-                new LightingViewModel(s.Editor).SelectedLightType = (int)LightType.Spot;
+                s.Editor.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Spot;
                 return s.Light.Type;
             });
             log.Write($"quality, mode {mode}", s => Select(s, mode), static s =>
             {
-                new LightingViewModel(s.Editor).SelectedLightQuality = (int)LightQuality.High;
+                s.Editor.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.High;
                 return s.Light.Quality;
             });
 
@@ -63,20 +63,18 @@ public sealed class LightActionsTests
             }
         }
 
-        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => { new LightingViewModel(s.Editor).SelectedLightType = (int)LightType.Point; });
-        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => { new LightingViewModel(s.Editor).SelectedLightQuality = (int)LightQuality.Default; });
+        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Editor.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Point; });
+        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Editor.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.Default; });
         log.Write("the value that the light has", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, s.Light.Intensity, true, true));
         log.Write("no value", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, null, true, true));
 
         log.Write("a camera is selected", static s => s.Editor.SelectedObject = s.Camera, static s =>
         {
-            var panel = new LightingViewModel(s.Editor)
-            {
-                SelectedLightType = (int)LightType.Spot,
-                SelectedLightQuality = (int)LightQuality.High,
-                Intensity = 5.0m
-            };
+            var panel = s.Editor.MakePanel<LightingViewModel>();
 
+            panel.SelectedLightType = (int)LightType.Spot;
+            panel.SelectedLightQuality = (int)LightQuality.High;
+            panel.Intensity = 5.0m;
             panel.EditLightColorCommand.Execute(null);
         });
 

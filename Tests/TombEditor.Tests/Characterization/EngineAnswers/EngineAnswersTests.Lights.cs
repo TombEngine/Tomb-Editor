@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Lights;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.DockableViews.LightingPanel;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
@@ -60,7 +61,7 @@ public partial class EngineAnswersTests
             {
                 _ = bench.Open(engine);
                 bench.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32));
-                LightInteractiveCommands.BeginPlacement(bench.Editor, type);
+                bench.Editor.Service<LightInteractiveCommands>().BeginPlacement(type);
 
                 return Color(((LightInstance)((EditorActionPlace)bench.Editor.Action).CreateInstance(bench.Level, bench.Handles.Hall)).Color);
             });
@@ -101,7 +102,7 @@ public partial class EngineAnswersTests
         {
             _ = opened.Place(new LightInstance(type));
 
-            return new LightingViewModel(opened.Editor);
+            return opened.Editor.MakePanel<LightingViewModel>();
         }, static panel => panel.Cleanup(), read)(engine);
 
     private static string Color(Vector3 color)

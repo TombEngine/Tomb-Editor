@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
@@ -12,14 +11,12 @@ using TombEditor.Events;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
-using TombEditor.Picks;
 using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Viewport;
-using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -77,9 +74,6 @@ namespace TombEditor
             public IReadOnlyList<IWadObject> Previous { get; internal set; }
             public IReadOnlyList<IWadObject> Current { get; internal set; }
         }
-
-        public IWadObject GetFirstWadObject()
-            => _picks?.GetFirstWadObject();
 
         public class ModeChangedEvent : IEditorEvent
         {
@@ -479,6 +473,7 @@ namespace TombEditor
             _coloring = services.Coloring;
             _settingsAnnouncer = services.SettingsAnnouncer;
             _subscriptions = new EditorEventSubscriptions(_messenger, synchronizationContext);
+            Messages = new ViewMessages(_messenger, synchronizationContext);
             _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, _) => editor.TakeSession());
 
             // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that

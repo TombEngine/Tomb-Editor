@@ -29,7 +29,8 @@ public sealed class Panel2DGridTests
             editor.SelectRoom(room);
             editor.SelectedObject = null;
 
-            var grid = new Panel2DGrid { Room = room };
+            var grid = new Panel2DGrid();
+            TestPanels.Of(editor).Attach(grid);
             var window = new Window { Content = grid, Width = 300, Height = 300, ShowActivated = false, WindowStyle = WindowStyle.None };
 
             window.Show();

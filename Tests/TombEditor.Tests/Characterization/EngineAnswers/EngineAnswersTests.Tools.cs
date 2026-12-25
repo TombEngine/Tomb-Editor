@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Features.Dialogs.ImportedGeometryEditor;
 using TombEditor.Features.DockableViews.ItemPropertiesPanel;
 using TombEditor.Features.DockableViews.PalettePanel;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Views;
@@ -64,6 +65,7 @@ public partial class EngineAnswersTests
             _ = bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) });
 
             var panel = new ItemPropertiesView();
+            TestPanels.Of(bench.Editor).Attach(panel);
 
             try
             {
@@ -91,6 +93,7 @@ public partial class EngineAnswersTests
                 _ = bench.Open(engine).Place(create());
 
                 var palette = new PaletteGrid();
+                TestPanels.Of(bench.Editor).Attach(palette);
 
                 palette.LoadPalette(bench.LevelSettings.Palette);
                 Method(typeof(PaletteGrid), "PickColorFromDialog").Invoke(palette, [false]);

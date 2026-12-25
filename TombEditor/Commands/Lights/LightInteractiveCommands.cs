@@ -34,12 +34,6 @@ internal sealed class LightInteractiveCommands(LevelSession session, IModeServic
     }
 
     /// <summary>Starts the placement mode for one light. The light has the color that was used last in the palette; a fog bulb of an engine that has no color for it is white.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="type">The type of the light.</param>
-    public static void BeginPlacement(Editor editor, LightType type)
-        => For(editor).BeginPlacement(type);
-
-    /// <summary>Starts the placement mode for one light. The light has the color that was used last in the palette; a fog bulb of an engine that has no color for it is white.</summary>
     /// <param name="type">The type of the light.</param>
     public void BeginPlacement(LightType type)
     {
@@ -47,8 +41,4 @@ internal sealed class LightInteractiveCommands(LevelSession session, IModeServic
 
         modes.SetAction(new EditorActionPlace(false, (_, _) => new LightInstance(type) { Color = color }));
     }
-
-    // For the callers that still have the editor and not the services of the session.
-    private static LightInteractiveCommands For(Editor editor)
-        => editor.Service<LightInteractiveCommands>();
 }

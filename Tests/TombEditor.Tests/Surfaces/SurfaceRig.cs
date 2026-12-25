@@ -59,6 +59,7 @@ internal sealed class SurfaceRig : IDisposable
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
         services.AddSingleton(new Mock<IMessageService>().Object);
         services.AddSingleton(new Mock<IDialogService>().Object);
+        services.AddSingleton(new Mock<IColorPickerService>().Object);
         services.AddSingleton<IClipboardQuery>(Clipboard);
         services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
 

@@ -6,31 +6,24 @@ namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 
 public partial class SectorOptionsView : UserControl
 {
-    private readonly Editor _editor;
-    private readonly SectorOptionsViewModel _viewModel;
+    private SectorOptionsViewModel? _viewModel;
 
     public SectorOptionsView()
     {
         InitializeComponent();
+    }
 
-        _editor = Editor.Instance;
-        _viewModel = new SectorOptionsViewModel(_editor);
-        DataContext = _viewModel;
-
-        _editor.EditorEventRaised += EditorEventRaised;
-        Panel2DGridControl.Room = _editor.SelectedRoom;
+    /// <summary>Shows the buttons for the sectors from now on. The grid of the panel is attached by itself, before.</summary>
+    /// <param name="viewModel">The view model, which the panel ends.</param>
+    internal void Attach(SectorOptionsViewModel viewModel)
+    {
+        _viewModel = viewModel;
+        DataContext = viewModel;
     }
 
     public void Cleanup()
     {
-        _editor.EditorEventRaised -= EditorEventRaised;
-        _viewModel.Cleanup();
+        _viewModel?.Cleanup();
         Panel2DGridControl.Dispose();
-    }
-
-    private void EditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.SelectedRoomChangedEvent selectedRoomChangedEvent)
-            Panel2DGridControl.Room = selectedRoomChangedEvent.Current;
     }
 }

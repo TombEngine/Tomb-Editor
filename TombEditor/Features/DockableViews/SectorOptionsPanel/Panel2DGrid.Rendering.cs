@@ -28,10 +28,9 @@ public partial class Panel2DGrid
 
     protected override void OnRender(DrawingContext dc)
     {
-        var editor = _editor;
         var room = Room;
 
-        if (editor is null || room is null)
+        if (_actions is null || _settings is null || _coloring is null || room is null)
         {
             DrawDesignPlaceholder(dc);
             return;
@@ -50,7 +49,7 @@ public partial class Panel2DGrid
 
             var resources = new SectorTileRenderer.Resources();
             ColorScheme colors = _colors!.Value;
-            bool probeThroughPortals = editor.Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+            bool probeThroughPortals = _settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
             dc.DrawRectangle(resources.GetBrush(colors.Color2DBackground), null, totalArea);
 
             for (int x = 0; x < roomSize.X; x++)
@@ -63,13 +62,13 @@ public partial class Panel2DGrid
                         gridStep,
                         gridStep);
 
-                    SectorTileRenderer.PaintSectorTile(dc, editor, colors, probeThroughPortals, room, resources, tileRect, x, z);
+                    SectorTileRenderer.PaintSectorTile(dc, _coloring.Info, colors, probeThroughPortals, room, resources, tileRect, x, z);
                 }
             }
 
             DrawDetachedHalves(dc, room);
             DrawGridLines(dc, totalArea, gridDimensions);
-            DrawSelection(dc, editor, room, resources);
+            DrawSelection(dc, _actions, room, resources);
         }
         catch (Exception exc)
         {
@@ -120,12 +119,12 @@ public partial class Panel2DGrid
         dc.DrawRectangleInside(BorderPen, totalArea);
     }
 
-    private void DrawSelection(DrawingContext dc, Editor editor, Room room, SectorTileRenderer.Resources resources)
+    private void DrawSelection(DrawingContext dc, SectorGridActions actions, Room room, SectorTileRenderer.Resources resources)
     {
-        if (editor.SelectedSectors.Valid)
+        if (actions.Sectors.Valid)
         {
             Vector4 color = _colors!.Value.ColorSelection;
-            SectorRegion region = editor.SelectedSectors.Region;
+            SectorRegion region = actions.Sectors.Region;
 
             if (region.IsWholeRectangle && !region.HasHalves)
                 dc.DrawRectangleInside(resources.GetPen(color, 2.0), ToVisualCoord(region.Bounds));
@@ -133,7 +132,7 @@ public partial class Panel2DGrid
                 DrawRegion(dc, region, room, color, resources);
         }
 
-        if (editor.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
+        if (actions.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
         {
             var pen = instance is PortalInstance ? SelectedPortalPen : SelectedTriggerPen;
             dc.DrawRectangleInside(pen, ToVisualCoord(instance.Area));

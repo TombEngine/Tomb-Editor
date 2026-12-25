@@ -5,8 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombEditor.AutoSave;
-using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.FileWatching;
@@ -17,11 +15,8 @@ using TombEditor.Navigation;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
-using TombEditor.Sessions;
-using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Statistics;
-using TombEditor.Undo;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
@@ -61,6 +56,9 @@ public partial class Editor
         add => _subscriptions.Add(value);
         remove => _subscriptions.Remove(value);
     }
+
+    /// <summary>Gets the messages of the services, for the views that take them instead of the events.</summary>
+    internal ViewMessages Messages { get; }
 
     /// <summary>
     /// Raises an event that no service announces, on the thread of the editor.
@@ -467,8 +465,6 @@ public partial class Editor
     // Binds the forwarders to the services of the session, before the host announces what differs from the session before: who hears a difference reads the new state here.
     private void TakeSession()
     {
-        Service<EditorSlot>().Bind(this);
-
         _document = Service<ILevelDocument>();
         _files = Service<LevelFileWatcher>();
         _selection = Service<ISelectionService>();

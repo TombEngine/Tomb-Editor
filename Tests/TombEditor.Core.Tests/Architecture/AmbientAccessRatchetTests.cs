@@ -22,8 +22,7 @@ public sealed class AmbientAccessRatchetTests
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["TombEditor: Editor.Instance"] = 2,
-        ["TombEditor: Editor.Service"] = 14,
-        ["TombEditor: EditorSlot"] = 1,
+        ["TombEditor: Editor.Service"] = 13,
         ["TombEditor: ServiceLocator"] = 19,
         ["TombEditor: Service lookup"] = 14,
         ["TombEditor: Mutable static state"] = 4,
@@ -32,23 +31,22 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Agent: Service lookup"] = 6,
 
         ["TombEditor/Commands: EditorAccessor"] = 4,
-        ["TombEditor/Commands: Editor.Service"] = 26,
+        ["TombEditor/Commands: Editor.Service"] = 24,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 11,
         ["TombEditor/Commands: Mutable static state"] = 3,
 
         ["TombEditor/Composition: Editor.Instance"] = 1,
         ["TombEditor/Composition: EditorAccessor"] = 4,
-        ["TombEditor/Composition: EditorSlot"] = 2,
 
         ["TombEditor/Controls: Editor.Instance"] = 3,
         ["TombEditor/Controls: Editor.Service"] = 23,
         ["TombEditor/Controls: ServiceLocator"] = 1,
         ["TombEditor/Controls: Service lookup"] = 2,
 
-        ["TombEditor/Features: Editor.Instance"] = 75,
-        ["TombEditor/Features: Editor.Service"] = 47,
-        ["TombEditor/Features: ServiceLocator"] = 70,
+        ["TombEditor/Features: Editor.Instance"] = 49,
+        ["TombEditor/Features: Editor.Service"] = 31,
+        ["TombEditor/Features: ServiceLocator"] = 66,
         ["TombEditor/Features: Service lookup"] = 6,
         ["TombEditor/Features: Mutable static state"] = 11,
 
@@ -98,11 +96,6 @@ public sealed class AmbientAccessRatchetTests
             "services asked of the editor",
             "A class takes the service by constructor; this way through the editor is for the callers that were not moved yet (docs/editor-state.md, section 6).",
             static source => AmbientAccessScan.FindCalls(source, "Service")),
-        new(
-            "EditorSlot",
-            "registrations of classes that take the editor by constructor",
-            "Take the services of the level session by constructor and register the class with TryAddScoped (docs/editor-state.md, section 6).",
-            static source => [.. AmbientAccessScan.FindCalls(source, "AddScopedWithEditor"), .. AmbientAccessScan.FindNames(source, "EditorSlot")]),
         new(
             "ServiceLocator",
             "uses of the service locator of TombLib.WPF",

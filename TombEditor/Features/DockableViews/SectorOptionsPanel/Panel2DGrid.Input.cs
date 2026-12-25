@@ -7,7 +7,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using TombEditor.Features.Dialogs;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -192,9 +191,7 @@ public partial class Panel2DGrid
             return;
         }
 
-        var editor = _editor;
-
-        if (editor?.SelectedRoom is null || editor.Action is EditorActionRelocateCamera)
+        if (_actions is null || _actions.IsRelocatingCamera)
             return;
 
         if (e.LeftButton == MouseButtonState.Pressed && _doSectorSelection)
@@ -413,21 +410,16 @@ public partial class Panel2DGrid
 
     private void UpdateSelectionEnd(Point position)
     {
-        var editor = _editor;
-
-        if (editor is null)
-            return;
-
-        if (editor.SelectedRoom is null || editor.Action is EditorActionRelocateCamera)
+        if (_actions is not { IsRelocatingCamera: false } actions)
             return;
 
         if (!TryGetSectorFromVisualCoord(position, out var sectorPos))
             return;
 
         if (_sectorRegionDrag is { } regionDrag)
-            editor.SelectedSectors = regionDrag.SelectionAt(sectorPos);
+            actions.SelectSectors(regionDrag.SelectionAt(sectorPos));
         else
-            editor.SelectedSectors = new SectorSelection { Start = editor.SelectedSectors.Start, End = sectorPos };
+            actions.SelectSectors(new SectorSelection { Start = actions.Sectors.Start, End = sectorPos });
     }
 
     private void UpdateCursor(bool? isCameraRelocate = null)
@@ -438,7 +430,7 @@ public partial class Panel2DGrid
             return;
         }
 
-        Cursor = (isCameraRelocate ?? _editor?.Action is EditorActionRelocateCamera) ? Cursors.Cross : Cursors.Arrow;
+        Cursor = (isCameraRelocate ?? _actions?.IsRelocatingCamera == true) ? Cursors.Cross : Cursors.Arrow;
     }
 
     private static bool IsPlusKey(Key key)
@@ -458,32 +450,32 @@ public partial class Panel2DGrid
     {
         CloseSelectionToolTip();
 
-        var editor = _editor;
+        var actions = _actions;
         var room = Room;
 
-        if (editor is null || room is null)
+        if (actions is null || room is null)
             return;
 
         if (!TryGetSectorFromVisualCoord(position, out var sectorPos))
             return;
 
-        if (editor.Action is EditorActionRelocateCamera)
+        if (actions.IsRelocatingCamera)
         {
-            editor.MoveCameraToSector(sectorPos);
+            actions.MoveCamera(sectorPos);
             return;
         }
 
-        var selectedSectorObject = editor.SelectedObject as SectorBasedObjectInstance;
+        var selectedSectorObject = actions.SelectedObject as SectorBasedObjectInstance;
         bool isAltDown = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
 
         if (!isRightButton && GetRegionDragMode(Keyboard.Modifiers) is { } dragMode)
         {
-            var regionDrag = SectorRegionDrag.Begin(editor.SelectedSectors, sectorPos, dragMode);
+            var regionDrag = SectorRegionDrag.Begin(actions.Sectors, sectorPos, dragMode);
             _sectorRegionDrag = regionDrag;
-            editor.SelectedSectors = regionDrag.SelectionAt(sectorPos);
+            actions.SelectSectors(regionDrag.SelectionAt(sectorPos));
 
             if (selectedSectorObject is not null)
-                editor.SelectedObject = null;
+                actions.SelectObject(null);
 
             _doSectorSelection = true;
         }
@@ -493,21 +485,21 @@ public partial class Panel2DGrid
                 selectedSectorObject.Room == room &&
                 selectedSectorObject.Area.Contains(sectorPos))
             {
-                HandleSectorObjectClick(editor, room, selectedSectorObject);
+                actions.Open(room, selectedSectorObject);
             }
             else
             {
-                editor.SelectedSectors = new SectorSelection { Start = sectorPos, End = sectorPos };
+                actions.SelectSectors(new SectorSelection { Start = sectorPos, End = sectorPos });
 
                 if (selectedSectorObject is not null)
-                    editor.SelectedObject = null;
+                    actions.SelectObject(null);
 
                 _doSectorSelection = true;
             }
         }
         else
         {
-            SelectNextObjectAtSector(editor, room, sectorPos, selectedSectorObject, position);
+            SelectNextObjectAtSector(actions, room, sectorPos, selectedSectorObject, position);
         }
     }
 
@@ -519,32 +511,11 @@ public partial class Panel2DGrid
         _ => null
     };
 
-    private static void HandleSectorObjectClick(Editor editor, Room room, SectorBasedObjectInstance selectedSectorObject)
-    {
-        if (selectedSectorObject is PortalInstance portal)
-        {
-            if (room.AlternateBaseRoom is not null && portal.AdjoiningRoom.Alternated)
-            {
-                editor.SelectRoom(portal.AdjoiningRoom.AlternateRoom);
-                editor.SelectedObject = portal.FindOppositePortal(room).FindAlternatePortal(portal.AdjoiningRoom.AlternateRoom);
-            }
-            else
-            {
-                editor.SelectRoom(portal.AdjoiningRoom);
-                editor.SelectedObject = portal.FindOppositePortal(room);
-            }
-        }
-        else if (selectedSectorObject is TriggerInstance)
-        {
-            ObjectWindows.Edit(editor, selectedSectorObject, WPFUtils.GetWindowOwner());
-        }
-    }
-
     /// <summary>
     /// Cycles through portals and triggers that overlap the given sector.
     /// </summary>
     private void SelectNextObjectAtSector(
-        Editor editor,
+        SectorGridActions actions,
         Room room,
         VectorInt2 sectorPos,
         SectorBasedObjectInstance? selectedSectorObject,
@@ -555,7 +526,7 @@ public partial class Panel2DGrid
 
         if (nextObject is not null)
         {
-            editor.SelectedObject = nextObject;
+            actions.SelectObject(nextObject);
             ShowSelectionToolTip(nextObject, tooltipPosition);
         }
     }

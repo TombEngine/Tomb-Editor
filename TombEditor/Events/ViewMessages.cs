@@ -1,0 +1,68 @@
+#nullable enable
+
+using CommunityToolkit.Mvvm.Messaging;
+using System;
+using System.Threading;
+using TombEditor.Documents;
+
+namespace TombEditor.Events;
+
+/// <summary>
+/// Hands the messages of the services to the panels of the main window. A panel hears a message in the place that it has among the other recipients, which is given by the time at which it registered.
+/// </summary>
+/// <remarks>
+/// A handler runs on the UI thread and gives its exception to the program, so the sender of the message goes on with the next recipient. The one message that is different is
+/// <see cref="LevelOpenedMessage"/>: its handler runs in the call of the sender, so the exception of a panel that cannot show the level reaches the caller that opens it.
+/// </remarks>
+/// <param name="messenger">The messenger of the editor.</param>
+/// <param name="thread">The UI thread.</param>
+internal sealed class ViewMessages(IMessenger messenger, SynchronizationContext thread)
+{
+    /// <summary>Starts the registration of a panel, which hears every type of message at most once.</summary>
+    /// <typeparam name="TView">The type of the panel, or of its view model.</typeparam>
+    /// <param name="view">The panel, or its view model. The messenger keeps it until <see cref="Stop"/>.</param>
+    /// <returns>What the messages are added to.</returns>
+    public Registration<TView> For<TView>(TView view) where TView : class
+        => new(this, view);
+
+    /// <summary>Ends all registrations of a panel.</summary>
+    /// <param name="view">The panel, or its view model.</param>
+    public void Stop(object view)
+        => messenger.UnregisterAll(view);
+
+    private void Register<TView, TMessage>(TView view, Action<TView, TMessage> handler) where TView : class where TMessage : class
+    {
+        if (typeof(TMessage) == typeof(LevelOpenedMessage))
+            messenger.Register<TView, TMessage>(view, (recipient, message) => handler(recipient, message));
+        else
+            messenger.Register<TView, TMessage>(view, (recipient, message) => thread.Send(_ => handler(recipient, message), null));
+    }
+
+    /// <summary>The registrations of one panel.</summary>
+    /// <typeparam name="TView">The type of the panel, or of its view model.</typeparam>
+    internal readonly struct Registration<TView> where TView : class
+    {
+        private readonly ViewMessages _messages;
+        private readonly TView _view;
+
+        /// <summary>Initializes a new instance of the <see cref="Registration{TView}"/> struct.</summary>
+        /// <param name="messages">The messages.</param>
+        /// <param name="view">The panel, or its view model.</param>
+        public Registration(ViewMessages messages, TView view)
+        {
+            _messages = messages;
+            _view = view;
+        }
+
+        /// <summary>Lets the panel hear a type of message.</summary>
+        /// <typeparam name="TMessage">The type of the message.</typeparam>
+        /// <param name="handler">The handler, which takes the panel as an argument, so it needs to hold nothing.</param>
+        /// <returns>The same registrations, for the next type.</returns>
+        public Registration<TView> On<TMessage>(Action<TView, TMessage> handler) where TMessage : class
+        {
+            _messages.Register(_view, handler);
+
+            return this;
+        }
+    }
+}

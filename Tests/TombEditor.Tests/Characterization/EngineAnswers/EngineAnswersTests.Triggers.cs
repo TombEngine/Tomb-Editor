@@ -1,6 +1,7 @@
 using TestSupport;
 using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
@@ -18,10 +19,10 @@ public partial class EngineAnswersTests
 
         table.Ask("trigger window: the title", engine => Window(engine).Title);
         table.Ask("trigger window: the plugin and the script export of TRNG are shown", engine => Same(Window(engine).HasPlugins, Window(engine).HasScriptText));
-        table.Ask("trigger list: the title", Of(bench, static opened => new TriggerListViewModel(opened.Editor), static list => list.Cleanup(), static list => list.Title));
+        table.Ask("trigger list: the title", Of(bench, static opened => opened.Editor.MakePanel<TriggerListViewModel>(), static list => list.Cleanup(), static list => list.Title));
         table.Ask("trigger list: the title after a level of the engine was opened", engine =>
         {
-            var list = new TriggerListViewModel(bench.Editor);
+            var list = bench.Editor.MakePanel<TriggerListViewModel>();
 
             try
             {

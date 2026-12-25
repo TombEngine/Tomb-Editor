@@ -2,14 +2,17 @@
 
 using NLog;
 using System;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Workbench.Settings;
@@ -43,9 +46,12 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private static readonly Pen DetachedCeilingHalfPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(0, 96, 255), 1.5);
     private static readonly Brush DesignPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
 
-    private readonly Editor? _editor;
+    private SectorGridActions? _actions;
+    private ISettings? _settings;
+    private ISectorColoring? _coloring;
+    private ViewMessages? _messages;
     // The colors that the grid draws with.
-    private readonly SettingsSnapshot<ColorScheme>? _colors;
+    private SettingsSnapshot<ColorScheme>? _colors;
     private readonly DispatcherTimer _dragPanTimer;
     private Room? _room;
     private bool _doSectorSelection;
@@ -93,13 +99,43 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
 
         _dragPanTimer = new DispatcherTimer { Interval = DragPanInterval };
         _dragPanTimer.Tick += DragPanTimerTick;
+    }
 
-        if (DesignerProperties.GetIsInDesignMode(this))
-            return;
+    /// <summary>Shows the selected room from now on, and lets the user select its sectors. Before that, the grid draws a placeholder.</summary>
+    /// <param name="actions">What the user does in the grid.</param>
+    /// <param name="settings">The settings, with the colors.</param>
+    /// <param name="coloring">The colors and the order of the kinds of sector.</param>
+    /// <param name="messages">The messages that change what the grid shows.</param>
+    internal void Attach(SectorGridActions actions, ISettings settings, ISectorColoring coloring, ViewMessages messages)
+    {
+        _actions = actions;
+        _settings = settings;
+        _coloring = coloring;
+        _messages = messages;
+        _colors = new SettingsSnapshot<ColorScheme>(settings, ViewColorScheme.Read);
 
-        _editor = Editor.Instance;
-        _colors = new SettingsSnapshot<ColorScheme>(_editor.Settings, ViewColorScheme.Read);
-        _editor.EditorEventRaised += EditorEventRaised;
+        messages.For(this)
+            .On<SectorColoringChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<GameVersionChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<SectorSelectionChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<RoomSectorPropertiesChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<ObjectChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<RoomGeometryChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<SettingsAppliedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<ObjectSelectionChangedMessage>(static (grid, change) =>
+            {
+                if (change.Previous is SectorBasedObjectInstance || change.Current is SectorBasedObjectInstance)
+                    grid.InvalidateVisual();
+            })
+            .On<ActionChangedMessage>(static (grid, change) => grid.UpdateCursor(change.Current is EditorActionRelocateCamera))
+            .On<RoomSelectionChangedMessage>(static (grid, change) =>
+            {
+                if (change.IsOtherRoom)
+                    grid.Room = change.Current[0];
+            });
+
+        Room = actions.SelectedRoom;
+        InvalidateVisual();
     }
 
     /// <inheritdoc />
@@ -108,9 +144,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
         if (_disposed)
             return;
 
-        if (_editor is not null)
-            _editor.EditorEventRaised -= EditorEventRaised;
-
+        _messages?.Stop(this);
         _colors?.Dispose();
 
         _dragPanTimer.Stop();
@@ -120,31 +154,4 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
         _disposed = true;
         GC.SuppressFinalize(this);
     }
-
-    private void EditorEventRaised(IEditorEvent obj)
-    {
-        if (_disposed)
-            return;
-
-        if (obj is SectorColoringManager.ChangeSectorColoringInfoEvent
-            or Editor.GameVersionChangedEvent
-            or Editor.SelectedSectorsChangedEvent
-            or Editor.RoomSectorPropertiesChangedEvent
-            or Editor.ObjectChangedEvent
-            or Editor.RoomGeometryChangedEvent
-            or Editor.ConfigurationChangedEvent
-            || (obj is Editor.SelectedObjectChangedEvent e && IsObjectChangeRelevant(e)))
-        {
-            InvalidateVisual();
-        }
-
-        if (obj is Editor.ActionChangedEvent actionChanged)
-        {
-            bool isCameraRelocate = actionChanged.Current is EditorActionRelocateCamera;
-            UpdateCursor(isCameraRelocate);
-        }
-    }
-
-    private static bool IsObjectChangeRelevant(Editor.SelectedObjectChangedEvent e)
-        => e.Previous is SectorBasedObjectInstance || e.Current is SectorBasedObjectInstance;
 }

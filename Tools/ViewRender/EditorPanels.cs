@@ -1,0 +1,55 @@
+using System.Windows;
+using TombEditor;
+using TombEditor.Composition;
+using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
+using TombEditor.Features.DockableViews.ItemBrowser;
+using TombEditor.Features.DockableViews.ItemPropertiesPanel;
+using TombEditor.Features.DockableViews.LightingPanel;
+using TombEditor.Features.DockableViews.ObjectList;
+using TombEditor.Features.DockableViews.PalettePanel;
+using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Features.DockableViews.RoomsPanel;
+using TombEditor.Features.DockableViews.SectorOptionsPanel;
+using TombEditor.Features.DockableViews.TexturePanel;
+using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Sessions;
+
+namespace ViewRender;
+
+/// <summary>
+/// Gives the panels of the main window of Tomb Editor the services of the host editor, as the main window does.
+/// </summary>
+internal static class EditorPanels
+{
+    /// <summary>Attaches a panel to the host editor; another view stays as it is.</summary>
+    /// <param name="view">The view.</param>
+    public static void Attach(FrameworkElement view)
+    {
+        if (Editor.Instance is not { } editor)
+            return;
+
+        var panels = new DockPanels(new Services(editor.Service<LevelSession>().Services), editor);
+
+        switch (view)
+        {
+            case SectorOptionsView panel: panels.Attach(panel); break;
+            case RoomsView panel: panels.Attach(panel); break;
+            case RoomOptionsView panel: panels.Attach(panel); break;
+            case ItemBrowserView panel: panels.Attach(panel); break;
+            case ImportedGeometryBrowserView panel: panels.Attach(panel); break;
+            case TriggerListView panel: panels.Attach(panel); break;
+            case ObjectListView panel: panels.Attach(panel); break;
+            case LightingView panel: panels.Attach(panel); break;
+            case PaletteView panel: panels.Attach(panel); break;
+            case TexturePanelView panel: panels.Attach(panel); break;
+            case ItemPropertiesView panel: panels.Attach(panel); break;
+        }
+    }
+
+    // The texts and the windows are in the container of the host, the state is in the one of the editor.
+    private sealed class Services(IServiceProvider state) : IServiceProvider
+    {
+        public object? GetService(Type serviceType)
+            => state.GetService(serviceType) ?? ViewModels.Services?.GetService(serviceType);
+    }
+}

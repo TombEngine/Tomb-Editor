@@ -6,8 +6,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.Dialogs;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.WPF;
 
@@ -38,9 +40,13 @@ public sealed class ObjectEntry : ObservableObject
 /// blocks) are selected beside the others: the delete takes them too, a move or a copy leaves them out. With nothing but ghost blocks selected, the raise and lower keys reshape all of them,
 /// and a copy or a cut takes a single one and refuses several.
 /// </remarks>
-public partial class ObjectListViewModel : ObservableObject
+internal partial class ObjectListViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<ObjectDeletionCommands> _deletion;
+    private readonly IPanelActions _actions;
     private bool _suppressEditorSync;
     private bool _disposed;
 
@@ -69,18 +75,37 @@ public partial class ObjectListViewModel : ObservableObject
     /// <summary>Gets the command that deletes what is selected, as the Delete key does.</summary>
     public IRelayCommand DeleteObjectsCommand { get; }
 
-    private ISelectionService Selection => _editor.Service<ISelectionService>();
+    private ISelectionService Selection => _selection.Value;
 
-    public ObjectListViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="ObjectListViewModel"/> class, which shows the objects of the selected room until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="deletion">Deletes objects after a question.</param>
+    /// <param name="actions">Opens the window of an object.</param>
+    public ObjectListViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<ObjectDeletionCommands> deletion,
+        IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _deletion = deletion;
+        _actions = actions;
+
+        messages.For(this)
+            .On<RoomSelectionChangedMessage>(static (panel, change) => panel.OnRoomSelectionChanged(change))
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.ShowRoom())
+            .On<ObjectChangedMessage>(static (panel, change) => panel.OnObjectChanged(change))
+            .On<ObjectSelectionChangedMessage>(static (panel, _) => panel.SyncSelection());
 
         EditObjectCommand = new RelayCommand(EditSelected, () => SelectedItems.Count == 1);
         DeleteObjectsCommand = new RelayCommand(DeleteSelection, () => SelectedItems.Count > 0);
 
-        RebuildList();
-        SyncSelection();
+        ShowRoom();
     }
 
     public void Cleanup()
@@ -88,7 +113,7 @@ public partial class ObjectListViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
     /// <summary>
@@ -98,81 +123,79 @@ public partial class ObjectListViewModel : ObservableObject
     public void SelectRows(IReadOnlyList<ObjectEntry> rows)
     {
         // The bindings of a view may still run after its editor ended, which has no level then.
-        if (_suppressEditorSync || _editor.Level is null)
+        if (_suppressEditorSync || _sessions.Current is null)
             return;
 
         SelectedItems = rows;
         Selection.SelectObjects([.. rows.Select(static row => row.Instance)]);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void OnRoomSelectionChanged(RoomSelectionChangedMessage change)
     {
-        if (obj is Editor.SelectedRoomChangedEvent || obj is Editor.GameVersionChangedEvent)
+        if (change.IsOtherRoom)
+            ShowRoom();
+    }
+
+    private void ShowRoom()
+    {
+        RebuildList();
+        SyncSelection();
+    }
+
+    private void OnObjectChanged(ObjectChangedMessage e)
+    {
+        // Portals and triggers are objects of the room too, but have no row here.
+        if (e.Room != Selection.Room || e.Object is not (PositionBasedObjectInstance or GhostBlockInstance))
+            return;
+
+        // A group changes as one, for example when it is moved, and its members have rows of their own.
+        if (e.Object is ObjectGroup group)
         {
-            RebuildList();
-            SyncSelection();
+            foreach (ObjectEntry row in Objects)
+            {
+                if (row.Instance is PositionBasedObjectInstance instance && group.Contains(instance))
+                    row.RefreshText();
+            }
+
             return;
         }
 
-        if (obj is Editor.ObjectChangedEvent e)
+        _suppressEditorSync = true;
+        try
         {
-            // Portals and triggers are objects of the room too, but have no row here.
-            if (e.Room != _editor.SelectedRoom || e.Object is not (PositionBasedObjectInstance or GhostBlockInstance))
-                return;
-
-            // A group changes as one, for example when it is moved, and its members have rows of their own.
-            if (e.Object is ObjectGroup group)
+            switch (e.ChangeType)
             {
-                foreach (ObjectEntry row in Objects)
-                {
-                    if (row.Instance is PositionBasedObjectInstance instance && group.Contains(instance))
-                        row.RefreshText();
-                }
+                case ObjectChangeType.Add:
+                    Objects.Add(new ObjectEntry(e.Object));
+                    break;
 
-                return;
+                case ObjectChangeType.Remove:
+                    var toRemove = Objects.FirstOrDefault(o => o.Instance == e.Object);
+                    if (toRemove is not null)
+                        Objects.Remove(toRemove);
+                    break;
+
+                case ObjectChangeType.Change:
+                    var toUpdate = Objects.FirstOrDefault(o => o.Instance == e.Object);
+                    if (toUpdate is not null)
+                    {
+                        // Update the text in place so the list keeps its selection.
+                        toUpdate.RefreshText();
+                    }
+                    else
+                    {
+                        RebuildList();
+                    }
+                    break;
             }
-
-            _suppressEditorSync = true;
-            try
-            {
-                switch (e.ChangeType)
-                {
-                    case ObjectChangeType.Add:
-                        Objects.Add(new ObjectEntry(e.Object));
-                        break;
-
-                    case ObjectChangeType.Remove:
-                        var toRemove = Objects.FirstOrDefault(o => o.Instance == e.Object);
-                        if (toRemove is not null)
-                            Objects.Remove(toRemove);
-                        break;
-
-                    case ObjectChangeType.Change:
-                        var toUpdate = Objects.FirstOrDefault(o => o.Instance == e.Object);
-                        if (toUpdate is not null)
-                        {
-                            // Update the text in place so the list keeps its selection.
-                            toUpdate.RefreshText();
-                        }
-                        else
-                        {
-                            RebuildList();
-                        }
-                        break;
-                }
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
-
-            // A row that left is not selected any more, and an object can be selected before its row is there.
-            SyncSelection();
-            return;
+        }
+        finally
+        {
+            _suppressEditorSync = false;
         }
 
-        if (obj is Editor.SelectedObjectChangedEvent)
-            SyncSelection();
+        // A row that left is not selected any more, and an object can be selected before its row is there.
+        SyncSelection();
     }
 
     private void RebuildList()
@@ -182,13 +205,13 @@ public partial class ObjectListViewModel : ObservableObject
         {
             Objects.Clear();
 
-            if (_editor.SelectedRoom is null)
+            if (Selection.Room is not { } room)
                 return;
 
-            foreach (var o in _editor.SelectedRoom.Objects)
+            foreach (var o in room.Objects)
                 Objects.Add(new ObjectEntry(o));
 
-            foreach (var o in _editor.SelectedRoom.GhostBlocks)
+            foreach (var o in room.GhostBlocks)
                 Objects.Add(new ObjectEntry(o));
         }
         finally
@@ -219,9 +242,9 @@ public partial class ObjectListViewModel : ObservableObject
     private void EditSelected()
     {
         if (SelectedItems is [{ Instance: { } instance }])
-            ObjectWindows.Edit(_editor, instance, WPFUtils.GetWindowOwner());
+            _actions.EditObject(instance, WPFUtils.GetWindowOwner());
     }
 
     private void DeleteSelection()
-        => ObjectDeletionCommands.Delete(_editor, Selection.Objects, WPFUtils.GetWindowOwner());
+        => _deletion.Value.Delete(Selection.Objects, WPFUtils.GetWindowOwner());
 }

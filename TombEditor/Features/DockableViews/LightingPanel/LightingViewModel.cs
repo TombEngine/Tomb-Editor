@@ -8,21 +8,31 @@ using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands.Lights;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Lights;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.LightingPanel;
 
-public partial class LightingViewModel : ObservableObject
+internal partial class LightingViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<LightEdits> _edits;
+    private readonly ICurrent<LightInteractiveCommands> _commands;
+
+    private ObjectInstance? SelectedObject => _selection.Value.Object;
 
     // Light type items matching LightType enum order: Point, Shadow, Spot, Effect, Sun, FogBulb.
     public int SelectedLightType
     {
-        get => (int)(_editor.SelectedObject is LightInstance light ? light.Type : (LightType)_lastSelectedLightType);
+        get => (int)(SelectedObject is LightInstance light ? light.Type : (LightType)_lastSelectedLightType);
         set
         {
             _lastSelectedLightType = value;
@@ -32,7 +42,7 @@ public partial class LightingViewModel : ObservableObject
 
     public int SelectedLightQuality
     {
-        get => (int)(_editor.SelectedObject is LightInstance light ? light.Quality : 0);
+        get => (int)(SelectedObject is LightInstance light ? light.Quality : 0);
         set => Update((LightQuality)value, static (light, quality) => light.Quality == quality, static (light, quality) => light.Quality = quality);
     }
 
@@ -40,7 +50,7 @@ public partial class LightingViewModel : ObservableObject
     {
         get
         {
-            if (_editor.SelectedObject is LightInstance light)
+            if (SelectedObject is LightInstance light)
                 return new Vector4(light.Color * 0.5f, 1.0f).ToWPFColor();
 
             return Colors.Transparent;
@@ -49,79 +59,79 @@ public partial class LightingViewModel : ObservableObject
 
     public decimal Intensity
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light ? light.Intensity : 0);
+        get => (decimal)(SelectedObject is LightInstance light ? light.Intensity : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.Intensity, v, 2), static (l, v) => l.Intensity = v);
     }
 
     public decimal InnerRange
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasInnerRange(light.Type) ? light.InnerRange : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasInnerRange(light.Type) ? light.InnerRange : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.InnerRange, v, 2), static (l, v) => l.InnerRange = v);
     }
 
     public decimal OuterRange
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasOuterRange(light.Type) ? light.OuterRange : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasOuterRange(light.Type) ? light.OuterRange : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.OuterRange, v, 2), static (l, v) => l.OuterRange = v);
     }
 
     public decimal InnerAngle
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.InnerAngle : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.InnerAngle : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.InnerAngle, v, 2), static (l, v) => l.InnerAngle = v);
     }
 
     public decimal OuterAngle
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.OuterAngle : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasConeAngles(light.Type) ? light.OuterAngle : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.OuterAngle, v, 2), static (l, v) => l.OuterAngle = v);
     }
 
     public decimal DirectionY
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationY : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationY : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.RotationY, v, 2), static (l, v) => l.RotationY = v);
     }
 
     public decimal DirectionX
     {
-        get => (decimal)(_editor.SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationX : 0);
+        get => (decimal)(SelectedObject is LightInstance light && LightTypeTraits.HasDirection(light.Type) ? light.RotationX : 0);
         set => Update((float)value, static (l, v) => CompareRounded(l.RotationX, v, 2), static (l, v) => l.RotationX = v);
     }
 
     public bool LightEnabled
     {
-        get => _editor.SelectedObject is LightInstance light && light.Enabled;
+        get => SelectedObject is LightInstance light && light.Enabled;
         set => Update(value, static (l, v) => l.Enabled == v, static (l, v) => l.Enabled = v);
     }
 
     public bool ObstructedByGeometry
     {
-        get => _editor.SelectedObject is LightInstance light && light.IsObstructedByRoomGeometry;
+        get => SelectedObject is LightInstance light && light.IsObstructedByRoomGeometry;
         set => Update(value, static (l, v) => l.IsObstructedByRoomGeometry == v, static (l, v) => l.IsObstructedByRoomGeometry = v);
     }
 
     public bool CastsShadow
     {
-        get => _editor.SelectedObject is LightInstance light && light.CastDynamicShadows;
+        get => SelectedObject is LightInstance light && light.CastDynamicShadows;
         set => Update(value, static (l, v) => l.CastDynamicShadows == v, static (l, v) => l.CastDynamicShadows = v, updateLighting: false);
     }
 
     public bool StaticallyUsed
     {
-        get => _editor.SelectedObject is LightInstance light && light.IsStaticallyUsed;
+        get => SelectedObject is LightInstance light && light.IsStaticallyUsed;
         set => Update(value, static (l, v) => l.IsStaticallyUsed == v, static (l, v) => l.IsStaticallyUsed = v);
     }
 
     public bool DynamicallyUsed
     {
-        get => _editor.SelectedObject is LightInstance light && light.IsDynamicallyUsed;
+        get => SelectedObject is LightInstance light && light.IsDynamicallyUsed;
         set => Update(value, static (l, v) => l.IsDynamicallyUsed == v, static (l, v) => l.IsDynamicallyUsed = v, updateLighting: false);
     }
 
     public bool UsedForImportedGeometry
     {
-        get => _editor.SelectedObject is LightInstance light && light.IsUsedForImportedGeometry;
+        get => SelectedObject is LightInstance light && light.IsUsedForImportedGeometry;
         set => Update(value, static (l, v) => l.IsUsedForImportedGeometry == v, static (l, v) => l.IsUsedForImportedGeometry = v, updateLighting: false);
     }
 
@@ -141,10 +151,30 @@ public partial class LightingViewModel : ObservableObject
 
     private int _lastSelectedLightType;
 
-    public LightingViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="LightingViewModel"/> class, which shows the selected light until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="edits">Changes the lights.</param>
+    /// <param name="commands">Starts the placement of a light.</param>
+    public LightingViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<LightEdits> edits,
+        ICurrent<LightInteractiveCommands> commands)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += EditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _edits = edits;
+        _commands = commands;
+
+        messages.For(this)
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.RefreshLightState())
+            .On<LevelOpenedMessage>(static (panel, _) => panel.RefreshLightState())
+            .On<ObjectChangedMessage>(static (panel, _) => panel.RefreshLightState())
+            .On<ObjectSelectionChangedMessage>(static (panel, _) => panel.RefreshLightState());
 
         AddLightCommand = new RelayCommand(PlaceSelectedLightType);
 
@@ -153,29 +183,19 @@ public partial class LightingViewModel : ObservableObject
 
     public void Cleanup()
     {
-        _editor.EditorEventRaised -= EditorEventRaised;
+        _messages.Stop(this);
     }
 
     [RelayCommand]
     private void EditLightColor()
     {
-        if (_editor.SelectedObject is LightInstance light)
-            _editor.Service<LightEdits>().PickColor(light);
-    }
-
-    private void EditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.InitEvent or
-            Editor.GameVersionChangedEvent or
-            Editor.LevelChangedEvent or
-            Editor.ObjectChangedEvent or
-            Editor.SelectedObjectChangedEvent)
-            RefreshLightState();
+        if (SelectedObject is LightInstance light)
+            _edits.Value.PickColor(light);
     }
 
     private void RefreshLightState()
     {
-        var light = _editor.SelectedObject as LightInstance;
+        var light = SelectedObject as LightInstance;
 
         HasLight = light is not null;
 
@@ -188,7 +208,7 @@ public partial class LightingViewModel : ObservableObject
         CanEditInOutAngle = light is not null && LightTypeTraits.HasConeAngles(light.Type);
         CanEditDirection = light is not null && LightTypeTraits.HasDirection(light.Type);
         CanCastShadows = light is not null && LightTypeTraits.CanBeObstructed(light.Type);
-        CanCastDynamicShadows = light is not null && _editor.Level.Settings.Engine.Lights.DynamicShadowCasters.Contains(light.Type);
+        CanCastDynamicShadows = light is not null && _sessions.Current!.Level.Settings.Engine.Lights.DynamicShadowCasters.Contains(light.Type);
         CanIlluminateGeometry = light is not null && LightTypeTraits.HasUsageSwitches(light.Type);
         CanEditQuality = light is not null;
 
@@ -212,13 +232,13 @@ public partial class LightingViewModel : ObservableObject
 
     private void PlaceSelectedLightType()
     {
-        LightInteractiveCommands.BeginPlacement(_editor, (LightType)_lastSelectedLightType);
+        _commands.Value.BeginPlacement((LightType)_lastSelectedLightType);
     }
 
     private void Update<T>(T value, Func<LightInstance, T, bool> has, Action<LightInstance, T> set, bool updateLighting = true)
     {
-        if (_editor.SelectedObject is LightInstance light)
-            _editor.Service<LightEdits>().Set(light, value, has, set, relight: updateLighting);
+        if (SelectedObject is LightInstance light)
+            _edits.Value.Set(light, value, has, set, relight: updateLighting);
     }
 
     private static bool CompareRounded(float first, float second, int decimalPlaces)

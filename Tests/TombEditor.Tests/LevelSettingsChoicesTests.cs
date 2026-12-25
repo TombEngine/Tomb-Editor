@@ -22,11 +22,11 @@ public sealed class LevelSettingsChoicesTests
         using var editor = UndoTestSupport.CreateEditor();
         var texture = new TextureArea { Texture = new LevelTexture(), TexCoord1 = new(64.0f, 0.0f), TexCoord2 = new(64.0f, 64.0f) };
 
-        AssertMarks(editor, false, () => editor.SetDefaultTexture(TextureArea.None));
-        AssertMarks(editor, true, () => editor.SetDefaultTexture(texture));
+        AssertMarks(editor, false, () => editor.Service<LevelSettingsChoices>().SetDefaultTexture(TextureArea.None));
+        AssertMarks(editor, true, () => editor.Service<LevelSettingsChoices>().SetDefaultTexture(texture));
         Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
-        AssertMarks(editor, false, () => editor.SetDefaultTexture(texture));
-        AssertMarks(editor, true, () => editor.SetDefaultTexture(TextureArea.None));
+        AssertMarks(editor, false, () => editor.Service<LevelSettingsChoices>().SetDefaultTexture(texture));
+        AssertMarks(editor, true, () => editor.Service<LevelSettingsChoices>().SetDefaultTexture(TextureArea.None));
     }
 
     [TestMethod]
@@ -35,11 +35,11 @@ public sealed class LevelSettingsChoicesTests
         using var editor = UndoTestSupport.CreateEditor();
         List<ColorC> colors = [.. editor.Level.Settings.Palette];
 
-        AssertMarks(editor, false, () => editor.SetPalette([.. colors]));
+        AssertMarks(editor, false, () => editor.Service<LevelSettingsChoices>().SetPalette([.. colors]));
 
         colors[0] = new ColorC(1, 2, 3);
 
-        AssertMarks(editor, true, () => editor.SetPalette(colors));
+        AssertMarks(editor, true, () => editor.Service<LevelSettingsChoices>().SetPalette(colors));
         Assert.AreEqual(new ColorC(1, 2, 3), editor.Level.Settings.Palette[0]);
     }
 
@@ -52,8 +52,8 @@ public sealed class LevelSettingsChoicesTests
         ColorC[] after = [new ColorC(1, 2, 3), .. before.Skip(1)];
 
         editor.Level.Settings.Textures.Add((LevelTexture)texture.Texture);
-        editor.SetDefaultTexture(texture);
-        editor.SetPalette([.. after]);
+        editor.Service<LevelSettingsChoices>().SetDefaultTexture(texture);
+        editor.Service<LevelSettingsChoices>().SetPalette([.. after]);
 
         AssertMarks(editor, true, editor.UndoManager.Undo);
         CollectionAssert.AreEqual(before, editor.Level.Settings.Palette);
@@ -70,8 +70,8 @@ public sealed class LevelSettingsChoicesTests
         CollectionAssert.AreEqual(after, editor.Level.Settings.Palette);
 
         // The values are there already, so there is no step to undo but the two.
-        editor.SetDefaultTexture(texture);
-        editor.SetPalette([.. after]);
+        editor.Service<LevelSettingsChoices>().SetDefaultTexture(texture);
+        editor.Service<LevelSettingsChoices>().SetPalette([.. after]);
         editor.UndoManager.Undo();
         editor.UndoManager.Undo();
 
@@ -85,13 +85,14 @@ public sealed class LevelSettingsChoicesTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var view = new PaletteView();
+        TestPanels.Of(editor).Attach(view);
 
         try
         {
             ColorC[] before = [.. editor.Level.Settings.Palette];
 
             view.PaletteGridControl.LoadPalette([new ColorC(1, 2, 3), .. before.Skip(1)]);
-            editor.SetPalette(view.PaletteGridControl.Palette);
+            editor.Service<LevelSettingsChoices>().SetPalette(view.PaletteGridControl.Palette);
             editor.UndoManager.Undo();
 
             CollectionAssert.AreEqual(before, view.PaletteGridControl.Palette.ToArray());
@@ -109,6 +110,7 @@ public sealed class LevelSettingsChoicesTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var view = new PaletteView();
+        TestPanels.Of(editor).Attach(view);
 
         try
         {
@@ -135,7 +137,7 @@ public sealed class LevelSettingsChoicesTests
         using var editor = UndoTestSupport.CreateEditor();
         var view = new ContentBrowserView();
 
-        view.AttachToEditor(editor, static _ => { });
+        TestPanels.Of(editor).Attach(view, static _ => { });
 
         try
         {
@@ -153,7 +155,7 @@ public sealed class LevelSettingsChoicesTests
             Assert.IsTrue(editor.Level.Settings.Favorites.Contains(item.FavoriteKey));
             AssertMarks(editor, true, () => model.ToggleFavorite(item));
             Assert.AreEqual(0, editor.Level.Settings.Favorites.Count);
-            AssertMarks(editor, false, () => editor.SetFavorite(item.FavoriteKey, false));
+            AssertMarks(editor, false, () => editor.Service<LevelSettingsChoices>().SetFavorite(item.FavoriteKey, false));
         }
         finally
         {
