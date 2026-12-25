@@ -48,7 +48,7 @@ namespace TombEditor.Agent;
 /// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture, editing an animated set and setting the footstep sounds and bump levels of texture squares are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
-/// <c>rules.reset-movement</c>, undo steps of the level settings too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
+/// <c>rules.reset-movement</c>, undo steps of the level settings too), whether agents make triangles in it (<c>rules.set-only-squares</c>, one too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
 /// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs (and <c>resources.reload</c>, which reads the wads, the sound
 /// catalogs or the level textures again from their files and makes no undo step), the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, and <c>level.play</c>, which starts the game too; Auto asks about both).
@@ -138,6 +138,7 @@ public static class TombEditorAgentRules
         RulesCommandIds.Get,
         RulesCommandIds.SetMovement,
         RulesCommandIds.ResetMovement,
+        RulesCommandIds.SetOnlySquares,
         LevelGuideCommandIds.Read,
 
         // Rooms.

@@ -6,6 +6,7 @@
     xmlns:darkUI="http://schemas.darkui.wpf/xaml"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
@@ -241,8 +242,8 @@
             <CheckBox
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize ~TombEditor.EventSetEditor.EnableEvent}"
-                IsChecked="{Binding DataContext.CurrentEventEnabled, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=Window}}"
-                IsEnabled="{Binding DataContext.HasCurrentEvent, RelativeSource={RelativeSource AncestorType=Window}}"
+                IsChecked="{Binding DataContext.CurrentEventEnabled, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
+                IsEnabled="{Binding DataContext.HasCurrentEvent, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
                 ToolTip="{tombLib:Localize ~TombEditor.EventSetEditor.EnableEventTooltip}" />
         </spaced:SpacedStackPanel>
             <spaced:SpacedStackPanel

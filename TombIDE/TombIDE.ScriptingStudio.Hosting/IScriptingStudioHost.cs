@@ -39,6 +39,17 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	event EventHandler? ExternalContentChanged;
 
 	/// <summary>
+	/// Raised, on the UI thread, when <see cref="EditorFont"/> may have changed: the settings of the editors changed, or the studio read them.
+	/// </summary>
+	event EventHandler? EditorFontChanged;
+
+	/// <summary>
+	/// Gets the font of the editors of this studio, for a text of the host that is shown in it (the notes on the Game page). It is the default font until the settings are read. Only ask a studio
+	/// that has not stopped.
+	/// </summary>
+	StudioEditorFont EditorFont { get; }
+
+	/// <summary>
 	/// Gets the requests that the host makes of the studio (level registration, rename, plugin entries, plugin changes). A request waits for the start of the studio, and starts it when
 	/// nobody did, so its answer never depends on what the studio has read yet.
 	/// </summary>

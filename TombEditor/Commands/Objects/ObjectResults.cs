@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombLib.LuaProperties;
 
 namespace TombEditor.Commands.Objects;
@@ -36,6 +37,8 @@ public sealed record SectorArea(
 /// <param name="ScriptId">The script id, where the object has one.</param>
 /// <param name="LuaName">The Lua name, where the object has one.</param>
 /// <param name="Missing">Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</param>
+/// <param name="Mesh">The name of the mesh of a static mesh, or <see langword="null"/>.</param>
+/// <param name="Wad">The index of the wad that the object comes from when several wads are loaded, or <see langword="null"/>.</param>
 public sealed record ObjectSummary(
     [property: Description("The slot of the room of the object.")] int Room,
     [property: Description("The index of the object in the object list of the room, as objects.list gives it.")] int Index,
@@ -45,7 +48,13 @@ public sealed record ObjectSummary(
     [property: Description("The sectors of a portal, a trigger or a ghost block, or null for an object with a position.")] SectorArea? Area,
     [property: Description("The script id of the object, or null when it has none.")] uint? ScriptId,
     [property: Description("The Lua name of the object, or null when it has none.")] string? LuaName,
-    [property: Description("Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.")] bool Missing);
+    [property: Description("Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.")] bool Missing,
+    [property: Description("The name of the mesh of a static mesh; left out when there is none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Mesh = null,
+    [property: Description("The index of the wad that the object comes from; left out with only one wad.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? Wad = null);
 
 /// <summary>The answer of <c>objects.list</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -81,14 +90,22 @@ public sealed record ColorStaticMeshesResult(int Changed);
 /// <summary>The answer of <c>objects.edit</c>.</summary>
 /// <param name="Object">The object after the edit, as <c>objects.get</c> reads it.</param>
 /// <param name="Changed">The names of the arguments whose value changed.</param>
+/// <param name="Notes">What the collision of the engine does not hold of the diagonal of a ghost block, or <see langword="null"/> (then left out of the answer) when it holds it.</param>
+/// <param name="NewTriangles">The floors and ceilings of the collision that the run was allowed to make into triangles, or <see langword="null"/>.</param>
 public sealed record ObjectEditResult(
     [property: Description("The object after the edit, as objects.get reads it.")] ObjectDetailsResult Object,
-    [property: Description("The names of the values that changed; empty when the object already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed);
+    [property: Description("The names of the values that changed; empty when the object already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed,
+    [property: Description("What to know about the diagonal of a ghost block: what the collision of the engine does not hold of it, as in the notes of the sector commands (rules.get diagonalSteps), or that a drawn wall stands in its place. Left out when there is nothing to know.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? Notes = null,
+    [property: Description(TriangleGuard.ListDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<TriangleSector>? NewTriangles = null);
 
 /// <summary>The answer of <c>objects.duplicate</c>.</summary>
 /// <param name="Copies">The copies, in the order of the placements.</param>
 public sealed record DuplicateObjectResult(
-    [property: Description("The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TR4, TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied.")] IReadOnlyList<ObjectResult> Copies);
+    [property: Description("The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied.")] IReadOnlyList<ObjectResult> Copies);
 
 /// <summary>The answer of <c>objects.replace</c>.</summary>
 /// <param name="Replaced">The number of objects that were replaced.</param>

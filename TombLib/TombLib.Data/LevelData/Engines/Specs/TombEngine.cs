@@ -40,7 +40,8 @@ internal static class TombEngine
             HasCold = true,
             HasDamage = true,
             HasCausticsSwitch = true,
-            HasVerticalPortalsToEveryRoom = true
+            HasVerticalPortalsToEveryRoom = true,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()
@@ -52,6 +53,13 @@ internal static class TombEngine
             HasMineCart = false,
             HasMechanicalBeetle = true,
             HasTriangles = true,
+            HasUnevenDiagonalSteps = true,
+            HasCrossingDiagonalSteps = true,
+
+            // FloorInfo::IsSurfaceDiagonalStep in Game/collision/floordata.cpp. Only the floor is asked: by the collision of Lara (Game/collision/collide_room.cpp) and by the traps that look for
+            // their next sector (IsNextSectorValid in Game/misc.cpp).
+            MissesStepsThatCrossInTheMiddle = true,
+
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HeightGrain = 1
         },
@@ -75,7 +83,6 @@ internal static class TombEngine
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
-            HasMoveTimer = true,
             HasGlideOut = false,
             WritesGlideOut = true,
             HasFlybys = static _ => true,
@@ -113,7 +120,8 @@ internal static class TombEngine
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.Video, AnimatedTextureAnimationType.UVRotate],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = true,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -140,13 +148,11 @@ internal static class TombEngine
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = true,
             HasAlphaTestOfImportedGeometry = true,
             HasPortalMirror = true,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = false,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = true,
+            HasScriptIds = false,
             HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true,
@@ -169,6 +175,7 @@ internal static class TombEngine
             HasAnimationBlending = true,
             HasRootMotion = true,
             HasKeyFrameLimit = false,
+            HasUnlimitedMeshReach = true,
             AnimCommands = [.. WadRules.ClassicAnimCommands, WadAnimCommandType.DisableInterpolation],
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water, WadSoundEnvironmentType.Quicksand, WadSoundEnvironmentType.Underwater],
             HasFootConditions = false,
@@ -185,9 +192,8 @@ internal static class TombEngine
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

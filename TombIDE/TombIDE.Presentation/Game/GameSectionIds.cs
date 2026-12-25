@@ -1,12 +1,15 @@
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The ids of the four sections of the Game page, in the order of the page and of its jump bar. A Command Center entry and the problem list name a section by its id.
+/// The ids of the sections of the Game page, in the order of the page and of its jump bar. A Command Center entry and the problem list name a section by its id.
 /// </summary>
 public static class GameSectionIds
 {
 	/// <summary>The project: its name, the launcher and the locations.</summary>
 	public const string Project = "project";
+
+	/// <summary>The notes of the user for agents, in the file beside the project file.</summary>
+	public const string Notes = "notes";
 
 	/// <summary>The icon of the launcher.</summary>
 	public const string Icon = "icon";

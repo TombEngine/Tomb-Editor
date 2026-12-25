@@ -220,7 +220,7 @@ public static class SeamCheck
         public List<Edge> Edges { get; } = [];
     }
 
-    // A point of the geometry in whole world units; the sector geometry has no fractions.
+    // A point of the geometry in whole world units. Only the point where the halves of a diagonal step cross has fractions, and it is on no vertical edge.
     private readonly record struct Point(int X, int Y, int Z)
     {
         public static Point Of(Vector3 local, VectorInt3 offset)

@@ -119,7 +119,7 @@ room 89 (static mesh with a color): bytes=297 fnv=cc707edd62d0f1f7
 room 90 (static mesh with an OCB of 7): bytes=297 fnv=1ed85614d9b52f14
 room 91 (static mesh with a scale of 2): bytes=297 fnv=ad1604198bce29c4
 room 92 (static mesh with a Lua name): bytes=297 fnv=a2cc2f70c20d7634
-room 93 (sprite): bytes=277 fnv=c56c6e846cdefd71
+room 93 (sprite): bytes=293 fnv=36a68c6bbdafabbe
 room 94 (a plain camera): bytes=277 fnv=e4ffa00a08216d3b
 room 95 (a locked camera): bytes=277 fnv=461191188ec3d91f
 room 96 (a sniper camera): bytes=277 fnv=d99c568613d93ec3
@@ -165,7 +165,7 @@ TRX chunk 6, block 37, 3 entries: bytes=40 fnv=9934af4d125b3c20
 TRX chunk 6, block 39, 2 entries: bytes=96 fnv=1ee197db22913f7c
 
 == a level with connected rooms, faces of all kinds and other options ==
-warnings: 10
+warnings: 11
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -174,6 +174,7 @@ warnings: 10
   Stray shiny effect found on Moveable Dog (Antarctica), face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sprite 'Missing sequence' is not present in any of wads and won't be included.
   1 selected sounds are left out of the level, because no loaded sound catalog has them: #700. Check the sound catalogs in the level settings.
   1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
 version: bytes=4 fnv=4da2573cec66a808
@@ -225,7 +226,7 @@ room 37 (merged mesh, shades as effect): bytes=673 fnv=47cb6b02cc790259
 room 38 (merged mesh, tint as ambient): bytes=673 fnv=34631e8e31917169
 room 39 (merged mesh, clear shades): bytes=673 fnv=c2e9179b23c7ba12
 room 40 (colored moveable): bytes=553 fnv=ded37d0db4a174f4
-room 41 (sprites): bytes=553 fnv=49bc3210e475463c
+room 41 (sprites): bytes=569 fnv=77739b440f30da6e
 room 42 (flip): bytes=553 fnv=3f3428597e82d773
 room 43 (flipped): bytes=553 fnv=75a9734deb9a5fd8
 room 44 (cameras): bytes=553 fnv=a5893c62ecb725b0

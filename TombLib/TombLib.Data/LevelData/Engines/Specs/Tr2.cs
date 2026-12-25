@@ -36,7 +36,8 @@ internal static class Tr2
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()
@@ -48,6 +49,9 @@ internal static class Tr2
             HasMineCart = false,
             HasMechanicalBeetle = false,
             HasTriangles = false,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },
@@ -71,7 +75,6 @@ internal static class Tr2
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default],
-            HasMoveTimer = true,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => false,
@@ -109,7 +112,8 @@ internal static class Tr2
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = false,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -139,13 +143,11 @@ internal static class Tr2
             HasItemGroups = false,
             HasSpritePickups = true,
             HasRoomSprites = true,
+            RoomSpriteTint = RoomSpriteTint.Brightness,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = false,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = false,
+            HasScriptIds = false,
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false,
@@ -168,6 +170,7 @@ internal static class Tr2
             HasAnimationBlending = false,
             HasRootMotion = false,
             HasKeyFrameLimit = true,
+            HasUnlimitedMeshReach = false,
             AnimCommands = WadRules.ClassicAnimCommands,
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water],
             HasFootConditions = true,
@@ -184,7 +187,6 @@ internal static class Tr2
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,

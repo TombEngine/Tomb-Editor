@@ -116,7 +116,7 @@ internal static class GeometryInteractiveCommands
     /// <param name="part">The surface; a highlighted split of the editor replaces the main surface.</param>
     /// <param name="clicks">The number of clicks of the step height; negative lowers.</param>
     /// <param name="smooth">Whether to smooth the edges into the sectors around.</param>
-    /// <param name="oppositeDiagonal">Whether to raise the opposite corner of a diagonal step.</param>
+    /// <param name="oppositeDiagonal">Whether to raise the opposite corner of a diagonal step. Of the objects only a ghost block with a diagonal of its own has one.</param>
     public static void Raise(CommandArgs args, SectorVerticalPart part, int clicks, bool smooth, bool oppositeDiagonal)
     {
         Editor editor = args.Editor;
@@ -144,10 +144,9 @@ internal static class GeometryInteractiveCommands
         }
         else if (editor.LastSelection == LastSelectionType.SpatialObject
             && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS)
-            && !oppositeDiagonal
             && !smooth)
         {
-            MoveSelectedObject(editor, part, amount);
+            MoveSelectedObject(editor, part, amount, oppositeDiagonal);
         }
     }
 
@@ -370,16 +369,18 @@ internal static class GeometryInteractiveCommands
         return part;
     }
 
-    private static void MoveSelectedObject(Editor editor, SectorVerticalPart part, int amount)
+    private static void MoveSelectedObject(Editor editor, SectorVerticalPart part, int amount, bool oppositeDiagonal)
     {
-        if (editor.SelectedObject is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA)
+        if (editor.SelectedObject is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA && !oppositeDiagonal)
         {
             new ObjectTransforms(editor).MoveBy(instance, new Vector3(0, amount, 0));
         }
         else if (editor.SelectedObject is GhostBlockInstance)
         {
             // No group holds ghost blocks, so several of them are selected beside each other.
-            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>().Where(static ghostBlock => ghostBlock.Editable)];
+            bool floor = part == SectorVerticalPart.QA;
+            GhostBlockInstance[] ghostBlocks = [.. editor.UndoManager.Selection.Objects.OfType<GhostBlockInstance>()
+                .Where(ghostBlock => ghostBlock.Editable && (!oppositeDiagonal || ghostBlock.HasActingDiagonal(floor)))];
 
             if (ghostBlocks.Length == 0)
                 return;
@@ -387,7 +388,7 @@ internal static class GeometryInteractiveCommands
             editor.UndoManager.Push([.. ghostBlocks.Select(ghostBlock => new TransformGhostBlockUndoInstance(editor.UndoManager, ghostBlock))]);
 
             foreach (GhostBlockInstance ghostBlock in ghostBlocks)
-                ghostBlock.Move(amount, part == SectorVerticalPart.QA);
+                ghostBlock.MoveHalf(amount, floor, oppositeDiagonal ? SurfaceHalf.Step : SurfaceHalf.Main);
 
             foreach (Room room in ghostBlocks.Select(static ghostBlock => ghostBlock.Room).Distinct())
                 editor.RoomSectorPropertiesChange(room);

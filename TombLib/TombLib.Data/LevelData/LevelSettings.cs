@@ -279,6 +279,17 @@ namespace TombLib.LevelData
         /// </summary>
         public MovementProfile MovementProfile { get; set; } = MovementProfile.Default;
 
+        /// <summary>
+        /// Gets or sets whether the level is judged with Lara crawling, or <see langword="null"/> while the builder has not chosen: then the engine of the level decides
+        /// (<see cref="LaraRules.StartsWithCrawling"/>). An engine without crawling ignores the choice, and <see cref="MovementProfile.Of"/> gives the limits in force.
+        /// </summary>
+        public bool? LaraCanCrawl { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether agents may make only square floors and ceilings, no triangles. It never limits the user, and the triangles that the level has stay.
+        /// </summary>
+        public bool OnlySquareSurfaces { get; set; }
+
         public LevelSettings Clone()
         {
             LevelSettings result = (LevelSettings)MemberwiseClone();

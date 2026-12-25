@@ -496,6 +496,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     return false;
             }
 
+            // A flip room takes no moveables; the other chosen objects are still placed.
+            if (placementRoom.IsAlternate && chosenItem is WadMoveable)
+                return false;
+
             // Use cached position list instead of scanning room.Objects on every candidate
             if (!context.PosCache.TryGetValue(placementRoom, out var posList))
             {

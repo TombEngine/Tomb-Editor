@@ -2,6 +2,7 @@
 
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
+using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
 using TombLib;
@@ -13,7 +14,7 @@ namespace TombEditor.Features.ContextMenus;
 internal static class SelectedRoomWpfContextMenu
 {
     public static ContextMenu Show(Editor editor, IWindowOwner owner,
-                                   Vector2 position, System.Drawing.Point screenPoint)
+                                   Vector2 position, UIElement? target)
     {
         var menu = new ContextMenu();
 
@@ -52,7 +53,7 @@ internal static class SelectedRoomWpfContextMenu
         menu.Items.Add(Item("Merge rooms horizontally", null,
             () => RoomInteractiveCommands.Merge(editor, editor.SelectedRooms, owner)));
 
-        Open(menu, screenPoint);
+        Open(menu, target);
         return menu;
     }
 }

@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombLib.Graphics;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 
@@ -14,14 +15,15 @@ public static class TombEditorAgentDefinition
     public const string Instructions =
         "This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with "
         + "level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, "
-        + "volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), "
-        + "objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, "
-        + "and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, "
+        + "volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), "
+        + "objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, "
+        + "and angles are in degrees. " + MeasuredSize.Guidance + "At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. "
+        + "Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, "
         + "on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: "
         + "use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
-        + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, "
-        + "with the movement limits of this level and the commands that make each. "
+        + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, "
+        + "with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, "
         + "resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. "

@@ -160,9 +160,9 @@ public class Prj2GhostBlockTests
         AddGhostBlock(level, 1, 1, Even(Click), default);
         byte[] file = Save(level);
 
-        // The flags are the last byte of the chunk, whose size is stored after its name.
+        // The flags are the last byte of the chunk, whose size is stored after its name. The ceiling has a split that no version knows.
         int size = file.AsSpan().IndexOf(s_chunkName) + s_chunkName.Length;
-        file[size + 1 + file[size] - 1] = 1;
+        file[size + 1 + file[size] - 1] = 7 << 3;
 
         Level loaded = Load(file, out _);
 

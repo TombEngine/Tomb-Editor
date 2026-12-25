@@ -57,7 +57,7 @@ public class GhostBlockGeometryUndoTests
         SectorSurface before = ghostBlock.Floor;
         editor.UndoManager.ClearAll();
 
-        Assert.IsTrue(editor.UndoManager.RecordGeometry([room], () => ghostBlock.Floor = new SectorSurface { XnZp = 1280 }));
+        CollectionAssert.AreEqual(new[] { room }, editor.UndoManager.RecordGeometry([room], () => ghostBlock.Floor = new SectorSurface { XnZp = 1280 }).ToArray());
 
         editor.UndoManager.Undo();
         Assert.AreEqual(before, ghostBlock.Floor);

@@ -17,6 +17,7 @@ public static class SectorFaceExtensions
 			case SectorFace.Wall_NegativeX_QA:
 			case SectorFace.Wall_PositiveX_QA:
 			case SectorFace.Wall_Diagonal_QA:
+			case SectorFace.Wall_Diagonal_QA_Reverse:
 				return SectorVerticalPart.QA;
 
 			case SectorFace.Wall_PositiveZ_Floor2:
@@ -82,6 +83,7 @@ public static class SectorFaceExtensions
 			case SectorFace.Wall_NegativeX_WS:
 			case SectorFace.Wall_PositiveX_WS:
 			case SectorFace.Wall_Diagonal_WS:
+			case SectorFace.Wall_Diagonal_WS_Reverse:
 				return SectorVerticalPart.WS;
 
 			case SectorFace.Wall_PositiveZ_Ceiling2:
@@ -147,9 +149,9 @@ public static class SectorFaceExtensions
 
 	public static SectorFaceType GetFaceType(this SectorFace face)
 	{
-		if (face <= SectorFace.Wall_Diagonal_Floor2 || face.IsExtraFloorSplit())
+		if (face.IsFloorWall())
 			return SectorFaceType.Floor;
-		else if (face is >= SectorFace.Wall_PositiveZ_WS and <= SectorFace.Wall_Diagonal_Ceiling2 || face.IsExtraCeilingSplit())
+		else if (face.IsCeilingWall())
 			return SectorFaceType.Ceiling;
 		else if (face is >= SectorFace.Wall_PositiveZ_Middle and <= SectorFace.Wall_Diagonal_Middle)
 			return SectorFaceType.Wall;
@@ -264,6 +266,8 @@ public static class SectorFaceExtensions
 			case SectorFace.Wall_Diagonal_Ceiling8:
 			case SectorFace.Wall_Diagonal_Floor9:
 			case SectorFace.Wall_Diagonal_Ceiling9:
+			case SectorFace.Wall_Diagonal_QA_Reverse:
+			case SectorFace.Wall_Diagonal_WS_Reverse:
 				return Direction.Diagonal;
 
 			default:
@@ -287,10 +291,14 @@ public static class SectorFaceExtensions
 		=> face.GetDirection() is Direction.Diagonal;
 
 	public static bool IsFloorWall(this SectorFace face)
-		=> face <= SectorFace.Wall_Diagonal_Floor2 || face.IsExtraFloorSplit();
+		=> face is <= SectorFace.Wall_Diagonal_Floor2 or SectorFace.Wall_Diagonal_QA_Reverse || face.IsExtraFloorSplit();
 
 	public static bool IsCeilingWall(this SectorFace face)
-		=> face is >= SectorFace.Wall_PositiveZ_WS and <= SectorFace.Wall_Diagonal_Ceiling2 || face.IsExtraCeilingSplit();
+		=> face is (>= SectorFace.Wall_PositiveZ_WS and <= SectorFace.Wall_Diagonal_Ceiling2) or SectorFace.Wall_Diagonal_WS_Reverse || face.IsExtraCeilingSplit();
+
+	/// <summary>Gets whether a face is the wall of a diagonal step that faces the main half, where the halves of the step cross.</summary>
+	public static bool IsReverseDiagonal(this SectorFace face)
+		=> face is SectorFace.Wall_Diagonal_QA_Reverse or SectorFace.Wall_Diagonal_WS_Reverse;
 
 	public static bool IsMiddleWall(this SectorFace face)
 		=> face is >= SectorFace.Wall_PositiveZ_Middle and <= SectorFace.Wall_Diagonal_Middle;

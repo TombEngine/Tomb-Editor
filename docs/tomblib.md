@@ -30,7 +30,7 @@ the compilers rather than on them: its project does not reference `TombLib.Compi
 
 | Rank | Library | Project | Folders | What it is |
 |---:|---|---|---|---|
-| 0 | Core | `TombLib.Data` | `Types/`, `IO/`, `Utils/`, `Imaging/`, `Wad/Catalog/`, the cameras, `Spline`, `Material` and `Submesh` in `Graphics/` | primitives, chunk IO, math, the image buffer (`ImageC`), its resizing (`ImageResampler`) and the managed image decoders and encoders, textures, hashing, compression, packers, the engine catalogs |
+| 0 | Core | `TombLib.Data` | `Types/`, `IO/`, `Utils/`, `Imaging/`, `AgentNotes/`, `Wad/Catalog/`, the cameras, `Spline`, `Material` and `Submesh` in `Graphics/` | primitives, chunk IO, math, the image buffer (`ImageC`), its resizing (`ImageResampler`) and the managed image decoders and encoders, textures, hashing, compression, packers, the engine catalogs, the notes for agents |
 | 1 | Wad | `TombLib.Data` | `Wad/`, `GeometryIO/`, `LuaProperties/`, `NG/NgEncryption.cs`, `LevelData/AnimatedTextureSet.cs` | the wad model, WAD2 IO, the WAD and level imports, geometry import and export, Lua properties |
 | 2 | LevelData | `TombLib.Data` | `LevelData/`, `NG/`, `ResourcesC/`, `GeometryIO/RoomGeometryExporter.cs` | the level model, sector geometry, PRJ2 and PRJ IO, NG triggers, visual scripting, the analysis over the level model, the embedded default pages |
 | 3 | Compilers | `TombLib.Compilers` | `LevelData/Compilers/` | the classic and TombEngine level compilers and the pathfinding generators |

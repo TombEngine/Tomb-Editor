@@ -120,7 +120,7 @@ public sealed record TextureFaceRule(
 public sealed record FaceAddress(
     [property: Description("The X of the sector, in sectors from the corner of the room.")] int X,
     [property: Description("The Z of the sector, in sectors from the corner of the room.")] int Z,
-    [property: Description("The face, with the names that sectors.get uses: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or wall_<Side>_<Part> such as wall_PositiveX_QA.")] SectorFace Face);
+    [property: Description("The face, with the names that sectors.get uses: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or wall_<Side>_<Part> such as wall_PositiveX_QA; wall_Diagonal_QA_Reverse and wall_Diagonal_WS_Reverse are the wall past the point where the halves of a diagonal step cross.")] SectorFace Face);
 
 /// <summary>The arguments of <c>textures.apply</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -144,7 +144,7 @@ public sealed record ApplyTextureArguments(
 /// <param name="UvMode">How the corners of the texture go to the corners of a face.</param>
 public sealed record ApplyFaceTexturesArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The faces to texture, at most 256; each must be a face that the room draws (sectors.get with faces lists the textured ones and tells which are drawn).")] IReadOnlyList<FaceAddress> Faces,
+    [property: Description("The faces to texture, at most 256. Faces that the room does not draw are skipped and listed in the answer (sectors.get with faces lists the textured ones and tells which are drawn).")] IReadOnlyList<FaceAddress> Faces,
     [property: Description("The texture to put on every face; each face shows the whole texture.")] TextureChoice Texture,
     [property: Description("fit (the default): the texture is fitted to the shape of each face. raw: the corners of the texture go to the corners of the face as they are.")] TextureUvMode UvMode = TextureUvMode.Fit);
 

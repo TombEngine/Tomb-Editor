@@ -21,7 +21,7 @@ public static class NewObjectIds
     {
         foreach (PositionBasedObjectInstance instance in instances)
         {
-            if (instance is IHasScriptID scripted && level.Settings.Engine.Objects.GivesNewObjectsScriptIds)
+            if (instance is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
             {
                 if (scripted.ScriptId is null)
                     scripted.AllocateNewScriptId();

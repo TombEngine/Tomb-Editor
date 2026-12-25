@@ -113,11 +113,8 @@ namespace TombLib.LevelData.Compilers
             ReportProgress(35, "   Number of TexInfos: " + _textureInfoManager.TexInfoCount);
             ReportProgress(35, "   Number of anim texture sequences: " + _textureInfoManager.AnimatedTextures.Count);
 
-            int texInfoLimit = _limits[Limit.TexInfos];
-
-            if (_textureInfoManager.TexInfoCount > texInfoLimit)
-                _progressReporter.ReportWarn("Level has " + _textureInfoManager.TexInfoCount + " texture infos, but " + _level.Settings.Engine.Name + " has room for " + texInfoLimit +
-                    ". Some faces, above all those of rooms, may show wrong textures. Cut the textures into fewer different areas, or use fewer objects and animated textures.");
+            if (TextureInfoLimit.Warning(_level.Settings.Engine, _textureInfoManager.TexInfoCount, _limits[Limit.TexInfos]) is string texInfoWarning)
+                _progressReporter.ReportWarn(texInfoWarning);
 
             cancelToken.ThrowIfCancellationRequested();
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
@@ -14,7 +15,6 @@ namespace TombEditor.SectorEditing;
 public static class SectorShapeEdits
 {
     private static readonly RectTransformation s_quarterTurn = new() { QuadrantRotation = -1 };
-    private static readonly SectorEdge[] s_cornersAfterTheFirst = [SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
 
     /// <summary>
     /// Turns the split diagonal of the floor or the ceiling of the sectors of a region that have no diagonal step; a quad surface whose ghost block surface is a quad too stays.
@@ -64,7 +64,7 @@ public static class SectorShapeEdits
                 SplitAtExtremeCorner(ref surface, highest: !ceiling);
                 surface.JoinStepHalf();
                 surface.SplitDirectionToggled = false;
-                sector.FixHeights();
+                FixHeightsAs(sector, SectorType.Floor);
             }
 
             sector.Type = SectorType.Floor;
@@ -96,7 +96,7 @@ public static class SectorShapeEdits
                         sector.Ceiling.JoinStepHalf();
 
                     sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                    sector.FixHeights();
+                    FixHeightsAs(sector, SectorType.Wall);
                 }
             }
             else
@@ -105,7 +105,7 @@ public static class SectorShapeEdits
                 sector.Floor.JoinStepHalf();
                 sector.Ceiling.JoinStepHalf();
                 sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                sector.FixHeights();
+                FixHeightsAs(sector, SectorType.Wall);
             }
 
             sector.Type = SectorType.Wall;
@@ -172,6 +172,13 @@ public static class SectorShapeEdits
         return diagonalWallsTurned;
     }
 
+    // The halves of a step may cross and those of a diagonal wall may not, so the heights are fixed as those of the sector that it becomes.
+    private static void FixHeightsAs(Sector sector, SectorType type)
+    {
+        sector.Type = type;
+        sector.FixHeights();
+    }
+
     private static IEnumerable<Sector> SectorsOf(Room room, SectorRegion region)
     {
         foreach (VectorInt2 position in region.SectorsWidened())
@@ -184,30 +191,11 @@ public static class SectorShapeEdits
     /// </summary>
     private static void SplitAtExtremeCorner(ref SectorSurface surface, bool highest)
     {
-        SectorEdge corner = SectorEdge.XnZp;
-        int height = surface.XnZp;
+        surface.DiagonalSplit = surface.GetSplitAtExtremeCorner(highest);
+        int height = surface.GetHeight(surface.DiagonalSplit.GetMainCorner());
+        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
 
-        foreach (SectorEdge candidate in s_cornersAfterTheFirst)
-        {
-            int candidateHeight = surface.GetHeight(candidate);
-
-            if (highest ? candidateHeight > height : candidateHeight < height)
-            {
-                corner = candidate;
-                height = candidateHeight;
-            }
-        }
-
-        (SectorEdge first, SectorEdge second, DiagonalSplit split) = corner switch
-        {
-            SectorEdge.XnZp => (SectorEdge.XpZp, SectorEdge.XnZn, DiagonalSplit.XnZp),
-            SectorEdge.XpZp => (SectorEdge.XnZp, SectorEdge.XpZn, DiagonalSplit.XpZp),
-            SectorEdge.XpZn => (SectorEdge.XpZp, SectorEdge.XnZn, DiagonalSplit.XpZn),
-            _ => (SectorEdge.XnZp, SectorEdge.XpZn, DiagonalSplit.XnZn)
-        };
-
-        surface.SetHeight(first, height);
-        surface.SetHeight(second, height);
-        surface.DiagonalSplit = split;
+        surface.SetHeight(atLowXEnd, height);
+        surface.SetHeight(atHighXEnd, height);
     }
 }

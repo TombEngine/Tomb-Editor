@@ -111,7 +111,7 @@ Storage: `Bounds` + `ulong[]? _bits` (null = every cell of Bounds) + `Dictionary
 
 ### 2.2 The unit of selection: cell = (sector, part)
 Decision (owner, 2026-12-20): a part is the whole sector or one diagonal half, and nothing finer is planned. Finer
-shapes come from detail geometry (vertex pulling, `docs/detail-geometry.md`), not from smaller sector parts, so
+shapes come from sculpting and brushes (`docs/geometry-plan.md`), not from smaller sector parts, so
 `SectorPart` stays a closed set of Whole and Half and nothing is designed for quarters or other subdivisions.
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names

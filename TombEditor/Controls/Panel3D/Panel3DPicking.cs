@@ -68,20 +68,14 @@ namespace TombEditor.Controls.Panel3D
 
             foreach (bool floor in new[] { true, false })
             {
-                Vector3[] positions = ghost.ControlPositions(floor);
-
-                for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+                foreach ((SectorEdge corner, SurfaceHalf half) in ghost.GetHandles(floor))
                 {
-                    if (ghost.IsHiddenCorner(corner))
-                        continue;
-
-                    Vector3 position = positions[(int)corner];
+                    Vector3 position = ghost.GetHandlePosition(floor, corner, half);
                     var box = new BoundingBox(position - new Vector3(_littleCubeRadius), position + new Vector3(_littleCubeRadius));
 
                     if (Collision.RayIntersectsBox(ray, box, out float distance) && distance < nearest)
                     {
-                        ghost.SelectedFloor = floor;
-                        ghost.SelectedCorner = corner;
+                        ghost.SelectHandle(floor, corner, half);
                         picked = nearest = distance;
                     }
                 }

@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombEditor.Commands.Objects;
+
 namespace TombEditor.Commands;
 
 /// <summary>
@@ -15,8 +17,8 @@ internal static class SectorInteractiveCommands
     /// <param name="table">The command table.</param>
     public static void AddTo(InteractiveCommandTable table)
     {
-        table.Add("SetFloor", "Set floor", CommandType.Sectors, args => SetKind(args, SectorKind.Floor));
-        table.Add("SetCeiling", "Set ceiling", CommandType.Sectors, args => SetKind(args, SectorKind.Ceiling));
+        table.Add("SetFloor", "Set floor", CommandType.Sectors, args => SetPlain(args, SectorKind.Floor));
+        table.Add("SetCeiling", "Set ceiling", CommandType.Sectors, args => SetPlain(args, SectorKind.Ceiling));
         table.Add("SetWall", "Set wall", CommandType.Sectors, args => SetKind(args, SectorKind.Wall));
         table.Add("SetBox", "Set box sector property", CommandType.Sectors, args => SetFlag(args, SectorFlag.Box));
         table.Add("SetDeath", "Set death sector property", CommandType.Sectors, args => SetFlag(args, SectorFlag.Death));
@@ -40,17 +42,33 @@ internal static class SectorInteractiveCommands
     public static void SetKind(CommandArgs args, SectorKind kind)
         => SectorSelectionArguments.Run(args, (services, selected) => services.SetKind(new SetSectorKindArguments(selected.Room, selected.Area, kind, selected.Cells)));
 
+    /// <summary>Makes the selected sectors plain floors or ceilings, or takes the diagonal there off the selected ghost blocks when they are the last selection.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    /// <param name="kind">The floor or the ceiling.</param>
+    public static void SetPlain(CommandArgs args, SectorKind kind)
+    {
+        if (GhostBlockDiagonalCommands.IsTarget(args.Editor))
+            GhostBlockDiagonalCommands.MakePlain(args.Editor, floor: kind == SectorKind.Floor);
+        else
+            SetKind(args, kind);
+    }
+
     /// <summary>Toggles a flag of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="flag">The flag.</param>
     public static void SetFlag(CommandArgs args, SectorFlag flag)
         => SectorSelectionArguments.Run(args, (services, selected) => services.SetFlag(new SetSectorFlagArguments(selected.Room, selected.Area, flag, selected.Cells)));
 
-    /// <summary>Sets or rotates a diagonal step of the selected sectors.</summary>
+    /// <summary>Sets or rotates a diagonal step or wall of the selected sectors, or of the selected ghost blocks when they are the last selection.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="target">The diagonal step.</param>
     public static void SetDiagonal(CommandArgs args, DiagonalTarget target)
-        => SectorSelectionArguments.Run(args, (services, selected) => services.SetDiagonal(new SetDiagonalArguments(selected.Room, selected.Area, target, selected.Cells)));
+    {
+        if (GhostBlockDiagonalCommands.IsTarget(args.Editor))
+            GhostBlockDiagonalCommands.Set(args.Editor, target);
+        else
+            SectorSelectionArguments.Run(args, (services, selected) => services.SetDiagonal(new SetDiagonalArguments(selected.Room, selected.Area, target, selected.Cells)));
+    }
 
     /// <summary>Toggles the forced solid floor of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>

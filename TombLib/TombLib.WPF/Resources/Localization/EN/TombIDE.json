@@ -1381,7 +1381,8 @@
 			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
 		},
 		"Close": {
-			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
+			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}",
+			"PageFailed": "A page of {0} could not check for unsaved changes:\n{1}"
 		},
 		"Busy": {
 			"Message": "{0} is still working on the page {1}. Wait until it is done, or cancel it, and try again."
@@ -2612,7 +2613,7 @@
 			}
 		},
 		"Game": {
-			"Context": "What players see, and where the project lives",
+			"Context": "Your project's settings, and what players see",
 			"View": {
 				"JumpBar": "Sections of the page",
 				"ShowDetails": "Show the details",
@@ -2707,6 +2708,18 @@
 				"Title": "Project",
 				"Guide": "The name of the project, its launcher and where its folders are.",
 				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognizable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
+			},
+			"Notes": {
+				"Title": "Notes for agents",
+				"Guide": "Your agent reads these notes before it builds. You can also ask it to write them for you.",
+				"Details": "The notes are the file AGENTS.md beside the project file, and are saved as you write them. They count for every level of the project. A level can have notes of its own (in Tomb Editor: Level Settings, agents), which win where the two disagree. Notes describe the game and give an agent no permissions.",
+				"Saved": "Saved AGENTS.md",
+				"SaveFailed": "AGENTS.md could not be saved. It may be open in another program.",
+				"OutsideChange": "The notes for agents of {0} changed on disk while you were writing. Replace the file with your text, or drop your text?",
+				"Replace": "Replace the File",
+				"Drop": "Drop My Text",
+				"NotSavedClose": "The notes for agents of {0} could not be saved, so your text is lost when the project closes. AGENTS.md may be open in another program.",
+				"CloseWithout": "Close Without Saving"
 			},
 			"Icon": {
 				"Title": "Launcher icon",

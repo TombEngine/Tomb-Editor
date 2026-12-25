@@ -289,6 +289,19 @@
         "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
         "NotSaved": "The switch of {0} was not saved, so the agents stay as they were: {1}"
     },
+    "AgentNotes": {
+        "Name": "Notes for agents",
+        "Intro": "Your agent reads these notes before it builds. You can also ask it to write them for you.",
+        "ExamplesOfLevel": "For example:\n- Story: Lara looks for an old map in a flooded temple.\n- Style: grey stone, moss and torches. The water glows blue.\n- The level starts at the boat in room 1 and ends at the golden door in room 40.\n- Rooms 1 to 5 are finished. Do not change them.",
+        "ExamplesOfProject": "For example:\n- The game takes place in Egypt in 1930. Lara looks for her lost teacher.\n- In every level: three secrets, and no modern weapons.\n- Names: the levels are Harbor, Old Town and Tomb of the Queen. The teacher is called Professor Hale.\n- Difficulty: for players who know the old games. Medipacks are rare.",
+        "NeverSaved": "Save the level first. Its notes are kept in a file beside it.",
+        "SharedWithLevels": "Every level in this folder uses these notes.",
+        "SharedWithProject": "These are also the notes of the TombIDE project in this folder.",
+        "OutsideChange": "The notes changed on disk while you were writing. Keep your text and replace the file, or load the file and lose your text?",
+        "KeepText": "Keep my text",
+        "LoadFile": "Load the file",
+        "NotRead": "The notes could not be read."
+    },
     "AgentStatus": {
         "Connected": "Agent connected",
         "ConnectedMany": "{0} agents connected",

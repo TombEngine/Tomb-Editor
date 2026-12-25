@@ -6,18 +6,19 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Wad;
 
 namespace TombEditor.Rendering;
 
 /// <summary>
-/// Screen-space pass for TR1 / TR2 <see cref="SpriteInstance"/> objects -
-/// the only engines whose level data carries placed sprites. Each instance's
+/// Screen-space pass for <see cref="SpriteInstance"/> objects, in the engines
+/// whose level data carries placed sprites (TR1 to TR3 and their TRX versions). Each instance's
 /// world position is projected to viewport pixels here on the CPU; the GPU
 /// renders a distance-scaled quad at the projected anchor with the WAD
 /// sprite's <c>Alignment</c> rectangle and samples the level atlas at the
-/// frame's precomputed UVs. Higher engines (TR3+) have no SpriteInstance,
+/// frame's precomputed UVs. In the other engines the atlas has no sprite frames,
 /// so the renderer is effectively a no-op there.
 /// </summary>
 internal sealed class SpriteRenderer : IDisposable
@@ -211,6 +212,15 @@ internal sealed class SpriteRenderer : IDisposable
 
     // ============================================================ helpers
 
+    // The color that the game multiplies the picture of a sprite with.
+    private static Vector3 ShownTint(SpriteInstance sprite)
+        => sprite.Room.Level.Settings.Engine.Objects.RoomSpriteTint switch
+        {
+            RoomSpriteTint.Color => sprite.Color,
+            RoomSpriteTint.Brightness => new Vector3(sprite.Color.GetLuma()),
+            _ => Vector3.One
+        };
+
     private void CollectSprites(ReadOnlySpan<Room> rooms,
         TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
@@ -261,7 +271,7 @@ internal sealed class SpriteRenderer : IDisposable
                 if (highlighted is not null && highlighted.Contains(sprite))
                     tint = selRgba;
                 else if (lighting)
-                    tint = PackRgba(new Vector4(new Vector3(sprite.Color.GetLuma()), 1.0f));
+                    tint = PackRgba(new Vector4(ShownTint(sprite), 1.0f));
 
                 if (!needsSort && _sprites.Count > 0 && depth > _sprites[^1].Depth)
                     needsSort = true;

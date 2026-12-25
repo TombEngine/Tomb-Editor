@@ -43,6 +43,30 @@ public sealed class WpfShellPrompts : IShellPrompts
 			]);
 
 	/// <inheritdoc/>
+	public async Task<bool?> ChooseAsync(string title, string message, string firstText, string secondText, string cancelText)
+	{
+		Choice choice = await _messages.ShowAsync(
+			message,
+			title,
+			MessageBoxIcon.Question,
+			[
+				new MessageBoxButton<Choice>(firstText, Choice.First),
+				new MessageBoxButton<Choice>(secondText, Choice.Second),
+				new MessageBoxButton<Choice>(cancelText, Choice.Neither, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
+			]);
+
+		return choice == Choice.Neither ? null : choice == Choice.First;
+	}
+
+	/// <inheritdoc/>
 	public void ShowAbout()
 		=> new AboutDialog().Show();
+
+	// The box needs an answer of its own type; the default value is the answer that loses nothing.
+	private enum Choice
+	{
+		Neither,
+		First,
+		Second
+	}
 }

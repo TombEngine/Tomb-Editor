@@ -31,6 +31,16 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	public string? Key { get; set; }
 
 	/// <summary>
+	/// Gets or sets the localization key of the text that the tooltip has while the property <see cref="OtherWhen" /> is <see langword="true" />.
+	/// </summary>
+	public string? OtherKey { get; set; }
+
+	/// <summary>
+	/// Gets or sets the name of a property of the data context that tells whether the tooltip has the text of <see cref="OtherKey" />.
+	/// </summary>
+	public string? OtherWhen { get; set; }
+
+	/// <summary>
 	/// Initializes a new instance of the <see cref="CommandToolTipExtension" /> class.
 	/// </summary>
 	/// <param name="commandName">The command name used for hotkey lookup.</param>
@@ -55,13 +65,19 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 			Source = ServiceLocator.GetService<ShortcutTexts>() ?? s_noShortcuts
 		});
 
+		if (OtherKey is not null && OtherWhen is not null)
+		{
+			binding.Bindings.Add(AppLocalization.Instance.CreateBinding(LocalizeExtension.ScopeKey(serviceProvider, OtherKey)));
+			binding.Bindings.Add(new Binding(OtherWhen) { Mode = BindingMode.OneWay });
+		}
+
 		return binding.ProvideValue(serviceProvider);
 	}
 
 	/// <summary>
 	/// Converts the localized tooltip text and hotkeys into a single display string.
 	/// </summary>
-	/// <param name="values">The localized tooltip text and the shortcut.</param>
+	/// <param name="values">The localized tooltip text and the shortcut, and with <see cref="OtherKey" /> the other text and whether it is shown.</param>
 	/// <param name="targetType">The target type.</param>
 	/// <param name="parameter">The converter parameter.</param>
 	/// <param name="culture">The active culture.</param>
@@ -69,6 +85,9 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
 	{
 		string text = values.Length > 0 && values[0] is string value ? value : string.Empty;
+
+		if (values.Length == 4 && values[2] is string other && values[3] is true)
+			text = other;
 
 		if (values.Length < 2 || values[1] is not string { Length: > 0 } shortcut)
 			return text;

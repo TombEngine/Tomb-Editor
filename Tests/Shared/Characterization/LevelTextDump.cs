@@ -439,6 +439,10 @@ public static class LevelTextDump
                     parts.Add(member.Name + "=" + Format(GetValue(member, instance), depth));
             }
 
+            // It has no setter, and only a ghost block with a diagonal of its own can have one.
+            if (instance is GhostBlockInstance { HasWallHalf: true })
+                parts.Add("HasWallHalf=True");
+
             return string.Join(" ", parts);
         }
 

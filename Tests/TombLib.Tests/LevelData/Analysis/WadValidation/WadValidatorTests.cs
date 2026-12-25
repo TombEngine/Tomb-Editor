@@ -24,6 +24,37 @@ public sealed class WadValidatorTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void AStaticThatReachesFurtherThanTheLevelFileHoldsIsAnError(TRVersion.Game version)
+    {
+        var wad = CleanWad(version);
+
+        wad.Statics[new WadStaticId(StaticId)].VisibilityBox = new BoundingBox(new Vector3(39936, 500, 0), new Vector3(99328, 0, 100));
+
+        var problem = WadValidator.Validate(wad).Single(static problem => problem.Object is WadStaticId);
+
+        Assert.AreEqual((WadProblemKind.ReachTooFar, WadProblemSeverity.Error), (problem.Kind, problem.Severity));
+        StringAssert.Contains(problem.Message, "99328 units");
+    }
+
+    [TestMethod]
+    public void OnlyTheClassicFilesLimitTheReachOfAMoveable()
+    {
+        Assert.AreEqual(1, Count(TRVersion.Game.TR4));
+        Assert.AreEqual(0, Count(TRVersion.Game.TombEngine));
+
+        static int Count(TRVersion.Game version)
+        {
+            var wad = CleanWad(version);
+
+            wad.Moveables[new WadMoveableId(MoveableId)].Animations[0].KeyFrames[0].BoundingBox = new BoundingBox(new Vector3(0), new Vector3(40000));
+
+            return WadValidator.Validate(wad).Count(static problem => problem.Kind == WadProblemKind.ReachTooFar);
+        }
+    }
+
+    [TestMethod]
     public void BrokenAnimationLinksAndFramesAreErrorsOfTheirAnimation()
     {
         var wad = CleanWad(TRVersion.Game.TR4);

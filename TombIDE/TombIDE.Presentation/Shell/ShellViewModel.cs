@@ -475,7 +475,7 @@ public sealed class ShellViewModel : ObservableObject
 		=> ShowStudioOf(session);
 
 	/// <summary>
-	/// Closes a session: the studio is asked about its unsaved documents, and when it agrees it is stopped and the session ends. When the session was in front, the project that
+	/// Closes a session: the pages and the studio are asked about what they have unsaved, and when they agree the studio is stopped and the session ends. When the session was in front, the project that
 	/// was in front before it comes to the front, or the start page when there is none.
 	/// </summary>
 	/// <param name="session">The session.</param>
@@ -558,9 +558,9 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>
 	/// Tells whether closing the IDE now would lose work, without asking anybody (the system ending the session).
 	/// </summary>
-	/// <returns><see langword="true"/> when a studio has unsaved documents.</returns>
+	/// <returns><see langword="true"/> when a studio has unsaved documents, or a page holds text that is in no file yet.</returns>
 	public bool HasUnsavedWork()
-		=> _sessions.Any(static session => session.HasUnsavedWork);
+		=> _sessions.Any(static session => session.HasUnsavedWork || session.HasUnsavedPageWork);
 
 	private async Task<ShellOpenOutcome> CompleteOpenAsync(SessionOpenResult result, bool reportProblems)
 	{
@@ -699,6 +699,27 @@ public sealed class ShellViewModel : ObservableObject
 				Activate(session);
 
 			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", session.Name, session.BusyTitle));
+
+			return false;
+		}
+
+		try
+		{
+			// The pages come first: going to the Script page below leaves the page in front, and its question must not come together with the one of the studio.
+			if (!await session.RequestLeavePagesAsync(isClosing: true))
+			{
+				if (!ReferenceEquals(_activeSession, session))
+					Activate(session);
+
+				return false;
+			}
+		}
+		catch (Exception exception)
+		{
+			// As for the studio below: a question that fails never costs the user's work.
+			s_logger.Error(exception, "A page of {0} could not answer the close request.", session.Name);
+
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Close.PageFailed", session.Name, exception.Message));
 
 			return false;
 		}

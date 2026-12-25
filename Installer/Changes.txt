@@ -17,7 +17,7 @@ Please note:
  * Version 3.0 needs 64-bit Windows 10 or 11 and .NET 10. Setup installs .NET 10 and the Visual C++ runtime when they are missing; the portable copy does not.
  * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 as "Graphics API" on the "3D window" page of the options and restart.
  * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
- * Tomb Editor 2.0.2 opens levels with separate diagonal half heights or player movement values without them, and only read-only: it cannot save them.
+ * Tomb Editor 2.0.2 opens levels with separate diagonal half heights, player movement values or the new boxes of the Gameplay page without them, and only read-only: it cannot save them.
  * In the 3D view, a click on a split sector now selects only the half under the cursor. This can be turned off in the options.
  * Raising or lowering several sectors at once now also moves the diagonal halves that meet them at the same height. This can be turned off in the options.
  * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
@@ -67,7 +67,10 @@ Tomb Editor - new features:
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
+ * Added diagonal steps whose two halves cross in the middle of the sector. The new wall beyond the crossing has a texture of its own.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
+ * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
+ * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
@@ -101,18 +104,26 @@ Tomb Editor - fixes:
  * Fixed Shift+Up and Shift+Down also rotating the selected object while you select rows in the object list, trigger list or content browser.
  * Fixed raising and lowering ghost blocks moving only one of the selected blocks and not being undoable.
  * Fixed undo of turning a sector leaving its ghost block turned.
+ * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
+ * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
+ * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
+ * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
+ * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
+ * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
  * Fixed crash or hang when several files of a level change on the disk at the same time.
  * Fixed double-sided textures showing both sides of room faces in the geometry view.
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
  * Fixed shape tools leaving halves of diagonal steps and splits at a wrong height when the mouse is moved back during a drag.
+ * Fixed smoothing next to a portal moving corners to a wrong height when the two rooms do not lie at the same height.
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
@@ -120,6 +131,9 @@ Tomb Editor - level compiler:
  * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
  * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
+ * Fixed black or wrong pictures on some group-textured faces when the texture ends at the edge of its image.
+ * Fixed scrolling textures standing still on triangles with a turned texture, and lying turned on triangles of merged statics and objects (TR4, TR5, TRNG).
+ * Fixed build error with a scrolling texture that is only one pixel high.
  * Fixed faces with a one-colored texture area showing parts of other textures.
  * Fixed hard color edges of imported geometry with vertex colors turning into gradients in all engines except TEN.
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
@@ -133,7 +147,9 @@ Tomb Editor - level compiler:
  * Fixed rooms with much imported geometry getting a wrong size in classic levels.
  * Fixed rare deformed room geometry in compiled levels.
  * Improved the "too many sound samples" error: it now also tells the sample count and the limit.
+ * Fixed static objects with a visibility box more than 32 sectors away from their origin disappearing in TEN when the camera turns.
  * Added warnings for static objects missing in the wads, triggers that the engine does not support, and selected sounds without samples.
+ * Added a warning, also in the level and wad checks, for objects that reach further from their origin than the level file can hold.
 
 Tomb Editor - TRNG levels:
  * Fixed doors, flip maps and sound tracks never starting in sectors with a condition that has no extra value.
@@ -144,12 +160,16 @@ Tomb Editor - TRNG levels:
  * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
  * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.
  * Changed flip effects 77 and 80 to offer only animation slots 0 to 127, the ones that the engine can read.
- * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, and more than 512 rooms.
+ * Added warnings for timers outside -128 to 127, unreadable extra values, too many texture sets, more than 512 rooms, more than 8192 vertices in a room, and more than 16384 texture infos. The last one names the script setting that allows more.
 
 Tomb Editor - TR1 to TR5 levels:
  * Fixed the horizon of TR5 levels missing in the 3D view.
+ * Fixed the glide timer of cameras being locked in TR3, TR4 and TR5. With 0 the view jumps to the new target, with any other number it slides.
+ * Added room sprites to TR3 and TR3X, whose games draw them. TR3 tints them with their color, TR3X shows them as they are.
+ * New objects in a TR4 level no longer get a script ID, which only TRNG reads. When you change a level to TRNG, its objects get the IDs that they lack.
  * Fixed the face count of a room leaving out the second side of double-sided faces (TR1, TR2, TRX and TombEngine).
  * Fixed the warning about rooms of 32 sectors, which work. Larger ones do not, and the warning now says what happens.
+ * Added a warning for trigger timers above 127, which TR3 to TR5, TRX and TombEngine read as negative numbers.
  * Added a warning for quicksand rooms in engines without quicksand, where they are dry.
  * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
  * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.
@@ -157,7 +177,7 @@ Tomb Editor - TR1 to TR5 levels:
  * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.
  * Removed antitriggers from TR1, which takes them as plain triggers. TR1X keeps them. Levels that have them get a warning.
  * Changed the triggers of TR5 to what the game does: a trigger that finishes the level offers the next level only, and there is no secret trigger. Existing ones stay, with a warning.
- * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1 and TR2, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
+ * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1, TR2 and TR3, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 
 Tomb Editor - TombEngine and TRX:
  * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.
@@ -175,6 +195,7 @@ WadTool:
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
+ * Changed copying a single object that TombEngine does not have into a TEN wad, which now asks for a slot instead of taking that of another object.
  * Changed the Y fields of the static editor, so that Y min is the lowest value. Boxes stored upside down are shown and can be put in order.
  * Improved the mesh editor: the texture area can be made wider.
  * Improved the texture import of the mesh editor to select and name a texture that the wad has already.

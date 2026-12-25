@@ -36,7 +36,7 @@ Left:
 
 - The rest of `Editor`: the subscribers of the legacy events, the forwarders and the singleton
   ([editor-state.md](editor-state.md), section 5).
-- P4: the `Sector` rework and free-form geometry of [detail-geometry.md](detail-geometry.md), whose design has open questions.
+- P4: the rework of `Room`, `Sector` and `RoomGeometry`, then decals, divided faces, sculpting, painting and brushes: [geometry-plan.md](geometry-plan.md).
 - Optional: the rest of the full TombLib split (TL-30 to TL-33 of [tomblib-architecture.md](tomblib-architecture.md)).
 - The planned tooling, the test sweep, the follow-ups and the lanes below.
 

@@ -16,6 +16,34 @@ namespace TombEditor.Tests.Features.Dialogs.EventSetEditor;
 public class FunctionListWindowTests
 {
     [TestMethod]
+    [DataRow(-5000.0, -5000.0)]
+    [DataRow(5000.0, 5000.0)]
+    [DataRow(150.0, 120.0)]
+    public void TheListOpensAtThePointer_OnItsMonitor(double x, double y)
+        => StaUiThread.Run(() =>
+        {
+            var window = new FunctionListWindow([new NodeFunction { Name = "Open door", Section = "Doors" }], new Point(x, y));
+
+            window.Show();
+            ShownView.Pump();
+
+            try
+            {
+                Point place = window.PointToScreen(default);
+                Point end = window.PointToScreen(new Point(window.ActualWidth, window.ActualHeight));
+
+                // Each edge is at the pointer or, when the list would not fit there, at the edge of the screen.
+                Assert.AreEqual(Math.Max(0.0, Math.Min(x, SystemParameters.WorkArea.Right - (end.X - place.X))), place.X, 1.0);
+                Assert.AreEqual(Math.Max(0.0, Math.Min(y, SystemParameters.WorkArea.Bottom - (end.Y - place.Y))), place.Y, 1.0);
+            }
+            finally
+            {
+                window.Close();
+                ShownView.Pump();
+            }
+        });
+
+    [TestMethod]
     public void OnlyADoubleClickOnAFunctionChoosesIt()
         => StaUiThread.Run(() =>
         {

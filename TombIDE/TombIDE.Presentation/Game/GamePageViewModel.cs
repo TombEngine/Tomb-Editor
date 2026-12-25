@@ -17,7 +17,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Game page: one scrolling page with four sections, Project, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
+/// The Game page: one scrolling page with five sections, Project, Launcher icon, Splash screen, In-game images and Notes for agents, and a jump bar that marks the section in
 /// view and shows the number of problems of each. It replaces the Utilities of the old IDE. The sections and the slots come from the engine's data; nothing here knows which engine it is.
 /// </summary>
 /// <remarks>
@@ -55,7 +55,8 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		Icon = new LauncherIconSectionViewModel(session, services, Busy);
 		Splash = new SplashSectionViewModel(session, services, Busy, Shape);
 		Images = new ImageSlotsSectionViewModel(session, services, Busy, Shape);
-		Sections = [Project, Icon, Splash, Images];
+		Notes = new AgentNotesSectionViewModel(session, services);
+		Sections = [Project, Icon, Splash, Images, Notes];
 
 		foreach (GameSectionViewModel section in Sections)
 		{
@@ -71,8 +72,15 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		Busy.Changed += (_, _) => OnPropertyChanged(nameof(CanLeave));
 		Project.ProjectChanged += (_, _) => _ = RefreshAsync();
 
-		// A change of the splash settings waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
+		// A change of the splash settings or of the notes waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
 		session.RegisterPendingWork(Splash.FlushAsync);
+		session.RegisterPendingWork(() =>
+		{
+			Notes.SaveNow();
+
+			return Task.CompletedTask;
+		});
+
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		Loaded = LoadAsync();
@@ -101,6 +109,9 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 	/// <summary>Gets the In-game images section.</summary>
 	public ImageSlotsSectionViewModel Images { get; }
+
+	/// <summary>Gets the Notes for agents section.</summary>
+	public AgentNotesSectionViewModel Notes { get; }
 
 	/// <summary>Gets the sections, in the order of the page.</summary>
 	public IReadOnlyList<GameSectionViewModel> Sections { get; }
@@ -150,6 +161,13 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		await RefreshSectionAsync(() =>
 		{
 			Project.Refresh();
+
+			return Task.CompletedTask;
+		});
+
+		await RefreshSectionAsync(() =>
+		{
+			Notes.Refresh();
 
 			return Task.CompletedTask;
 		});
@@ -309,22 +327,41 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	// The page is left: what waits to be written is written now, so the next page, and the game, read the files as the user left them.
 	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
-		if (e.PropertyName != nameof(ProjectSessionViewModel.CurrentPage) || ReferenceEquals(Session.CurrentPage, this) || !Splash.HasPendingSave)
+		if (e.PropertyName != nameof(ProjectSessionViewModel.CurrentPage) || ReferenceEquals(Session.CurrentPage, this))
 			return;
 
-		_ = FlushQuietlyAsync();
+		if (Splash.HasPendingSave)
+			_ = FlushQuietlyAsync(Splash.FlushAsync, "splash screen");
+
+		if (Notes.HasPendingSave)
+			_ = FlushQuietlyAsync(() => RequestLeaveAsync(isClosing: false), "notes for agents");
 	}
 
-	private async Task FlushQuietlyAsync()
+	private async Task FlushQuietlyAsync(Func<Task> flush, string subject)
 	{
 		try
 		{
-			await Splash.FlushAsync();
+			await flush();
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			s_logger.Error(exception, "The changes of the splash screen of {0} could not be saved when the page was left.", Session.Name);
+			s_logger.Error(exception, "The changes of the {0} of {1} could not be saved when the page was left.", subject, Session.Name);
 		}
+	}
+
+	/// <inheritdoc/>
+	public override bool HasUnsavedWork => Notes.HasPendingSave;
+
+	/// <inheritdoc/>
+	public override async Task<bool> RequestLeaveAsync(bool isClosing)
+	{
+		if (await Notes.RequestLeaveAsync(isClosing))
+			return true;
+
+		// The question can come while the session is still on its way to another page.
+		_services.Dispatcher.Post(() => _ = Reveal(new GameScrollRequest(GameSectionIds.Notes)));
+
+		return false;
 	}
 
 	/// <inheritdoc/>
@@ -343,6 +380,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			return;
 
 		Project.Refresh();
+		Notes.Refresh();
 
 		if (!string.Equals(_root, Session.Root, StringComparison.OrdinalIgnoreCase))
 			_ = RefreshAsync();

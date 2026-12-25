@@ -1,7 +1,8 @@
 # The rework of `Room`, `Sector` and `RoomGeometry`
 
-A design, nothing is built. It says what the three classes should look like, so that the planned features fit in without another rework. The features have their own documents:
-[face-overlays.md](face-overlays.md) (decals, paint, finer faces), [detail-geometry.md](detail-geometry.md) (sculpting, stitching), [freeform-geometry.md](freeform-geometry.md) (brushes),
+The detailed design of the rework; nothing is built. The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
+This document says what the three classes should look like, so that the features fit in without another rework. More about the features:
+[face-overlays.md](face-overlays.md) (decals), [detail-geometry.md](detail-geometry.md) (facts for sculpting), [freeform-geometry.md](freeform-geometry.md) (brushes),
 [seam-repair.md](seam-repair.md) and [diagonal-halves.md](diagonal-halves.md). Line numbers are those of December 2026.
 
 ## 1. The answer
@@ -19,6 +20,9 @@ The one idea behind it:
 **Why a face should not become an object of its own with stored corners.** It sounds like the freer model, but the heights would then exist twice, in the sector and in the face.
 Every tool that moves a corner would have to keep both in step, and Lara stands on the sector and not on the face. Free shapes come from brushes instead, which are objects in the room.
 They have their own truth and deliver faces into the same kind of list.
+
+**And sculpted points?** They are not corners of their own either. A face stores how far its points are moved away from the place that the sector gives them ([geometry-plan.md](geometry-plan.md), section 4). The sector stays the truth, and the
+shape follows it.
 
 ## 2. What is good and stays
 
@@ -51,12 +55,16 @@ Room
  |
  |- RoomFaceBuilder   sectors -> faces           only reads
  |- DefaultTextures   fills untextured faces     the only step that writes, and it says so
- |- RoomFaces         the list                   what everybody reads
+ |- RoomFaces         the list                   what everybody reads: Plain, and later Drawn
  |- RoomLight         faces + lights -> colors
  |- RoomPicker        ray -> face
 ```
 
-`Room.RoomGeometry` stays as the name of the property that leads to the list, so 30 files do not change only for a name.
+**Two lists of one type.** `Plain` holds the faces that the sectors give: today's list. `Drawn` will hold what is seen, with divided faces, moved points and stitching. The rework builds no `Drawn`. But it asks each reader once
+which of the two it needs, and gives it that name. Until there are divided faces, both names lead to the same object. Who needs which is in [geometry-plan.md](geometry-plan.md), section 3. In short: heights, portals, slope checks and the
+2D map need `Plain`, everything that shows, picks, lights, exports, counts or compiles needs `Drawn`.
+
+So the property `Room.RoomGeometry` goes away in step 3. Its 30 files are changed in that step anyway, and a name that does not say which list it is would be the best way to pick the wrong one.
 
 ### 4.1 The face list
 
@@ -78,7 +86,9 @@ public sealed class RoomFaces
 - **Texture coordinates belong to the corner, everything else of a texture to the face.** Today each triangle carries a whole `TextureArea` with turned coordinates. With coordinates per corner a face can
   be cut into any number of triangles, and the picture stays where it is. This one change carries sculpting, finer faces and the seam repair.
 - `RoomGeometryFace` of the compilers already is half of this. It moves here instead of being invented again.
-- `FaceShape` later gets a third value for subdivided faces. Until then nobody may take "not a triangle" for "a quad".
+- `FaceShape` later gets a third value for divided faces. Until then nobody may take "not a triangle" for "a quad".
+- A divided face is still **one** `RoomFace` with more triangles. Height tools and texture tools so keep working on whole faces, and only who asks for cells sees cells.
+- Later each corner also remembers where it was before it was moved. Code that asks "does this corner lie on a portal, on the water, on the border?" goes through one method of the list from the start, so it can use that place then.
 
 ### 4.2 The name of a face
 
@@ -98,7 +108,7 @@ public sealed class Sector
     Type, Flags, ForceFloorSolid
     SectorSurface Floor, Ceiling;
     ExtraFloorSplits, ExtraCeilingSplits;     // SectorSplit becomes a struct, so it cannot be shared by accident
-    SectorTextures Textures;                  // new: owns the dictionary and the turning and mirroring of textures
+    SectorLooks Looks;                        // new: owns the textures and how they are turned, mirrored and copied
 
     // Links: belong to the place and are never copied
     Triggers, FloorPortal, WallPortal, CeilingPortal, GhostBlock
@@ -110,8 +120,11 @@ public sealed class Sector
   a test already (`SectorFieldsAreAllAccountedFor`).
 - "All textures of a room" becomes one function.
 
-**Honest limit:** decals and sculpting still add one field each to `Sector`. That is right, because they are content of the sector. The goal is that they add a field and its line in each of the copies, and
-nothing else in these three classes has to be rebuilt.
+**`SectorLooks` is the owner of everything that a face shows.** The rework puts only the textures in it. Decals, divisions, sculpted points and paint come in later as further fields, and share the copying, turning, mirroring and
+comparing that the class has by then. `Sector` itself does not grow any more. (Not `SectorTextures`: a class of the renderer has that name.)
+
+The textures stay a list of their own inside it and are not joined with the later fields to one record per face. The order in which textures were set decides the bytes of a level (trap 1), and a face that gets a decal before its texture would
+change that order.
 
 ### 4.4 The room
 
@@ -131,14 +144,15 @@ The callers move along. No empty forwarding methods stay behind.
 
 | Feature | Goes into | Changes in the three classes |
 |---|---|---|
-| Decals, paint | a list in `Sector`; read after the base faces, with the same corners and light | one field |
-| Finer faces with a texture per cell | a cell in `FaceId`, a list in `Sector`, the builder makes more triangles | one field, one part of the builder |
-| Sculpted floors and ceilings | offsets in `Sector`, the builder makes a grid | one field, the same part of the builder |
-| Stitching of neighbors | inside the builder, because it sees both sectors | in that part |
+| Decals | a list in `SectorLooks`; read after the base faces, with the same corners and light | one field |
+| Divided faces with a texture per cell | a cell in `FaceId`, a list in `SectorLooks`, the builder makes `Drawn` out of `Plain` | one field, a second part of the builder |
+| Sculpted floors, ceilings and walls | offsets beside the division | none, the same part of the builder |
+| Stitching of neighbors | the last step of `Drawn`. It also looks at the faces of other rooms at a portal | in that part |
+| Paint | masks beside the division, mixed by the compiler | none |
 | Closing seams per room | a step after the light, only when compiling; it can come before the rework and then moves here | none |
 | Brushes, with splits and loop cuts | an object in the room with a face list of its own | a second kind of `FaceId` |
-| Diagonal ghost blocks | collision of the sector, not the faces | none |
-| Crossing halves | two more numbers in `SectorFace`, at the end | a small part of the builder |
+| Diagonal ghost blocks (done) | collision of the sector, not the faces | none |
+| Crossing halves (done) | two more numbers in `SectorFace`, at the end | `CrossingStepWalls`, called by the builder |
 | Visibility groups | a filter when drawing and picking | none |
 
 **Is it good enough?** Decals are the test. They come right after the rework. If they need changes in code that has nothing to do with textures, the list is not finished and gets repaired then, before anything
@@ -149,7 +163,7 @@ bigger stands on it. The full list of conditions is in [face-overlays.md](face-o
 Things in the code that look like accidents, but decide the bytes of a compiled level. The rework must keep all of them.
 
 1. **The order of the faces in a compiled level is the order in which their textures were set.** The compilers go over the keys of the dictionary, and the `.prj2` keeps this order. A sorted or more compact
-   store looks like an obvious improvement and would change every level. `SectorTextures` keeps the order.
+   store looks like an obvious improvement and would change every level. `SectorLooks` keeps the order.
 2. **Two orders exist.** The corners lie in the order of building, the lookup is sorted by sector and face number. When two faces are equally far away, picking takes the later one of the sorted order.
 3. **Light belongs to triangle corners, not to face corners.** Corners at one place share the average of their light, and a quad counts twice at two of its corners. Four corners per quad would change the light
    of every level. This is why the arrays stay as they are.
@@ -157,25 +171,29 @@ Things in the code that look like accidents, but decide the bytes of a compiled 
 5. The default texture is also written to the second triangle of a floor that is drawn as one quad, where nobody sees it. It appears when the floor is split later.
 6. A quad on a ceiling starts at another corner than a quad on a floor or a wall.
 7. The import of old `.prj` files uses its own wall code (`LegacyWallGeometry`). It stays apart.
+8. When the heights of two sectors cross along their common side, two walls stand back to back in one plane, and the edge of a floor runs through the middle of a wall. This is right for plain rooms and stays as it is. The builder of
+   `Drawn` has to cut such a wall first.
+9. Textures of faces that do not exist at the moment stay in the sector, but are not written to the `.prj2`. A wall that comes back while the level is open has its texture again.
 
 ## 7. Steps
 
 Each step is a commit, or a few, that can be tried and merged by itself. **Compiled levels, `.prj2` files, light and speed stay the same after each one.**
+The plan calls them R0 to R6.
 
 | # | Step | For | Size |
 |---|---|---|---|
 | 0 | More stored results first: the whole face list of a room that has everything (order, corners, textures, light), compiled levels for a classic engine and TombEngine, timings, the field test of section 4.3 | safety | medium |
 | 1 | One method for the walls of all directions | tidy | small |
 | 2 | Take light and picking out of `RoomGeometry`, only moving code | tidy | small |
-| 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. The old lists go away at the end | **features** | large |
+| 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end | **features** | large |
 | 4 | The default texture as a step of its own | **features** | small |
-| 5 | `SectorTextures`, one way to copy a sector | **features** | medium |
+| 5 | `SectorLooks` with the textures, one way to copy a sector | **features** | medium |
 | 6 | Take the parts of section 4.4 out of `Room` | tidy | medium |
 
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 
-**When:** after the fixes, which still change the same code (ghost blocks on diagonal walls), and before the new features. The rework needs none of them. Crossing halves and diagonal
-ghost blocks are easier to add afterwards. The split of `EditorActions` is done, so the calls to adapt are in the classes of
+**When:** after the speed work and the end of `Editor.cs`, and before the new features. The rework needs none of them. Crossing halves and diagonal
+ghost blocks are built already. The split of `EditorActions` is done, so the calls to adapt are in the classes of
 each area ([god-files.md](god-files.md)).
 
 **In a game:** nothing should look different, so the laptop only compiles a few real levels before and after and compares the files. A look at the 3D view, painting on ceilings and walls, and undo is
@@ -183,8 +201,8 @@ worth doing by hand.
 
 ## 8. Not part of it
 
-- No new values in `SectorFace` (crossing halves bring theirs later) and no free corners in a sector.
-- No faces, layers, cells or brushes "for later". Only the wrapper of section 4.2.
+- No new values in `SectorFace` (crossing halves have brought theirs since) and no free corners in a sector.
+- No faces, layers, cells or brushes "for later". Only the wrapper of section 4.2 and the two names `Plain` and `Drawn`.
 - No partial rebuild of a room and no new geometry library.
 - No change of the order in trap 1. Sorted faces might even pack textures better, but that changes every level and is a question for the texture packers.
 - No faults are fixed on the way. What is found gets its own commit before or after.

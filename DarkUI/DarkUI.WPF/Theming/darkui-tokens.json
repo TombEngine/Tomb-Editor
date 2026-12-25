@@ -329,6 +329,7 @@
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Selected row, tab or item with focus. Keeps its old name. The hc defaults have no selection background (outlines instead), hence the rule."
@@ -604,6 +605,7 @@
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml"
@@ -696,6 +698,7 @@
         "TombIDE/TombIDE/Views/EmptySessionPageView.xaml",
         "TombIDE/TombIDE/Views/GameIconSectionView.xaml",
         "TombIDE/TombIDE/Views/GameImagesSectionView.xaml",
+        "TombIDE/TombIDE/Views/GameNotesSectionView.xaml",
         "TombIDE/TombIDE/Views/GamePageView.xaml",
         "TombIDE/TombIDE/Views/GameProjectSectionView.xaml",
         "TombIDE/TombIDE/Views/GameSectionHeader.xaml",
@@ -796,6 +799,7 @@
         "TombIDE/TombIDE/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
@@ -958,6 +962,7 @@
         "TombIDE/TombIDE/Views/LevelListView.xaml",
         "TombIDE/TombIDE/Views/PluginListView.xaml",
         "TombIDE/TombIDE/Views/StartPageView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Text on Color_Selection. From Color_Text_OnHighlight."
@@ -1126,6 +1131,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; the templates keep the slot for themes that draw it. The dock PanelBorderBrush (literal Transparent) aliases to it."
@@ -1700,6 +1706,7 @@
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "TombIDE/TombIDE/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -1721,7 +1728,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
-        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml"
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml"
       ],
       "notes": ""
     },
@@ -1744,6 +1752,7 @@
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "input.border has no dark or light default, so sparse themes take the rule. minContrast 1.5: the frame of an input is seen on a flat theme (Tokyo Night draws it at 1.06:1)."
@@ -2452,6 +2461,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "Classic bevel light edge (BevelBorder). Flat themes: transparent, which BevelBorder treats as no bevel. Classic draws it with Color_Border_High."
@@ -2475,6 +2485,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml"
       ],
       "notes": "Classic bevel dark edge. Classic draws it with Color_Border."

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TestSupport;
@@ -37,6 +38,7 @@ public static class PathfindingLevels
         ["GhostBlocks"] = GhostBlocks,
         ["GhostBlocksOnRaisedFloors"] = GhostBlocksOnRaisedFloors,
         ["GhostBridges"] = GhostBridges,
+        ["DiagonalGhostBlocks"] = DiagonalGhostBlocks,
         ["NoPathfinding"] = NoPathfinding
     };
 
@@ -336,6 +338,61 @@ public static class PathfindingLevels
                     pit.GhostBlock(1 + x, 2, default, Surface(-Click, -Click, -Click, -Click));
             }
         }
+    }
+
+    // Ghost blocks with a diagonal of their own, a column for each corner that the main half can have. On a flat floor a step, one whose halves both tilt, a wall and a step of the
+    // ceiling; a step and a wall on a slope; a step across a fold and a step that is drawn along the other line; and a step on a drawn one along the same line. Beside them a pit under an
+    // open floor portal, where a step leaves one half of a sector open and a wall leaves the other.
+    private static void DiagonalGhostBlocks(LevelBuilder builder)
+    {
+        DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+        RoomBuilder flat = builder.AddRoom("FlatGhosts", 10, 10);
+        RoomBuilder shaped = builder.AddRoom("ShapedGhosts", 10, 12, new VectorInt3(13, 0, 0));
+        RoomBuilder bank = builder.AddRoom("Bank", 10, 6, new VectorInt3(0, 0, 14));
+        RoomBuilder pit = builder.AddRoom("Pit", 10, 6, new VectorInt3(0, -8 * Click, 14), ceiling: 8 * Click);
+
+        bank.Portal(new RectangleInt2(1, 1, 8, 4), PortalDirection.Floor, pit.Room);
+
+        for (int i = 0; i < splits.Length; i++)
+        {
+            DiagonalSplit split = splits[i];
+            DiagonalSplit across = splits[(i + 1) % splits.Length];
+            int x = 2 + (2 * i);
+            SectorSurface tilted = Halves(split, 3, 1);
+            tilted.SetHeight(split.GetDiagonalCorners().AtLowXEnd, 4 * Click);
+            tilted.SetStepDiagonal(2 * Click, Click);
+
+            flat.GhostBlock(x, 2, Halves(split, 2, 0), default);
+            flat.GhostBlock(x, 4, tilted, default);
+            flat.GhostWall(x, 6, split);
+            flat.GhostBlock(x, 8, default, Halves(split, -2, 0));
+
+            shaped.FloorSlope(new RectangleInt2(x, 2, x, 2), Direction.PositiveX, Click).GhostBlock(x, 2, Halves(split, 1, 0), default);
+            shaped.FloorSlope(new RectangleInt2(x, 4, x, 4), Direction.PositiveX, Click).GhostWall(x, 4, split, floorRise: Click);
+
+            SectorSurface fold = default;
+            fold.SetHeight(across.GetMainCorner(), 2 * Click);
+            shaped.FloorCorners(x, 6, fold.XnZp, fold.XpZp, fold.XpZn, fold.XnZn).GhostBlock(x, 6, Halves(split, 1, 0), default);
+
+            SectorSurface step = Halves(across, 2, 0);
+            shaped.FloorCorners(x, 8, step.XnZp, step.XpZp, step.XpZn, step.XnZn, across).GhostBlock(x, 8, Halves(split, 1, 0), default);
+
+            step = Halves(split, 2, 0);
+            shaped.FloorCorners(x, 10, step.XnZp, step.XpZp, step.XpZn, step.XnZn, split).GhostBlock(x, 10, Halves(split, 0, 1), default);
+
+            bank.GhostBlock(x, 1, Halves(split, 1, 0), default);
+            bank.GhostWall(x, 3, split);
+        }
+    }
+
+    // The offsets of a diagonal step, in clicks: even on each half.
+    private static SectorSurface Halves(DiagonalSplit split, int main, int step)
+    {
+        var surface = new SectorSurface { DiagonalSplit = split };
+        surface.SetHeight(main * Click);
+        surface.SetHeight(split.GetApex(), step * Click);
+
+        return surface;
     }
 
     // The flags that keep enemies out: a room left out of pathfinding beside one that is not, and in another room the box flag on one sector and on a

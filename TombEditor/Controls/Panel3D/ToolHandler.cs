@@ -202,7 +202,18 @@ namespace TombEditor.Controls.Panel3D
                 // for these cases if diagonal step was raised above limit and swapped.
                 // Also, we relocate middle face pickings for walls to nearest floor or ceiling face.
 
-                if (ReferencePicking.Face is SectorFace.Wall_Diagonal_QA || ReferencePicking.Face.IsSpecificFloorSplit(Direction.Diagonal))
+                if (ReferencePicking.Face.IsReverseDiagonal())
+                {
+                    // The reverse face of a step whose halves cross is the side of the step half.
+                    bool isFloor = ReferencePicking.Face == SectorFace.Wall_Diagonal_QA_Reverse;
+                    DiagonalSplit split = isFloor ? ReferenceSector.Floor.DiagonalSplit : ReferenceSector.Ceiling.DiagonalSplit;
+                    SectorFace first = isFloor ? SectorFace.Floor : SectorFace.Ceiling;
+                    SectorFace second = isFloor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
+
+                    if (split != DiagonalSplit.None)
+                        ReferencePicking.Face = split.GetHalfOf(first) == SurfaceHalf.Step ? first : second;
+                }
+                else if (ReferencePicking.Face is SectorFace.Wall_Diagonal_QA || ReferencePicking.Face.IsSpecificFloorSplit(Direction.Diagonal))
                 {
                     switch (ReferenceSector.Floor.DiagonalSplit)
                     {

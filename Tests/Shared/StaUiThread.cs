@@ -16,9 +16,14 @@ namespace TestSupport;
 /// <remarks>
 /// This file is linked into every test project that builds a view on an application of its own. The projects that start their
 /// application through <c>WPFInitializer.InitializeWPF</c> have a host of their own.
+/// <para>
+/// The thread ends before the process does. WPF tears down what belongs to a dispatcher when the dispatcher shuts down, or else when the process exits, and then on the thread that
+/// exits: while the UI thread still cleans up after the last window, that takes the data binding away under it, and the test program breaks off or never ends.
+/// </para>
 /// </remarks>
 internal static class StaUiThread
 {
+    private static readonly TimeSpan s_endTimeout = TimeSpan.FromSeconds(10);
     private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
     /// <summary>Runs an action on the UI thread and waits for it; the exception of the action is thrown again on the caller.</summary>
@@ -62,6 +67,19 @@ internal static class StaUiThread
         timed.GetAwaiter().GetResult();
     }
 
+    /// <summary>Shuts a dispatcher down on its own thread and waits until the thread has ended.</summary>
+    /// <param name="thread">The thread, which does nothing but run the dispatcher.</param>
+    /// <param name="dispatcher">The dispatcher of the thread.</param>
+    /// <param name="timeout">How long the work that runs on the thread may still take.</param>
+    /// <returns>Whether the thread has ended.</returns>
+    internal static bool End(Thread thread, Dispatcher dispatcher, TimeSpan timeout)
+    {
+        // Not Invoke, which would wait without a limit for a thread that is stuck.
+        dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+
+        return thread.Join(timeout);
+    }
+
     private static Dispatcher Start()
     {
         var started = new TaskCompletionSource<Dispatcher>();
@@ -92,6 +110,14 @@ internal static class StaUiThread
         };
 
         thread.SetApartmentState(ApartmentState.STA);
+
+        // The handlers run in the order in which they were added, so this one is there before WPF adds its own on the thread.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            if (started.Task.IsCompletedSuccessfully)
+                End(thread, started.Task.Result, s_endTimeout);
+        };
+
         thread.Start();
 
         return started.Task.GetAwaiter().GetResult();

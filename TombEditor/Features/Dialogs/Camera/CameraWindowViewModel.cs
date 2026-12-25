@@ -25,7 +25,6 @@ public partial class CameraWindowViewModel : DialogViewModel
 
     public IReadOnlyList<CameraModeItem> Modes { get; }
 
-    public bool IsMoveTimerEnabled { get; }
     public bool IsGlideOutEnabled { get; }
 
     public CameraWindowViewModel(CameraInstance instance, ILocalizationService? localizationService = null)
@@ -43,7 +42,6 @@ public partial class CameraWindowViewModel : DialogViewModel
         _glideOut = instance.GlideOut;
 
         IsGlideOutEnabled = rules.HasGlideOut;
-        IsMoveTimerEnabled = rules.HasMoveTimer;
     }
 
     private string NameOf(CameraInstanceMode mode) => mode switch

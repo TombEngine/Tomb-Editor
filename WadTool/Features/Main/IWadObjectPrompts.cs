@@ -36,7 +36,8 @@ public interface IWadObjectPrompts
     bool ConfirmConversionLosses(string question);
 
     /// <summary>
-    /// Tells the user why a copy cannot use a slot: the slot window gave a slot that an earlier object of the same copy took, or an object has no allowed slot left.
+    /// Tells the user why a copy cannot use a slot: the slot window gave a slot that an earlier object of the same copy took, an object has no allowed slot left, or the newer engine has
+    /// no counterpart of the object.
     /// </summary>
     /// <param name="message">The text, which names the slot or the object.</param>
     void TellSlotUnavailable(string message);

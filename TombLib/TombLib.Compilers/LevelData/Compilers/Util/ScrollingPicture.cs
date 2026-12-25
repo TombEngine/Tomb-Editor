@@ -25,6 +25,10 @@ internal static class ScrollingPicture
 
         result.CopyFrom(0, 0, source, position.X, position.Y, size.X, size.Y);
 
+        // A single row of pixels has no half, and all of it looks the same when it scrolls.
+        if (halfHeight == 0)
+            return result;
+
         ImageC squeezed = Squeeze(result, halfHeight);
 
         result.CopyFrom(0, 0, squeezed, 0, 0, size.X, halfHeight);

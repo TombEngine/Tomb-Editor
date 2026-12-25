@@ -84,7 +84,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		Navigation.Changed += OnNavigationChanged;
 
 		if (studio is not null)
-			studio.PlaceChanged += OnStudioPlaceChanged;
+			Follow(studio);
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
@@ -106,6 +106,9 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none. It is another studio after a rename of the project folder (<see cref="RenameAsync"/>).</summary>
 	public ISessionStudio? Studio => _studio;
+
+	/// <summary>Gets the font of the script editors of the project, which a page uses for a longer text of the user.</summary>
+	public EditorFont EditorFont => _studio?.EditorFont ?? EditorFont.Default;
 
 	/// <summary>Gets the requests that the pages of the session make of the scripts of its project; the studio of this session answers them, and a session without a studio changes nothing.</summary>
 	public ISessionScriptRequests ScriptRequests => _studio?.ScriptRequests ?? NoScriptRequests.Instance;
@@ -544,9 +547,29 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
 		=> _studio is null ? Task.FromResult(true) : _studio.RequestCloseAsync(cancellationToken);
 
+	/// <summary>Gets a value indicating whether a page holds something of the user that is in no file yet (<see cref="ShellPageViewModel.HasUnsavedWork"/>).</summary>
+	public bool HasUnsavedPageWork => GetOpenPages().Any(static page => page.HasUnsavedWork);
+
+	/// <summary>
+	/// Asks the pages whether they can be left (<see cref="ShellPageViewModel.RequestLeaveAsync"/>): before the project closes, and before the session goes to the Script page to ask there, so that a
+	/// question of a page and one of the studio never come at the same time.
+	/// </summary>
+	/// <param name="isClosing"><see langword="true"/> when the project closes.</param>
+	/// <returns><see langword="true"/> when every page agreed; the first page that does not is in front.</returns>
+	public async Task<bool> RequestLeavePagesAsync(bool isClosing)
+	{
+		foreach (ShellPageViewModel page in GetOpenPages())
+		{
+			if (!await page.RequestLeaveAsync(isClosing))
+				return false;
+		}
+
+		return true;
+	}
+
 	/// <summary>
 	/// Registers work that a page keeps back for a moment and that must be done before something else uses the files of the project: a change that waits to be saved. The work is done
-	/// before the game is launched and before the project closes.
+	/// before the game is launched and before the project closes. It asks the user nothing: a page that has a question asks it in <see cref="ShellPageViewModel.RequestLeaveAsync"/>.
 	/// </summary>
 	/// <param name="flush">Does the work now, and ends when it is done; it does nothing when there is none.</param>
 	public void RegisterPendingWork(Func<Task> flush)
@@ -607,7 +630,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 		if (_studio is not null)
 		{
-			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			Unfollow(_studio);
 
 			await _studio.StopAsync().ConfigureAwait(false);
 		}
@@ -719,7 +742,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
 		if (_studio is not null)
-			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			Unfollow(_studio);
 
 		try
 		{
@@ -732,9 +755,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		}
 
 		if (_studio is not null)
-			_studio.PlaceChanged += OnStudioPlaceChanged;
+			Follow(_studio);
 
 		OnPropertyChanged(nameof(Studio));
+		OnPropertyChanged(nameof(EditorFont));
 		OnPropertyChanged(nameof(ScriptRequests));
 
 		try
@@ -746,6 +770,21 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 			s_logger.Error(exception, "The studio of {0} could not be started again after the rename.", Name);
 		}
 	}
+
+	private void Follow(ISessionStudio studio)
+	{
+		studio.PlaceChanged += OnStudioPlaceChanged;
+		studio.EditorFontChanged += OnStudioEditorFontChanged;
+	}
+
+	private void Unfollow(ISessionStudio studio)
+	{
+		studio.PlaceChanged -= OnStudioPlaceChanged;
+		studio.EditorFontChanged -= OnStudioEditorFontChanged;
+	}
+
+	private void OnStudioEditorFontChanged(object? sender, EventArgs e)
+		=> OnPropertyChanged(nameof(EditorFont));
 
 	// A page that no factory makes cannot be shown, and neither can a place in a file that was deleted meanwhile.
 	private bool CanShow(NavigationEntry entry)
@@ -892,6 +931,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		OnPropertyChanged(nameof(CanLeaveCurrentPage));
 		ClearScriptAttentionWhenShown();
 	}
+
+	// The pages that their factories keep, and the page in front, which can be one that is made again for each visit.
+	private ShellPageViewModel[] GetOpenPages()
+		=> [.. _pages.Values.Append(_currentPage).OfType<ShellPageViewModel>().Distinct()];
 
 	private void DisposeIfNotKept(ShellPageViewModel? page)
 	{

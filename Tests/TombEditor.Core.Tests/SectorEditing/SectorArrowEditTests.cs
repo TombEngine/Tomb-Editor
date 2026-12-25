@@ -90,35 +90,63 @@ public sealed class SectorArrowEditTests
     }
 
     [TestMethod]
-    public void AHalfDoesNotPassTheOtherHalfAtADiagonalCorner_AndAnEditThatMovesNothingLeavesTheStepJoined()
+    public void AHalfPassesTheOtherHalfAtOneDiagonalCorner_ButNotAtBoth()
     {
         Room room = CreateRoom(DiagonalSplit.XnZp);
         Sector sector = room.Sectors[X, Z];
         int apex = sector.Floor.XpZn;
-        int mainAtNorthEast = sector.Floor.XpZp;
+        int mainAtNorthEast = sector.Floor.XpZp, mainAtSouthWest = sector.Floor.XnZn;
 
-        // A floor's step half stays at or below its main half: it rises to the main half and no further.
         Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerNE, SectorVerticalPart.QA, mainAtNorthEast - apex + 512, SurfaceHalf.Step, false));
-        Assert.AreEqual(mainAtNorthEast, sector.Floor.GetHeight(SectorEdge.XpZp, SurfaceHalf.Step));
+        Assert.AreEqual(mainAtNorthEast + 512, sector.Floor.GetHeight(SectorEdge.XpZp, SurfaceHalf.Step));
+        Assert.IsTrue(sector.Floor.HalvesCross);
 
-        Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerNE, SectorVerticalPart.QA, 256, SurfaceHalf.Step, false));
-        Assert.AreEqual(mainAtNorthEast, sector.Floor.GetHeight(SectorEdge.XpZp, SurfaceHalf.Step));
-
-        // The main half lowers to the step half and no further.
-        Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerNE, SectorVerticalPart.QA, -256, SurfaceHalf.Main, false));
-        Assert.AreEqual(mainAtNorthEast, sector.Floor.XpZp);
-
-        // A step half that would not move is not detached.
-        Room joinedRoom = CreateRoom(DiagonalSplit.XnZp);
-        Sector joined = joinedRoom.Sectors[X, Z];
-        joined.Floor.XpZp = joined.Floor.XpZn;
-
-        Assert.IsFalse(SectorArrowEdit.Apply(joinedRoom, X, Z, ArrowType.CornerNE, SectorVerticalPart.QA, 256, SurfaceHalf.Step, false));
-        Assert.IsFalse(joined.Floor.StepHalfDetached);
+        // The other corner stops at the main half, and so does the main half at the step half.
+        Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerSW, SectorVerticalPart.QA, mainAtSouthWest - apex + 512, SurfaceHalf.Step, false));
+        Assert.AreEqual(mainAtSouthWest, sector.Floor.GetHeight(SectorEdge.XnZn, SurfaceHalf.Step));
+        Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerSW, SectorVerticalPart.QA, 256, SurfaceHalf.Step, false));
+        Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerSW, SectorVerticalPart.QA, -256, SurfaceHalf.Main, false));
+        Assert.AreEqual(mainAtSouthWest, sector.Floor.XnZn);
     }
 
     [TestMethod]
-    public void TheWholeFaceOfADetachedHalfMovesItWholeUntilItMeetsTheOtherHalf()
+    public void TwoDiagonalCornersThatMoveTogetherKeepTheirShape()
+    {
+        Room room = CreateRoom(DiagonalSplit.XnZp);
+        Sector sector = room.Sectors[X, Z];
+        sector.Floor.XnZn = sector.Floor.XpZp;
+        int gap = sector.Floor.XpZp - sector.Floor.XpZn;
+
+        // The main half is level along the diagonal, so the step half meets it at both corners at once and does not cross it.
+        Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.DiagonalNESW, SectorVerticalPart.QA, gap + 512, SurfaceHalf.Step, false));
+        Assert.AreEqual((0, 0), sector.Floor.GetStepDepth(isFloor: true));
+    }
+
+    [TestMethod]
+    public void AStepHalfThatWouldNotMoveIsNotDetached()
+    {
+        Room room = CreateRoom(DiagonalSplit.XnZp);
+        Sector sector = room.Sectors[X, Z];
+        sector.Floor.XpZp = sector.Floor.XnZn = sector.Floor.XpZn;
+
+        Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.DiagonalNESW, SectorVerticalPart.QA, 256, SurfaceHalf.Step, false));
+        Assert.IsFalse(sector.Floor.StepHalfDetached);
+    }
+
+    [TestMethod]
+    public void TheCornersOfTheOpenHalfOfADiagonalWallStopAtTheWall()
+    {
+        Room room = CreateRoom(DiagonalSplit.XnZp);
+        Sector sector = room.Sectors[X, Z];
+        sector.Type = SectorType.Wall;
+        int gap = sector.Floor.XpZp - sector.Floor.XpZn;
+
+        Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.CornerNE, SectorVerticalPart.QA, gap + 512, SurfaceHalf.Step, false));
+        Assert.AreEqual(sector.Floor.XpZp, sector.Floor.GetHeight(SectorEdge.XpZp, SurfaceHalf.Step));
+    }
+
+    [TestMethod]
+    public void TheWholeFaceOfADetachedHalfMovesItWholeUntilItMeetsTheOtherHalfAtBothEnds()
     {
         Room room = CreateRoom(DiagonalSplit.XnZp);
         Sector sector = room.Sectors[X, Z];
@@ -126,16 +154,38 @@ public sealed class SectorArrowEditTests
         sector.Floor.SetStepDiagonal(apex, apex + 128);
         int[] stepBefore = Heights(sector, SectorVerticalPart.QA, SurfaceHalf.Step);
 
-        // The step half rises until it meets the main half at the diagonal corner where they are nearest, keeping its shape.
-        int lowestGap = Math.Min(sector.Floor.XpZp - sector.Floor.GetHeight(SectorEdge.XpZp, SurfaceHalf.Step), sector.Floor.XnZn - sector.Floor.GetHeight(SectorEdge.XnZn, SurfaceHalf.Step));
-        Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.EntireFace, SectorVerticalPart.QA, lowestGap + 1024, SurfaceHalf.Step, false));
+        // The step half crosses the main half where they are nearest and rises until they meet at the other end, keeping its shape.
+        (int atLowXEnd, int atHighXEnd) = sector.Floor.GetStepDepth(isFloor: true);
+        int gap = Math.Max(atLowXEnd, atHighXEnd);
+        Assert.AreNotEqual(atLowXEnd, atHighXEnd);
+        Assert.IsTrue(SectorArrowEdit.Apply(room, X, Z, ArrowType.EntireFace, SectorVerticalPart.QA, gap + 1024, SurfaceHalf.Step, false));
 
         int[] stepAfter = Heights(sector, SectorVerticalPart.QA, SurfaceHalf.Step);
 
         foreach (SectorEdge corner in OwnCornersOf(DiagonalSplit.XnZp, SurfaceHalf.Step))
-            Assert.AreEqual(stepBefore[(int)corner] + lowestGap, stepAfter[(int)corner], corner.ToString());
+            Assert.AreEqual(stepBefore[(int)corner] + gap, stepAfter[(int)corner], corner.ToString());
 
         Assert.IsFalse(SectorArrowEdit.Apply(room, X, Z, ArrowType.EntireFace, SectorVerticalPart.QA, 256, SurfaceHalf.Step, false));
+    }
+
+    [TestMethod]
+    [DataRow(SectorVerticalPart.QA)]
+    [DataRow(SectorVerticalPart.WS)]
+    public void TheMainHalfOfAJoinedStepMovesPastTheStepHalfAtOneEndAndStopsAtTheOther(SectorVerticalPart surface)
+    {
+        Room room = CreateRoom(DiagonalSplit.XnZp);
+        Sector sector = room.Sectors[X, Z];
+        bool isFloor = surface == SectorVerticalPart.QA;
+        (int atLowXEnd, int atHighXEnd) = (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor);
+        int gap = Math.Max(atLowXEnd, atHighXEnd), towardStepHalf = isFloor ? -1 : 1;
+
+        SectorArrowEdit.Apply(room, X, Z, ArrowType.EntireFace, surface, towardStepHalf * (gap + 1024), SurfaceHalf.Main, false);
+
+        Assert.AreEqual((atLowXEnd - gap, atHighXEnd - gap), (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor));
+
+        int[] before = Heights(sector, surface, SurfaceHalf.Main);
+        SectorArrowEdit.Apply(room, X, Z, ArrowType.EntireFace, surface, towardStepHalf * 256, SurfaceHalf.Main, false);
+        CollectionAssert.AreEqual(before, Heights(sector, surface, SurfaceHalf.Main));
     }
 
     [TestMethod]

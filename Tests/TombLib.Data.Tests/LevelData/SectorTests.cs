@@ -8,8 +8,8 @@ using TombLib.Utils;
 namespace TombLib.Data.Tests.LevelData;
 
 /// <summary>
-/// What a sector does with the step halves of its floor and ceiling: fixing the heights keeps a detached step half from crossing the main half along the
-/// diagonal and leaves a flat step as it always was, rotating turns the step halves with the sector, copies of a sector keep them, and the slope of a
+/// What a sector does with the step halves of its floor and ceiling: fixing the heights lets a detached step half cross the main half in the middle of the
+/// diagonal but not be past it at both ends, and leaves a flat step as it always was, rotating turns the step halves with the sector, copies of a sector keep them, and the slope of a
 /// detached step half is its own.
 /// </summary>
 [TestClass]
@@ -18,28 +18,58 @@ public class SectorTests
     private const int Click = 256;
 
     [TestMethod]
-    public void FixingTheHeightsKeepsADetachedFloorStepHalfAtOrBelowTheMainHalf()
+    [DataRow(true)]
+    [DataRow(false)]
+    public void FixingTheHeightsLeavesHalvesThatCrossInTheMiddle(bool isFloor)
     {
-        var sector = new Sector(0, 16 * Click);
-        sector.Floor.DiagonalSplit = DiagonalSplit.XpZn;
-        sector.Floor.SetStepDiagonal(2 * Click, -Click);
+        Sector sector = CreateStep(isFloor, 2, -1);
 
         sector.FixHeights();
 
-        Assert.AreEqual((0, -Click), sector.Floor.GetStepDiagonal(), "The crossing end comes down to the main half; the other end stays.");
-        Assert.AreEqual(0, sector.Floor.Max, "No point of the floor is above the main half.");
+        Assert.AreEqual((2, -1), GetDepths(sector, isFloor));
+        Assert.IsTrue((isFloor ? sector.Floor : sector.Ceiling).HalvesCross);
     }
 
     [TestMethod]
-    public void FixingTheHeightsKeepsADetachedCeilingStepHalfAtOrAboveTheMainHalf()
+    [DataRow(true, -1, -3, 0, -3)]
+    [DataRow(true, -3, -1, -3, 0)]
+    [DataRow(true, -2, -2, 0, 0)]
+    [DataRow(false, -1, -3, 0, -3)]
+    [DataRow(false, -3, -1, -3, 0)]
+    [DataRow(false, -2, -2, 0, 0)]
+    public void AStepHalfPastTheMainHalfAtBothEndsGoesBackAtTheNearerOne(bool isFloor, int lowXEnd, int highXEnd, int expectedLowXEnd, int expectedHighXEnd)
     {
-        var sector = new Sector(0, 8 * Click);
-        sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
-        sector.Ceiling.SetStepDiagonal(7 * Click, 10 * Click);
+        Sector sector = CreateStep(isFloor, lowXEnd, highXEnd);
 
-        sector.FixHeights(SectorVerticalPart.WS);
+        sector.FixHeights(isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS);
 
-        Assert.AreEqual((8 * Click, 10 * Click), sector.Ceiling.GetStepDiagonal());
+        Assert.AreEqual((expectedLowXEnd, expectedHighXEnd), GetDepths(sector, isFloor));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AStepHalfThatCrossesStopsAtTheOtherSurface(bool isFloor)
+    {
+        // Eight clicks apart, and one end of the step half goes ten clicks past the main half.
+        Sector sector = CreateStep(isFloor, -10, 1);
+
+        sector.FixHeights();
+
+        Assert.AreEqual((-8, 1), GetDepths(sector, isFloor));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheStepHalfOfADiagonalWallDoesNotCrossTheWall(bool isFloor)
+    {
+        Sector sector = CreateStep(isFloor, -2, 1);
+        sector.Type = SectorType.Wall;
+
+        sector.FixHeights();
+
+        Assert.AreEqual((0, 1), GetDepths(sector, isFloor));
     }
 
     [TestMethod]
@@ -55,7 +85,7 @@ public class SectorTests
     }
 
     [TestMethod]
-    public void FixingTheHeightsWithASnapRoundsTheStepHalfWithoutCrossingTheMainHalf()
+    public void FixingTheHeightsWithASnapRoundsTheStepHalf()
     {
         var sector = new Sector(0, 16 * Click);
         sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
@@ -256,5 +286,23 @@ public class SectorTests
 
             CollectionAssert.AreEqual(heights.Order().ToArray(), heights, $"The corner {corner}.\nBefore: {before}\nAfter: {SectorText.Describe(sector)}");
         }
+    }
+
+    // A sector eight clicks high with a diagonal step, whose step half is so many clicks on its own side of the main half at the two ends of the diagonal.
+    private static Sector CreateStep(bool isFloor, int depthAtLowXEnd, int depthAtHighXEnd)
+    {
+        var sector = new Sector(0, 8 * Click);
+        ref SectorSurface surface = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+        int main = isFloor ? 0 : 8 * Click, away = isFloor ? -Click : Click;
+
+        surface.DiagonalSplit = DiagonalSplit.XpZn;
+        surface.SetStepDiagonal(main + (depthAtLowXEnd * away), main + (depthAtHighXEnd * away));
+        return sector;
+    }
+
+    private static (int AtLowXEnd, int AtHighXEnd) GetDepths(Sector sector, bool isFloor)
+    {
+        (int atLowXEnd, int atHighXEnd) = (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor);
+        return (atLowXEnd / Click, atHighXEnd / Click);
     }
 }

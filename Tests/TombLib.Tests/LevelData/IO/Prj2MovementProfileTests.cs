@@ -8,7 +8,8 @@ namespace TombLib.Tests.LevelData.IO;
 
 /// <summary>
 /// The movement profile of the level settings in a PRJ2 file: a changed profile comes back value for value, and a level that keeps the defaults is saved
-/// without the chunk, so its file is the one it was before the setting existed and loads the defaults.
+/// without the chunk, so its file is the one it was before the setting existed and loads the defaults. The same holds for the choice whether Lara crawls and for
+/// the box that keeps agents from making triangles.
 /// </summary>
 [TestClass]
 public class Prj2MovementProfileTests
@@ -52,6 +53,45 @@ public class Prj2MovementProfileTests
         level.Settings.MovementProfile = MovementProfile.Default with { };
 
         CollectionAssert.AreEqual(file, Save(level), "A profile equal to the defaults is not written either.");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void WhatTheBuilderChoseForCrawlingAndTriangles_IsSavedAndLoaded(bool crawls)
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR1X);
+
+        level.Settings.LaraCanCrawl = crawls;
+        level.Settings.OnlySquareSurfaces = true;
+
+        Level loaded = Load(Save(level));
+
+        Assert.AreEqual(crawls, loaded.Settings.LaraCanCrawl);
+        Assert.IsTrue(loaded.Settings.OnlySquareSurfaces);
+        Assert.IsFalse(loaded.Settings.HasUnknownData);
+    }
+
+    [TestMethod]
+    public void ALevelWithoutAChoiceHasNoChunkForIt_AlsoAfterAChoiceWasTakenBack()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR1X);
+        byte[] file = Save(level);
+        string dump = ChunkTreeDump.Create(file, Prj2Chunks.MagicNumber, Prj2Chunks.ChunkList);
+        LevelSettings loaded = Load(file).Settings;
+
+        Assert.IsFalse(dump.Contains("TeLaraCanCrawl", StringComparison.Ordinal), dump);
+        Assert.IsFalse(dump.Contains("TeOnlySquareSurfaces", StringComparison.Ordinal), dump);
+        Assert.IsNull(loaded.LaraCanCrawl);
+        Assert.IsFalse(loaded.OnlySquareSurfaces);
+
+        level.Settings.LaraCanCrawl = true;
+        level.Settings.OnlySquareSurfaces = true;
+        CollectionAssert.AreNotEqual(file, Save(level));
+
+        level.Settings.LaraCanCrawl = level.Settings.Engine.Lara.ChoiceOf(false);
+        level.Settings.OnlySquareSurfaces = false;
+        CollectionAssert.AreEqual(file, Save(level));
     }
 
     [TestMethod]

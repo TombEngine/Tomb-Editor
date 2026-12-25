@@ -15,13 +15,13 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Statistics;
 
 /// <summary>
-/// The statistics of the level of one level session. A request takes what the count reads on its own thread (the rooms of the level, the selected room, the game version,
-/// what the last compile made and the statistics before), the count runs on a thread of the pool, and the result is announced back on the thread of the request, which is
-/// the UI thread of the editor.
+/// The statistics of the level of one level session. The objects of the rooms and the geometry of the selected room are counted on the thread of the request, which is the UI
+/// thread of the editor, the meshes in the selected room on a thread of the pool, and the result is announced back on the thread of the request.
 /// </summary>
 /// <remarks>
-/// The count reads the objects and the geometry of the rooms while the editor may change them; a count that meets a change logs it and announces nothing, and the change
-/// that it met asks for another count. The service ends with its session: a count that ends later is dropped.
+/// An edit changes the lists of a room and its geometry in place, so only the thread that edits can read them. The objects of 512 rooms of 12 by 12 sectors take about 1 ms, and
+/// the requests of an edit that changes many objects are counted together. The meshes, which can be large, are not changed in place. The service ends with its session: a count
+/// that ends later is dropped.
 /// </remarks>
 public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
 {
@@ -127,25 +127,37 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         _ = CountAsync(request);
     }
 
-    // Counts on the pool and announces on the thread that asked (the UI thread has a synchronization context, so the await comes back to it), then runs the request that
-    // came meanwhile, if any, with what the level holds then.
+    // Counts the rooms on the thread that asked and the meshes on the pool, and announces on the thread that asked (the UI thread has a synchronization context, so the await comes
+    // back to it), then runs the request that came meanwhile, if any, with what the level holds then.
     private async Task CountAsync(Request request)
     {
         try
         {
             for (Request? next = request; next is { } current && !_isDisposed; next = TakePending())
             {
-                Snapshot snapshot = TakeSnapshot(current.RoomOnly);
-                LevelStatistics? counted = await Task.Run(() => Count(snapshot));
+                LevelStatistics counted = CountRooms(current.RoomOnly);
 
-                if (counted is not null && !_isDisposed)
+                if (_selection.Room is { } room)
+                {
+                    RoomGeometryStatistics geometry = RoomGeometryStatistics.Begin(room);
+                    (int vertices, int faces) = await Task.Run(geometry.Count);
+
+                    counted = counted with { RoomVertices = vertices, RoomFaces = faces };
+                }
+                else
+                {
+                    // The requests that come meanwhile are counted together here too.
+                    await Task.Run(static () => { });
+                }
+
+                if (!_isDisposed)
                     Announce(counted, current.AnnounceEqual);
             }
         }
         catch (Exception exception)
         {
-            // A recipient of the statistics failed; the next request counts again.
-            s_logger.Error(exception, "The statistics of the level could not be announced.");
+            // The next request counts again.
+            s_logger.Error(exception, "The statistics of the level could not be counted or announced.");
 
             lock (_requestLock)
             {
@@ -168,11 +180,36 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         }
     }
 
-    private Snapshot TakeSnapshot(bool roomOnly)
+    // Counts everything but the geometry of the selected room. For a change of the selected room alone, everything else stays as it was counted before.
+    private LevelStatistics CountRooms(bool roomOnly)
     {
-        Level level = _session.Level;
+        LevelStatistics previous = Current;
 
-        return new Snapshot(roomOnly, [.. level.ExistingRooms], _selection.Room, level.Settings.GameVersion, _compiled, Current);
+        if (roomOnly)
+            return previous with { Compiled = _compiled };
+
+        Level level = _session.Level;
+        Room? selected = _selection.Room;
+        TRVersion.Game game = level.Settings.GameVersion;
+        int roomCount = 0;
+        ObjectCounts levelObjects = ObjectCounts.None;
+        ObjectCounts roomObjects = ObjectCounts.None;
+
+        foreach (Room? room in level.Rooms)
+        {
+            if (room is null)
+                continue;
+
+            ObjectCounts objects = ObjectCounts.Of(room, game);
+
+            roomCount++;
+            levelObjects += objects;
+
+            if (room == selected)
+                roomObjects = objects;
+        }
+
+        return new LevelStatistics(roomCount, levelObjects, roomObjects, RoomVertices: 0, RoomFaces: 0, _compiled);
     }
 
     private void Announce(LevelStatistics counted, bool announceEqual)
@@ -186,50 +223,6 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         _messenger.Send(new LevelStatisticsChangedMessage(previous, counted));
     }
 
-    private static LevelStatistics? Count(Snapshot snapshot)
-    {
-        try
-        {
-            if (snapshot.RoomOnly)
-            {
-                (int roomVertices, int roomFaces) = snapshot.SelectedRoom is { } room
-                    ? CountGeometry(room)
-                    : (snapshot.Previous.RoomVertices, snapshot.Previous.RoomFaces);
-
-                return snapshot.Previous with { RoomVertices = roomVertices, RoomFaces = roomFaces, Compiled = snapshot.Compiled };
-            }
-
-            (int vertices, int faces) = snapshot.SelectedRoom is { } selected ? CountGeometry(selected) : (0, 0);
-            ObjectCounts levelObjects = ObjectCounts.None;
-            ObjectCounts roomObjects = ObjectCounts.None;
-
-            foreach (Room room in snapshot.Rooms)
-            {
-                ObjectCounts objects = ObjectCounts.Of(room, snapshot.Game);
-
-                levelObjects += objects;
-
-                if (room == snapshot.SelectedRoom)
-                    roomObjects = objects;
-            }
-
-            return new LevelStatistics(snapshot.Rooms.Length, levelObjects, roomObjects, vertices, faces, snapshot.Compiled);
-        }
-        catch (Exception exception)
-        {
-            // The objects and the geometry of the rooms are read while the editor may change them; the change that interrupted the count asks for another one.
-            s_logger.Warn(exception, "The statistics of the level were changed faster than they were counted.");
-            return null;
-        }
-    }
-
-    private static (int Vertices, int Faces) CountGeometry(Room room)
-    {
-        room.GetGeometryStatistics(out int vertices, out int faces);
-
-        return (vertices, faces);
-    }
-
     // A count asked for: of the selected room alone or of the whole level, and whether it is announced even when nothing changed. Requests that wait together count the
     // whole level unless each was of the selected room alone, and are announced as any of them would be.
     private readonly record struct Request(bool RoomOnly, bool AnnounceEqual)
@@ -237,7 +230,4 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         public Request Merge(Request other)
             => new(RoomOnly && other.RoomOnly, AnnounceEqual || other.AnnounceEqual);
     }
-
-    // What a count reads, taken on the thread of the request.
-    private sealed record Snapshot(bool RoomOnly, Room[] Rooms, Room? SelectedRoom, TRVersion.Game Game, CompiledLevelCounts? Compiled, LevelStatistics Previous);
 }

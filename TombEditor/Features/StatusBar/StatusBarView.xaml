@@ -27,13 +27,24 @@
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
+
+		<Style
+			x:Key="StepHintText"
+			BasedOn="{StaticResource StatusText}"
+			TargetType="TextBlock">
+			<Style.Triggers>
+				<DataTrigger Binding="{Binding HasStepHint}" Value="True">
+					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Highlight}" />
+				</DataTrigger>
+			</Style.Triggers>
+		</Style>
 	</UserControl.Resources>
 
 	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
 	<StatusBar Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
-				<Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+				<Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 				</Grid>
 			</ItemsPanelTemplate>
 		</StatusBar.ItemsPanel>
@@ -53,12 +64,21 @@
 			Padding="0">
 			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionSizeText}" />
 		</StatusBarItem>
-		<agentBridge:AgentStatusIndicator
+		<StatusBarItem
 			Grid.Column="3"
+			Margin="16,0,0,0"
+			Padding="0">
+			<TextBlock
+				Style="{StaticResource StepHintText}"
+				Text="{Binding StepHintText}"
+				ToolTip="{Binding StepHintTooltip}" />
+		</StatusBarItem>
+		<agentBridge:AgentStatusIndicator
+			Grid.Column="4"
 			DataContext="{Binding AgentStatus, ElementName=Root}"
 			FontSize="{StaticResource Metric_CaptionFontSize}" />
 		<StatusBarItem
-			Grid.Column="4"
+			Grid.Column="5"
 			Margin="16,0,0,0"
 			Padding="0">
 			<TextBlock Style="{StaticResource AutosaveText}" Text="{Binding AutosaveText}" />

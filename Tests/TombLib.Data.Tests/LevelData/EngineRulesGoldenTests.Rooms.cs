@@ -106,6 +106,9 @@ public partial class EngineRulesGoldenTests
         table.Ask("can a wall be climbed", static game => EngineSpec.Of(game).Sectors.HasClimbing);
         table.Ask("can a ceiling be a monkey swing", static game => EngineSpec.Of(game).Sectors.HasMonkeySwing);
         table.Ask("does the engine know the split of a floor or ceiling", static game => EngineSpec.Of(game).Sectors.HasTriangles);
+        table.Ask("does the collision hold a diagonal step of another height at its two ends", static game => EngineSpec.Of(game).Sectors.HasUnevenDiagonalSteps);
+        table.Ask("does the collision hold a diagonal step whose halves cross", static game => EngineSpec.Of(game).Sectors.HasCrossingDiagonalSteps);
+        table.Ask("can the engine miss a step whose halves cross in the middle", static game => EngineSpec.Of(game).Sectors.MissesStepsThatCrossInTheMiddle);
         table.Ask("smallest step of a height, in units", static game => EngineSpec.Of(game).Sectors.HeightGrain);
         table.Ask("is a floor at half a click reported", static game =>
         {

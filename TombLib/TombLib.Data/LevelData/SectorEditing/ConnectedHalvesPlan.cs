@@ -20,8 +20,8 @@ namespace TombLib.LevelData.SectorEditing;
 /// sector to the raise of one sector, which moves the main half.
 /// </para>
 /// <para>
-/// Moving the step half alone never takes it past the main half: when it would rise above the main half of a floor (sink below that of a ceiling) at a
-/// diagonal corner, the whole surface moves instead. The solid half of a diagonal wall is never open, so only the open half of a diagonal wall can connect;
+/// Moving the step half alone never makes it cross the main half: when it would rise above the main half of a floor (sink below that of a ceiling) at a
+/// diagonal corner where it is not past it yet, the whole surface moves instead. The solid half of a diagonal wall is never open, so only the open half of a diagonal wall can connect;
 /// it then moves alone, whatever the height of the solid half.
 /// </para>
 /// <para>
@@ -196,24 +196,17 @@ public sealed class ConnectedHalvesPlan
         };
     }
 
-    // Whether moving the step half alone would take it past the main half at a diagonal corner: above it on a floor, below it on a ceiling.
+    // Whether moving the step half alone would newly take it past the main half at a diagonal corner: above it on a floor, below it on a ceiling. A corner that is already past it, where the
+    // halves cross, does not count.
     private static bool StepHalfPassesMainHalf(SectorSurface surface, bool isFloor, int increment)
     {
-        if (isFloor ? increment < 0 : increment > 0)
-            return false;
+        int approach = isFloor ? increment : -increment;
+        (int atLowXEnd, int atHighXEnd) = surface.GetStepDepth(isFloor);
 
-        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
+        return Passes(atLowXEnd) || Passes(atHighXEnd);
 
-        return StepPassesMainAt(surface, atLowXEnd, isFloor, increment)
-            || StepPassesMainAt(surface, atHighXEnd, isFloor, increment);
-    }
-
-    private static bool StepPassesMainAt(SectorSurface surface, SectorEdge corner, bool isFloor, int increment)
-    {
-        int step = surface.GetHeight(corner, SurfaceHalf.Step) + increment;
-        int main = surface.GetHeight(corner, SurfaceHalf.Main);
-
-        return isFloor ? step > main : step < main;
+        bool Passes(int depth)
+            => depth >= 0 && approach > depth;
     }
 
     // The apex and, while the step half is detached, its own heights at the diagonal corners.

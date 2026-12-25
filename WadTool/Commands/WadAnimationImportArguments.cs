@@ -77,7 +77,7 @@ public sealed record ImportAnimationResult(
     [property: Description("The animation of the file that was imported.")] FileAnimationSummary Source,
     [property: Description(
         "What may need a fix, in words: a next animation, a state change or a next frame that names an animation or a frame the moveable does not have (set them with "
-        + "animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix.")] IReadOnlyList<string> Warnings);
+        + "animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix.")] IReadOnlyList<string> Warnings) : WadEditAnswer;
 
 /// <summary>The descriptions that the arguments and the answers of the animation import share.</summary>
 internal static class WadAnimationImportTexts

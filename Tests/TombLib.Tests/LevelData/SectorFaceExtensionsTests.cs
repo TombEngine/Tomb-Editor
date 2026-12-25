@@ -17,6 +17,7 @@ public class SectorFaceExtensionsTests
 		Assert.AreEqual(SectorVerticalPart.QA, SectorFace.Wall_NegativeX_QA.GetVertical());
 		Assert.AreEqual(SectorVerticalPart.QA, SectorFace.Wall_PositiveX_QA.GetVertical());
 		Assert.AreEqual(SectorVerticalPart.QA, SectorFace.Wall_Diagonal_QA.GetVertical());
+		Assert.AreEqual(SectorVerticalPart.QA, SectorFace.Wall_Diagonal_QA_Reverse.GetVertical());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("FloorSplit2")))
 			Assert.AreEqual(SectorVerticalPart.Floor2, face.GetVertical());
@@ -49,6 +50,7 @@ public class SectorFaceExtensionsTests
 		Assert.AreEqual(SectorVerticalPart.WS, SectorFace.Wall_NegativeX_WS.GetVertical());
 		Assert.AreEqual(SectorVerticalPart.WS, SectorFace.Wall_PositiveX_WS.GetVertical());
 		Assert.AreEqual(SectorVerticalPart.WS, SectorFace.Wall_Diagonal_WS.GetVertical());
+		Assert.AreEqual(SectorVerticalPart.WS, SectorFace.Wall_Diagonal_WS_Reverse.GetVertical());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("CeilingSplit2")))
 			Assert.AreEqual(SectorVerticalPart.Ceiling2, face.GetVertical());
@@ -98,6 +100,7 @@ public class SectorFaceExtensionsTests
 		Assert.AreEqual(SectorFaceType.Floor, SectorFace.Wall_NegativeX_QA.GetFaceType());
 		Assert.AreEqual(SectorFaceType.Floor, SectorFace.Wall_PositiveX_QA.GetFaceType());
 		Assert.AreEqual(SectorFaceType.Floor, SectorFace.Wall_Diagonal_QA.GetFaceType());
+		Assert.AreEqual(SectorFaceType.Floor, SectorFace.Wall_Diagonal_QA_Reverse.GetFaceType());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("FloorSplit")))
 			Assert.AreEqual(SectorFaceType.Floor, face.GetFaceType());
@@ -109,6 +112,7 @@ public class SectorFaceExtensionsTests
 		Assert.AreEqual(SectorFaceType.Ceiling, SectorFace.Wall_NegativeX_WS.GetFaceType());
 		Assert.AreEqual(SectorFaceType.Ceiling, SectorFace.Wall_PositiveX_WS.GetFaceType());
 		Assert.AreEqual(SectorFaceType.Ceiling, SectorFace.Wall_Diagonal_WS.GetFaceType());
+		Assert.AreEqual(SectorFaceType.Ceiling, SectorFace.Wall_Diagonal_WS_Reverse.GetFaceType());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("CeilingSplit")))
 			Assert.AreEqual(SectorFaceType.Ceiling, face.GetFaceType());
@@ -210,6 +214,8 @@ public class SectorFaceExtensionsTests
 		Assert.IsTrue(SectorFace.Wall_NegativeX_QA.IsFloorWall());
 		Assert.IsTrue(SectorFace.Wall_PositiveX_QA.IsFloorWall());
 		Assert.IsTrue(SectorFace.Wall_Diagonal_QA.IsFloorWall());
+		Assert.IsTrue(SectorFace.Wall_Diagonal_QA_Reverse.IsFloorWall());
+		Assert.IsFalse(SectorFace.Wall_Diagonal_WS_Reverse.IsFloorWall());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("FloorSplit")))
 			Assert.IsTrue(face.IsFloorWall());
@@ -247,6 +253,8 @@ public class SectorFaceExtensionsTests
 		Assert.IsFalse(SectorFace.Wall_NegativeX_QA.IsCeilingWall());
 		Assert.IsFalse(SectorFace.Wall_PositiveX_QA.IsCeilingWall());
 		Assert.IsFalse(SectorFace.Wall_Diagonal_QA.IsCeilingWall());
+		Assert.IsFalse(SectorFace.Wall_Diagonal_QA_Reverse.IsCeilingWall());
+		Assert.IsTrue(SectorFace.Wall_Diagonal_WS_Reverse.IsCeilingWall());
 
 		foreach (SectorFace face in Enum.GetValues<SectorFace>().Where(f => f.ToString().Contains("FloorSplit")))
 			Assert.IsFalse(face.IsCeilingWall());
@@ -256,6 +264,16 @@ public class SectorFaceExtensionsTests
 
 		Assert.IsFalse(SectorFace.Ceiling.IsCeilingWall());
 		Assert.IsFalse(SectorFace.Ceiling_Triangle2.IsCeilingWall());
+	}
+
+	[TestMethod]
+	public void IsReverseDiagonal()
+	{
+		foreach (SectorFace face in Enum.GetValues<SectorFace>())
+			Assert.AreEqual(face.ToString().EndsWith("_Reverse", StringComparison.Ordinal), face.IsReverseDiagonal(), face.ToString());
+
+		Assert.AreEqual(Direction.Diagonal, SectorFace.Wall_Diagonal_QA_Reverse.GetDirection());
+		Assert.AreEqual(Direction.Diagonal, SectorFace.Wall_Diagonal_WS_Reverse.GetDirection());
 	}
 
 	[TestMethod]

@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.LevelData;
@@ -62,6 +63,9 @@ public partial class SectorOptionsViewModel : ObservableObject
     [ObservableProperty] private bool supportsMonkeySwing;
     [ObservableProperty] private bool supportsBeetleCheckpoint;
     [ObservableProperty] private bool supportsTriggerTriggerer;
+
+    /// <summary>Whether the diagonal buttons and the plain ones for the floor and the ceiling act on the selected ghost block instead of the selected sectors; their tooltips say so.</summary>
+    [ObservableProperty] private bool actsOnGhostBlock;
 
     [ObservableProperty] private ImageSource triggerTriggererIcon = TriggerTriggererIconTR4;
     [ObservableProperty] private ImageSource beetleIcon = BeetleIconTR4;
@@ -172,6 +176,11 @@ public partial class SectorOptionsViewModel : ObservableObject
             BeetleIcon = BeetleIconTR3;
         }
     }
+
+    // A click that selects the sectors or the ghost block that are selected already changes the target without an event, so the buttons ask when the mouse comes to them.
+    [RelayCommand]
+    private void UpdateGhostBlockTarget()
+        => ActsOnGhostBlock = GhostBlockDiagonalCommands.IsTarget(_editor);
 
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)

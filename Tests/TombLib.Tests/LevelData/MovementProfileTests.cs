@@ -63,6 +63,26 @@ public class MovementProfileTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR2, null, false)]
+    [DataRow(TRVersion.Game.TR2, true, false)]
+    [DataRow(TRVersion.Game.TR1X, null, false)]
+    [DataRow(TRVersion.Game.TR1X, true, true)]
+    [DataRow(TRVersion.Game.TR3, null, true)]
+    [DataRow(TRVersion.Game.TR3, false, false)]
+    public void TheBuilderDecidesTheCrawling_WhereTheEngineHasIt(TRVersion.Game game, bool? choice, bool crawls)
+    {
+        var settings = new LevelSettings { GameVersion = game, LaraCanCrawl = choice };
+
+        Assert.AreEqual(crawls, MovementProfile.Of(settings).CanCrawl);
+        Assert.AreEqual(choice is null, MovementProfile.IsDefaultOf(settings));
+        Assert.AreEqual(MovementProfile.Default, settings.MovementProfile, "The crawl height is kept for when Lara crawls again.");
+
+        settings.MovementProfile = MovementProfile.Default with { CrawlHeight = 0 };
+
+        Assert.IsFalse(MovementProfile.Of(settings).CanCrawl, "A crawl height of 0 means that Lara never crawls.");
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR1, 0)]
     [DataRow(TRVersion.Game.TR2, 0)]
     [DataRow(TRVersion.Game.TR2X, 0)]

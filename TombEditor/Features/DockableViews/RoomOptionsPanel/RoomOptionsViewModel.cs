@@ -113,7 +113,9 @@ public partial class RoomOptionsViewModel : ObservableObject
     private readonly CommandArgs _commandArgs;
     private UnsupportedRoomTypeWarningKey? _lastUnsupportedRoomTypeWarning;
 
-    private bool _isReplacingRooms;
+    // A box whose entries are replaced writes that it lost its entry and reads its selection again at once. An answer to that read would arrive in the middle of the change of the box, which then
+    // knows the entry but not its place, shows nothing and does not notice the same answer later. So nothing is selected until the entries are there.
+    private bool _isReplacingEntries;
 
     private IReadOnlyList<RoomListItem> _rooms = [];
 
@@ -148,13 +150,16 @@ public partial class RoomOptionsViewModel : ObservableObject
     {
         get
         {
+            if (_isReplacingEntries)
+                return null;
+
             int slot = Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
 
             return slot >= 0 && slot < _rooms.Count ? _rooms[slot] : null;
         }
         set
         {
-            if (_isReplacingRooms || value is null || value.Slot >= _editor.Level.Rooms.Length)
+            if (_isReplacingEntries || value is null || value.Slot >= _editor.Level.Rooms.Length)
                 return;
 
             var selectedRoom = _editor.Level.Rooms[value.Slot];
@@ -253,6 +258,9 @@ public partial class RoomOptionsViewModel : ObservableObject
     {
         get
         {
+            if (_isReplacingEntries)
+                return -1;
+
             int roomType = GetSelectedRoomTypeIndex();
 
             if (roomType == -1)
@@ -264,7 +272,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         }
         set
         {
-            if (value < 0 || value >= _roomTypes.Count)
+            if (_isReplacingEntries || value < 0 || value >= _roomTypes.Count)
                 return;
 
             var (newType, newStrength) = value switch
@@ -284,6 +292,9 @@ public partial class RoomOptionsViewModel : ObservableObject
     {
         get
         {
+            if (_isReplacingEntries)
+                return -1;
+
             var room = _editor.SelectedRoom;
 
             if (!room.Alternated)
@@ -293,6 +304,9 @@ public partial class RoomOptionsViewModel : ObservableObject
         }
         set
         {
+            if (_isReplacingEntries)
+                return;
+
             var room = _editor.SelectedRoom;
 
             if (value < 0 || value >= FlipMaps.Count)
@@ -338,12 +352,12 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public int SelectedReverb
     {
-        get => _editor.SelectedRoom.Properties.Reverberation < ReverbValues.Count
+        get => !_isReplacingEntries && _editor.SelectedRoom.Properties.Reverberation < ReverbValues.Count
             ? _editor.SelectedRoom.Properties.Reverberation
             : -1;
         set
         {
-            if (value < 0 || value >= ReverbValues.Count)
+            if (_isReplacingEntries || value < 0 || value >= ReverbValues.Count)
                 return;
 
             UpdateSelectedRoomProperty(
@@ -361,10 +375,10 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public int SelectedPortalShade
     {
-        get => (int)_editor.SelectedRoom.Properties.LightInterpolationMode;
+        get => _isReplacingEntries ? -1 : (int)_editor.SelectedRoom.Properties.LightInterpolationMode;
         set
         {
-            if (value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightInterpolationMode)value))
+            if (_isReplacingEntries || value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightInterpolationMode)value))
                 return;
 
             UpdateSelectedRoomProperty(
@@ -376,10 +390,10 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     public int SelectedEffect
     {
-        get => (int)_editor.SelectedRoom.Properties.LightEffect;
+        get => _isReplacingEntries ? -1 : (int)_editor.SelectedRoom.Properties.LightEffect;
         set
         {
-            if (value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightEffect)value))
+            if (_isReplacingEntries || value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightEffect)value))
                 return;
 
             UpdateSelectedRoomProperty(
@@ -626,7 +640,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         if (_keptFlipMap is { } kept)
             _flipMaps = [.. _flipMaps, kept.ToString()];
 
-        OnPropertyChanged(nameof(FlipMaps));
+        ShowEntries(nameof(FlipMaps));
         OnPropertyChanged(nameof(FlipMapsTooltip));
         OnPropertyChanged(nameof(SelectedFlipMap));
     }
@@ -705,6 +719,22 @@ public partial class RoomOptionsViewModel : ObservableObject
         _editor.SendMessage(_localizationService["UnsupportedRoomTypeMessage"], PopupType.Warning);
     }
 
+    // Gives the boxes the entries of the lists. The selection of each box has to be announced after it.
+    private void ShowEntries(params string[] lists)
+    {
+        _isReplacingEntries = true;
+
+        try
+        {
+            foreach (string list in lists)
+                OnPropertyChanged(list);
+        }
+        finally
+        {
+            _isReplacingEntries = false;
+        }
+    }
+
     private void EditorEventRaised(IEditorEvent obj)
     {
         bool isSelectedRoomPropertyChanged = _editor.IsSelectedRoomEvent(obj as Editor.RoomPropertiesChangedEvent);
@@ -720,11 +750,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         if (obj is Editor.InitEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent)
         {
             RefreshVersionSpecificState();
-            OnPropertyChanged(nameof(RoomTypes));
-            OnPropertyChanged(nameof(ReverbValues));
-            OnPropertyChanged(nameof(ReverbTooltip));
-            OnPropertyChanged(nameof(Effects));
-            OnPropertyChanged(nameof(PortalShades));
+            ShowEntries(nameof(RoomTypes), nameof(ReverbValues), nameof(Effects), nameof(PortalShades));
             RepopulateFlipMaps();
         }
 
@@ -732,17 +758,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         if (obj is Editor.InitEvent or Editor.LevelChangedEvent or Editor.RoomListChangedEvent)
         {
             RefreshRooms();
-            _isReplacingRooms = true;
-
-            try
-            {
-                OnPropertyChanged(nameof(Rooms));
-            }
-            finally
-            {
-                _isReplacingRooms = false;
-            }
-
+            ShowEntries(nameof(Rooms));
             OnPropertyChanged(nameof(SelectedRoom));
         }
 

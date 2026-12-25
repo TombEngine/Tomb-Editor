@@ -108,7 +108,7 @@ public sealed class TrngTriggerWordsTests
     public void ATimerThatFitsOrIsNotUsed_IsNoWarning()
     {
         Assert.IsFalse(WarningsOf(TRVersion.Game.TRNG, static things => things.Add(ForObject(things.Door, -128))).Any(IsAboutTimers));
-        Assert.IsFalse(WarningsOf(TRVersion.Game.TR4, static things => things.Add(ForObject(things.Door, 200))).Any(IsAboutTimers), "Only TRNG reads a sign.");
+        Assert.IsFalse(WarningsOf(TRVersion.Game.TR2, static things => things.Add(ForObject(things.Door, 200))).Any(IsAboutTimers), "How TR2 reads it is not known.");
         Assert.IsFalse(WarningsOf(TRVersion.Game.TRNG, static things =>
         {
             things.Add(ForObject(things.Door, 300));

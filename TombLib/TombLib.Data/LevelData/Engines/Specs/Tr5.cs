@@ -37,7 +37,8 @@ internal static class Tr5
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()
@@ -49,6 +50,9 @@ internal static class Tr5
             HasMineCart = false,
             HasMechanicalBeetle = true,
             HasTriangles = true,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },
@@ -72,7 +76,6 @@ internal static class Tr5
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked, CameraInstanceMode.Sniper],
-            HasMoveTimer = false,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => true,
@@ -110,7 +113,8 @@ internal static class Tr5
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = false,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -143,13 +147,11 @@ internal static class Tr5
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = false,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = false,
+            HasScriptIds = false,
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false,
@@ -172,6 +174,7 @@ internal static class Tr5
             HasAnimationBlending = false,
             HasRootMotion = false,
             HasKeyFrameLimit = true,
+            HasUnlimitedMeshReach = false,
             AnimCommands = WadRules.ClassicAnimCommands,
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water],
             HasFootConditions = true,
@@ -189,9 +192,8 @@ internal static class Tr5
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = false,
             FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,

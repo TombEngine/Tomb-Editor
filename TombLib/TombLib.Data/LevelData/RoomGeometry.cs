@@ -159,7 +159,13 @@ namespace TombLib.LevelData
         /// </summary>
         private void TryAddDiagonalFaces(Room room, Sector sector, int x, int z, bool useLegacyCode)
         {
-            if (sector.Floor.DiagonalSplit != DiagonalSplit.None)
+            bool canCross = !useLegacyCode && !sector.IsAnyWall;
+
+            if (canCross && sector.Floor.HasReverseWall(isFloor: true))
+            {
+                AddCrossingStepFaces(room, x, z, isFloor: true);
+            }
+            else if (sector.Floor.DiagonalSplit != DiagonalSplit.None)
             {
                 bool isWall = sector.Type == SectorType.Wall;
 
@@ -167,11 +173,23 @@ namespace TombLib.LevelData
                     hasFloorPart: true, hasCeilingPart: isWall, hasMiddlePart: isWall, useLegacyCode);
             }
 
-            if (sector.Ceiling.DiagonalSplit != DiagonalSplit.None && sector.Type != SectorType.Wall)
+            if (canCross && sector.Ceiling.HasReverseWall(isFloor: false))
+            {
+                AddCrossingStepFaces(room, x, z, isFloor: false);
+            }
+            else if (sector.Ceiling.DiagonalSplit != DiagonalSplit.None && sector.Type != SectorType.Wall)
             {
                 AddVerticalFaces(room, x, z, FaceDirection.DiagonalCeiling,
                     hasFloorPart: false, hasCeilingPart: true, hasMiddlePart: false, useLegacyCode);
             }
+        }
+
+        private void AddCrossingStepFaces(Room room, int x, int z, bool isFloor)
+        {
+            SectorWallData wall = room.GetDiagonalWallData(x, z, isDiagonalCeiling: !isFloor, normalize: false);
+
+            foreach (SectorFaceData face in CrossingStepWalls.GetFaces(wall, isFloor))
+                AddFace(room, x, z, face);
         }
 
         /// <summary>

@@ -13,7 +13,7 @@ namespace TombLib.Tests.LevelData;
 /// <summary>
 /// The geometry that <see cref="RoomGeometry"/> builds for rooms made in code, compared with goldens: the vertex positions, normals, editor UVs and
 /// textures of every face in the vertex range lookup, the face shapes, the vertex colors after a relight, and the vertex and face counts of
-/// <see cref="RoomGeometryStatistics.GetGeometryStatistics"/>. The editor draws, picks and lights this geometry and the level compilers read it,
+/// <see cref="RoomGeometryStatisticsExtensions.GetGeometryStatistics"/>. The editor draws, picks and lights this geometry and the level compilers read it,
 /// so a change to any number in it has to be a deliberate one.
 /// </summary>
 /// <remarks>

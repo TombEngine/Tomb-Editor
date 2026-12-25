@@ -11,7 +11,7 @@ namespace TombLib.LevelData.Triggers;
 /// target range of a TRNG action or condition depends on the timer, and the timer range of a flip effect on the target, so the current values are part of the question.
 /// </summary>
 /// <remarks>
-/// A parameter that takes any number keeps only the bits that the level compilers write: the target keeps 10 bits (0 to 1023) and the timer and the extra 8 bits (0 to 255). Both the classic
+/// A parameter that takes any number keeps only the bits that the level compilers write: the target keeps 10 bits (0 to 1023) and the timer and the extra 8 bits (0 to 255, or -128 to 127 for a timer that the game reads with a sign). Both the classic
 /// compiler (<c>LevelData/Compilers/FloorData.cs</c>, which calls <c>TriggerParameterEncoder.Encode</c> of <c>LevelData/Compilers/Objects/TriggerParameterEncoder.cs</c> with the masks <c>0x3ff</c>
 /// and <c>0xff</c>) and the Tomb Engine compiler (<c>LevelData/Compilers/TombEngine/FloorData.cs</c>, <c>_fdFunctionMask</c> and <c>_fdTimerMask</c>) mask them so. The numbers of the TRNG lists use the full 16 bits.
 /// </remarks>
@@ -26,6 +26,9 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
 
     /// <summary>The highest number that a timer or an extra parameter keeps when it takes any number.</summary>
     public const int TimerLimit = 0xff;
+
+    /// <summary>The lowest number that a timer keeps when it takes any number. The game counts from it up to 0 before it turns the object on.</summary>
+    public const int TimerMinimum = sbyte.MinValue;
 
     /// <summary>Lists the trigger types that a level has, as the trigger window offers them.</summary>
     /// <param name="settings">The settings of the level.</param>
@@ -65,7 +68,7 @@ public sealed record TriggerSlots(TriggerSlot Target, TriggerSlot Timer, Trigger
 
         return new TriggerSlots(
             new TriggerSlot(NgParameterInfo.GetTargetRange(settings, type, targetType, timer, plugin, existing), TargetLimit),
-            new TriggerSlot(NgParameterInfo.GetTimerRange(settings, type, targetType, target, plugin), TimerLimit),
+            new TriggerSlot(NgParameterInfo.GetTimerRange(settings, type, targetType, target, plugin), TimerLimit, TimerMinimum),
             new TriggerSlot(extra, TimerLimit),
             new TriggerSlot(plugins, byte.MaxValue));
     }

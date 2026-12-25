@@ -87,6 +87,10 @@ internal static partial class CommandRunner
 
             editor.EditorEventRaised += eventObject =>
             {
+                // The statistics are counted in the background, so their event can come at any time.
+                if (eventObject is Editor.StatisticsChangedEvent)
+                    return;
+
                 lock (sync)
                 {
                     if (Environment.CurrentManagedThreadId != threadId)

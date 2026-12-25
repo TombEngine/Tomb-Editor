@@ -120,7 +120,7 @@ public sealed record AnimationList(
 public sealed record AnimationEditResult(
     [property: Description("The animation after the change.")] AnimationSummary Animation,
     [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint,
-    [property: Description("The number of animations of the moveable after the change.")] int Count);
+    [property: Description("The number of animations of the moveable after the change.")] int Count) : WadEditAnswer;
 
 /// <summary>What <c>animation.delete</c> answers.</summary>
 /// <param name="Fingerprint">The fingerprint of the animation list after the change.</param>
@@ -129,4 +129,4 @@ public sealed record AnimationEditResult(
 public sealed record DeleteAnimationResult(
     [property: Description("The fingerprint of the animation list of the moveable after the change, for the next command.")] string Fingerprint,
     [property: Description("The number of animations of the moveable after the change.")] int Count,
-    [property: Description("The indices (after the change) of the animations whose next animation or a state change pointed at the deleted animation; they now point at the animation that took its index, and may need a fix.")] IReadOnlyList<int> Orphaned);
+    [property: Description("The indices (after the change) of the animations whose next animation or a state change pointed at the deleted animation; they now point at the animation that took its index, and may need a fix.")] IReadOnlyList<int> Orphaned) : WadEditAnswer;

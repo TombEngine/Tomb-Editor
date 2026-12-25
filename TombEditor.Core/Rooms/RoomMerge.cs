@@ -132,6 +132,13 @@ public sealed class RoomMerge
     // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes copies it.
     private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll)
     {
+        // The new sectors would clear only those sectors of a portal between the rooms that both of them have.
+        foreach (Room room in merged.Prepend(target))
+        {
+            foreach (PortalInstance portal in room.Portals.Where(LeadsToMergedRoom).ToList())
+                room.RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
+        }
+
         foreach ((VectorInt2 position, Room source) in sectors)
         {
             if (source != target)
@@ -165,9 +172,6 @@ public sealed class RoomMerge
         {
             foreach (SectorBasedObjectInstance instance in room.SectorObjects.ToList())
             {
-                if (instance is PortalInstance { AdjoiningRoom: var neighbor } && (Rooms.Contains(neighbor) || Rooms.Contains(neighbor.AlternateOpposite)))
-                    continue;
-
                 SectorBasedObjectInstance placed = Take(level, room, instance, takeAll);
 
                 Func<VectorInt2, bool> covers = placed is PortalInstance { Direction: not (PortalDirection.Floor or PortalDirection.Ceiling) } portal
@@ -179,6 +183,9 @@ public sealed class RoomMerge
             }
         }
     }
+
+    private bool LeadsToMergedRoom(PortalInstance portal)
+        => Rooms.Contains(portal.AdjoiningRoom) || Rooms.Contains(portal.AdjoiningRoom.AlternateOpposite);
 
     // Takes an object out of its room, or copies it when the room is needed again for the flip room.
     private static T Take<T>(Level level, Room room, T instance, bool takeAll)

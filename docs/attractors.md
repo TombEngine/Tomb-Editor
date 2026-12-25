@@ -6,7 +6,7 @@ An attractor is a line in the level that Lara can hold on to. The editor finds t
 
 ## Decision
 
-**Do not import the branch.** Keep the idea and write it again as a step of the TombEngine compiler, after the rework of the room geometry ([room-geometry-rework.md](room-geometry-rework.md)) and when the
+**Do not import the branch.** Keep the idea and write it again as a step of the TombEngine compiler, after the rework of the room geometry ([geometry-plan.md](geometry-plan.md), step R3) and when the
 engine is ready to read it.
 
 - **The released engine cannot read it.** Attractors sit in the middle of the room data, without a mark. TombEngine 2.0.2 does not expect them, so a level that has them does not load. Only the engine branch

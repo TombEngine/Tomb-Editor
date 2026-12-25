@@ -88,6 +88,119 @@ public partial struct SectorSurface
         return (GetHeight(atLowXEnd, SurfaceHalf.Step), GetHeight(atHighXEnd, SurfaceHalf.Step));
     }
 
+    /// <summary>Gets how much higher the step half is than the main half at the two corners on the diagonal.</summary>
+    /// <returns>The rises in world units, the corner with the lower X first; negative where the step half is lower.</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (int AtLowXEnd, int AtHighXEnd) GetStepRise()
+    {
+        (int stepAtLowXEnd, int stepAtHighXEnd) = GetStepDiagonal();
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = DiagonalSplit.GetDiagonalCorners();
+
+        return (stepAtLowXEnd - GetHeight(lowXEnd), stepAtHighXEnd - GetHeight(highXEnd));
+    }
+
+    /// <summary>
+    /// Gets whether the step half of the diagonal split has heights of its own: it is detached and not flat at the height of its apex. A step half detached at the height of its apex is the flat
+    /// step and compiles as one.
+    /// </summary>
+    public readonly bool StepHalfHasOwnHeights
+    {
+        get
+        {
+            if (!StepHalfDetached || DiagonalSplit == DiagonalSplit.None)
+                return false;
+
+            int apex = GetHeight(DiagonalSplit.GetApex());
+            return GetStepDiagonal() != (apex, apex);
+        }
+    }
+
+    /// <summary>
+    /// Gets how far the step half is on its own side of the main half at the two corners on the diagonal: below it on a floor, above it on a ceiling. That is also how far the halves can move
+    /// toward each other there before they meet.
+    /// </summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <returns>The distances in world units, the corner with the lower X first; negative where the step half is past the main half.</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (int AtLowXEnd, int AtHighXEnd) GetStepDepth(bool isFloor)
+    {
+        (int atLowXEnd, int atHighXEnd) = GetStepRise();
+        return isFloor ? (-atLowXEnd, -atHighXEnd) : (atLowXEnd, atHighXEnd);
+    }
+
+    /// <summary>
+    /// Gets whether the two halves of the diagonal step cross: the step half is higher than the main half at one end of the diagonal and lower at the other. Halves that only meet at an end do
+    /// not cross, and neither does a surface with no diagonal split.
+    /// </summary>
+    public readonly bool HalvesCross
+    {
+        get
+        {
+            if (DiagonalSplit == DiagonalSplit.None)
+                return false;
+
+            (int atLowXEnd, int atHighXEnd) = GetStepRise();
+            return Math.Sign(atLowXEnd) * Math.Sign(atHighXEnd) < 0;
+        }
+    }
+
+    /// <summary>Gets whether the two halves of the diagonal step cross exactly in the middle of the diagonal: one is as far above the other at one end as it is below it at the other.</summary>
+    public readonly bool HalvesCrossInTheMiddle
+    {
+        get
+        {
+            if (!HalvesCross)
+                return false;
+
+            (int atLowXEnd, int atHighXEnd) = GetStepRise();
+            return atLowXEnd == -atHighXEnd;
+        }
+    }
+
+    /// <summary>
+    /// Gets whether the diagonal step has a wall that faces the main half: the step half is past the main half at one end of the diagonal and not at the other, so the halves cross or meet at
+    /// that other end. Past it at both ends is the step turned round, which has no such wall. A step half that is flat at its apex has none either: rooms from before the halves could cross hold
+    /// such steps, and they are drawn and compiled as they always were. <see cref="Sector.FixHeights"/> gives the step half its own heights when an edit makes the halves cross.
+    /// </summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <returns><see langword="true"/> when there is such a wall; <see langword="false"/> for a surface with no diagonal split.</returns>
+    public readonly bool HasReverseWall(bool isFloor)
+    {
+        return StepHalfDetached && IsPastMainHalfAtOneEnd(isFloor);
+    }
+
+    /// <summary>Gets whether the step half is past the main half at one end of the diagonal and not at the other, whether or not it has heights of its own.</summary>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    internal readonly bool IsPastMainHalfAtOneEnd(bool isFloor)
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            return false;
+
+        (int atLowXEnd, int atHighXEnd) = GetStepDepth(isFloor);
+        return atLowXEnd < 0 != atHighXEnd < 0;
+    }
+
+    /// <summary>
+    /// Gets the diagonal split whose main half stands at the highest or at the lowest corner. Among corners of the same height the first of XnZp, XpZp, XpZn and XnZn wins.
+    /// </summary>
+    /// <param name="highest">Whether to take the highest corner instead of the lowest.</param>
+    public readonly DiagonalSplit GetSplitAtExtremeCorner(bool highest)
+    {
+        ReadOnlySpan<DiagonalSplit> splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+        DiagonalSplit result = splits[0];
+
+        foreach (DiagonalSplit split in splits)
+        {
+            int height = GetHeight(split.GetMainCorner());
+            int extreme = GetHeight(result.GetMainCorner());
+
+            if (highest ? height > extreme : height < extreme)
+                result = split;
+        }
+
+        return result;
+    }
+
     /// <summary>
     /// Detaches the step half and gives it its own heights at the two diagonal corners. The heights are kept by their place on the diagonal, so they can be
     /// set before the diagonal split is, as a file loader does; they count while the surface has a diagonal split.
@@ -135,11 +248,16 @@ public partial struct SectorSurface
     /// Gets the surface with an offset added at each corner, as a ghost block moves the collision away from the drawn surface. The surface stays cut the
     /// same way: it keeps its diagonal split and the direction of the split that it has without the offsets. The offset of a diagonal corner moves both
     /// halves there, so a step half that is flat at its apex tilts, and is detached in the result, when the offsets of its three corners differ.
+    /// <para>Offsets with a diagonal split cut the result along that split instead, and each of their halves moves the part of the surface under it: the half on its side when the surface is
+    /// split along the same line, otherwise the four stored corners.</para>
     /// </summary>
-    /// <param name="offsets">The offsets; only its four corners count.</param>
+    /// <param name="offsets">The offsets, of the four corners or of the two halves of a split.</param>
     /// <returns>The moved surface.</returns>
     public readonly SectorSurface WithOffsets(SectorSurface offsets)
     {
+        if (offsets.DiagonalSplit != DiagonalSplit.None)
+            return WithOffsetsOfHalves(offsets);
+
         SectorSurface moved = this;
         moved.XnZp += offsets.XnZp;
         moved.XpZp += offsets.XpZp;
@@ -163,6 +281,31 @@ public partial struct SectorSurface
 
         return moved;
     }
+
+    private readonly SectorSurface WithOffsetsOfHalves(SectorSurface offsets)
+    {
+        DiagonalSplit split = offsets.DiagonalSplit;
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = split.GetDiagonalCorners();
+        SurfaceHalf underMain = GetHalfBeside(split.GetMainCorner());
+        SurfaceHalf underStep = GetHalfBeside(split.GetApex());
+        var moved = new SectorSurface { DiagonalSplit = split };
+
+        moved.SetHeight(split.GetMainCorner(), GetHeight(split.GetMainCorner()) + offsets.GetHeight(split.GetMainCorner()));
+        moved.SetHeight(lowXEnd, GetHeight(lowXEnd, underMain) + offsets.GetHeight(lowXEnd));
+        moved.SetHeight(highXEnd, GetHeight(highXEnd, underMain) + offsets.GetHeight(highXEnd));
+        moved.SetHeight(split.GetApex(), GetHeight(split.GetApex()) + offsets.GetHeight(split.GetApex()));
+        moved.SetStepDiagonal(GetHeight(lowXEnd, underStep) + offsets.GetHeight(lowXEnd, SurfaceHalf.Step), GetHeight(highXEnd, underStep) + offsets.GetHeight(highXEnd, SurfaceHalf.Step));
+
+        return moved;
+    }
+
+    /// <summary>
+    /// Gets the half on the side of a corner, for a line that cuts this corner off: the step half when the corner is the apex of the diagonal split, otherwise the main half, whose heights are the
+    /// stored corners.
+    /// </summary>
+    /// <param name="corner">The corner.</param>
+    public readonly SurfaceHalf GetHalfBeside(SectorEdge corner)
+        => DiagonalSplit != DiagonalSplit.None && corner == DiagonalSplit.GetApex() ? SurfaceHalf.Step : SurfaceHalf.Main;
 
     /// <summary>
     /// Gets the half that a cardinal edge of the sector belongs to: the step half has the two edges at the apex, the main half the other two. Every edge of
@@ -244,7 +387,7 @@ public partial struct SectorSurface
     /// <summary>
     /// Copies the apex into both diagonal corners of the step half and detaches it, so its shape stays the same.
     /// </summary>
-    private void DetachStepHalf()
+    internal void DetachStepHalf()
     {
         int apex = GetHeight(DiagonalSplit.GetApex());
         SetStepDiagonal(apex, apex);

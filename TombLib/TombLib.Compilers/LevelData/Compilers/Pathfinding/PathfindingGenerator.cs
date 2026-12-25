@@ -164,7 +164,7 @@ public sealed class PathfindingGenerator
         if ((sector.Flags & SectorFlags.NotWalkableFloor) != 0)
             return null;
 
-        if (sector.Type == SectorType.Wall || sector.Type == SectorType.BorderWall
+        if (sector.HasCollisionWall
             || sector.WallPortal is not null && sector.WallPortal.Opacity == PortalOpacity.SolidFaces)
             return null;
 
@@ -484,7 +484,7 @@ public sealed class PathfindingGenerator
 
         sector = room.Sectors[localX, localZ];
 
-        if ((sector.Type == SectorType.Wall || sector.Type == SectorType.BorderWall)
+        if (sector.HasCollisionWall
             && (sector.WallPortal is null || sector.WallPortal.Opacity == PortalOpacity.SolidFaces)
             || (sector.Flags & SectorFlags.NotWalkableFloor) != 0)
         {

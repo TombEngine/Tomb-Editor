@@ -49,17 +49,33 @@ public enum PlayProblem
 /// <param name="Sectors">The number of sectors of the trigger that the check follows.</param>
 /// <param name="ReachedSectors">The number of them that Lara reaches.</param>
 /// <param name="FiredAt">The step at which the trigger first fires, or <see langword="null"/> when it never does.</param>
-public sealed record OpenerReach(TriggerInstance Trigger, TriggerType Type, MoveableInstance? Device, int Sectors, int ReachedSectors, int? FiredAt);
+/// <param name="IsAssumed">Whether the trigger is a TRNG action, flip effect or timer field: the check does not know what it does with the door and takes it as opening the door.</param>
+public sealed record OpenerReach(TriggerInstance Trigger, TriggerType Type, MoveableInstance? Device, int Sectors, int ReachedSectors, int? FiredAt, bool IsAssumed = false);
 
 /// <summary>A door that stands in a doorway, and whether Lara gets it open.</summary>
 /// <param name="Door">The door.</param>
 /// <param name="Role">A door that triggers open (<see cref="PlayRole.Door"/>) or one Lara opens herself (<see cref="PlayRole.InteractiveDoor"/>).</param>
 /// <param name="StartsOpen">Whether the door is open when the level starts: all five code bits of the object are set.</param>
-/// <param name="Openers">The triggers that name the door, in the order of the rooms.</param>
-/// <param name="OpenedAt">The step at which the door opens (0 when it starts open or Lara opens it herself), or <see langword="null"/> when it stays shut.</param>
+/// <param name="Openers">The triggers that open the door, in the order of the rooms.</param>
+/// <param name="OpenedAt">The step at which the door opens (0 when it starts open, Lara opens it herself or a script may open it), or <see langword="null"/> when it stays shut.</param>
 /// <param name="Problem">Why it stays shut, or <see cref="PlayProblem.None"/>.</param>
 /// <param name="Takes">For a door that a key trigger opens and that stays shut for want of the item, the item; otherwise <see langword="null"/>.</param>
-public sealed record DoorReach(MoveableInstance Door, PlayRole Role, bool StartsOpen, IReadOnlyList<OpenerReach> Openers, int? OpenedAt, PlayProblem Problem, QuestItem? Takes);
+/// <param name="ScriptedIn">
+/// For a door that no trigger opens, the level script or the event set that does, in words: it may open the door, so the check takes the door as open. Otherwise <see langword="null"/>.
+/// </param>
+/// <param name="IsAssumed">Whether the door opens only by a TRNG trigger of which the check does not know what it does.</param>
+/// <param name="Mentions">For a door that no trigger opens, the triggers that name it all the same: conditions, anti triggers, dummies and those that turn the camera to it.</param>
+public sealed record DoorReach(
+    MoveableInstance Door,
+    PlayRole Role,
+    bool StartsOpen,
+    IReadOnlyList<OpenerReach> Openers,
+    int? OpenedAt,
+    PlayProblem Problem,
+    QuestItem? Takes,
+    string? ScriptedIn = null,
+    bool IsAssumed = false,
+    IReadOnlyList<OpenerReach>? Mentions = null);
 
 /// <summary>A key hole or puzzle hole, and whether Lara uses it.</summary>
 /// <param name="Hole">The hole.</param>

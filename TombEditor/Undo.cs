@@ -422,26 +422,27 @@ namespace TombEditor
         private GhostBlockInstance UndoObject;
         private SectorSurface Floor;
         private SectorSurface Ceiling;
+        private readonly bool _hasWallHalf;
 
         public TransformGhostBlockUndoInstance(EditorUndoManager parent, GhostBlockInstance obj) : base(parent, obj.Room)
         {
             UndoObject = obj;
             Floor = obj.Floor;
             Ceiling = obj.Ceiling;
+            _hasWallHalf = obj.HasWallHalf;
 
             Valid = () => UndoObject != null && UndoObject.Room != null && Room.ExistsInLevel &&
                           !Room.CoordinateInvalid(UndoObject.SectorPosition);
 
             UndoAction = () =>
             {
-                UndoObject.Floor = Floor;
-                UndoObject.Ceiling = Ceiling;
+                UndoObject.SetShape(Floor, Ceiling, _hasWallHalf);
                 Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
 
-        internal override bool HasChanged() => !UndoObject.Floor.Equals(Floor) || !UndoObject.Ceiling.Equals(Ceiling);
+        internal override bool HasChanged() => !UndoObject.HasShape(Floor, Ceiling, _hasWallHalf);
     }
 
     public class RoomPropertyUndoInstance : EditorUndoRedoInstance
@@ -472,7 +473,7 @@ namespace TombEditor
         private Sector[,] Sectors;
 
         // The offsets of the ghost blocks of the room: turning a sector turns them with it.
-        private readonly List<(GhostBlockInstance GhostBlock, SectorSurface Floor, SectorSurface Ceiling)> _ghostBlocks;
+        private readonly List<(GhostBlockInstance GhostBlock, SectorSurface Floor, SectorSurface Ceiling, bool HasWallHalf)> _ghostBlocks;
 
         public GeometryUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
@@ -485,7 +486,7 @@ namespace TombEditor
                 for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
                     Sectors[i, j] = Room.Sectors[x, z].Clone();
 
-            _ghostBlocks = [.. room.GhostBlocks.Select(ghostBlock => (ghostBlock, ghostBlock.Floor, ghostBlock.Ceiling))];
+            _ghostBlocks = [.. room.GhostBlocks.Select(ghostBlock => (ghostBlock, ghostBlock.Floor, ghostBlock.Ceiling, ghostBlock.HasWallHalf))];
 
             Valid = () => (Room != null && Room.ExistsInLevel && Room.SectorSize == Area.Size);
 
@@ -495,13 +496,7 @@ namespace TombEditor
 
                 try
                 {
-                    for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
-                    {
-                        for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
-                            Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
-                    }
-
-                    RestoreGhostBlocks();
+                    TakeBack();
                     Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
                     Parent.Changes.RoomGeometryChange(Room);
                     Parent.Changes.RoomSectorPropertiesChange(Room);
@@ -520,6 +515,18 @@ namespace TombEditor
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
 
+        // Puts the sectors and the ghost blocks back as they were, without a rebuild of the room.
+        internal void TakeBack()
+        {
+            for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+            {
+                for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                    Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
+            }
+
+            RestoreGhostBlocks();
+        }
+
         internal override bool HasChanged()
         {
             if (!Valid())
@@ -534,18 +541,17 @@ namespace TombEditor
                 }
             }
 
-            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !(before.GhostBlock.Floor.Equals(before.Floor) && before.GhostBlock.Ceiling.Equals(before.Ceiling)));
+            return _ghostBlocks.Any(before => before.GhostBlock.Room == Room && !before.GhostBlock.HasShape(before.Floor, before.Ceiling, before.HasWallHalf));
         }
 
         private void RestoreGhostBlocks()
         {
-            foreach ((GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling) in _ghostBlocks)
+            foreach ((GhostBlockInstance ghostBlock, SectorSurface floor, SectorSurface ceiling, bool hasWallHalf) in _ghostBlocks)
             {
-                if (ghostBlock.Room != Room || (ghostBlock.Floor.Equals(floor) && ghostBlock.Ceiling.Equals(ceiling)))
+                if (ghostBlock.Room != Room || ghostBlock.HasShape(floor, ceiling, hasWallHalf))
                     continue;
 
-                ghostBlock.Floor = floor;
-                ghostBlock.Ceiling = ceiling;
+                ghostBlock.SetShape(floor, ceiling, hasWallHalf);
                 Parent.Changes.ObjectChange(ghostBlock, ObjectChangeType.Change);
             }
         }
@@ -791,8 +797,9 @@ namespace TombEditor
         /// </summary>
         /// <param name="rooms">The rooms that the edit can change.</param>
         /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
-        /// <returns><see langword="true"/> when a room changed.</returns>
-        internal bool RecordGeometry(IEnumerable<Room> rooms, Action edit)
+        /// <param name="check">Looks at the result, when there is something to check. When it throws, the rooms are as before the edit and no step is left.</param>
+        /// <returns>The rooms that changed; none when the edit left no step.</returns>
+        internal IReadOnlyList<Room> RecordGeometry(IEnumerable<Room> rooms, Action edit, Action? check = null)
         {
             List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
             List<UndoRedoInstance> changed = [];
@@ -800,6 +807,16 @@ namespace TombEditor
             try
             {
                 edit();
+
+                try
+                {
+                    check?.Invoke();
+                }
+                catch
+                {
+                    before.ForEach(static instance => instance.TakeBack());
+                    throw;
+                }
             }
             finally
             {
@@ -809,7 +826,7 @@ namespace TombEditor
                     Push(changed);
             }
 
-            return changed.Count > 0;
+            return [.. changed.OfType<GeometryUndoInstance>().Select(static instance => instance.Room)];
         }
 
         public void PushGeometryChanged(Room room) => Push(new GeometryUndoInstance(this, room));
@@ -901,13 +918,18 @@ namespace TombEditor
 
         /// <summary>
         /// Applies new level settings like <see cref="ILevelDocument.UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
-        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change. When the level changes to an engine with script IDs, its objects get
+        /// the IDs that they lack, in the same step.
         /// </summary>
         /// <param name="newSettings">The settings to apply.</param>
         /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
         public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
         {
             var before = LevelSettingsSnapshot.Capture(Level, newSettings);
+
+            // Before the settings are announced, so that the lists show the IDs in the names.
+            if (!Level.Settings.Engine.Objects.HasScriptIds && newSettings.Engine.Objects.HasScriptIds && ScriptIdsUndoInstance.GiveMissing(this) is { } scriptIds)
+                companions = [.. companions, scriptIds];
 
             Document.UpdateLevelSettings(newSettings);
             PushLevelSettingsChanged(before, companions);

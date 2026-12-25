@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Commands.Objects;
 
@@ -184,7 +186,7 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="CodeBits">The activation code bits of a moveable.</param>
 /// <param name="Invisible">Whether a moveable starts invisible.</param>
 /// <param name="ClearBody">Whether the body of a moveable is cleared when it dies (no reflection in Tomb Engine).</param>
-/// <param name="Color">The tint of a moveable or a static mesh.</param>
+/// <param name="Color">The tint of a moveable, a static mesh or a room sprite.</param>
 /// <param name="Scale">The scale of a static mesh (Tomb Engine).</param>
 /// <param name="SoundId">The sound of a sound source, by its id.</param>
 /// <param name="SoundName">The sound of a sound source, by its name.</param>
@@ -203,19 +205,25 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="NgFlags">The flags of a static mesh in TRNG, by name.</param>
 /// <param name="FloorCorners">The offsets of the floor corners of a ghost block.</param>
 /// <param name="CeilingCorners">The offsets of the ceiling corners of a ghost block.</param>
+/// <param name="FloorSplit">The diagonal of the floor of a ghost block, or none.</param>
+/// <param name="CeilingSplit">The diagonal of the ceiling of a ghost block, or none.</param>
+/// <param name="FloorStepHalf">The offsets of the step half of the floor of a ghost block at the two ends of the diagonal.</param>
+/// <param name="CeilingStepHalf">The offsets of the step half of the ceiling of a ghost block at the two ends of the diagonal.</param>
+/// <param name="WallHalf">Whether the main half of the diagonal of a ghost block is a wall.</param>
 /// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
+/// <param name="AllowTriangles">Whether a ghost block may make a floor or a ceiling of the collision that is not square in a level that is without them.</param>
 public sealed record EditObjectArguments(
     [property: Description("The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name.")] ObjectTarget Target,
     [property: Description("Moveable (TR4 and later) or static mesh (TRNG only, where it holds the flags of the static mesh): the OCB, from -32768 to 32767. Its meaning depends on the object.")] int? Ocb = null,
     [property: Description("Moveable: the five activation code bits as a number from 0 to 31 (bit 0 is the first switch; 31 means active from the start).")] int? CodeBits = null,
     [property: Description("Moveable: whether it starts invisible.")] bool? Invisible = null,
     [property: Description("Moveable: whether its body is cleared when it dies; in Tomb Engine this flag means no reflection.")] bool? ClearBody = null,
-    [property: Description("Moveable or static mesh: the tint, each component from 0 to 2 where 1 is the color of the model. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh.")] ColorValue? Color = null,
+    [property: Description("Moveable, static mesh or room sprite: the tint, each component from 0 to 2 where 1 is the color of the model or the picture. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh. The level keeps the tint of a sprite in every version with room sprites, but only TR3 draws it: TR1, TR2, TR1X and TR2X take one brightness from it, and TR3X draws the sprite without it.")] ColorValue? Color = null,
     [property: Description("Static mesh in Tomb Engine: the scale, greater than 0, where 1 is the size of the model. Other versions have no scale of their own (TRNG keeps it in the OCB flags).")] float? Scale = null,
     [property: Description("Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both.")] int? SoundId = null,
     [property: Description("Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id.")] string? SoundName = null,
     [property: Description("Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic.")] SoundSourcePlayMode? PlayMode = null,
-    [property: Description("Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given.")] int? SpriteSequence = null,
+    [property: Description("Room sprite (TR1 to TR3 and their TRX versions): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given.")] int? SpriteSequence = null,
     [property: Description("Room sprite: the frame in its sequence, from 0.")] int? SpriteFrame = null,
     [property: Description("Memo: the text.")] string? Text = null,
     [property: Description("Memo: whether the editor always shows the text, not only when the memo is selected.")] bool? AlwaysDisplay = null,
@@ -229,7 +237,13 @@ public sealed record EditObjectArguments(
     [property: Description("Static mesh in TRNG (and TRNG Community Edition): its flags by name, which the OCB holds, as the check boxes of the static mesh window set them; a flag that is left out stays. Give ngFlags or ocb, not both.")] NgStaticFlagsEdit? NgFlags = null,
     [property: Description("Ghost block: the offsets of its floor corners from the floor of its sector, in world units (256 units are a click, positive is up); a corner that is left out stays.")] GhostCornersEdit? FloorCorners = null,
     [property: Description("Ghost block: the offsets of its ceiling corners from the ceiling of its sector, in world units (positive is up); a corner that is left out stays.")] GhostCornersEdit? CeilingCorners = null,
-    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
+    [property: Description("Ghost block: gives the collision of the floor a diagonal step that is not drawn, named by the corner of its main half (xnZp, xpZp, xpZn or xnZn), or none to remove it. Three of the floorCorners then move the main half, and the corner opposite moves the step half, which is flat at it unless floorStepHalf is given. A surface has one diagonal in the collision, so it replaces a drawn fold or step along the other line.")] DiagonalSplit? FloorSplit = null,
+    [property: Description("Ghost block: the same for the ceiling.")] DiagonalSplit? CeilingSplit = null,
+    [property: Description("Ghost block with a floorSplit: the offsets of the step half of the floor at its diagonal corner of the lower x and of the higher x, in world units, to tilt it.")] StepHalfHeights? FloorStepHalf = null,
+    [property: Description("Ghost block with a ceilingSplit: the same for the ceiling.")] StepHalfHeights? CeilingStepHalf = null,
+    [property: Description("Ghost block: whether the main half of its diagonal is a wall that only the collision has. The floor and the ceiling have the same split then, so one of floorSplit and ceilingSplit is enough; the offsets move the other half. Not solid in TR1 and TR2.")] bool? WallHalf = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false,
+    [property: Description(TriangleGuard.AllowDescription)] bool AllowTriangles = false);
 
 /// <summary>The offsets of the corners of a surface of a ghost block that <c>objects.edit</c> sets; a corner that is left out stays.</summary>
 /// <param name="XnZn">The corner of the lower X and the lower Z.</param>

@@ -312,7 +312,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
             {
                 if (ghost.SelectedCorner is { } corner)
                 {
-                    var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
+                    var center = ghost.GetHandlePosition(ghost.SelectedFloor, corner, ghost.SelectedHalf);
                     var radius = new Vector3(GhostHandleRadius);
                     EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
                 }
@@ -684,14 +684,14 @@ internal sealed class EditorGeometryRenderer : IDisposable
         for (int face = 0; face < 2; face++)
         {
             bool floor = face == 0;
-            var corners = ghost.ControlPositions(floor);
 
-            for (int i = 0; i < corners.Length; i++)
+            foreach ((SectorEdge corner, SurfaceHalf half) in ghost.GetHandles(floor))
             {
-                if (ghost.IsHiddenCorner((SectorEdge)i) || (ghost.SelectedFloor == floor && ghost.SelectedCorner is { } selected && (int)selected == i))
+                if (ghost.SelectedFloor == floor && ghost.SelectedCorner == corner && ghost.SelectedHalf == half)
                     continue;
 
-                var center = opening ? Vector3.Lerp(origin, corners[i], unfold) : corners[i];
+                Vector3 position = ghost.GetHandlePosition(floor, corner, half);
+                var center = opening ? Vector3.Lerp(origin, position, unfold) : position;
                 EmitSolidBox(vertices, ref count, Matrix4x4.CreateTranslation(center), new Vector3(GhostHandleRadius), tint);
             }
         }
@@ -712,10 +712,22 @@ internal sealed class EditorGeometryRenderer : IDisposable
         uint p1c = PackRgba(new Vector4(rgb * (selected ? 0.8f : 0.4f), selected ? 0.7f : 0.5f));
         uint p2c = PackRgba(new Vector4(rgb * (selected ? 0.5f : 0.2f), selected ? 0.7f : 0.5f));
 
+        if (ghost.ActsAsWallHalf)
+            EmitGhostBlockWall(v, ref n, ghost, p1c, p2c);
+
         for (int f = 0; f < 2; f++)
         {
             bool floor = f == 0;
             if ((floor && !ghost.ValidFloor) || (!floor && !ghost.ValidCeiling)) continue;
+
+            if (ghost.HasActingDiagonal(floor))
+            {
+                if (!ghost.ActsAsWallHalf)
+                    EmitGhostBlockHalf(v, ref n, ghost, floor, SurfaceHalf.Main, p1c, p2c);
+
+                EmitGhostBlockHalf(v, ref n, ghost, floor, SurfaceHalf.Step, p1c, p2c);
+                continue;
+            }
 
             if (ghost.Sector.IsDiagonalWall)
             {
@@ -865,26 +877,55 @@ internal sealed class EditorGeometryRenderer : IDisposable
         Vector3[] moved = ghost.ControlPositions(floor);
         Vector3[] drawn = ghost.ControlPositions(floor, original: true);
 
-        // The side along the wall stands as far in front of it as the other sides stand inside the sector.
-        Vector3 middle = (drawn[corners[0]] + drawn[corners[1]]) / 2.0f;
-        Vector3 inward = drawn[corners[2]] - middle;
+        EmitGhostPrism(v, ref n, Array.ConvertAll(corners, corner => drawn[corner]), Array.ConvertAll(corners, corner => moved[corner]), front, back);
+    }
+
+    // The body over one half of the diagonal of a ghost block, from the drawn surface to the one of the collision. A half that is where the drawn surface is has none.
+    private static void EmitGhostBlockHalf(Span<LineVertex> v, ref int n, GhostBlockInstance ghost, bool floor, SurfaceHalf half, uint front, uint back)
+    {
+        Vector3[] drawn = GetHalfCorners(ghost, floor, half, original: true);
+        Vector3[] moved = GetHalfCorners(ghost, floor, half, original: false);
+
+        if (!drawn.AsSpan().SequenceEqual(moved))
+            EmitGhostPrism(v, ref n, drawn, moved, front, back);
+    }
+
+    // The wall half of a ghost block, from the drawn floor to the drawn ceiling.
+    private static void EmitGhostBlockWall(Span<LineVertex> v, ref int n, GhostBlockInstance ghost, uint front, uint back)
+        => EmitGhostPrism(v, ref n, GetHalfCorners(ghost, floor: true, SurfaceHalf.Main, original: true), GetHalfCorners(ghost, floor: false, SurfaceHalf.Main, original: true), front, back);
+
+    // The two corners on the diagonal of a ghost block and the one that only the half has.
+    private static Vector3[] GetHalfCorners(GhostBlockInstance ghost, bool floor, SurfaceHalf half, bool original)
+    {
+        DiagonalSplit split = floor ? ghost.Floor.DiagonalSplit : ghost.Ceiling.DiagonalSplit;
+        (SectorEdge first, SectorEdge second) = split.GetDiagonalCorners();
+        SectorEdge[] corners = [first, second, split.GetOwnCorner(half)];
+
+        return Array.ConvertAll(corners, corner => ghost.GetHandlePosition(floor, corner, half, original, apart: false));
+    }
+
+    // The three sides and the end of a body over one half of a sector. The first two points of each end are those on the diagonal: the side between them stands as far beside the diagonal as the
+    // other sides stand inside the sector.
+    private static void EmitGhostPrism(Span<LineVertex> v, ref int n, Vector3[] start, Vector3[] end, uint front, uint back)
+    {
+        Vector3 inward = start[2] - ((start[0] + start[1]) / 2.0f);
         inward = Vector3.Normalize(inward with { Y = 0.0f }) * 16.0f;
 
         for (int i = 0; i < 2; i++)
         {
-            moved[corners[i]] += inward;
-            drawn[corners[i]] += inward;
+            start[i] += inward;
+            end[i] += inward;
         }
 
         for (int i = 0; i < 3; i++)
         {
-            int a = corners[i], b = corners[(i + 1) % 3];
+            int next = (i + 1) % 3;
 
-            EmitTriRgba(v, ref n, drawn[a], drawn[b], moved[a], front, front, back);
-            EmitTriRgba(v, ref n, drawn[b], moved[b], moved[a], front, front, back);
+            EmitTriRgba(v, ref n, start[i], start[next], end[i], front, front, back);
+            EmitTriRgba(v, ref n, start[next], end[next], end[i], front, front, back);
         }
 
-        EmitTriRgba(v, ref n, moved[corners[0]], moved[corners[1]], moved[corners[2]], back, back, back);
+        EmitTriRgba(v, ref n, end[0], end[1], end[2], back, back, back);
     }
 
     // Triangle emitter with per-vertex colours - same fast-path as EmitTri,

@@ -22,7 +22,7 @@ internal sealed class TombEngineSectorShapeRules : SectorShapeRules
     internal override ShapeHeights ReadDiagonalStep(ShapeHeights heights, SectorSurface surface, SectorSurface ghost, bool wall)
     {
         DiagonalSplit split = surface.DiagonalSplit;
-        (int riseAtXn, int riseAtXp) = StepHalfShape.RiseOverMainHalf(surface);
+        (int riseAtXn, int riseAtXp) = surface.GetStepRise();
 
         if (split is DiagonalSplit.XnZn or DiagonalSplit.XnZp)
             return heights with { StepAtXn = riseAtXn, StepAtXp = riseAtXp };

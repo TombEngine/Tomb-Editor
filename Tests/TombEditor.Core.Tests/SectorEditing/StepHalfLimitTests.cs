@@ -12,9 +12,9 @@ using TombLib.Utils;
 namespace TombEditor.Tests.SectorEditing;
 
 /// <summary>
-/// The two halves of a detached diagonal split never cross along the diagonal, whatever tool changes the sector: the step half of a floor stays at or below the main half at both diagonal
-/// corners, that of a ceiling at or above it. There is one wall along the diagonal and it faces the step half, so halves that cross would leave a hole. Each test changes random rooms
-/// with one tool.
+/// The step half of a detached diagonal split is never past the main half at both diagonal corners, whatever tool changes the sector: above it on a floor, below it on a ceiling. At one
+/// corner it may be, so the halves cross in the middle of the sector, but at both it would be the step turned round, whose wall is not drawn. The step half of a diagonal wall is past it at
+/// neither corner. No point of the step half passes the other surface. A flat step half that a tool moves the corners of stops there too. Each test changes random rooms with one tool.
 /// </summary>
 [TestClass]
 public sealed class StepHalfLimitTests
@@ -30,7 +30,7 @@ public sealed class StepHalfLimitTests
     [DataRow(false, true)]
     public void RaisingAndLowering(bool smooth, bool raiseConnectedHalves)
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             SectorRegionRaise.Apply(room, RandomArea(random), (ArrowType)random.Next((int)ArrowType.DiagonalNESW + 1), RandomSurface(random), RandomChange(random), smooth,
                 oppositeDiagonalCorner: random.Next(2) == 0, autoSwitchDiagonals: random.Next(2) == 0, autoUpdateThroughPortal: false, grabbedFace: false, raiseConnectedHalves, static (_, _) => { });
@@ -40,7 +40,7 @@ public sealed class StepHalfLimitTests
     [TestMethod]
     public void TurningAndMirroring()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             var transformation = new RectTransformation { QuadrantRotation = random.Next(4), MirrorX = random.Next(2) == 0 };
             RandomSector(room, random).Transform(transformation, random.Next(3) switch { 0 => null, 1 => true, _ => false });
@@ -49,12 +49,12 @@ public sealed class StepHalfLimitTests
 
     [TestMethod]
     public void Smoothing()
-        => AssertHalvesDoNotCross((room, random) => SurfaceHeightEdits.SmoothArea(room, RandomArea(random), RandomSurface(random), Step));
+        => AssertStepsAreNotTurnedRound((room, random) => SurfaceHeightEdits.SmoothArea(room, RandomArea(random), RandomSurface(random), Step));
 
     [TestMethod]
     public void Flattening()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             int? height = random.Next(3) == 0 ? null : random.Next(16) * Step;
             SurfaceHeightEdits.Flatten(room, RandomArea(random), height, ceiling: random.Next(2) == 0, includeWalls: random.Next(2) == 0);
@@ -63,14 +63,14 @@ public sealed class StepHalfLimitTests
 
     [TestMethod]
     public void Averaging()
-        => AssertHalvesDoNotCross((room, random) => SurfaceHeightEdits.Average(room, RandomArea(random), RandomSurface(random), Step));
+        => AssertStepsAreNotTurnedRound((room, random) => SurfaceHeightEdits.Average(room, RandomArea(random), RandomSurface(random), Step));
 
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void RandomHeights(bool smooth)
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             if (smooth)
                 SurfaceHeightEdits.SmoothRandom(room, RandomArea(random), random.Next(-4, 5), RandomSurface(random), random, Step);
@@ -82,7 +82,7 @@ public sealed class StepHalfLimitTests
     [TestMethod]
     public void RealigningAndConvertingToQuads()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             RandomSector(room, random).Floor.Offset(random.Next(Step));
 
@@ -96,14 +96,14 @@ public sealed class StepHalfLimitTests
     [TestMethod]
     public void MovingTheCornersOfAShape()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
             SectorRegionCorners.ModifyHeight(room, random.Next(1, RandomRooms.Size), random.Next(1, RandomRooms.Size), RandomSurface(random), RandomChange(random), RandomArea(random)));
     }
 
     [TestMethod]
     public void ChangingTheShapeOfTheSector()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             RectangleInt2 area = RandomArea(random);
             bool ceiling = random.Next(2) == 0;
@@ -126,13 +126,40 @@ public sealed class StepHalfLimitTests
                     SectorShapeEdits.SetSurface(room, area, ceiling);
                     break;
             }
-        });
+        }, flatStepsToo: false); // The wall of a diagonal wall may be past its open half, and it keeps its height when the wall becomes a step.
+    }
+
+    [TestMethod]
+    public void AFlatStepHalfThatARandomToolPutsPastTheMainHalfMeetsItAtTheNearerEnd()
+    {
+        foreach (SectorVerticalPart surface in s_surfaces)
+        {
+            bool isFloor = surface == SectorVerticalPart.QA;
+            int meeting = 0;
+
+            for (int seed = 0; seed < 200; seed++)
+            {
+                Room room = new(Level.CreateSimpleLevel(), 3, 3, System.Numerics.Vector3.One);
+                Sector sector = room.Sectors[1, 1];
+                ref SectorSurface step = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+                step.DiagonalSplit = DiagonalSplit.XpZn;
+                step.XnZp += isFloor ? -Step : Step;
+
+                SurfaceHeightEdits.SharpRandom(room, new RectangleInt2(1, 1, 1, 1), 3, surface, new Random(seed), Step);
+
+                (int atLowXEnd, int atHighXEnd) = step.GetStepDepth(isFloor);
+                Assert.IsTrue(atLowXEnd >= 0 || atHighXEnd >= 0, SectorText.Describe(sector));
+                meeting += Math.Max(atLowXEnd, atHighXEnd) == 0 ? 1 : 0;
+            }
+
+            Assert.IsTrue(meeting > 0, "Some steps are moved back.");
+        }
     }
 
     [TestMethod]
     public void DetachingAndJoining()
     {
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             Sector sector = RandomSector(room, random);
 
@@ -153,7 +180,7 @@ public sealed class StepHalfLimitTests
         var rooms = new RandomRooms(seed: 29, maxSplits: 2);
         Level level = Level.CreateSimpleLevel();
 
-        AssertHalvesDoNotCross((room, random) =>
+        AssertStepsAreNotTurnedRound((room, random) =>
         {
             Sector[,] copied = rooms.Create(Level.CreateSimpleLevel(), 0, 0).Sectors;
             var corner = new VectorInt2(random.Next(RandomRooms.Size - 1), random.Next(RandomRooms.Size - 1));
@@ -164,7 +191,7 @@ public sealed class StepHalfLimitTests
     }
 
     // Changes each room several times and looks at every sector after each change.
-    private static void AssertHalvesDoNotCross(Action<Room, Random> change)
+    private static void AssertStepsAreNotTurnedRound(Action<Room, Random> change, bool flatStepsToo = true)
     {
         var rooms = new RandomRooms(seed: 23, maxSplits: 2);
         var random = new Random(31);
@@ -182,27 +209,23 @@ public sealed class StepHalfLimitTests
 
                 foreach (Sector sector in room.Sectors)
                 {
-                    bool holds = StaysOnItsSide(sector.Floor, isFloor: true) && StaysOnItsSide(sector.Ceiling, isFloor: false);
-                    Assert.IsTrue(holds, $"The halves cross.\nBefore: {before[index]}\nAfter: {SectorText.Describe(sector)}");
+                    bool holds = IsNotTurnedRound(sector, isFloor: true, flatStepsToo) && IsNotTurnedRound(sector, isFloor: false, flatStepsToo);
+                    Assert.IsTrue(holds, $"The step is turned round.\nBefore: {before[index]}\nAfter: {SectorText.Describe(sector)}");
                     index++;
                 }
             }
         }
     }
 
-    private static bool StaysOnItsSide(SectorSurface surface, bool isFloor)
+    private static bool IsNotTurnedRound(Sector sector, bool isFloor, bool flatStepsToo)
     {
-        if (surface.DiagonalSplit == DiagonalSplit.None || !surface.StepHalfDetached)
+        SectorSurface surface = isFloor ? sector.Floor : sector.Ceiling;
+
+        if (surface.DiagonalSplit == DiagonalSplit.None || (!surface.StepHalfDetached && (sector.IsAnyWall || !flatStepsToo)))
             return true;
 
-        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
-        return IsOnItsSide(atLowXEnd) && IsOnItsSide(atHighXEnd);
-
-        bool IsOnItsSide(SectorEdge corner)
-        {
-            int main = surface.GetHeight(corner, SurfaceHalf.Main), step = surface.GetHeight(corner, SurfaceHalf.Step);
-            return isFloor ? step <= main : step >= main;
-        }
+        (int atLowXEnd, int atHighXEnd) = surface.GetStepDepth(isFloor);
+        return sector.IsAnyWall ? atLowXEnd >= 0 && atHighXEnd >= 0 : atLowXEnd >= 0 || atHighXEnd >= 0;
     }
 
     private static SectorVerticalPart RandomSurface(Random random)

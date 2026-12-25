@@ -25,6 +25,9 @@ internal static class TombLibLayerMap
         ("Utils/SingleInstanceManagement.cs", TargetLibrary.TombLib),
         ("Utils/Undo.cs", TargetLibrary.TombLib),
 
+        // The notes for agents are a text file beside a level or a project, and need neither model.
+        ("AgentNotes/", TargetLibrary.Core),
+
         // Where each tool keeps its user data, and how the data of an old install is found and carried over.
         ("UserData/", TargetLibrary.TombLib),
 

@@ -75,6 +75,29 @@ public class TriggerSlotsTests
         => Assert.IsTrue(TriggerSlots.For(Settings(version), TriggerType.Trigger, TriggerTargetType.FlipMap, null, null, null).Target.TakesAnyNumber);
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ATimerTakesANegativeNumber_AndIsReadBackAsTheTriggerWindowShowsIt(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        TriggerSlots slots = TriggerSlots.For(level.Settings, TriggerType.Trigger, TriggerTargetType.Object, null, null, null);
+
+        foreach (int number in new[] { -128, -5, 0, 5, 255 })
+        {
+            TriggerParameterUshort stored = slots.Timer.ResolveNumber(number, level) ?? throw new AssertFailedException($"The timer takes {number}.");
+
+            Assert.AreEqual(unchecked((ushort)number), stored.Key);
+            Assert.AreEqual(number, slots.Timer.NumberOf(stored));
+        }
+
+        Assert.IsNull(slots.Timer.ResolveNumber(-129, level));
+        Assert.IsNull(slots.Timer.ResolveNumber(256, level));
+        Assert.IsNull(TriggerSlots.For(level.Settings, TriggerType.Trigger, TriggerTargetType.PlayAudio, null, null, null).Target.ResolveNumber(-1, level), "Only a timer goes below 0.");
+    }
+
+    [TestMethod]
     public void ThePluginIsUnusedOutsideTrng()
     {
         TriggerSlots slots = TriggerSlots.For(Settings(TRVersion.Game.TombEngine), TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null, null);

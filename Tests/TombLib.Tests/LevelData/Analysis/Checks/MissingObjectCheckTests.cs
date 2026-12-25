@@ -57,6 +57,7 @@ public class MissingObjectCheckTests
 
     [TestMethod]
     [DataRow(TRVersion.Game.TR2, 1)]
+    [DataRow(TRVersion.Game.TR3, 1)]
     [DataRow(TRVersion.Game.TR4, 0)]
     public void ARoomSpriteIsMissingOnlyWhereTheEngineHasRoomSprites(TRVersion.Game version, int findings)
     {

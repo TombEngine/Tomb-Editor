@@ -183,9 +183,10 @@ public sealed class ObjectsCommandContributor(
     private ObjectEditResult Edit(EditObjectArguments arguments)
     {
         ObjectInstance target = objects.Resolve(arguments.Target);
-        IReadOnlyList<string> changed = objects.Edit(target, arguments);
+        TriangleGuard triangles = TriangleGuard.Of(target.Room.Level, arguments.AllowTriangles);
+        IReadOnlyList<string> changed = objects.Edit(target, arguments, triangles);
 
-        return new ObjectEditResult(objects.Get(target), changed);
+        return new ObjectEditResult(objects.Get(target), changed, target is GhostBlockInstance ghostBlock ? DiagonalStepNotes.Of(ghostBlock) : null, triangles.Made);
     }
 
     private SetLuaPropertiesResult SetLuaProperties(SetLuaPropertiesArguments arguments)

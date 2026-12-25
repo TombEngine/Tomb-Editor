@@ -1,6 +1,6 @@
 # Closing seams when a level is compiled
 
-A plan, nothing is built. It comes from the owner: a box in the options of a room, for people who do not want to align every corner by hand. Read in code only, nothing was tried in a game.
+A plan, nothing is built. Its place among the other features is in [geometry-plan.md](geometry-plan.md), step S. It comes from the owner: a box in the options of a room, for people who do not want to align every corner by hand. Read in code only, nothing was tried in a game.
 
 ## The problem
 
@@ -34,7 +34,9 @@ A wall quad is drawn as two triangles, and the long edge belongs to one of them.
 - A corner on the edge costs one more triangle, and a cut quad becomes triangles. Inside a room the corner mostly exists already.
 
 **No second way.** Moving the corner onto the edge was considered. It does not help here, because the corner is on the edge already. Moving it to the end of the edge would change the shape of the room.
-For sculpted surfaces the rule "the edge takes the lower resolution" does this job ([detail-geometry.md](detail-geometry.md), section 6).
+
+**One cut for all.** Divided and sculpted faces need the same cut: the triangle of an edge is cut to each point that lies on it ([geometry-plan.md](geometry-plan.md), section 5). There it happens only where a point was moved away from
+the edge. With this box it happens at every point. So write it as one function over triangles that knows nothing of walls, and keep it when the divided faces come.
 
 ## What to look out for
 
@@ -45,7 +47,9 @@ For sculpted surfaces the rule "the edge takes the lower resolution" does this j
 | Scrolling textures and videos | TR4 scrolls whole tiles only, and videos fill a whole face. Leave these faces as they are and name them in the message. In TombEngine scrolling pieces may work, see [freeform-geometry.md](freeform-geometry.md), section 5.4. |
 | Decals and paint | They have to be cut like their base ([face-overlays.md](face-overlays.md)). |
 | Two-sided faces, flip rooms | Cut both sides alike. A flip room needs a decision: its own box, or the one of its base room. |
-| Subdivided floors and brushes | They can have such corners on any edge, not only on vertical ones. `SeamCheck` has to learn that first. |
+| Divided faces and brushes | They can have such corners on any edge, not only on vertical ones. `SeamCheck` has to learn that first. |
+| Sculpted rooms with moving water | The water moves each corner by itself, also those that lie exactly on an edge. Such a room should always get the full cut, with or without the box. |
+| Walls that stand back to back | When the heights of two sectors cross, a floor edge runs through the middle of a wall ([room-geometry-rework.md](room-geometry-rework.md), trap 8). Harmless while nothing moves. For the full cut in water, the wall has to be cut there first. |
 
 ## When
 
@@ -53,7 +57,7 @@ It does not have to wait for the rework of `Room`, `Sector` and `RoomGeometry`. 
 (`Compilers/Geometry/RoomGeometryFaces.cs`), so the cut can happen right behind it, in one place. The room setting is one more like "Exclude from pathfinding": room, file, undo, panel, agent command.
 
 - **First:** the box, the cut, the light, the message, still textures and animations by frames. Medium to small.
-- **After the rework:** the 3D view shows the closed seams too, because it then uses the same list. Subdivided floors and brushes.
+- **After the rework:** the 3D view shows the closed seams too, because it then uses the same list. Divided faces and brushes.
 
 Tests: each kind of wall with one and with several corners on one and on both edges, across a portal, an animated and a scrolling wall; `SeamCheck` finds nothing in the result; the texture is at the same place at
 every point of the wall. In a game: a water room with and without the box, seen from above the water.

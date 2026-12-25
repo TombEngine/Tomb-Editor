@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
+using TombLib.Wad;
 
 namespace TombEditor.Commands.Placeables;
 
@@ -19,12 +21,13 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
     public PlaceableListResult List(PlaceableListArguments arguments)
     {
         LevelSettings settings = editor.Current.Level.Settings;
+        int laraHeight = MovementProfile.Of(settings).Headroom;
         IReadOnlyList<Placeable> offered = PlaceableObjects.Of(settings);
         Placeable[] matches = [.. offered.Where(placeable => Matches(placeable, arguments))];
 
         (IReadOnlyList<Placeable> taken, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
 
-        PlaceableEntry[] page = [.. taken.Select(static placeable => new PlaceableEntry(
+        PlaceableEntry[] page = [.. taken.Select(placeable => new PlaceableEntry(
             placeable.Kind,
             placeable.Id,
             placeable.Name,
@@ -33,7 +36,9 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             placeable.TombEngineSlot,
             placeable.Wad,
             placeable.WadCount,
-            placeable.Frames))];
+            placeable.Frames,
+            MeasuredSize.OfMeshes(ObjectOf(settings, placeable), laraHeight: laraHeight),
+            placeable.Mesh))];
 
         PlaceableCategoryCount[] categories = [.. offered.GroupBy(static placeable => placeable.Category).OrderBy(static group => group.Key)
             .Select(static group => new PlaceableCategoryCount(group.Key, group.Count()))];
@@ -42,6 +47,14 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
+
+    private static IWadObject? ObjectOf(LevelSettings settings, Placeable placeable)
+        => placeable.Kind switch
+        {
+            PlaceableKind.Moveable => settings.WadTryGetMoveable(new WadMoveableId(placeable.Id)),
+            PlaceableKind.Static => settings.WadTryGetStatic(new WadStaticId(placeable.Id)),
+            _ => null
+        };
 
     private static bool Matches(Placeable placeable, PlaceableListArguments arguments)
     {
@@ -59,6 +72,7 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             return true;
 
         return placeable.Name.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase)
-            || (placeable.TombEngineSlot?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false);
+            || (placeable.TombEngineSlot?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (placeable.Mesh?.Contains(arguments.Name, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 }

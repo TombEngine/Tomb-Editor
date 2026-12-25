@@ -199,6 +199,35 @@ engines it affects and what changes in an existing level when it is compiled aga
   parts come after all other sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
 
+## A picture at the edge of its image that is spread over several faces is not black
+
+- Issue: none (seen in a TRNG level with animated textures).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: the group texturing tools divide a texture by the number of faces and add the parts up again, and the parts of
+  animated frames are weighed between the corners of their frame. A corner at the edge of an image can miss it by a
+  rounding error, for example 832.00006 of 832 pixels. The classic packer then ignored the face with a warning, so it
+  showed the first texture of the level. The TombEngine packer, and both packers for the parts of animated frames, took
+  one more row or column of pixels, which the image does not have, and copied nothing.
+- Fix: a corner that is less than 1/256 pixel away from a whole pixel is put onto it (`PixelSnap`), before the texture is
+  checked and packed. That is one step of the texture coordinates in the classic formats.
+- What changes in existing levels: faces that were black or showed a wrong texture show their part. Where such a corner
+  lies inside of the image, its area takes one row or column less on the page. No golden changes.
+
+## Triangles with a scrolling texture scroll everywhere, however their texture is turned
+
+- Issue: none (found by reading the code).
+- Engines: TR4, TR5 and TRNG.
+- Cause: these engines scroll the texture of whole quads only, so a triangle becomes a quad with two equal corners. Only
+  the front of the triangles of a room did. The back of a double-sided triangle, the triangles of merged statics and
+  imported geometry, and those of objects with "Remap animated textures" got the texture info of a quad and stayed
+  triangles, so the turn of four corners was read as one of three. And the fourth corner was always added behind the
+  third one, which makes a quad only when the right angle of the texture is at the second corner. A triangle with a
+  texture turned to another corner matched no frame and stood still.
+- Fix: every triangle with such a texture info becomes a quad (`ClassicFaces.AddTriangle`), and the quad starts at the
+  corner before the right angle (`FaceTexture.FirstQuadCorner`).
+- What changes in existing levels: only triangles with a scrolling texture that were turned or stood still. One golden changes,
+  `ScrollingAnimations.packing`: its turned triangles share the texture info of the quad. Not tried in a game yet.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

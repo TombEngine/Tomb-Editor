@@ -87,15 +87,15 @@ public sealed record TriggerRules
     /// <summary>Gets a value indicating whether a trigger can be written as a line of the script or as a command of an animation.</summary>
     public required bool HasScriptText { get; init; }
 
-    /// <summary>Gets a value indicating whether a trigger names its objects by script ID, so an object without one gets one when a trigger names it.</summary>
-    public required bool NamesObjectsByScriptId { get; init; }
-
     /// <summary>
     /// Gets a value indicating whether a flip effect, an action or a condition keeps its timer as a value of its own. Otherwise the timer of the sector is its timer.
     /// </summary>
     public required bool KeepsTimerOfEffects { get; init; }
 
-    /// <summary>Gets a value indicating whether the byte that a sector has for its timer has a sign, so that a timer goes from -128 to 127 and not from 0 to 255.</summary>
+    /// <summary>
+    /// Gets a value indicating whether the game is known to read the byte that a sector has for its timer with a sign, so that a timer goes from -128 to 127 and not from 0 to 255. It is not known for TR1
+    /// and TR2. The timer of a camera has no sign in any engine.
+    /// </summary>
     public required bool HasSignedTimer { get; init; }
 
     /// <summary>Gets a value indicating whether a trigger that finishes the level has a timer, which is the start position of the next level.</summary>

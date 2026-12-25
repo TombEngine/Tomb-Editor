@@ -62,6 +62,16 @@ namespace TombLib.LevelData
 
         public int Length => _table.Length;
 
+        /// <summary>Gets a value indicating whether an object can get a new script ID.</summary>
+        public bool HasFreeId
+        {
+            get
+            {
+                lock (_table)
+                    return Array.IndexOf(_table, null) >= 0;
+            }
+        }
+
         public T this[int index]
         {
             get

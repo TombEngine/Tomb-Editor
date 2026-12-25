@@ -1,7 +1,7 @@
 # Change list for testers
 
 What is different from a build of `wpf_new_renderer`, for people who test this branch. Every change that a person can notice
-is here; changes that only an AI agent sees are summed up at the end.
+is here; changes that only an agent sees are summed up at the end.
 
 - *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
   these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
@@ -70,7 +70,12 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A deleted room 0 came back as a new room | The slot stays empty |
 | fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
 | fix | Turning a diagonal step or a sector turned its ghost block too, but Undo left the ghost block turned | Undo brings the ghost block back |
+| fix | Turning or mirroring a room moved its ghost blocks and their corners, but the diagonals of the ghost blocks and their wall halves stayed as they were | The whole ghost block turns with its room |
+| fix | A turned or mirrored room was called "Unnamed", and a room with a flip room lost its flip map, so no trigger flipped it any more | Both keep their name and their flip map |
+| fix | "Move Object", "Move Lara here", moving an object to another room and the object brush could put a moveable into a flip room, where the game never shows it. Only adding and pasting refused it | All refuse it with the same message. The brush still places the static meshes of a mixed choice |
 | new | A ghost block on a diagonal wall had no effect, and "Add ghost blocks to selected area" left such walls out | It moves the floor and ceiling in front of the wall, in the game too. It has three handles for each, none in the solid half. The offset of the hidden corner is kept for when the wall is removed. For ghost blocks of older levels see "Old levels" |
+| new | A ghost block could only move the four corners of the sector | It can have a diagonal of its own, which only the collision has: a step in the floor or the ceiling, or a wall in one half. While a ghost block is selected, the buttons for diagonal steps and walls and its context menu work on the ghost block; a click more turns the diagonal. The plain Floor and Ceiling buttons take it off again, each from its own surface, and either one takes off a wall. The two corners on the diagonal have a handle for each half; Q, A, W and S move the main half, Y, H, U and J the other one. It works over any drawn floor. The editor warns when the drawn sector is split along the other line, which the collision cannot hold beside it, and in TR1 and TR2, which have one slope for a whole floor. Without a diagonal a ghost block is saved and compiled as before. Older versions show the ghost block with the four corners and without the diagonal |
+| fix | "Add ghost blocks to selected area" over full walls said that there already is a ghost block | It says what is true: each sector has one, is a full wall, or both |
 | fix | Splitting an area out of the middle of a room left half of each diagonal step and diagonal wall there open in the old room | They become full walls, like the other sectors of the area |
 | behaves differently | A ghost block could be placed in a full wall, where it did nothing | A message says to make it a diagonal wall first. One that is there already keeps its offsets, shows only its marker and acts when the wall is removed |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
@@ -79,15 +84,21 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A split of a wall under the step half of a diagonal split could stand above its floor, or below its ceiling. A split that was left on the border wall behind a portal could cover the splits of the room behind | The walls end at the floor and the ceiling, and each part is drawn once |
 | fix | When a flattened ceiling or a new diagonal step pushed the floor down, the extra splits stayed above it until the next edit, with holes and doubled walls | The splits follow at once |
 | fix | A new diagonal wall under a sloped ceiling could get a floor above its ceiling | The floor stays under it |
-| fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops at the other half |
+| fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops where it would be past the other half at both ends |
 | fix | Dragging the floor or the ceiling of a whole room up or down left the lower half of diagonal steps, and the corner of their splits, where they were | Everything moves together |
 | fix | The flatten brush on a ceiling removed the extra ceiling splits of every sector it touched | They get the splits of the sector where the stroke started, as on the floor |
-| fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do |
+| fix | Average, the random tools and the flatten brush could push a floor through its ceiling, or the two halves of a diagonal split through each other, which left a hole along the diagonal | They stop there, as raising and lowering do, and so do the smoothing and the conversion to quads. The halves of a step can cross, but not pass each other at both ends |
+| new | The two halves of a diagonal step stopped where they met | They can cross in the middle of the sector, on the floor and the ceiling. The wall beyond the crossing is a face with a texture of its own. They still do not pass each other at both ends of the diagonal, which would be the step turned round |
+| new | A diagonal step that the collision of the engine cannot hold gave a warning only when the level was compiled | The status bar says so while a sector with such a step is selected, and the level check lists the steps of the whole level. The step can still be built. TombEngine holds the heights of every step; there the hint is only for a floor whose halves cross exactly in the middle, which the engine can miss as a step |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
 | new | - | One line with the jump heights below the player movement values in the level settings |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
+| fix | In the level settings and in the options of all programs, Tab after the last field of a page went to the first page and opened it | It goes to the buttons and then around, and the page stays. The list of the pages is one stop; the arrow keys change the page. Shift+Tab goes the other way |
+| fix | The statistics bar was counted in the background while the level changed. A count could fail, or show numbers of a room that was half changed, and the log of a day had dozens of warnings about it | The objects and the room are counted between two changes, and the numbers are those of the level as it is. A change that comes meanwhile is counted next |
+| fix | With monitors of different scales, the menu of a right click could open away from the pointer. So could the function list of the event sets, the preview beside a path in the level settings, and the messages in the corner of a view | They open where they belong, also on a monitor left of or above the first one. A window that does not fit there stays on the monitor of the pointer |
+| fix | A window that the command palette opened closed at once, as if with OK, when the 3D view had the keyboard before; the level settings were applied that way | The Enter of the palette opens the window and does nothing more, also while it is held. In TombIDE the same |
 | new | The command palette (Ctrl+Shift+P) showed names only | Commands that have an icon in the menu, the toolbar or a panel show it beside the name, also the ones that add a light |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | fix | A sprite whose picture is in no wad of the level was invisible and could not be clicked | It shows the marker of a missing object |
@@ -103,6 +114,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger |
 | fix (TR1, TR2) | A wad converted to Tomb Engine: the puzzle items, puzzle holes and filled puzzle holes of TR1 found no slot, and the first filled hole of TR2 went to the slot of the third | They go to the slot of the same kind and number |
 | fix (TR1 to TR5) | A wad or a level converted to Tomb Engine, or a single object copied into a Tomb Engine wad: many objects, sprites and sounds had no counterpart or the wrong one. For example the flame emitters of TR1, TR2 and TR3, the pistols of TR3 and the smoke emitters of TR3, TR4 and TR5 were left out, the hammerhead of TR4 became a shark, and the trapdoors of TR1 could be pulled open by hand | They go to the counterpart in Tomb Engine. What is not certain is as before |
+| fix (TR1, TR2, TR3, TR5) | In a wad converted to Tomb Engine some objects still got lost, replaced each other or became other ones. For example the water crocodile, the panther and the water rat of TR1 and the moray eels of TR2 took the place of the crocodile, the lion, the big rat and the barracuda, only one of six TR2 objects such as the gong, the detonator and the helicopter was left, and the crow of TR5 and the third flame emitter of TR3 were missing | Animals that Tomb Engine does not have are left out, and the question before the conversion names them. The others have their own slot or the right one. More sounds of the animations are the right ones, for example Larson's shot (TR1), the zipper (TR2) and the crow (TR3) |
+| fix | A Tomb Engine level with an event that names an object by its former name, such as `CLASSIC_ROLLINGBALL`, gave an error in the game until somebody opened the event | Opening the level gives the object its current name, so a build is enough. The level is not marked as changed |
 | fix (TR1, TR2, TR3) | "Remove unused objects" also removed objects that the game makes or needs itself, such as the mutants in the pods of TR1, the dragon of TR2 and the keys in the inventory | They stay in the level |
 | fix | Some objects had a wrong name, for example "Sword of Damocles" for the second falling ceiling of TR1 and "Hydro propeller" for the UPV of TR3 | They have the name of what the engine does with them |
 | fix (Tomb Engine) | Five objects had a name that the engine does not know, for example CLASSIC_ROLLINGBALL. A node or a property with such a name gave an error in the game | They have the names of the engine, for example CLASSIC_ROLLING_BALL. A node that was saved with the old name keeps its object: open the event and save the level once |
@@ -111,6 +124,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix (speed) | Trigger window: a list with thousands of entries took several seconds to open, for example the timer of flipeffect 371 | It opens at once |
 | fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
 | fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Picking or finding another set, deleting the set itself and "Unassign" change it, as before |
+| fix | The box "Enable" of the event set editor was always empty and did nothing, so an event that is on looked off and could not be switched off | It shows and switches the event, with OK, Cancel and undo as for the rest of the event |
 | fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
 | behaves differently | The options of a volume and the activators showed only when the editor was opened from a volume | The activators show for every volume event set. The options show as soon as a volume is selected |
 | fix | Undo after dragging a room in the depth bar put it at a wrong height | At the old height |
@@ -136,6 +150,8 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
 | fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
 | fix | Undo of a new room could not be redone | It can |
+| fix | The room box of Room Options was empty after another level was opened or the selected room was renamed, and the boxes for the room type, reverb, effect and flipmap could lose their text too | They show the selected room and its values |
+| fix | A room that you copied with Ctrl+drag in the 2D map landed short of the mouse, by as much as you had moved before the copy was made | It lands where the mouse is |
 | fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
 | fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
 | fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
@@ -215,7 +231,7 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | TR1X, TR2X and TR3X: warnings at the limits of the old games, such as 256 moveables, 20 lights or 2800 faces in a room, and 1800 texture infos | The limits of TRX count: 10240 moveables, 1024 rooms, 32767 lights, vertices and faces in a room, and 32768 texture infos |
 | fix | TR1X, TR2X and TR3X: "Portal ... can't be added" for a floor or ceiling portal to one of the last rooms of a level with more than 255 rooms, although the portal works in the game | No warning. The order of the rooms in the level is as before |
 | fix | TR3X, a level with more than 255 rooms: a sector with a floor or ceiling portal to one of the last rooms had a wrong pathfinding box. Enemies went wrong ways, and the game could crash. TR1X and TR2X were right | The box is right. Build the level again to get it |
-| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The hint of the crawl height says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go still counts without crawling, as before |
+| fix | TR1X and TR2X: the level settings said that Lara cannot crawl there | The tooltip of the box "Lara can crawl" says how it is: TRX lets her crawl by default, a player can switch crawling off or on, and `enable_crawling` under `enforced_config` in the game files decides it for your game. The check of where Lara can go counts without crawling until you tick the box |
 | fix | TR2X: two light effects of a room were called "Move" and "Glow & Move" | They are called "Flicker" and "Sunset", as in TR2. The level is the same |
 | fix | TombEngine: floors between two clicks and 36 degrees counted as slides in some places and not in others | Lara slides from 36 degrees on, which is a rise of 744 units over a sector, and everything in the editor says the same: the slide arrows, the mark for illegal slopes, the check of where Lara can go, and the ramps and slopes of the agent commands. Slopes in whole clicks are judged as before |
 | fix | TombEngine: a water room with the light effect "Reflection" had no caustics | It has them, unless "No caustics" is on. Build the level again to get it |
@@ -236,6 +252,9 @@ A level compiles as before, with these exceptions:
 | --- | --- | --- |
 | fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix (TR4, TR5, TRNG) | A scrolling texture stood still on a triangle whose texture was turned in the editor, while the faces around it scrolled | It scrolls |
+| fix (TR4, TR5, TRNG) | Triangles of merged statics, imported geometry and objects, and the back of double-sided triangles, could show a scrolling texture turned to the wrong side | They show it as in the editor |
+| fix | A picture at the right or lower edge of its image that a group tool spread over several faces could be black on some faces, or show another texture, for example 64 x 64 pixels over 7 sectors. The same happened to parts of animated frames | All faces show their part |
 | fix | A level last saved in 2018 or earlier: a room with both mist and reflection opened with reflection only | It opens with mist, as it did up to version 1.2.8 |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
@@ -278,6 +297,8 @@ meant them:
 | behaves differently | More than 1024 animated sequences overran another table, without a warning | The last ones stand still, with a warning |
 | fix (every engine) | The warning about a sound that is too long measured its file. 20 seconds at 11 kHz and 8 bit passed without one, although they are four times as long in the level, and a long stereo file gave one for nothing | It measures the sound as it goes into the level. The limit is the same: 256 KB, which are about 6 seconds, and 32 MB for Tomb Engine |
 | new warning | TRNG has room for 512 rooms, flip rooms included. A level with more overwrites other data of the engine, and saving a game in it can crash. The editor said that 1023 are fine | The build warns above 512, and the statistics bar and `rules.get` show 512. You can still make more rooms, and the level is built as before |
+| new warning | The editor said that a room takes 65536 vertices. TRNG has the table of TR4 with 8192 places, and more overwrite its memory | The build warns above 8192, and the statistics bar and `rules.get` show 8192. The level is built as before |
+| new warning | A level could have 32767 texture infos without a warning. As in TR4, the faces of rooms can name 16384 of them, and a face with a higher one shows another texture | The build warns above 16384, and the statistics bar and `rules.get` show 16384. For TRNG the warning names the setting of the script that gives room for 32767: `Settings= SET_ACCEPT_EXTRA_TAILINFOS` in the [Options] section. With it you can go on, but its help says that it can disturb animated textures, so look at those. TRNG Community Edition does nothing with this setting, so its warning does not name it. The level is built as before |
 | new warning | A room in a slot above 511 cannot be found by its number in the script, and a static mesh in it can be mixed up with another one | The build names the first such room. A new room takes the lowest free slot, so a room that is copied and deleted moves down |
 
 ### TR1 to TR5
@@ -291,11 +312,14 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | new warning (TR4 without TRNG) | The editor said that a room takes 65536 vertices. The game has places for 8192, and more overwrite its memory | The build warns above 8192, and the statistics bar and `rules.get` show it. The level is built as before |
 | new warning (TR4 without TRNG) | The editor said that TR4 takes 1024 moveables. The game has places for 256, and more overwrite its memory | The build warns above 256 that the game may crash, and `rules.get` says 256. The level is built as before |
 | new warning (TR1, TR2) | The editor said that a room takes 65536 vertices. The game has places for 1500, and more overwrite its memory | The build warns above 1500, with the number that the room has. The statistics bar and `rules.get` show 1500. Faces share their corners, so only a room with much imported geometry or many merged static meshes gets there. The level is built as before |
+| new warning (TR3) | The editor said that a room takes 65536 vertices. The original game has places for 1500, and more overwrite its memory | The build warns above 1500, and says that the TR3 exe which comes with Tomb Editor has room for 12000: if you ship that one, you can go on. The statistics bar and `rules.get` show 1500. The level is built as before. TR3X has no such limit |
 | new warning (TR4 without TRNG, TR5) | A level could have 32767 texture infos without a warning. The faces of rooms can name 16384 of them, and a face with a higher one shows another texture | The build warns above 16384, and so do the statistics bar and `rules.get`. The level is built as before |
 | fix (TR5) | The 3D view did not find the sky object of the wad, because it looked for it in another slot | With "Horizon" on, the 3D view shows the horizon of a TR5 wad behind rooms with a sky. The level is the same |
 | fix (TR1, TR2, TR1X, TR2X, TombEngine) | The number of faces of a room in the statistics bar left out the second side of double-sided faces: in TombEngine everywhere, in the others on static meshes that are merged into the room | It counts the faces that the level gets, in the statistics bar and in the agent commands |
 | behaves differently | The editor did not agree with itself about a room of 32 sectors, the border walls included: "Resize room" and merging took it, the build said that it is "very big", and `rooms.build`, `rooms.create-adjoining` and `build.corridor` refused it. It works in the game | 32 is the largest size everywhere, also for the size of new rooms in the options. From 33 on the build says what happens: the far walls turn up on the wrong side of the room. The question before a merge names the size of the new room with its walls; it was one sector too low |
 | fix (TR1, TR2, TR4 without TRNG, TR5) | A quicksand room that a level had from another engine was hidden in the room options, and its mark went into the level, where no engine reads it. Nothing said so | The mark is left out, and the build says that the room is dry in the game. If the light effect of the room is "Default", its vertices still move like those of a water room, as before |
+| fix (TR3, TR4, TR5) | The glide timer of a camera could not be changed, although the level had it and the games use it | It can. The view jumps to the new target with 0 and slides there with any other number. The original TR4 was tried; TR3 and TR5 were read. The level is built as before |
+| new warning (TR3, TR4, TR5, TombEngine, TR1X, TR2X, TR3X) | These games read the timer of a sector as a number from -128 to 127, so 200 is -56 for them. Only TRNG levels had a warning | The build, the level check and the agent commands say both numbers. The level is built as before |
 | fix (TR1 to TR5) | A camera that a level had from another engine kept values in the level that the game does not read: "Glide out" in TR1 to TR5, "Locked" and "Sniper" in TR3, and the second bit of "Sniper" in TR4 | The level has what the game reads: no glide out, a plain camera in TR3, and a locked camera for a sniper camera in TR4. The project keeps its values, and the game does the same as before |
 | behaves differently (TR3, TR4 without TRNG) | The footstep sounds "Custom 1" and "Custom 2" were offered. The games have 14 sounds and no such ones: both played the sound of mud | They are not offered. A level that has them keeps them and is built as before, and the build says how many sectors have a sound that the engine does not have. The build says so for the sounds from "Custom 3" on as well, also for TR5, TRNG and TR3X |
 | behaves differently (TR1, TR2, TR3) | A trigger that flips rooms took any number. The games have room for the flip maps 0 to 9, and a higher number makes them change other data of their own | The trigger window and the agent commands offer 0 to 9. A trigger with a higher number keeps it, also when you open it and press OK, and is built as before. The build, the level check and the commands say what is wrong with it |
@@ -305,12 +329,17 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | new warning (TR4 without TRNG, TR5) | A flyby sequence whose first camera has the flag "Create tracking camera" could have any number of cameras. The game loads all of them at once and has room for 16; more change other data of the game | The build names such a sequence with more than 16 cameras. The level is built as before |
 | behaves differently (TR1) | Antitriggers were offered. TR1 does not have them and takes them as plain triggers, so they turn their object on, not off | They are not offered, and an antipad is there to turn something off. An antitrigger that a level has stays, also when you open it and press OK, and is built as before. The build, the level check and the agent commands say what it does in the game. TR1X has antitriggers and keeps them |
 | behaves differently (TR5) | A trigger that finishes the level had a number and a timer, as in TR4, and secret triggers were offered. TR5 always goes to the next level of its script, and does nothing with a secret trigger: its secrets are the gold roses that Lara picks up | A trigger that finishes the level offers "The next level" only, and secret triggers are not offered. Triggers that a level has stay as they are, also when you open them and press OK, and are built as before. The build, the level check and the agent commands say what the game ignores |
+| fix (TR3, TR3X) | Room sprites were not offered, and a level that had them from TR1 or TR2 lost them in the build without a word. The games draw them | They are offered, shown in the 3D view and written into the level, as in TR1 and TR2. TR3 tints a sprite with its color; TR1 and TR2 make a brightness of it, and TR3X shows the sprite as it is. The 3D view shows the same in the lighting mode. A sprite that no wad has is left out with a warning, and the level check names it. A TR3 level that has sprites is built differently: they appear |
+| behaves differently (TR4) | A placed object got a script ID, although TR4 does not read one and the editor did not show it. Copied and pasted rooms got IDs too, in every engine | Only TRNG and TRNG Community Edition give script IDs. IDs that a TR4 level has already stay in its project. The built level is the same |
+| behaves differently (TRNG) | When a level became a TRNG level, an object without a script ID stayed without one, so a script or a trigger could not name it | Every object without an ID gets one, in the same undo step as the change of the engine. IDs that are there stay. When more than 6000 objects need one, a message says how many got none |
+| behaves differently (Tomb Engine) | `objects.assign-script-id` gave an object a script ID, which nothing in Tomb Engine reads and the project file does not keep | The command is refused, as in every engine without script IDs. Use a Lua name (`objects.rename`) |
 
 ## WadTool
 
 | Kind | Before | Now |
 | --- | --- | --- |
 | fix | Animations and states with a missing or wrong name: Lara in Tomb Engine, the husky of TR5, the diver of TR3 | They have the names of the engine |
+| behaves differently | An object of an older game that Tomb Engine does not have, copied alone into a Tomb Engine wad, went without a question to the slot with the same number, which belongs to another object there | A message names the object, and you choose its slot. Cancel copies nothing |
 | fix (Tomb Engine) | In a wad with the giant mutant, the double of Lara could be shown with body parts of the mutant | It is shown with its own body |
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
@@ -408,6 +437,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | A number that was typed without Enter went to another object when you then right-clicked a bone, turned the wheel over the timeline, searched the next sound or clicked in another window. Ctrl+S saved without it (WadTool, SoundTool) | It goes to the object that it was typed for, and is saved |
 | fix | The texture maps of Tomb Editor and WadTool had no scroll bars | They have, as in the classic tools |
 | fix | After Enter in the search of a drop-down list, the list opened again when it was closed | It closes at the first try |
+| fix | When Tab went to an entry of an open drop-down list while the mouse rested, Enter could take the entry that was marked before | Tab marks the entry that it goes to, and Enter takes that one |
 | looks different | The entry that the arrow keys reached in an open drop-down list was hard to see | It has a background |
 | behaves differently | A search for one letter that no entry contains showed every entry | It shows none |
 | fix | A search in one texture list of the texture remap window also filtered the other one | Each list searches for itself |
@@ -442,7 +472,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 Fixes of Windows run 6: the caption buttons work on a monitor with another scale, a maximized panel remembers its normal size
 and place, and a window keeps its size when it opens on a monitor with a higher scale.
 
-## AI agents
+## Agents
 
 Without a connected agent nothing here can be noticed.
 
@@ -452,9 +482,27 @@ Without a connected agent nothing here can be noticed.
 | new | TombIDE showed only the agents of the script editor | It shows every connection on every page, each with its own Stop |
 | fix | A backup was made of the level that was open when the agent connected | Each level gets one right before the first change of an agent. WadTool and SoundTool make none |
 | behaves differently | A project could be closed or changed while an agent imported a level or installed a plugin | It is busy until the agent is done: other pages do not open and the project does not close |
+| fix | `triggers.add` and `triggers.edit` took a timer from 0 to 255 only, and an edit of another value set a negative timer to 0 | They take -128 to 255, as the trigger window does, and an edit keeps the timer |
 | fix | Some agent changes had no undo step: renaming, script ids, flyby numbers | They have one |
 | fix | A preview or a batch could save or build | Refused |
 | behaves differently | Building and playing asked with the name of the command only | The question names the program and the file, and is asked again when they change. Changing the game paths asks as well |
+
+### What the builder decides for agents
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| new | Whether Lara crawls in your game was fixed for each engine: never in TR1, TR2, TR1X and TR2X | The box "Lara can crawl" on the Gameplay page of the level settings decides it for the checks and for agents. TR1 and TR2 have no crawling, so the box is grayed out there |
+| new | Agents split floors and ceilings into triangles as they liked | The box "Only square floors and ceilings (no triangles)" on the same page keeps them from it. Without the box an agent may do it, and with it an agent does it only when you ask for it. TR1 and TR2 have no triangles, so an agent makes none there unless you ask. The same holds for the collision that a ghost block moves. What you build yourself is never refused |
+| fix | An agent that raised a wall sector in the opening of a portal moved the floor of the room behind it, as the key does, but its answer said nothing of it. So agents left ridges in both rooms of an opening | The answer names every sector beyond the asked ones whose floor or ceiling moved, with its room, and says that such a wall stands for the room behind it |
+| fix | `objects.edit` refused the color of a room sprite, and with it the rest of the call | It sets the color, as the color command and the palette do, in the same undo step as the sprite and its frame |
+| fix (TRNG) | The level check said that no trigger names a door although a TRNG action or a condition names it | A door that a TRNG action, flip effect or timer field names is taken as open once Lara sets the trigger off, and one line says so, since the check does not know what the trigger does. For a door that only a condition, a dummy or an anti trigger names, it says that no trigger opens it, and which one names it |
+| new | An agent knew nothing of your game that is not in the level | Notes for agents: a page "Agents" in the level settings for one level, and the last section on the Game page of TombIDE for the whole project. They are the file `AGENTS.md` beside the level or the project, so an agent with access to your files can write them for you. An agent reads them before it builds |
+
+The notes of a level are written with OK or Apply and dropped with Cancel, and undo does not take them back. TombIDE
+saves them while you write. When something else changes the file while you are writing, you are asked which text stays.
+TombIDE asks once more before you leave the page or close the project; Cancel, Escape and the X go back to the notes with
+both texts as they were. When the notes cannot be saved, the project does not close without asking. In TombIDE the box
+has the font of the script editor, with its family and size from the options.
 
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are

@@ -75,30 +75,29 @@ namespace TombEditor.Controls.Panel3D
             }
 
             PickingResult newPicking = DoPicking(GetRay(location.X, location.Y), true);
-            var screen = PointToScreen(location);
 
             // A menu opened while the mouse-up message is still being processed is dismissed
             // right away by the host window, so it is shown once the message has been handled.
             System.Windows.Application.Current.Dispatcher.BeginInvoke(
-                new System.Action(() => ShowContextMenu(newPicking, screen)),
+                new System.Action(() => ShowContextMenu(newPicking)),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
-        private void ShowContextMenu(PickingResult picking, Point screen)
+        private void ShowContextMenu(PickingResult picking)
         {
             if (picking is PickingResultObject pickedObject)
             {
                 if (pickedObject.ObjectInstance is ISpatial)
-                    _currentWpfContextMenu = MaterialObjectWpfContextMenu.Show(_editor, this, pickedObject.ObjectInstance, screen);
+                    _currentWpfContextMenu = MaterialObjectWpfContextMenu.Show(_editor, this, pickedObject.ObjectInstance, this);
             }
             else if (picking is PickingResultSector pickedSector)
             {
                 if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pickedSector.Pos))
                     _currentWpfContextMenu = SelectedGeometryWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, screen);
+                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, this);
                 else
                     _currentWpfContextMenu = SectorWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, pickedSector.Pos, screen);
+                        _editor, this, pickedSector.Room, pickedSector.Pos, this);
             }
         }
     }

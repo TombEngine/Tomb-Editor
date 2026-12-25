@@ -15,7 +15,7 @@ phases and a design that the owner approves first.
 | 2 | Animation import fault, then animation and whole model export | small, then medium | yes | now |
 | 3 | A panel with the problems of the level | medium | yes | now |
 | 4 | Ghost blocks on diagonal walls | small | yes | done |
-| 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | after 4 |
+| 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | done |
 | 6 | Fog in the 3D view | medium | yes | after the engine rules |
 | 7 | Animated textures in the 3D view | medium | yes | after the engine rules |
 | 8 | Position keyframes for every mesh | medium here, small in the engine | not yet: the engine has no support | backlog (owner decision, 2026-12-22) |
@@ -110,19 +110,21 @@ visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel
 
 **What works:** on a diagonal *step* a ghost block moves both halves together. On a diagonal *wall* it moves the floor and
 ceiling of the open half; the offset of the corner in the solid half is kept without effect
-(`GhostBlockInstance.IsHiddenCorner`). Full walls are refused. A ghost block on a plain sector cannot be diagonal at all.
+(`GhostBlockInstance.IsHiddenCorner`). Full walls are refused.
 
 A level file marks a ghost block with offsets on a diagonal wall with the chunk `TeGhostDiag` beside `TeGhost2`. Without the mark
 the file is from a version where it had no effect, and the loader sets its offsets to zero with a message
-(`LegacyRepair.ResetGhostBlocksOnDiagonalWalls`). The flags of the chunk are the place for the diagonal of its own below.
+(`LegacyRepair.ResetGhostBlocksOnDiagonalWalls`). The flags of the chunk also hold the diagonal of its own below.
 
-**Step 5, medium:** give the ghost block a diagonal of its own, with separate heights for the two halves and the choice of a
-wall for one of them. The collision formats of all engines can hold it, because it is what a real diagonal step compiles
-to. It needs flags and data in the chunk `TeGhostDiag` of the level file (older editors show the ghost block without it),
-handles for the two corners on the diagonal, undo, the transform of rooms, and the agent commands.
+**A diagonal of its own** (`GhostBlockInstance.Diagonal.cs`): a step in the floor, in the ceiling or in both, or a wall in one half
+(`HasWallHalf`; then the floor and the ceiling have the same split). `Sector.GetCollisionSurface` gives the drawn surface with the
+offsets and the split of the ghost block, so the compilers, the pathfinding boxes and the checks need no case of their own. In the
+chunk `TeGhostDiag` the flags hold the two splits (bits 0 to 2 and 3 to 5), whether a step half has two heights of its own (bits 6
+and 7, followed by two numbers each) and the wall (bit 8). Without a diagonal the bytes are those from before. An older editor
+ignores the flags and shows the four corners.
 
-**Decided:** when the sector is already split along the other diagonal, the engines cannot hold both. It is allowed, with a warning.
-The diagonal buttons and the context menu work on a selected ghost block as they do on a floor, a ceiling and a wall.
+A surface has one diagonal in every engine. When the sector is drawn with the other one, that of the ghost block replaces it, with a
+warning. TR1 and TR2 have one slope for a whole surface and no solid half, so they get a warning too (`DiagonalStepsCheck`). On a drawn wall the diagonal has no effect.
 
 ## 6. Fog (#42, #702)
 
@@ -183,8 +185,8 @@ place where the position goes: today it is the fixed joint, plus the position fo
 
 Not now. The geometry of the largest room took 28 ms and its upload about 10; the lighting took up to 1650. Item 1 removes the
 delay that is felt. A partial build would need a new way to number the vertices, which undo, picking, the 3D view and both
-compilers rely on. If the detail geometry ([detail-geometry.md](detail-geometry.md)) multiplies the faces, measure again: its
-first phase cleans up exactly this code.
+compilers rely on. Divided and sculpted faces multiply the triangles; how a stroke
+stays fast without a partial build is in [geometry-plan.md](geometry-plan.md), section 10.
 
 ## 10. Hide and show objects, and visibility groups
 
@@ -235,10 +237,14 @@ From the open issues and from what is missing next to the ideas above.
   straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
   selected sector needs no change of the engine. Large value for every test of a level. Medium. It does not have to wait for
   the refactor.
+- **A picture from the game for agents:** start the compiled level, put the camera at a place and answer the picture. An agent did this with a
+  script of its own in a copy of the game, because no picture of the editor shows the light, the fog and the sky as the player sees them.
+  It needs a place to start from (the item above), a small script that sets the camera, and a way for the game to write a picture and end.
+  Medium; the last part is a question for Tomb Engine.
 
 ## Recommended order
 
 1. The faults of the agent bridge review, and the import fault of item 2.
 2. The engine rules, as planned. Items 1, 2 and 3 can run beside it, because they touch other files.
-3. Diagonal ghost blocks (4, then 5), fog (6), animated textures (7).
+3. Fog (6), animated textures (7). Diagonal ghost blocks (4 and 5) are done.
 4. The refactor of `Room`, then the items that wait for it.

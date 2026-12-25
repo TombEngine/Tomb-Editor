@@ -18,10 +18,11 @@ namespace WadTool.Commands;
 /// faces and the vertices of one mesh, and the lights of a static.
 /// </summary>
 /// <remarks>The rules of <see cref="WadContentCommandContributor"/> hold here too. Moving vertices is left to the mesh editor and to <c>mesh.import</c>.</remarks>
+/// <param name="workspace">The open wads, which tell whether a change still has to be saved.</param>
 /// <param name="content">Finds the objects of the open wads.</param>
 /// <param name="meshes">Changes the skeletons, the meshes and the lights.</param>
 /// <param name="text">The texts of the titles, categories and descriptions.</param>
-public sealed class WadMeshCommandContributor(WadContentService content, WadMeshService meshes, ILocalizationService text) : ICommandContributor
+public sealed class WadMeshCommandContributor(IWadWorkspace workspace, WadContentService content, WadMeshService meshes, ILocalizationService text) : ICommandContributor
 {
     /// <inheritdoc />
     public string Contributor => "wadtool.meshes";
@@ -181,5 +182,5 @@ public sealed class WadMeshCommandContributor(WadContentService content, WadMesh
     }
 
     private CommandDescriptor Create<TArguments, TResult>(string id, CommandKind kind, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => WadAnswers.CreateCommand(text, id, kind, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(text, workspace, id, kind, titleKey, categoryKey, run);
 }

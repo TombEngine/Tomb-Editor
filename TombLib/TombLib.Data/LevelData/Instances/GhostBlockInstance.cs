@@ -6,7 +6,7 @@ using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData
 {
-    public class GhostBlockInstance : SectorBasedObjectInstance, ISpatial, ICopyable
+    public partial class GhostBlockInstance : SectorBasedObjectInstance, ISpatial, ICopyable
     {
         public SectorSurface Floor;
         public SectorSurface Ceiling;
@@ -15,12 +15,17 @@ namespace TombLib.LevelData
         private SectorEdge? _selectedCorner;
 
         /// <summary>
-        /// Gets or sets the corner whose handle is selected, or <see langword="null"/> when the whole ghost block is. A corner that a change of the sector hides counts as not selected.
+        /// Gets or sets the corner whose handle is selected, or <see langword="null"/> when the whole ghost block is. A corner that a change of the sector hides counts as not selected. Setting it
+        /// selects the handle of the main half; <see cref="SelectHandle"/> selects any handle.
         /// </summary>
         public SectorEdge? SelectedCorner
         {
-            get => _selectedCorner is { } corner && IsHiddenCorner(corner) ? null : _selectedCorner;
-            set => _selectedCorner = value;
+            get => _selectedCorner is { } corner && IsHandle(SelectedFloor, corner, SelectedHalf) ? corner : null;
+            set
+            {
+                _selectedCorner = value;
+                _selectedHalf = SurfaceHalf.Main;
+            }
         }
 
         public VectorInt2 SectorPosition
@@ -43,13 +48,13 @@ namespace TombLib.LevelData
         /// <summary>Gets whether the ghost block moves the collision of its sector.</summary>
         public bool Valid => ValidFloor || ValidCeiling;
 
-        /// <summary>Gets whether the ghost block moves the floor of the collision.</summary>
+        /// <summary>Gets whether the ghost block moves or cuts the floor of the collision.</summary>
         public bool ValidFloor => HasAnyOffset(GetActingOffsets(floor: true));
 
-        /// <summary>Gets whether the ghost block moves the ceiling of the collision.</summary>
+        /// <summary>Gets whether the ghost block moves or cuts the ceiling of the collision.</summary>
         public bool ValidCeiling => HasAnyOffset(GetActingOffsets(floor: false));
 
-        /// <summary>Gets whether the ghost block has any offset, also one that has no effect in its sector.</summary>
+        /// <summary>Gets whether the ghost block has any offset or a diagonal of its own, also one that has no effect in its sector.</summary>
         public bool HasOffsets => HasAnyOffset(Floor) || HasAnyOffset(Ceiling);
 
         /// <summary>
@@ -57,10 +62,16 @@ namespace TombLib.LevelData
         /// the open half (see <see cref="IsHiddenCorner"/>).
         /// </summary>
         /// <param name="floor">Whether to get the offsets of the floor instead of those of the ceiling.</param>
-        /// <returns>The offsets of the four corners, in world units.</returns>
+        /// <returns>The offsets of the four corners, in world units, or those of two halves when the ghost block cuts the surface along a diagonal of its own.</returns>
         public SectorSurface GetActingOffsets(bool floor)
         {
             SectorSurface offsets = floor ? Floor : Ceiling;
+
+            if (HasActingDiagonal(floor))
+                return ActsAsWallHalf ? WithoutWallOffsets(offsets) : offsets;
+
+            if (offsets.DiagonalSplit != DiagonalSplit.None)
+                offsets = Sector.IsDiagonalWall ? GetOffsetsBesideWall(floor) : default;
 
             for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
             {
@@ -81,7 +92,7 @@ namespace TombLib.LevelData
             => Room is not null && Sector.IsAnyWall && (Sector.IsFullWall || corner == Sector.Floor.DiagonalSplit.GetMainCorner());
 
         private static bool HasAnyOffset(SectorSurface offsets)
-            => offsets.XnZp != 0 || offsets.XpZp != 0 || offsets.XpZn != 0 || offsets.XnZn != 0;
+            => offsets.DiagonalSplit != DiagonalSplit.None || offsets.XnZp != 0 || offsets.XpZp != 0 || offsets.XpZn != 0 || offsets.XnZn != 0;
 
         public GhostBlockInstance() : base(new RectangleInt2()) { }
 
@@ -97,45 +108,42 @@ namespace TombLib.LevelData
             if (Room is not null && !Editable)
                 return "no effect in a full wall";
 
-            return "floor: (" + Clicks(Floor) + ")\n" +
-                   "ceiling: (" + Clicks(Ceiling) + ")";
+            return "floor: " + Describe(floor: true) + "\n" +
+                   "ceiling: " + Describe(floor: false);
 
-            string Clicks(SectorSurface offsets) => string.Join(", ", Enumerable.Range(0, 4)
-                .Select(i => (SectorEdge)i)
-                .Where(corner => !IsHiddenCorner(corner))
-                .Select(corner => offsets.GetHeight(corner) / (float)Level.FullClickHeight));
+            string Describe(bool floor)
+            {
+                if (Room is null || !HasActingDiagonal(floor))
+                    return "(" + Clicks(floor, half: null) + ")";
+
+                return (ActsAsWallHalf ? "wall" : "(" + Clicks(floor, SurfaceHalf.Main) + ")") + " / (" + Clicks(floor, SurfaceHalf.Step) + ")" +
+                    (ReplacesDrawnDiagonal(floor) ? "\nreplaces the drawn diagonal" : string.Empty);
+            }
+
+            string Clicks(bool floor, SurfaceHalf? half) => string.Join(", ", GetHandles(floor)
+                .Where(handle => half is null || handle.Half == half)
+                .Select(handle => (floor ? Floor : Ceiling).GetHeight(handle.Corner, handle.Half) / (float)Level.FullClickHeight));
         }
 
         public void Move(int delta, bool? forceSurface = null)
         {
-            if (SelectedCorner.HasValue)
-                Move(SelectedCorner.Value, delta, forceSurface.HasValue ? forceSurface.Value : SelectedFloor);
-            else
-                for (int i = 0; i < 4; i++)
-                    Move((SectorEdge)(i), delta, forceSurface.HasValue ? forceSurface.Value : SelectedFloor);
-        }
+            bool floor = forceSurface ?? SelectedFloor;
 
-        private void Move (SectorEdge edge, int delta, bool floor)
-        {
-            if (IsHiddenCorner(edge))
-                return;
+            if (SelectedCorner is { } corner)
+            {
+                MoveHandle(floor, corner, HasActingDiagonal(floor) ? SelectedHalf : GetUndividedHalf(floor), delta);
+            }
+            else if (HasActingDiagonal(floor))
+            {
+                if (!ActsAsWallHalf)
+                    MoveWholeHalf(floor, SurfaceHalf.Main, delta);
 
-            if (floor)
-                switch (edge)
-                {
-                    case SectorEdge.XnZn: Floor.XnZn += delta; break;
-                    case SectorEdge.XnZp: Floor.XnZp += delta; break;
-                    case SectorEdge.XpZn: Floor.XpZn += delta; break;
-                    case SectorEdge.XpZp: Floor.XpZp += delta; break;
-                }
+                MoveWholeHalf(floor, SurfaceHalf.Step, delta);
+            }
             else
-                switch (edge)
-                {
-                    case SectorEdge.XnZn: Ceiling.XnZn += delta; break;
-                    case SectorEdge.XnZp: Ceiling.XnZp += delta; break;
-                    case SectorEdge.XpZn: Ceiling.XpZn += delta; break;
-                    case SectorEdge.XpZp: Ceiling.XpZp += delta; break;
-                }
+            {
+                MoveUndivided(floor, delta);
+            }
         }
 
         /// <summary>
@@ -179,6 +187,12 @@ namespace TombLib.LevelData
         /// <param name="floor">Whether to get the point at the floor instead of the one at the ceiling.</param>
         public Vector3 Center(bool floor)
         {
+            if (HasActingDiagonal(floor))
+            {
+                Vector3[] handles = [.. GetHandles(floor).Select(handle => GetHandlePosition(floor, handle.Corner, handle.Half, apart: false))];
+                return (handles.Aggregate(Vector3.Add) / handles.Length) + new Vector3(0.0f, 96.0f, 0.0f);
+            }
+
             var pos = ControlPositions(floor);
 
             // The corner in the solid half would pull the marker to the wall.

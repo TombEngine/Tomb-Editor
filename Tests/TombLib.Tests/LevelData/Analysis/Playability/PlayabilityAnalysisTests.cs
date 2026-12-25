@@ -1,3 +1,4 @@
+using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
@@ -5,6 +6,7 @@ using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.VisualScripting;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
@@ -100,6 +102,59 @@ public class PlayabilityAnalysisTests
         Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning));
         Assert.AreEqual(new VectorInt2(6, 2), findings[0].Sector, "The finding of the door is at the door.");
         Assert.AreSame(level.East.Room, findings[1].Room, "Portals join the room behind the door to Lara's room, so not getting in is this check's finding.");
+    }
+
+    [TestMethod]
+    [DataRow("DoorsOfTheHall = { 'hall_door', 'other' }", true)]
+    [DataRow("GetMoveableByName(\"hall_door\"):Enable()", true)]
+    [DataRow("-- GetMoveableByName(\"hall_door\")", false, DisplayName = "In a comment")]
+    [DataRow("--[[ Old:\nGetMoveableByName(\"hall_door\")\n]]", false, DisplayName = "In a comment of several lines")]
+    [DataRow("--[[ Old\n]] GetMoveableByName(\"hall_door\")", true, DisplayName = "Behind a comment")]
+    [DataRow("GetMoveableByName(\"hall_door_2\")", false, DisplayName = "Another name")]
+    public void ADoorThatOnlyTheLevelScriptNamesIsTakenAsOpen_AndTheCheckSaysSoOnce(string script, bool opens)
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllText(path, script);
+            level.Level.Settings.TenLuaScriptFile = path;
+
+            PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+            LevelFinding[] findings = [.. PlayabilityCheck.Findings(report, level.Level)];
+
+            Assert.AreEqual(opens ? PlayProblem.None : PlayProblem.NoTrigger, report.Doors.Single().Problem);
+            Assert.AreEqual(opens, RoomOf(report, level.East).Reached > 0, "The room behind the door is judged as if the door were open.");
+            Assert.AreEqual(opens ? 1 : 2, findings.Length, "Shut, the door and the room behind it are findings.");
+            Assert.AreEqual(opens, findings[0].Message.Contains("may be opened by a script (named in the level script " + Path.GetFileName(path), StringComparison.Ordinal), findings[0].Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void ADoorThatANodeOfAnEventSetNamesIsTakenAsOpen()
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        var set = new VolumeEventSet { Name = "Open the hall" };
+        var first = new TriggerNodeAction();
+        var second = new TriggerNodeAction();
+
+        second.Arguments.Add(new TriggerNodeArgument { Name = "moveable", Value = "\"hall_door\"" });
+        first.Next = second;
+        set.Events[EventType.OnVolumeEnter].Nodes.Add(first);
+        level.Level.Settings.VolumeEventSets.Add(set);
+
+        DoorReach door = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual((0, "the event set Open the hall"), (door.OpenedAt, door.ScriptedIn));
     }
 
     [TestMethod]
@@ -422,6 +477,120 @@ public class PlayabilityAnalysisTests
         Assert.AreEqual(0, report.Finishes.Count);
     }
 
+    [TestMethod]
+    public void ATrngActionThatNamesADoorIsTakenToOpenIt_AndTheCheckSaysSoOnce()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+        TriggerInstance trigger = NgAction(level.West, 3, 3, door);
+
+        // The code bits belong to the triggers of objects, so the bits of the sector do not keep the door shut.
+        trigger.CodeBits = 0b00001;
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+        DoorReach reach = report.Doors.Single();
+
+        Assert.AreEqual(1, reach.OpenedAt);
+        Assert.IsTrue(reach.IsAssumed);
+        Assert.AreSame(trigger, reach.Openers.Single().Trigger);
+        Assert.IsTrue(reach.Openers.Single().IsAssumed);
+        Assert.AreEqual(1, RoomOf(report, level.East).FirstReachedAt, "The room behind the door is judged as if the trigger opened the door.");
+
+        LevelFinding finding = new PlayabilityCheck().Run(level.Level).Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        StringAssert.Contains(finding.Message, "may be opened by a TRNG trigger, a plain trigger with the target type ActionNg in the room 'West' at sector (3, 3)");
+    }
+
+    [TestMethod]
+    public void ATrngTriggerOutOfLarasReachDoesNotOpenItsDoor()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+
+        NgAction(level.East, 4, 2, level.Door());
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.IsNull(reach.OpenedAt);
+        Assert.AreEqual(PlayProblem.TriggerNotReached, reach.Problem);
+    }
+
+    [TestMethod]
+    [DataRow(TriggerType.Trigger, false, DisplayName = "A plain trigger of the same sector opens the door for certain")]
+    [DataRow(TriggerType.Antitrigger, true, DisplayName = "An anti trigger does not, but the action runs")]
+    [DataRow(TriggerType.Dummy, null, DisplayName = "A dummy runs nothing")]
+    public void TheTypeOfTheSectorHoldsForTheObjectTriggersAlone(TriggerType type, bool? isAssumed)
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+
+        level.TriggerFor(door, level.West, 3, 3, type);
+        NgAction(level.West, 3, 3, door).TriggerType = type;
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual(isAssumed is null ? null : 1, reach.OpenedAt);
+        Assert.AreEqual(isAssumed ?? false, reach.IsAssumed);
+    }
+
+    [TestMethod]
+    public void AConditionThatTestsADoorDoesNotOpenIt_AndTheMessageDoesNotSayThatNoTriggerNamesIt()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+
+        level.West.Add(new TriggerInstance(new RectangleInt2(3, 3, 3, 3))
+        {
+            TriggerType = TriggerType.ConditionNg,
+            TargetType = TriggerTargetType.ParameterNg,
+            Target = level.Door(),
+            Timer = new TriggerParameterUshort(26)
+        });
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+        string message = PlayabilityText.Of(reach, TRVersion.Game.TRNG)!.Message;
+
+        Assert.AreEqual(PlayProblem.NoTrigger, reach.Problem);
+        Assert.AreEqual(0, reach.Openers.Count);
+        StringAssert.Contains(message, "stays shut: no trigger opens it. It is named by a condition trigger in the room 'West' at sector (3, 3)");
+    }
+
+    [TestMethod]
+    public void ManyDoorsOfTrngTriggersAreOneFinding()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+        MoveableInstance second = level.Place("DOOR_TYPE1", level.East, 5, 2, 90.0f);
+
+        NgAction(level.West, 3, 3, door);
+        NgAction(level.West, 4, 3, second);
+
+        StringAssert.Contains(new PlayabilityCheck().Run(level.Level).Single().Message, "2 doors may be opened by TRNG triggers that name them: ");
+    }
+
+    [TestMethod]
+    public void ATrngTriggerShowsTheHiddenItemThatItNames()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance hidden = level.Item("SMALLMEDI_ITEM", level.West, 4, 3);
+        hidden.Invisible = true;
+
+        NgAction(level.West, 3, 3, hidden);
+
+        Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt);
+    }
+
+    // The action that activates an object with a timer.
+    private static TriggerInstance NgAction(RoomBuilder room, int x, int z, MoveableInstance target)
+    {
+        return room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z))
+        {
+            TargetType = TriggerTargetType.ActionNg,
+            Target = target,
+            Timer = new TriggerParameterUshort(43),
+            Extra = new TriggerParameterUshort(0)
+        });
+    }
+
     private static TriggerInstance Trigger(Doorway level, MoveableInstance target)
         => level.Level.ExistingRooms.SelectMany(static room => room.Triggers).Single(trigger => trigger.Target == target);
 
@@ -454,9 +623,11 @@ public class PlayabilityAnalysisTests
 
         public RoomBuilder East { get; }
 
-        public static Doorway Build(bool placeLara = true)
+        public static Doorway Build(bool placeLara = true, TRVersion.Game game = TRVersion.Game.TombEngine)
         {
-            var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+            NgCatalogLoader.EnsureLoaded();
+
+            var builder = new LevelBuilder(game);
             RoomBuilder west = builder.AddRoom("West", 8, 5);
             RoomBuilder east = builder.AddRoom("East", 8, 5, new VectorInt3(6, 0, 0));
             west.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, east.Room);
@@ -478,7 +649,7 @@ public class PlayabilityAnalysisTests
 
         public MoveableInstance Place(string name, RoomBuilder room, int x, int z, float rotation = 0.0f, bool inWads = true)
         {
-            var id = new WadMoveableId(MoveableId(TRVersion.Game.TombEngine, name));
+            var id = new WadMoveableId(MoveableId(Level.Settings.GameVersion, name));
 
             if (inWads)
                 InMemoryWad.AddMoveable(Level.Settings, id);

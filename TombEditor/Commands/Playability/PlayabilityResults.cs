@@ -95,8 +95,8 @@ public sealed record PlayEntry(
     [property: Description("The key or puzzle item, as its Tomb Engine slot names it: for a hole the item it takes (KEY_ITEM1 for KEY_HOLE1, PUZZLE_ITEM2 for PUZZLE_HOLE2; two pieces, PUZZLE_ITEM2_COMBO1 and _COMBO2, make one), for an item what it is. Null otherwise, or for a hole that the catalogs pair with no item.")] string? Item,
     [property: Description("For a room, the number of its sectors that Lara can stand or swim in; null for the other kinds.")] int? Sectors,
     [property: Description("For a room, how many of those sectors she reaches; null for the other kinds.")] int? ReachedSectors,
-    [property: Description("For a door, the triggers that name it; for a hole, its key triggers; at most 10. Null for the other kinds.")] IReadOnlyList<PlayOpener>? Openers,
-    [property: Description("What is wrong, with the place of the cause, or null when nothing is.")] string? Message,
+    [property: Description("For a door, the triggers that open it; for a hole, its key triggers; at most 10. Null for the other kinds.")] IReadOnlyList<PlayOpener>? Openers,
+    [property: Description("What is wrong, with the place of the cause, or that only a script or a TRNG trigger may open the door; null when nothing is.")] string? Message,
     [property: Description("How to fix it, or null.")] string? Suggestion);
 
 /// <summary>A trigger that opens a door or uses a hole, and whether Lara sets it off.</summary>
@@ -106,10 +106,12 @@ public sealed record PlayEntry(
 /// <param name="Device">The switch, hole or pickup that the trigger waits for, or <see langword="null"/>.</param>
 /// <param name="ReachedSectors">How many of its sectors Lara reaches.</param>
 /// <param name="Step">The step at which it first fires, or <see langword="null"/>.</param>
+/// <param name="IsAssumed">Whether the check only assumes that the trigger opens the door.</param>
 public sealed record PlayOpener(
     [property: Description("The slot of the room of the trigger.")] int Room,
     [property: Description("The sectors of the trigger, in the room.")] SectorRect Area,
     [property: Description("The type of the trigger that sets up its sectors, which decides when they fire: switch (when Lara uses the switch), key (when she uses the hole with its item), pickup, trigger (when she gets there), pad, heavy (an object such as a pushed block sets it off; taken to fire when Lara gets there), and so on.")] TriggerType Type,
     [property: Description("The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector.")] string? Device,
     [property: Description("How many of its sectors Lara reaches.")] int ReachedSectors,
-    [property: Description("The step at which it first fires, or null when it never does.")] int? Step);
+    [property: Description("The step at which it first fires, or null when it never does.")] int? Step,
+    [property: Description("Whether the trigger is a TRNG action, flip effect or timer field that names the door in one of its parameters: the check does not know what it does with the door and takes it as opening it, whatever the code bits are.")] bool IsAssumed);

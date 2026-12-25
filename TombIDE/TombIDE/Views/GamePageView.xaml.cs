@@ -100,6 +100,7 @@ public partial class GamePageView : UserControl
 		yield return (GameSectionIds.Icon, IconSection);
 		yield return (GameSectionIds.Splash, SplashSection);
 		yield return (GameSectionIds.Images, ImagesSection);
+		yield return (GameSectionIds.Notes, NotesSection);
 	}
 
 	// The offset of an element from the top of the scrolled content.

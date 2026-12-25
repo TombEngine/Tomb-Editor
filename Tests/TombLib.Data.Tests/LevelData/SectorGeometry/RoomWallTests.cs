@@ -119,6 +119,67 @@ public class RoomWallTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AStepWhoseHalvesCrossHasAWallOnBothSidesOfTheCrossing(bool isFloor)
+    {
+        foreach (DiagonalSplit split in new[] { DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn })
+        {
+            foreach (int turned in new[] { 1, -1 })
+            {
+                var room = new Room(Level.CreateSimpleLevel(), 3, 3, Vector3.One, "Room", (short)(16 * Level.FullClickHeight));
+                Sector sector = room.Sectors[1, 1];
+                ref SectorSurface surface = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+                int main = isFloor ? 4 * Level.FullClickHeight : 12 * Level.FullClickHeight;
+
+                surface.SetHeight(main);
+                surface.DiagonalSplit = split;
+                surface.SetStepDiagonal(main - (turned * 2 * Level.FullClickHeight), main + (turned * 2 * Level.FullClickHeight));
+                room.BuildGeometry();
+
+                List<DrawnFace> faces = RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal);
+                SectorFace[] expected = isFloor
+                    ? [SectorFace.Wall_Diagonal_QA, SectorFace.Wall_Diagonal_QA_Reverse]
+                    : [SectorFace.Wall_Diagonal_WS, SectorFace.Wall_Diagonal_WS_Reverse];
+
+                CollectionAssert.AreEquivalent(expected, faces.Select(static face => face.Face).ToArray(), $"{split}, {turned}");
+
+                // The halves cross in the middle of the sector, and both faces end there.
+                var middle = new Vector3(1.5f * Level.SectorSizeUnit, main, 1.5f * Level.SectorSizeUnit);
+                Assert.IsTrue(faces.All(face => face.Points.Contains(middle)), $"{split}, {turned}");
+                AssertNoFaults(room);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AFlatStepHalfPastASlopedMainHalfIsDrawnAsOldRoomsHoldIt_UntilAnEditGivesItHeightsOfItsOwn(bool isFloor)
+    {
+        var room = new Room(Level.CreateSimpleLevel(), 3, 3, Vector3.One, "Room", (short)(16 * Level.FullClickHeight));
+        Sector sector = room.Sectors[1, 1];
+        ref SectorSurface surface = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+        SectorFace reverse = isFloor ? SectorFace.Wall_Diagonal_QA_Reverse : SectorFace.Wall_Diagonal_WS_Reverse;
+
+        surface.SetHeight(8 * Level.FullClickHeight);
+        surface.DiagonalSplit = DiagonalSplit.XnZp;
+        surface.XnZn = 10 * Level.FullClickHeight;
+        surface.XpZp = 6 * Level.FullClickHeight;
+        room.BuildGeometry();
+
+        Assert.IsTrue(surface.HalvesCross && !surface.StepHalfDetached, "The test needs a flat step half that crosses the main half.");
+        Assert.IsFalse(RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Any(face => face.Face == reverse));
+
+        sector.FixHeights(isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS);
+        room.BuildGeometry();
+
+        Assert.AreEqual((8 * Level.FullClickHeight, 8 * Level.FullClickHeight), surface.GetStepDiagonal(), "The shape stays.");
+        Assert.AreEqual(1, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count(face => face.Face == reverse));
+        AssertNoFaults(room);
+    }
+
+    [TestMethod]
     public void TheWallsOfARoomWithAPortalAreCoveredExactly()
     {
         var rooms = new RandomRooms(seed: 19, maxSplits: 3);
@@ -145,7 +206,9 @@ public class RoomWallTests
             string points = string.Join(" ", Enumerable.Range(range.Start, range.Count).Select(index =>
             {
                 Vector3 point = turn.TransformVec3(room.RoomGeometry.VertexPositions[index], RandomRooms.Size * Level.SectorSizeUnit, RandomRooms.Size * Level.SectorSizeUnit);
-                return FormattableString.Invariant($"({point.X}, {point.Y}, {point.Z})");
+
+                // The point where the halves of a step cross is a fraction, which a turn rounds in another place.
+                return FormattableString.Invariant($"({point.X:0.#}, {point.Y:0.#}, {point.Z:0.#})");
             }));
 
             walls.Add($"{identity.Face.GetVertical()} {points}");

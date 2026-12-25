@@ -12,6 +12,7 @@ namespace TombLib.LevelData.Analysis.Placeables;
 /// <param name="Wad">The index in the wads of the level of the first loaded wad that has the object, which is the one the level uses.</param>
 /// <param name="WadCount">How many loaded wads have the object.</param>
 /// <param name="Frames">The number of sprites of a sprite sequence, or <see langword="null"/> for the other kinds.</param>
+/// <param name="Mesh">The name of the mesh of a static mesh, or <see langword="null"/> for the other kinds and when it has none.</param>
 public sealed record Placeable(
     PlaceableKind Kind,
     uint Id,
@@ -21,4 +22,5 @@ public sealed record Placeable(
     string? TombEngineSlot,
     int Wad,
     int WadCount,
-    int? Frames);
+    int? Frames,
+    string? Mesh = null);

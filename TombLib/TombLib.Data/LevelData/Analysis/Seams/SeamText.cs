@@ -37,6 +37,8 @@ internal static class SeamText
 
         string subdivide = finding.Face switch
         {
+            _ when finding.Face.IsReverseDiagonal() =>
+                $"Move an end of the diagonal step of the {(finding.Face.IsFloorWall() ? "floor" : "ceiling")} of {sector} at its {corner} to {heights}, so this wall ends there",
             _ when finding.Face.IsFloorWall() =>
                 $"Add a floor subdivision (a free floor split, floor2 to floor9) to {sector} with its {corner} at {heights}, so this wall gets a corner there",
             _ when finding.Face.IsCeilingWall() =>

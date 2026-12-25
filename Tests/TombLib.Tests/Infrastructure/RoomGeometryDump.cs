@@ -13,7 +13,7 @@ namespace TombLib.Tests.Infrastructure;
 /// <summary>
 /// A deterministic text form of the geometry that <see cref="RoomGeometry"/> builds for the rooms of a level: every face of the vertex range lookup
 /// with its shape and its triangles (positions, the normal that the lighting uses, editor UVs and texture), the colors of the vertices by position,
-/// and the counts that <see cref="RoomGeometryStatistics.GetGeometryStatistics"/> gives. Floats are written so that they read back to the same value.
+/// and the counts that <see cref="RoomGeometryStatisticsExtensions.GetGeometryStatistics"/> gives. Floats are written so that they read back to the same value.
 /// </summary>
 internal static class RoomGeometryDump
 {

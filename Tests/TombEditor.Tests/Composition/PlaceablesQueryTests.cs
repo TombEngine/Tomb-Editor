@@ -1,10 +1,13 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Numerics;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Tests.Characterization;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.Wad;
@@ -68,6 +71,78 @@ public class PlaceablesQueryTests
 
         Assert.AreEqual(("WOLF", PlaceableCategory.Enemy), (byName.Objects.Single().Name, byName.Objects.Single().Category), "The name filter ignores case.");
         Assert.AreEqual((PlaceableKind.Static, 9u, 1), (statics.Objects.Single().Kind, statics.Objects.Single().ItemId, statics.Total));
+        Assert.IsNull(statics.Objects.Single().Size, "A mesh without a vertex has no size.");
+    }
+
+    [TestMethod]
+    public void TheSizeOfAStaticMeshIsListed_AndThatOfAPlacedOneHasItsScale()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        {
+            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 381.0f, 100.0f)]);
+
+            var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
+            editor.SelectedRoom.AddObject(editor.Level, instance);
+
+            var book = new ObjectAddressBook(editor.Level);
+
+            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+        });
+
+        Assert.AreEqual(new MeasuredSize(200, 381, 100, 0.5f), offered.Objects.Single().Size);
+        Assert.AreEqual(new MeasuredSize(400, 762, 200, 1.0f), placed.Size);
+    }
+
+    [TestMethod]
+    public void ASizeIsComparedWithTheHeadroomOfTheLevel()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        {
+            editor.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 500 };
+            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 250.0f, 100.0f)]);
+
+            var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
+            editor.SelectedRoom.AddObject(editor.Level, instance);
+
+            var book = new ObjectAddressBook(editor.Level);
+
+            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+        });
+
+        Assert.AreEqual(new MeasuredSize(200, 250, 100, 0.5f), offered.Objects.Single().Size);
+        Assert.AreEqual(new MeasuredSize(400, 500, 200, 1.0f), placed.Size);
+    }
+
+    [TestMethod]
+    public void AStaticMeshIsNamedByItsMesh_AndAPlacedObjectNamesItsWadWhenThereAreSeveral()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectSummary[] before, ObjectSummary[] after) = WithWads(editor =>
+        {
+            LevelSettings settings = editor.Level.Settings;
+            settings.Wads[0].Wad.Statics[staticId].Mesh.Name = "Red_Car";
+            editor.SelectedRoom.AddObject(editor.Level, new StaticInstance { WadObjectId = staticId });
+
+            ObjectSummary[] one = List(editor);
+            settings.Wads.Insert(0, InMemoryWad.Create(new Wad2 { GameVersion = TRVersion.Game.TombEngine }));
+
+            return (Run(editor, "{\"name\": \"car\"}"), one, List(editor));
+        });
+
+        Assert.AreEqual((9u, "Red_Car"), (offered.Objects.Single().ItemId, offered.Objects.Single().Mesh), "The name filter reads the name of the mesh too.");
+
+        ObjectSummary placed = before.Single(static summary => summary.Kind == "static" && summary.Mesh == "Red_Car");
+
+        Assert.IsNull(placed.Wad, "With one wad every object comes from it.");
+        Assert.AreEqual(1, after.Single(summary => summary.Index == placed.Index).Wad, "The first wad does not have the static mesh.");
+
+        static ObjectSummary[] List(Editor editor)
+            => [.. HostRuns.Run(editor, ObjectsCommandIds.List, "{\"room\": " + Array.IndexOf(editor.Level.Rooms, editor.SelectedRoom) + "}", asAgent: true).ReadValue<ObjectListResult>()!.Objects];
     }
 
     [TestMethod]
@@ -119,7 +194,7 @@ public class PlaceablesQueryTests
             wad.Moveables.Add(id, new WadMoveable(id));
         }
 
-        wad.Statics.Add(new WadStaticId(9), new WadStatic(new WadStaticId(9)));
+        wad.Statics.Add(new WadStaticId(9), new WadStatic(new WadStaticId(9)) { Mesh = new WadMesh() });
 
         return wad;
     }

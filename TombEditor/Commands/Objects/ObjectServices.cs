@@ -23,6 +23,8 @@ namespace TombEditor.Commands.Objects;
 /// </summary>
 public sealed class ObjectServices : IObjectServices
 {
+    private const string FullWallText = "A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.";
+
     private readonly EditorAccessor _editor;
     private readonly bool _selectResults;
 
@@ -164,6 +166,8 @@ public sealed class ObjectServices : IObjectServices
         if (sourceRoom == room)
             throw new CommandRefusedException("Object is already in current room", PopupType.Info);
 
+        FlipRoomObjects.Require(room, target);
+
         Editor editor = Current;
 
         editor.UndoManager.PushObjectTransformed(target);
@@ -236,7 +240,7 @@ public sealed class ObjectServices : IObjectServices
         Room? room = Current.SelectedRoom;
 
         if (!item.IsStatic && room is not null && room.Alternated && room.AlternateRoom is null)
-            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+            throw new CommandRefusedException(FlipRoomObjects.Refusal, PopupType.Info);
 
         Current.Action = new EditorActionPlace(false, (_, _) => ItemInstance.FromItemType(item));
     }
@@ -281,8 +285,7 @@ public sealed class ObjectServices : IObjectServices
         if (instance is not ISpatial)
             return;
 
-        if (IsInvalidMoveablePlacement(room, instance))
-            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+        FlipRoomObjects.Require(room, instance);
 
         Editor editor = Current;
 
@@ -298,7 +301,7 @@ public sealed class ObjectServices : IObjectServices
         else if (instance is GhostBlockInstance ghost)
         {
             if (room.GetSector(sector).IsFullWall)
-                throw new CommandRefusedException("A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.", PopupType.Info);
+                throw new CommandRefusedException(FullWallText, PopupType.Info);
 
             if (!new GhostBlockPlacing(editor, instance => editor.SelectedObject = instance).TryPlace(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
@@ -313,13 +316,27 @@ public sealed class ObjectServices : IObjectServices
         Editor editor = Current;
         RectangleInt2 area = region.Bounds;
         var added = new List<GhostBlockInstance>();
+        bool hasGhostBlocks = false;
+        bool hasFullWalls = false;
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
-                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsFullWall)
+                if (!region.Contains(x, z))
                     continue;
+
+                if (room.Sectors[x, z].HasGhostBlock)
+                {
+                    hasGhostBlocks = true;
+                    continue;
+                }
+
+                if (room.Sectors[x, z].IsFullWall)
+                {
+                    hasFullWalls = true;
+                    continue;
+                }
 
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
 
@@ -330,13 +347,21 @@ public sealed class ObjectServices : IObjectServices
         }
 
         if (added.Count == 0)
-            throw new CommandRefusedException("No ghost blocks were added. You already have it in specified area.", PopupType.Warning);
+            throw new CommandRefusedException("No ghost blocks were added. " + WhyNoneFits(hasGhostBlocks, hasFullWalls), PopupType.Warning);
 
         editor.RoomSectorPropertiesChange(room);
         editor.UndoManager.PushGhostBlockCreated(added);
 
         return added.Count;
     }
+
+    private static string WhyNoneFits(bool hasGhostBlocks, bool hasFullWalls)
+        => (hasGhostBlocks, hasFullWalls) switch
+        {
+            (false, true) => FullWallText,
+            (true, true) => "Each sector of the area has one already or is a full wall, which has no floor or ceiling for a ghost block.",
+            _ => "Each sector of the area has one already."
+        };
 
     /// <inheritdoc />
     public MoveableInstance MoveLara(Room room, VectorInt2 sector)
@@ -353,6 +378,8 @@ public sealed class ObjectServices : IObjectServices
 
                 // Lara stays selected when the user had her selected: the removal clears the selection, so this is a fix-up, not a choice of the agent.
                 bool wasSelected = editor.SelectedObject == lara;
+
+                FlipRoomObjects.Require(room, lara);
 
                 editor.UndoManager.PushObjectTransformed(lara);
 
@@ -376,7 +403,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public uint AssignScriptId(ObjectInstance? target)
     {
-        RequireVersion(Level.Settings.Engine.Objects.GivesScriptIdsOnRequest, "This feature");
+        RequireVersion(Level.Settings.Engine.Objects.HasScriptIds, "This feature");
 
         if (target is null)
             throw new CommandRefusedException("Select an object first.", PopupType.Warning);
@@ -527,8 +554,8 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments)
-        => new ObjectPropertyEdit(Current).Apply(target, arguments);
+    public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles)
+        => new ObjectPropertyEdit(Current).Apply(target, arguments, triangles);
 
     /// <inheritdoc />
     public LuaPropertiesResult GetLuaProperties(ObjectInstance target)
@@ -557,8 +584,7 @@ public sealed class ObjectServices : IObjectServices
             if (!float.IsFinite(placement.Height))
                 throw new CommandInvalidArgumentsException("The height must be a finite number.");
 
-            if (IsInvalidMoveablePlacement(placement.Room, source))
-                throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+            FlipRoomObjects.Require(placement.Room, source);
         }
 
         var copies = new List<PositionBasedObjectInstance>(placements.Count);
@@ -679,17 +705,6 @@ public sealed class ObjectServices : IObjectServices
         if (!supported)
             throw new CommandRefusedException(what + " is not supported in current game version.", PopupType.Info);
     }
-
-    private static bool IsInvalidMoveablePlacement(Room room, ObjectInstance instance)
-    {
-        if (!room.IsAlternate)
-            return false;
-
-        return instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance);
-    }
-
-    private static bool IsMoveable(ObjectInstance instance)
-        => instance is ItemInstance item && !item.ItemType.IsStatic;
 
     // Creates an object, and records what the creation changes in the level: a flyby camera that follows another one takes the next number.
     private ObjectInstance CreateAfter(AddableObjectKind kind, ItemType? item, ObjectInstance? after)

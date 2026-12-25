@@ -4,11 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Triggers;
 using TombLib.LuaProperties;
 
 namespace TombEditor.Commands.Objects;
@@ -36,7 +38,7 @@ internal static class ObjectDetailsReader
             Rotation(instance),
             instance is IColorable colorable ? ToColor(colorable.Color) : null,
             instance is IScaleable scaleable ? scaleable.Scale : null,
-            instance is ISizeable sizeable ? new ObjectSize(sizeable.Size.X, sizeable.Size.Y, sizeable.Size.Z) : null,
+            SizeOf(instance, level.Settings),
             instance is ItemInstance item ? Item(item, version) : null,
             instance is LightInstance light ? Light(light) : null,
             instance is VolumeInstance volume ? Volume(volume, level.Settings) : null,
@@ -49,10 +51,28 @@ internal static class ObjectDetailsReader
             instance is SpriteInstance sprite ? new SpriteDetails(sprite.Sequence, sprite.Frame) : null,
             instance is MemoInstance memo ? new MemoDetails(memo.Text ?? string.Empty, memo.AlwaysDisplay) : null,
             instance is ImportedGeometryInstance geometry ? ImportedGeometry(geometry) : null,
-            instance is GhostBlockInstance ghost ? new GhostBlockDetails(Offsets(ghost.Floor), Offsets(ghost.Ceiling), CornersWithoutEffect(ghost)) : null,
+            instance is GhostBlockInstance ghost ? GhostBlock(ghost) : null,
             TriggeredBy(level, book, instance));
 
         return details with { StateFingerprint = QueryFingerprint.Of(details) };
+    }
+
+    /// <summary>Measures an object as it stands in its room, with its scale and before its rotation.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="settings">The settings of the level, whose wads hold the meshes and whose headroom is the height of Lara.</param>
+    /// <returns>The size, or <see langword="null"/> for an object without one.</returns>
+    public static MeasuredSize? SizeOf(ObjectInstance instance, LevelSettings settings)
+    {
+        int laraHeight = MovementProfile.Of(settings).Headroom;
+
+        return instance switch
+        {
+            ISizeable sizeable => MeasuredSize.Of(sizeable.Size, laraHeight),
+            StaticInstance staticMesh => MeasuredSize.OfMeshes(settings.WadTryGetStatic(staticMesh.WadObjectId), staticMesh.Scale, laraHeight),
+            MoveableInstance moveable => MeasuredSize.OfMeshes(settings.WadTryGetMoveable(moveable.WadObjectId), laraHeight: laraHeight),
+            ImportedGeometryInstance { Model: { } model } geometry => MeasuredSize.OfModel(model, geometry.Scale, laraHeight),
+            _ => null
+        };
     }
 
     /// <summary>Reads the settings of a light.</summary>
@@ -149,15 +169,15 @@ internal static class ObjectDetailsReader
         return new TriggerDetails(
             trigger.TriggerType,
             trigger.TargetType,
-            Parameter(trigger.Target, trigger, level, book),
-            Parameter(trigger.Timer, trigger, level, book),
-            Parameter(trigger.Extra, trigger, level, book),
-            Parameter(trigger.Plugin, trigger, level, book),
+            Parameter(trigger.Target, trigger, level, book, static slots => slots.Target),
+            Parameter(trigger.Timer, trigger, level, book, static slots => slots.Timer),
+            Parameter(trigger.Extra, trigger, level, book, static slots => slots.Extra),
+            Parameter(trigger.Plugin, trigger, level, book, static slots => slots.Plugin),
             trigger.OneShot,
             trigger.CodeBits);
     }
 
-    private static TriggerParameter? Parameter(ITriggerParameter? parameter, TriggerInstance owner, Level level, ObjectAddressBook book)
+    private static TriggerParameter? Parameter(ITriggerParameter? parameter, TriggerInstance owner, Level level, ObjectAddressBook book, Func<TriggerSlots, TriggerSlot> slotOf)
     {
         switch (parameter)
         {
@@ -167,7 +187,9 @@ internal static class ObjectDetailsReader
                 return null;
 
             case TriggerParameterUshort number:
-                return new TriggerParameter(TriggerParameterKind.Number, number.ToString(), number.Key, null, null, null, null);
+                int value = NumberOf(number, owner, level, slotOf);
+
+                return new TriggerParameter(TriggerParameterKind.Number, number.Name ?? value.ToString(), value, null, null, null, null);
 
             case TriggerParameterString text:
                 return new TriggerParameter(TriggerParameterKind.Text, text.Value ?? string.Empty, null, text.Value ?? string.Empty, null, null, null);
@@ -185,6 +207,17 @@ internal static class ObjectDetailsReader
             default:
                 return new TriggerParameter(TriggerParameterKind.Text, parameter.ToString() ?? string.Empty, null, parameter.ToString(), null, null, null);
         }
+    }
+
+    // Only a number of all 16 bits can be a negative one, and what a parameter takes is not read for the others: a level has thousands of triggers.
+    private static int NumberOf(TriggerParameterUshort number, TriggerInstance owner, Level level, Func<TriggerSlots, TriggerSlot> slotOf)
+    {
+        if (number.Key <= short.MaxValue)
+            return number.Key;
+
+        TriggerSlots slots = TriggerSlots.For(level.Settings, owner.TriggerType, owner.TargetType, owner.Target, owner.Timer, owner.Plugin, owner);
+
+        return slotOf(slots).NumberOf(number);
     }
 
     /// <summary>Reads the rotation of an object that turns.</summary>
@@ -237,6 +270,22 @@ internal static class ObjectDetailsReader
 
     private static IReadOnlyList<TriggerEntry> TriggeredBy(Level level, ObjectAddressBook book, ObjectInstance instance)
         => [.. level.GetAllTriggersPointingToObject(instance).Select(book.Find).OfType<ObjectAddressBook.Entry>().Select(entry => TriggerEntryOf(entry, level, book))];
+
+    private static GhostBlockDetails GhostBlock(GhostBlockInstance ghost)
+    {
+        return new GhostBlockDetails(
+            Offsets(ghost.Floor),
+            Offsets(ghost.Ceiling),
+            CornersWithoutEffect(ghost),
+            SplitOf(ghost.Floor),
+            SplitOf(ghost.Ceiling),
+            GhostBlockShapeEdit.GetStepHalf(ghost.Floor),
+            GhostBlockShapeEdit.GetStepHalf(ghost.Ceiling),
+            ghost.HasWallHalf);
+
+        static DiagonalSplit? SplitOf(SectorSurface offsets)
+            => offsets.DiagonalSplit == DiagonalSplit.None ? null : offsets.DiagonalSplit;
+    }
 
     private static string? CornersWithoutEffect(GhostBlockInstance ghost)
     {

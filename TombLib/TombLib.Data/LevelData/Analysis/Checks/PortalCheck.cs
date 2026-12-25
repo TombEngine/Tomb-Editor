@@ -2,12 +2,15 @@
 
 using System;
 using System.Collections.Generic;
+using TombLib.LevelData.Analysis.Portals;
+using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
 /// Checks every portal of every room, flip rooms included: it leads to another room of the level, every sector of it meets that room, that room has the portal back at each of
-/// those sectors, and a wall portal does not lead into a sector of the other room that is a wall portal back to the first one.
+/// those sectors, and a wall portal does not lead into a sector of the other room that is a wall portal back to the first one. The floors before a wall portal have no torn corner
+/// (<see cref="TornFloorCorners"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,20 +37,39 @@ public sealed class PortalCheck : ILevelCheck
     public string Description
         => "Bad portals: a portal that leads to a room that is no longer in the level or to its own room, a portal whose sectors fall outside the other room (disjointed), a portal that the other room "
             + "has no portal back for (one-sided), and a wall portal that leads into a wall portal of the other room straight back (recursive). Rooms that were moved, resized, split or merged "
-            + "after their portals were made leave these behind.";
+            + "after their portals were made leave these behind. Also a floor corner at a wall portal that was moved in one of the two rooms only, so that Lara slides there or cannot pass.";
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
         var findings = new List<LevelFinding>();
+        var space = new LevelSpace(level);
 
         foreach (Room room in level.ExistingRooms)
         {
             foreach (PortalInstance portal in room.Portals)
+            {
                 Check(level, room, portal, findings);
+
+                if (room.AlternateBaseRoom is null)
+                    CheckFloor(space, room, portal, findings);
+            }
         }
 
         return findings;
+    }
+
+    private static void CheckFloor(LevelSpace space, Room room, PortalInstance portal, List<LevelFinding> findings)
+    {
+        (VectorInt2 Sector, float Gap)[] torn = [.. TornFloorCorners.At(space, portal)];
+
+        if (torn.Length == 0)
+            return;
+
+        findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, torn[0].Sector,
+            $"One floor corner at the {Describe(portal.Direction)} portal to room '{portal.AdjoiningRoom.Name}' stands {MathF.Abs(torn[0].Gap):0} units {(torn[0].Gap > 0 ? "above" : "below")} the floor "
+                + $"of that room, so Lara slides there or cannot pass ({torn.Length} such sector{(torn.Length == 1 ? string.Empty : "s")} at this portal).",
+            "Set the corner to the height that the other room has there."));
     }
 
     private static void Check(Level level, Room room, PortalInstance portal, List<LevelFinding> findings)

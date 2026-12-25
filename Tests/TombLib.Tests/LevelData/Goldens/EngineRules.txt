@@ -429,7 +429,7 @@ lights of a plain static mesh                                                   
 slot that the level has for a moveable in slot 99                                             | 84        | 99        | 99        | 99        | 99        | 84        | 99        | 99        | 99        | 99        | 99
 slots of the AI objects, which are no items                                                   | nothing   | nothing   | nothing   | 398       | 378       | nothing   | nothing   | nothing   | 398       | 398       | 1040
 flags of the static meshes of the wad                                                         | 2, 2      | 2, 2      | 2, 2      | 3, 3      | 3, 3      | 2, 2      | 2, 2      | 2, 2      | 3, 3      | 3, 3      | 3, 3
-sprites of a room with one sprite                                                             | 1         | 1         | 0         | 0         | 0         | 1         | 1         | 0         | 0         | 0         | none
+sprites of a room with one sprite                                                             | 1         | 1         | 1         | 0         | 0         | 1         | 1         | 1         | 0         | 0         | none
 slots of the moveables that the level gets                                                    | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
     a = 0, 35, 84, 99
     b = 0, 35, 74, 84, 99
@@ -643,7 +643,7 @@ room below the last one, beside the level of TRX               | nothing   | not
 faces, as the editor counts them                                                         | 23        | 23        | 19        | 19        | 19        | 23        | 23        | 19        | 19        | 19        | 23
 faces, as the compiler writes them                                                       | 23        | 23        | 19        | 19        | 19        | 23        | 23        | 19        | 19        | 19        | 23
 vertices, as the editor counts them                                                      | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24
-vertices, as the compiler writes them                                                    | 25        | 25        | 24        | 24        | 24        | 25        | 25        | 24        | 24        | 24        | 24
+vertices, as the compiler writes them                                                    | 25        | 25        | 25        | 24        | 24        | 25        | 25        | 25        | 24        | 24        | 24
 
 == Ways of the enemies ==                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 kinds of enemies that the view of the ways knows                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b

@@ -104,7 +104,7 @@ largest size of a room, in sectors                                  | a         
     a = 32
     b = 2147483647
 largest size of a room when oversized rooms are allowed, in sectors | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255
-is a room sprite of no wad reported as missing                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+is a room sprite of no wad reported as missing                      | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 
 == Order of the rooms in the level file ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 fewest rooms, the last two joined by a floor portal, that get another order | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
@@ -114,15 +114,18 @@ warning about too many rooms joined by floor portals                        | a 
     a = Level contains 256 vertically connected rooms, while maximum is 255. Some vertical portals won't be added.
     b = none
 
-== Sectors and heights ==                            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-can a wall be climbed                                | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-can a ceiling be a monkey swing                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-does the engine know the split of a floor or ceiling | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-smallest step of a height, in units                  | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
-is a floor at half a click reported                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
-does the engine let Lara crawl                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-can Lara crawl                                       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
-lowest passage that Lara gets through, in units      | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
+== Sectors and heights ==                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can a wall be climbed                                                     | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a ceiling be a monkey swing                                           | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the engine know the split of a floor or ceiling                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the collision hold a diagonal step of another height at its two ends | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+does the collision hold a diagonal step whose halves cross                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can the engine miss a step whose halves cross in the middle               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+smallest step of a height, in units                                       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
+is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
 == Slides: the smallest rise over one sector, in units, that counts as a slide == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
@@ -316,7 +319,7 @@ the timer of an object trigger after a flip effect trigger is reported as ignore
 does a moveable have an OCB                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 does a static mesh have an OCB                       | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 can a static mesh be scaled                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-are there room sprites                               | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+are there room sprites                               | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 can a portal be a mirror                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 do objects have Lua properties                       | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
 scale of a static mesh whose own scale is 2          | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2
@@ -438,7 +441,6 @@ offered as the mode of a camera: Default                                   | yes
 offered as the mode of a camera: Locked                                    | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 offered as the mode of a camera: Sniper                                    | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
 can a camera be locked, asked of the engine                                | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
-does a camera have a move timer                                            | yes       | yes       | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
 can a camera glide out                                                     | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 are flyby cameras kept as flybys                                           | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 are flyby cameras kept as flybys, with flybys turned into cinematic frames | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
@@ -917,7 +919,7 @@ rooms joined by floor portals                     | 255       | 255       | 255 
 moveables                                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
 moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
 lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
-vertices in a room                                | 1500      | 1500      | 65536     | 8192      | 65536     | 32767     | 32767     | 32767     | 65536     | 65536     | none
+vertices in a room                                | 1500      | 1500      | 1500      | 8192      | 65536     | 32767     | 32767     | 32767     | 8192      | 8192      | none
 faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
 height of a floor                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
 boxes                                             | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
@@ -926,4 +928,4 @@ overlaps of boxes                                 | a         | a         | a   
     b = 1073741824
     c = none
 texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
-texture infos                                     | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 32767     | 32767     | none
+texture infos                                     | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 16384     | 16384     | none

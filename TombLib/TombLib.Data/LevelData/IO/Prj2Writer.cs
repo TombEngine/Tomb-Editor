@@ -407,6 +407,14 @@ namespace TombLib.LevelData.IO
                         }
                 }
                 Prj2MovementProfileChunk.Write(chunkIO, settings.MovementProfile);
+
+                // Editors that do not know these two open the level without the right to save it, so a level without a choice stays without them.
+                if (settings.LaraCanCrawl is { } crawls)
+                    chunkIO.WriteChunkBool(Prj2Chunks.LaraCanCrawl, crawls);
+
+                if (settings.OnlySquareSurfaces)
+                    chunkIO.WriteChunkBool(Prj2Chunks.OnlySquareSurfaces, true);
+
                 chunkIO.WriteChunkEnd();
             }
 
@@ -871,12 +879,12 @@ namespace TombLib.LevelData.IO
                         }
 
                         // Files without this chunk are from versions where a ghost block on a diagonal wall had no effect (see LegacyRepair).
-                        if (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall)
+                        if (ghostBlock.HasDiagonal || (ghostBlock.HasOffsets && ghostBlock.Sector.IsDiagonalWall))
                         {
                             using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectGhostBlockDiagonal, LEB128.MaximumSize1Byte))
                             {
                                 LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(ghostBlock, -1));
-                                LEB128.Write(chunkIO.Raw, 0);
+                                GhostBlockDiagonalData.Write(chunkIO.Raw, ghostBlock);
                             }
                         }
                     }

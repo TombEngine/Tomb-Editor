@@ -157,20 +157,59 @@ public sealed class DiagonalHalvesTests
     }
 
     [TestMethod]
-    public void AJoinedStepHalfDoesNotEndUpPastTheMainHalf()
+    [DataRow(6, 6, 2)]
+    [DataRow(10, 8, 1)]
+    public void AJoinedStepHalfMayCrossTheMainHalfButIsNotPastItAtBothEnds(int apex, int expected, int walls)
     {
-        // The step half rises from one click to an apex at six, and the main half has its corners on the diagonal at four and at eight.
+        // The step half rises from one click to its apex, and the main half has its corners on the diagonal at four and at eight.
         Room room = BuildStep(DiagonalSplit.XpZn, floor: true);
         Sector sector = room.Sectors[1, 1];
-        sector.Floor = new SectorSurface { XnZp = 6 * Click, XpZp = 4 * Click, XpZn = 8 * Click, XnZn = 8 * Click, DiagonalSplit = DiagonalSplit.XpZn };
+        sector.Floor = new SectorSurface { XnZp = apex * Click, XpZp = 4 * Click, XpZn = 8 * Click, XnZn = 8 * Click, DiagonalSplit = DiagonalSplit.XpZn };
         sector.Floor.SetStepDiagonal(Click, Click);
 
         Assert.IsTrue(DiagonalHalves.Join(sector, SectorVerticalPart.QA));
         room.BuildGeometry();
 
-        Assert.AreEqual(4 * Click, sector.Floor.XnZp, "The flat step is level with the lower corner of the main half.");
-        Assert.AreEqual(1, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count, "The wall between the halves is drawn.");
+        Assert.AreEqual(expected * Click, sector.Floor.XnZp, "The flat step is no higher than the higher corner of the main half.");
+        Assert.AreEqual(walls, RoomWalls.FacesOf(room, new VectorInt2(1, 1), Direction.Diagonal).Count, "The walls between the halves are drawn.");
         Assert.AreEqual(0, RoomWalls.FindFaults(room).Count, "Nothing is open around the step.");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AnEvenStepHalfThatCrossesTheMainHalfHasNothingToJoin(bool floor)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main half slopes along the diagonal from two clicks before its other corners to two clicks past them, and the step half has its apex between them.
+            Room room = BuildStep(split, floor);
+            Sector sector = room.Sectors[1, 1];
+            ref SectorSurface surface = ref floor ? ref sector.Floor : ref sector.Ceiling;
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+            int middle = 5 * Click;
+            surface.SetHeight(split.GetMainCorner(), middle);
+            surface.SetHeight(atLowXEnd, middle - (2 * Click));
+            surface.SetHeight(atHighXEnd, middle + (2 * Click));
+            surface.SetHeight(split.GetApex(), middle);
+            surface.SetStepDiagonal(middle - Click, middle + Click);
+
+            if (floor)
+                sector.Ceiling.SetHeight(12 * Click);
+            else
+                sector.Floor.SetHeight(-4 * Click);
+
+            Assert.IsTrue(DiagonalHalves.CanJoin(sector, Surface(floor)), "The tilted step half can be made even.");
+            Assert.IsTrue(DiagonalHalves.Join(sector, Surface(floor)));
+            Assert.AreEqual((middle, middle), surface.GetStepDiagonal());
+            Assert.IsTrue(surface.HasReverseWall(floor), "The even step half still crosses the main half.");
+
+            string joined = SectorText.Describe(sector);
+
+            Assert.IsFalse(DiagonalHalves.CanJoin(sector, Surface(floor)), "The step half is even at its apex already.");
+            Assert.IsFalse(DiagonalHalves.Join(sector, Surface(floor)));
+            Assert.AreEqual(joined, SectorText.Describe(sector));
+        }
     }
 
     [TestMethod]

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -40,6 +41,8 @@ public static class SurfaceToQuadConverter
 				DeTriangulateCeiling(ref surface, snapHeight);
 
 			sector.FixHeights(vertical, snapHeight);
+			DiagonalHalves.KeepFlatStepMeeting(sector, vertical);
+
 			return true;
 		});
 	}

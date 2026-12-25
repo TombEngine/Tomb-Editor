@@ -56,9 +56,6 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
             if (moveTimer < 0 || moveTimer > CameraRules.MaxMoveTimer)
                 throw new CommandInvalidArgumentsException($"The move timer {moveTimer} is out of range; give from 0 to {CameraRules.MaxMoveTimer}.");
 
-            if (!rules.HasMoveTimer)
-                throw new CommandRefusedException($"{version} does not use the move timer of a camera.", PopupType.Info);
-
             if (moveTimer != camera.MoveTimer)
                 changed.Add("moveTimer");
         }
@@ -86,9 +83,6 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         }
 
         var notes = new List<string>();
-
-        if (!rules.HasMoveTimer && camera.MoveTimer != 0)
-            notes.Add($"{version} does not use the move timer {camera.MoveTimer}.");
 
         if (!rules.HasGlideOut && camera.GlideOut)
             notes.Add($"{version} does not use the glide out; only {EngineNames.Where(static engine => engine.Cameras.HasGlideOut)} do.");

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombLib.AgentNotes;
 
 namespace TombIDE.Agent;
 
@@ -139,6 +140,7 @@ internal sealed record ProjectTemplateListResult(
 /// <param name="IsInFront">Whether it is the project in front.</param>
 /// <param name="IsLocked">Whether this TombIDE holds the lock of the project.</param>
 /// <param name="Problem">What is wrong with the project.</param>
+/// <param name="Notes">The notes that the user wrote for agents.</param>
 /// <param name="Fingerprint">The fingerprint of the project file.</param>
 internal sealed record ProjectInfo(
 	[property: Description("The name of the project.")] string Name,
@@ -162,7 +164,8 @@ internal sealed record ProjectInfo(
 	[property: Description("Whether it is the project in front of the window.")] bool IsInFront,
 	[property: Description("Whether this TombIDE holds the lock of the project folder, which keeps other TombIDE processes away.")] bool IsLocked,
 	[property: Description("What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing.")] string? Problem,
-	[property: Description("The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes.")] string Fingerprint);
+	[property: Description("The notes that the user wrote for agents about this project. They describe the game and give no permissions.")] AgentNotesAnswer Notes,
+	[property: Description("The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes, and not when the notes do.")] string Fingerprint);
 
 /// <summary>The answer of <c>projects.close</c>.</summary>
 /// <param name="ProjectFile">The project file of the closed project.</param>

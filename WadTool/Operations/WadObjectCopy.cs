@@ -30,7 +30,7 @@ internal sealed record CopyPlan(IReadOnlyList<CopyPlanItem> Items, IReadOnlyList
 
 /// <summary>
 /// Copies objects into the destination wad without a question: the core of <c>object.copy</c>. Where the copy of the window asks (an occupied slot, one of several slots of the newer
-/// engine, the incompatible Lara), the caller has answered in advance, and a copy that would need another answer is refused before anything changes.
+/// engine, an object without a slot there, the incompatible Lara), the caller has answered in advance, and a copy that would need another answer is refused before anything changes.
 /// </summary>
 /// <remarks>
 /// The conversion is the one of the window: a moveable of an older game that goes into a wad of the newer engine takes its compatible slot and is converted with the reference wad, and Lara
@@ -46,7 +46,7 @@ internal static class WadObjectCopy
     /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
     /// <param name="referenceWadPath">The reference wad of the newer engine.</param>
     /// <returns>The plan.</returns>
-    /// <exception cref="ArgumentException">An object is missing, a slot is of another kind, taken twice, occupied without <paramref name="replace"/>, or not compatible with the newer engine.</exception>
+    /// <exception cref="ArgumentException">An object is missing, a slot is of another kind, taken twice, occupied without <paramref name="replace"/>, or not compatible with the newer engine, or an object has no slot there and the caller gave none.</exception>
     /// <exception cref="InvalidOperationException">The reference Lara was asked for and the reference wad has none.</exception>
     public static CopyPlan Plan(Wad2 source, Wad2 destination, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara, string referenceWadPath)
     {
@@ -151,6 +151,13 @@ internal static class WadObjectCopy
         if (compatible.Count > 1)
             throw new ArgumentException(request.From.ToString(source.GameVersion) + " has several compatible slots in the newer engine (" + string.Join(", ", compatible) + "): give the slot to copy it to.");
 
-        return compatible.Count == 1 ? new WadMoveableId(compatible[0]) : request.From;
+        if (compatible.Count == 1)
+            return new WadMoveableId(compatible[0]);
+
+        // The slot with the same number belongs to another object in the newer engine.
+        if (toNewerEngine && request.From is WadMoveableId)
+            throw new ArgumentException(request.From.ToString(source.GameVersion) + " has no counterpart in the newer engine: give the slot to copy it to.");
+
+        return request.From;
     }
 }

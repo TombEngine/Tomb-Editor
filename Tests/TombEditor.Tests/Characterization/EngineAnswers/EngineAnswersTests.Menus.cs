@@ -79,7 +79,7 @@ public partial class EngineAnswersTests
 
     private static void AskWhatTheContextMenusOffer(EngineTable table, EngineBench bench)
     {
-        table.Ask("context menu: items that a sector adds", engine => ItemsOf(SectorWpfContextMenu.Show(bench.Open(engine).Editor, null!, bench.Handles.Hall, new VectorInt2(6, 2), default))
+        table.Ask("context menu: items that a sector adds", engine => ItemsOf(SectorWpfContextMenu.Show(bench.Open(engine).Editor, null!, bench.Handles.Hall, new VectorInt2(6, 2), null))
             .Where(static item => item.StartsWith("Add ", StringComparison.Ordinal)));
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects)
@@ -88,7 +88,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return ItemsOf(MaterialObjectWpfContextMenu.Show(bench.Editor, null!, instance, default));
+                return ItemsOf(MaterialObjectWpfContextMenu.Show(bench.Editor, null!, instance, null));
             });
         }
     }

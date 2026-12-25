@@ -125,7 +125,7 @@ room 89 (static mesh with a color): bytes=297 fnv=cc707edd62d0f1f7
 room 90 (static mesh with an OCB of 7): bytes=297 fnv=1ed85614d9b52f14
 room 91 (static mesh with a scale of 2): bytes=297 fnv=ad1604198bce29c4
 room 92 (static mesh with a Lua name): bytes=297 fnv=a2cc2f70c20d7634
-room 93 (sprite): bytes=277 fnv=c56c6e846cdefd71
+room 93 (sprite): bytes=293 fnv=36a68c6bbdafabbe
 room 94 (a plain camera): bytes=277 fnv=8fdcbdef95eadd66
 room 95 (a locked camera): bytes=277 fnv=61675b6fb7265e4a
 room 96 (a sniper camera): bytes=277 fnv=de9f87ef676e7bae
@@ -164,7 +164,7 @@ sound details: bytes=4 fnv=4d25767f9dce13f5
 sample indices: bytes=4 fnv=4d25767f9dce13f5
 
 == a level with connected rooms, faces of all kinds and other options ==
-warnings: 11
+warnings: 12
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -173,6 +173,7 @@ warnings: 11
   Stray shiny effect found on Moveable Dog (Antarctica), face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sprite 'Missing sequence' is not present in any of wads and won't be included.
   Sound info #9 was selected but was not set as included for TR2-3 MAIN.SFX in SoundTool. It was removed.
   Sound info #600 wasn't included because max. ID for this game version is 370.
   Multiple sound catalogs can't be used with TR2 and TR3. Results are unpredictable. Remove all sound catalogs but one.
@@ -225,7 +226,7 @@ room 37 (merged mesh, shades as effect): bytes=673 fnv=47cb6b02cc790259
 room 38 (merged mesh, tint as ambient): bytes=673 fnv=34631e8e31917169
 room 39 (merged mesh, clear shades): bytes=673 fnv=c2e9179b23c7ba12
 room 40 (colored moveable): bytes=553 fnv=ded37d0db4a174f4
-room 41 (sprites): bytes=553 fnv=49bc3210e475463c
+room 41 (sprites): bytes=569 fnv=77739b440f30da6e
 room 42 (flip): bytes=553 fnv=3f3428597e82d773
 room 43 (flipped): bytes=553 fnv=75a9734deb9a5fd8
 room 44 (cameras): bytes=553 fnv=a5893c62ecb725b0

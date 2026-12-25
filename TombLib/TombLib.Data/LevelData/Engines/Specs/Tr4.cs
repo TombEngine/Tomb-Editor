@@ -45,7 +45,8 @@ internal static class Tr4
             HasCold = false,
             HasDamage = false,
             HasCausticsSwitch = false,
-            HasVerticalPortalsToEveryRoom = false
+            HasVerticalPortalsToEveryRoom = false,
+            MoreRoomVerticesNote = null
         },
 
         Sectors = new()
@@ -57,6 +58,9 @@ internal static class Tr4
             HasMineCart = false,
             HasMechanicalBeetle = true,
             HasTriangles = true,
+            HasUnevenDiagonalSteps = false,
+            HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },
@@ -83,7 +87,6 @@ internal static class Tr4
 
             // The game reads the bit of a locked camera, which a sniper camera has too, and does not know the other bit.
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode> { [CameraInstanceMode.Sniper] = CameraInstanceMode.Locked },
-            HasMoveTimer = false,
             HasGlideOut = false,
             WritesGlideOut = false,
             HasFlybys = static _ => true,
@@ -121,7 +124,8 @@ internal static class Tr4
             AnimatedTextureKinds = [AnimatedTextureAnimationType.Frames, AnimatedTextureAnimationType.UVRotate],
             HasScriptedUvRotate = false,
             HasUvRotateDirection = false,
-            MaxAnimatedFrames = null
+            MaxAnimatedFrames = null,
+            MoreTextureInfosNote = null
         },
 
         Options = new()
@@ -155,13 +159,11 @@ internal static class Tr4
             HasItemGroups = false,
             HasSpritePickups = false,
             HasRoomSprites = false,
+            RoomSpriteTint = RoomSpriteTint.None,
             HasVolumes = false,
             HasAlphaTestOfImportedGeometry = false,
             HasPortalMirror = false,
-            ShowsScriptIds = false,
-            GivesNewObjectsScriptIds = true,
-            GivesPastedRoomsScriptIds = false,
-            GivesScriptIdsOnRequest = false,
+            HasScriptIds = false,
             HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false,
@@ -184,6 +186,7 @@ internal static class Tr4
             HasAnimationBlending = false,
             HasRootMotion = false,
             HasKeyFrameLimit = true,
+            HasUnlimitedMeshReach = false,
             AnimCommands = WadRules.ClassicAnimCommands,
             SoundConditions = [WadSoundEnvironmentType.Always, WadSoundEnvironmentType.Land, WadSoundEnvironmentType.Water],
             HasFootConditions = true,
@@ -200,9 +203,8 @@ internal static class Tr4
             HasPlugins = false,
             HasExtraValue = false,
             HasScriptText = false,
-            NamesObjectsByScriptId = false,
             KeepsTimerOfEffects = false,
-            HasSignedTimer = false,
+            HasSignedTimer = true,
             HasFinishTimer = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,

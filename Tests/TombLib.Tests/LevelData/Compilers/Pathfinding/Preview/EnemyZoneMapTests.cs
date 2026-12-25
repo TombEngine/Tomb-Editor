@@ -2,6 +2,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 
@@ -86,6 +87,23 @@ public class EnemyZoneMapTests
 
             Assert.AreEqual(area.SectorCount, covered, $"the rectangles of {area.Symbol} cover each of its sectors once");
         }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ASectorWithTheWallHalfOfAGhostBlockIsAWallAsOneWithADrawnDiagonalWallIs(TRVersion.Game version)
+    {
+        var builder = new LevelBuilder(version);
+        RoomBuilder room = builder.AddRoom("Room", 8, 8);
+        room.DiagonalWall(2, 2, DiagonalSplit.XnZp).GhostWall(4, 4, DiagonalSplit.XnZp);
+        PathfindingPreview preview = PathfindingPreview.Build(builder.Build());
+
+        EnemyZoneMapView view = EnemyZoneMap.Render(preview, room.Room, null, EnemyZone.Human, flipped: false);
+
+        Assert.AreEqual(EnemyZoneMap.Wall, Cell(view, 2, 2), "The drawn wall.");
+        Assert.AreEqual(EnemyZoneMap.Wall, Cell(view, 4, 4), "The wall of the ghost block.");
     }
 
     [TestMethod]

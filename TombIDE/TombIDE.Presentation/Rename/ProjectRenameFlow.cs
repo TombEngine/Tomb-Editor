@@ -126,13 +126,19 @@ public sealed class ProjectRenameFlow
 		return true;
 	}
 
-	private Task<ProjectRenameResult?> RenameOpenAsync(ShellViewModel shell, ProjectSessionViewModel session, ProjectRenameDialogViewModel dialog)
+	private async Task<ProjectRenameResult?> RenameOpenAsync(ShellViewModel shell, ProjectSessionViewModel session, ProjectRenameDialogViewModel dialog)
 	{
-		// The studio asks about its unsaved documents before the project folder moves: the project comes to the front first, so that the question is asked over its own text.
+		// The studio asks about its unsaved documents before the project folder moves: the project comes to the front first, so that the question is asked over its own text. That leaves the page in
+		// front, so the pages ask what they have to ask before it.
 		if (dialog.RenameFolder && session.HasUnsavedWork)
-			shell.BringToFrontForQuestion(session);
+		{
+			if (!await session.RequestLeavePagesAsync(isClosing: false))
+				return null;
 
-		return session.RenameAsync(_renamer, dialog.TrimmedName, dialog.RenameFolder);
+			shell.BringToFrontForQuestion(session);
+		}
+
+		return await session.RenameAsync(_renamer, dialog.TrimmedName, dialog.RenameFolder);
 	}
 
 	private async Task<ProjectRenameResult?> RenameClosedAsync(string file, ProjectRenameDialogViewModel dialog)

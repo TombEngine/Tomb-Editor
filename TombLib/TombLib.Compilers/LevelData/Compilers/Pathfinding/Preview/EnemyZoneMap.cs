@@ -111,7 +111,7 @@ public static class EnemyZoneMap
         if (sector.WallPortal is not null)
             return WallPortal;
 
-        return sector.Type == SectorType.Floor ? NoBox : Wall;
+        return sector.HasCollisionWall ? Wall : NoBox;
     }
 
     private static EnemyZoneMapArea Describe(PathfindingPreview preview, Room room, RectangleInt2 area, int[] columns, int[] rows, int[,] boxes, int number, char symbol,

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking;
@@ -64,14 +65,19 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
         // An animated texture never goes to the top of a page.
         request = request with { TopmostAndUnpadded = false };
 
-        TextureRequest quadRequest = ScrollTrianglesAsQuads && request.IsForTriangle
-            ? request with { Area = request.Area.RestoreQuadWithRotation(), IsForTriangle = false }
-            : request;
+        TextureRequest quadRequest = request;
+        byte firstCorner = 0;
+
+        if (ScrollTrianglesAsQuads && request.IsForTriangle)
+        {
+            (TextureArea quad, firstCorner) = GetQuadAround(request.Area);
+            quadRequest = request with { Area = quad, IsForTriangle = false };
+        }
 
         foreach (TextureAnimation animation in _shown)
         {
             if (!animation.ShowsPart && FindFrame(animation, animation.Origin.IsUvRotate ? quadRequest : request, false) is { } frame)
-                return frame;
+                return frame with { FirstQuadCorner = firstCorner };
         }
 
         foreach (TextureAnimation animation in _prepared)
@@ -79,10 +85,36 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
             TextureRequest shapedRequest = animation.Origin.IsUvRotate ? quadRequest : request;
 
             if (FindFrame(animation, shapedRequest, true) is not null)
-                return FindFrame(Show(animation, request), shapedRequest, false) ?? throw new InvalidOperationException("The frame of an animation is not in the copy of the animation.");
+            {
+                FaceTexture shown = FindFrame(Show(animation, request), shapedRequest, false)
+                    ?? throw new InvalidOperationException("The frame of an animation is not in the copy of the animation.");
+
+                return shown with { FirstQuadCorner = firstCorner };
+            }
         }
 
         return FindPart(request);
+    }
+
+    // Adds the fourth corner to a triangle. The corners of the quad have to go around it, so the triangle starts at the corner before its right angle, wherever the texture was turned to.
+    private static (TextureArea Quad, byte FirstCorner) GetQuadAround(TextureArea triangle)
+    {
+        TextureArea quad = triangle.RestoreQuadWithRotation();
+
+        for (byte first = 1; first < 3; first++)
+        {
+            Vector2 rightAngle = triangle.GetTexCoord((first + 1) % 3);
+            Vector2 before = triangle.GetTexCoord(first);
+            Vector2 behind = triangle.GetTexCoord((first + 2) % 3);
+
+            if (rightAngle + quad.TexCoord3 == before + behind)
+            {
+                (quad.TexCoord0, quad.TexCoord1, quad.TexCoord2) = (before, rightAngle, behind);
+                return (quad, first);
+            }
+        }
+
+        return (quad, 0);
     }
 
     private FaceTexture? FindFrame(TextureAnimation animation, in TextureRequest request, bool anyBlendMode)

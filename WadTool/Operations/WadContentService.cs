@@ -235,14 +235,15 @@ public sealed class WadContentService
     /// <param name="path">The 3D file.</param>
     /// <param name="slot">The slot, or <see langword="null"/> for the first free one.</param>
     /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
+    /// <param name="scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
     /// <returns>The id of the new static.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh.</exception>
-    /// <exception cref="ArgumentException">The file, the slot or the preset is not valid.</exception>
-    public WadStaticId ImportStatic(string? path, uint? slot, string? preset)
+    /// <exception cref="ArgumentException">The file, the slot, the preset or the scale is not valid.</exception>
+    public WadStaticId ImportStatic(string? path, uint? slot, string? preset, float? scale = null)
     {
         var wad = RequireWad(WadArea.Destination);
         string fullPath = WadMeshFiles.RequireImportable(path);
-        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName, scale);
         var id = slot is { } typeId ? new WadStaticId(typeId) : wad.GetFirstFreeStaticMesh();
 
         if (wad.Contains(id))
@@ -263,9 +264,10 @@ public sealed class WadContentService
     /// <param name="path">The 3D file.</param>
     /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
     /// <param name="fitBoxes">Whether the boxes of a static become the bounds of the new mesh.</param>
+    /// <param name="scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh.</exception>
-    /// <exception cref="ArgumentException">The object, the bone, the file or the preset is not valid.</exception>
-    public void ImportMesh(IWadObjectId id, int? bone, string? path, string? preset, bool fitBoxes)
+    /// <exception cref="ArgumentException">The object, the bone, the file, the preset or the scale is not valid.</exception>
+    public void ImportMesh(IWadObjectId id, int? bone, string? path, string? preset, bool fitBoxes, float? scale = null)
     {
         var wad = RequireWad(WadArea.Destination);
         var wadObject = RequireObject(WadArea.Destination, id);
@@ -274,7 +276,7 @@ public sealed class WadContentService
         _ = WadObjectEdits.GetMesh(wadObject, bone);
 
         string fullPath = WadMeshFiles.RequireImportable(path);
-        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName, scale);
         var mesh = WadMeshFiles.Import(wad, fullPath, settings);
 
         Commit("StepImportMesh", wad, WadObjectEdits.WithMesh(wadObject, bone, mesh, fitBoxes));

@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.SectorEnums;
@@ -256,6 +257,42 @@ public class DiagonalStepCollisionTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void AStepWhoseHalvesCrossKeepsTheHeightsTheEngineCanWriteAndHasAWarningOfItsOwn(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main halves are flat at 3 and 9 clicks; the step half is two clicks on its own side at the end of the lower X and one past the main half at the other.
+            var floor = new Corners(3, 3, 3, 3).With(Apex(split), 1);
+            var ceiling = new Corners(9, 9, 9, 9).With(Apex(split), 11);
+
+            Room room = BuildRoom(game, builder => builder
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split));
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -2, riseAtHighXEnd: 1);
+            DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 2, riseAtHighXEnd: -1);
+
+            // One slope for the whole surface has the heights of neither half.
+            if (game != TRVersion.Game.TR2)
+                AssertCollisionMatchesRender(game, room, mainHalfOnly: game == TRVersion.Game.TR4, $"{split}");
+
+            if (game == TRVersion.Game.TombEngine)
+                continue; // Its warnings come from the compilation of a level.
+
+            foreach (bool isCeiling in new[] { false, true })
+            {
+                var warnings = CompiledSurface(game, room, isCeiling).Warnings;
+                Assert.AreEqual(1, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+                StringAssert.Contains(warnings[0],
+                    $"Diagonal {(isCeiling ? "ceiling" : "floor")} step in room '{room}' at {new VectorInt2(X, Z)} has two halves that cross");
+            }
+        }
+    }
+
+    [TestMethod]
     public void TR2WarnsThatItCannotWriteADetachedStepHalf()
     {
         foreach (DiagonalSplit split in s_splits)
@@ -309,6 +346,124 @@ public class DiagonalStepCollisionTests
                 Assert.AreEqual(flatCeiling, CompiledSurfaceText(game, room, isCeiling: true), $"{split} wall {wall}: ceiling");
             }
         }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheLevelCheckFindsTheStepsThatTheBuildWarnsAbout(TRVersion.Game game)
+    {
+        var kinds = new HashSet<DiagonalStepIssue>();
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (bool isCeiling in new[] { false, true })
+            {
+                Room room = BuildRoom(game, builder => builder.FloorCorners(X, Z, 0, 0, 0, 0, split).CeilingCorners(X, Z, 12 * Click, 12 * Click, 12 * Click, 12 * Click, split));
+
+                foreach (int[] heights in Heights())
+                    AssertAgree(room, split, isCeiling, heights);
+            }
+        }
+
+        DiagonalStepIssue[] expected = game == TRVersion.Game.TR2
+            ? [DiagonalStepIssue.None, DiagonalStepIssue.OneSlopeStep, DiagonalStepIssue.Crossing]
+            : [DiagonalStepIssue.None, DiagonalStepIssue.Uneven, DiagonalStepIssue.Crossing];
+        CollectionAssert.AreEquivalent(expected, kinds.ToArray());
+
+        // The main half at its own corner and at the two ends, and the apex; then the two ends of the step half when it has heights of its own.
+        static IEnumerable<int[]> Heights()
+        {
+            for (int shape = 0; shape < 3 * 3 * 3 * 3; shape++)
+            {
+                int[] flat = [5 + (shape % 3), 5 + (shape / 3 % 3), 5 + (shape / 9 % 3), 5 + (shape / 27)];
+                yield return flat;
+
+                for (int step = 0; step < 9; step++)
+                    yield return [.. flat, 5 + (step % 3), 5 + (step / 3)];
+            }
+        }
+
+        void AssertAgree(Room room, DiagonalSplit split, bool isCeiling, int[] heights)
+        {
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+            var surface = new SectorSurface { DiagonalSplit = split };
+            surface.SetHeight(split.GetMainCorner(), heights[0] * Click);
+            surface.SetHeight(atLowXEnd, heights[1] * Click);
+            surface.SetHeight(atHighXEnd, heights[2] * Click);
+            surface.SetHeight(split.GetApex(), heights[3] * Click);
+
+            if (heights.Length > 4)
+                surface.SetStepDiagonal(heights[4] * Click, heights[5] * Click);
+
+            Sector sector = room.Sectors[X, Z];
+            (sector.Floor, sector.Ceiling) = isCeiling ? (default(SectorSurface), surface) : (surface, Level12());
+
+            string warning = CompiledSurface(game, room, isCeiling).Warnings.SingleOrDefault() ?? string.Empty;
+            DiagonalStepIssue built = warning.Contains("two halves that cross", StringComparison.Ordinal) ? DiagonalStepIssue.Crossing
+                : warning.Contains("heights of its own", StringComparison.Ordinal) ? DiagonalStepIssue.OneSlopeStep
+                : warning.Length > 0 ? DiagonalStepIssue.Uneven
+                : DiagonalStepIssue.None;
+            DiagonalStepIssue found = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling);
+            (int riseAtLowXEnd, int riseAtHighXEnd) = surface.GetStepRise();
+
+            // The build is silent about a flat step on a sloped sector in the games with one slope; the check names it.
+            if (game == TRVersion.Game.TR2 && built == DiagonalStepIssue.None && heights.Skip(4).All(height => height == heights[3]) && riseAtLowXEnd != riseAtHighXEnd)
+                built = DiagonalStepIssue.OneSlopeStep;
+
+            Assert.AreEqual(built, found, $"{split}, {(isCeiling ? "ceiling" : "floor")}, heights {string.Join(' ', heights)}: {warning}");
+            kinds.Add(found);
+        }
+
+        static SectorSurface Level12()
+        {
+            var surface = new SectorSurface();
+            surface.SetHeight(12 * Click);
+
+            return surface;
+        }
+    }
+
+    // FloorInfo::IsSurfaceDiagonalStep of the engine takes two halves of a floor for a step when their planes have different heights in the middle of the sector.
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(21)]
+    public void TombEngineMissesOnlyStepsThatTheCheckNames(int roomClicks)
+    {
+        var seen = new HashSet<(bool IsStep, bool IsMissed, DiagonalStepIssue Issue)>();
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            Room room = BuildRoom(TRVersion.Game.TombEngine, builder => builder.FloorCorners(X, Z, 0, 0, 0, 0, split));
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+
+            for (int shape = 0; shape < 4 * 4 * 4 * 4 * 4; shape++)
+            {
+                (int main, int low, int high, int stepLow, int stepHigh) = (shape % 4, shape / 4 % 4, shape / 16 % 4, shape / 64 % 4, shape / 256);
+                var floor = new SectorSurface { DiagonalSplit = split };
+
+                floor.SetHeight(split.GetMainCorner(), main * Click);
+                floor.SetHeight(atLowXEnd, low * Click);
+                floor.SetHeight(atHighXEnd, high * Click);
+                floor.SetStepDiagonal(stepLow * Click, stepHigh * Click);
+                room.Sectors[X, Z].Floor = floor;
+
+                var collision = new RoomSectorShape(room.Sectors[X, Z], true, Room.RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
+                bool isStep = (low, high) != (stepLow, stepHigh);
+                bool isMissed = isStep && collision.GetSplitPlane(true, roomClicks * Click).Z == collision.GetSplitPlane(false, roomClicks * Click).Z;
+                DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: true);
+                bool crossesInTheMiddle = isStep && low + high == stepLow + stepHigh;
+
+                Assert.AreEqual(crossesInTheMiddle ? DiagonalStepIssue.MissedStep : DiagonalStepIssue.None, issue, $"{split}, heights {main} {low} {high}, step half {stepLow} {stepHigh}");
+                Assert.IsTrue(!isMissed || issue == DiagonalStepIssue.MissedStep, $"{split}, heights {main} {low} {high}, step half {stepLow} {stepHigh}: the engine misses it.");
+                seen.Add((isStep, isMissed, issue));
+            }
+        }
+
+        // The planes are numbers with rounding errors, so the engine sees some of these steps by chance.
+        Assert.IsTrue(seen.Contains((true, true, DiagonalStepIssue.MissedStep)), "Steps that the engine misses.");
+        Assert.IsTrue(seen.Contains((true, false, DiagonalStepIssue.MissedStep)), "Steps of the same shape that it sees.");
+        Assert.IsTrue(seen.Contains((true, false, DiagonalStepIssue.None)), "All other steps.");
     }
 
     /// <summary>Detaches the step half of the floor or ceiling of the test sector and raises it over the main half at the two ends of the diagonal.</summary>

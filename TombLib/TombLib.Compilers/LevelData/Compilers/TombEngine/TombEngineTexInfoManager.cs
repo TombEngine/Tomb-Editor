@@ -85,7 +85,7 @@ public class TombEngineTexInfoManager
     public FaceTexture AddTexture(TextureRequest request)
         => _dataHasBeenLaidOut
             ? throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.")
-            : _collector.Add(request);
+            : _collector.Add(request with { Area = PixelSnap.Snap(request.Area) });
 
     /// <summary>Puts all textures onto atlases and makes the texture infos and the animations.</summary>
     public void LayOutAllData()

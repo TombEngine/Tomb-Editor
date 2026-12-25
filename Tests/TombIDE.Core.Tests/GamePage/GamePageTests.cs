@@ -12,7 +12,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The Game page as a whole: its four sections and the jump bar, the problems that count and F8, the status bar count, the commands of the
+/// The Game page as a whole: its five sections and the jump bar, the problems that count and F8, the status bar count, the commands of the
 /// Command Center, and a page that cannot be left while it writes.
 /// </summary>
 [TestClass]
@@ -29,12 +29,12 @@ public class GamePageTests
 		=> _harness.Dispose();
 
 	[TestMethod]
-	public async Task ThePageHasTheFourSectionsInOrderAndItsHeadingTexts()
+	public async Task ThePageHasTheFiveSectionsInOrderAndItsHeadingTexts()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
 		CollectionAssert.AreEqual(
-			new[] { GameSectionIds.Project, GameSectionIds.Icon, GameSectionIds.Splash, GameSectionIds.Images },
+			new[] { GameSectionIds.Project, GameSectionIds.Icon, GameSectionIds.Splash, GameSectionIds.Images, GameSectionIds.Notes },
 			page.VisibleSections.Select(static section => section.Id).ToArray());
 		Assert.AreEqual("TombIDE.Shell.Modes.Game.Title", page.Title);
 		Assert.AreEqual("TombIDE.Shell.Game.Context", page.Context);

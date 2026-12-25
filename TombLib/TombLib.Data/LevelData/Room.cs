@@ -359,8 +359,8 @@ namespace TombLib.LevelData
                     {
                         var copy = instance.Clone();
                         result.AddObjectAndSingularPortal(level, copy);
-                        if (copy is IHasScriptID)
-                            (copy as IHasScriptID).AllocateNewScriptId();
+                        if (copy is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
+                            scripted.AllocateNewScriptId();
                     }
             }
 
@@ -1525,28 +1525,31 @@ namespace TombLib.LevelData
             if (sectorAbove.ForceFloorSolid)
                 return RoomConnectionType.NoPortal;
 
+            PortalSide above = PortalSide.Of(sectorAbove, floor: true, includeGhostBlock);
+            PortalSide below = PortalSide.Of(sectorBelow, floor: false, includeGhostBlock);
+
             // Check walls
-            DiagonalSplit aboveDiagonalSplit = sectorAbove.Floor.DiagonalSplit;
-            DiagonalSplit belowDiagonalSplit = sectorBelow.Ceiling.DiagonalSplit;
-            if (sectorAbove.IsAnyWall && aboveDiagonalSplit == DiagonalSplit.None)
+            if (above.IsWall && above.DiagonalSplit == DiagonalSplit.None)
                 return RoomConnectionType.NoPortal;
-            if (sectorBelow.IsAnyWall && belowDiagonalSplit == DiagonalSplit.None)
+            if (below.IsWall && below.DiagonalSplit == DiagonalSplit.None)
                 return RoomConnectionType.NoPortal;
-            if (sectorBelow.IsAnyWall && sectorAbove.IsAnyWall && aboveDiagonalSplit != belowDiagonalSplit)
+            if (below.IsWall && above.IsWall && above.DiagonalSplit != below.DiagonalSplit)
                 return RoomConnectionType.NoPortal;
 
             bool isMoved = includeGhostBlock && (sectorBelow.GhostBlock?.ValidCeiling == true || sectorAbove.GhostBlock?.ValidFloor == true);
 
-            if (!isMoved)
-                return MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove, sectorBelow.Ceiling, sectorAbove.Floor);
+            bool isCrossing = HasCrossingStep(sectorBelow, floor: false) || HasCrossingStep(sectorAbove, floor: true);
+
+            if (!isMoved && !isCrossing)
+                return MatchPortalSurfaces(roomBelow, roomAbove, below, above, sectorBelow.Ceiling, sectorAbove.Floor);
 
             var result = RoomConnectionType.NoPortal;
 
-            foreach (SectorSurface ceilingBelow in GetGhostPortalSurfaces(sectorBelow, floor: false))
+            foreach (SectorSurface ceilingBelow in GetPortalSurfaces(sectorBelow, floor: false, includeGhostBlock, isCrossing))
             {
-                foreach (SectorSurface floorAbove in GetGhostPortalSurfaces(sectorAbove, floor: true))
+                foreach (SectorSurface floorAbove in GetPortalSurfaces(sectorAbove, floor: true, includeGhostBlock, isCrossing))
                 {
-                    RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, sectorBelow, sectorAbove, ceilingBelow, floorAbove);
+                    RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, below, above, ceilingBelow, floorAbove);
 
                     // Two different triangles are the whole portal: opposite steps that meet with both of their halves.
                     if (result == RoomConnectionType.NoPortal)
@@ -1559,11 +1562,28 @@ namespace TombLib.LevelData
             return result;
         }
 
-        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when a ghost block moves the collision there. The halves of a diagonal
-        // split come one by one, because heights of both together can meet the other side while neither half does.
-        private static IEnumerable<SectorSurface> GetGhostPortalSurfaces(Sector sector, bool floor)
+        // How the floor or the ceiling at a portal is cut, and whether the sector is a wall there: as it is drawn, or as a ghost block with a diagonal of its own cuts it in the collision.
+        private readonly record struct PortalSide(DiagonalSplit DiagonalSplit, bool SplitXEqualsZ, bool IsWall)
         {
-            SectorSurface collision = sector.GetCollisionSurface(floor);
+            public static PortalSide Of(Sector sector, bool floor, bool includeGhostBlock)
+            {
+                bool isCutByGhostBlock = includeGhostBlock && sector.GhostBlock?.HasActingDiagonal(floor) == true;
+                SectorSurface surface = isCutByGhostBlock ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
+
+                return new(surface.DiagonalSplit, surface.SplitDirectionIsXEqualsZWithDiagonalSplit, isCutByGhostBlock ? sector.HasCollisionWall : sector.IsAnyWall);
+            }
+        }
+
+        // Gets whether the halves of a drawn diagonal step cross or meet at one end, so that neither of them is the nearest to the other side of a portal along the whole diagonal.
+        private static bool HasCrossingStep(Sector sector, bool floor)
+            => !sector.IsAnyWall && (floor ? sector.Floor : sector.Ceiling).HasReverseWall(floor);
+
+        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when the halves of a step cross there or a ghost block moves the collision. The halves of a
+        // diagonal split come one by one, because heights of both together can meet the other side while neither half does.
+        private static IEnumerable<SectorSurface> GetPortalSurfaces(Sector sector, bool floor, bool includeGhostBlock, bool isCrossing)
+        {
+            GhostBlockInstance ghostBlock = includeGhostBlock ? sector.GhostBlock : null;
+            SectorSurface collision = ghostBlock is not null ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
 
             if (collision.DiagonalSplit == DiagonalSplit.None)
             {
@@ -1571,7 +1591,17 @@ namespace TombLib.LevelData
                 yield break;
             }
 
-            bool isMoved = floor ? sector.GhostBlock?.ValidFloor == true : sector.GhostBlock?.ValidCeiling == true;
+            // Neither of two halves that cross is the nearer one, and the halves that a ghost block cuts have no corners in common, so each of them meets the other side for itself.
+            if (isCrossing || ghostBlock?.HasActingDiagonal(floor) == true)
+            {
+                if (!sector.IsAnyWall && ghostBlock?.ActsAsWallHalf != true)
+                    yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
+
+                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
+                yield break;
+            }
+
+            bool isMoved = floor ? ghostBlock?.ValidFloor == true : ghostBlock?.ValidCeiling == true;
 
             // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
             // the whole portal, whatever that makes of the step half.
@@ -1607,16 +1637,13 @@ namespace TombLib.LevelData
             }
         }
 
-        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks. The diagonals are the drawn
-        // ones.
-        private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, Sector sectorBelow, Sector sectorAbove, SectorSurface ceilingBelow, SectorSurface floorAbove)
+        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks.
+        private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, PortalSide below, PortalSide above, SectorSurface ceilingBelow, SectorSurface floorAbove)
         {
-            DiagonalSplit aboveDiagonalSplit = sectorAbove.Floor.DiagonalSplit;
-            DiagonalSplit belowDiagonalSplit = sectorBelow.Ceiling.DiagonalSplit;
-
             // Gather split data
-            bool belowSplitXEqualsZ = sectorBelow.Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
-            bool aboveSplitXEqualsZ = sectorAbove.Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
+            bool belowSplitXEqualsZ = below.SplitXEqualsZ;
+            bool aboveSplitXEqualsZ = above.SplitXEqualsZ;
+            bool isAnyWall = above.IsWall || below.IsWall;
 
             bool belowIsQuad = ceilingBelow.IsQuad;
             bool aboveIsQuad = floorAbove.IsQuad;
@@ -1624,7 +1651,7 @@ namespace TombLib.LevelData
             // Check where the geometry matches to create a portal
             if (belowIsQuad || aboveIsQuad || belowSplitXEqualsZ == aboveSplitXEqualsZ)
             {
-                DiagonalSplit diagonalSplit = aboveDiagonalSplit != DiagonalSplit.None ? aboveDiagonalSplit : belowDiagonalSplit;
+                DiagonalSplit diagonalSplit = above.DiagonalSplit != DiagonalSplit.None ? above.DiagonalSplit : below.DiagonalSplit;
                 bool splitXEqualsZ = belowIsQuad ? aboveSplitXEqualsZ : belowSplitXEqualsZ;
 
                 bool matchesAtXnYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZn);
@@ -1632,20 +1659,20 @@ namespace TombLib.LevelData
                 bool matchesAtXnYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZp);
                 bool matchesAtXpYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZp);
 
-                if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall))
+                if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && !isAnyWall)
                     return RoomConnectionType.FullPortal;
                 if ((belowIsQuad || belowSplitXEqualsZ) && (aboveIsQuad || splitXEqualsZ))
                 { // Try to make a triangular portal split which is parallel to X=Z
-                    if (matchesAtXnYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XpZn || !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall)))
+                    if (matchesAtXnYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XpZn || !isAnyWall))
                         return RoomConnectionType.TriangularPortalXnZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZp || !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall)))
+                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZp || !isAnyWall))
                         return RoomConnectionType.TriangularPortalXpZn;
                 }
                 if ((belowIsQuad || !belowSplitXEqualsZ) && (aboveIsQuad || !splitXEqualsZ))
                 { // Try to make a triangular portal split which is perpendicular to X=Z
-                    if (matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZn || !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall)))
+                    if (matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZn || !isAnyWall))
                         return RoomConnectionType.TriangularPortalXpZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && (diagonalSplit == DiagonalSplit.XpZp || !(sectorAbove.IsAnyWall || sectorBelow.IsAnyWall)))
+                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && (diagonalSplit == DiagonalSplit.XpZp || !isAnyWall))
                         return RoomConnectionType.TriangularPortalXnZn;
                 }
             }
@@ -2066,27 +2093,43 @@ namespace TombLib.LevelData
             {
                 bool stepIsLimited = increment != 0 && increment > 0 == (vertical.IsOnCeiling() ^ diagonalStep);
 
+                if (stepIsLimited && !sector.IsAnyWall && vertical is SectorVerticalPart.QA or SectorVerticalPart.WS)
+                {
+                    RaiseTowardOtherHalf(sector, x, z, vertical, diagonalStep, increment, autoSwitch);
+                    return;
+                }
+
                 if ((split == DiagonalSplit.XpZn && sector.GetHeight(vertical, SectorEdge.XnZp) == sector.GetHeight(vertical, SectorEdge.XpZp) && stepIsLimited) ||
                     (split == DiagonalSplit.XnZn && sector.GetHeight(vertical, SectorEdge.XpZp) == sector.GetHeight(vertical, SectorEdge.XpZn) && stepIsLimited) ||
                     (split == DiagonalSplit.XnZp && sector.GetHeight(vertical, SectorEdge.XpZn) == sector.GetHeight(vertical, SectorEdge.XnZn) && stepIsLimited) ||
                     (split == DiagonalSplit.XpZp && sector.GetHeight(vertical, SectorEdge.XnZn) == sector.GetHeight(vertical, SectorEdge.XnZp) && stepIsLimited))
                 {
-                    if (sector.IsAnyWall && autoSwitch)
-                        RaiseSector(x, z, vertical, increment, !diagonalStep);
-                    else
-                    {
-                        if (autoSwitch)
-                        {
-                            sector.Transform(new RectTransformation { QuadrantRotation = 2 }, vertical.IsOnFloor());
-                            RaiseSector(x, z, vertical, increment, !diagonalStep);
-                        }
-
+                    if (!autoSwitch)
                         return;
-                    }
+
+                    RaiseSector(x, z, vertical, increment, !diagonalStep);
                 }
             }
 
             RaiseSector(x, z, vertical, increment, diagonalStep);
+        }
+
+        // Moves one half of a diagonal step toward the other half, until they have met at both ends of the diagonal: past that the step would be turned round. The drag tool turns it there.
+        private void RaiseTowardOtherHalf(Sector sector, int x, int z, SectorVerticalPart vertical, bool diagonalStep, int increment, bool autoSwitch)
+        {
+            bool isFloor = vertical.IsOnFloor();
+            (int atLowXEnd, int atHighXEnd) = (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor);
+            int distance = Math.Max(atLowXEnd, atHighXEnd);
+
+            if (distance > 0)
+            {
+                RaiseSector(x, z, vertical, Math.Sign(increment) * Math.Min(Math.Abs(increment), distance), diagonalStep);
+            }
+            else if (autoSwitch)
+            {
+                sector.Transform(new RectTransformation { QuadrantRotation = 2 }, isFloor);
+                RaiseSector(x, z, vertical, increment, !diagonalStep);
+            }
         }
 
         bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;

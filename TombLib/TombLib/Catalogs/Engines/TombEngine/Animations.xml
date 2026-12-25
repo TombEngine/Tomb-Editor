@@ -27,12 +27,20 @@
     <anim item="0" id="481" name="ONWATER_TO_CROUCH_1_STEP" />
     <anim item="0" id="482" name="ONWATER_TO_CROUCH_0_STEP" />
     <anim item="0" id="483" name="ONWATER_TO_CROUCH_M1_STEP" />
+    <anim item="0" id="484" name="WALL_CLIMB_TO_MONKEY" />
     <anim item="0" id="485" name="ONWATER_TURN_180_START" />
     <anim item="0" id="486" name="ONWATER_TURN_180_END" />
+    <anim item="0" id="487" name="MONKEY_TO_WALL_CLIMB_OVERHEAD_START" />
+    <anim item="0" id="488" name="MONKEY_TO_WALL_CLIMB_OVERHEAD_END" />
     <anim item="0" id="489" name="JUMP_PREPARE_TO_STAND" />
     <anim item="0" id="492" name="MONKEY_BACK" />
     <anim item="0" id="495" name="REACH_TO_HANG_OSCILLATE" />
     <anim item="0" id="496" name="SWANDIVE_ROLL_TO_RUN" />
+    <anim item="0" id="497" name="WALL_CLIMB_DISMOUNT_LEFT_START" />
+    <anim item="0" id="498" name="WALL_CLIMB_DISMOUNT_LEFT_END" />
+    <anim item="0" id="499" name="WALL_CLIMB_DISMOUNT_RIGHT_START" />
+    <anim item="0" id="500" name="WALL_CLIMB_DISMOUNT_RIGHT_END" />
+    <anim item="0" id="501" name="ONWATER_TO_WALL_CLIMB" />
     <anim item="0" id="502" name="POSE_START" />
     <anim item="0" id="503" name="POSE_CONTINUE" />
     <anim item="0" id="504" name="POSE_END" />
@@ -57,6 +65,11 @@
     <anim item="0" id="523" name="OVERHANG_SHIMMY_RIGHT_STOP" />
     <anim item="0" id="524" name="OVERHANG_LEDGE_VAULT_START" />
     <anim item="0" id="525" name="OVERHANG_LEDGE_VAULT" />
+    <anim item="0" id="526" name="OVERHANG_WALL_CLIMB_SLOPE_CONCAVE" />
+    <anim item="0" id="527" name="OVERHANG_SLOPE_WALL_CLIMB_CONCAVE" />
+    <anim item="0" id="528" name="OVERHANG_WALL_CLIMB_SLOPE_CONVEX" />
+    <anim item="0" id="529" name="OVERHANG_SLOPE_WALL_CLIMB_CONVEX_START" />
+    <anim item="0" id="530" name="OVERHANG_SLOPE_WALL_CLIMB_CONVEX" />
     <anim item="0" id="531" name="OVERHANG_MONKEY_SLOPE_CONCAVE" />
     <anim item="0" id="532" name="OVERHANG_SLOPE_MONKEY_CONCAVE" />
     <anim item="0" id="533" name="OVERHANG_SLOPE_MONKEY_CONCAVE_END" />
@@ -65,6 +78,7 @@
     <anim item="0" id="536" name="OVERHANG_SLOPE_MONKEY_CONVEX" />
     <anim item="0" id="537" name="OVERHANG_EXIT_MONKEY_FORWARD" />
     <anim item="0" id="538" name="OVERHANG_EXIT_MONKEY_IDLE" />
+    <anim item="0" id="539" name="OVERHANG_EXIT_WALL_CLIMB" />
     <anim item="0" id="540" name="OVERHANG_EXIT_VAULT" />
     <anim item="0" id="541" name="OVERHANG_EXIT_DROP" />
     <anim item="0" id="542" name="OVERHANG_EXIT_HANG" />

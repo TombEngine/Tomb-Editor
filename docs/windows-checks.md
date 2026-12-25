@@ -233,7 +233,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
     a whole sector keeps the four edges and four corners; the arrow tiles match the contact sheet;
   - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
-    step half detaches on its first per-corner edit; the halves never cross; cyan boxes (raise keys) and blue boxes
+    step half detaches on its first per-corner edit; the halves can cross but do not pass each other at both ends; cyan boxes (raise keys) and blue boxes
     (keys for the other half) mark the points that move, and a blue outline shows each step half;
   - a corner arrow at the corner of the other half shows the hint "nothing to move" and changes nothing (no undo step);
   - Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split show the same hint; with the whole face
@@ -1630,7 +1630,61 @@ In the game (Tomb Engine, and TR4 or TRNG):
 9. A diagonal step two clicks high over a triangle floor portal, with a ghost block that lowers only the corner of the raised half by two
    clicks: Lara stands on the raised half and falls through the other one.
 
+## Crossing halves and diagonal ghost blocks
+
+Tests: `DetachedHalvesRenderingTests`, `DiagonalGhostBlockRenderingTests` and `LevelViewportTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
+`GhostBlockDiagonalCommandsTests`, `GhostBlockContextMenuTests`, `SectorOptionsViewTests`, `ObjectsCommandTests`. Four goldens need their
+values from Windows: `CrossingHalves` and `DiagonalGhostBlocks`, each as `.classic.windows.txt` and `.tombengine.windows.txt`.
+
+**The level.** `DiagonalShapesLevelTests` (Tests/TombLib.Data.Tests) writes it for TombEngine, TRNG, TR4, TR2X and TR2, with its texture,
+when the variable `TOMBEDITOR_LEVEL_DIR` names a folder. Add a wad with Lara and an enemy, and build. Lara starts in the south of the first
+room and looks along the rows. Each row has the same shape four times, from west to east with the main half at XnZp, XpZp, XpZn and XnZn.
+The usual wall of a step is red, the wall beyond the crossing green, the other half blue.
+
+| Room | Row (z) | Shape |
+| --- | --- | --- |
+| Crossing halves | 2 | floor; the other half is a click lower at the west end and a click higher at the east end |
+| | 4 | ceiling |
+| | 6 | floor and ceiling |
+| | 8 | floor, with the higher end in the west |
+| Ghost blocks | 2 | step of two clicks over a plain floor |
+| | 4 | step of a click over a slope |
+| | 6 | step of a click over a fold; in some columns the fold runs along the other line |
+| | 8 | wall half over a plain floor |
+| | 10 | wall half over a slope |
+| | 11 | step of a click over a pit with a floor portal: only the main half closes the pit |
+
+By hand, in Tomb Editor:
+
+1. Open the level: the crossing steps are closed on both sides, without a hole and without flicker. Paint the green wall alone, and undo.
+2. Select a crossing step: the status bar names what the collision does not hold. The level check lists the same steps.
+3. Raise one half with Q or Y until it is past the other at both ends: it stops there.
+4. Place a ghost block on a plain floor and select it. The tooltips of the diagonal buttons name the ghost block. Press the button for the
+   floor step three times and the one for the wall once: the step appears, turns twice, then half of the sector is a wall. The drawn sector
+   does not change. Each press is one undo. The buttons "Set floor" and "Set ceiling" take the step or the wall off again, and their tooltips
+   say so.
+5. Move the handles of both halves with the arrow and with the keys. Turn and remove the diagonal in the context menu.
+6. Copy the ghost block to another sector, and turn and mirror the room: the diagonal goes with it.
+7. Open the level in version 2.0: it opens, and the ghost blocks show their four corners.
+
+In the game (TombEngine, TR4 or TRNG, TR3; TR1 and TR2 for the warnings):
+
+8. Ghost blocks: Lara stands on the raised half, climbs up to it, and is stopped by the wall half on the diagonal, from both sides. An enemy
+   takes the same way. Over the pit she stands on one half and falls through the other.
+9. Ghost blocks over a fold along the other line: the collision is that of the ghost block, and the drawn fold is gone from it.
+10. Crossing steps: walk over each end, along the diagonal and across it. Write down for each engine where Lara stands too high or too low,
+    goes through the wall or is stopped by nothing. TombEngine: the heights should be right, and the step is not seen as one where the two
+    halves meet in the middle: run along such a step and along one whose halves cross elsewhere, and compare how Lara is turned.
+
 ## Run 11: the fixes before version 3.0
+
+Done. The report is `docs/windows-report-11.md` on the branch `claude/windows-checks`, with pictures. All points work but these:
+
+- 5, TR1 and TR5: no game was there, only the files were looked at. TR1X keeps an antitrigger and an antipad apart.
+- 5, TR3 was played with tomb3 2.0.2.0, which is a changed engine.
+- 5, TR4: sequence 8 plays when it is the first one of the level. [open-work.md](open-work.md) says when it does not.
+- 5, TR4: the move timer counts. The view jumps with 0 and slides with 10.
+- 6, TR3X: the room with a sprite has none in the game, because the editor leaves it out.
 
 Only what changed after run 10. [change-list.md](change-list.md) says what is new, and [engine-corrections.md](engine-corrections.md) what is
 known to be wrong and left. Most corrections of the engines were only read in their sources, so this run is the first time that a game says
@@ -1687,3 +1741,66 @@ the levels after the points, and put into each start room only what the point ne
 
 14. `claude/texture-packing`: build a copy of a large TRNG level with it and with this branch, and compare the two files. They are the same.
 15. `claude/animation-editor`: play a chain of animations with a blend, drag the gizmo in a key frame, and open every menu once.
+
+## Run 12: the new features and the commands in parts
+
+For the branch `claude/new-features`, which also holds the commands of Tomb Editor in parts (`claude/refactor`). Only what no run has seen
+yet. An agent does everything but D, and plays the levels itself. Write the expected result down before each try; a "no" is a result too.
+
+**A. Tests**
+
+1. All test projects once, in Release. Look at `AgentNotes*`, `LevelNotes*`, `TrianglesByAgentsTests`, `ScriptIdTests`, `RoomSpriteTests`,
+   `ClassicLimitTests`, `LevelRendererTests` (the tint of room sprites) and the drawing tests of the diagonal shapes, with
+   `TOMBEDITOR_VK_VALIDATION=1`.
+2. The four goldens `CrossingHalves` and `DiagonalGhostBlocks` have no values from Windows yet, so their tests fail. Copy the measured files
+   into the report folder.
+
+**B. The programs, without a game**
+
+3. The commands in parts, which should do exactly what they did: double click on an object in the 3D view, Ctrl+click and Ctrl+drag
+   selections, dropping objects from the browser and files from Explorer, the trigger window for a group with a switch, the questions before
+   something is deleted, the file dialogs of Open, Save as, Import and Export, a `.prj` import, a conversion to TombEngine, and starting the
+   game after a build.
+4. Notes for agents: write notes in the level settings of Tomb Editor and on the Game page of TombIDE. The file `AGENTS.md` lies beside the
+   level and in the project folder. Change it in another program while the window is open. Rename the project folder while TombIDE shows it.
+   Go through both boxes with the keyboard alone and with Narrator.
+5. Tick "Only square floors and ceilings". An agent is refused a raised corner, a diagonal wall and a ghost block with one raised corner,
+   and makes them when it was told that the user asked for them. By hand all of them can still be made.
+6. Points 1 to 7 of [Crossing halves and diagonal ghost blocks](#crossing-halves-and-diagonal-ghost-blocks).
+7. Change a TR4 level with a new moveable, a camera and a static mesh to TRNG. Each has a number behind its name then. One undo brings TR4
+   back. The file of the TR4 level is the same as the one that `Nickelony/NEW-WPF` builds.
+8. The glide timer of a camera can be set in TR3, TR4 and TR5, and trigger timers above 127 give a warning there.
+
+**C. Levels in the game**
+
+Each level in a folder of its own, one room or two and Lara. Say which program played it.
+
+9. Points 8 to 10 of [Crossing halves and diagonal ghost blocks](#crossing-halves-and-diagonal-ghost-blocks), with pictures. The ghost blocks
+   are the important half: they should behave as drawn steps and walls do.
+10. TR3 and TR3X: a room with a merged static mesh and two room sprites, one with a red tint. Both are there, at the height of the 3D view.
+    TR3 shows the red one red, TR3X shows both as they are.
+11. TR3: a room with an imported mesh of 1600 vertices. It plays with the program of the template, and the build warns.
+12. TRNG: a room with an imported mesh of 8500 vertices. The build warns; the game crashes or draws it wrong when the room is seen, or the
+    limit is not there.
+13. TRNG: the level of point 7, with the moveable in a TRNG trigger. The trigger finds it.
+
+**D. With a person, about 10 minutes**
+
+14. Look at the notes boxes and at the 3D view of a selected ghost block with a diagonal: are the handles easy to hit, and is it clear which
+    half moves?
+
+## Run 13: the window faults of run 12
+
+What a test under Wine cannot show. [change-list.md](change-list.md) says what each fix does.
+
+1. Two monitors with different scales (100 and 150 percent), the second one also left of the first. On each of them: a right click in the 3D
+   view, on a selected sector and in the 2D map opens its menu under the pointer, also at the right and the bottom edge. The same for the
+   function list of a node in the event sets, for the preview beside a path in the level settings, and for the messages in the corner of the
+   3D view.
+2. Click into the 3D view, Ctrl+Shift+P, "level settings", Enter, ten times, once with Enter held. The window stays open and the level is not
+   marked as changed. The same with "editor options" and with the quick pick of TombIDE.
+3. Type a letter with an accent key, such as ^ and e, into the palette over the 3D view. It arrives once.
+4. `EngineTriggerWindowTests` alone with `dotnet test`, five times. The test program ends within some seconds. Before, the data binding could be
+   taken away under the UI thread at the end; Wine shows an exception there, not a hang.
+5. Work with a large level for some time. The log has no warning of `LevelStatisticsService`, and the statistics bar shows the numbers of the
+   level after a quick row of undo and redo.

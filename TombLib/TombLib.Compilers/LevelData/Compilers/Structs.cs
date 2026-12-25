@@ -481,8 +481,9 @@ namespace TombLib.LevelData.Compilers
             for (var k = 0; k < Triangles.Count; k++)
                 Triangles[k].Write(writer);
 
-            // Sprites, not used
-            writer.Write((ushort)0);
+            // Sprites
+            writer.Write((ushort)Sprites.Count);
+            Sprites.ForEach(s => s.Write(writer));
 
             // Now save current offset and calculate the size of the geometry
             var offset2 = writer.BaseStream.Position;

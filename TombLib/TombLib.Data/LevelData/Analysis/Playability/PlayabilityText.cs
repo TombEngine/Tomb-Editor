@@ -18,6 +18,8 @@ public sealed record PlayText(string Message, string? Suggestion);
 /// </summary>
 public static class PlayabilityText
 {
+    private const int MaxNamedDoors = 5;
+
     private const string Limits = "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the movement setting of the level; monkey swings, ropes, "
         + "poles, pushable blocks and other moveables are not followed.";
 
@@ -52,10 +54,10 @@ public static class PlayabilityText
             "Load a wad that has the object, replace the object with one that the wads have, or delete it.");
     }
 
-    /// <summary>Tells why a door stays shut, or that the check does not judge it.</summary>
-    /// <param name="door">The door, with a problem.</param>
+    /// <summary>Tells why a door stays shut, that a script may open it, or that the check does not judge it.</summary>
+    /// <param name="door">The door.</param>
     /// <param name="game">The game version of the level.</param>
-    /// <returns>The text, or <see langword="null"/> when the door opens.</returns>
+    /// <returns>The text, or <see langword="null"/> when the door opens as far as the check can tell.</returns>
     public static PlayText? Of(DoorReach door, TRVersion.Game game)
     {
         string name = "The door " + NameOf(door.Door, game);
@@ -66,6 +68,10 @@ public static class PlayabilityText
             PlayProblem.DeviceMissing => new PlayText(
                 name + " stays shut: no loaded wad has the switch, hole or pickup that sets off its trigger, " + Openers(door.Openers, game) + ".",
                 "Load a wad that has the object that the trigger waits for, or replace that object with one that the wads have."),
+            PlayProblem.NoTrigger when door.Mentions is { Count: > 0 } mentions => new PlayText(
+                name + " stays shut: no trigger opens it. It is named by " + Openers(mentions, game) + ", but a condition only tests it, an anti trigger only shuts it, a dummy does nothing, "
+                    + "and a trigger that aims at it only turns the camera to it.",
+                "Add a trigger that opens the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it."),
             PlayProblem.NoTrigger => new PlayText(
                 name + " stays shut: no trigger names it" + (EngineSpec.OfOrUnknown(game).Objects.HasVolumes ? " (a volume or a level script may still open it)" : string.Empty) + ".",
                 "Add a trigger that names the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it."),
@@ -83,8 +89,49 @@ public static class PlayabilityText
                 "Set all five code bits on the triggers that Lara reaches, or make the triggers with the missing bits reachable. All triggers of a sector use the code bits of the one that sets it up: "
                     + "the switch, key or pickup trigger, otherwise the oldest."),
             PlayProblem.NotJudged => Stopped,
+            _ when door.ScriptedIn is { } place => new PlayText(name + " may be opened by a script (named in " + place + "); no trigger opens it. The check takes it as open.", null),
+            _ when door.IsAssumed => Assumed([door], game),
             _ => null
         };
+    }
+
+    /// <summary>Tells that TRNG triggers may open doors, in one sentence for all of them.</summary>
+    /// <param name="doors">The doors that only TRNG triggers open, at least one.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    public static PlayText Assumed(IReadOnlyList<DoorReach> doors, TRVersion.Game game)
+    {
+        const string Reason = "The check does not know what the trigger does with a door, so it takes the door as open once Lara sets the trigger off.";
+
+        if (doors.Count == 1)
+        {
+            OpenerReach[] fired = [.. doors[0].Openers.Where(static opener => opener is { IsAssumed: true, FiredAt: not null })];
+            return new PlayText($"The door {NameOf(doors[0].Door, game)} may be opened by a TRNG trigger, {Openers(fired, game)}. {Reason}", null);
+        }
+
+        return new PlayText($"{doors.Count} doors may be opened by TRNG triggers that name them: {Listed(doors, game)}. {Reason}", null);
+    }
+
+    /// <summary>Tells that scripts may open doors, in one sentence for all of them.</summary>
+    /// <param name="doors">The doors that a script or an event set names and no trigger opens, at least one.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    public static PlayText Scripted(IReadOnlyList<DoorReach> doors, TRVersion.Game game)
+    {
+        if (doors.Count == 1 && Of(doors[0], game) is { } single)
+            return single;
+
+        return new PlayText(
+            $"{doors.Count} doors that no trigger opens may be opened by a script (named in {string.Join(", ", doors.Select(static door => door.ScriptedIn).Distinct())}), so the check takes them as open: "
+                + Listed(doors, game) + ".",
+            null);
+    }
+
+    private static string Listed(IReadOnlyList<DoorReach> doors, TRVersion.Game game)
+    {
+        string named = string.Join(", ", doors.Take(MaxNamedDoors).Select(door => NameOf(door.Door, game)));
+
+        return doors.Count > MaxNamedDoors ? named + $" and {doors.Count - MaxNamedDoors} more" : named;
     }
 
     /// <summary>Tells why a hole cannot be used, or why the check does not judge it.</summary>
@@ -196,10 +243,11 @@ public static class PlayabilityText
         IEnumerable<string> listed = openers.Take(3).Select(opener =>
         {
             string device = opener.Device is { } moveable ? " of " + NameOf(moveable, game) : string.Empty;
+            string action = opener.IsAssumed ? $" with the target type {opener.Trigger.TargetType}" : string.Empty;
             RectangleInt2 area = opener.Trigger.Area;
             string sectors = area.X0 == area.X1 && area.Y0 == area.Y1 ? $"sector ({area.X0}, {area.Y0})" : $"sectors ({area.X0}, {area.Y0})-({area.X1}, {area.Y1})";
 
-            return $"{TypeName(opener.Type)} trigger{device} in the room '{opener.Trigger.Room?.Name}' at {sectors}";
+            return $"{TypeName(opener.Type)} trigger{device}{action} in the room '{opener.Trigger.Room?.Name}' at {sectors}";
         });
 
         string text = string.Join("; ", listed);

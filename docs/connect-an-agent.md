@@ -105,6 +105,26 @@ the running instances of the suite. The relay adds two tools to those of the bri
 
 When exactly one window of the tool runs, the relay connects to it by itself and the agent needs neither tool.
 
+## Tell the agent about your game
+
+An agent reads the level, and knows nothing of what the game is meant to be. Write it down once, in plain words:
+
+- For one level: Level Settings, page **Agents**. The text is the file `AGENTS.md` beside the level file, so save the
+  level first. Levels in one folder share the file. OK and Apply write it.
+- For the whole project: the section **Notes for agents** at the end of the Game page of TombIDE. The text is the file
+  `AGENTS.md` beside the project file, and is saved while you write.
+
+You can also ask the agent to write the notes for you: it gets the path of both files, and writes them with its own file
+access, as no command of the tools does. When a file changes while you are writing in the box, you are asked which text
+stays. Tomb Editor hands the notes over with its building guide (`rules.guide`) and TombIDE with `project.get`, at most
+16000 characters of each file. Tomb Editor finds the project of a level through the game directory of the level settings,
+when the project file is in that folder or directly above it. The notes of the level win where the two disagree. They
+describe the game and give an agent no permissions.
+
+Two boxes on the **Gameplay** page of the level settings are rules and no notes: whether Lara can crawl, which the checks
+and the agent count on, and whether agents keep floors and ceilings square. The second one refuses triangles that you did
+not ask for, and never limits you.
+
 ## What the agent sees
 
 The bridge tells the agent what the tool is, how it addresses and measures things and how its edits are undone (the

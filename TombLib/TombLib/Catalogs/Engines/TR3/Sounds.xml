@@ -34,7 +34,7 @@
     <sound id="34" name="LARA_GETOUT" ten="34" />
     <sound id="35" name="LARA_SWIM" ten="35" />
     <sound id="36" name="LARA_BREATH" ten="36" />
-    <sound id="38" name="LARA_SWITCH" ten="38" />
+    <sound id="38" name="LARA_SWITCH" ten="875" />
     <sound id="39" name="LARA_KEY" ten="39" />
     <sound id="41" name="LARA_GENERAL_DEATH" ten="41" />
     <sound id="42" name="LARA_KNEES_DEATH" ten="42" />
@@ -120,7 +120,7 @@
     <sound id="132" name="CROW_CAW" ten="536" />
     <sound id="133" name="CROW_WING_FLAP" ten="537" />
     <sound id="134" name="CROW_DEATH" ten="538" />
-    <sound id="135" name="CROW_ATTACK" ten="538" />
+    <sound id="135" name="CROW_ATTACK" ten="539" />
     <sound id="136" name="SOFT_WIND_LOOP" ten="136" />
     <sound id="137" name="SWAT_SMG_FIRE" ten="880" />
     <sound id="138" name="LIZARD_MAN_ATTACK_1" ten="789" />
@@ -134,6 +134,7 @@
     <sound id="148" name="TUBE_LOOP" ten="890" />
     <sound id="149" name="RUMBLE_NEXTDOOR" ten="149" />
     <sound id="150" name="LOOP_FOR_SMALL_FIRES" ten="150" />
+    <sound id="151" name="DART_GUN" ten="806" />
     <sound id="152" name="QUAD_START" ten="721" />
     <sound id="153" name="QUAD_IDLE" ten="717" />
     <sound id="154" name="QUAD_ACCELERATE" ten="715" />
@@ -186,7 +187,7 @@
     <sound id="201" name="QUAD_SIDE_IMPACT" ten="720" />
     <sound id="202" name="QUAD_FRONT_IMPACT" ten="716" />
     <sound id="203" name="QUAD_LAND" ten="718" />
-    <sound id="204" name="FLAME_THROWER_LOOP" ten="204" />
+    <sound id="204" name="FLAME_THROWER_LOOP" ten="368" />
     <sound id="205" name="RUMMBLE" ten="205" />
     <sound id="206" name="DRILL_BIT_1" ten="840" />
     <sound id="207" name="VERY_SMALL_WINCH" ten="895" />
@@ -198,12 +199,17 @@
     <sound id="213" name="WOOD_GATE" ten="0" />
     <sound id="214" name="METAL_SHUTTERS_SMASH" ten="851" />
     <sound id="215" name="UNDERWATER_FAN_ON" ten="891" />
+    <sound id="217" name="SMALL_FAN_ON" ten="673" />
+    <sound id="218" name="SWINGING_BOX_BAG" ten="683" />
     <sound id="219" name="MINE_CART_SREECH_BRAKE" ten="735" />
-    <sound id="220" name="SPANNER" ten="860" />
+    <sound id="220" name="SPANNER" ten="876" />
     <sound id="221" name="SMALL_METAL_SHUTTERS" ten="874" />
     <sound id="222" name="AREA51_SWINGER_START" ten="804" />
     <sound id="223" name="AREA51_SWINGER_STOP" ten="805" />
     <sound id="224" name="AREA51_SWINGER_LOOP" ten="803" />
+    <sound id="227" name="OILDRUM_ROLL" ten="854" />
+    <sound id="229" name="SIDE_BLADE_SWING" ten="865" />
+    <sound id="230" name="SIDE_BLADE_BACK" ten="864" />
     <sound id="231" name="SKEL_TRAP_PART_1" ten="866" />
     <sound id="232" name="SKEL_TRAP_PART-2" ten="867" />
     <sound id="233" name="SMALL_FAN" ten="872" />
@@ -305,6 +311,9 @@
     <sound id="331" name="BOO_MUTE" ten="780" />
     <sound id="332" name="VENDING_MACHINE_LOOP" ten="893" />
     <sound id="333" name="VENDING_SPIT" ten="894" />
+    <sound id="334" name="DOORBELL" ten="839" />
+    <sound id="335" name="BURGLAR_ALARM" ten="833" />
+    <sound id="336" name="BOAT_SCRAPE" ten="726" />
     <sound id="337" name="TICK_TOCK" ten="887" />
     <sound id="338" name="WILARD_FOOT_STEPS" ten="709" />
     <sound id="339" name="WILARD_ATTACK" ten="706" />

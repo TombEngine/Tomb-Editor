@@ -1,4 +1,5 @@
 using TombEditor.Commands;
+using TombLib.LevelData;
 
 namespace TombEditor.Tests.Commands;
 
@@ -12,6 +13,6 @@ public class EngineNamesTests
         Assert.AreEqual("", EngineNames.Where(static _ => false));
         Assert.AreEqual("Tomb Engine", EngineNames.Where(static engine => engine.Objects.HasPortalMirror));
         Assert.AreEqual("TRNG and TRNG Community Edition", EngineNames.Where(static engine => engine.Cameras.HasGlideOut));
-        Assert.AreEqual("TR4, TRNG and TRNG Community Edition", EngineNames.Where(static engine => engine.Objects.GivesNewObjectsScriptIds));
+        Assert.AreEqual("TR4, TRNG and TRNG Community Edition", EngineNames.Where(static engine => engine.Version is TRVersion.Game.TR4 or TRVersion.Game.TRNG or TRVersion.Game.TRNGCE));
     }
 }

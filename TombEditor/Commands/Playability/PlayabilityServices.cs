@@ -161,7 +161,7 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
 
         private PlayEntry Door(DoorReach door)
         {
-            PlayText? text = door.OpenedAt is null ? Why(() => PlayabilityText.Of(door, _game)) : null;
+            PlayText? text = door.OpenedAt is null ? Why(() => PlayabilityText.Of(door, _game)) : PlayabilityText.Of(door, _game);
 
             return Object(PlayEntryKind.Door, door.Door, door.OpenedAt, door.Problem, text) with
             {
@@ -233,7 +233,8 @@ public sealed class PlayabilityServices(EditorAccessor editor) : IPlayabilitySer
                 opener.Type,
                 opener.Device is { } device ? PlayabilityText.NameOf(device, _game) : null,
                 opener.ReachedSectors,
-                opener.FiredAt);
+                opener.FiredAt,
+                opener.IsAssumed);
         }
 
         private static PlayEntryKind KindOf(ItemReach item) => item.Role switch

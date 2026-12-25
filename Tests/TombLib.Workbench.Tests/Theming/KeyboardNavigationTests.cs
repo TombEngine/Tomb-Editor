@@ -71,6 +71,71 @@ public class KeyboardNavigationTests
         });
     }
 
+    [TestMethod]
+    [DataRow(FocusNavigationDirection.Next)]
+    [DataRow(FocusNavigationDirection.Previous)]
+    public void TheListOfThePagesOfADialog_IsOneTabStop_AndTabGoesFromThePageToTheButtons(FocusNavigationDirection direction)
+    {
+        WpfTestHost.Run(() =>
+        {
+            var tabs = new TabControl();
+            var fields = new TextBox[3];
+
+            for (int i = 0; i < fields.Length; i++)
+            {
+                fields[i] = new TextBox();
+                _ = tabs.Items.Add(new TabItem { Header = "Page " + i, Content = fields[i] });
+            }
+
+            tabs.SetResourceReference(FrameworkElement.StyleProperty, "SidebarTabControlStyle");
+            tabs.SelectedIndex = 1;
+
+            // The buttons are docked first, so they come before the pages in the tree.
+            var ok = new Button { Content = "OK" };
+            Show(
+                panel =>
+                {
+                    panel.Children.Add(ok);
+                    panel.Children.Add(tabs);
+
+                    return tabs;
+                },
+                out Window window,
+                out TextBox after);
+
+            after.Visibility = Visibility.Collapsed;
+
+            try
+            {
+                IInputElement[] order = [ok, (TabItem)tabs.Items[1], fields[1]];
+
+                if (direction == FocusNavigationDirection.Previous)
+                    order = [ok, fields[1], (TabItem)tabs.Items[1]];
+
+                Assert.IsTrue(ok.Focus());
+
+                for (int i = 1; i <= 2 * order.Length; i++)
+                {
+                    Assert.IsTrue(((UIElement)Keyboard.FocusedElement).MoveFocus(new TraversalRequest(direction)));
+                    Assert.AreSame(order[i % order.Length], Keyboard.FocusedElement, "Step " + i);
+                }
+
+                Assert.AreEqual(1, tabs.SelectedIndex, "The page stays.");
+
+                // The arrow keys change the page.
+                var item = (TabItem)tabs.Items[1];
+
+                Assert.IsTrue(item.Focus());
+                Assert.IsTrue(item.MoveFocus(new TraversalRequest(FocusNavigationDirection.Down)));
+                Assert.AreSame(tabs.Items[2], Keyboard.FocusedElement);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static readonly Theme[] s_palettes = [Theme.Dark, Theme.Black, Theme.Light];
 
     private static void Press(UIElement target, Key key)

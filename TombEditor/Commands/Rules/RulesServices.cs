@@ -1,10 +1,12 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using System;
 using System.Collections.Generic;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.Rules;
@@ -26,12 +28,14 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
 
         var answer = new RulesAnswer(
             game,
-            MovementLimits.Of(settings.MovementProfile.ForGame(game)),
-            settings.MovementProfile == MovementProfile.Default,
+            MovementLimits.Of(MovementProfile.Of(settings)),
+            MovementProfile.IsDefaultOf(settings),
             MovementLimits.Of(MovementProfile.Default.ForGame(game)),
             settings.Engine.Sectors.HeightGrain,
+            EngineDiagonalSteps.Of(settings.Engine.Sectors),
             JumpNumbers.Default,
-            EngineMoves.Of(game),
+            EngineMoves.Of(settings),
+            TriangleRules.Of(settings),
             EngineLimitsInfo.Of(settings.Engine.Limits),
             string.Empty);
 
@@ -46,32 +50,77 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
 
         LevelSettings settings = Current.Level.Settings;
 
-        if (arguments.CrawlHeight is not null && !settings.Engine.Lara.StartsWithCrawling)
-        {
-            string reason = settings.Engine.Lara.CanCrawl
-                ? $"Lara can crawl in {settings.GameVersion}, but a level for it is judged without crawling, because a player can switch it off"
-                : $"The engine of {settings.GameVersion} has no crawling";
-
-            throw new CommandRefusedException(reason + ", so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
-        }
+        bool? crawls = ChooseCrawling(settings, arguments);
 
         // The values are judged as the level uses them, so the crawl height that a level without crawling ignores does not count.
         MovementProfile profile = Apply(settings.MovementProfile, arguments);
-        IReadOnlyList<string> problems = profile.ForGame(settings.GameVersion).FindProblems();
+        IReadOnlyList<string> problems = profile.ForGame(settings.GameVersion, crawls).FindProblems();
 
         if (problems.Count > 0)
             throw new CommandInvalidArgumentsException(string.Join(" ", problems));
 
-        return Change(profile);
+        return Change(profile, crawls);
     }
 
     /// <inheritdoc />
     public MovementResult ResetMovement()
-        => Change(MovementProfile.Default);
+        => Change(MovementProfile.Default, null);
 
-    // Every given limit over the current profile.
+    /// <inheritdoc />
+    public OnlySquaresResult SetOnlySquares(SetOnlySquaresArguments arguments)
+    {
+        LevelSettings settings = Current.Level.Settings;
+
+        if (!settings.Engine.Sectors.HasTriangles)
+        {
+            throw new CommandRefusedException(
+                $"{settings.Engine.Name} has no triangles in its collision, so agents make none in its levels and there is nothing to set.", PopupType.Info);
+        }
+
+        bool changed = arguments.OnlySquares != settings.OnlySquareSurfaces;
+
+        if (changed)
+            Replace(replacement => replacement.OnlySquareSurfaces = arguments.OnlySquares);
+
+        RulesAnswer rules = Get();
+
+        return new OnlySquaresResult(changed, rules.Triangles, rules.Fingerprint);
+    }
+
+    // What the level stores about crawling after the change, once it is sure that the arguments fit the engine and each other.
+    private static bool? ChooseCrawling(LevelSettings settings, SetMovementArguments arguments)
+    {
+        LaraRules lara = settings.Engine.Lara;
+
+        if (!lara.CanCrawl)
+        {
+            if (arguments.Crawl is true || arguments.CrawlHeight is not null)
+                throw new CommandRefusedException($"{settings.Engine.Name} has no crawling. Leave crawl and crawlHeight out.", PopupType.Info);
+
+            return settings.LaraCanCrawl;
+        }
+
+        if (arguments is { Crawl: true, CrawlHeight: 0 })
+            throw new CommandInvalidArgumentsException("A crawl height of 0 means that Lara never crawls. Give a height, or leave crawlHeight out.");
+
+        bool? crawls = arguments.Crawl is { } chosen ? lara.ChoiceOf(chosen) : settings.LaraCanCrawl;
+
+        if (arguments.CrawlHeight is not null && !lara.Crawls(crawls))
+        {
+            throw new CommandRefusedException(
+                "The box \"Lara can crawl\" of the level settings is not ticked, so the level has no crawl height. Leave crawlHeight out, or give crawl: true with it when the user asked for crawling.",
+                PopupType.Info);
+        }
+
+        return crawls;
+    }
+
+    // Every given limit over the current profile. Crawling that is switched on needs a height, which a level that never crawls has not.
     private static MovementProfile Apply(MovementProfile profile, SetMovementArguments arguments)
     {
+        if (arguments.Crawl is true && !profile.CanCrawl)
+            profile = profile with { CrawlHeight = MovementProfile.Default.CrawlHeight };
+
         return new MovementProfile(
             arguments.StepHeight ?? profile.StepHeight,
             arguments.ClimbHeight ?? profile.ClimbHeight,
@@ -86,28 +135,42 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
             arguments.JumpGrabRise ?? profile.JumpGrabRise);
     }
 
-    // Puts a profile into the level settings as one undo step of the settings, and none when the level has it already.
-    private MovementResult Change(MovementProfile profile)
+    // Puts the movement limits into the level settings, unless the level has them already.
+    private MovementResult Change(MovementProfile profile, bool? crawls)
     {
-        Editor current = Current;
-        LevelSettings settings = current.Level.Settings;
+        LevelSettings settings = Current.Level.Settings;
         List<string> changed = Differences(settings.MovementProfile, profile);
+
+        if (crawls != settings.LaraCanCrawl)
+            changed.Insert(0, "crawl");
 
         if (changed.Count > 0)
         {
-            if (!current.EnsureNoResourceChangePending())
-                throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
-
-            LevelSettings replacement = settings.Clone();
-
-            replacement.MovementProfile = profile;
-            current.UpdateLevelSettingsWithUndo(replacement);
+            Replace(replacement =>
+            {
+                replacement.MovementProfile = profile;
+                replacement.LaraCanCrawl = crawls;
+            });
         }
 
         // The answer of rules.get after the change, so the fingerprint is the one that rules.get gives now.
         RulesAnswer rules = Get();
 
         return new MovementResult(changed, rules.Movement, rules.MovementIsDefault, rules.Fingerprint);
+    }
+
+    // Changes the level settings as one undo step.
+    private void Replace(Action<LevelSettings> change)
+    {
+        Editor current = Current;
+
+        if (!current.EnsureNoResourceChangePending())
+            throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
+
+        LevelSettings replacement = current.Level.Settings.Clone();
+
+        change(replacement);
+        current.UpdateLevelSettingsWithUndo(replacement);
     }
 
     private static List<string> Differences(MovementProfile before, MovementProfile after)

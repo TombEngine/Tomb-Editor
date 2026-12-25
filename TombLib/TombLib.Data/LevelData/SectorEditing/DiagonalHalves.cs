@@ -36,13 +36,22 @@ public static class DiagonalHalves
     }
 
     /// <summary>
-    /// Gets whether <see cref="Join"/> would join the halves of a surface: its step half is detached.
+    /// Gets whether <see cref="Join"/> would join the halves of a surface: its step half is detached. A step half that is even at its apex and past the main half at one end of the diagonal keeps
+    /// its own heights for the wall beyond the crossing (<see cref="Sector.FixHeights"/>), so there is nothing left to join.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
     /// <returns><see langword="true"/> when the halves can be joined.</returns>
     public static bool CanJoin(Sector sector, SectorVerticalPart surface)
-        => (IsFloor(surface) ? sector.Floor : sector.Ceiling).StepHalfDetached;
+    {
+        bool isFloor = IsFloor(surface);
+        SectorSurface target = isFloor ? sector.Floor : sector.Ceiling;
+
+        if (!target.StepHalfDetached)
+            return false;
+
+        return sector.Type == SectorType.Wall || !target.IsPastMainHalfAtOneEnd(isFloor) || target.StepHalfHasOwnHeights;
+    }
 
     /// <summary>
     /// Detaches the halves of a surface without changing its shape. A split surface (a diagonal step, or the open half of a diagonal wall) keeps its split, and its step half takes the
@@ -99,8 +108,9 @@ public static class DiagonalHalves
     }
 
     /// <summary>
-    /// Joins the halves of a split surface: its step half drops its own heights and is flat at its apex again, as a diagonal step always was. The split stays. An apex that is past the
-    /// main half at a diagonal corner moves to the main half first, because a flat step past the main half would leave a hole along the diagonal; the wall of a diagonal wall fills it.
+    /// Joins the halves of a split surface: its step half is even at its apex again, as a diagonal step always was. The split stays. The even step may
+    /// cross a main half that slopes along the diagonal, but an apex past the main half at both diagonal corners moves back until they meet at one, because that would be the step turned
+    /// round. The wall of a diagonal wall may be past its open half.
     /// </summary>
     /// <param name="sector">The sector.</param>
     /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
@@ -110,21 +120,46 @@ public static class DiagonalHalves
         if (!CanJoin(sector, surface))
             return false;
 
-        bool isFloor = IsFloor(surface);
-        ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
-        target.JoinStepHalf();
+        if (IsFloor(surface))
+            sector.Floor.JoinStepHalf();
+        else
+            sector.Ceiling.JoinStepHalf();
 
         if (sector.Type != SectorType.Wall)
         {
-            SectorEdge apex = target.DiagonalSplit.GetApex();
-            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = target.DiagonalSplit.GetDiagonalCorners();
-            int first = target.GetHeight(atLowXEnd), second = target.GetHeight(atHighXEnd);
-
-            target.SetHeight(apex, isFloor ? Math.Min(target.GetHeight(apex), Math.Min(first, second)) : Math.Max(target.GetHeight(apex), Math.Max(first, second)));
             sector.FixHeights(surface);
+            KeepFlatStepMeeting(sector, surface);
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Moves a flat step half that is past its main half at both ends of the diagonal back until they meet at one. An edit that gives the corners of a surface new heights one by one calls it after
+    /// <see cref="Sector.FixHeights"/>, which leaves such a step alone because old levels hold some. The wall of a diagonal wall may be past its open half and stays.
+    /// </summary>
+    /// <param name="sector">The sector, whose heights are in order.</param>
+    /// <param name="vertical">The part of the floor or of the ceiling that was edited; an extra split moves no step.</param>
+    public static void KeepFlatStepMeeting(Sector sector, SectorVerticalPart vertical)
+    {
+        if (vertical is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
+            return;
+
+        bool isFloor = IsFloor(vertical);
+        ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
+
+        if (sector.IsAnyWall || target.DiagonalSplit == DiagonalSplit.None || target.StepHalfDetached)
+            return;
+
+        (int atLowXEnd, int atHighXEnd) = target.GetStepDepth(isFloor);
+        int past = -Math.Max(atLowXEnd, atHighXEnd);
+
+        if (past <= 0)
+            return;
+
+        SectorEdge apex = target.DiagonalSplit.GetApex();
+        target.SetHeight(apex, target.GetHeight(apex) + (isFloor ? -past : past));
+        sector.FixHeights(vertical);
     }
 
     private static SectorEdge DefaultStepCorner(in SectorSurface surface, SectorEdge first, SectorEdge second, bool isFloor)

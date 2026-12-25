@@ -1,11 +1,11 @@
 #nullable enable
 
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
+using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.ResizeRoom;
-using TombEditor.Objects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -16,7 +16,7 @@ internal static class SelectedGeometryWpfContextMenu
 {
     public static ContextMenu Show(Editor editor, IWindowOwner owner, Room targetRoom,
                                    RectangleInt2 targetArea, VectorInt2 targetSector,
-                                   System.Drawing.Point screenPoint)
+                                   UIElement? target)
     {
         var menu = new ContextMenu();
 
@@ -36,7 +36,7 @@ internal static class SelectedGeometryWpfContextMenu
             () =>
             {
                 if (editor.SelectedObject is PositionBasedObjectInstance obj)
-                    new ObjectTransforms(editor).MoveToSector(obj, targetRoom, targetSector);
+                    ObjectInteractiveCommands.MoveToSector(editor, obj, targetRoom, targetSector);
             },
             enabled: editor.SelectedObject is PositionBasedObjectInstance
                      && editor.SelectedObject is not ObjectGroup));
@@ -73,7 +73,7 @@ internal static class SelectedGeometryWpfContextMenu
         menu.Items.Add(Item("Crop room",  "General/crop", () => RoomCropDialog.Crop(editor, targetRoom, targetArea, owner)));
         menu.Items.Add(Item("Split room", "Actions/Split", () => RoomInteractiveCommands.For(editor).Split(owner)));
 
-        Open(menu, screenPoint);
+        Open(menu, target);
         return menu;
     }
 }

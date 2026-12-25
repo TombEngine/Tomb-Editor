@@ -1,5 +1,6 @@
-warnings: 1
+warnings: 2
   Tomb Engine executable was not found in game directory.
+  Diagonal floor step in room 'Vault' at <7, 10> has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.
 rooms: 2
   0 Vault:
     Info: {X=0 Z=0 YBottom=0 YTop=-3584}

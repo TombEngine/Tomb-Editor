@@ -12,7 +12,8 @@ namespace TombEditor.Tests.Objects;
 public sealed class ObjectRulesTests
 {
     [TestMethod]
-    [DataRow(TRVersion.Game.TR4, "id 0, id 1, id 2")]
+    [DataRow(TRVersion.Game.TRNG, "id 0, id 1, id 2")]
+    [DataRow(TRVersion.Game.TR4, "none, none, none")]
     [DataRow(TRVersion.Game.TR3, "none, none, none")]
     public void AnEngineWithScriptIds_GivesTheMembersOfAGroupOneToo(TRVersion.Game game, string expected)
     {

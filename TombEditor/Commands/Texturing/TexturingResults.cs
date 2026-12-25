@@ -21,6 +21,7 @@ namespace TombEditor.Commands.Texturing;
 /// <param name="Fingerprint">The fingerprint of the face textures of the area.</param>
 /// <param name="AlikeTriangles">The first floors and ceilings whose two triangles are not alike and got the same texture.</param>
 /// <param name="MoreAlikeTriangles">The number of them that are not listed.</param>
+/// <param name="Skipped">The faces of a list that the room does not draw, or <see langword="null"/> when it draws all of them.</param>
 public sealed record TexturingResult(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors that the command worked on, in the coordinates of the room.")] SectorRect Area,
@@ -35,7 +36,10 @@ public sealed record TexturingResult(
     IReadOnlyList<AlikeTriangles>? AlikeTriangles = null,
     [property: Description("The number of such floors and ceilings that are not listed.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    int MoreAlikeTriangles = 0);
+    int MoreAlikeTriangles = 0,
+    [property: Description("Only for textures.apply-faces: the faces of the list that the room does not draw, which got no texture. Left out when there are none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<FaceAddress>? Skipped = null);
 
 /// <summary>A floor or a ceiling whose two triangles are not alike and got the same texture.</summary>
 /// <param name="X">The X of the sector.</param>

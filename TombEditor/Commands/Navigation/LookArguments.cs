@@ -31,6 +31,7 @@ namespace TombEditor.Commands.Navigation;
 /// <param name="Horizon">Whether the horizon is drawn.</param>
 /// <param name="RoomLabels">Whether the rooms are labeled with their slot and name.</param>
 /// <param name="MarkTarget">Whether the framed area or object is marked.</param>
+/// <param name="Lara">Where Lara stands in the picture to show the scale, or <see langword="null"/> for a picture without her.</param>
 public sealed record LookArguments(
     [property: Description("The slot of the room to frame, as view.focus frames it: the whole room, or with area some of its sectors. Give room, object, or target (with an optional position), one of them.")] int? Room = null,
     [property: Description("The sectors of the room to frame, in the coordinates of the room. Needs room.")] SectorRect? Area = null,
@@ -43,17 +44,25 @@ public sealed record LookArguments(
     [property: Description("The vertical field of view, in degrees from 10 to 120; 50 by default, as the 3D view of the editor.")] float FieldOfView = 50.0f,
     [property: Description("The width of the picture in pixels, from 64 to 1024; 768 by default.")] int Width = 768,
     [property: Description("The height of the picture in pixels, from 64 to 1024; 512 by default.")] int Height = 512,
-    [property: Description("How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures with the lighting of the rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor).")] LookShading Shading = LookShading.Textured,
+    [property: Description("How the faces of the rooms are shaded: textured (the textures at full brightness, as the Face edit mode; the default), lit (the textures and objects in the lighting of their rooms, as the Lighting mode), or geometry (the colors of the sector kinds with a grid, as the Geometry mode: floors, walls, triggers, portals and the other kinds in the colors of the editor).")] LookShading Shading = LookShading.Textured,
     [property: Description("Which rooms are drawn: room (only the room the look starts from), portals (that room and the rooms its portals lead to, as the 3D view draws them; the default) or all (every room of the level). The look starts from the framed room, or from the room whose open space holds the camera (else the target), as space.at finds it, flip rooms left out; when the open space of no room holds either (both in walls, under floors, over ceilings or outside the rooms), every room is drawn. Only the rooms inside the view are drawn.")] LookRoomScope Rooms = LookRoomScope.Portals,
     [property: Description("Whether moveables are drawn: Lara, enemies, pickups, doors, switches and the other animated objects. On by default.")] bool Moveables = true,
     [property: Description("Whether static meshes are drawn. On by default.")] bool Statics = true,
     [property: Description("Whether imported geometry is drawn. On by default.")] bool ImportedGeometry = true,
-    [property: Description("Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, and the sprites of TR1 and TR2. On by default.")] bool Markers = true,
+    [property: Description("Whether the markers of the objects that have no mesh in the game are drawn: lights, cameras, flyby cameras, sinks, sound sources, memos and the like, the room sprites, and the outlines of invisible faces. On by default.")] bool Markers = true,
     [property: Description("Whether ghost blocks are drawn. Off by default.")] bool GhostBlocks = false,
     [property: Description("Whether volumes are drawn: their markers, and their shapes in Tomb Engine levels. Off by default.")] bool Volumes = false,
     [property: Description("Whether the horizon (the sky of the level) is drawn behind the rooms, when the wads of the level have one: the background is black behind it. On by default; off, or without a horizon, the background is the gray of the 3D view (darker behind flip rooms).")] bool Horizon = true,
     [property: Description("Whether every drawn room is labeled with its slot and name at its middle. Off by default.")] bool RoomLabels = false,
-    [property: Description("Whether the framed area is outlined and the framed object tinted, as the editor shows a selection, so you can find it in the picture. On by default; it marks nothing for a camera given by target.")] bool MarkTarget = true);
+    [property: Description("Whether the framed area is outlined and the framed object tinted, as the editor shows a selection, so you can find it in the picture. On by default; it marks nothing for a camera given by target.")] bool MarkTarget = true,
+    [property: Description("Stands Lara in the picture, and only there, to show how large things are: {} beside what the look frames, or x and z for a sector of the room.")] LookLaraPlace? Lara = null);
+
+/// <summary>Where Lara stands in the picture of a look.</summary>
+/// <param name="X">The sector on X.</param>
+/// <param name="Z">The sector on Z.</param>
+public sealed record LookLaraPlace(
+    [property: Description("The sector on X, in the coordinates of the room that the look starts from. Give it with z, or neither to stand her beside what is framed.")] int? X = null,
+    [property: Description("The sector on Z.")] int? Z = null);
 
 /// <summary>What <c>view.look</c> answers, besides the picture.</summary>
 /// <param name="Room">The slot of the room that the look started from.</param>

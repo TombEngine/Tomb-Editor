@@ -3,9 +3,12 @@ using DarkUI.WPF.CustomControls;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
+using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombIDE.Controls;
@@ -13,9 +16,12 @@ using TombIDE.Core.Engines;
 using TombIDE.Core.Game;
 using TombIDE.Core.Tests.GamePage;
 using TombIDE.Core.Tests.Support;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
+using TombLib.Workbench.Wpf.Controls;
 using static TombIDE.Tests.Views.LevelViewTestSupport;
 using ColorPicker = Nickelony.Toolkit.ColorPicker.Wpf.ColorPicker;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -45,7 +51,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void ThePageHasItsHeadingTheJumpBarAndTheFourSections()
+	public void ThePageHasItsHeadingTheJumpBarAndTheFiveSections()
 	{
 		using var harness = new GamePageHarness();
 
@@ -59,13 +65,187 @@ public class GamePageViewTests
 
 			string[] jump = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)).Select(static button => AutomationId(button))];
 
-			CollectionAssert.AreEqual(new[] { "Jump.project", "Jump.icon", "Jump.splash", "Jump.images" }, jump);
+			CollectionAssert.AreEqual(new[] { "Jump.project", "Jump.icon", "Jump.splash", "Jump.images", "Jump.notes" }, jump);
 
-			foreach (string id in new[] { "project", "icon", "splash", "images" })
+			foreach (string id in new[] { "project", "icon", "splash", "images", "notes" })
 				Assert.IsNotNull(FindAll<TextBlock>(view).FirstOrDefault(block => AutomationId(block) == "SectionTitle." + id), "The title of the section " + id + ".");
 
 			Assert.IsTrue(FindAll<TextBlock>(view).Single(static block => AutomationId(block) == "SectionTitle.project").Focusable, "A jump moves the keyboard focus to the title.");
 		});
+	}
+
+	[TestMethod]
+	public void TheNotesAreWrittenOnThePageAndAnOutsideChangeAsksInTheBox()
+	{
+		using var harness = new GamePageHarness();
+		var dispatcher = new ManualDispatcher();
+
+		harness.Parts.GameDispatcher.Inner = dispatcher;
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			var view = new GamePageView { DataContext = page };
+			var window = new Window { Content = view, Width = 1100, Height = 800, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+			string file = Path.Combine(harness.Project.Root, "AGENTS.md");
+
+			window.Show();
+			WpfTestHost.Flush();
+
+			try
+			{
+				AgentNotesBox box = FindAll<AgentNotesBox>(view).Single();
+
+				Assert.IsFalse(FindAll<TextBlock>(box).Any(static text => text.IsVisible && text.Text.StartsWith("Your agent", StringComparison.Ordinal)), "The heading of the section has the line.");
+
+				box.Editor.Document.Insert(0, "Dark.");
+				dispatcher.RunPending();
+
+				Assert.AreEqual("Dark.", File.ReadAllText(file));
+
+				box.Editor.Document.Insert(5, " And wet.");
+				File.WriteAllText(file, "From the agent.");
+				WpfTestHost.WaitUntil(() => FindAll<InfoBar>(box).Any(static bar => bar.IsVisible), "the question in the box");
+				dispatcher.RunPending();
+
+				Assert.AreEqual("From the agent.", File.ReadAllText(file), "Nothing is replaced while the box asks.");
+
+				Button load = FindAll<Button>(box).Single(static button => button.Name == "LoadFileButton");
+
+				load.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+				WpfTestHost.Flush();
+
+				Assert.AreEqual("From the agent.", box.Editor.Text);
+				Assert.IsFalse(FindAll<InfoBar>(box).Any(static bar => bar.IsVisible));
+			}
+			finally
+			{
+				window.Close();
+				WpfTestHost.Flush();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void AScreenReaderGetsTheNameOfTheDetailsButtonOfEverySectionAndTheSectionThatItIsFor()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			GamePageView view = ShowPage(harness, page);
+
+			foreach (GameSectionViewModel section in page.VisibleSections)
+			{
+				AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(ById<ToggleButton>(view, "SectionDetails." + section.Id));
+
+				Assert.AreEqual("Show the details", peer.GetName(), section.Id);
+				Assert.AreEqual(section.Title, peer.GetHelpText());
+
+				section.IsDetailsOpen = true;
+				WpfTestHost.Flush();
+
+				Assert.AreEqual("Hide the details", peer.GetName(), section.Id);
+			}
+		});
+	}
+
+	[TestMethod]
+	public void TheNotesHaveTheFontOfTheScriptEditorsAndFollowIt()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			FakeStudio studio = harness.Parts.Studios.Studios.Values.Single();
+
+			studio.ChangeEditorFont(new EditorFont("Courier New", 18.0));
+
+			AgentNotesBox box = FindAll<AgentNotesBox>(ShowPage(harness, page)).Single();
+
+			Assert.AreEqual(("Courier New", 18.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
+
+			studio.ChangeEditorFont(new EditorFont("Consolas", 24.0));
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(("Consolas", 24.0), (box.Editor.FontFamily.Source, box.Editor.FontSize));
+		});
+	}
+
+	[TestMethod]
+	public void TheNotesAreTheLastSectionAndTheWheelScrollsTheirTextFirstAndThenThePage()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			var view = new GamePageView { DataContext = page };
+			var window = new Window { Content = view, Width = 1100, Height = 800, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+
+			window.Show();
+			WpfTestHost.Flush();
+
+			try
+			{
+				AgentNotesBox box = FindAll<AgentNotesBox>(view).Single();
+				ScrollViewer scroller = view.Scroller;
+
+				Assert.IsTrue(box.ActualHeight >= 280.0, $"An empty box is {box.ActualHeight} high.");
+
+				page.Notes.JumpCommand!.Execute(null);
+				WpfTestHost.Flush();
+
+				Assert.IsTrue(page.Notes.IsCurrent, "The last section is in view at the end of the page.");
+				Assert.AreEqual(scroller.ScrollableHeight, scroller.VerticalOffset, 1.0);
+
+				double end = scroller.VerticalOffset;
+
+				Turn(box, up: true);
+
+				Assert.IsTrue(scroller.VerticalOffset < end, "A text that has nothing to scroll leaves the wheel to the page.");
+
+				page.Notes.Document.Text = string.Join('\n', Enumerable.Range(1, 200));
+				WpfTestHost.Flush();
+
+				Assert.IsTrue(box.ActualHeight <= scroller.ViewportHeight, $"A long text makes the box {box.ActualHeight} high, and {scroller.ViewportHeight} are in view.");
+
+				double before = scroller.VerticalOffset;
+
+				Turn(box, up: false);
+
+				Assert.IsTrue(box.Editor.VerticalOffset > 0.0, "The text scrolls.");
+				Assert.AreEqual(before, scroller.VerticalOffset, "The page stays.");
+
+				box.Editor.ScrollToEnd();
+				WpfTestHost.Flush();
+				Turn(box, up: false);
+
+				Assert.IsTrue(scroller.VerticalOffset > before, "At the end of the text the page goes on.");
+			}
+			finally
+			{
+				window.Close();
+				WpfTestHost.Flush();
+			}
+		});
+
+		static void Turn(AgentNotesBox box, bool up)
+		{
+			var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, up ? 120 : -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+
+			box.Editor.TextArea.RaiseEvent(wheel);
+
+			if (!wheel.Handled)
+			{
+				wheel.RoutedEvent = UIElement.MouseWheelEvent;
+				box.Editor.TextArea.RaiseEvent(wheel);
+			}
+
+			WpfTestHost.Flush();
+		}
 	}
 
 	[TestMethod]
@@ -101,7 +281,7 @@ public class GamePageViewTests
 			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr2Main, "Old Engine"));
 			GamePageView view = ShowPage(harness, page, name: "game-page-no-images");
 
-			Assert.AreEqual(3, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)));
+			Assert.AreEqual(4, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)));
 			Assert.AreEqual(Visibility.Collapsed, ((FrameworkElement)view.FindName("ImagesSection")).Visibility);
 		});
 	}

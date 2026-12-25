@@ -171,7 +171,7 @@ namespace TombEditor
                     var ghost = (GhostBlockInstance)_editor.SelectedObject;
 
                     if (ghost.SelectedCorner.HasValue)
-                        return ghost.ControlPositions(ghost.SelectedFloor)[(int)ghost.SelectedCorner];
+                        return ghost.GetHandlePosition(ghost.SelectedFloor, ghost.SelectedCorner.Value, ghost.SelectedHalf);
                     else
                         return new Vector3();
                 }

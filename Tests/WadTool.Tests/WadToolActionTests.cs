@@ -236,6 +236,17 @@ public class WadToolActionTests
             CollectionAssert.AreEqual(new uint[] { 35, 37, 39 }, list.Objects.Where(item => item.Id.Kind == WadObjectIdArgument.Moveable).Select(item => item.Id.TypeId).ToArray());
             Assert.IsTrue(list.Objects.All(item => !string.IsNullOrWhiteSpace(item.Name)));
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.WadInfo, new WadAreaArguments("elsewhere")).Outcome);
+            Assert.AreEqual((6, 0, 0), (list.Total, list.Offset, list.Remaining));
+
+            // A static without a catalog name is found by the name of its mesh.
+            host.Wads.Destination.Statics[new WadStaticId(6)].Mesh.Name = "Red_Car";
+
+            WadObjectList cars = Run(host, WadToolCommandIds.ObjectsList, new ListObjectsArguments(Name: "car")).ReadValue<WadObjectList>()!;
+            WadObjectList page = Run(host, WadToolCommandIds.ObjectsList, new ListObjectsArguments(Offset: 3, Limit: 2)).ReadValue<WadObjectList>()!;
+
+            Assert.AreEqual((6u, "Red_Car", 1), (cars.Objects.Single().Id.TypeId, cars.Objects.Single().Mesh, cars.Total));
+            CollectionAssert.AreEqual(new uint[] { 5, 6 }, page.Objects.Select(static item => item.Id.TypeId).ToArray());
+            Assert.AreEqual((6, 3, 1), (page.Total, page.Offset, page.Remaining));
         });
     }
 

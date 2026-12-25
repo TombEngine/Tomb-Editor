@@ -9,10 +9,12 @@ namespace WadTool.Commands;
 /// <param name="Path">The 3D file to import.</param>
 /// <param name="Slot">The slot of the new static, or <see langword="null"/> for the first free one.</param>
 /// <param name="Preset">The import preset, or <see langword="null"/> for the default.</param>
+/// <param name="Scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
 public sealed record ImportStaticArguments(
     [property: Description("The full path of the 3D file to import (for example .obj, .fbx, .dae, .gltf or .mqo); its textures are read from the paths that the file names.")] string Path,
     [property: Description("The slot (type id) of the new static in the destination wad, which must be free; without it the first free slot.")] uint? Slot = null,
-    [property: Description("The name of an import preset of the 3D import window, which sets the scale and the axes, for example \"Normal scale to TR scale\"; without it the preset that the user used last, or the first one.")] string? Preset = null);
+    [property: Description("The name of an import preset of the 3D import window, which sets the scale and the axes, for example \"Normal scale to TR scale\"; without it the preset that the user used last, or the first one.")] string? Preset = null,
+    [property: Description("World units per unit of the file, 420 for a model of a real thing in metres. Without it that of the preset, which is 1024 (a sector) for most of them.")] float? Scale = null);
 
 /// <summary>The arguments of <c>mesh.import</c>.</summary>
 /// <param name="Id">The moveable or static of the destination wad.</param>
@@ -20,12 +22,14 @@ public sealed record ImportStaticArguments(
 /// <param name="Bone">The bone of a moveable whose mesh is replaced.</param>
 /// <param name="Preset">The import preset, or <see langword="null"/> for the default.</param>
 /// <param name="FitBoxes">Whether the boxes of a static become the bounds of the new mesh.</param>
+/// <param name="Scale">World units per unit of the file, or <see langword="null"/> for the scale of the preset.</param>
 public sealed record ImportMeshArguments(
     [property: Description("The moveable or the static of the destination wad whose mesh the imported mesh replaces.")] WadObjectIdArgument Id,
     [property: Description("The full path of the 3D file to import (for example .obj, .fbx, .dae, .gltf or .mqo); all its meshes are merged into one.")] string Path,
     [property: Description("For a moveable, the index of the bone whose mesh is replaced, as object.get lists the bones; leave it out for a static.")] int? Bone = null,
     [property: Description("The name of an import preset of the 3D import window, for example \"Normal scale to TR scale\"; without it the preset that the user used last, or the first one.")] string? Preset = null,
-    [property: Description("For a static: whether its visibility and collision boxes become the bounds of the new mesh, as the static editor does (the default).")] bool FitBoxes = true);
+    [property: Description("For a static: whether its visibility and collision boxes become the bounds of the new mesh, as the static editor does (the default).")] bool FitBoxes = true,
+    [property: Description("World units per unit of the file, as for static.import.")] float? Scale = null);
 
 /// <summary>The arguments of <c>mesh.export</c>.</summary>
 /// <param name="Id">The moveable or static.</param>
@@ -94,4 +98,4 @@ public sealed record TextureList(
     [property: Description("The wad of the object: destination or source.")] string Area,
     [property: Description("The object.")] WadObjectIdArgument Id,
     [property: Description("The fingerprint of the list, which texture.replace and texture.export take to check that the indices still name the same textures.")] string Fingerprint,
-    [property: Description("The textures of the meshes of the object, in the order in which the bones (then the skin) first use them.")] IReadOnlyList<TextureSummary> Textures);
+    [property: Description("The textures of the meshes of the object, in the order in which the bones (then the skin) first use them.")] IReadOnlyList<TextureSummary> Textures) : WadEditAnswer;

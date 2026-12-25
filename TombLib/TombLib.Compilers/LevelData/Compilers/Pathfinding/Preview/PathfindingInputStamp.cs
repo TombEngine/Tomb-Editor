@@ -85,6 +85,7 @@ internal static class PathfindingInputStamp
             values.Add(1);
             AddSurface(values, ghostBlock.Floor);
             AddSurface(values, ghostBlock.Ceiling);
+            values.Add(ghostBlock.HasWallHalf ? 1 : 0);
         }
         else
         {

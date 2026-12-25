@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -15,7 +14,7 @@ namespace TombEditor.Commands.Objects;
 
 /// <summary>
 /// Changes the properties of one object for <c>objects.edit</c>: the values of the property windows of a moveable, a static mesh (with the flags of TRNG by name), a sound source, a room sprite
-/// and a memo, the faces, the mirror and the reflections of a portal, and the corners of a ghost block. Each value is checked against the kind of the object and the game version before anything
+/// and a memo, the faces, the mirror and the reflections of a portal, and the corners and the diagonal of a ghost block. Each value is checked against the kind of the object and the game version before anything
 /// changes, and the change is one undo step of the object.
 /// </summary>
 /// <param name="editor">The editor whose level holds the object.</param>
@@ -25,10 +24,9 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private static readonly string[] s_moveableValues = ["ocb", "codeBits", "invisible", "clearBody", "color"];
     private static readonly string[] s_staticValues = ["ocb", "ngFlags", "color", "scale"];
     private static readonly string[] s_soundSourceValues = ["soundId", "soundName", "playMode"];
-    private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame"];
+    private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame", "color"];
     private static readonly string[] s_memoValues = ["text", "alwaysDisplay"];
     private static readonly string[] s_portalValues = ["opacity", "mirror", "reflectLara", "reflectMoveables", "reflectStatics", "reflectSprites", "reflectLights"];
-    private static readonly string[] s_ghostBlockValues = ["floorCorners", "ceilingCorners"];
 
     private TRVersion.Game Version
         => editor.Level.Settings.GameVersion;
@@ -39,10 +37,11 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     /// <summary>Changes the values of an object that the arguments give.</summary>
     /// <param name="target">The object.</param>
     /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <param name="triangles">Watches the shape of a ghost block.</param>
     /// <returns>The names of the values that changed; empty when the object already had them, and then no undo step was made.</returns>
     /// <exception cref="CommandInvalidArgumentsException">No value is given, the kind of the object has no such value, or a value is out of range.</exception>
     /// <exception cref="CommandRefusedException">The game version of the level does not use the value, or the object cannot take it.</exception>
-    public IReadOnlyList<string> Apply(ObjectInstance target, EditObjectArguments arguments)
+    public IReadOnlyList<string> Apply(ObjectInstance target, EditObjectArguments arguments, TriangleGuard triangles)
     {
         string[] given = Given(arguments);
 
@@ -57,7 +56,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance => ("a room sprite", s_spriteValues, null),
             MemoInstance => ("a memo", s_memoValues, null),
             PortalInstance => ("a portal", s_portalValues, null),
-            GhostBlockInstance => ("a ghost block", s_ghostBlockValues, null),
+            GhostBlockInstance => ("a ghost block", [.. GhostBlockShapeEdit.ArgumentNames], null),
             LightInstance => ("a light", Array.Empty<string>(), "lights.edit"),
             FlybyCameraInstance => ("a flyby camera", Array.Empty<string>(), "flybys.edit"),
             CameraInstance => ("a camera", Array.Empty<string>(), "cameras.edit"),
@@ -88,7 +87,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
-            GhostBlockInstance ghostBlock => EditGhostBlock(ghostBlock, arguments),
+            GhostBlockInstance ghostBlock => new GhostBlockShapeEdit(editor).Apply(ghostBlock, arguments, triangles),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }
@@ -119,7 +118,12 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             ("reflectLights", arguments.ReflectLights is not null),
             ("ngFlags", arguments.NgFlags is not null),
             ("floorCorners", arguments.FloorCorners is not null),
-            ("ceilingCorners", arguments.CeilingCorners is not null)
+            ("ceilingCorners", arguments.CeilingCorners is not null),
+            ("floorSplit", arguments.FloorSplit is not null),
+            ("ceilingSplit", arguments.CeilingSplit is not null),
+            ("floorStepHalf", arguments.FloorStepHalf is not null),
+            ("ceilingStepHalf", arguments.CeilingStepHalf is not null),
+            ("wallHalf", arguments.WallHalf is not null)
         ];
 
         return [.. values.Where(static value => value.Given).Select(static value => value.Name)];
@@ -242,11 +246,28 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     private List<string> EditSprite(SpriteInstance sprite, EditObjectArguments arguments)
     {
         if (!Rules.HasRoomSprites)
-            throw new CommandRefusedException($"Room sprites are TR1 and TR2 only; the level is {Version}.", PopupType.Info);
+            throw new CommandRefusedException($"A room has sprites in {EngineNames.Where(static engine => engine.Objects.HasRoomSprites)} only; the level is {Version}.", PopupType.Info);
 
         int sequence = arguments.SpriteSequence ?? sprite.Sequence;
         int frame = arguments.SpriteFrame ?? (sequence == sprite.Sequence ? sprite.Frame : 0);
 
+        if (arguments.SpriteSequence is not null || arguments.SpriteFrame is not null)
+            CheckSprite(sequence, frame);
+
+        Vector3? color = arguments.Color is { } tint ? CheckColor(sprite, tint) : null;
+        var changed = new List<string>();
+
+        changed.AddIf("spriteSequence", sequence != sprite.Sequence);
+        changed.AddIf("spriteFrame", frame != sprite.Frame);
+        changed.AddIf("color", color is { } newColor && newColor != sprite.Color);
+
+        Change(sprite, changed, ObjectStateCaptures.Sprite(sprite), () => (sprite.Sequence, sprite.Frame, sprite.Color) = (sequence, frame, color ?? sprite.Color));
+
+        return changed;
+    }
+
+    private void CheckSprite(int sequence, int frame)
+    {
         // The ids of the wads are the numbers that objects.get answers for a sprite.
         WadSpriteSequence? found = editor.Level.Settings.WadGetAllSpriteSequences()
             .Where(pair => pair.Key.TypeId == sequence)
@@ -258,15 +279,6 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         if (frame < 0 || frame >= found.Sprites.Count)
             throw new CommandInvalidArgumentsException($"Sprite sequence {sequence} has no frame {frame}; it has {found.Sprites.Count}, numbered from 0.");
-
-        var changed = new List<string>();
-
-        changed.AddIf("spriteSequence", sequence != sprite.Sequence);
-        changed.AddIf("spriteFrame", frame != sprite.Frame);
-
-        Change(sprite, changed, ObjectStateCaptures.Sprite(sprite), () => (sprite.Sequence, sprite.Frame) = (sequence, frame));
-
-        return changed;
     }
 
     private List<string> EditMemo(MemoInstance memo, EditObjectArguments arguments)
@@ -339,57 +351,6 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         return changed;
     }
-
-    private List<string> EditGhostBlock(GhostBlockInstance ghostBlock, EditObjectArguments arguments)
-    {
-        RequireWholeClicks(arguments.FloorCorners, "The floor corner offset", arguments.VisualOffset);
-        RequireWholeClicks(arguments.CeilingCorners, "The ceiling corner offset", arguments.VisualOffset);
-
-        SectorSurface floor = WithCorners(ghostBlock.Floor, arguments.FloorCorners);
-        SectorSurface ceiling = WithCorners(ghostBlock.Ceiling, arguments.CeilingCorners);
-        var changed = new List<string>();
-
-        changed.AddIf("floorCorners", !SameCorners(floor, ghostBlock.Floor));
-        changed.AddIf("ceilingCorners", !SameCorners(ceiling, ghostBlock.Ceiling));
-
-        if (changed.Count == 0)
-            return changed;
-
-        // The step of the corner handles of the 3D view.
-        editor.UndoManager.PushGhostBlockTransformed(ghostBlock);
-
-        ghostBlock.Floor = floor;
-        ghostBlock.Ceiling = ceiling;
-
-        editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
-
-        if (ghostBlock.Room is { } room)
-            editor.RoomSectorPropertiesChange(room);
-
-        return changed;
-    }
-
-    private void RequireWholeClicks(GhostCornersEdit? corners, string what, bool visualOffset)
-    {
-        foreach (int offset in new[] { corners?.XnZn, corners?.XpZn, corners?.XpZp, corners?.XnZp }.OfType<int>())
-            WholeClicks.Require(editor.Level, offset, what, visualOffset);
-    }
-
-    private static SectorSurface WithCorners(SectorSurface surface, GhostCornersEdit? corners)
-    {
-        if (corners is null)
-            return surface;
-
-        surface.XnZn = corners.XnZn ?? surface.XnZn;
-        surface.XpZn = corners.XpZn ?? surface.XpZn;
-        surface.XpZp = corners.XpZp ?? surface.XpZp;
-        surface.XnZp = corners.XnZp ?? surface.XnZp;
-
-        return surface;
-    }
-
-    private static bool SameCorners(SectorSurface first, SectorSurface second)
-        => first.XnZn == second.XnZn && first.XpZn == second.XpZn && first.XpZp == second.XpZp && first.XnZp == second.XnZp;
 
     // Pushes one step of the object and changes it, when anything changes.
     private void Change(PositionBasedObjectInstance instance, List<string> changed, Func<ObjectState> capture, Action apply)

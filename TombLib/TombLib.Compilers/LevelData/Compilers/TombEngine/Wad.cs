@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombLib.IO;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.Utils;
@@ -14,6 +15,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
 {
     public sealed partial class LevelCompilerTombEngine
     {
+        // The largest visibility box that the level file holds, the same distance to each side of the origin (see ObjectReach).
+        private static readonly TombEngineBoundingBox s_largestBox = new TombEngineBoundingBox
+        {
+            X1 = -ObjectReach.Limit,
+            X2 = ObjectReach.Limit,
+            Y1 = -ObjectReach.Limit,
+            Y2 = ObjectReach.Limit,
+            Z1 = -ObjectReach.Limit,
+            Z2 = ObjectReach.Limit
+        };
+
         private List<WadSoundInfo> _finalSoundInfosList;
         private List<WadSample> _finalSamplesList;
         private int _soundMapSize = 0;
@@ -299,12 +311,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
                             BoneOrientations = new List<Quaternion>()
                         };
 
-                        newFrame.BoundingBox.X1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Minimum.X));
-                        newFrame.BoundingBox.Y1 = (short)-Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Minimum.Y));
-                        newFrame.BoundingBox.Z1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Minimum.Z));
-                        newFrame.BoundingBox.X2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Maximum.X));
-                        newFrame.BoundingBox.Y2 = (short)-Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Maximum.Y));
-                        newFrame.BoundingBox.Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, wadFrame.BoundingBox.Maximum.Z));
+                        newFrame.BoundingBox = new TombEngineFrameBox
+                        {
+                            X1 = (int)wadFrame.BoundingBox.Minimum.X,
+                            X2 = (int)wadFrame.BoundingBox.Maximum.X,
+                            Y1 = (int)-wadFrame.BoundingBox.Minimum.Y,
+                            Y2 = (int)-wadFrame.BoundingBox.Maximum.Y,
+                            Z1 = (int)wadFrame.BoundingBox.Minimum.Z,
+                            Z2 = (int)wadFrame.BoundingBox.Maximum.Z
+                        };
                         newFrame.RootOffset = new Vector3(wadFrame.Offset.X, -wadFrame.Offset.Y, wadFrame.Offset.Z);
 
                         foreach (var oldRot in wadFrame.Angles)
@@ -442,25 +457,13 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 newStaticMesh.ObjectID = checked((int)oldStaticMesh.Id.TypeId);
 
-                newStaticMesh.CollisionBox = new TombEngineBoundingBox
-                {
-                    X1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Minimum.X)),
-                    X2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Maximum.X)),
-                    Y1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.CollisionBox.Minimum.Y)),
-                    Y2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.CollisionBox.Maximum.Y)),
-                    Z1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Minimum.Z)),
-                    Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.CollisionBox.Maximum.Z))
-                };
+                newStaticMesh.CollisionBox = ToStoredBox(oldStaticMesh.CollisionBox);
 
-                newStaticMesh.VisibilityBox = new TombEngineBoundingBox
-                {
-                    X1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Minimum.X)),
-                    X2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.X)),
-                    Y1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.VisibilityBox.Minimum.Y)),
-                    Y2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, -oldStaticMesh.VisibilityBox.Maximum.Y)),
-                    Z1 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Minimum.Z)),
-                    Z2 = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, oldStaticMesh.VisibilityBox.Maximum.Z))
-                };
+                // A box that does not fit would end up as a plate beside the mesh and hide it.
+                newStaticMesh.VisibilityBox = ObjectReach.Fits(oldStaticMesh.VisibilityBox) ? ToStoredBox(oldStaticMesh.VisibilityBox) : s_largestBox;
+
+                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
+                    _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem + " " + ObjectReach.SplitAdvice);
 
                 newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;
                 newStaticMesh.Mesh = (short)_meshes.Count;
@@ -490,6 +493,16 @@ namespace TombLib.LevelData.Compilers.TombEngine
             else
                 _progressReporter.ReportInfo("    No statics to merge into room geometry.");
         }
+
+        private static TombEngineBoundingBox ToStoredBox(BoundingBox box) => new TombEngineBoundingBox
+        {
+            X1 = ObjectReach.ToStored(box.Minimum.X),
+            X2 = ObjectReach.ToStored(box.Maximum.X),
+            Y1 = ObjectReach.ToStored(-box.Minimum.Y),
+            Y2 = ObjectReach.ToStored(-box.Maximum.Y),
+            Z1 = ObjectReach.ToStored(box.Minimum.Z),
+            Z2 = ObjectReach.ToStored(box.Maximum.Z)
+        };
 
         private static void BakeInterpolatedFrames(TombEngineAnimation animation, int meshCount)
         {
@@ -527,13 +540,13 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         boneOrients.Add(Quaternion.Slerp(currentKeyframe.BoneOrientations[k], nextKeyframe.BoneOrientations[k], alpha));
 
                     var frame = new TombEngineKeyFrame();
-                    frame.BoundingBox = new TombEngineBoundingBox();
-                    frame.BoundingBox.X1 = (short)(center.X - extents.X);
-                    frame.BoundingBox.X2 = (short)(center.X + extents.X);
-                    frame.BoundingBox.Y1 = (short)(center.Y - extents.Y);
-                    frame.BoundingBox.Y2 = (short)(center.Y + extents.Y);
-                    frame.BoundingBox.Z1 = (short)(center.Z - extents.Z);
-                    frame.BoundingBox.Z2 = (short)(center.Z + extents.Z);
+                    frame.BoundingBox = new TombEngineFrameBox();
+                    frame.BoundingBox.X1 = (int)(center.X - extents.X);
+                    frame.BoundingBox.X2 = (int)(center.X + extents.X);
+                    frame.BoundingBox.Y1 = (int)(center.Y - extents.Y);
+                    frame.BoundingBox.Y2 = (int)(center.Y + extents.Y);
+                    frame.BoundingBox.Z1 = (int)(center.Z - extents.Z);
+                    frame.BoundingBox.Z2 = (int)(center.Z + extents.Z);
                     frame.RootOffset = rootPos;
                     frame.BoneOrientations = boneOrients;
                     animation.InterpolatedFrames.Add(frame);

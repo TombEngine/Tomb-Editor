@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
@@ -65,7 +66,7 @@ public static class SurfaceHeightEdits
 
     /// <summary>
     /// Gives one corner of a sector and the corners of the sectors that meet it the average of their heights, rounded to the step height. Full walls take no part, and a corner that
-    /// meets no other corner stays.
+    /// meets no other corner stays. Sectors behind a wall portal go by their height in the level, because the room there can lie higher or lower.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="x">The X of the sector.</param>
@@ -102,7 +103,7 @@ public static class SurfaceHeightEdits
             if (sectorPair.Sector is null || sectorPair.Sector.IsFullWall)
                 continue;
 
-            heightSum += sectorPair.Sector.GetHeight(vertical, neighborEdge);
+            heightSum += sectorPair.Sector.GetHeight(vertical, neighborEdge) + OffsetOf(sectorPair.Room);
             validCorners++;
         }
 
@@ -119,6 +120,7 @@ public static class SurfaceHeightEdits
         // Apply the average height to the current corner
         currentSectorPair.Sector.SetHeight(vertical, edge, averageHeight);
         currentSectorPair.Sector.FixHeight(edge, vertical);
+        DiagonalHalves.KeepFlatStepMeeting(currentSectorPair.Sector, vertical);
 
         // Apply the same height to neighboring corners
         foreach ((int neighborX, int neighborZ, SectorEdge neighborEdge) in neighbors)
@@ -128,9 +130,14 @@ public static class SurfaceHeightEdits
             if (sectorPair.Sector is null || sectorPair.Sector.IsFullWall)
                 continue;
 
-            sectorPair.Sector.SetHeight(vertical, neighborEdge, averageHeight);
+            sectorPair.Sector.SetHeight(vertical, neighborEdge, averageHeight - OffsetOf(sectorPair.Room));
             sectorPair.Sector.FixHeight(neighborEdge, vertical);
+            DiagonalHalves.KeepFlatStepMeeting(sectorPair.Sector, vertical);
         }
+
+        // How much higher the heights of a room start than those of the room of the corner.
+        int OffsetOf(Room other)
+            => other.Position.Y - currentSectorPair.Room.Position.Y;
     }
 
     /// <summary>Moves the corners of the sectors of a region by random steps that one noise field over the corners of the bounds gives, so the corners that sectors share move together.</summary>
@@ -165,7 +172,9 @@ public static class SurfaceHeightEdits
                         (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
                 }
 
-                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
+                Sector sector = room.Sectors[area.X0 + x, area.Y0 + z];
+                sector.FixHeights(vertical);
+                DiagonalHalves.KeepFlatStepMeeting(sector, vertical);
             }
         }
     }
@@ -194,7 +203,9 @@ public static class SurfaceHeightEdits
                         (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
                 }
 
-                room.Sectors[area.X0 + x, area.Y0 + z].FixHeights(vertical);
+                Sector sector = room.Sectors[area.X0 + x, area.Y0 + z];
+                sector.FixHeights(vertical);
+                DiagonalHalves.KeepFlatStepMeeting(sector, vertical);
             }
         }
     }

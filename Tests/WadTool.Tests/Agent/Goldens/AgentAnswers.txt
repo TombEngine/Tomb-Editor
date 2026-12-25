@@ -8,36 +8,36 @@ answer: {"area":"source","loaded":false,"file":null,"gameVersion":null,"hasUnsav
 
 run: objects.list
 outcome: Completed
-answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":37},"name":"(37) GUIDE"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":6},"name":"(6) PLANT6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":37},"name":"(37) GUIDE"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5","mesh":"S5"},{"id":{"kind":"static","typeId":6},"name":"(6) PLANT6","mesh":"S6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}],"total":6,"offset":0,"remaining":0}
 
 run: lighting.toVertexColors
 outcome: Completed
-answer: {"changed":5}
+answer: {"changed":5,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: lighting.toNormals
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: uv.toUvMapped
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: uv.toTiled
 outcome: Completed
-answer: {"changed":9}
+answer: {"changed":9,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: textures.consolidate
 outcome: Completed
-answer: {"changed":5}
+answer: {"changed":5,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: object.assignId
 outcome: Completed
-answer: {"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"}
+answer: {"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00","notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: object.remove
 outcome: Completed
-answer: {"changed":1}
+answer: {"changed":1,"notSaved":"Not in the file yet, which Tomb Editor reads: run wad.save when you are done."}
 
 run: objects.list
 outcome: Completed
-answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5"},{"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}]}
+answer: {"area":"destination","objects":[{"id":{"kind":"moveable","typeId":35},"name":"(35) SKELETON"},{"id":{"kind":"moveable","typeId":39},"name":"(39) VON_CROY"},{"id":{"kind":"static","typeId":5},"name":"(5) PLANT5","mesh":"S5"},{"id":{"kind":"static","typeId":60},"name":"(60) EXTRA00","mesh":"S6"},{"id":{"kind":"spriteSequence","typeId":463},"name":"(463) Default sprites"}],"total":5,"offset":0,"remaining":0}

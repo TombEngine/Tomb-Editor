@@ -74,10 +74,19 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 		host.ExitRequested += OnExitRequested;
 		host.ExternalContentChanged += OnExternalContentChanged;
+		host.EditorFontChanged += OnEditorFontChanged;
+
+		EditorFont = ToEditorFont(host.EditorFont);
 	}
 
 	/// <inheritdoc/>
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
+
+	/// <inheritdoc/>
+	public event EventHandler? EditorFontChanged;
+
+	/// <inheritdoc/>
+	public EditorFont EditorFont { get; private set; }
 
 	/// <inheritdoc/>
 	public bool HasUnsavedWork => _host.HasUnsavedWork;
@@ -186,6 +195,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 		_host.ExitRequested -= OnExitRequested;
 		_host.ExternalContentChanged -= OnExternalContentChanged;
+		_host.EditorFontChanged -= OnEditorFontChanged;
 
 		await _host.StopAsync().ConfigureAwait(true);
 
@@ -200,6 +210,22 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	/// <inheritdoc/>
 	public void NotifyWindowDeactivated()
 		=> _host.NotifyMainWindowFocusChanged(false);
+
+	private static EditorFont ToEditorFont(StudioEditorFont font)
+		=> new(font.Family, font.Size);
+
+	private void OnEditorFontChanged(object? sender, EventArgs e)
+	{
+		EditorFont font = ToEditorFont(_host.EditorFont);
+
+		// Every setting of the editors raises the event.
+		if (font == EditorFont)
+			return;
+
+		EditorFont = font;
+
+		EditorFontChanged?.Invoke(this, EventArgs.Empty);
+	}
 
 	private void ReportPlace(StudioPlace place)
 	{

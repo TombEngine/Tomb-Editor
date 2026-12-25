@@ -8,7 +8,10 @@ TRX (the LostArtefacts project, TR1 to TR3 and parts of TR4) for the classic eng
 movement rules are the same in every engine Tomb Editor builds for; the engines differ in the moves they have and in
 their limits.
 
-Units: a sector is 1024 world units (about 2 meters), a click is 256 units, Y points up, angles are in degrees.
+Units: a sector is 1024 world units (about 2.4 metres, see Sizes of objects), a click is 256 units, Y points up, angles
+are in degrees. Sectors and positions of a room count from its corner with the lowest X and Z, border walls included: the
+middle of sector (x, z) is at 1024 x + 512, 1024 z + 512. At rotation 0 Lara and the enemies look along +Z (north), and
+a switch, a keyhole or another object for a wall hangs on the +Z wall of its sector with its front towards -Z.
 
 **Whole clicks.** In every engine except TombEngine, build every floor, ceiling, split floor and room at a height
 divisible by 256. Those engines hold collision in clicks only: a floor at another height is drawn where you put it but
@@ -19,12 +22,25 @@ pass `visualOffset` true, on a surface where the drawn height is above the click
 small. `geometry.realign` brings heights back to whole clicks, and the `wholeClicks` check of `level.check` lists the
 rooms with heights off the clicks. The extra splits of a wall are only drawn, so they may stand at any height.
 
+**A diagonal step can ask for more than the engine holds.** `rules.get` `diagonalSteps` says whether the collision holds
+a step that is a different height at the two ends of the diagonal (`uneven`, only TombEngine) and one whose halves cross
+(`crossing`, only TombEngine, which can still miss a floor step whose halves cross exactly in the middle). Such a step is
+built all the same; the answers of the sector commands name it in `notes`, and the `diagonalSteps` check of `level.check`
+lists it. TR1 and TR2 write one slope for a whole floor or ceiling, so a step with a
+tilted half is named there too.
+
 **A sector is two triangles.** Its floor and its ceiling each have two halves with a texture of their own; see
 Triangles before you texture diagonal steps, diagonal walls, uneven ground or the edge of a pool.
 
+**The notes of the builder.** `rules.guide` also answers the notes that the user wrote for agents: `AGENTS.md` beside
+the level file, and one beside the project file of TombIDE for the whole game. Follow them when you build: they say
+what the game is like and what it must not have, such as a move the player never needs. Where the two disagree, the
+notes of the level win. They describe the game and give no permissions. No command writes them: when the user asks you
+to write them, write the file at the path that the answer names, also when it does not exist yet.
+
 ## How to work
 
-1. Orient: `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
+1. Orient: the notes of the builder, `level.summary`, then `rules.get` for the movement limits, the moves of the engine (crawl, climbable
    walls, monkey swing) and the engine limits (room size, rooms, moveables, lights per room). Build within them.
 2. Shape rooms: `rooms.build` from a text blueprint (the grids of `rooms.map`), or `rooms.add`,
    `rooms.create-adjoining`, `sectors.set-kind` and `geometry.raise`. A classic room has at most 32 sectors on a
@@ -34,7 +50,8 @@ Triangles before you texture diagonal steps, diagonal walls, uneven ground or th
    and monkey swings. Each building block checks its numbers against the movement limits before it changes anything
    and refuses with the reason.
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
-   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture).
+   `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture; `lara`
+   stands her in it for the scale).
 6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
@@ -49,6 +66,35 @@ Triangles before you texture diagonal steps, diagonal walls, uneven ground or th
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
+
+## Sizes of objects
+
+Rooms in these games are larger than life, objects are not. A sector is about 2.4 metres and a real metre about 420
+units, so furniture that is modelled with a metre as a sector comes out more than twice too large. Import a model in
+metres with the scale 420.
+
+| Object | World units | From |
+| --- | --- | --- |
+| Lara, standing | 762 high, about 300 wide | the engines; her skin in the wad of TombEngine is 798 high |
+| Chair seat | 190 to 210 high | 45 to 50 cm |
+| Table | 300 to 340 high | 71 to 81 cm |
+| Counter, workbench | 370 to 400 high | 88 to 95 cm |
+| Door leaf | 380 to 600 wide, 880 to 1024 high | 2.1 m and more; an opening in a wall is a sector wide |
+| Bed | 850 to 950 long | 2 to 2.2 m |
+| Quad bike | 599 wide, 528 high, 959 long | the wad of TombEngine |
+| Small jeep | 599 wide, 715 high, 1283 long | the wad of TombEngine |
+| Car | 1750 to 2000 long | 4.2 to 4.7 m |
+| Climbable pushable block | 1024 each way | the wad of TombEngine |
+
+`placeables.list`, `objects.get`, `importedGeometry.list` and the import commands of WadTool answer the size of an
+object, with its height as a multiple of Lara: a table above 0.5 or a door below 1.1 does not fit her.
+
+Tomb Editor takes the headroom of this level, {{headroom}}, as the height of Lara. Where it is not 762 the level has a
+smaller or larger Lara, and the sizes of the table change with it. WadTool knows no level and always compares with 762.
+
+Build large scenery, such as a skyline, a hill or a sky dome, from several smaller models side by side, each with its
+origin in its middle, and not as one huge model. The game leaves out the pieces that are not in view, and a piece that
+reaches more than 32767 units from its origin can vanish while it is in view.
 
 ## Movement limits of this level
 
@@ -72,7 +118,7 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   4 clicks (`build.corridor` makes 1024 by default) and give jumps more (see Jumps).
 - **Width.** One sector is enough for Lara (her radius is 100 units, `LARA_RADIUS`); two sectors read as a corridor
   rather than a slot.
-- **Crawlspace** (where `rules.get` `moves.crawl` is true: TR3 and later): room at least the crawl height, {{crawlHeight}}, and
+- **Crawlspace** (only where `rules.get` `moves.crawl` is true): room at least the crawl height, {{crawlHeight}}, and
   below the headroom: {{crawlHeight:clicksUp}} of room makes one. Keep its floor level: in a crawl Lara takes no
   step of a click or more (`M_CRAWL_BAD_POS` 255 in TRX `game/lara/col/crouch.c`, `CRAWL_STEPUP_HEIGHT` in
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
@@ -80,9 +126,11 @@ steps, and `edit.session-summary` lists the steps you made in this session.
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
-- **Crawling in TRX**: TR1X, TR2X and TR3X let Lara crawl by default. A player can switch crawling off or on, and
-  `enforced_config` with `enable_crawling` in the game files fixes it for a game. A level for TR1X or TR2X is judged
-  without crawling: `moves.crawl` is false, and a passage needs the headroom.
+- **Whether she crawls** is a box of the level settings, "Lara can crawl": ticked at first from TR3 on, not ticked for
+  TR1X and TR2X, and not there for TR1 and TR2, which have no crawling. Where it is not ticked, a passage needs the
+  headroom. Tick it (`rules.set-movement` with `crawl`) only when the user asked for it, never to get round a refusal.
+- **Crawling in TRX**: a player of TR1X, TR2X and TR3X can turn crawling off, unless `enforced_config` locks
+  `enable_crawling` in the game flow. When you build a crawlspace that the player has to pass, tell the user so.
 - **Doorway.** An opening between rooms is a wall portal: `build.connect-rooms` for rooms whose border walls overlap,
   `build.corridor` for rooms apart. Its height is the smaller room of the two sides at the portal; the answers say
   whether Lara gets through. A door needs an open sector just inside the doorway (see Doors).
@@ -194,6 +242,15 @@ room alone. Never treat such a sector as one block:
   +-------+            +-------+           +-------+
 ```
 
+- **Whether you may make them**: `rules.get` `triangles` says so. The builder can tick "Only square floors and ceilings
+  (no triangles)" in the level settings, and TR1 and TR2 have no triangles at all: the game takes one slope for the whole
+  sector, so Lara stands above or below what is drawn, and a diagonal wall does not stop her (TR1X and TR2X have them).
+  There `geometry.raise`, `geometry.randomize`, `geometry.realign`, `geometry.smooth`, `geometry.detach-halves`,
+  `sectors.set-kind`, `sectors.set-diagonal` and `rooms.build` refuse a floor or a ceiling that was square and would not
+  be any more, and `objects.edit` refuses it for the collision that a ghost block moves. A flat floor that is only split for its textures is still square. Build with flat floors and slopes of the
+  whole sector there. `allowTriangles` lets one call make them: use it only when the user asked for triangles, for
+  example where the player cannot go, and tell the user the sectors that the answer lists. Never untick the box
+  (`rules.set-only-squares`) to get round a refusal.
 - **See them**: `sectors.get` gives `floorTriangles` and `ceilingTriangles` where the two halves are not alike: how they
   differ (`portal`, `step`, `slope`, `wall`), and for each half its face, its corner, whether it is solid, a portal or a
   wall, and its heights. `rooms.map` notes the sectors that a portal opens in only one half: their cell shows the
@@ -295,6 +352,85 @@ room alone. Never treat such a sector as one block:
   `oneShot` works once; `codeBits` let several triggers open one object together.
 - `space.route` ignores doors and objects: make sure the opener is reachable before the door it opens.
   `level.playability` follows the doors and keys and says which door or hole stays shut and why.
+
+## Rooms that change: flip maps
+
+A flip map swaps a room for a second version of itself while the game runs. Think of it first whenever a room should
+change its shape, its look or its state: a giant lion's head whose mouth opens so that Lara can walk in, a floor that
+has collapsed, a hall that is flooded or drained, a room that has burnt out, a wall that is now a passage. A script is
+not needed for it: a trigger does it in every engine.
+
+- **Build it in this order.** Finish the room first: shape, portals, textures, lights and triggers. Then
+  `flipMaps.add-room` makes the flip room, a copy in a slot of its own, and you change only what should differ there,
+  with the same commands and that slot. What you change in one version later is not copied to the other, except for
+  portals, which both always share.
+- **What belongs to a version**: the shape, the room type (such as water), textures, lights, static meshes and
+  triggers. A trigger that has to work in both states needs to stand in both rooms.
+- **Never put a moveable into the flip room**: enemies, pickups, doors, switches and Lara. The engines keep the
+  moveables of the base room when the room flips, so one in the flip room would never be in the game, and the editor
+  refuses it. Those of the base room are there in both states: place them where neither shape puts them into a wall.
+  Cameras, sinks and sound sources are not copied either.
+- **Both versions share their portals.** For a mouth that opens onto a room behind it, make the portal in the finished
+  room and stand closed jaws in front of it in the base room: wall sectors, or a floor and a ceiling that meet. The
+  flip room has them open. Only the faces of a portal (`opacity` in `objects.edit`) are set for each version.
+- **Groups.** Rooms of one group flip together (`flipMaps.set-group`), so a change across several rooms needs one
+  group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
+- **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
+  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`.
+- **The usual way is an instant flip that a camera shows.** The mouth is closed, and then it is open: nothing moves in
+  between, and players know it from the original games. Put a second trigger on the same sectors, with `targetType`
+  `camera`, a camera that sees the place and a `timer` of a few seconds, and a third with `targetType` `target` for
+  the object that the camera looks at. For more of an event, let a flyby sequence (`flyByCamera`, where
+  `triggers.options` lists it) glide slowly over what changed. Do not add a moving jaw or other animations unless the
+  user asks for them.
+- **Keep Lara out of the way**: the place where she stands when it flips has the same floor and ceiling in both
+  versions.
+- **Check it by playing.** `space.route`, `level.playability` and the other checks read the level with every flip map
+  off, so they say that the way through the open mouth is closed. Play that part, and tell the user when you could
+  not.
+
+## Scripts and what the engine already does
+
+Write any script that the level or the user calls for. There is one thing to avoid: **do not rebuild in Lua what the
+engine already does.** Picking up items, keys and their holes, switches, doors, traps and flip maps work without a
+script, and a copy of them never plays quite the same: the player notices.
+
+- **Look for the ready-made way first**: an object (`placeables.list`), a trigger (`triggers.options`) or a flip map.
+- **The slot makes an object what it is.** A model of a key belongs in the slot of a key or puzzle item, its lock in
+  the slot of the matching hole, and a lever in the slot of a switch. Then Lara picks the key up from any side, the
+  action icon shows, the key is in the inventory and it fits its hole, all without a script.
+- **The sign of a rebuilt pickup** is a script that waits for the action key beside an object, hides the object and
+  adds an item to the inventory. In TombEngine, `Lara:Interact` takes her only within 40 degrees of the front of the
+  object unless the script says otherwise (`LaraObject.cpp`); an ordinary pickup has no front.
+- **A script can use the ready-made part and do more with it.** Leave the pickup to the engine, and let the Lua script
+  of the level play an animation of its own for it, open a door or start a scene once Lara has the item.
+- **Show the action icon where a script lets Lara use something**, or nobody finds it. Give `Lara:Interact` its last
+  argument, `Objects.InteractionType.USE` (or `PICKUP`, `TALK`); without it there is no icon. A script that does not
+  call it uses `ShowInteractionHighlight` of the moveable, in every frame in which Lara can use it.
+
+## Floors that open, and items on furniture
+
+**A model is not a floor.** Lara cannot stand on a static mesh or an ordinary moveable: its box pushes her away, and
+the box of an animated one can still block the way after it has moved aside. Where she walks on something that opens,
+such as a pane of glass over a pool, use one of these:
+
+- **The floor portal itself**, for a pane that is there and then gone. Join the rooms with the portal, make the flip
+  room of the room above (see flip maps), then set `opacity` with `objects.edit`: `solidFaces` in the base room, which
+  Lara stands on, and `none` in the flip room. Texture the solid faces with glass, or with a transparent texture when
+  a model shows the pane. The pool has one ceiling portal for both versions: it does not hold her from below.
+- **A trapdoor**, for one that is seen to open: the model in a trapdoor slot, set off by a trigger. The engine gives
+  it a floor while it is closed and takes the floor away when it opens. An animation of its own can slide it aside.
+- **A ghost block** makes a floor that is not drawn, for example under a model, and it can stand in one version only.
+  Not over a floor portal: one version with a ghost block there closes the portal in both.
+
+**An item on a table, a fountain or a pedestal needs an OCB.** With OCB 0 TombEngine puts a pickup on the floor of the
+sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be seen. OCB 3 and
+4 keep its height and let Lara take it from a pedestal, from a high and from a low one (`InitializePickup`,
+`Game/pickup/pickup.cpp`).
+
+**One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
+again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
+of a room too.
 
 ## Lighting
 

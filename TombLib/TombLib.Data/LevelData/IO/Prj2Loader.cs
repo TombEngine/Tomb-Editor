@@ -766,6 +766,10 @@ namespace TombLib.LevelData.IO
                 }
                 else if (id == Prj2Chunks.MovementProfile)
                     settings.MovementProfile = Prj2MovementProfileChunk.Read(chunkIO);
+                else if (id == Prj2Chunks.LaraCanCrawl)
+                    settings.LaraCanCrawl = chunkIO.ReadChunkBool(chunkSize);
+                else if (id == Prj2Chunks.OnlySquareSurfaces)
+                    settings.OnlySquareSurfaces = chunkIO.ReadChunkBool(chunkSize);
                 else
                     return false;
                 return true;
@@ -1821,11 +1825,12 @@ namespace TombLib.LevelData.IO
                 else if (id3 == Prj2Chunks.ObjectGhostBlockDiagonal)
                 {
                     if (newObjects.GetValueOrDefault(objectID) is GhostBlockInstance ghostBlock)
+                    {
                         diagonalGhostBlocks?.Add(ghostBlock);
 
-                    // Other flags are data of a newer version.
-                    if (LEB128.ReadLong(chunkIO.Raw) != 0)
-                        chunkIO.ReportUnknownData();
+                        if (!GhostBlockDiagonalData.Read(chunkIO.Raw, ghostBlock))
+                            chunkIO.ReportUnknownData();
+                    }
                 }
                 else if (id3 == Prj2Chunks.ObjectTrigger)
                 {
@@ -2120,6 +2125,10 @@ namespace TombLib.LevelData.IO
                     node.FixArguments(ScriptingUtils.NodeFunctions.First(f => f.Signature == node.Function));
                 }
             }
+
+            // An object that has got another name since would be unknown in the game.
+            for (int i = 0; i < node.Arguments.Count; i++)
+                node.Arguments[i] = node.Arguments[i] with { Value = NodeObjectNames.WithCurrentName(node.Arguments[i].Value) };
 
             node.Previous = previous;
             return node;

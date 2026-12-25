@@ -6,16 +6,11 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using TestSupport;
-using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Wad;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
@@ -253,14 +248,9 @@ public class LevelSettingsGridTests
     }
 
     private static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel> body, Action<TombLib.LevelData.LevelSettings>? change = null)
-        => StaUiThread.Run(() =>
+        => ShownLevelSettings.Run((view, viewModel, _) => body(view, viewModel), editor =>
         {
-            using var scope = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
             var settings = editor.Level.Settings;
-
-            // The question before models are deleted.
-            Mock.Get(scope.Messages).SetReturnsDefault(true);
 
             settings.Textures.Clear();
             settings.Wads.Clear();
@@ -278,23 +268,5 @@ public class LevelSettingsGridTests
             }
 
             change?.Invoke(settings);
-
-            using ServiceProvider provider = new ServiceCollection().AddDialogHost(EditorDialogCatalog.Register).BuildServiceProvider();
-            var viewModel = new LevelSettingsWindowViewModel(editor);
-
-            provider.GetRequiredService<DialogHost>().ShowTool(viewModel);
-            ShownView.Pump();
-
-            LevelSettingsWindow view = Application.Current.Windows.OfType<Window>().SelectMany(ShownView.Find<LevelSettingsWindow>).Single();
-
-            try
-            {
-                body(view, viewModel);
-            }
-            finally
-            {
-                Window.GetWindow(view)?.Close();
-                ShownView.Pump();
-            }
         });
 }

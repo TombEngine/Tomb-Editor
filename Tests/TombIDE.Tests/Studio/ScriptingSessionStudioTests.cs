@@ -127,6 +127,27 @@ public class ScriptingSessionStudioTests
 	});
 
 	[TestMethod]
+	public void TheFontOfTheEditorsReachesTheSessionWhenItChanges() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		int raised = 0;
+
+		fixture.Studio.EditorFontChanged += (_, _) => raised++;
+
+		Assert.AreEqual(new EditorFont("Consolas", 16.0), fixture.Studio.EditorFont);
+
+		fixture.Host.ChangeEditorSettings(new StudioEditorFont("Consolas", 16.0));
+
+		Assert.AreEqual(0, raised, "Another setting of the editors changed.");
+
+		fixture.Host.ChangeEditorSettings(new StudioEditorFont("Courier New", 18.0));
+
+		Assert.AreEqual(1, raised);
+		Assert.AreEqual(new EditorFont("Courier New", 18.0), fixture.Studio.EditorFont);
+	});
+
+	[TestMethod]
 	public void TheWindowGoingForwardAndBack_ReachesTheStudioAsAFocusChange() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts();
@@ -471,6 +492,17 @@ public class ScriptingSessionStudioTests
 		public event EventHandler? ExitRequested;
 
 		public event EventHandler? ExternalContentChanged;
+
+		public event EventHandler? EditorFontChanged;
+
+		public StudioEditorFont EditorFont { get; private set; } = new("Consolas", 16.0);
+
+		public void ChangeEditorSettings(StudioEditorFont font)
+		{
+			EditorFont = font;
+
+			EditorFontChanged?.Invoke(this, EventArgs.Empty);
+		}
 
 		public int StartCalls { get; private set; }
 
