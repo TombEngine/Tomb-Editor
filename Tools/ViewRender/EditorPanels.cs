@@ -7,6 +7,7 @@ using TombEditor.Features.DockableViews.ItemPropertiesPanel;
 using TombEditor.Features.DockableViews.LightingPanel;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Features.DockableViews.PalettePanel;
+using TombEditor.Features.DockableViews.ResourcePreview;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -43,6 +44,7 @@ internal static class EditorPanels
             case PaletteView panel: panels.Attach(panel); break;
             case TexturePanelView panel: panels.Attach(panel); break;
             case ItemPropertiesView panel: panels.Attach(panel); break;
+            case ResourcePreviewView preview: preview.DataContext = panels.Create<ResourcePreviewViewModel>(false); break;
         }
     }
 
