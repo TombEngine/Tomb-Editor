@@ -95,8 +95,8 @@
     <moveable id="92" name="Gunship mip" hidden="true" />
     <moveable id="93" name="Little bat" ten="BATS_EMITTER" />
     <moveable id="94" name="Little rat" ten="RATS_EMITTER" />
-    <moveable id="95" name="Spider" ten="SPIDER" />
-    <moveable id="96" name="Spider generator" ten="SPIDERS_EMITTER" />
+    <moveable id="95" name="Spider" ten="SPIDERS_EMITTER" />
+    <moveable id="96" name="Spider generator" />
     <moveable id="97" name="Auto guns" ten="AUTO_GUN_VCI" />
     <moveable id="98" name="Electricity wires" ten="ELECTRICAL_CABLES" />
     <moveable id="99" name="Dart" ten="DARTS" />
@@ -135,8 +135,8 @@
     <moveable id="132" name="One-block platform" ten="ONEBLOCK_PLATFORM" />
     <moveable id="133" name="Two-block platform" ten="TWOBLOCK_PLATFORM" />
     <moveable id="134" name="Raising block" ten="RAISING_BLOCK1" />
-    <moveable id="135" name="Teleport (?)" ten="RAISING_BLOCK2" />
-    <moveable id="136" name="Headset talk point (?)" ten="HEADSET_TALKING_POINT" />
+    <moveable id="135" name="Raising block 2" ten="RAISING_BLOCK2" />
+    <moveable id="136" name="Headset talk point (?)" />
     <moveable id="137" name="Pushable 1" ten="PUSHABLE_OBJECT1" />
     <moveable id="138" name="Pushable 2" ten="PUSHABLE_OBJECT2" />
     <moveable id="139" name="Pushable 3" ten="PUSHABLE_OBJECT3" />
@@ -149,7 +149,7 @@
     <moveable id="146" name="Satchel bomb" />
     <moveable id="147" name="Electric fence" ten="ELECTRIC_FENCE" />
     <moveable id="148" name="Lift" ten="LIFT" />
-    <moveable id="149" name="Bomb" />
+    <moveable id="149" name="Explosion" ten="EXPLOSION" />
     <moveable id="150" name="Iris lightning" />
     <moveable id="151" name="Monitor" />
     <moveable id="152" name="Security screen" />
@@ -276,7 +276,7 @@
     <moveable id="273" name="Shoot switch 2" ten="SHOOT_SWITCH4" />
     <moveable id="274" name="Airlock switch" ten="AIRLOCK_SWITCH" />
     <moveable id="275" name="Underwater switch 1" ten="WALL_SWITCH1" />
-    <moveable id="276" name="Underwater switch 2" ten="WALL_SWITCH2" />
+    <moveable id="276" name="Underwater switch 2" ten="CEILING_SWITCH1" />
     <moveable id="277" name="Turn switch" ten="TURN_SWITCH" />
     <moveable id="278" name="Cog switch" x_adjust="-90" y_adjust="0.26" ten="COG_SWITCH" />
     <moveable id="279" name="Lever switch" ten="LEVER_SWITCH" />
@@ -301,7 +301,7 @@
     <moveable id="298" name="Door 8" ten="DOOR_TYPE8" />
     <moveable id="299" name="Door 8_mip" ten="DOOR_TYPE8_MIP" hidden="true" />
     <moveable id="300" name="Door 9" ten="DOOR_TYPE9" />
-    <moveable id="301" name="Door 9_mip" ten="DOOR_TYPE10" hidden="true" />
+    <moveable id="301" name="Door 9_mip" hidden="true" />
     <moveable id="302" name="Door 10" ten="DOOR_TYPE10" />
     <moveable id="303" name="Door 10_mip" ten="DOOR_TYPE10_MIP" hidden="true" />
     <moveable id="304" name="Door 11" ten="DOOR_TYPE11" />
@@ -324,9 +324,9 @@
     <moveable id="321" name="Kick door 1 mip" hidden="true" />
     <moveable id="322" name="Kick door 2" ten="KICK_DOOR2" />
     <moveable id="323" name="Kick door 2 mip" hidden="true" />
-    <moveable id="324" name="Underwater door" ten="UNDERWATER_DOOR" />
+    <moveable id="324" name="Underwater door" ten="UNDERWATER_DOOR1" />
     <moveable id="325" name="Underwater door mip" hidden="true" />
-    <moveable id="326" name="Double doors" ten="DOUBLE_DOORS" />
+    <moveable id="326" name="Double doors" ten="DOUBLE_DOORS1" />
     <moveable id="327" name="Double doors mip" hidden="true" />
     <moveable id="328" name="Sequence door" ten="SEQUENCE_DOOR1" />
     <moveable id="329" name="Sequence switch 1" ten="SEQUENCE_SWITCH1" />
@@ -344,7 +344,7 @@
     <moveable id="341" name="Grappling gun" y_adjust="0.025" ten="CROSSBOW_ITEM" />
     <moveable id="342" name="Grappling type 1" ten="CROSSBOW_AMMO1_ITEM" />
     <moveable id="343" name="Grappling type 2" ten="CROSSBOW_AMMO2_ITEM" />
-    <moveable id="344" name="Grappling type 3" ten="CROSSBOW_AMMO3_ITEM" />
+    <moveable id="344" name="Crossbow bolt" ten="CROSSBOW_BOLT" />
     <moveable id="345" name="HK Gun" y_adjust="0.025" ten="HK_ITEM" />
     <moveable id="346" name="HK ammo" ten="HK_AMMO_ITEM" />
     <moveable id="347" name="Revolver" y_adjust="0.050" ten="REVOLVER_ITEM" />
@@ -356,16 +356,16 @@
     <moveable id="353" name="Silencer" ten="SILENCER_ITEM" />
     <moveable id="354" name="Burning flare" y_adjust="0.1" ten="FLARE_ITEM" />
     <moveable id="355" name="Flares" y_adjust="0.1" ten="FLARE_INV_ITEM" />
-    <moveable id="356" name="Timer" hidden="true" />
+    <moveable id="356" name="Timer" hidden="true" ten="STOPWATCH_ITEM" />
     <moveable id="357" name="Load inventory" hidden="true" />
     <moveable id="358" name="Save inventory" hidden="true" />
-    <moveable id="359" name="Disk load" hidden="true" />
-    <moveable id="360" name="Disk save" hidden="true" />
+    <moveable id="359" name="Disk load" hidden="true" ten="PC_LOAD_INV_ITEM" />
+    <moveable id="360" name="Disk save" hidden="true" ten="PC_SAVE_INV_ITEM" />
     <moveable id="361" name="Memcard load" hidden="true" />
     <moveable id="362" name="Memcard save" hidden="true" />
     <moveable id="363" name="Smoke emitter white" ten="SMOKE_EMITTER_WHITE" />
     <moveable id="364" name="Smoke emitter black" ten="SMOKE_EMITTER_BLACK" />
-    <moveable id="365" name="Steam emitter" ten="STEAM_EMITTER" />
+    <moveable id="365" name="Steam emitter" ten="SMOKE_EMITTER" />
     <moveable id="366" name="Earthquake" ten="EARTHQUAKE" />
     <moveable id="367" name="Bubbles" ten="BUBBLES" hidden="true" />
     <moveable id="368" name="Waterfall mist" ten="WATERFALLMIST" />
@@ -413,7 +413,7 @@
     <moveable id="410" name="Waterfall 1" ten="WATERFALL1" />
     <moveable id="411" name="Waterfall 2" ten="WATERFALL2" />
     <moveable id="412" name="Waterfall 3" ten="WATERFALL3" />
-    <moveable id="413" name="Waterfall 4" ten="WATERFALL4" />
+    <moveable id="413" name="Fish tank" ten="WATERFALL4" />
     <moveable id="414" name="Waterfall 5" ten="WATERFALLSS1" />
     <moveable id="415" name="Waterfall 6" ten="WATERFALLSS2" />
     <moveable id="416" name="Animating 1" ten="ANIMATING1" />

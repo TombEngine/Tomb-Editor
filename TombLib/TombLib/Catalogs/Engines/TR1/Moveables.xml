@@ -10,30 +10,30 @@
     <moveable id="7" name="Wolf" essential="false" ten="WOLF" />
     <moveable id="8" name="Bear" essential="false" ten="BEAR" />
     <moveable id="9" name="Bat" essential="false" ten="BAT" />
-    <moveable id="10" name="Crocodile (on land)" essential="false" ten="CROCODILE" />
-    <moveable id="11" name="Crocodile (in water)" essential="false" ten="CROCODILE" />
+    <moveable id="10" name="Crocodile (on land)" ten="CROCODILE" />
+    <moveable id="11" name="Crocodile (in water)" ten="CROCODILE" />
     <moveable id="12" name="Lion (male)" essential="false" ten="LION" />
     <moveable id="13" name="Lion (female)" essential="false" ten="LION" />
     <moveable id="14" name="Panther" essential="false" ten="LION" />
     <moveable id="15" name="Gorilla" essential="false" ten="APE" />
-    <moveable id="16" name="Giant Rat (on land)" essential="false" ten="BIG_RAT" />
-    <moveable id="17" name="Giant Rat (in water)" essential="false" ten="BIG_RAT" />
+    <moveable id="16" name="Giant Rat (on land)" ten="BIG_RAT" />
+    <moveable id="17" name="Giant Rat (in water)" ten="BIG_RAT" />
     <moveable id="18" name="Tyrannosaur" essential="false" ten="TYRANNOSAUR" />
     <moveable id="19" name="Raptor" essential="false" ten="RAPTOR" />
-    <moveable id="20" name="Winged mutant" essential="false" ten="WINGED_MUMMY" />
-    <moveable id="21" name="Mutant with gun spawn point" essential="false" />
-    <moveable id="22" name="Mutant spawn point" essential="false" />
-    <moveable id="23" name="Centaur mutant" essential="false" ten="CENTAUR_MUTANT" />
+    <moveable id="20" name="Winged mutant" ten="WINGED_MUMMY" />
+    <moveable id="21" name="Mutant with gun spawn point" />
+    <moveable id="22" name="Mutant spawn point" />
+    <moveable id="23" name="Centaur mutant" ten="CENTAUR_MUTANT" />
     <moveable id="24" name="Mummy" essential="false" ten="MUMMY" />
     <moveable id="25" name="DinoWarrior" essential="false" />
     <moveable id="27" name="Larson" essential="false" ten="LARSON" />
     <moveable id="28" name="Pierre" essential="false" ten="PIERRE" />
-    <moveable id="29" name="Skateboard" show_with="30" essential="false" hidden="true" ten="SKATEBOARD" />
+    <moveable id="29" name="Skateboard" show_with="30" hidden="true" ten="SKATEBOARD" />
     <moveable id="30" name="Skateboard kid" show_with="29" essential="false" ten="SKATEBOARD_KID" />
     <moveable id="31" name="Cowboy" essential="false" ten="COWBOY" />
     <moveable id="32" name="Mr. T" essential="false" ten="KOLD" />
     <moveable id="33" name="Winged Natla (actually, Natla plus a winged mutant)" essential="false" ten="NATLA" />
-    <moveable id="34" name="Giant mutant" essential="false" ten="GIANT_MUTANT" />
+    <moveable id="34" name="Giant mutant" ten="GIANT_MUTANT" />
     <moveable id="35" name="Collapsible floor" essential="false" ten="CRUMBLING_FLOOR" />
     <moveable id="36" name="Swinging blade" essential="false" ten="SWINGING_BLADE" />
     <moveable id="37" name="Spikes" essential="false" ten="TEETH_SPIKES" />
@@ -44,16 +44,16 @@
     <moveable id="42" name="Slamming doors" essential="false" ten="SLAMMING_DOORS" />
     <moveable id="43" name="Sword of Damocles" essential="false" ten="DAMOCLES_SWORD" />
     <moveable id="44" name="Thor's hammer's handle" essential="false" ten="THOR_HAMMER_HANDLE"/>
-    <moveable id="45" name="Thor's hammer's block" essential="false" ten="THOR_HAMMER_HEAD" />
+    <moveable id="45" name="Thor's hammer's block" ten="THOR_HAMMER_HEAD" />
     <moveable id="46" name="Lightning ball / Some kind of box?" essential="false" ten="ELECTRIC_BALL" />
     <moveable id="47" name="Metal rod / Powered mining cart" essential="false" />
     <moveable id="48" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE1" />
     <moveable id="49" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE2" />
     <moveable id="50" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE3" />
     <moveable id="51" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE4" />
-    <moveable id="52" name="Movable tall block" essential="false" ten="ANIMATING_100" />
+    <moveable id="52" name="Movable tall block" essential="false" ten="ANIMATING100" />
     <moveable id="53" name="Falling ceiling" essential="false" ten="FALLING_CEILING" />
-    <moveable id="54" name="Sword of Damocles" essential="false" ten="DAMOCLES_SWORD" />
+    <moveable id="54" name="Falling ceiling 2" essential="false" ten="DAMOCLES_SWORD" />
     <moveable id="55" name="Above-water switch" essential="false" ten="SWITCH_TYPE10" />
     <moveable id="56" name="Underwater switch" essential="false" ten="WALL_SWITCH1" />
     <moveable id="57" name="Door" essential="false" ten="DOOR_TYPE1" />
@@ -64,8 +64,8 @@
     <moveable id="62" name="Door" essential="false" ten="DOOR_TYPE6" />
     <moveable id="63" name="Door" essential="false" ten="DOOR_TYPE7" />
     <moveable id="64" name="Door" essential="false" ten="DOOR_TYPE8" />
-    <moveable id="65" name="Trapdoor (opens downward)" essential="false" ten="FLOOR_TRAPDOOR1" />
-    <moveable id="66" name="Trapdoor (opens downward)" essential="false" ten="FLOOR_TRAPDOOR2" />
+    <moveable id="65" name="Trapdoor (opens downward)" essential="false" ten="TRAPDOOR1" />
+    <moveable id="66" name="Trapdoor (opens downward)" essential="false" ten="TRAPDOOR2" />
     <moveable id="68" name="Bridge (flat)" essential="false" ten="BRIDGE_FLAT" />
     <moveable id="69" name="Bridge (tilt = 1)" essential="false" ten="BRIDGE_TILT1" />
     <moveable id="70" name="Bridge (tilt = 2)" essential="false" ten="BRIDGE_TILT2" />
@@ -110,10 +110,10 @@
     <moveable id="125" name="Slot 4 full" ten="PUZZLE_DONE4" />
     <moveable id="127" name="Lead bar" id2="126" ten="PICKUP_ITEM1" />
     <moveable id="128" name="Midas gold touch" essential="false" />
-    <moveable id="133" name="Key 1" id2="129" essential="false" ten="KEY_ITEM1" />
-    <moveable id="134" name="Key 2" id2="130" essential="false" ten="KEY_ITEM2" />
-    <moveable id="135" name="Key 3" id2="131" essential="false" ten="KEY_ITEM3" />
-    <moveable id="136" name="Key 4" id2="132" essential="false" ten="KEY_ITEM4" />
+    <moveable id="133" name="Key 1" id2="129" ten="KEY_ITEM1" />
+    <moveable id="134" name="Key 2" id2="130" ten="KEY_ITEM2" />
+    <moveable id="135" name="Key 3" id2="131" ten="KEY_ITEM3" />
+    <moveable id="136" name="Key 4" id2="132" ten="KEY_ITEM4" />
     <moveable id="137" name="Lock 1" essential="false" ten="KEY_HOLE1" />
     <moveable id="138" name="Lock 2" essential="false" ten="KEY_HOLE2" />
     <moveable id="139" name="Lock 3" essential="false" ten="KEY_HOLE3" />
@@ -121,8 +121,8 @@
     <moveable id="145" name="Complete Scion" ten="KEY_ITEM1" />
     <moveable id="146" name="Complete Scion" ten="KEY_ITEM2" />
     <moveable id="147" name="Scion Holder" essential="false" ten="ANIMATING103" />
-    <moveable id="148" name="Pickup 1" id2="141" essential="false" ten="PICKUP_ITEM1" />
-    <moveable id="149" name="Pickup 2" id2="142" essential="false" ten="PICKUP_ITEM2" />
+    <moveable id="148" name="Pickup 1" id2="141" ten="PICKUP_ITEM1" />
+    <moveable id="149" name="Pickup 2" id2="142" ten="PICKUP_ITEM2" />
     <moveable id="150" name="Scion Piece" id2="143" id3="144" ten="KEY_ITEM_COMBO1" />
     <moveable id="161" name="Centaur statue" essential="false" ten="ANIMATING106" />
     <moveable id="162" name="Shack suspended from wire rope" essential="false" ten="ANIMATING104" />
@@ -133,11 +133,11 @@
     <moveable id="172" name="Mutant bullet" hidden="true" ten="PROJ_SHARD" />
     <moveable id="173" name="Mutant grenade" hidden="true" ten="PROJ_BOMB" />
     <moveable id="177" name="Lava particle emitter" essential="false" ten="EMBER_EMITTER" />
-    <moveable id="179" name="Flame emitter" essential="false" ten="FLAME_EMITTER1" />
+    <moveable id="179" name="Flame emitter" essential="false" ten="FLAME_EMITTER" />
     <moveable id="180" name="Flowing Atlantean lava" essential="false" />
     <moveable id="181" name="Mutant egg and holder (big)" essential="false" />
     <moveable id="182" name="Motorboat" essential="false" ten="ANIMATING102" />
     <moveable id="183" name="Earthquake" essential="false" ten="EARTHQUAKE" />
-    <moveable id="189" name="Lara's ponytail" hidden="true" ten="HAIR" />
+    <moveable id="189" name="Lara's ponytail" hidden="true" ten="HAIR_PRIMARY" />
     <moveable id="207" name="Gunflare" hidden="true" ten="GUN_FLASH" />
 </moveables>

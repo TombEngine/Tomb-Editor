@@ -158,8 +158,8 @@
     <sound id="173" name="SEAL_MUTE_DEATH" ten="772" />
     <sound id="174" name="SEAL_MUTE_BRUSH_TAIL" ten="771" />
     <sound id="175" name="SEAL_MUTE_HIT_FLR" ten="776" />
-    <sound id="176" name="DOG_ATTACK_1" ten="176" />
-    <sound id="177" name="DOG_AWARE" ten="175" />
+    <sound id="176" name="DOG_ATTACK_1" ten="180" />
+    <sound id="177" name="DOG_AWARE" ten="179" />
     <sound id="178" name="DOG_FOOT_1" ten="178" />
     <sound id="179" name="DOG_JUMP" ten="179" />
     <sound id="180" name="DOG_GROWL" ten="530" />
@@ -183,18 +183,18 @@
     <sound id="198" name="BOAT_STOP" ten="729" />
     <sound id="199" name="BOAT_SLOW_DOWN" ten="727" />
     <sound id="200" name="JET_ROOFS" ten="847" />
-    <sound id="201" name="QUAD_SIDE_IMPACT" ten="710" />
+    <sound id="201" name="QUAD_SIDE_IMPACT" ten="720" />
     <sound id="202" name="QUAD_FRONT_IMPACT" ten="716" />
     <sound id="203" name="QUAD_LAND" ten="718" />
     <sound id="204" name="FLAME_THROWER_LOOP" ten="204" />
     <sound id="205" name="RUMMBLE" ten="205" />
     <sound id="206" name="DRILL_BIT_1" ten="840" />
     <sound id="207" name="VERY_SMALL_WINCH" ten="895" />
-    <sound id="208" name="ALARM_1" ten="833" />
-    <sound id="209" name="MINE_CART_TRACK_LOOP" ten="735" />
+    <sound id="208" name="ALARM_1" ten="802" />
+    <sound id="209" name="MINE_CART_TRACK_LOOP" ten="736" />
     <sound id="210" name="MINE_CART_PULLY_LOOP" ten="734" />
     <sound id="211" name="MINE_CART_CLUNK_START" ten="733" />
-    <sound id="212" name="SAVE_CRYSTAL" ten="836" />
+    <sound id="212" name="SAVE_CRYSTAL" ten="863" />
     <sound id="213" name="WOOD_GATE" ten="0" />
     <sound id="214" name="METAL_SHUTTERS_SMASH" ten="851" />
     <sound id="215" name="UNDERWATER_FAN_ON" ten="891" />
@@ -244,15 +244,15 @@
     <sound id="268" name="HYBRID_SWOOSH" ten="768" />
     <sound id="269" name="SMALL_SWITCH" ten="875" />
     <sound id="270" name="CLAW_MUTE_FOOTSTEPS" ten="755" />
-    <sound id="271" name="CLAW_MUTE_ATTACK" ten="746" />
+    <sound id="271" name="CLAW_MUTE_ATTACK" ten="751" />
     <sound id="272" name="CLAW_MUTE_DEATH" ten="754" />
     <sound id="273" name="CLAW_MUTE_BODY_THUD" ten="752" />
     <sound id="274" name="CLAW_MUTE_LAZER" ten="756" />
     <sound id="275" name="CLAW_MUTE_SWOOSH" ten="757" />
     <sound id="276" name="CLAW_MUTE_CLAW" ten="753" />
     <sound id="278" name="SMALL_DOOR_SUBWAY" ten="870" />
-    <sound id="279" name="DEATH_SLIDE_GRAB" ten="624" />
-    <sound id="280" name="DEATH_SLIDE_GO" ten="625" />
+    <sound id="279" name="DEATH_SLIDE_GRAB" ten="625" />
+    <sound id="280" name="DEATH_SLIDE_GO" ten="624" />
     <sound id="281" name="DEATH_SLIDE_STOP" ten="626" />
     <sound id="282" name="RADAR_BLIP" ten="860" />
     <sound id="283" name="BOB_FEET" ten="749" />
@@ -271,8 +271,8 @@
     <sound id="296" name="1ST_LOOP_FOR_BIG_DRILL" ten="831" />
     <sound id="297" name="SMALL_DOOR_SUBWAY_CLOSE" ten="871" />
     <sound id="298" name="2ND_LOOP_FOR_BIG_DRILL" ten="832" />
-    <sound id="299" name="ENGLISH_HOY!" ten="737" />
-    <sound id="300" name="AMERCAN_HOY!" ten="788" />
+    <sound id="299" name="ENGLISH_HOY!" ten="788" />
+    <sound id="300" name="AMERCAN_HOY!" ten="737" />
     <sound id="301" name="OIL_RED_SMG_DEATH" ten="852" />
     <sound id="302" name="RADIO_LOOP" ten="861" />
     <sound id="303" name="PUNK_ATTACK" ten="816" />

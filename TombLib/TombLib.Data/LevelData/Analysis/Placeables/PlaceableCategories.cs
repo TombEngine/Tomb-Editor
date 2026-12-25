@@ -173,6 +173,9 @@ public static class PlaceableCategories
 
             if (parts[i] == "HAMMER" && (i + 1 == parts.Length || parts[i + 1] != "ITEM"))
                 return true;
+
+            if (parts[i] == "ROLLING" && i + 1 < parts.Length && parts[i + 1] == "BALL")
+                return true;
         }
 
         return false;
