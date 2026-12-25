@@ -28,7 +28,7 @@ public readonly struct GizmoArrow
         ShaftEnd = origin + axis * length;
         Apex = origin + axis * (length * 1.1f);
         BaseCenter = Apex - axis * MathF.CopySign(1.3f * diameter, length);
-        Right = Vector3.Cross(Math.Abs(axis.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, axis);
+        Right = Vector3.Normalize(Vector3.Cross(Math.Abs(axis.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, axis));
         Up = Vector3.Cross(axis, Right);
     }
 

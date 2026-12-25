@@ -49,6 +49,94 @@ public sealed class GizmoNumbersTests
         Golden.Verify(s_goldens, "Gizmo", text.ToString());
     }
 
+    /// <summary>A gizmo that follows its target, seen by a camera that is turned with the target, is the gizmo along the world: in what it picks, in what a drag gives and in what is drawn.</summary>
+    [TestMethod]
+    public void HandlesThatFollowTheTargetAreThoseOfTheWorldTurnedWithIt()
+    {
+        var turn = Quaternion.CreateFromYawPitchRoll(0.8f, -0.5f, 0.3f);
+        var straight = new RecordedGizmo { HasRings = false, Sizes = new(4.0f, 2.0f, 1.0f) };
+
+        // The quarter turn would swap the scales of X and Z if the handles stayed along the world.
+        var turned = new RecordedGizmo { HasRings = false, Sizes = straight.Sizes, Turn = turn, FollowsTarget = true, AngleY = MathF.PI / 2.0f };
+        HashSet<GizmoMode> found = [];
+
+        foreach (var view in new[] { new View(0.5f, 0.4f), new View(2.6f, -0.9f) })
+        {
+            for (int row = 0; row < 60; row++)
+            {
+                for (int column = 0; column < 60; column++)
+                {
+                    float x = (column - 30) / 30.0f;
+                    float y = (30 - row) / 30.0f;
+                    var mode = Pick(straight, view.RayAt(x, y));
+
+                    Assert.AreEqual(mode, Pick(turned, TurnRay(view.RayAt(x, y), turn)));
+
+                    if (mode == GizmoMode.None || !found.Add(mode))
+                        continue;
+
+                    var expected = Drag(straight, view.Projection, view.RayAt(x, y), view.RayAt(x + 0.1f, y + 0.15f));
+                    var actual = Drag(turned, Around(turn) * view.Projection, TurnRay(view.RayAt(x, y), turn), TurnRay(view.RayAt(x + 0.1f, y + 0.15f), turn));
+
+                    Assert.AreEqual(0.0f, Vector3.Distance(Vector3.Transform(expected.Moved, turn), actual.Moved), 0.05f, mode + " moves along its own axis.");
+                    Assert.AreEqual(0.0f, Vector3.Distance(expected.Scaled, actual.Scaled), 0.0005f, mode + " scales its own axis.");
+                    Assert.AreNotEqual(0.0f, expected.Moved.Length() + expected.Scaled.Length(), mode.ToString());
+                }
+            }
+        }
+
+        Assert.AreEqual(6, found.Count);
+
+        var device = new RecordingDevice();
+        using var renderer = new GizmoRenderer(device);
+
+        renderer.Render(device, straight.GetPublicState(), Matrix4x4.Identity);
+        var world = MemoryMarshal.Cast<byte, Vertex>(device.Written("GizmoVertices")).ToArray();
+        renderer.Render(device, turned.GetPublicState(), Matrix4x4.Identity);
+        var following = MemoryMarshal.Cast<byte, Vertex>(device.Written("GizmoVertices")).ToArray();
+
+        Assert.AreEqual(world.Length, following.Length);
+
+        // A tube is round, so its corners may lie elsewhere on it: the boxes of the handles along the axes of the target are compared.
+        foreach (uint color in world.Select(static vertex => vertex.Color).Distinct())
+        {
+            var expected = world.Where(vertex => vertex.Color == color).Select(static vertex => vertex.Position - RecordedGizmo.Start).ToList();
+            var actual = following.Where(vertex => vertex.Color == color).Select(vertex => Vector3.Transform(vertex.Position - RecordedGizmo.Start, Quaternion.Conjugate(turn))).ToList();
+
+            Assert.AreEqual(0.0f, Vector3.Distance(expected.Aggregate(Vector3.Min), actual.Aggregate(Vector3.Min)), 10.0f);
+            Assert.AreEqual(0.0f, Vector3.Distance(expected.Aggregate(Vector3.Max), actual.Aggregate(Vector3.Max)), 10.0f);
+        }
+    }
+
+    [TestMethod]
+    public void ArrowsAndScaleHandlesFollowTheTargetApart()
+    {
+        var gizmo = new RecordedGizmo { Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 1.0f), FollowsTarget = true, ArrowsStay = true };
+        var state = gizmo.GetPublicState();
+
+        Assert.IsTrue(state.ArrowAxes.IsWorld);
+        Assert.IsFalse(state.ScaleAxes.IsWorld);
+    }
+
+    private static (Vector3 Moved, Vector3 Scaled) Drag(RecordedGizmo gizmo, Matrix4x4 projection, Ray from, Ray to)
+    {
+        gizmo.Reset();
+        gizmo.ActivateGizmo(gizmo.DoPicking(from)!);
+        _ = gizmo.MouseMoved(projection, to);
+        _ = gizmo.MouseUp();
+
+        var result = (gizmo.Moved, gizmo.Scaled);
+        gizmo.Reset();
+
+        return result;
+    }
+
+    private static Ray TurnRay(Ray ray, Quaternion turn)
+        => new(RecordedGizmo.Start + Vector3.Transform(ray.Position - RecordedGizmo.Start, turn), Vector3.Transform(ray.Direction, turn));
+
+    private static Matrix4x4 Around(Quaternion turn)
+        => Matrix4x4.CreateTranslation(-RecordedGizmo.Start) * Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(turn)) * Matrix4x4.CreateTranslation(RecordedGizmo.Start);
+
     // One letter per ray of a grid over the view: x, y and z are the arrows, A, B and C the rings of X, Y and Z, and X, Y and Z the scale handles.
     private static void AppendPicks(StringBuilder text, RecordedGizmo gizmo)
     {
@@ -189,10 +277,23 @@ public sealed class GizmoNumbersTests
         public float AngleY { get; init; }
         public float AngleZ { get; init; }
         public Vector3 Sizes { get; init; } = Vector3.One;
+        public bool HasRings { get; init; } = true;
+        public Quaternion Turn { get; init; } = Quaternion.Identity;
+        public bool FollowsTarget { get; init; }
+        public bool ArrowsStay { get; init; }
+        public Vector3 Moved => _position - Start;
+        public Vector3 Scaled { get; private set; }
         public List<string> Calls { get; } = [];
 
         public void Reset()
-            => _position = Start;
+        {
+            _position = Start;
+            Scaled = Vector3.Zero;
+        }
+
+        protected override Quaternion TargetRotation => Turn;
+        protected override bool ArrowsFollowTarget => FollowsTarget && !ArrowsStay;
+        protected override bool ScaleFollowsTarget => FollowsTarget;
 
         protected override Vector3 Position => _position;
         protected override Vector3 Scale => Sizes;
@@ -209,9 +310,9 @@ public sealed class GizmoNumbersTests
         protected override bool SupportTranslateY => true;
         protected override bool SupportTranslateZ => Kind == TargetKind.Object;
         protected override bool SupportScale => Kind == TargetKind.Object;
-        protected override bool SupportRotationX => Kind == TargetKind.Object;
-        protected override bool SupportRotationY => Kind == TargetKind.Object;
-        protected override bool SupportRotationZ => Kind == TargetKind.Object;
+        protected override bool SupportRotationX => Kind == TargetKind.Object && HasRings;
+        protected override bool SupportRotationY => Kind == TargetKind.Object && HasRings;
+        protected override bool SupportRotationZ => Kind == TargetKind.Object && HasRings;
 
         protected override void GizmoMove(Vector3 newPos)
         {
@@ -223,9 +324,16 @@ public sealed class GizmoNumbersTests
         }
 
         protected override void GizmoMoveDelta(Vector3 delta) => Calls.Add("by " + Text(delta));
-        protected override void GizmoScaleX(float newScale) => Calls.Add("scale X " + Text(newScale * 10.0f));
-        protected override void GizmoScaleY(float newScale) => Calls.Add("scale Y " + Text(newScale * 10.0f));
-        protected override void GizmoScaleZ(float newScale) => Calls.Add("scale Z " + Text(newScale * 10.0f));
+        protected override void GizmoScaleX(float newScale) => NoteScale(Vector3.UnitX, newScale);
+        protected override void GizmoScaleY(float newScale) => NoteScale(Vector3.UnitY, newScale);
+        protected override void GizmoScaleZ(float newScale) => NoteScale(Vector3.UnitZ, newScale);
+
+        private void NoteScale(Vector3 axis, float scale)
+        {
+            Scaled = axis * scale;
+            Calls.Add("scale " + "XYZ"[(int)Vector3.Dot(axis, new Vector3(0.0f, 1.0f, 2.0f))] + " " + Text(scale * 10.0f));
+        }
+
         protected override void GizmoRotateX(float newAngle) => Calls.Add("turn X " + Text(newAngle * 10.0f));
         protected override void GizmoRotateY(float newAngle) => Calls.Add("turn Y " + Text(newAngle * 10.0f));
         protected override void GizmoRotateZ(float newAngle) => Calls.Add("turn Z " + Text(newAngle * 10.0f));

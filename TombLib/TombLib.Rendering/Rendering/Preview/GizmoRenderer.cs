@@ -194,7 +194,6 @@ public sealed class GizmoRenderer : IDisposable
         float axisR = s.LineThickness * 0.5f;
         float scaleAxis = size * 0.5f;
         float scaleR = axisR * 1.1f;
-        float scaleCube = s.ScaleCubeSize;
 
         // --- Rotation rings ------------------------------------------------
         // The legacy renderer pins the ring while a rotate drag is active
@@ -226,36 +225,25 @@ public sealed class GizmoRenderer : IDisposable
         // cube as the actual handle, the cylinder is just the visual stem.
         if (s.SupportScale)
         {
-            EmitTube(s.Position, s.Position + Vector3.UnitX  * scaleAxis,
-                     Vector3.UnitY, Vector3.UnitZ, scaleR, AxisSegments,
-                     AxisColor(GizmoMode.ScaleX, s, Cx, CxHi), v, ref n);
-            EmitCube(s.Position + Vector3.UnitX  * scaleAxis, scaleCube * 0.5f,
-                     AxisColor(GizmoMode.ScaleX, s, Cx, CxHi), v, ref n);
+            var axes = s.ScaleAxes;
 
-            EmitTube(s.Position, s.Position + Vector3.UnitY  * scaleAxis,
-                     Vector3.UnitX, Vector3.UnitZ, scaleR, AxisSegments,
-                     AxisColor(GizmoMode.ScaleY, s, Cy, CyHi), v, ref n);
-            EmitCube(s.Position + Vector3.UnitY  * scaleAxis, scaleCube * 0.5f,
-                     AxisColor(GizmoMode.ScaleY, s, Cy, CyHi), v, ref n);
+            EmitScaleHandle(s, axes.X * scaleAxis, axes.Y, axes.Z, scaleR, AxisColor(GizmoMode.ScaleX, s, Cx, CxHi), v, ref n);
+            EmitScaleHandle(s, axes.Y * scaleAxis, axes.X, axes.Z, scaleR, AxisColor(GizmoMode.ScaleY, s, Cy, CyHi), v, ref n);
 
-            // Z scale shifts in -Z to match the legacy picking (Position - UnitZ * scaleShift).
-            EmitTube(s.Position, s.Position - Vector3.UnitZ  * scaleAxis,
-                     Vector3.UnitX, Vector3.UnitY, scaleR, AxisSegments,
-                     AxisColor(GizmoMode.ScaleZ, s, Cz, CzHi), v, ref n);
-            EmitCube(s.Position - Vector3.UnitZ  * scaleAxis, scaleCube * 0.5f,
-                     AxisColor(GizmoMode.ScaleZ, s, Cz, CzHi), v, ref n);
+            // Z scale shifts in -Z to match the picking.
+            EmitScaleHandle(s, -axes.Z * scaleAxis, axes.X, axes.Y, scaleR, AxisColor(GizmoMode.ScaleZ, s, Cz, CzHi), v, ref n);
         }
 
         // --- Translate arrows ---------------------------------------------
         if (s.SupportTranslateX)
-            EmitAxisAndCone(s.Position, Vector3.UnitX, size, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, s.ArrowAxes.X, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateX, s, Cx, CxHi), v, ref n);
         if (s.SupportTranslateY)
-            EmitAxisAndCone(s.Position, Vector3.UnitY, size, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, s.ArrowAxes.Y, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateY, s, Cy, CyHi), v, ref n);
         if (s.SupportTranslateZ)
             // TR Z axis points -Z in pick math (Position - UnitZ * arrowShift).
-            EmitAxisAndCone(s.Position, -Vector3.UnitZ, size, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, -s.ArrowAxes.Z, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateZ, s, Cz, CzHi), v, ref n);
 
         // --- Rotation pie helper (only while a rotate handle is dragged) --
@@ -284,6 +272,13 @@ public sealed class GizmoRenderer : IDisposable
     }
 
     // ------------- Geometry primitives ------------------------------------
+
+    // Scale handle: cylinder stem + cube, both along the axes of the handles.
+    private static void EmitScaleHandle(in BaseGizmo.PublicState s, Vector3 shift, Vector3 u, Vector3 w, float radius, uint color, Span<GizmoVertex> v, ref int n)
+    {
+        EmitTube(s.Position, s.Position + shift, u, w, radius, AxisSegments, color, v, ref n);
+        EmitCube(s.Position + shift, s.ScaleAxes, s.ScaleCubeSize * 0.5f, color, v, ref n);
+    }
 
     // Translate arrow: cylinder shaft + cone cap.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -331,18 +326,18 @@ public sealed class GizmoRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitCube(Vector3 centre, float halfExtent, uint color,
+    private static void EmitCube(Vector3 centre, in GizmoAxes axes, float halfExtent, uint color,
                                   Span<GizmoVertex> v, ref int n)
     {
         float h = halfExtent;
-        Vector3 c000 = centre + new Vector3(-h, -h, -h);
-        Vector3 c100 = centre + new Vector3(+h, -h, -h);
-        Vector3 c010 = centre + new Vector3(-h, +h, -h);
-        Vector3 c110 = centre + new Vector3(+h, +h, -h);
-        Vector3 c001 = centre + new Vector3(-h, -h, +h);
-        Vector3 c101 = centre + new Vector3(+h, -h, +h);
-        Vector3 c011 = centre + new Vector3(-h, +h, +h);
-        Vector3 c111 = centre + new Vector3(+h, +h, +h);
+        Vector3 c000 = centre + axes.ToWorld(new Vector3(-h, -h, -h));
+        Vector3 c100 = centre + axes.ToWorld(new Vector3(+h, -h, -h));
+        Vector3 c010 = centre + axes.ToWorld(new Vector3(-h, +h, -h));
+        Vector3 c110 = centre + axes.ToWorld(new Vector3(+h, +h, -h));
+        Vector3 c001 = centre + axes.ToWorld(new Vector3(-h, -h, +h));
+        Vector3 c101 = centre + axes.ToWorld(new Vector3(+h, -h, +h));
+        Vector3 c011 = centre + axes.ToWorld(new Vector3(-h, +h, +h));
+        Vector3 c111 = centre + axes.ToWorld(new Vector3(+h, +h, +h));
 
         // 6 faces x 2 tris. CullMode.None so winding is irrelevant.
         EmitQuad(c000, c010, c110, c100, color, v, ref n); // -Z
