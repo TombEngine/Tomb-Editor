@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
 using TestSupport;
@@ -6,6 +7,7 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Navigation;
 using TombEditor.Tests.Undo;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 
@@ -35,17 +37,13 @@ public class NavigationCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using Editor editor = UndoTestSupport.CreateEditor(out ServiceProvider services);
             using var rig = GroupHostRig.Create(editor);
             Room room = editor.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
-            var focusEvents = new List<FocusViewEvent>();
+            var view = new RecordingCameraView();
+            using IDisposable attachment = services.GetRequiredService<CameraRequests>().Attach(view);
 
             editor.SelectedSectors = SectorSelection.None;
-            editor.EditorEventRaised += eventObject =>
-            {
-                if (eventObject is FocusViewEvent focus)
-                    focusEvents.Add(focus);
-            };
 
             CommandRunResult result = RunAsAgent(rig, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 4, \"z1\": 5}}");
             FocusResult? answer = result.ReadValue<FocusResult>();
@@ -54,8 +52,8 @@ public class NavigationCommandTests
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
             Assert.AreSame(room, editor.SelectedRoom);
             Assert.AreEqual(new RectangleInt2(2, 3, 4, 5), editor.SelectedSectors.Bounds);
-            Assert.AreEqual(1, focusEvents.Count, "The 3D view is asked once to move its camera.");
-            Assert.AreEqual(expected, focusEvents[0].Focus);
+            CollectionAssert.AreEqual(new[] { "focus" }, view.Requests, "The 3D view is asked once to move its camera.");
+            Assert.AreEqual(expected, view.Focus);
             Assert.IsNotNull(answer);
             Assert.AreEqual(0, answer.Room);
             Assert.AreEqual(new Vector3(answer.CameraTarget.X, answer.CameraTarget.Y, answer.CameraTarget.Z), expected.Target);

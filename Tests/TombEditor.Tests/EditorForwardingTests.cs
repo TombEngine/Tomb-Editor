@@ -655,18 +655,19 @@ public sealed class EditorForwardingTests
         rig.Editor.SwitchLayout(2);
         rig.Editor.ActivateDefaultControl("ItemBrowser");
         rig.Editor.RequestCommandPalette();
+        rig.Editor.ResetPalette();
         rig.Editor.ResumeRendering();
         rig.Editor.Quit();
         rig.Editor.SelectTextureAndCenterView(TextureArea.None);
 
         CollectionAssert.AreEqual(
-            new[] { "suspend", "tool window Palette", "layout 2", "default control ItemBrowser", "palette", "resume", "quit", "texture" },
+            new[] { "suspend", "tool window Palette", "layout 2", "default control ItemBrowser", "palette", "reset palette", "resume", "quit", "texture" },
             window.Requests);
         CollectionAssert.AreEqual(
             new[]
             {
                 "SuspendRenderingEvent before 0", "ToolWindowToggleEvent before 1", "SwitchLayoutEvent before 2", "DefaultControlActivationEvent before 3",
-                "CommandPaletteRequestedEvent before 4", "ResumeRenderingEvent before 5", "EditorQuitEvent before 6"
+                "CommandPaletteRequestedEvent before 4", "ResetPaletteEvent before 5", "ResumeRenderingEvent before 6", "EditorQuitEvent before 7"
             },
             heardBefore);
     }

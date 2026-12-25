@@ -406,18 +406,6 @@ namespace TombEditor.Controls.Panel3D
                 Cursor = hasCrossCursor ? Cursors.Cross : Cursors.Arrow;
             }
 
-            // Update camera preview from dialog or timeline scrub.
-            if (obj is Editor.CameraPreviewFrameEvent frameEvent)
-            {
-                if (frameEvent.FlybyCameraInstance != null)
-                    UpdateFlybyFramePreview(frameEvent.FlybyCameraInstance);
-                else if (frameEvent.Frame.HasValue && _viewport.CameraPreview == CameraPreviewType.Static && _flybyPreview != null)
-                {
-                    _flybyPreview.SetStaticFrame(Camera, frameEvent.Frame.Value);
-                    Invalidate();
-                }
-            }
-
             // Stop camera animation if level is changing
             if (obj is Editor.LevelChangedEvent)
             {
@@ -427,10 +415,6 @@ namespace TombEditor.Controls.Panel3D
                 if (_viewport.CameraPreview != CameraPreviewType.None)
                     ToggleCameraPreview(false);
             }
-
-            // Move the camera to what an agent shows the user.
-            if (obj is FocusViewEvent focusEvent)
-                FocusCamera(focusEvent.Focus);
 
             if (obj is Editor.SelectedObjectChangedEvent selectionChange)
             {

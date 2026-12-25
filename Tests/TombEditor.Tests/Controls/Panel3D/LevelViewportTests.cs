@@ -6,7 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;

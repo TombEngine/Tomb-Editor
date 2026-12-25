@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows.Threading;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.FlybyCameras;
 using TombLib.LevelData;
 using TombLib.Utils;
 

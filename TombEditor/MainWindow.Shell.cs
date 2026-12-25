@@ -156,6 +156,9 @@ public partial class MainWindow
     void IShellCommands.ShowTexture(TextureArea texture)
         => texturePanelView.ShowTexture(texture);
 
+    void IShellCommands.ResetPalette()
+        => paletteView.ResetPalette();
+
     // Arranges the panels as a saved layout, or the default one for -1, and has the check marks of the Window menu read the panels again.
     private void SwitchLayout(int layoutIndex)
     {

@@ -36,4 +36,9 @@ public interface IShellCommands
     /// <summary>Shows a texture area in the texture panel, scrolled to it and selected, and brings the panel forward.</summary>
     /// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
     void ShowTexture(TextureArea texture);
+
+    /// <summary>
+    /// Gives the palette panel and the level the default colors, unless the panel takes its colors from the texture.
+    /// </summary>
+    void ResetPalette();
 }

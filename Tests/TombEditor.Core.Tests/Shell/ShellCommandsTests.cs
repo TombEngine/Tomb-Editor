@@ -31,12 +31,13 @@ public sealed class ShellCommandsTests
             shell.SuspendRendering();
             shell.ResumeRendering();
             shell.ShowTexture(TextureArea.None);
+            shell.ResetPalette();
         }
 
         shell.Quit();
 
         CollectionAssert.AreEqual(
-            new[] { "tool window TexturePanel", "layout -1", "default control ItemBrowser", "palette", "suspend", "resume", "texture" },
+            new[] { "tool window TexturePanel", "layout -1", "default control ItemBrowser", "palette", "suspend", "resume", "texture", "reset palette" },
             window.Requests);
     }
 }

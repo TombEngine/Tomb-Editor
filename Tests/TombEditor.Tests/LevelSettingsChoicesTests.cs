@@ -112,13 +112,13 @@ public sealed class LevelSettingsChoicesTests
 
         try
         {
-            AssertMarks(editor, false, () => editor.RaiseEvent(new Editor.ResetPaletteEvent()));
+            AssertMarks(editor, false, view.ResetPalette);
 
             var other = Level.CreateSimpleLevel();
             other.Settings.Palette = [new ColorC(1, 2, 3), .. other.Settings.Palette];
 
             AssertMarks(editor, false, () => editor.Level = other);
-            AssertMarks(editor, true, () => editor.RaiseEvent(new Editor.ResetPaletteEvent()));
+            AssertMarks(editor, true, view.ResetPalette);
             CollectionAssert.AreEqual(LevelSettings.LoadPalette(), other.Settings.Palette);
         }
         finally

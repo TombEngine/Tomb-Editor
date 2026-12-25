@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands.Navigation;
 using TombEditor.Tests.Undo;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -88,17 +89,13 @@ public class LookCommandTests
         StaUiThread.Run(() =>
         {
             using var device = new VkDevice(WindowSystem.Headless);
-            using var editor = UndoTestSupport.CreateEditor();
+            using Editor editor = UndoTestSupport.CreateEditor(out ServiceProvider editorServices);
             using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGraphicsDeviceSource>(new RecordedDeviceSource(device)));
             Room room = editor.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
-            var cameraEvents = 0;
+            var view = new RecordingCameraView();
+            using IDisposable attachment = editorServices.GetRequiredService<CameraRequests>().Attach(view);
 
             editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 1, 1) };
-            editor.EditorEventRaised += eventObject =>
-            {
-                if (eventObject is IEditorCameraEvent)
-                    cameraEvents++;
-            };
 
             SectorSelection selection = editor.SelectedSectors;
             CommandRunResult result = RunAsAgent(rig, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 4, \"z1\": 4}, \"width\": 160, \"height\": 96, \"pitch\": 90, \"roomLabels\": true}");
@@ -113,7 +110,7 @@ public class LookCommandTests
 
             Assert.AreSame(room, editor.SelectedRoom);
             Assert.AreEqual(selection, editor.SelectedSectors, "A look leaves the selection of the user alone.");
-            Assert.AreEqual(0, cameraEvents, "A look never moves the camera of the 3D view.");
+            Assert.AreEqual(0, view.Requests.Count, "A look never moves the camera of the 3D view.");
             Assert.IsFalse(editor.UndoManager.UndoPossible, "A look changes no level data.");
             Assert.AreEqual(0, device.ValidationErrorCount);
         });

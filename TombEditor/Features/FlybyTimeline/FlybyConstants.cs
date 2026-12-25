@@ -1,6 +1,5 @@
 #nullable enable
 
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Features.FlybyTimeline;
@@ -59,26 +58,6 @@ public static class FlybyConstants
     /// End-of-sequence tolerance, in seconds, used to decide whether pressing play should restart from 0.
     /// </summary>
     public const float PreviewReplayEndTolerance = 0.001f;
-
-    /// <summary>
-    /// Lower bound for preview FOV values to avoid invalid or near-zero projection setup.
-    /// </summary>
-    public const float PreviewMinFieldOfViewRadians = 0.01f;
-
-    /// <summary>
-    /// Upper bound for flyby camera field-of-view values, expressed in degrees.
-    /// </summary>
-    public const float MaxFlybyFieldOfViewDegrees = 179.99f;
-
-    /// <summary>
-    /// Default preview field of view, expressed in degrees, used as a fallback when flyby data is invalid or non-finite.
-    /// </summary>
-    public const float DefaultPreviewFieldOfViewDegrees = 80.0f;
-
-    /// <summary>
-    /// Upper bound for preview projection field-of-view values, expressed in radians.
-    /// </summary>
-    public static readonly float MaxPreviewFieldOfViewRadians = MathC.DegToRad(MaxFlybyFieldOfViewDegrees);
 
     // Timeline constants.
 

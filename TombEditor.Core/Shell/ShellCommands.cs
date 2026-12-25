@@ -47,4 +47,8 @@ public sealed class ShellCommands : IShellCommands
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)
         => _window.Current?.ShowTexture(texture);
+
+    /// <inheritdoc/>
+    public void ResetPalette()
+        => _window.Current?.ResetPalette();
 }

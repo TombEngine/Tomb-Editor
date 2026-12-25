@@ -15,8 +15,8 @@ using TombLib.LevelData;
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The cores of the Navigation commands over the editor. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as an editor event
-/// (<see cref="FocusViewEvent"/>), which the view applies to its camera.
+/// The cores of the Navigation commands over the editor. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as a request
+/// (<see cref="Viewport.ICameraRequests.FocusCamera"/>), which the view applies to its camera.
 /// </summary>
 /// <remarks>
 /// A focus selects what it shows: the room becomes the selected room (the editor clears the sector selection when the selected room changes), an area becomes the sector selection, and an
@@ -122,7 +122,7 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
 
     private static FocusResult Show(Editor current, Room room, ViewFocus focus, SectorRect? area, ObjectSummary? selected)
     {
-        current.RaiseEvent(new FocusViewEvent(focus));
+        current.FocusCamera(focus);
 
         return new FocusResult(
             RoomLookup.GetSlot(current.Level, room),

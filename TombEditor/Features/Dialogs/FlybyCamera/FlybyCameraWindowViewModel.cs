@@ -58,7 +58,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     public IReadOnlyList<FlybyCameraInstance> ChangedCameras { get; private set; } = [];
 
     /// <summary>Upper bound for the FOV editor; a full 180 degrees would make the projection degenerate.</summary>
-    public decimal MaxFov => (decimal)FlybyConstants.MaxFlybyFieldOfViewDegrees;
+    public decimal MaxFov => (decimal)FlybyFieldOfView.MaxDegrees;
 
     /// <summary>The highest sequence that can be chosen: that of the engine, or a higher one that the camera has already.</summary>
     public decimal MaxSequence { get; }

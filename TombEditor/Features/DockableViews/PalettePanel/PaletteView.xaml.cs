@@ -47,6 +47,16 @@ public partial class PaletteView : UserControl
 		_viewModel.Cleanup();
 	}
 
+	/// <summary>Gives the panel and the level the default colors, unless the panel takes its colors from the texture.</summary>
+	public void ResetPalette()
+	{
+		if (_editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode))
+			return;
+
+		PaletteGridControl.LoadPalette(LevelSettings.LoadPalette());
+		_editor.SetPalette(PaletteGridControl.Palette);
+	}
+
 	private void EditorEventRaised(IEditorEvent obj)
 	{
 		if (obj is Editor.LevelChangedEvent levelChanged)
@@ -67,15 +77,6 @@ public partial class PaletteView : UserControl
 				objectChanged.Object == _editor.SelectedObject &&
 				objectChanged.Object is IColorable)
 				PaletteGridControl.PickColor();
-		}
-
-		if (obj is Editor.ResetPaletteEvent)
-		{
-			if (!_editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode))
-			{
-				PaletteGridControl.LoadPalette(LevelSettings.LoadPalette());
-				_editor.SetPalette(PaletteGridControl.Palette);
-			}
 		}
 
 		if (obj is Editor.SelectedLevelTextureChangedSetEvent textureChanged)

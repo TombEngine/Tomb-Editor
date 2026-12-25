@@ -43,4 +43,8 @@ internal sealed class RecordingShellWindow : IShellCommands
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)
         => Requests.Add("texture");
+
+    /// <inheritdoc/>
+    public void ResetPalette()
+        => Requests.Add("reset palette");
 }

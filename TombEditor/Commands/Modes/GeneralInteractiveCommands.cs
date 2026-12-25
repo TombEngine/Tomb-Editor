@@ -47,7 +47,7 @@ internal static class GeneralInteractiveCommands
         table.Add("SwitchTool14", "Switch tool 14", CommandType.General, args => SwitchTool(args.Editor, 13));
         table.Add("QuitEditor", "Quit editor", CommandType.General, args => args.Editor.Quit());
         table.Add("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, args => SettingToggle.Toggle(args.Editor, UiStateSettings.PaletteTextureSamplingMode));
-        table.Add("ResetPalette", "Reset palette to defaults", CommandType.General, args => args.Editor.RaiseEvent(new Editor.ResetPaletteEvent()));
+        table.Add("ResetPalette", "Reset palette to defaults", CommandType.General, args => args.Editor.ResetPalette());
         table.Add("ToggleFlyMode", "Toggle fly mode", CommandType.General, args => ViewInteractiveCommands.ToggleFlyMode(args.Editor));
         table.Add("InPlaceSearchRooms", "Room in-place search", CommandType.General, args => args.Editor.ActivateDefaultControl("RoomOptions"));
         table.Add("InPlaceSearchItems", "Item in-place search", CommandType.General, args => args.Editor.ActivateDefaultControl("ItemBrowser"));

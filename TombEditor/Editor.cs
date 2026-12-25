@@ -9,7 +9,6 @@ using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Events;
-using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -411,28 +410,13 @@ namespace TombEditor
             public PositionBasedObjectInstance Object { get; set; }
         }
 
-        // Camera preview frame updated (live editing or scrub playback).
-        public class CameraPreviewFrameEvent : IEditorCameraEvent
-        {
-            public FlybyCameraInstance FlybyCameraInstance { get; set; }
-            public FlybyFrameState? Frame { get; set; }
-        }
-        public void CameraPreviewUpdated(FlybyCameraInstance flybyCamera)
-        {
-            RaiseEvent(new CameraPreviewFrameEvent { FlybyCameraInstance = flybyCamera });
-        }
-        public void CameraPreviewScrub(FlybyFrameState frame)
-        {
-            RaiseEvent(new CameraPreviewFrameEvent { Frame = frame });
-        }
-
         // The outline of the selected object was hidden or shown again, raised from the state of the 3D view (see Editor.Forwarding.cs).
         public class HideSelectionEvent : IEditorEvent
         {
             public bool HideSelection { get; set; }
         }
 
-        // For resetting global palette to default
+        // A request to the main window (see Editor.Forwarding.cs): the palette takes its default colors.
         public class ResetPaletteEvent : IEditorEvent { }
 
         // An undo or a redo changed the palette of the level

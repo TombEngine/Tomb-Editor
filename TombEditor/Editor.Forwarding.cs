@@ -10,8 +10,10 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.FileWatching;
+using TombEditor.FlybyCameras;
 using TombEditor.Lighting;
 using TombEditor.Modes;
+using TombEditor.Navigation;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -299,6 +301,11 @@ public partial class Editor
     public void MoveCameraToSector(VectorInt2 sector)
         => _camera.MoveCameraToSector(sector);
 
+    /// <summary>Moves the camera of the 3D view to a point and a distance (<see cref="ICameraRequests.FocusCamera"/>).</summary>
+    /// <param name="focus">Where the camera looks and from how far, in world units.</param>
+    public void FocusCamera(ViewFocus focus)
+        => _camera.FocusCamera(focus);
+
     /// <summary>Lets the camera of the 3D view fly or ends the flight (<see cref="ICameraRequests.ToggleFlyMode"/>), then raises <see cref="ToggleFlyModeEvent"/>.</summary>
     /// <param name="state"><see langword="true"/> to fly.</param>
     public void ToggleFlyMode(bool state)
@@ -315,6 +322,16 @@ public partial class Editor
     /// <param name="obj">The camera whose view to show, or <see langword="null"/> for a preview that its caller feeds frame by frame.</param>
     public void ToggleCameraPreview(bool state, PositionBasedObjectInstance? obj = null)
         => _camera.ToggleCameraPreview(state, obj);
+
+    /// <summary>Shows what a flyby camera sees in the preview of the 3D view that its caller feeds (<see cref="ICameraRequests.ShowPreviewFrame(FlybyCameraInstance)"/>).</summary>
+    /// <param name="flybyCamera">The flyby camera.</param>
+    public void CameraPreviewUpdated(FlybyCameraInstance flybyCamera)
+        => _camera.ShowPreviewFrame(flybyCamera);
+
+    /// <summary>Shows one frame of a flyby in the preview of the 3D view that its caller feeds (<see cref="ICameraRequests.ShowPreviewFrame(FlybyFrameState)"/>).</summary>
+    /// <param name="frame">The frame.</param>
+    public void CameraPreviewScrub(FlybyFrameState frame)
+        => _camera.ShowPreviewFrame(frame);
 
     // The requests to the main window raise their legacy event first and then reach the window, which heard them last when it was a subscriber of the events.
 
@@ -368,6 +385,13 @@ public partial class Editor
     /// <param name="texture">The texture area.</param>
     public void SelectTextureAndCenterView(TextureArea texture)
         => _shell.ShowTexture(texture);
+
+    /// <summary>Raises <see cref="ResetPaletteEvent"/>, then gives the palette panel and the level the default colors (<see cref="IShellCommands.ResetPalette"/>).</summary>
+    public void ResetPalette()
+    {
+        RaiseEvent(new ResetPaletteEvent());
+        _shell.ResetPalette();
+    }
 
     /// <summary>Applies new level settings and makes the change undoable (<see cref="EditorUndoManager.UpdateLevelSettingsWithUndo"/> of the current level session).</summary>
     /// <param name="newSettings">The settings to apply.</param>

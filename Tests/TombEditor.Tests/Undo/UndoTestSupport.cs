@@ -35,10 +35,21 @@ internal static class UndoTestSupport
     /// </summary>
     public static Editor CreateEditor(out ILevelSessionHost sessions)
     {
-        ISettings settings = TestSettings.Create();
-        ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        Editor editor = CreateEditor(out ServiceProvider services);
 
         sessions = services.GetRequiredService<ILevelSessionHost>();
+        return editor;
+    }
+
+    /// <summary>
+    /// Builds an editor and gives its services, for a test that attaches a view or a window to them. The services end with the test.
+    /// </summary>
+    public static Editor CreateEditor(out ServiceProvider services)
+    {
+        ISettings settings = TestSettings.Create();
+
+        services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
         return new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(TRVersion.Game.TombEngine), EditorServices.From(services));
     }
 

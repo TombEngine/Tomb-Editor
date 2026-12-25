@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;

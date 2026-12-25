@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.Graphics;
@@ -227,12 +228,18 @@ namespace TombEditor.Controls.Panel3D
             EnterStaticPreview(preview, "Camera preview active. Press ESC or click to exit.");
         }
 
-        public void UpdateFlybyFramePreview(FlybyCameraInstance flybyCamera)
+        public void ShowPreviewFrame(FlybyCameraInstance camera)
         {
-            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview == null)
+            if (_viewport.CameraPreview == CameraPreviewType.Static)
+                ShowPreviewFrame(FlybyPreview.GetFrameForCamera(camera));
+        }
+
+        public void ShowPreviewFrame(FlybyFrameState frame)
+        {
+            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview is null)
                 return;
 
-            _flybyPreview.SetStaticFrame(Camera, FlybyPreview.GetFrameForCamera(flybyCamera));
+            _flybyPreview.SetStaticFrame(Camera, frame);
             Invalidate();
         }
 

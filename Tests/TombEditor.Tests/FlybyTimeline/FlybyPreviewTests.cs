@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -108,7 +109,7 @@ public class FlybyPreviewTests
 
 		var viewProjection = preview.BuildViewProjection(1920.0f, 1080.0f, MathC.DegToRad(220.0f));
 
-		Assert.AreEqual(FlybyConstants.MaxPreviewFieldOfViewRadians, previewCamera.FieldOfView, 0.001f);
+		Assert.AreEqual(FlybyFieldOfView.MaxPreviewRadians, previewCamera.FieldOfView, 0.001f);
 		Assert.IsTrue(float.IsFinite(viewProjection.M11));
 		Assert.IsTrue(float.IsFinite(viewProjection.M22));
 		Assert.IsTrue(float.IsFinite(viewProjection.M33));
@@ -120,7 +121,7 @@ public class FlybyPreviewTests
 		var lowFrame = FlybyFrameState.FromDegrees(Vector3.Zero, 0.0f, 0.0f, 0.0f, -15.0f, 1024, 1024, 0.5f, DofMode.Full);
 		var highFrame = FlybyFrameState.FromDegrees(Vector3.Zero, 0.0f, 0.0f, 0.0f, 220.0f, 1024, 1024, 0.5f, DofMode.Full);
 
-		Assert.AreEqual(MathC.DegToRad(FlybyConstants.DefaultPreviewFieldOfViewDegrees), lowFrame.Fov, 0.001f);
-		Assert.AreEqual(FlybyConstants.MaxPreviewFieldOfViewRadians, highFrame.Fov, 0.001f);
+		Assert.AreEqual(MathC.DegToRad(FlybyFieldOfView.DefaultPreviewDegrees), lowFrame.Fov, 0.001f);
+		Assert.AreEqual(FlybyFieldOfView.MaxPreviewRadians, highFrame.Fov, 0.001f);
 	}
 }
