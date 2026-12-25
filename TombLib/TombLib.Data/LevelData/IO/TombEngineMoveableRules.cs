@@ -93,10 +93,41 @@ public static class TombEngineMoveableRules
             FitBridgeToSectors(moveable, Report);
         }
 
-        RenumberSounds(moveable, sourceVersion);
+        RenumberSounds(moveable, sound => TrCatalog.GetTombEngineSound(sourceVersion, sound));
+
+        if (HasFootprints(sourceVersion))
+        {
+            foreach (WadAnimCommand command in CommandsOf(moveable))
+                FootstepCommands.ConvertToTombEngine(command);
+        }
 
         return moveable;
     }
+
+    /// <summary>
+    /// Gives the animation commands of a moveable of TombEngine the sounds and the footprints of an older game. The meshes and the skeleton stay as they are.
+    /// </summary>
+    /// <param name="moveable">The moveable, which is changed itself.</param>
+    /// <param name="targetVersion">The older game that the moveable goes to.</param>
+    /// <returns>The same moveable.</returns>
+    public static WadMoveable ConvertCommandsFromTombEngine(this WadMoveable moveable, TRVersion.Game targetVersion)
+    {
+        RenumberSounds(moveable, sound => TrCatalog.GetSoundOfTombEngine(targetVersion, sound));
+
+        if (HasFootprints(targetVersion))
+        {
+            foreach (WadAnimCommand command in CommandsOf(moveable))
+                FootstepCommands.ConvertFromTombEngine(command);
+        }
+
+        return moveable;
+    }
+
+    private static bool HasFootprints(TRVersion.Game version)
+        => version.Native() is TRVersion.Game.TR3 or TRVersion.Game.TR4 or TRVersion.Game.TR5;
+
+    private static IEnumerable<WadAnimCommand> CommandsOf(WadMoveable moveable)
+        => moveable.Animations.SelectMany(static animation => animation.AnimCommands);
 
     // The old games keep a weapon on Lara's back in mesh 14, TombEngine in mesh 7.
     private static void MoveBackWeapon(WadMoveable moveable, Action<string> report)
@@ -245,9 +276,9 @@ public static class TombEngineMoveableRules
             => Math.Sign(value) * MathC.NearestPowerOf2((int)Math.Abs(value));
     }
 
-    private static void RenumberSounds(WadMoveable moveable, TRVersion.Game sourceVersion)
+    private static void RenumberSounds(WadMoveable moveable, Func<uint, uint> findSound)
     {
-        foreach (WadAnimCommand command in moveable.Animations.SelectMany(static animation => animation.AnimCommands))
+        foreach (WadAnimCommand command in CommandsOf(moveable))
         {
             if (command.Type != WadAnimCommandType.PlaySound)
                 continue;
@@ -255,7 +286,7 @@ public static class TombEngineMoveableRules
             try
             {
                 command.ConvertLegacyConditions();
-                command.Parameter2 = (short)TrCatalog.GetTombEngineSound(sourceVersion, (uint)command.Parameter2);
+                command.Parameter2 = (short)findSound((uint)command.Parameter2);
             }
             catch (Exception)
             {

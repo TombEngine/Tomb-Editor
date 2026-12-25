@@ -276,6 +276,22 @@ namespace TombLib.Wad.Catalog
             return newSlot == -1 ? id : (uint)game.Sounds[id].TombEngineSlot;
         }
 
+        /// <summary>Finds the sound of a classic game that leads to a sound of Tomb Engine, the other way round than <see cref="GetTombEngineSound"/>.</summary>
+        /// <param name="version">The classic game.</param>
+        /// <param name="tombEngineSound">The sound in Tomb Engine.</param>
+        /// <returns>The sound in the classic game: the one with the same number when it leads there, or else the lowest. The number itself when there is none.</returns>
+        public static uint GetSoundOfTombEngine(TRVersion.Game version, uint tombEngineSound)
+        {
+            if (!Games.TryGetValue(version.Native(), out Game game))
+                return tombEngineSound;
+
+            return game.Sounds.Keys
+                .Where(id => GetTombEngineSound(version, id) == tombEngineSound)
+                .OrderByDescending(id => id == tombEngineSound)
+                .ThenBy(static id => id)
+                .FirstOrDefault(tombEngineSound);
+        }
+
         public static uint GetSubstituteID(TRVersion.Game version, uint id)
         {
             var mov = GetMoveable(version, id);

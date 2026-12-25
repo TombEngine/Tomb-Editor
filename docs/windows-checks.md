@@ -1844,3 +1844,5 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 20. Copy objects of a Tomb Engine wad into new wads for TR4 and TR3: Lara, her weapon animations, an enemy, a door and a snowmobile. Each lands in the
     slot with its own name. Only the snowmobile asks for a slot, and the message names it and the game. With "choosing the slot" every slot of the
     game is offered.
+21. Convert a TR4 wad with an enemy or a Lara animation that leaves footprints on sand to Tomb Engine, compile a level with it and walk over sand: the
+    prints are left and right in turn. In the animation editor the right foot is flip effect 33 and has no condition.

@@ -583,6 +583,41 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(chosen, WadObjectCopy.Plan(source, destination, requests!, replace: false, useReferenceLara: false, string.Empty).Items.Single().To);
     }
 
+    [TestMethod]
+    public void ACopyOutOfTombEngine_KeepsTheSoundsAndTheFeet_AndLeavesTheSourceAsItIs()
+    {
+        var source = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TR3 };
+
+        source.Add(WadMoveableId.Lara, WithCommands(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter2 = 875 }, new WadAnimCommand { Type = WadAnimCommandType.FlipEffect, Parameter2 = 33 }));
+        CopyLara(source, destination, useReferenceLara: false);
+
+        Assert.AreEqual("PlaySound 38 0, FlipEffect 32 " + (int)WadFootstepFlipeffectCondition.RightFoot, DescribeCommands(destination));
+        Assert.AreEqual("PlaySound 875 0, FlipEffect 33 0", DescribeCommands(source));
+    }
+
+    private static void CopyLara(Wad2 source, Wad2 destination, bool useReferenceLara)
+    {
+        CopyPlan plan = WadObjectCopy.Plan(source, destination, [new CopyRequest(WadMoveableId.Lara, null)], replace: false, useReferenceLara, string.Empty);
+        WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
+    }
+
+    private static WadMoveable WithCommands(params WadAnimCommand[] commands)
+    {
+        WadMoveable moveable = WadFixture.BareMoveable(WadMoveableId.Lara.TypeId, WadFixture.GradientTexture(16, 16));
+        WadAnimation animation = WadFixture.Animation("Walk", 1, 0, 2, moveable.Bones.Count, 0, 0);
+
+        animation.AnimCommands.Clear();
+        animation.AnimCommands.AddRange(commands);
+        moveable.Animations.Clear();
+        moveable.Animations.Add(animation);
+
+        return moveable;
+    }
+
+    private static string DescribeCommands(Wad2 wad)
+        => string.Join(", ", wad.Moveables[WadMoveableId.Lara].Animations[0].AnimCommands.Select(static command => $"{command.Type} {command.Parameter2} {command.Parameter3}"));
+
     private static WadMoveableId FindSlotOfTombEngine(string name)
         => new(TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, name, out _) ?? throw new ArgumentException("TombEngine has no " + name + "."));
 

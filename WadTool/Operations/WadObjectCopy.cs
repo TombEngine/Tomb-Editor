@@ -102,6 +102,8 @@ internal static class WadObjectCopy
     /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
     public static void Copy(Wad2 source, Wad2 destination, CopyPlan plan, bool useReferenceLara)
     {
+        bool leavesTombEngine = !EngineSpec.OfOrUnknown(destination.GameVersion).Wads.HasTombEngineSlots && EngineSpec.OfOrUnknown(source.GameVersion).Wads.HasTombEngineSlots;
+
         // Every object is read before the first change, so a copy within one wad reads the objects as they were.
         var objects = plan.Items.Select(item => source.TryGet(item.From)).ToList();
 
@@ -128,6 +130,10 @@ internal static class WadObjectCopy
                 }
 
                 wadObject = moveable;
+            }
+            else if (leavesTombEngine && wadObject is WadMoveable moveable)
+            {
+                wadObject = moveable.Clone().ConvertCommandsFromTombEngine(destination.GameVersion);
             }
 
             destination.Add(plan.Items[i].To, wadObject);
