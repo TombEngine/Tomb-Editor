@@ -2,7 +2,6 @@
 
 using DrawingPoint = System.Drawing.Point;
 using System;
-using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -54,9 +53,6 @@ public partial class RenderingPanel : IWindowOwner
         ClientToScreen(_windowHandle, ref native);
         return new DrawingPoint(native.X, native.Y);
     }
-
-    /// <summary>Converts viewport bounds to device pixel screen bounds.</summary>
-    public Rectangle RectangleToScreen(Rectangle rectangle) => new(PointToScreen(rectangle.Location), rectangle.Size);
 
     /// <summary>Draws a pending frame synchronously.</summary>
     public void Update() => RenderFrame();

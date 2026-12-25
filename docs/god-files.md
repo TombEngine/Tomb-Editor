@@ -115,7 +115,7 @@ The pure rules have their tests on Linux. Methods without a caller were deleted.
 | `ShapeGroup`, `ApplyHeightmap`, `SmoothSector`, `RotateSectors` | `SectorEditing/GroupShapeEdits`, `SectorShapeEdits.Turn` | `SectorEditing/SectorGestures`, for the mouse of the 3D view, which holds one so a drag makes none |
 | `CheckForRoomAndSectorSelection`, `VersionCheck` | none | `Commands/InteractiveChecks` |
 | `CreatePortal`, `SetPortalOpacity`, `ToggleClassicPortalMirror`, `ChoosePortalDestination` | none | `Rooms/RoomPortals`; the bodies in `Commands/PortalInteractiveCommands`, the question in `Features/Dialogs/ChooseRoom/PortalDestinationDialog` |
-| `MakeNewRoom`, `GridWallsOfNewRoom`, `DuplicateRoom` | `Rooms/RoomCopyName` | `Rooms/NewRooms` |
+| `MakeNewRoom`, `GridWallsOfNewRoom`, `DuplicateRoom` | `Naming/CopyName` | `Rooms/NewRooms` |
 | `CreateAdjoiningRoom`, `CreateAdjoiningRoomOrRefuse` | `Rooms/AdjoiningRoomPlan` | `Rooms/AdjoiningRooms`; a caller that shows the refusal uses `CommandRefusedException.ReportOn` |
 | `DeleteRooms`, `AlternateRoomEnable`, `AlternateRoomDisable`, `AlternateRoomDisableWithWarning`, `RenameRoom` | none | `Rooms/RoomDeletion`, `Rooms/FlipRooms`, `Rooms/RoomNames`; the questions in `Commands/RoomInteractiveCommands` |
 | `RequireFreeRoomSlots`, `HasFreeRoomSlots`, `FullLevelMessage` | none | `Rooms/FreeRoomSlots` |

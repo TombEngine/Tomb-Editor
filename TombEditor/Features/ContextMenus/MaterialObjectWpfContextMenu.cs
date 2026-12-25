@@ -1,6 +1,5 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Collections.Generic;
 using System.Linq;
@@ -106,7 +105,8 @@ internal static class MaterialObjectWpfContextMenu
                 {
                     editor.Level.Settings.ImportedGeometryUpdate(geo.Model, geo.Model.Info);
                     editor.LoadedImportedGeometriesChange();
-                }));
+                },
+                enabled: geo.Model is not null));
         }
 
         // ----- Ghost block diagonal -----------------------------------
@@ -133,7 +133,7 @@ internal static class MaterialObjectWpfContextMenu
                 {
                     var wp = pos.WorldPosition;
                     wp.Y = -wp.Y;
-                    Clipboard.SetText(wp.ToString().Trim('<', '>'));
+                    ClipboardHelper.TryCopyText(editor, wp.ToString().Trim('<', '>'));
                 }));
         }
 
@@ -143,7 +143,7 @@ internal static class MaterialObjectWpfContextMenu
                 () =>
                 {
                     LuaNamesUndoInstance.GenerateMissing(editor, luaObject);
-                    Clipboard.SetText(luaObject.LuaName);
+                    ClipboardHelper.TryCopyText(editor, luaObject.LuaName);
                 }));
         }
 

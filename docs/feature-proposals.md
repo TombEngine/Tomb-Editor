@@ -152,6 +152,19 @@ The 3D view draws only when something changes today. With this option on it draw
 when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
 (`TexturePacking`) and must be shared, or the preview and the game will disagree.
 
+### Lights in the 3D view as the engine shows them
+
+Planned together with the animated textures, in this order:
+
+1. The fade of the light at portals, with the blend of the compiler. The light of a room does not reach into the next one, as in the game.
+2. Lights above 1.0 as each engine draws them: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. Today the view adds the same gray for all.
+3. The lights of the room on objects, with one switch "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
+   - First imported geometry with "Calculate from room lights" and statics that are merged into the room. The compiler bakes their light (`MergedGeometryLight`), so the
+     view takes the same code, in the background when a light changes.
+   - Then moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the
+     strongest eight nearby, TRX the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
+   - The time of a frame and of a changed light is measured before the switch is on by default.
+
 ## 8. Position keyframes for every mesh
 
 **Backlog.** The owner parked this until TombEngine supports it.

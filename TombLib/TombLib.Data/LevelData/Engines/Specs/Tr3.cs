@@ -168,6 +168,8 @@ internal static class Tr3
             HorizonSlot = 355,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,

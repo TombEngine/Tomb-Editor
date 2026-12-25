@@ -73,6 +73,7 @@ namespace TombLib.LevelData
         public bool Equals(Event other)
         {
             return
+                other != null &&
                 Mode == other.Mode &&
                 Function == other.Function &&
                 Argument == other.Argument &&
@@ -80,7 +81,7 @@ namespace TombLib.LevelData
                 CallCounter == other.CallCounter &&
                 NodePosition == other.NodePosition &&
                 Nodes.Count == other.Nodes.Count &&
-                Nodes.TrueForAll(n => n.GetHashCode() == other.Nodes[Nodes.IndexOf(n)].GetHashCode());
+                Nodes.Zip(other.Nodes).All(pair => pair.First.HasSameContent(pair.Second));
         }
 
         public string GenerateFunctionName(List<EventSet> eventSets)
@@ -149,9 +150,11 @@ namespace TombLib.LevelData
             return result;
         }
 
-        public bool Equals(VolumeEventSet other)
+        public bool Equals(VolumeEventSet other) => Equals((EventSet)other);
+
+        public override bool Equals(EventSet other)
         {
-            return base.Equals(other) && (Activators == other.Activators);
+            return base.Equals(other) && Activators == ((VolumeEventSet)other).Activators;
         }
 
         public new void Write(BinaryWriterEx writer, List<EventSet> eventSets)
@@ -229,7 +232,7 @@ namespace TombLib.LevelData
             }
         }
 
-        public bool Equals(EventSet other)
+        public virtual bool Equals(EventSet other)
         {
             if (other == null || GetType() != other.GetType())
                 return false;

@@ -8,6 +8,7 @@ using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -272,6 +273,42 @@ public class MainWindowStyleTests
 
             Assert.AreEqual(new SoundToolWindowPlacement(60, 30, 880, 650), settings.Current.Window);
         });
+    }
+
+    [TestMethod]
+    [DataRow(WindowState.Minimized)]
+    [DataRow(WindowState.Normal)]
+    public void AChangeWhoseWriteFailedIsWrittenWhenTheWindowCloses(WindowState state)
+    {
+        string folder = Directory.CreateTempSubdirectory("soundtool-close-").FullName;
+        string file = Path.Combine(folder, "SoundToolSettings.json");
+
+        try
+        {
+            StaUiThread.Run(() =>
+            {
+                var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+                using var host = new SoundToolTestHost(store: store);
+                var window = host.Provider.GetRequiredService<MainWindow>();
+
+                window.Show();
+
+                using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    store.Update(static settings => settings with { LastCatalogPath = "locked out" });
+
+                Assert.IsTrue(store.HasUnwrittenChanges, "The file was locked.");
+
+                window.WindowState = state;
+                window.Close();
+            });
+
+            Assert.AreEqual("locked out", SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.LastCatalogPath);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]

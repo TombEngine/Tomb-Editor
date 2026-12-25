@@ -74,5 +74,8 @@ public static class SoundToolAgentReference
 
         public void Update(Func<SoundToolSettings, SoundToolSettings> change)
             => throw new InvalidOperationException("The settings of a command catalog that is composed to be described never change.");
+
+        public void Flush()
+        { }
     }
 }

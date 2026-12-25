@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace TombLib.LevelData.VisualScripting
@@ -68,38 +69,55 @@ namespace TombLib.LevelData.VisualScripting
         }
         object ICloneable.Clone() => Clone();
 
-        public override int GetHashCode()
+        /// <summary>
+        /// Tells whether another node does the same and looks the same, with all nodes that follow it. A list of nodes finds a node by its identity, so this is no <c>Equals</c>.
+        /// </summary>
+        /// <param name="other">The other node, or <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> when nothing differs that a level file keeps. A text that is missing counts as an empty one, as it does in the file.</returns>
+        public virtual bool HasSameContent(TriggerNode other)
         {
-            var hash = Name.GetHashCode() ^ ScreenPosition.GetHashCode() ^ Color.GetHashCode();
-
-            if (Function != null)
-                hash ^= Function.GetHashCode();
-
-            Arguments.ForEach(a => { if (!string.IsNullOrEmpty(a.Value)) hash ^= a.Value.GetHashCode(); });
-            if (Next != null)
-                hash ^= Next.GetHashCode();
-
-            return hash;
+            return
+                other != null &&
+                GetType() == other.GetType() &&
+                IsSameText(Name, other.Name) &&
+                Size == other.Size &&
+                Color.Equals(other.Color) &&
+                Locked == other.Locked &&
+                ScreenPosition.Equals(other.ScreenPosition) &&
+                IsSameText(Function, other.Function) &&
+                Arguments.Count == other.Arguments.Count &&
+                Arguments.Zip(other.Arguments).All(pair => IsSameText(pair.First.Name, pair.Second.Name) && IsSameText(pair.First.Value, pair.Second.Value)) &&
+                HaveSameContent(Next, other.Next);
         }
 
+        protected static bool HaveSameContent(TriggerNode first, TriggerNode second)
+            => first == null ? second == null : first.HasSameContent(second);
+
+        private static bool IsSameText(string first, string second)
+            => (first ?? string.Empty) == (second ?? string.Empty);
+
+        /// <summary>
+        /// Gives the node the arguments of its function, in the order of the function. An argument keeps its value by its name; one that the node does not have yet
+        /// gets its default, and one that the function does not have any more is dropped.
+        /// </summary>
         public void FixArguments(NodeFunction reference)
         {
-            var argumentOrder = new List<int>();
-            var newArguments  = new List<TriggerNodeArgument>();
+            var remaining = new List<TriggerNodeArgument>(Arguments);
+            var newArguments = new List<TriggerNodeArgument>();
 
-            foreach (var arg in Arguments)
+            foreach (var layout in reference.Arguments)
             {
-                int index = reference.Arguments.FindIndex(a => a.Name == arg.Name);
+                int index = remaining.FindIndex(a => a.Name == layout.Name);
+
                 if (index >= 0)
-                    argumentOrder.Add(index);
-            }
-
-            for (int i = 0; i < reference.Arguments.Count; i++)
-            {
-                if (argumentOrder.Contains(i))
-                    newArguments.Add(Arguments[argumentOrder.IndexOf(i)]);
+                {
+                    newArguments.Add(remaining[index]);
+                    remaining.RemoveAt(index);
+                }
                 else
-                    newArguments.Add(new TriggerNodeArgument() { Name = reference.Arguments[i].Name, Value = reference.Arguments[i].DefaultValue });
+                {
+                    newArguments.Add(new TriggerNodeArgument() { Name = layout.Name, Value = layout.DefaultValue });
+                }
             }
 
             Arguments = newArguments;
@@ -144,6 +162,9 @@ namespace TombLib.LevelData.VisualScripting
     public class TriggerNodeCondition : TriggerNode
     {
         public TriggerNode Else { get; set; }
+
+        public override bool HasSameContent(TriggerNode other)
+            => base.HasSameContent(other) && HaveSameContent(Else, ((TriggerNodeCondition)other).Else);
 
         public override TriggerNode Clone()
         {

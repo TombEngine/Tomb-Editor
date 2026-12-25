@@ -58,6 +58,12 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A project whose number for the game version names no engine was opened with wrong rules | It is refused with a message, in the editor and in a batch build |
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 | fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
+| fix | "Build level": a sound file that is there but cannot be read, for example a damaged one, became silence in the level, and only the log file told it | The build log warns with the name of the file and the reason |
+| fix | Converting a TRNG project to Tomb Engine left out three corrections that a TR4 project gets: Lara bumped into the fire rope and ANIMATING12 to ANIMATING16, which have no collision in the old engine, and the turn switch kept the box of its key frames | The objects are the same as from a TR4 project. A project that was converted before keeps the wrong boxes until it is converted again |
+| fix | Converting a project with several wads to Tomb Engine gave objects of two wads the same slot, if Tomb Engine has none for them (ANIMATING33 and up). The one of the first wad stood in the level for both | Each of them has a slot of its own. An object that several wads have keeps one slot in all of them |
+| fix | Objects of a project that was converted to Tomb Engine got Lua names of other objects: teeth spikes were called `sequence_switch1_17` | The names say what the object is: `teeth_spikes_17`. Projects that were converted before keep their names |
+| fix | A project with a motorbike or a jeep that was converted to Tomb Engine got no stopwatch for its load and save items | The stopwatch is added, as without a vehicle |
+| fix | "Export rooms" failed with "Value cannot be null" when a texture on a face crosses the border of a 256 pixel page of a picture. With a larger picture the face showed another part of it | The rooms are exported and a warning names the face. The face shows the page with the upper left corner of its texture |
 
 ### Rooms, objects and selection
 
@@ -149,6 +155,8 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | "Delete all" of objects, triggers and lights, "Delete missing objects" and Delete in the search window could not be undone, and their questions said so | Each is one undo step, with the triggers that pointed at the objects. The questions no longer warn |
 | fix | Renaming an object and "Assign and copy script ID" could not be undone | Each is one undo step. The same name again is none |
 | fix | Undo of a flyby camera that you put between others left the later cameras with their raised numbers | They get their old numbers back |
+| behaves differently | A pasted volume whose event set has the name of a different one in the level left two sets of that name, and nodes found only the first | The pasted set gets the name of a copy, such as `Door (copy)`. Pasting again uses that set |
+| behaves differently | The statistics bar said "Safe object count is exceeded." for a level above the maximum, in the engines whose safe and highest number are the same | It says "Maximum object count is exceeded." |
 | fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
 | fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
 | fix | Undo of a new room could not be redone | It can |
@@ -157,6 +165,12 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
 | fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
 | fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
+| fix | Undo of the color of a room sprite left the new color | The old color comes back, and redo brings the new one |
+| fix | Undo after "Replace object" with a sound source ended with an error and left the new sound | The old sound comes back |
+| fix | "Replace object" with "Object ID and OCB" (or "Model and Scale") did nothing when the new object was of the same kind and only the OCB or the scale was different | The OCB or the scale is replaced |
+| fix | Copying a text (script ID, Lua name, position, object statistics, item group, trigger script, exported nodes, path variable, build log) ended with an error when another program was using the clipboard | It is tried several times. If it still does not work, the log says so, and in the main window a popup too |
+| fix | Right click on an imported geometry whose model was removed from the level settings offered "Reload imported geometry", which did nothing but an error | The item is grey until the geometry has a model again |
+| fix | TRNG: the statistics bar still spoke of the safe object count when the level had more objects than the engine can load (1024) | Above 1024 it says "Maximum object count is exceeded." |
 
 ### Dialogs and event sets
 
@@ -211,6 +225,10 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Changes in the animated textures window could not be undone | They are one undo step when the window closes, and one more each time you go back to the main window in between |
 | fix | "Remap animated textures too" in the texture remap window could not be undone | Undo brings the rooms and the animated textures back together, and the text of the box no longer warns |
 | fix | "Build level" added missing sound catalogs, sounds and sample paths to the level settings without an undo step and without marking the level as changed | It is one undo step, and closing asks to save |
+| fix | A new or copied event set could get the name of another one, for example the second copy of a set. Nodes and the engine then found only the first of them, and a new name for one moved the nodes of both | Each gets a name of its own: a new set the next free number, a copy "(copy)", "(copy 2)" and so on, as rooms do. Levels that have two sets of one name already open as before |
+| fix | "Replace object": a swap with only one object chosen left the old text in the emptied field and the old choices of what to compare | The emptied field asks for an object, and the choices are those of the object that is now the source |
+| fix | Two event sets with the same name counted as one when they differed only in the activators, in the "else" nodes, in the kind, size or lock of a node, or in the names of arguments. A pasted volume then took the set that was there, and in the built Tomb Engine level a volume could run the other set | They count as one only when everything in them is the same. A pasted volume brings its own set when it differs |
+| fix | An error in a file of the node catalogs dropped the rest of its nodes without a word | The window of the event sets warns when it opens, with the name of the file and the reason; the log has the same |
 
 ### Small sizes
 
@@ -273,6 +291,8 @@ A level compiles as before, with these exceptions:
 | new warning | Selected sounds that no loaded sound catalog has were left out and nothing said so | A warning with their number and the names of the first ones |
 | new warning (TRNG) | Settings of animated textures exist for 40 sets; a level with more said nothing | A warning with the number of sets. Sets that no face shows lose their settings first |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
+| fix (Tomb Engine) | When a newer catalog of nodes had lost or renamed an argument of a node, and not the last one, the node showed and built the values of the arguments after it at wrong places, and the next save kept that | Each value stays with the name of its argument. A level that was saved with values at wrong places already has to be put right by hand |
+| fix (Tomb Engine) | An event set of an old level was lost when a node had fewer arguments in the present catalog than in the file, which has no names of arguments | The set opens. The values keep their order, those too many are left out and new ones get their default |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
 
@@ -358,6 +378,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |
 | fix | Import of an animation from a model: when the name of one bone is the start of another one ("Bone_1" and "Bone_10", "Arm" and "ArmLeft"), a bone could get the movement of the other | Each bone gets the movement with its own name. Names with a prefix or a suffix are still found. When a movement fits several bones, it is left out and the log names them; before, the first of them took it |
+| fix | Import of a skinned model: a place that more than four bones hold kept the four bones with the highest numbers, so the skin could bend wrongly | It keeps the four strongest. Import the model again to repair a skin |
 | fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
@@ -417,6 +438,11 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | behaves differently | Skeleton editor, Lara with a skin: "Edit mesh" on a bone that shows a part of the skin opened that part, and OK wrote it into Lara | It opens the mesh of the bone itself, usually the placeholder. The skin stays in the view until the mesh of the bone changes |
 | fix | The window that asks for a slot opened without the keyboard in its search box | You can type the search at once |
 | fix | When a wad could not be saved, only a popup with a long technical text told it, and it went away by itself | A message box says which file could not be saved and why, and stays until you close it. The technical details are in the log file |
+| fix | "Find & replace anim commands" said as many animations as commands, for example "3 replacements in 3 animations" for two animations | Each animation counts once |
+| fix | Animation editor, sound preview "Land with material": with exactly two footstep sounds in the reference level WadTool hung for good. The last footstep sound was never played, and a single one neither | The footsteps change between all footstep sounds of the level |
+| fix | Mesh editor: painting the shades or the weights of vertices built the whole mesh again for each vertex, which is slow in large meshes | Only the colors change while you paint |
+| fix | Animation editor, "Smooth reverse" and "Linear reverse": the change did not fade out over the selected key frames when the selection did not start at the first key frame | It fades from the key frame at the cursor to the last selected one, wherever the selection starts |
+| fix | Animation editor: with several key frames selected and the cursor at the first of them, the modes "Smooth", "Linear" and the two symmetric ones did not change the key frame at the cursor, and the bone vanished from the view. With the cursor before the selection the first selected key frame went wrong too | The key frame at the cursor always changes in full, and so do those after it in the modes that do not fade out |
 
 ## TombIDE
 
@@ -480,6 +506,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | behaves differently | The file of a level or a wad got the access rights of its folder with every save | It keeps its own |
 | behaves differently | A sound catalog or an `.anim` file could be saved into a folder where you may change files but not create any. When the file had a second name (a hard link), the other name showed the change too | Saving needs the right to create a file in the folder, as for levels and wads before. The other name keeps the old content |
 | fix | SoundTool forgot its place when its window was on a monitor left of the main one or above it | The window opens where you left it, and comes back onto the screen when that monitor is gone |
+| fix | A setting of SoundTool that could not be written (another program held the file) was lost when the window was closed while it was minimized | It is written again when the window closes, as in WadTool |
 
 ## Undocked panels and several monitors
 
@@ -526,6 +553,13 @@ triggers, a stricter check whether a level can be finished, and more commands fo
 
 These differ from the classic tools and stay that way. A report about one of them is no fault.
 
+- **Diagonal steps, keys on a selection**: a click on a split sector in the 3D view selects one half, and the keys move that
+  half ("Clicking a split sector selects the half under the cursor" in the options). Raising several sectors moves the
+  diagonal halves that meet them at the same height ("Raise connected diagonal halves with the selection" in the options).
+  Both are on at first.
+- **Diagonal steps, large steps of a key**: a half that is raised or lowered whole stops where it meets the other half. It
+  used to go past it and leave a hole, and the opposite key brought it back; now four clicks down and four up can end higher
+  than before. Undo gives the old heights.
 - **Undo and the event set editor**: undo and redo are off in the editor while the event set editor is open. Everything that
   you did in it is one undo step after you close it.
 - **Panels**: the arrangement of the panels of the older version is not taken over. The first start shows the default

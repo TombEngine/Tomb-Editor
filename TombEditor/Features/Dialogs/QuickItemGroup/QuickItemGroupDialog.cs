@@ -51,7 +51,7 @@ internal static class QuickItemGroupDialog
             return;
         }
 
-        Clipboard.SetText($";Itemgroup of {items.Count} objects\nItemGroup= 1{string.Concat(items.Select(static item => $",{item.ScriptId}"))}", TextDataFormat.Text);
-        editor.SendMessage("Itemgroup copied into clipboard.", PopupType.Info);
+        if (ClipboardHelper.TryCopyText(editor, $";Itemgroup of {items.Count} objects\nItemGroup= 1{string.Concat(items.Select(static item => $",{item.ScriptId}"))}"))
+            editor.SendMessage("Itemgroup copied into clipboard.", PopupType.Info);
     }
 }

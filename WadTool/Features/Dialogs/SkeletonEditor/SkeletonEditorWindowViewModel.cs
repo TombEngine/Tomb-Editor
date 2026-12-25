@@ -638,7 +638,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
 
         var settings = viewModel.GetCurrentSettings();
-        var meshes = WadMesh.ImportFromExternalModel(dialog.FileName, settings, false, _wad.MeshTexInfosUnique.FirstOrDefault());
+        var meshes = WadMeshImporter.ImportEach(dialog.FileName, settings, _wad.MeshTexInfosUnique.FirstOrDefault());
         if (meshes is null || meshes.Count == 0)
         {
             Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);

@@ -1,8 +1,13 @@
+using System.Reflection;
+using Moq;
+using TestSupport;
 using TombEditor.Features.StatisticsBar;
 using TombEditor.Settings;
+using TombEditor.Statistics;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Statistics;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Features.StatisticsBar;
@@ -55,6 +60,42 @@ public class StatisticsBarViewModelTests
 
             Assert.AreEqual(64, settings.Get(GeneralSettings.StepHeight));
             Assert.IsTrue(settings.IsSet(GeneralSettings.StepHeight, SettingScopes.User), "A choice is the user's value.");
+
+            bar.Cleanup();
+        }
+        finally
+        {
+            Editor.Instance = previous;
+        }
+    }
+
+    /// <summary>TRNG saves up to 256 objects safely and loads up to 1024; the original TR4 has 256 for both, so it names the maximum at once.</summary>
+    [TestMethod]
+    [DataRow(TRVersion.Game.TRNG, 256, null)]
+    [DataRow(TRVersion.Game.TRNG, 257, "Safe object count is exceeded.")]
+    [DataRow(TRVersion.Game.TRNG, 1024, "Safe object count is exceeded.")]
+    [DataRow(TRVersion.Game.TRNG, 1025, "Maximum object count is exceeded.")]
+    [DataRow(TRVersion.Game.TR4, 257, "Maximum object count is exceeded.")]
+    public void TheWarningAboutTheObjects_NamesTheHigherLimitThatIsExceeded(TRVersion.Game version, int moveables, string? expected)
+    {
+        CatalogSetup.EnsureLoaded();
+        Editor? previous = Editor.Instance;
+
+        try
+        {
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel(version));
+            LevelStatistics counted = LevelStatistics.Empty with { LevelObjects = ObjectCounts.None with { Moveables = moveables } };
+
+            // The statistics of the editor are counted on another thread, so the bar gets them from a stand-in.
+            FieldInfo field = typeof(Editor).GetField("_statistics", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(nameof(Editor), "_statistics");
+            field.SetValue(editor, Mock.Of<ILevelStatistics>(service => service.Current == counted));
+
+            var bar = new StatisticsBarViewModel(editor);
+
+            if (expected is null)
+                Assert.IsFalse(bar.LimitWarning?.Contains("object count", StringComparison.Ordinal) ?? false);
+            else
+                Assert.IsTrue(bar.LimitWarning?.Contains(expected, StringComparison.Ordinal), bar.LimitWarning);
 
             bar.Cleanup();
         }

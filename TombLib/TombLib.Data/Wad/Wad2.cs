@@ -9,17 +9,6 @@ using TombLib.Wad.TrLevels;
 
 namespace TombLib.Wad
 {
-    public class ComparerWadTextures : IComparer<WadTexture>
-    {
-        public int Compare(WadTexture x, WadTexture y)
-        {
-            if (x == null || y == null)
-                return 0;
-
-            return -x.Image.Height.CompareTo(y.Image.Height);
-        }
-    }
-
     public class Wad2
     {
         public TRVersion.Game GameVersion { get; set; } = TRVersion.Game.TR4;

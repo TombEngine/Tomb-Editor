@@ -165,6 +165,8 @@ internal static class Tr5
             HorizonSlot = 454,
             WaterfallSlots = [410, 411, 412, 413, 414, 415],
             OpticsSlots = [456, 457],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,

@@ -31,8 +31,12 @@ XAML. The English files are `TombLib.WPF/Resources/Localization/EN/*.json` (`Com
 invert on a light theme. The icon of a command of Tomb Editor stands in one table (`CommandIcons`), which the menu, the toolbar and the
 command palette read; a command that no button or menu item shows with an icon has none, and its row in the palette keeps the space.
 
-**Settings.** Tomb Editor, WadTool and SoundTool keep their options in `ConfigurationBase` XML files in `Configs` beside the program; the
-class names of those configuration types are serialized and are never renamed. Window placement, dock layouts and the theme
+**Settings.** The programs keep their options in JSON files in the user data folder of the suite, and read the `ConfigurationBase` XML
+files of earlier versions once, when their JSON file does not exist yet; the class names of those configuration types are serialized and
+are never renamed. Tomb Editor declares each value by id over the workbench settings (`WorkbenchSettingsStore`). WadTool and SoundTool
+hold one record each over `JsonRecordStore<T>` of `TombLib.Workbench`, which merges the changes of two open windows, sets a damaged file
+aside, leaves the file of a newer version alone and writes a failed change again with the next one or when the window closes; the store
+of each tool beside it holds only the shape of its file (defaults, limits, upgrade steps). Window placement, dock layouts and the theme
 selection are stored there too. The user's key changes are kept in a JSON file of their own (`TombEditorKeyBindings.json` for Tomb Editor).
 
 **Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by the key

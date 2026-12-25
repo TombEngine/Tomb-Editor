@@ -100,6 +100,8 @@ Tomb Editor - fixes:
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
+ * Fixed new, copied and pasted event sets getting the name of an existing one, so that nodes could not find them.
+ * Fixed "Replace object" not replacing the OCB or the scale when the object itself stays the same.
  * Fixed the question of "Delete lights in selected rooms", which spoke of all lights in the level.
  * Fixed "Unlock and continue?" not moving the locked room afterwards.
  * Fixed Shift+Up and Shift+Down also rotating the selected object while you select rows in the object list, trigger list or content browser.
@@ -117,10 +119,12 @@ Tomb Editor - fixes:
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
+ * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
  * Fixed crash or hang when several files of a level change on the disk at the same time.
+ * Fixed errors when a script ID, Lua name, position or other text is copied while another program uses the clipboard.
  * Fixed double-sided textures showing both sides of room faces in the geometry view.
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
@@ -141,11 +145,16 @@ Tomb Editor - level compiler:
  * Fixed hard and smooth edges of imported geometry in TEN, which now stay as they are in the file.
  * Fixed custom bump maps of textures not being used with the TEN target.
  * Fixed triggers for a deleted event set running the triggers of another sector with the TEN target.
+ * Fixed values of a node moving to other arguments when a newer version has removed or renamed one of its arguments.
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
  * Fixed many objects, sprites and sounds of TR1 to TR5 getting lost or becoming other ones when converting to TEN.
+ * Fixed wrong collision of the fire rope, turn switch and ANIMATING12 to ANIMATING16 when converting TRNG projects to TEN.
+ * Fixed objects of different wads getting the same ANIMATING slot when converting projects with several wads to TEN.
+ * Fixed missing stopwatch item when converting projects with a motorbike or jeep to TEN.
  * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed the warning about too long sounds measuring the file instead of the converted sound.
+ * Fixed sound files that cannot be read becoming silent in the level without a warning in the build log.
  * Fixed rooms with much imported geometry getting a wrong size in classic levels.
  * Fixed rare deformed room geometry in compiled levels.
  * Improved the "too many sound samples" error: it now also tells the sample count and the limit.
@@ -210,12 +219,16 @@ WadTool:
  * Fixed wrong end frames of animations after inserting, deleting, pasting or resampling frames, and sounds at a wrong place after resampling or reversing.
  * Fixed undo overwriting another animation after one was deleted, and open tool windows writing old values back.
  * Fixed imported animations mixing up bones with similar names, such as "Bone_1" and "Bone_10".
+ * Fixed wrong bending of imported skins where more than four bones hold a vertex.
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing skin meshes into Lara.
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
+ * Fixed the animation editor hanging when footstep sounds are previewed and the reference level has exactly two of them.
+ * Fixed the "Linear reverse" and "Smooth reverse" modes of the animation editor not fading out when the selection starts later in the animation.
+ * Fixed the key frame at the cursor not changing when it is the first one selected and several key frames are changed at once.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.

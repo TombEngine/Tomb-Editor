@@ -172,7 +172,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   ([texture-packing.md](texture-packing.md), "Known faults").
 - **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
   two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
-- **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
 - **Two batch builds of Tomb Engine levels at the same time in one game folder** disturb each other: one of them ended with "Could not find file
   ...\NodeCatalogs\Creatures.lua", because each build replaces the script files of the folder. Seen once.
 - **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same
@@ -186,10 +185,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### WadTool
 
-- **The sound preview of the animation editor can hang.** `AnimationSoundPreview.SwitchMaterial` draws an index below
-  `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
-  `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
-  ends.
 - **The rotation and position fields of the animation editor share one undo step** until another frame, selection, bone or
   animation is picked. A change of the transform mode is applied to the whole edit again, so a step per field needs a rule
   for what the mode covers then (`AnimationEditor.UpdateTransform`).
@@ -391,7 +386,15 @@ references](agents) list; the entries below are wider than one command.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).
-- An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
+- An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into. `ApplyAxesTransforms`
+  scales the normals as well.
+- Left in the conversion to TombEngine, all read in the code: an object that no wad has keeps its TR4 number, which is another object there;
+  the binocular and target graphics become ANIMATING slots; the new files replace files of the same name without a question, and two wads
+  with the same file name in different folders write the same file; a missing wad and a cancelled conversion end in a raw error message;
+  the log speaks of "ANIMATING above 16" where the slots start at 33.
+- Left in the import and export of models: two materials of the same name share one picture; joining a mesh that has colors or bone weights with
+  one that has none ends in an error; a Metasequoia file without materials does too; the movement of an imported animation ignores
+  the scale of the import; pictures of the same name overwrite each other's pages in "Export rooms".
 
 ## WadTool
 

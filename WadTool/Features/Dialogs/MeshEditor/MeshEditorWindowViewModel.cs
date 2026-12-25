@@ -256,50 +256,36 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        if (panel.EditingMode == MeshEditingMode.Sphere)
+        {
+            Sphere.Read();
+            return;
+        }
+
+        if (newIndex == -1 && panel.EditingMode != MeshEditingMode.None)
+            return;
+
         switch (panel.EditingMode)
         {
-            case MeshEditingMode.VertexRemap:
-                if (newIndex == -1)
-                    return;
-
-                UpdateUI();
-                break;
-
             case MeshEditingMode.VertexEffects:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditEffects(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexWeights:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditWeight(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditColor(panel, newIndex);
                 break;
 
             case MeshEditingMode.FaceAttributes:
-                if (newIndex == -1)
-                    return;
-
                 FaceAttributes.Edit(panel, newIndex);
-                break;
-
-            case MeshEditingMode.Sphere:
-                Sphere.Read();
                 break;
         }
 
-        if (panel.EditingMode != MeshEditingMode.VertexRemap && panel.EditingMode != MeshEditingMode.Sphere)
-            UpdateUI();
+        // The part of the mode has told the viewport what it changed, so the mesh is not built again for every painted vertex.
+        UpdateFields(panel);
     }
 
     // ---- UI sync ----
@@ -309,6 +295,13 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        UpdateFields(panel);
+        panel.InvalidateMesh();
+    }
+
+    // Shows what the viewport edits, without a change of its mesh.
+    private void UpdateFields(PanelRenderingMesh panel)
+    {
         EditingEnabled = panel.Mesh is not null;
         VertexTools.UpdateRemap(panel);
 
@@ -336,7 +329,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         MeshIoEnabled = _context.PanelWithMesh is not null;
 
         UpdateStatusLabel();
-        panel.InvalidateMesh();
     }
 
     private void UpdateStatusLabel()

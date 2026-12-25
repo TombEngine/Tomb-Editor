@@ -130,7 +130,7 @@ internal static class WadMeshFiles
     /// <param name="settings">The settings.</param>
     /// <returns>The mesh, or <see langword="null"/> when the file has no mesh that could be read.</returns>
     public static WadMesh? Read(Wad2 wad, string fileName, IOGeometrySettings settings)
-        => WadMesh.ImportFromExternalModel(fileName, settings, wad.MeshTexInfosUnique.FirstOrDefault());
+        => WadMeshImporter.ImportMerged(fileName, settings, wad.MeshTexInfosUnique.FirstOrDefault());
 
     /// <summary>Writes a mesh to a 3D file, with its textures next to it.</summary>
     /// <param name="mesh">The mesh.</param>

@@ -95,6 +95,8 @@ public partial class EngineRulesGoldenTests
         table.Ask("name of the slot of the horizon", static game => EngineSpec.Of(game).Wads.HorizonSlot is { } slot ? new WadMoveableId(slot).ShortName(game) : null);
         table.Ask("slots that are waterfalls", static game => SlotsThat(id => EngineSpec.Of(game).Wads.WaterfallSlots.Contains(id.TypeId)));
         table.Ask("slots that are binoculars or a target view", static game => SlotsThat(id => EngineSpec.Of(game).Wads.OpticsSlots.Contains(id.TypeId)));
+        table.Ask("slots that nothing bumps into", static game => SlotsThat(id => EngineSpec.Of(game).Wads.SlotsWithoutCollision.Contains(id.TypeId)));
+        table.Ask("slots that are 512 units wide and deep", static game => SlotsThat(id => EngineSpec.Of(game).Wads.SlotsWithFixedWidth.Contains(id.TypeId)));
         table.Ask("slot of the skin of Lara", static game => TrCatalog.GetMoveableSkin(game, 0));
         table.Ask("slots of AI objects", static game => SlotsThat(id => TrCatalog.IsMoveableAI(game, id.TypeId)));
         table.Ask("slot of the 3D form of the object in slot 99", static game => TrCatalog.GetSubstituteID(game, ClassicPistols));

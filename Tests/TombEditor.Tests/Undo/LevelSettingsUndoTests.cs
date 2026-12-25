@@ -479,6 +479,55 @@ public class LevelSettingsUndoTests
         }
     }
 
+    /// <summary>Nodes find an event set by its name, so a different one of the same name needs another; the second paste finds the copy of the first.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void PastedVolumesWithAnotherEventSetOfTheSameName_GetACopyOnce(bool pasteRoom)
+    {
+        RoomClipboardData rooms;
+        ObjectClipboardData objects;
+
+        using (var source = UndoTestSupport.CreateEditor())
+        {
+            VolumeEventSet events = CreateSet("close");
+            var volume = new BoxVolumeInstance { EventSet = events };
+
+            source.Level.Settings.VolumeEventSets.Add(events);
+            _ = source.SelectedRoom.AddObject(source.Level, volume);
+            source.SelectRoom(source.SelectedRoom);
+            rooms = new RoomClipboardData(source);
+            source.SelectedObject = volume;
+            objects = new ObjectClipboardData(source);
+        }
+
+        using var target = UndoTestSupport.CreateEditor();
+        List<EventSet> sets = target.Level.Settings.VolumeEventSets;
+
+        sets.Add(CreateSet("open"));
+        PasteOnce(20);
+        PasteOnce(40);
+
+        CollectionAssert.AreEqual(new[] { "Door", "Door (copy)" }, sets.Select(static set => set.Name).ToArray());
+        Assert.AreEqual(2, target.Level.GetAllObjects().OfType<VolumeInstance>().Count(volume => volume.EventSet == sets[1]));
+
+        static VolumeEventSet CreateSet(string function)
+        {
+            var set = new VolumeEventSet { Name = "Door" };
+            set.Events[EventType.OnVolumeEnter].Function = function;
+
+            return set;
+        }
+
+        void PasteOnce(int x)
+        {
+            if (pasteRoom)
+                _ = rooms.MergeInto(target, new VectorInt2(x, 0));
+            else
+                _ = target.SelectedRoom.AddObject(target.Level, objects.MergeGetSingleObject(target));
+        }
+    }
+
     [TestMethod]
     public void EditsMadeElsewhereSurviveTheUndo()
     {

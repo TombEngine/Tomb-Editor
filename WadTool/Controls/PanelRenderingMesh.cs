@@ -275,10 +275,6 @@ public class PanelRenderingMesh : RenderingPanel
     private bool _vertexColorsDirty;
     private float _vertexRadius;
 
-    // Constants
-    private readonly List<int> _oldLaraHairIndices = new List<int>() { 37, 38, 39, 40 };
-    private readonly List<int> _youngLaraHairIndices = new List<int>() { 68, 69, 70, 71, 76, 77, 78, 79 };
-
     protected override bool Antialias => _configuration.RenderingItem_Antialias;
 
     protected override Vector4 ClearColor => _configuration.RenderingItem_BackgroundColor;

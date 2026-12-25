@@ -161,6 +161,8 @@ internal static class Tr2
             HorizonSlot = 254,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,

@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombEditor.Commands;
+using TombEditor.Naming;
 using TombEditor.SectorEditing;
 using TombEditor.Settings;
 using TombLib;
@@ -61,7 +62,7 @@ public sealed class NewRooms(Editor editor)
 
         Room copy = source.Clone(editor.Level);
 
-        copy.Name = RoomCopyName.Of(source.Name);
+        copy.Name = CopyName.Of(source.Name);
         _roomRebuild.Rebuild(copy);
         editor.Level.AssignRoomToFree(copy);
         editor.RoomListChange();

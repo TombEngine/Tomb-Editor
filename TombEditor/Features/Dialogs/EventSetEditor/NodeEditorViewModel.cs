@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NLog;
 using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
@@ -17,6 +16,7 @@ using System.Windows.Media;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
@@ -31,8 +31,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// </summary>
     public partial class NodeEditorViewModel : ObservableObject
     {
-        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-
         private readonly Event _event;
         private readonly EventType _eventType;
         private readonly NodeEditorOptions _options;
@@ -547,15 +545,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (string.IsNullOrEmpty(script))
                 return;
 
-            try
-            {
-                Clipboard.SetText(script);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn(ex, "Node graph could not be copied to the clipboard.");
+            if (!ClipboardText.TrySetText(script))
                 return;
-            }
 
             MessageRequested?.Invoke(_localizationService["ExportDone"]);
         }

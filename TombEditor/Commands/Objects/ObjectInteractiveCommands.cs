@@ -17,7 +17,6 @@ using TombLib.WPF;
 using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using Clipboard = System.Windows.Clipboard;
 using Keys = TombLib.Input.EditorKey;
 
 namespace TombEditor.Commands.Objects;
@@ -464,8 +463,8 @@ internal static class ObjectInteractiveCommands
         {
             uint scriptId = objects.AssignScriptId(editor.SelectedObject);
 
-            Clipboard.SetText(scriptId.ToString());
-            editor.SendMessage("Script ID for selected object is " + scriptId + ".\nCopied to clipboard.", PopupType.Info);
+            if (ClipboardHelper.TryCopyText(editor, scriptId.ToString()))
+                editor.SendMessage("Script ID for selected object is " + scriptId + ".\nCopied to clipboard.", PopupType.Info);
         });
     }
 
@@ -516,8 +515,9 @@ internal static class ObjectInteractiveCommands
         sb.AppendLine("----------------------------------------------------");
         sb.AppendLine("Total Moveables :\t\t\t" + counts.Moveables.Values.Sum());
         sb.AppendLine("Total Statics :\t\t\t" + counts.Statics.Values.Sum());
-        Clipboard.SetText(sb.ToString());
-        args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
+
+        if (ClipboardHelper.TryCopyText(args.Editor, sb.ToString()))
+            args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
     }
 
     /// <summary>Selects every room in the 2D map, or every sector of the selected room in the other modes.</summary>

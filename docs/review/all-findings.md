@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 77 of them fixed, 8 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 82 of them fixed, 12 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -51,7 +51,7 @@ Details: [across-structure.md](across-structure.md)
 | 8 | 29 interfaces with one implementation, one user and no test | cleanup | M | open |
 | 9 | Tomb Editor wraps its old command table instead of replacing it | cleanup | L | open |
 | 10 | Two paths to the same change, one for the user and one for agents | minor | L | open |
-| 11 | Two JSON settings stores that are almost the same file | cleanup | M | open |
+| 11 | Two JSON settings stores that are almost the same file | cleanup | M | **fixed** |
 | 12 | A new WadTool setting needs about four edits | cleanup | M | open |
 | 13 | TombLib.WPF brings all 3D backends and the updater to every program | cleanup | M | open |
 | 14 | Three backend projects without a source file of their own | cleanup | S | open |
@@ -86,8 +86,8 @@ Details: [tombeditor-views.md](tombeditor-views.md)
 | 7 | Five object dialogs and the item properties panel make no undo step | minor | M | **fixed** |
 | 8 | Cancel in the event set editor restores the wrong volume | minor | S | **fixed** |
 | 9 | Closing a dialog by its X keeps the color that was tried out | minor | S | **fixed** |
-| 10 | Null reference on imported geometry without a model | minor | S | open |
-| 11 | The clipboard is written directly in nine places | minor | S | open |
+| 10 | Null reference on imported geometry without a model | minor | S | **fixed** |
+| 11 | The clipboard is written directly in nine places | minor | S | **fixed** |
 | 12 | OK in the level settings while wads load drops them | minor | S | **fixed** |
 | 13 | The flatten tool drops extra ceiling splits | minor | S | open |
 | 14 | The texture map stops listening once it is unloaded | minor | S | open |
@@ -215,13 +215,13 @@ Details: [wadtool.md](wadtool.md)
 | 13 | Batch import exists twice, and the one of the window has no limit | minor | M | open |
 | 14 | The animation import fails for `.ANIM` and for a file without key frames | minor | S | open |
 | 15 | Rejected input leaves an empty undo step and an unsaved mark | minor | S | in part: "Insert (n) frames after current one" still says that the number must be greater than 1 |
-| 16 | Replace animation commands reports a wrong number of animations | minor | S | open |
+| 16 | Replace animation commands reports a wrong number of animations | minor | S | **fixed** |
 | 17 | Changing a command with a negative value to Play sound shows an exception | minor | S | open |
 | 18 | Remap vertex marks the wad unsaved before the editor is accepted | minor | S | open |
 | 19 | A damaged image shows the raw exception box in the mesh editor | minor | S | open |
 | 20 | Replace all bones from file has no error handling of its own | minor | S | open |
 | 21 | Export of an animation deletes the old file before it writes the new one | minor | S | **fixed** |
-| 22 | Small wrong results in the editors, one line each | minor | S | in part: "Set to all" and "Set skin" of the skeleton editor, and OK without an edit in the state changes window |
+| 22 | Small wrong results in the editors, one line each | minor | S | in part: "Set to all" and "Set skin" of the skeleton editor, OK without an edit in the state changes window, and the reverse modes of the animation editor |
 | 23 | Selection conversions leave out the skin mesh | minor | S | open |
 | 24 | A save that failed is shown in a popup that goes away | minor | S | **fixed** |
 | 25 | The animation editor is one large object over several files | cleanup | L | **fixed** |
@@ -255,7 +255,7 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 | 11 | Unpack MAIN.SFX overwrites samples without asking | minor | S | open |
 | 12 | A Yes/No box closed without an answer may throw | minor |  | **fixed** |
 | 13 | Two message boxes in one suite | cleanup | M | open |
-| 14 | The settings store exists twice | cleanup | M | open |
+| 14 | The settings store exists twice | cleanup | M | **fixed** |
 | 15 | Four own ways to write a file safely | cleanup | S | in part: `SuiteThemeFile` keeps its own |
 | 16 | BrowseFolderDialog: 254 lines of COM for a class that .NET has | cleanup | S | open |
 | 17 | MainViewModel of SoundTool has several jobs | cleanup | M | open |
@@ -269,7 +269,7 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 | 25 | Two owners of every size | cleanup | S to M | open |
 | 26 | ThemeManager is built for several dictionaries and has two events | cleanup | S | open |
 | 27 | ResourceLease and CompositeLease without a user | cleanup | S | open |
-| 28 | Dead code not in the scout lists | cleanup | S | open |
+| 28 | Dead code not in the scout lists | cleanup | S | in part: `SaveTo` and the unused color aliases are left |
 | 29 | RenderingPanel.Compatibility keeps the shape of a WinForms control | cleanup | S | open |
 | 30 | Own RelayCommand and Levenshtein in DarkUI | cleanup | S | open |
 | 31 | Two watermark mechanisms | cleanup | S to M | open |
@@ -297,8 +297,8 @@ Details: [tomblib-data.md](tomblib-data.md)
 | 8 | `PathC.TryFindFile` joins paths with `Union` (scout bug: CONFIRMED) | minor | S | **fixed** |
 | 9 | Metasequoia export turns the brightest vertices black | minor | S | open |
 | 10 | Room export mixes up two textures with the same file name | minor | S | open |
-| 11 | The TombEngine converter skips the stopwatch and overwrites files | minor | S to M | open |
-| 12 | 3D import: wrong texture or an unclear error for some files | minor | M | open |
+| 11 | The TombEngine converter skips the stopwatch and overwrites files | minor | S to M | in part: the stopwatch is added, files are still overwritten |
+| 12 | 3D import: wrong texture or an unclear error for some files | minor | M | in part: the strongest bones are kept |
 | 13 | A Lua text value or name can break the property script of the level | minor | S | open |
 | 14 | NG: a room number is written and read with two different counts | minor | S | open |
 | 15 | NG: the list "all extra NG strings" shows only two strings | minor | S | open |
@@ -357,7 +357,7 @@ Details: [compilers.md](compilers.md)
 | 22 | What is left in TombLib/TombLib | cleanup | M | open |
 | 23 | SingleInstanceManagement is an old part with a Toolkit alternative already in use | minor | M | open |
 | 24 | The log always says that the Git revision is missing | cleanup | S | open |
-| 25 | Debug output in the released compiler | cleanup | S | open |
+| 25 | Debug output in the released compiler | cleanup | S | in part: debug builds still write `Portals.txt` |
 | 26 | Animated textures of TombEngine are deduplicated into a local variable | cleanup | S | open |
 | 27 | The copied "UVRotate hack" does nothing in TombEngine | cleanup | S | open |
 | 28 | The grid of TombEngine's texture lookup does not pay for itself | cleanup | M | open |

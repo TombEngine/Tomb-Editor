@@ -9,6 +9,7 @@ using DarkUI.WPF.Extensions;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
 using TombEditor.Settings;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -73,7 +74,7 @@ public partial class LevelSettingsWindow : DialogView
         if (PathVariablesGrid.SelectedCells is not [{ Item: PathVariableRow row } cell, ..])
             return;
 
-        Clipboard.SetText(cell.Column == PathVariablesGrid.Columns[0] ? row.Variable : row.Value);
+        ClipboardText.TrySetText(cell.Column == PathVariablesGrid.Columns[0] ? row.Variable : row.Value);
     }
 
     private void ShowTexturePreview_Click(object sender, RoutedEventArgs e)

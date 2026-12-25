@@ -305,7 +305,7 @@ namespace TombLib.LevelData.Compilers
                             var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), SectorShapeRules.Classic);
 
                             // Floor
-                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(floorShape, ceilingShape.Max, false);
+                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(floorShape, false);
                             if (floorHeight < -heightLimit || floorHeight > heightLimit)
                             {
                                 floorHeight = MathC.Clamp(floorHeight, -heightLimit, heightLimit);
@@ -322,7 +322,7 @@ namespace TombLib.LevelData.Compilers
                             }
 
                             // Ceiling
-                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(ceilingShape, floorShape.Min, true);
+                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(ceilingShape, true);
                             if (ceilingHeight < -heightLimit || ceilingHeight > heightLimit)
                             {
                                 ceilingHeight = MathC.Clamp(ceilingHeight, -heightLimit, heightLimit);
@@ -1007,7 +1007,7 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        internal int GetBalancedRealHeight(RoomSectorShape shape, int oppositeExtreme, bool isCeiling)
+        internal int GetBalancedRealHeight(RoomSectorShape shape, bool isCeiling)
         {
             int heightXnZn = shape.HeightXnZn;
             int heightXnZp = shape.HeightXnZp;
@@ -1020,16 +1020,6 @@ namespace TombLib.LevelData.Compilers
             int result = isCeiling ?
                 Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp)) :
                 Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
-
-            // Equalize height for maximum step size
-            if (shape.IsSplit)
-            {
-                int t00;
-                int t01;
-                BuildRoomSectorShape_t00_t01(shape, oppositeExtreme, isCeiling, out t00, out t01);
-                int average = (t00 + t01) / 2;
-                //result += isCeiling ? average : -average;
-            }
             return result;
         }
     }

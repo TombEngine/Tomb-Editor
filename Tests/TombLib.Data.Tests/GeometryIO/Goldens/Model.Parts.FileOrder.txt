@@ -1,0 +1,32 @@
+material Plain picture=64x32 additive=False doubleSided=False shininess=511500
+material TeOpDS_Wood picture=32x32 additive=False doubleSided=True shininess=0
+material TeBl_Glass picture=64x32 additive=True doubleSided=False shininess=0
+material TeBlDS_Light picture=32x32 additive=True doubleSided=True shininess=0
+mesh Part_10 normals from the file=True
+  positions (0.000,0.000,0.000) (256.000,0.000,0.000) (256.000,256.000,0.000) (0.000,256.000,0.000) (256.000,0.000,0.000) (512.000,0.000,-16.000) (512.000,256.000,-16.000) (256.000,256.000,0.000)
+  normals (0.000,0.000,-1.000) (0.000,0.000,-1.000) (0.000,0.000,-1.000) (0.000,0.000,-1.000) (0.000,0.000,-1.000) (0.600,0.000,-0.800) (0.600,0.000,-0.800) (0.000,0.000,-1.000)
+  uv (0.00,32.00) (64.00,32.00) (64.00,0.00) (0.00,0.00) (0.00,32.00) (64.00,32.00) (64.00,0.00) (0.00,0.00)
+  colors 
+  weights 
+  faces of Plain: Quad(0,1,2,3) Quad(4,5,6,7)
+mesh Part_2 normals from the file=True
+  positions (0.000,0.000,0.000) (256.000,0.000,0.000) (256.000,0.000,-256.000) (0.000,0.000,0.000) (256.000,0.000,-256.000) (0.000,0.000,-256.000)
+  normals (0.000,1.000,0.000) (0.000,1.000,0.000) (0.000,1.000,0.000) (0.000,1.000,0.000) (0.000,1.000,0.000) (0.000,1.000,0.000)
+  uv (0.00,32.00) (32.00,32.00) (32.00,0.00) (0.00,32.00) (8.00,16.00) (32.00,24.00)
+  colors 
+  weights 
+  faces of TeOpDS_Wood: Triangle(0,1,2) Triangle(3,4,5)
+mesh TeBl_Glass normals from the file=True
+  positions (256.000,0.000,0.000) (512.000,0.000,-16.000) (512.000,256.000,-16.000) (256.000,256.000,0.000)
+  normals (0.600,0.000,-0.800) (0.600,0.000,-0.800) (0.600,0.000,-0.800) (0.600,0.000,-0.800)
+  uv (0.00,32.00) (64.00,32.00) (64.00,0.00) (0.00,0.00)
+  colors 
+  weights 
+  faces of TeBl_Glass: Quad(0,1,2,3)
+mesh Part_1 normals from the file=True
+  positions (0.000,0.000,0.000) (256.000,0.000,0.000) (256.000,256.000,0.000)
+  normals (0.000,0.000,-1.000) (0.000,0.000,-1.000) (0.000,0.000,-1.000)
+  uv (0.00,32.00) (32.00,32.00) (32.00,0.00)
+  colors 
+  weights 
+  faces of TeBlDS_Light: Triangle(0,1,2)

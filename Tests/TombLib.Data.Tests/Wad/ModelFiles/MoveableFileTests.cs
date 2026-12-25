@@ -106,7 +106,7 @@ public sealed class MoveableFileTests
         Assert.AreEqual("chain_0.png", Path.GetFileName(written.Textures[0]));
 
         var settings = IOSettingsPresets.GeometryImportSettingsPresets[0].Settings with { FlipUV_V = true, PremultiplyUV = true, WrapUV = true };
-        var read = WadMesh.ImportFromExternalModel(path, settings, false, default);
+        var read = WadMeshImporter.ImportEach(path, settings, default);
 
         Assert.IsNotNull(read);
 
@@ -141,7 +141,7 @@ public sealed class MoveableFileTests
         if (extension == "x3d")
             return;
 
-        var read = WadMesh.ImportFromExternalModel(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, true, default);
+        var read = WadMeshImporter.ImportMerged(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default);
         var transforms = MoveableSceneBuilder.GetTransforms(moveable, moveable.Animations[0].KeyFrames[0]);
 
         Assert.IsNotNull(read);
@@ -152,7 +152,7 @@ public sealed class MoveableFileTests
             {
                 var expected = Vector3.Transform(moveable.Bones[bone].Mesh.VertexPositions[polygon.Index0], transforms[bone]);
 
-                Assert.IsTrue(read[0].VertexPositions.Exists(position => Vector3.Distance(position, expected) < 0.05f), "The corner " + expected + " of bone " + bone);
+                Assert.IsTrue(read.VertexPositions.Exists(position => Vector3.Distance(position, expected) < 0.05f), "The corner " + expected + " of bone " + bone);
             }
         }
     }

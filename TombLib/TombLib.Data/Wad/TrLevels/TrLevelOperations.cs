@@ -300,8 +300,6 @@ namespace TombLib.Wad.TrLevels
         public static WadMoveable ConvertTrLevelMoveableToWadMoveable(Wad2 wad, TrLevel oldLevel, int moveableIndex,
                                                                       TextureArea[] objectTextures, Dictionary<ColorC, WadTexture> coloredTextures)
         {
-            Console.WriteLine("Converting Moveable " + moveableIndex);
-
             var oldMoveable = oldLevel.Moveables[moveableIndex];
             WadMoveable newMoveable = new WadMoveable(new WadMoveableId(oldMoveable.ObjectID));
 

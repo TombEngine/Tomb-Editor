@@ -165,15 +165,13 @@ public partial class StatisticsBarViewModel : ObservableObject
         // Objects
 
         bool objectsExceeded = false;
-        if (lStats.Moveables > Limit(TombLib.Wad.Catalog.Limit.ItemSafeCount))
+        int safeObjectCount = Limit(TombLib.Wad.Catalog.Limit.ItemSafeCount);
+        int maxObjectCount = Limit(TombLib.Wad.Catalog.Limit.ItemMaxCount);
+
+        if (lStats.Moveables > safeObjectCount)
         {
             objectsExceeded = true;
-            AddWarning("Safe object count is exceeded.");
-        }
-        else if (lStats.Moveables > Limit(TombLib.Wad.Catalog.Limit.ItemMaxCount))
-        {
-            objectsExceeded = true;
-            AddWarning("Maximum object count is exceeded.");
+            AddWarning(lStats.Moveables > maxObjectCount ? "Maximum object count is exceeded." : "Safe object count is exceeded.");
         }
 
         AddGroup(new StatRun("Objects: " + rStats.Moveables + " / ", false), new StatRun(lStats.Moveables + "  ", objectsExceeded));
