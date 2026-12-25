@@ -123,11 +123,6 @@ namespace TombLib.LevelData
                 newRotation -= transformation.QuadrantRotation * 90;
                 rotateableObject.RotationY = newRotation;
             }
-            else if (this is GhostBlockInstance ghostBlock) // TODO: Replace this with an interface
-            {
-                transformation.TransformValueDiagonalQuad(ref ghostBlock.Floor.XpZp, ref ghostBlock.Floor.XnZp, ref ghostBlock.Floor.XnZn, ref ghostBlock.Floor.XpZn);
-                transformation.TransformValueDiagonalQuad(ref ghostBlock.Ceiling.XpZp, ref ghostBlock.Ceiling.XnZp, ref ghostBlock.Ceiling.XnZn, ref ghostBlock.Ceiling.XpZn);
-            }
         }
 
         public virtual void TransformRoomReferences(Func<Room, Room> transformRoom)

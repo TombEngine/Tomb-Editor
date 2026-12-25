@@ -185,6 +185,13 @@ public partial class GhostBlockInstance
         Ceiling = WithoutSplit(Ceiling);
     }
 
+    /// <inheritdoc />
+    public override void Transform(RectTransformation transformation, VectorInt2 oldRoomSize)
+    {
+        base.Transform(transformation, oldRoomSize);
+        TransformOffsets(transformation, onlyFloor: null);
+    }
+
     /// <summary>
     /// Turns the offsets with their sector. A wall half turns only with the whole sector, because it belongs to the floor and to the ceiling.
     /// </summary>

@@ -276,6 +276,83 @@ public class GhostBlockDiagonalTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TurningAndMirroringARoomOfTheLevelTurnsTheWholeGhostBlock(bool wallHalf)
+    {
+        for (int turn = 0; turn < 8; turn++)
+        {
+            var transformation = new RectTransformation { MirrorX = turn >= 4, QuadrantRotation = turn % 4 };
+
+            foreach (DiagonalSplit split in s_splits)
+            {
+                // Each corner of each half has an offset of its own, so that no two shapes agree.
+                SectorSurface floor = Uneven(split, 1);
+                SectorSurface ceiling = wallHalf ? Uneven(split, -20) : Uneven(split.GetOpposite(), -20);
+                var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+                RoomBuilder roomBuilder = builder.AddRoom("Hall", 5, 4).FloorCorners(1, 2, 4 * Click, 5 * Click, 6 * Click, 8 * Click);
+                GhostBlockInstance ghostBlock = roomBuilder.GhostBlock(1, 2, default, default);
+                ghostBlock.SetShape(floor, ceiling, wallHalf);
+                Level level = builder.Build();
+                Room room = roomBuilder.Room;
+                SectorSurface collision = ghostBlock.Sector.GetCollisionSurface(floor: true);
+
+                Room turned = level.TransformRooms([room], transformation)[0];
+
+                string name = $"{split}, {transformation.QuadrantRotation} quarters, mirror {transformation.MirrorX}";
+                Assert.AreSame(ghostBlock, turned.GhostBlocks.Single(), name);
+                Assert.AreEqual(transformation.Transform(new VectorInt2(1, 2), room.SectorSize), ghostBlock.SectorPosition, name);
+                Assert.AreEqual(wallHalf, ghostBlock.HasWallHalf, name);
+                AssertTurned(floor, ghostBlock.Floor, transformation, name);
+                AssertTurned(ceiling, ghostBlock.Ceiling, transformation, name);
+                AssertTurned(collision, ghostBlock.Sector.GetCollisionSurface(floor: true), transformation, name);
+            }
+        }
+
+        static SectorSurface Uneven(DiagonalSplit split, int first)
+        {
+            var surface = new SectorSurface { DiagonalSplit = split };
+
+            for (int i = 0; i < s_corners.Length; i++)
+                surface.SetHeight(s_corners[i], (first + i) * Click);
+
+            surface.SetStepDiagonal((first + 5) * Click, (first + 7) * Click);
+            return surface;
+        }
+
+        // Compares the corners by where they are in the sector, which does not depend on the code that turns a surface.
+        static void AssertTurned(SectorSurface before, SectorSurface after, RectTransformation transformation, string name)
+        {
+            foreach (SectorEdge corner in s_corners)
+            {
+                SectorEdge turned = Turned(corner, transformation);
+
+                Assert.AreEqual(before.DiagonalSplit.GetMainCorner() == corner, after.DiagonalSplit.GetMainCorner() == turned, $"{name}: the main half at {corner}");
+
+                foreach (SurfaceHalf half in new[] { SurfaceHalf.Main, SurfaceHalf.Step })
+                {
+                    if (corner != before.DiagonalSplit.GetOwnCorner(half == SurfaceHalf.Main ? SurfaceHalf.Step : SurfaceHalf.Main))
+                        Assert.AreEqual(before.GetHeight(corner, half), after.GetHeight(turned, half), $"{name}: {corner} of the half {half}");
+                }
+            }
+        }
+
+        static SectorEdge Turned(SectorEdge corner, RectTransformation transformation)
+        {
+            var place = new VectorInt2(corner is SectorEdge.XpZp or SectorEdge.XpZn ? 1 : 0, corner is SectorEdge.XnZp or SectorEdge.XpZp ? 1 : 0);
+            VectorInt2 turned = transformation.Transform(place, new VectorInt2(2, 2));
+
+            return (turned.X, turned.Y) switch
+            {
+                (0, 1) => SectorEdge.XnZp,
+                (1, 1) => SectorEdge.XpZp,
+                (1, 0) => SectorEdge.XpZn,
+                _ => SectorEdge.XnZn
+            };
+        }
+    }
+
+    [TestMethod]
     public void AWallHalfDoesNotTurnWithOnlyTheFloor()
     {
         GhostBlockInstance ghostBlock = Place(static _ => { }, default, default);

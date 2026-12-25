@@ -103,6 +103,7 @@ Tomb Editor - fixes:
  * Fixed Shift+Up and Shift+Down also rotating the selected object while you select rows in the object list, trigger list or content browser.
  * Fixed raising and lowering ghost blocks moving only one of the selected blocks and not being undoable.
  * Fixed undo of turning a sector leaving its ghost block turned.
+ * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
