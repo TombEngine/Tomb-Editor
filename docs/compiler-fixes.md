@@ -288,6 +288,20 @@ engines it affects and what changes in an existing level when it is compiled aga
   has no bucket that names it.
 - What changes in existing levels: only rooms without any drawn face, with at least one light that reaches moveables.
 
+## Enemies follow the floors of the flip rooms after a flip map
+
+- Issue: none (found by reading the code).
+- Engines: all. The level file has the zones of the enemies twice, and the engines take the second set after a flip map
+  (`ground_zone[zone][flip_status]` in TR4, `Zones[zone][FlipStatus]` in TombEngine). The flip itself swaps the
+  contents of the two rooms and keeps their numbers (`FlipMap`, `FlipRooms`), so all portals lead to the flipped rooms.
+- Cause: portals name the base room, and the generator read the floors of the base room behind a portal also for the
+  second set. Only the room above water was read right. A box that is the same in both states also names the base room,
+  so an overlap from it to a floor that the flip map moves was tested against the old floor.
+- Fix: `PathfindingGenerator.InState` gives the version of a room for the state that is built, at every portal and at
+  the start of the tests for an edge and a jump.
+- What changes in existing levels: boxes, overlaps and zones of levels with flip rooms, where a flip room has another
+  floor than its base room. No golden changes. The flip maps of all groups count as one state, as in the engines.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

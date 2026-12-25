@@ -136,6 +136,7 @@ Tomb Editor - level compiler:
  * Fixed wrong light at portals where rooms touch that have no portal between them.
  * Fixed missing water reflections, mist and water movement when any other square of the room is lower than the portal floor, or higher than the portal ceiling.
  * Fixed lights having no effect on Lara and objects in rooms with invisible faces only (TR4, TRNG, TEN).
+ * Fixed enemies following the floors from before a flip map when their way leads through a portal or beside a floor that the flip map changes.
  * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
  * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
