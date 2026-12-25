@@ -103,6 +103,7 @@ Paths are relative to `TombLib/TombLib.Data/` unless they start with a program n
 
 ### 12. 3D import: wrong texture or an unclear error for some files
 - Kind: error. Severity: minor. Proven by reading. When: after. Effort: M.
+- The line numbers are those before the import was split into steps; the merge of meshes is in `Wad/ImportedWadMesh.cs` now.
 - `GeometryIO/Importers/Assimp.cs:215`: the material is found by name. Two materials with the same name (allowed in glTF and FBX) both get the first texture; a mesh with an unnamed material is skipped. Use the material index.
 - **Fixed.** `Assimp.cs:311`: bone weights are sorted by bone number (`kvp.Key`), and `Wad/WadMesh.cs:637-671` takes the first four. With more than four bones on a vertex the heaviest can be lost. Sort by `Value`.
 - `GeometryIO/Importers/Metasequoia.cs:279`: a value is cut at the first `)`, so `tex("C:\foo (1)\a.png")` is not found.

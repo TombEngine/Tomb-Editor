@@ -10,570 +10,319 @@ using System.Numerics;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombLib.GeometryIO.Importers
+namespace TombLib.GeometryIO.Importers;
+
+/// <summary>Reads the 3D files that Assimp knows, which are most of them.</summary>
+/// <param name="settings">What is read, and how it is turned and scaled.</param>
+/// <param name="getTextureCallback">Loads the picture of a material.</param>
+public class AssimpImporter(IOGeometrySettings settings, BaseGeometryImporter.GetTextureDelegate getTextureCallback) : BaseGeometryImporter(settings, getTextureCallback)
 {
-    public class AssimpImporter : BaseGeometryImporter
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <inheritdoc/>
+    public override IOModel ImportFromFile(string filename)
     {
-        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+        using var context = AssimpRuntime.CreateContext();
 
-        public AssimpImporter(IOGeometrySettings settings, GetTextureDelegate getTextureCallback)
-            : base(settings, getTextureCallback)
+        // Disable merging similar materials because we encode double-sided attrib in the material name.
+        // Also we disable triangulation because legacy meshes still need quads.
+        Scene scene = context.ImportFile(filename, PostProcessPreset.TargetRealTimeFast ^ PostProcessSteps.Triangulate);
+
+        var model = new IOModel();
+
+        if (_settings.ProcessGeometry)
         {
-
+            Dictionary<int, Texture> textures = ReadMaterials(scene, filename, model);
+            ReadMeshes(scene, textures, new AssimpFileNormals(context, filename), model);
         }
 
-        private static List<string> CollectMeshNodeNames(Node node, List<string>? list = null)
+        if (_settings.ProcessAnimations && scene.HasAnimations && scene.AnimationCount > 0)
+            model.Animations.AddRange(new AssimpAnimationReader(scene, _settings).Read());
+
+        return model;
+    }
+
+    // Adds the materials that have a picture to the model. Returns the pictures by the number of the material in the file.
+    private Dictionary<int, Texture> ReadMaterials(Scene scene, string filename, IOModel model)
+    {
+        string folder = Path.GetDirectoryName(filename) ?? string.Empty;
+        var textures = new Dictionary<int, Texture>();
+        var embeddedTextures = new Dictionary<EmbeddedTexture, WadTexture>(ReferenceEqualityComparer.Instance);
+
+        for (int i = 0; i < scene.Materials.Count; i++)
         {
-            if (list is null)
-                list = new List<string>();
+            Material source = scene.Materials[i];
+            string? diffusePath = source.HasTextureDiffuse ? source.TextureDiffuse.FilePath : null;
 
-            if (node.HasMeshes && !list.Any(entry => entry.Equals(node.Name)))
-                list.Add(node.Name);
+            if (string.IsNullOrWhiteSpace(diffusePath))
+                continue;
 
-            if (node.HasChildren && node.ChildCount > 0)
-                foreach (var child in node.Children)
-                    CollectMeshNodeNames(child, list);
+            if ((GetTexture(folder, diffusePath) ?? ReadEmbeddedTexture(scene, diffusePath, embeddedTextures)) is not { } texture)
+            {
+                s_logger.Warn("Texture for material " + source.Name + " is missing. Meshes referencing this material won't be imported.");
+                continue;
+            }
 
-            return list;
+            textures.Add(i, texture);
+
+            model.Materials.Add(new IOMaterial(source.HasName ? source.Name : "Material_" + i)
+            {
+                Texture = texture,
+                AdditiveBlending = IsAdditive(source),
+                DoubleSided = IsDoubleSided(source),
+                Shininess = GetShininess(source, filename)
+            });
         }
 
-        private static void TraverseBoneNodes(Node node, HashSet<string> boneNames, List<string> output)
-        {
-            if (boneNames.Contains(node.Name))
-            {
-                output.Add(node.Name);
-            }
+        return textures;
+    }
 
-            foreach (var child in node.Children)
-            {
-                TraverseBoneNodes(child, boneNames, output);
-            }
+    private static WadTexture? ReadEmbeddedTexture(Scene scene, string path, Dictionary<EmbeddedTexture, WadTexture> known)
+    {
+        if (scene.TextureCount == 0 || scene.GetEmbeddedTexture(path) is not { } embedded)
+            return null;
+
+        if (!known.TryGetValue(embedded, out WadTexture? texture))
+        {
+            texture = new WadTexture(DecodeEmbeddedTexture(embedded));
+            known.Add(embedded, texture);
         }
 
-        public static List<string> GetLinearizedBoneList(Scene scene)
+        return texture;
+    }
+
+    internal static ImageC DecodeEmbeddedTexture(EmbeddedTexture texture)
+    {
+        if (texture.IsCompressed)
         {
-            var boneNames = new HashSet<string>();
-
-            // Collect all unique bone names from all meshes
-            foreach (var mesh in scene.Meshes)
-            {
-                foreach (var bone in mesh.Bones)
-                {
-                    boneNames.Add(bone.Name);
-                }
-            }
-
-            var orderedBones = new List<string>();
-
-            // Traverse hierarchy and add only nodes that are bones
-            TraverseBoneNodes(scene.RootNode, boneNames, orderedBones);
-
-            // Sort bones by name
-            orderedBones = orderedBones.OrderBy(m => m, new CustomComparer<string>(NaturalComparer.Do)).ToList();
-            return orderedBones;
+            using var stream = new MemoryStream(texture.CompressedData, writable: false);
+            return ImageC.FromStream(stream);
         }
 
-        /// <summary>
-        /// Finds the meshes that the node of an animation channel can stand for: the one with its name, or else those whose name is a word in it, or else a part of it, because some files
-        /// put a prefix or a suffix on their nodes (<c>Head_$AssimpFbx$_Rotation</c>).
-        /// </summary>
-        /// <returns>The indices of the meshes. Only a single one is certain.</returns>
-        internal static IReadOnlyList<int> FindMeshesOfChannel(IReadOnlyList<string> meshNames, string nodeName)
+        var pixels = texture.NonCompressedData;
+
+        if (texture.Width <= 0 || texture.Height <= 0 || pixels is null ||
+            (long)texture.Width * texture.Height != pixels.Length || pixels.Length > Array.MaxLength / 4)
+            throw new InvalidDataException("Invalid dimensions for the embedded texture.");
+
+        var image = ImageC.CreateNew(texture.Width, texture.Height);
+        var buffer = image.ToByteArray();
+
+        for (int i = 0; i < pixels.Length; i++)
         {
-            for (int i = 0; i < meshNames.Count; i++)
-            {
-                if (meshNames[i] == nodeName)
-                    return [i];
-            }
-
-            foreach (bool asWord in new[] { true, false })
-            {
-                var fits = Enumerable.Range(0, meshNames.Count).Where(i => HoldsName(nodeName, meshNames[i], asWord)).ToList();
-
-                // "Arm" is also a word in "Left_Arm_Rotation", so a name inside another one that fits does not count.
-                if (fits.Count > 0)
-                    return fits.Where(i => !fits.Any(other => other != i && meshNames[other].Contains(meshNames[i], StringComparison.Ordinal))).ToList();
-            }
-
-            return [];
+            var pixel = pixels[i];
+            int offset = i * 4;
+            buffer[offset] = pixel.B;
+            buffer[offset + 1] = pixel.G;
+            buffer[offset + 2] = pixel.R;
+            buffer[offset + 3] = pixel.A;
         }
 
-        private static bool HoldsName(string nodeName, string name, bool asWord)
+        return image;
+    }
+
+    private static bool IsAdditive(Material material)
+        => (material.HasBlendMode && material.BlendMode == Assimp.BlendMode.Additive) || material.Opacity < 1.0f
+            || material.Name.StartsWith(Graphics.Material.Material_AdditiveBlending)
+            || material.Name.StartsWith(Graphics.Material.Material_AdditiveBlendingDoubleSided);
+
+    private static bool IsDoubleSided(Material material)
+        => (material.HasTwoSided && material.IsTwoSided)
+            || material.Name.StartsWith(Graphics.Material.Material_OpaqueDoubleSided)
+            || material.Name.StartsWith(Graphics.Material.Material_AdditiveBlendingDoubleSided);
+
+    private static int GetShininess(Material material, string filename)
+    {
+        if (!material.HasShininess)
+            return 0;
+
+        // Assimp gives the number of the file, and formats count differently.
+        return Path.GetExtension(filename).ToLower() == ".obj" ? (int)(material.Shininess * 1023.0f) : (int)material.Shininess;
+    }
+
+    private void ReadMeshes(Scene scene, Dictionary<int, Texture> textures, AssimpFileNormals fileNormals, IOModel model)
+    {
+        List<string> boneNames = GetLinearizedBoneList(scene);
+        var meshes = new List<IOMesh>();
+
+        foreach (Mesh source in scene.Meshes)
         {
-            if (name.Length == 0)
-                return false;
+            if (!HasUsableFaces(source))
+                continue;
 
-            // A number has to be there as a whole even in a part: "Bone_1" is not in "Bone_10".
-            bool IsCut(char inName, char beside)
-                => asWord ? char.IsLetterOrDigit(inName) && char.IsLetterOrDigit(beside) : char.IsDigit(inName) && char.IsDigit(beside);
-
-            for (int start = nodeName.IndexOf(name, StringComparison.Ordinal); start >= 0; start = nodeName.IndexOf(name, start + 1, StringComparison.Ordinal))
+            if (!textures.TryGetValue(source.MaterialIndex, out Texture? texture))
             {
-                int end = start + name.Length;
+                Warn(source, "does have material index " + source.MaterialIndex + " which is unsupported or can't be found.");
 
-                if ((start == 0 || !IsCut(name[0], nodeName[start - 1])) && (end == nodeName.Length || !IsCut(name[^1], nodeName[end])))
-                    return true;
+                if (!_settings.ProcessUntexturedGeometry)
+                    continue;
             }
 
+            if (FindMaterial(scene, source, model) is not { } material || !HasConsistentData(source))
+                continue;
+
+            var mesh = new IOMesh(source.Name) { HasFileNormals = fileNormals.Has(source) };
+            var submesh = new IOSubmesh(material);
+            mesh.Submeshes.Add(material, submesh);
+
+            ReadVertices(source, texture, mesh);
+            ReadWeights(source, boneNames, mesh);
+            ReadFaces(source, submesh);
+
+            meshes.Add(mesh);
+        }
+
+        model.Meshes.AddRange(_settings.SortByName ? meshes.OrderBy(static mesh => mesh.Name, new CustomComparer<string>(NaturalComparer.Do)) : meshes);
+    }
+
+    private bool HasUsableFaces(Mesh mesh)
+    {
+        if (!mesh.HasFaces || !mesh.HasVertices || mesh.VertexCount < 3)
+        {
+            Warn(mesh, "has no faces or wrong vertex count.");
             return false;
         }
 
-        internal static ImageC DecodeEmbeddedTexture(EmbeddedTexture texture)
+        if (mesh.TextureCoordinateChannelCount == 0 || !mesh.HasTextureCoords(0))
         {
-            if (texture.IsCompressed)
-            {
-                using var stream = new MemoryStream(texture.CompressedData, writable: false);
-                return ImageC.FromStream(stream);
-            }
-
-            var pixels = texture.NonCompressedData;
-
-            if (texture.Width <= 0 || texture.Height <= 0 || pixels is null ||
-                (long)texture.Width * texture.Height != pixels.Length || pixels.Length > Array.MaxLength / 4)
-                throw new InvalidDataException("Invalid dimensions for the embedded texture.");
-
-            var image = ImageC.CreateNew(texture.Width, texture.Height);
-            var buffer = image.ToByteArray();
-
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                var pixel = pixels[i];
-                int offset = i * 4;
-                buffer[offset] = pixel.B;
-                buffer[offset + 1] = pixel.G;
-                buffer[offset + 2] = pixel.R;
-                buffer[offset + 3] = pixel.A;
-            }
-
-            return image;
+            Warn(mesh, "has no texture assigned.");
+            return _settings.ProcessUntexturedGeometry;
         }
 
-        public override IOModel ImportFromFile(string filename)
+        return true;
+    }
+
+    private IOMaterial? FindMaterial(Scene scene, Mesh mesh, IOModel model)
+    {
+        if (model.Materials.Find(material => material.Name.Equals(scene.Materials[mesh.MaterialIndex].Name)) is { } known)
+            return known;
+
+        s_logger.Warn("Can't find material with specified index (" + mesh.MaterialIndex + "). Probably you're missing textures or using non-diffuse materials only for this mesh.");
+
+        return _settings.ProcessUntexturedGeometry ? new IOMaterial(mesh.Name) : null;
+    }
+
+    private bool HasConsistentData(Mesh mesh)
+    {
+        if ((!HasColors(mesh) || mesh.VertexCount == mesh.VertexColorChannels[0].Count) && (!mesh.HasNormals || mesh.VertexCount == mesh.Normals.Count))
+            return true;
+
+        Warn(mesh, "data structure is inconsistent.");
+        return false;
+    }
+
+    private bool HasColors(Mesh mesh)
+        => _settings.UseVertexColor && mesh.VertexColorChannelCount > 0 && mesh.HasVertexColors(0);
+
+    private void ReadVertices(Mesh source, Texture? texture, IOMesh mesh)
+    {
+        bool hasColors = HasColors(source);
+        List<Vector3>? coordinates = source.HasTextureCoords(0) && source.VertexCount == source.TextureCoordinateChannels[0].Count ? source.TextureCoordinateChannels[0] : null;
+
+        for (int i = 0; i < source.VertexCount; i++)
         {
-            string path = Path.GetDirectoryName(filename) ?? string.Empty;
+            mesh.Positions.Add(ApplyAxesTransforms(source.Vertices[i]));
 
-            using var context = AssimpRuntime.CreateContext();
+            if (source.HasNormals)
+                mesh.Normals.Add(ApplyAxesTransforms(source.Normals[i]));
 
-            // Disable merging similar materials because we encode double-sided attrib in the material name.
-            // Also we disable triangulation because legacy meshes still need quads.
-            Scene scene = context.ImportFile(filename,
-                PostProcessPreset.TargetRealTimeFast ^ 
-                PostProcessSteps.Triangulate);
+            Vector2 uv = coordinates is null ? Vector2.Zero : new Vector2(coordinates[i].X, coordinates[i].Y);
+            mesh.UV.Add(texture is null ? uv : ApplyUVTransform(uv, texture.Image.Width, texture.Image.Height));
 
-            var newModel = new IOModel();
-            var textures = new Dictionary<int, Texture>();
-            var fileNormals = new AssimpFileNormals(context, filename);
+            if (hasColors)
+                mesh.Colors.Add(ApplyColorTransform(source.VertexColorChannels[0][i]));
+        }
 
-            if (_settings.ProcessGeometry)
+        if (!source.HasNormals)
+            mesh.CalculateNormals();
+    }
+
+    private static void ReadWeights(Mesh source, List<string> boneNames, IOMesh mesh)
+    {
+        if (!source.HasBones || !source.Bones.Exists(static bone => bone.HasVertexWeights))
+            return;
+
+        var weights = new List<KeyValuePair<int, float>>[source.VertexCount];
+
+        for (int i = 0; i < weights.Length; i++)
+            weights[i] = [];
+
+        foreach (Bone bone in source.Bones)
+        {
+            if (!bone.HasVertexWeights)
+                continue;
+
+            int boneIndex = bone.Name is { } name ? boneNames.IndexOf(name) : -1;
+
+            foreach (Assimp.VertexWeight weight in bone.VertexWeights)
             {
-                var tmpList = new List<IOMesh>();
-                var embeddedTextures = new Dictionary<EmbeddedTexture, WadTexture>(ReferenceEqualityComparer.Instance);
-
-                // Create the list of materials to load
-                for (int i = 0; i < scene.Materials.Count; i++)
+                if (weight.VertexID >= weights.Length)
                 {
-                    var mat = scene.Materials[i];
-                    var material = new IOMaterial(mat.HasName ? mat.Name : "Material_" + i);
-
-                    var diffusePath = mat.HasTextureDiffuse ? mat.TextureDiffuse.FilePath : null;
-                    if (string.IsNullOrWhiteSpace(diffusePath))
-                        continue;
-
-                    var texture = GetTexture(path, diffusePath);
-
-                    if (texture is null && scene.TextureCount > 0 && scene.GetEmbeddedTexture(diffusePath) is { } embedded)
-                    {
-                        if (!embeddedTextures.TryGetValue(embedded, out var cached))
-                        {
-                            cached = new WadTexture(DecodeEmbeddedTexture(embedded));
-                            embeddedTextures.Add(embedded, cached);
-                        }
-
-                        texture = cached;
-                    }
-
-                    if (texture is null)
-                    {
-                        logger.Warn("Texture for material " + mat.Name + " is missing. Meshes referencing this material won't be imported.");
-                        continue;
-                    }
-
-                    textures.Add(i, texture);
-
-                    // Create the new material
-                    material.Texture = texture;
-                    material.AdditiveBlending = (mat.HasBlendMode && mat.BlendMode == Assimp.BlendMode.Additive) || mat.Opacity < 1.0f 
-                        || mat.Name.StartsWith(Graphics.Material.Material_AdditiveBlending)
-                        || mat.Name.StartsWith(Graphics.Material.Material_AdditiveBlendingDoubleSided);
-                    material.DoubleSided = (mat.HasTwoSided && mat.IsTwoSided) 
-                        || mat.Name.StartsWith(Graphics.Material.Material_OpaqueDoubleSided)
-                        || mat.Name.StartsWith(Graphics.Material.Material_AdditiveBlendingDoubleSided);
-
-                    // HACK: Ass-imp uses different numbering for shininess in different formats!
-
-                    if (mat.HasShininess)
-                    {
-                        var extension = Path.GetExtension(filename).ToLower();
-
-                        if (extension == ".obj")
-                            material.Shininess = (int)(mat.Shininess * 1023.0f);
-                        else
-                            material.Shininess = (int)mat.Shininess;
-                    }
-                    else
-                        material.Shininess = 0;
-
-                    newModel.Materials.Add(material);
+                    s_logger.Warn("Bone \"" + (bone.Name ?? "") + "\" has incorrect vertex ID " + weight.VertexID.ToString() + " for mesh \"" + (source.Name ?? "") + ".");
+                    continue;
                 }
 
-                var boneList = GetLinearizedBoneList(scene);
-                var lastBaseVertex = 0;
-
-                // Loop for each mesh loaded in scene
-                foreach (var mesh in scene.Meshes)
-                {
-                    // Discard nullmeshes
-                    if (!mesh.HasFaces || !mesh.HasVertices || mesh.VertexCount < 3)
-                    {
-                        logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" has no faces or wrong vertex count.");
-                        continue;
-                    }
-
-                    // Discard untextured meshes
-                    if (mesh.TextureCoordinateChannelCount == 0 || !mesh.HasTextureCoords(0))
-                    {
-                        logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" has no texture assigned.");
-
-                        if (!_settings.ProcessUntexturedGeometry)
-                            continue;
-                    }
-
-                    // Import only textured meshes with valid materials
-                    if (!textures.TryGetValue(mesh.MaterialIndex, out var faceTexture))
-                    {
-                        logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" does have material index " + mesh.MaterialIndex + " which is unsupported or can't be found.");
-
-                        if (!_settings.ProcessUntexturedGeometry)
-                            continue;
-                    }
-
-                    // Make sure we have appropriate material in list. If not, skip mesh and warn user.
-                    var material = newModel.Materials.FirstOrDefault(mat => mat.Name.Equals(scene.Materials[mesh.MaterialIndex].Name));
-                    if (material == null)
-                    {
-                        logger.Warn("Can't find material with specified index (" + mesh.MaterialIndex + "). Probably you're missing textures or using non-diffuse materials only for this mesh.");
-
-                        if (_settings.ProcessUntexturedGeometry)
-                            material = new IOMaterial(mesh.Name);
-                        else
-                            continue;
-                    }
-
-                    // Assimp's mesh is our IOSubmesh so we import meshes with just one submesh
-                    var newMesh = new IOMesh(mesh.Name);
-                    var newSubmesh = new IOSubmesh(material);
-                    newMesh.Submeshes.Add(material, newSubmesh);
-                    newMesh.HasFileNormals = fileNormals.Has(mesh);
-
-                    bool hasColors   = _settings.UseVertexColor && mesh.VertexColorChannelCount > 0 && mesh.HasVertexColors(0);
-                    bool hasNormals  = mesh.HasNormals;
-                    bool hasWeights  = mesh.HasBones && mesh.Bones.Any(b => b.HasVertexWeights);
-                    bool hasTextures = mesh.HasTextureCoords(0) && (mesh.VertexCount == mesh.TextureCoordinateChannels[0].Count);
-
-                    // Additional integrity checks
-                    if ((hasColors  && mesh.VertexCount != mesh.VertexColorChannels[0].Count) ||
-                        (hasNormals && mesh.VertexCount != mesh.Normals.Count))
-                    {
-                        logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" data structure is inconsistent.");
-                        continue;
-                    }
-
-                    // Source data
-                    var positions = mesh.Vertices;
-                    var normals = mesh.Normals;
-                    var texCoords = hasTextures ? mesh.TextureCoordinateChannels[0] : null;
-                    var colors = mesh.VertexColorChannels[0];
-
-                    for (int i = 0; i < mesh.VertexCount; i++)
-                    {
-                        // Create position
-                        var position = new Vector3(positions[i].X, positions[i].Y, positions[i].Z);
-
-                        position = ApplyAxesTransforms(position);
-                        newMesh.Positions.Add(position);
-
-                        // Create normal
-                        if (hasNormals)
-                        {
-                            var normal = new Vector3(normals[i].X, normals[i].Y, normals[i].Z);
-                            normal = ApplyAxesTransforms(normal);
-                            newMesh.Normals.Add(normal);
-                        }
-                        else
-                            newMesh.CalculateNormals();
-
-                        // Create and scale up UV
-                        var currentUV = texCoords == null ? Vector2.Zero : new Vector2(texCoords[i].X, texCoords[i].Y);
-                        if (faceTexture != null)
-                            currentUV = ApplyUVTransform(currentUV, faceTexture.Image.Width, faceTexture.Image.Height);
-                        newMesh.UV.Add(currentUV);
-
-                        // Create colors
-                        if (hasColors)
-                        {
-                            var color = ApplyColorTransform(colors[i]);
-                            newMesh.Colors.Add(color);
-                        }
-
-                        // Create weights
-                        if (hasWeights)
-                        {
-                            newMesh.Weights.Add(new List<KeyValuePair<int, float>>());
-                        }
-                    }
-
-                    // Add vertex weights
-                    if (hasWeights)
-                    {
-                        foreach (var bone in mesh.Bones)
-                        {
-                            if (!bone.HasVertexWeights)
-                                continue;
-
-                            int boneIndex = bone.Name is { } name ? boneList.IndexOf(name) : -1;
-                            
-                            foreach (var weight in bone.VertexWeights)
-                            {
-                                if (weight.VertexID >= newMesh.Weights.Count)
-                                {
-                                    logger.Warn("Bone \"" + (bone.Name ?? "") + "\" has incorrect vertex ID " + weight.VertexID.ToString() + " for mesh \"" + (mesh.Name ?? "") + ".");
-                                    continue;
-                                }
-
-                                newMesh.Weights[weight.VertexID].Add(new KeyValuePair<int, float>(boneIndex, weight.Weight));
-                            }
-                        }
-
-                        for (int i = 0; i < newMesh.Weights.Count; i++)
-                            newMesh.Weights[i] = newMesh.Weights[i].OrderByDescending(kvp => kvp.Key).ToList();
-                    }
-
-                    // Add polygons
-                    foreach (var face in mesh.Faces)
-                    {
-                        if (face.IndexCount == 3)
-                        {
-                            var poly = new IOPolygon(IOPolygonShape.Triangle);
-
-                            poly.Indices.Add(lastBaseVertex + face.Indices[0]);
-                            poly.Indices.Add(lastBaseVertex + face.Indices[1]);
-                            poly.Indices.Add(lastBaseVertex + face.Indices[2]);
-
-                            if (_settings.InvertFaces)
-                                poly.Indices.Reverse();
-
-                            newSubmesh.Polygons.Add(poly);
-                        }
-                        else if (face.IndexCount == 4)
-                        {
-                            var poly = new IOPolygon(IOPolygonShape.Quad);
-
-                            poly.Indices.Add(lastBaseVertex + face.Indices[0]);
-                            poly.Indices.Add(lastBaseVertex + face.Indices[1]);
-                            poly.Indices.Add(lastBaseVertex + face.Indices[2]);
-                            poly.Indices.Add(lastBaseVertex + face.Indices[3]);
-
-                            if (_settings.InvertFaces)
-                                poly.Indices.Reverse();
-
-                            newSubmesh.Polygons.Add(poly);
-                        }
-                    }
-
-                    tmpList.Add(newMesh);
-                }
-
-                // Sort meshes by name, if specified
-                if (_settings.SortByName)
-                    tmpList = tmpList.OrderBy(m => m.Name, new CustomComparer<string>(NaturalComparer.Do)).ToList();
-
-                foreach (var mesh in tmpList)
-                    newModel.Meshes.Add(mesh);
+                weights[weight.VertexID].Add(new KeyValuePair<int, float>(boneIndex, weight.Weight));
             }
+        }
 
-            if (_settings.ProcessAnimations && 
-                scene.HasAnimations && scene.AnimationCount > 0)
+        mesh.Weights.AddRange(weights.Select(static bones => bones.OrderByDescending(static bone => bone.Key).ToList()));
+    }
+
+    // Faces with less than three or more than four corners are left out.
+    private void ReadFaces(Mesh source, IOSubmesh submesh)
+    {
+        foreach (Face face in source.Faces)
+        {
+            if (face.IndexCount is not (3 or 4))
+                continue;
+
+            var polygon = new IOPolygon(face.IndexCount == 3 ? IOPolygonShape.Triangle : IOPolygonShape.Quad);
+            polygon.Indices.AddRange(face.Indices);
+
+            if (_settings.InvertFaces)
+                polygon.Indices.Reverse();
+
+            submesh.Polygons.Add(polygon);
+        }
+    }
+
+    private static void Warn(Mesh mesh, string problem)
+        => s_logger.Warn("Mesh \"" + (mesh.Name ?? "") + "\" " + problem);
+
+    private static List<string> GetLinearizedBoneList(Scene scene)
+    {
+        var boneNames = new HashSet<string>();
+
+        // Collect all unique bone names from all meshes
+        foreach (var mesh in scene.Meshes)
+        {
+            foreach (var bone in mesh.Bones)
             {
-                // Find all mesh nodes to count against animation nodes
-                var meshNameList = CollectMeshNodeNames(scene.RootNode);
-
-                // Sort animations by name, if specified
-                if (_settings.SortByName)
-                    meshNameList = meshNameList.OrderBy(s => s, new CustomComparer<string>(NaturalComparer.Do)).ToList();
-
-                // Determine amount of animation channels
-                var maxChannelCount = scene.MeshCount; 
-
-				// If amount of animation channels does not correspond to mesh count, try to guess valid channels
-				// by comparing their names.
-				if (maxChannelCount != meshNameList.Count)
-				{
-					maxChannelCount = scene.Animations
-						.Max(a => a.NodeAnimationChannels.Where(c => meshNameList.Contains(c.NodeName)).Count());
-				}
-
-				// Loop through all animations and add appropriate ones.
-				// Integrity check: there should be meshes and mesh count should be equal to unique mesh name count.
-				if (maxChannelCount <= 0 || maxChannelCount != meshNameList.Count)
-                    logger.Warn("Actual number of meshes doesn't correspond to mesh list. Animations won't be imported.");
-                else
-                {
-                    for (int i = 0; i < scene.AnimationCount; i++)
-                    {
-                        var anim = scene.Animations[i];
-
-                        // Integrity check: support only time-based node animations
-                        if (!anim.HasNodeAnimations || anim.DurationInTicks <= 0)
-                        {
-                            logger.Warn("Anim " + i + " isn't a valid type of animation for TR formats.");
-                            continue;
-                        }
-
-                        // Guess possible maximum frame and time
-                        var frameCount = 0;
-                        double maximumTime = 0;
-                        foreach (var node in anim.NodeAnimationChannels)
-                        {
-                            if (node.HasPositionKeys)
-                            {
-                                var maxNodeTime = node.PositionKeys.Max(key => key.Time);
-                                maximumTime = maximumTime >= maxNodeTime ? maximumTime : maxNodeTime;
-                                frameCount = frameCount >= node.PositionKeyCount ? frameCount : node.PositionKeyCount;
-                            }
-                            if (node.HasRotationKeys)
-                            {
-                                var maxNodeTime = node.RotationKeys.Max(key => key.Time);
-                                maximumTime = maximumTime >= maxNodeTime ? maximumTime : maxNodeTime;
-                                frameCount = frameCount >= node.RotationKeyCount ? frameCount : node.RotationKeyCount;
-                            }
-                        }
-
-                        // Calculate time multiplier
-                        var timeMult = (double)(frameCount - 1) / anim.DurationInTicks;
-
-                        // Integrity check: maximum frame time shouldn't excess duration
-                        if (timeMult * maximumTime >= frameCount)
-                        {
-                            logger.Warn("Anim " + i + " has frames outside of time limits and won't be imported.");
-                            continue;
-                        }
-
-                        IOAnimation ioAnim = new IOAnimation(string.IsNullOrEmpty(anim.Name) ? "Imported animation " + i : anim.Name,
-                                                             maxChannelCount);
-
-                        // Precreate frames and set them to identity
-                        for (int j = 0; j < frameCount; j++)
-                            ioAnim.Frames.Add(new IOFrame());
-
-                        // Precreate rotations and set them to identity
-                        // I am using generic foreach here instead of linq foreach because for some reason it
-                        // returns wrong amount of angles during enumeration with Enumerable.Repeat.
-                        foreach (var frame in ioAnim.Frames)
-                        {
-                            var angleList = Enumerable.Repeat(Vector3.Zero, maxChannelCount);
-                            frame.Angles.AddRange(angleList);
-                        }
-
-                        // Search through all nodes and put data into corresponding frames.
-                        // It's not clear what should we do in case if multiple nodes refer to same mesh, but sometimes
-                        // it happens, e. g. in case of fbx format. In this case, we'll just add to existing values for now.
-
-                        foreach (var chan in anim.NodeAnimationChannels)
-                        {
-                            // Look if this channel belongs to any mesh in list. 
-                            // If so, attribute it to appropriate frame.
-                            var chanMeshes = FindMeshesOfChannel(meshNameList, chan.NodeName);
-
-                            // Integrity check: no appropriate mesh found
-                            if (chanMeshes.Count == 0)
-                            {
-                                logger.Warn("Anim " + i + " channel " + chan.NodeName + " has no corresponding mesh in meshtree and will be ignored");
-                                continue;
-                            }
-
-                            // Integrity check: the name does not tell which mesh is meant
-                            if (chanMeshes.Count > 1)
-                            {
-                                logger.Warn("Anim " + i + " channel " + chan.NodeName + " fits several meshes in meshtree (" +
-                                    string.Join(", ", chanMeshes.Select(index => meshNameList[index])) + ") and will be ignored");
-                                continue;
-                            }
-
-                            var chanIndex = chanMeshes[0];
-
-                            // Apply translation only if found channel belongs to root mesh.
-                            if (chanIndex == 0 && chan.HasPositionKeys && chan.PositionKeyCount > 0)
-                                foreach (var key in chan.PositionKeys)
-                                {
-                                    // Integrity check: frame shouldn't fall out of keyframe array bounds.
-                                    var frameIndex = (int)Math.Round(key.Time * timeMult, MidpointRounding.AwayFromZero);
-                                    if (frameIndex >= frameCount)
-                                    {
-                                        logger.Warn("Anim " + i + " channel " + chan.NodeName + " has a key outside of time limits and will be ignored.");
-                                        continue;
-                                    }
-
-                                    float rX = key.Value.X;
-                                    float rY = key.Value.Y;
-                                    float rZ = key.Value.Z;
-
-                                    if (_settings.SwapXY) { var temp = rX; rX = rY; rY = temp; }
-                                    if (_settings.SwapXZ) { var temp = rX; rX = rZ; rZ = temp; }
-                                    if (_settings.SwapYZ) { var temp = rY; rY = rZ; rZ = temp; }
-
-                                    if (_settings.FlipX) { rX = -rX; }
-                                    if (_settings.FlipY) { rY = -rY; }
-                                    if (_settings.FlipZ) { rZ = -rZ; }
-
-                                    ioAnim.Frames[frameIndex].Offset += new Vector3(rX, rY, rZ);
-                                }
-
-                            if (chan.HasRotationKeys && chan.RotationKeyCount > 0)
-                                foreach (var key in chan.RotationKeys)
-                                {
-                                    // Integrity check: frame shouldn't fall out of keyframe array bounds.
-                                    var frameIndex = (int)Math.Round(key.Time * timeMult, MidpointRounding.AwayFromZero);
-                                    if (frameIndex >= frameCount)
-                                    {
-                                        logger.Warn("Anim " + i + " channel " + chan.NodeName + " has a key outside of time limits and will be ignored.");
-                                        continue;
-                                    }
-
-                                    // Convert quaternions back to rotations.
-                                    // This is similar to TRViewer's conversion routine.
-
-                                    var quatI = System.Numerics.Quaternion.Identity;
-                                    var quat = new System.Numerics.Quaternion(key.Value.X,
-                                                                              key.Value.Z,
-                                                                              key.Value.Y,
-                                                                             -key.Value.W);
-                                    quatI *= quat;
-
-                                    var eulers = MathC.QuaternionToEuler(quatI);
-                                    var rotation = new Vector3(eulers.X * 180.0f / (float)Math.PI,
-                                                               eulers.Y * 180.0f / (float)Math.PI,
-                                                               eulers.Z * 180.0f / (float)Math.PI);
-
-                                    ioAnim.Frames[frameIndex].Angles[chanIndex] += MathC.NormalizeAngle(rotation);
-                                }
-                        }
-
-                        newModel.Animations.Add(ioAnim);
-                    }
-                }
+                boneNames.Add(bone.Name);
             }
+        }
 
-            return newModel;
+        var orderedBones = new List<string>();
+
+        // Traverse hierarchy and add only nodes that are bones
+        TraverseBoneNodes(scene.RootNode, boneNames, orderedBones);
+
+        // Sort bones by name
+        orderedBones = orderedBones.OrderBy(m => m, new CustomComparer<string>(NaturalComparer.Do)).ToList();
+        return orderedBones;
+    }
+
+    private static void TraverseBoneNodes(Node node, HashSet<string> boneNames, List<string> output)
+    {
+        if (boneNames.Contains(node.Name))
+        {
+            output.Add(node.Name);
+        }
+
+        foreach (var child in node.Children)
+        {
+            TraverseBoneNodes(child, boneNames, output);
         }
     }
 }
