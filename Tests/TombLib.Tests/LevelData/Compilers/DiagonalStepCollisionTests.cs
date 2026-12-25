@@ -424,6 +424,48 @@ public class DiagonalStepCollisionTests
         }
     }
 
+    // FloorInfo::IsSurfaceDiagonalStep of the engine takes two halves of a floor for a step when their planes have different heights in the middle of the sector.
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(21)]
+    public void TombEngineMissesOnlyStepsThatTheCheckNames(int roomClicks)
+    {
+        var seen = new HashSet<(bool IsStep, bool IsMissed, DiagonalStepIssue Issue)>();
+
+        foreach (DiagonalSplit split in s_splits)
+        {
+            Room room = BuildRoom(TRVersion.Game.TombEngine, builder => builder.FloorCorners(X, Z, 0, 0, 0, 0, split));
+            (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
+
+            for (int shape = 0; shape < 4 * 4 * 4 * 4 * 4; shape++)
+            {
+                (int main, int low, int high, int stepLow, int stepHigh) = (shape % 4, shape / 4 % 4, shape / 16 % 4, shape / 64 % 4, shape / 256);
+                var floor = new SectorSurface { DiagonalSplit = split };
+
+                floor.SetHeight(split.GetMainCorner(), main * Click);
+                floor.SetHeight(atLowXEnd, low * Click);
+                floor.SetHeight(atHighXEnd, high * Click);
+                floor.SetStepDiagonal(stepLow * Click, stepHigh * Click);
+                room.Sectors[X, Z].Floor = floor;
+
+                var collision = new RoomSectorShape(room.Sectors[X, Z], true, Room.RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
+                bool isStep = (low, high) != (stepLow, stepHigh);
+                bool isMissed = isStep && collision.GetSplitPlane(true, roomClicks * Click).Z == collision.GetSplitPlane(false, roomClicks * Click).Z;
+                DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: true);
+                bool crossesInTheMiddle = isStep && low + high == stepLow + stepHigh;
+
+                Assert.AreEqual(crossesInTheMiddle ? DiagonalStepIssue.MissedStep : DiagonalStepIssue.None, issue, $"{split}, heights {main} {low} {high}, step half {stepLow} {stepHigh}");
+                Assert.IsTrue(!isMissed || issue == DiagonalStepIssue.MissedStep, $"{split}, heights {main} {low} {high}, step half {stepLow} {stepHigh}: the engine misses it.");
+                seen.Add((isStep, isMissed, issue));
+            }
+        }
+
+        // The planes are numbers with rounding errors, so the engine sees some of these steps by chance.
+        Assert.IsTrue(seen.Contains((true, true, DiagonalStepIssue.MissedStep)), "Steps that the engine misses.");
+        Assert.IsTrue(seen.Contains((true, false, DiagonalStepIssue.MissedStep)), "Steps of the same shape that it sees.");
+        Assert.IsTrue(seen.Contains((true, false, DiagonalStepIssue.None)), "All other steps.");
+    }
+
     /// <summary>Detaches the step half of the floor or ceiling of the test sector and raises it over the main half at the two ends of the diagonal.</summary>
     /// <param name="riseAtLowXEnd">The rise at the end of the diagonal with the lower X, in clicks.</param>
     /// <param name="riseAtHighXEnd">The rise at the end with the higher X, in clicks.</param>

@@ -357,9 +357,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (shape.DescribeReplacedDiagonal(isCeiling, reportRoom, reportPos) is string replaced)
                 _progressReporter.ReportWarn(replaced);
 
-            if (shape.HalvesCross && !_level.Settings.Engine.Sectors.HasCrossingDiagonalSteps)
+            if (!isCeiling && shape.HalvesCrossInTheMiddle && _level.Settings.Engine.Sectors.MissesStepsThatCrossInTheMiddle)
             {
-                _progressReporter.ReportWarn(shape.DescribeStep(isCeiling, reportRoom, reportPos) + " has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.");
+                _progressReporter.ReportWarn(shape.DescribeStep(isCeiling, reportRoom, reportPos) + " has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.");
             }
 
             if (shape.IsSplit)

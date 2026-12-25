@@ -62,6 +62,57 @@ public class DiagonalStepsCheckTests
     }
 
     [TestMethod]
+    [DataRow(-1, 1, true)]
+    [DataRow(2, -2, true)]
+    [DataRow(-1, 2, false, DisplayName = "Halves that cross beside the middle")]
+    [DataRow(0, 1, false, DisplayName = "Halves that meet at an end")]
+    [DataRow(1, 1, false, DisplayName = "A flat step")]
+    [DataRow(0, 0, false, DisplayName = "A fold")]
+    public void TombEngineCanMissAStepOfTheFloorWhoseHalvesCrossInTheMiddle(int riseAtLowXEnd, int riseAtHighXEnd, bool canMiss)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Room", 8, 8);
+        SectorSurface crossing = Step(riseAtLowXEnd, riseAtHighXEnd);
+
+        room.Room.Sectors[2, 3].Floor = crossing;
+
+        // The engine never asks whether a ceiling is a step.
+        room.Room.Sectors[3, 3].Ceiling = Offset(crossing, 12);
+
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+        Assert.AreEqual(canMiss ? 1 : 0, findings.Length);
+
+        if (!canMiss)
+            return;
+
+        StringAssert.StartsWith(findings[0].Message, "The diagonal step of (2, 3) floor has two halves that cross exactly in the middle of the diagonal. The heights are right in Tomb Engine");
+        Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
+    }
+
+    [TestMethod]
+    public void AGhostBlockCanMakeTheHalvesCrossInTheMiddle_AndAFlatStepHalfThatASlopeCrossesCountsToo()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Room", 8, 8);
+
+        // The drawn halves cross beside the middle, and the ghost block lifts one end of the step half.
+        room.Room.Sectors[2, 2].Floor = Step(-2, 1);
+        SectorSurface offsets = Step(1, 0);
+        room.GhostBlock(2, 2, offsets, default);
+
+        // The main half rises along the diagonal, and the step half is flat in the middle of it.
+        var slope = new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp };
+        slope.SetHeight(SectorEdge.XnZn, -Click);
+        slope.SetHeight(SectorEdge.XpZp, Click);
+        room.Room.Sectors[4, 4].Floor = slope;
+
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+        StringAssert.StartsWith(findings.Single().Message, "The diagonal step of (2, 2) floor, (4, 4) floor has two halves that cross exactly in the middle");
+    }
+
+    [TestMethod]
     public void AWallAndAnOpeningHaveNoStep_AndTheHeightsCountAsTheCollisionHoldsThem()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);

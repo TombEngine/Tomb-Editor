@@ -1401,7 +1401,7 @@ None.
 | `heightGrain` | integer | The unit, in world units, that every height of a floor, a ceiling and a room must be a multiple of for Lara to collide with it where it is drawn: 256 (whole clicks) in every engine except Tomb Engine, which takes any height (1). The building commands refuse other heights unless visualOffset is given. |
 | `diagonalSteps` | object | Which diagonal steps the collision of the engine holds as they are drawn. The editor draws and compiles every step in every game version; a step that the collision does not hold is built with a warning, and Lara stands at another height than the drawn one there (level.check finds them as diagonalSteps). |
 | `diagonalSteps.uneven` | boolean | Whether a step may be a different height at the two ends of the diagonal, for example a flat half beside a half that slopes along the diagonal. |
-| `diagonalSteps.crossing` | boolean | Whether the two halves of a step may cross: one half is the higher one at one end of the diagonal and the other half at the other end. |
+| `diagonalSteps.crossing` | boolean | Whether the two halves of a step may cross: one half is the higher one at one end of the diagonal and the other half at the other end. In Tomb Engine the heights are right, but it can miss that a floor is a step when the halves cross exactly in the middle of the diagonal; notes and the check diagonalSteps say so. |
 | `jumps` | object | How high and how far Lara jumps, measured from her animations: how low a ceiling may be, how high a ledge and how long a gap at the most. They are the same whatever the movement limits are. |
 | `jumps.source` | string | Where the numbers come from and what they are good for. |
 | `jumps.up` | object | The jump straight up, with her arms raised. |

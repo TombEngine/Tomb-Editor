@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
 /// Checks that the collision of the engine holds the diagonal steps of the floors and the ceilings as they are drawn: steps that are a different height at the two ends of the diagonal
-/// (<see cref="SectorRules.HasUnevenDiagonalSteps"/>) and steps whose halves cross (<see cref="SectorRules.HasCrossingDiagonalSteps"/>). It also finds the diagonals of ghost blocks that do not
+/// (<see cref="SectorRules.HasUnevenDiagonalSteps"/>) and steps whose halves cross (<see cref="SectorRules.HasCrossingDiagonalSteps"/>, <see cref="SectorRules.MissesStepsThatCrossInTheMiddle"/>). It also finds the diagonals of ghost blocks that do not
 /// fit the drawn sector or the engine.
 /// </summary>
 /// <remarks>The editor draws and compiles such a step in every engine, and it can be out of the reach of Lara, so a finding is a warning, one for each room and issue.</remarks>
@@ -68,6 +68,7 @@ public sealed class DiagonalStepsCheck : ILevelCheck
         DiagonalStepIssue.Uneven => "Give the step the same height at both ends of the diagonal (geometry.raise with halves and an arrow), or keep Lara away from it.",
         DiagonalStepIssue.OneSlopeStep => "Make both halves flat (geometry.join-halves, geometry.raise with halves and an arrow), or keep Lara away from it.",
         DiagonalStepIssue.Crossing => "Move one end of a half until the halves no longer cross (geometry.raise with halves and an arrow), or keep Lara away from it.",
+        DiagonalStepIssue.MissedStep => "Move one end of a half until the halves cross elsewhere or no longer (geometry.raise with halves and an arrow), or leave it if nothing runs along the step.",
         DiagonalStepIssue.OneSlope => "Give the ghost block no diagonal in this game (objects.edit), or keep Lara away from it.",
         DiagonalStepIssue.ReplacedDiagonal => "Turn the diagonal of the ghost block by a quarter (objects.edit), if the drawn floor is meant to be in the collision.",
         _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "No finding of this check.")

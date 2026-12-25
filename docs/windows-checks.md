@@ -1622,7 +1622,7 @@ In the game (TombEngine, TR4 or TRNG, TR3; TR1 and TR2 for the warnings):
 9. Ghost blocks over a fold along the other line: the collision is that of the ghost block, and the drawn fold is gone from it.
 10. Crossing steps: walk over each end, along the diagonal and across it. Write down for each engine where Lara stands too high or too low,
     goes through the wall or is stopped by nothing. TombEngine: the heights should be right, and the step is not seen as one where the two
-    halves meet in the middle.
+    halves meet in the middle: run along such a step and along one whose halves cross elsewhere, and compare how Lara is turned.
 
 ## Run 11: the fixes before version 3.0
 

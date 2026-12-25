@@ -60,6 +60,7 @@ internal static class Tr4
             HasTriangles = true,
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

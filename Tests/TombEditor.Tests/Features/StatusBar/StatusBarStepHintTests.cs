@@ -67,7 +67,7 @@ public class StatusBarStepHintTests
     }
 
     [TestMethod]
-    public void AnUnevenStepHasNoHintInTombEngine_AndACrossingOneHas()
+    public void InTombEngineOnlyAStepWhoseHalvesCrossInTheMiddleHasAHint()
     {
         WithBar(TRVersion.Game.TombEngine, static (editor, bar) =>
         {
@@ -78,7 +78,12 @@ public class StatusBarStepHintTests
 
             SetStep(editor, -1, 2);
 
-            StringAssert.Contains(bar.StepHintText, "cross");
+            Assert.IsFalse(bar.HasStepHint, "The engine holds halves that cross.");
+
+            SetStep(editor, -1, 1);
+
+            Assert.AreEqual("Diagonal step: Tomb Engine may not see it as a step", bar.StepHintText);
+            StringAssert.Contains(bar.StepHintTooltip, "The heights are right in Tomb Engine");
         });
     }
 

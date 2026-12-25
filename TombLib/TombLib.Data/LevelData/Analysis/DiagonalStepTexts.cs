@@ -30,6 +30,9 @@ public static class DiagonalStepTexts
             DiagonalStepIssue.Crossing => $"has two halves that cross in the middle of the diagonal. The collision of {engine} does not hold such a step, so Lara can stand at a wrong height or walk "
                 + "through it.",
 
+            DiagonalStepIssue.MissedStep => $"has two halves that cross exactly in the middle of the diagonal. The heights are right in {engine}, but it knows a diagonal step by the heights in the "
+                + "middle, which are equal here, so it can miss this one: Lara is turned as by a straight wall when she runs along the step, and an electric cleaner or a squishy block can drive onto it.",
+
             DiagonalStepIssue.OneSlope => $"is one of a ghost block. {engine} writes one slope for a whole floor or ceiling, so the two halves are not in the collision and a wall half is not solid.",
 
             DiagonalStepIssue.ReplacedDiagonal => "is one of a ghost block and runs along the other line than the drawn fold or step. The collision has one diagonal, which is the one of the ghost "

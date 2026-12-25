@@ -168,6 +168,7 @@ public partial class StatusBarViewModel : ObservableObject
             DiagonalStepIssue.Uneven => (_localizationService.Format("UnevenDiagonalStep", engine), _localizationService.Format("UnevenDiagonalStepTooltip", engine)),
             DiagonalStepIssue.OneSlopeStep => (_localizationService.Format("OneSlopeDiagonalStep", engine), _localizationService.Format("OneSlopeDiagonalStepTooltip", engine)),
             DiagonalStepIssue.Crossing => (_localizationService.Format("CrossingDiagonalStep", engine), _localizationService.Format("CrossingDiagonalStepTooltip", engine)),
+            DiagonalStepIssue.MissedStep => (_localizationService.Format("MissedDiagonalStep", engine), _localizationService.Format("MissedDiagonalStepTooltip", engine)),
             DiagonalStepIssue.OneSlope => (_localizationService.Format("OneSlopeGhostBlock", engine), _localizationService.Format("OneSlopeGhostBlockTooltip", engine)),
             DiagonalStepIssue.ReplacedDiagonal => (_localizationService["ReplacedDiagonal"], _localizationService["ReplacedDiagonalTooltip"]),
             _ => (string.Empty, null)

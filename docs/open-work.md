@@ -257,7 +257,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising. (`objects.edit` does
   it for a ghost block.)
 - A release of TombEngine that compares the two planes of a step along the whole diagonal, not only in the middle of the sector, sets
-  `HasCrossingDiagonalSteps` to true (`Engines/Specs/TombEngine.cs`), and the warnings about crossing halves stop.
+  `MissesStepsThatCrossInTheMiddle` to false (`Engines/Specs/TombEngine.cs`), and the warnings about halves that cross in the middle stop.
+- The two planes of a fold, which meet along the diagonal, can differ in the middle of the sector by a rounding error of the level compiler
+  (`RoomSectorShape.GetSplitPlane`), and TombEngine then takes the fold for a diagonal step. Heights that the compiler works out without a
+  division by the normal would be equal there.
 - On a ceiling the 3D view draws the arrows on the wall faces of a diagonal with the split of the floor (`LevelRenderer.ArrowIndex`).
 - `rooms.build` flattens a detached half of a wall that it writes again.
 - Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows

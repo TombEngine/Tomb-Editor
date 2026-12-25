@@ -1,33 +1,9 @@
-warnings: 29
+warnings: 5
   Tomb Engine executable was not found in game directory.
-  Diagonal floor step in room 'Crossing' at <2, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <2, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <2, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <2, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <2, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <2, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <2, 8> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <4, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <4, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <4, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <4, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <4, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <4, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <4, 8> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <6, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <6, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <6, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <6, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <6, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <6, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <6, 8> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <8, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <8, 2> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <8, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <8, 4> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <8, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal ceiling step in room 'Crossing' at <8, 6> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
-  Diagonal floor step in room 'Crossing' at <8, 8> has two halves that cross. The engine gets the heights of both, but it compares them only in the middle of the sector, so it can miss the wall between them.
+  Diagonal floor step in room 'Crossing' at <2, 4> has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.
+  Diagonal floor step in room 'Crossing' at <4, 4> has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.
+  Diagonal floor step in room 'Crossing' at <6, 4> has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.
+  Diagonal floor step in room 'Crossing' at <8, 4> has two halves that cross exactly in the middle of the sector. The heights are right, but the engine compares the halves only there, so it can miss the step: Lara is turned as by a straight wall when she runs along it, and an electric cleaner or a squishy block can drive onto it.
 rooms: 1
   0 Crossing:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}

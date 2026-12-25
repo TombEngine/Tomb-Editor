@@ -79,7 +79,7 @@ public sealed record TriangleRules(
 /// <param name="Crossing">Whether the two halves of a step may cross.</param>
 public sealed record EngineDiagonalSteps(
     [property: Description("Whether a step may be a different height at the two ends of the diagonal, for example a flat half beside a half that slopes along the diagonal.")] bool Uneven,
-    [property: Description("Whether the two halves of a step may cross: one half is the higher one at one end of the diagonal and the other half at the other end.")] bool Crossing)
+    [property: Description("Whether the two halves of a step may cross: one half is the higher one at one end of the diagonal and the other half at the other end. In Tomb Engine the heights are right, but it can miss that a floor is a step when the halves cross exactly in the middle of the diagonal; notes and the check diagonalSteps say so.")] bool Crossing)
 {
     /// <summary>Describes the diagonal steps of an engine.</summary>
     /// <param name="rules">The rules of its sectors.</param>

@@ -8,7 +8,7 @@ namespace TombLib.LevelData.Analysis;
 
 /// <summary>
 /// Finds the diagonal steps whose collision an engine does not hold as the editor draws them (<see cref="SectorRules.HasUnevenDiagonalSteps"/> and
-/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>), and the diagonals of ghost blocks that do not fit the drawn sector or the engine. The level check, the hint of the status bar and the notes of the agent commands all ask here.
+/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>), those that the engine can miss (<see cref="SectorRules.MissesStepsThatCrossInTheMiddle"/>), and the diagonals of ghost blocks that do not fit the drawn sector or the engine. The level check, the hint of the status bar and the notes of the agent commands all ask here.
 /// </summary>
 public static class DiagonalStepIssues
 {
@@ -39,6 +39,10 @@ public static class DiagonalStepIssues
         {
             issue = Find(floor ? sector.Floor : sector.Ceiling, rules);
         }
+
+        // The game takes the surface with the offsets of the ghost block, so they count here for a drawn step, too.
+        if (issue == DiagonalStepIssue.None && floor && rules.MissesStepsThatCrossInTheMiddle && !sector.HasCollisionWall && sector.GetCollisionSurface(floor).HalvesCrossInTheMiddle)
+            issue = DiagonalStepIssue.MissedStep;
 
         if (issue == DiagonalStepIssue.None)
             return issue;

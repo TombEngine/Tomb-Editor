@@ -24,8 +24,9 @@ rooms with heights off the clicks. The extra splits of a wall are only drawn, so
 
 **A diagonal step can ask for more than the engine holds.** `rules.get` `diagonalSteps` says whether the collision holds
 a step that is a different height at the two ends of the diagonal (`uneven`, only TombEngine) and one whose halves cross
-(`crossing`). Such a step is built all the same; the answers of the sector commands name it in `notes`, and the
-`diagonalSteps` check of `level.check` lists it. TR1 and TR2 write one slope for a whole floor or ceiling, so a step with a
+(`crossing`, only TombEngine, which can still miss a floor step whose halves cross exactly in the middle). Such a step is
+built all the same; the answers of the sector commands name it in `notes`, and the `diagonalSteps` check of `level.check`
+lists it. TR1 and TR2 write one slope for a whole floor or ceiling, so a step with a
 tilted half is named there too.
 
 **A sector is two triangles.** Its floor and its ceiling each have two halves with a texture of their own; see

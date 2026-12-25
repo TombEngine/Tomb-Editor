@@ -296,6 +296,8 @@
         "OneSlopeDiagonalStepTooltip": "A selected diagonal step has a tilted step half, or a main half that slopes along the diagonal. The editor draws it and builds it, but {0} writes one slope for a whole floor or ceiling, so Lara stands at another height than the drawn one there.",
         "CrossingDiagonalStep": "Diagonal step: {0} has no collision for halves that cross",
         "CrossingDiagonalStepTooltip": "The two halves of a selected diagonal step cross. The editor draws them and builds them, but {0} does not collide with such a step correctly: Lara can stand at a wrong height or walk through it.",
+        "MissedDiagonalStep": "Diagonal step: {0} may not see it as a step",
+        "MissedDiagonalStepTooltip": "The two halves of a selected floor cross exactly in the middle of the diagonal. The heights are right in {0}, but it knows a diagonal step by the heights in the middle, which are equal here, so it can miss this one: Lara is turned as by a straight wall when she runs along the step, and an electric cleaner or a squishy block can drive onto it. Raise or lower one end of a half to let the halves cross elsewhere.",
         "OneSlopeGhostBlock": "Ghost block: {0} has no collision for its diagonal",
         "OneSlopeGhostBlockTooltip": "The ghost block has a diagonal of its own. {0} writes one slope for a whole floor or ceiling, so the two halves are not in the collision and a wall half is not solid.",
         "ReplacedDiagonal": "Ghost block: its diagonal replaces the drawn one",

@@ -51,6 +51,7 @@ internal static class Tr3
             HasTriangles = true,
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

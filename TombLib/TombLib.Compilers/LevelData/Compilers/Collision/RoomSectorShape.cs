@@ -50,6 +50,12 @@ internal readonly struct RoomSectorShape
     /// </summary>
     public readonly bool HalvesCross;
 
+    /// <summary>
+    /// Gets whether the surface is a diagonal step whose halves cross exactly in the middle of the sector (<see cref="SectorSurface.HalvesCrossInTheMiddle"/>). A flat step half that a sloped
+    /// main half crosses counts too: it makes the same planes.
+    /// </summary>
+    public readonly bool HalvesCrossInTheMiddle;
+
     /// <summary>Gets whether the diagonal is the one of a ghost block instead of a drawn one (<see cref="GhostBlockInstance.HasActingDiagonal"/>).</summary>
     public readonly bool IsGhostBlockDiagonal;
 
@@ -144,7 +150,10 @@ internal readonly struct RoomSectorShape
         DiagonalStepAtXp = heights.StepAtXp;
         StepHalfApproximation = heights.StepHalfApproximation;
         StepHalfHasOwnHeights = surface.StepHalfHasOwnHeights;
-        HalvesCross = !isCollisionWall && !(SplitPortalFirst && SplitPortalSecond) && collision.StepHalfDetached && collision.HalvesCross;
+
+        bool hasCollisionStep = !isCollisionWall && !(SplitPortalFirst && SplitPortalSecond);
+        HalvesCross = hasCollisionStep && collision.StepHalfDetached && collision.HalvesCross;
+        HalvesCrossInTheMiddle = hasCollisionStep && collision.HalvesCrossInTheMiddle;
     }
 
     /// <summary>Reads the floor and the ceiling of a sector that is not a complete wall, each with the traversable portal through it.</summary>

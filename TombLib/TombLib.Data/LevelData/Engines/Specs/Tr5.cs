@@ -52,6 +52,7 @@ internal static class Tr5
             HasTriangles = true,
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
+            MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HeightGrain = Level.FullClickHeight
         },

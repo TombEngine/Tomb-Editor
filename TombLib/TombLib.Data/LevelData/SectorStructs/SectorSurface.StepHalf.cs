@@ -144,6 +144,19 @@ public partial struct SectorSurface
         }
     }
 
+    /// <summary>Gets whether the two halves of the diagonal step cross exactly in the middle of the diagonal: one is as far above the other at one end as it is below it at the other.</summary>
+    public readonly bool HalvesCrossInTheMiddle
+    {
+        get
+        {
+            if (!HalvesCross)
+                return false;
+
+            (int atLowXEnd, int atHighXEnd) = GetStepRise();
+            return atLowXEnd == -atHighXEnd;
+        }
+    }
+
     /// <summary>
     /// Gets whether the diagonal step has a wall that faces the main half: the step half is past the main half at one end of the diagonal and not at the other, so the halves cross or meet at
     /// that other end. Past it at both ends is the step turned round, which has no such wall. A step half that is flat at its apex has none either: rooms from before the halves could cross hold

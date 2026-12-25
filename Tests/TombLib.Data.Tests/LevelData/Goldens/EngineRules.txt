@@ -119,7 +119,8 @@ can a wall be climbed                                                     | no  
 can a ceiling be a monkey swing                                           | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 does the engine know the split of a floor or ceiling                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 does the collision hold a diagonal step of another height at its two ends | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
-does the collision hold a diagonal step whose halves cross                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does the collision hold a diagonal step whose halves cross                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can the engine miss a step whose halves cross in the middle               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 smallest step of a height, in units                                       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
 is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
