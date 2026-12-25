@@ -9,7 +9,7 @@ namespace TombEditor.Commands.Spatial;
 /// <param name="X">The sector on X, in the room.</param>
 /// <param name="Z">The sector on Z, in the room.</param>
 public sealed record SectorAddress(
-    [property: Description("The slot of the room. A flip room is not taken: the spatial queries read the level with every flip map off, so pass its base room.")] int Room,
+    [property: Description("The slot of the room. The level is read with every flip map off; with a flip room, the flip map of its group is on.")] int Room,
     [property: Description("The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0).")] int X,
     [property: Description("The sector on Z, in sectors from the corner of the room with the lowest X and Z (the border wall is 0).")] int Z);
 

@@ -41,11 +41,11 @@ public class SpatialQueryTests
     }
 
     [TestMethod]
-    public void ASectorIsReadWithItsMovesAndLimits_AndAFlipRoomOrAWallIsRefused()
+    public void ASectorIsReadWithItsMovesAndLimits_AndAWallIsRefused()
     {
-        (SectorAnswer open, CommandRunResult flipped, CommandRunResult wall) = WithFixture(static editor => (
+        (SectorAnswer open, SectorAnswer flipped, CommandRunResult wall) = WithFixture(static editor => (
             Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 1, 1)),
-            HostRuns.Run(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1), asAgent: true),
+            Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1)),
             HostRuns.Run(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 2, 4), asAgent: true)));
 
         Assert.AreEqual(new PlaceInfo(FixtureLevel.HallSlot, 1, 1, 0, false), open.Place);
@@ -54,8 +54,7 @@ public class SpatialQueryTests
         Assert.AreEqual(MoveKind.Wall, open.Moves.Single(static move => move.Side == Side.West).Kind, "West of (1, 1) is the border wall.");
         Assert.AreEqual(762, open.Limits.Headroom);
         Assert.IsNotNull(open.Limits.CrawlHeight, "TombEngine has crawling.");
-        Assert.AreEqual(CommandRunOutcome.InvalidArguments, flipped.Outcome);
-        StringAssert.Contains(flipped.Message, "flip room");
+        Assert.AreEqual(FixtureLevel.FlippedSlot, flipped.Place.Room, "A flip room is read with its flip map on.");
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, wall.Outcome);
     }
 
