@@ -95,6 +95,7 @@ public class TexInfoManager
         if (_dataHasBeenLaidOut)
             throw new InvalidOperationException("Data has been already laid out for this TexInfoManager. Reinitialize it if you want to restart texture collection.");
 
+        request = request with { Area = PixelSnap.Snap(request.Area) };
         TextureArea area = request.Area;
 
         if (request.IsForTriangle ? area.AreTriangleCoordsOutOfBounds(MaxFaceSize) : area.AreQuadCoordsOutOfBounds(MaxFaceSize))
