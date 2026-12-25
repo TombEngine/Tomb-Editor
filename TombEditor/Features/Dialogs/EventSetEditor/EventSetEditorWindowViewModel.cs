@@ -98,6 +98,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (!GenericMode)
                 SelectedSet = _instance!.EventSet;
 
+            if (ScriptingUtils.NodeCatalogProblems.Count > 0)
+                editor.SendMessage(string.Join("\n", ScriptingUtils.NodeCatalogProblems), PopupType.Warning);
+
             _editor.EditorEventRaised += OnEditorEventRaised;
 
             // Last, so that a failing constructor does not leave undo blocked.

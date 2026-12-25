@@ -68,11 +68,27 @@ namespace TombLib.Utils
         public static string GameNodeScriptPath = Path.Combine("Scripts", "Engine", "NodeCatalogs");
         public static string NodeScriptPath => Path.Combine(DefaultPaths.CatalogsDirectory, "TEN Node Catalogs");
 
-        public static readonly List<NodeFunction> NodeFunctions = GetAllNodeFunctions(NodeScriptPath);
+        // Filled while the functions are read, so it comes before them.
+        private static readonly List<string> _nodeCatalogProblems = new List<string>();
 
-        private static List<NodeFunction> GetAllNodeFunctions(string path, List<NodeFunction> list = null, int depth = 0)
+        public static readonly List<NodeFunction> NodeFunctions = GetAllNodeFunctions();
+
+        /// <summary>Gets a sentence for each node catalog that could not be read to its end, whose other functions are missing in <see cref="NodeFunctions"/>.</summary>
+        public static IReadOnlyList<string> NodeCatalogProblems => _nodeCatalogProblems;
+
+        private static List<NodeFunction> GetAllNodeFunctions()
         {
-            var result = list == null ? new List<NodeFunction>() : list;
+            var result = ReadNodeCatalogs(NodeScriptPath, _nodeCatalogProblems);
+#if DEBUG
+            if (_nodeCatalogProblems.Count > 0)
+                throw new Exception(string.Join(Environment.NewLine, _nodeCatalogProblems));
+#endif
+            return result;
+        }
+
+        internal static List<NodeFunction> ReadNodeCatalogs(string path, List<string> problems)
+        {
+            var result = new List<NodeFunction>();
 
             if (!Directory.Exists(path))
                 return result;
@@ -245,13 +261,11 @@ namespace TombLib.Utils
                     nodeFunction = new NodeFunction();
                 }
             }
-            catch
+            catch (Exception exc)
             {
-#if DEBUG
-                throw;
-#else
-                continue;
-#endif
+                var message = "The node catalog " + Path.GetFileName(file) + " has an error, so some of its nodes are missing: " + exc.Message;
+                logger.Error(exc, message);
+                problems.Add(message);
             }
 
             // Check for duplicate functions

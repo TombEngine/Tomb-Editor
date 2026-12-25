@@ -221,6 +221,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | A new or copied event set could get the name of another one, for example the second copy of a set. Nodes and the engine then found only the first of them, and a new name for one moved the nodes of both | Each gets a name of its own: a new set the next free number, a copy "(copy)", "(copy 2)" and so on, as rooms do. Levels that have two sets of one name already open as before |
 | fix | "Replace object": a swap with only one object chosen left the old text in the emptied field and the old choices of what to compare | The emptied field asks for an object, and the choices are those of the object that is now the source |
 | fix | Two event sets with the same name counted as one when they differed only in the activators, in the "else" nodes, in the kind, size or lock of a node, or in the names of arguments. A pasted volume then took the set that was there, and in the built Tomb Engine level a volume could run the other set | They count as one only when everything in them is the same. A pasted volume brings its own set when it differs |
+| fix | An error in a file of the node catalogs dropped the rest of its nodes without a word. | The window of the event sets warns when it opens, with the name of the file and the reason; the log has the same. |
 
 ### Small sizes
 
