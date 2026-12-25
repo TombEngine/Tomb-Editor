@@ -250,13 +250,13 @@ namespace WadTool
 
             // Calculate evolution
             float frameCount = loop || reverse ? Selection.Y - Selection.X : CurrentFrameIndex - Selection.X;
-            float currentStep = 0;
+            float currentStep = Math.Min(0, frameCount);
 
             int index = 0;
             foreach (var keyframe in ActiveFrames)
             {
                 float midFrame = CurrentFrameIndex - Selection.X;
-                float bias = (currentStep <= midFrame) ? (reverse ? 1.0f : currentStep / midFrame) : (frameCount - currentStep) / (frameCount - midFrame);
+                float bias = (currentStep <= midFrame) ? (reverse || midFrame == 0 ? 1.0f : currentStep / midFrame) : (frameCount - currentStep) / (frameCount - midFrame);
 
                 // Single-pass smoothstep doesn't look organic on fast animations, hence we're using 2-pass smootherstep here.
                 float weight = smooth ? (float)MathC.SmoothStep(0, 1, MathC.SmoothStep(0, 1, bias)) : bias;

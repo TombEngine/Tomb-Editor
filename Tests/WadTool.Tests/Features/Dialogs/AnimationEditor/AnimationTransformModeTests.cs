@@ -25,6 +25,27 @@ public sealed class AnimationTransformModeTests
             CollectionAssert.AreEqual(new[] { first, second, third, fourth }, Move(mode, start, start + 3, cursor: start + 1), $"The selection starts at key frame {start}.");
     }
 
+    /// <summary>With the cursor at the first or the last selected key frame there is nothing before or after it, and every value stays a number.</summary>
+    [TestMethod]
+    [DataRow(AnimTransformMode.Simple, 0, 1.0f, 1.0f, 1.0f)]
+    [DataRow(AnimTransformMode.Linear, 0, 1.0f, 1.0f, 1.0f)]
+    [DataRow(AnimTransformMode.Smooth, 0, 1.0f, 1.0f, 1.0f)]
+    [DataRow(AnimTransformMode.LinearReverse, 0, 1.0f, 0.5f, 0.0f)]
+    [DataRow(AnimTransformMode.SymmetricLinear, 0, 1.0f, 0.5f, 0.0f)]
+    [DataRow(AnimTransformMode.Symmetric, 0, 1.0f, 0.5f, 0.0f)]
+    [DataRow(AnimTransformMode.Linear, 2, 0.0f, 0.5f, 1.0f)]
+    [DataRow(AnimTransformMode.LinearReverse, 2, 1.0f, 1.0f, 1.0f)]
+    [DataRow(AnimTransformMode.SymmetricLinear, 2, 0.0f, 0.5f, 1.0f)]
+    public void TheKeyFrameAtTheCursor_ChangesInFull(AnimTransformMode mode, int cursor, float first, float second, float third)
+        => CollectionAssert.AreEqual(new[] { first, second, third }, Move(mode, 0, 2, cursor));
+
+    /// <summary>The cursor can leave the selected key frames. Those after it follow it in full in the modes that do not fade out.</summary>
+    [TestMethod]
+    [DataRow(AnimTransformMode.Linear)]
+    [DataRow(AnimTransformMode.Smooth)]
+    public void KeyFramesAfterTheCursor_ChangeInFull(AnimTransformMode mode)
+        => CollectionAssert.AreEqual(new[] { 1.0f, 1.0f, 1.0f }, Move(mode, 2, 4, cursor: 1));
+
     // Moves the bone at the cursor by 100 units and gets the part of it that each selected key frame got.
     private static float[] Move(AnimTransformMode mode, int first, int last, int cursor)
     {
@@ -39,6 +60,8 @@ public sealed class AnimationTransformModeTests
         Vector3 position = editor.CurrentKeyFrame.Translations[0];
 
         editor.UpdateTransform(0, editor.CurrentKeyFrame.Rotations[0], position + new Vector3(100.0f, 0.0f, 0.0f));
+
+        Assert.IsFalse(editor.ActiveFrames.Any(static frame => float.IsNaN(frame.Quaternions[0].X)), "The pose of a key frame is lost.");
 
         return [.. editor.ActiveFrames.Select((frame, index) => (float)Math.Round((frame.Translations[0].X - before[index]) / 100.0f, 3))];
     }

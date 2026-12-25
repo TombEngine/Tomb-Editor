@@ -420,6 +420,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | Animation editor, sound preview "Land with material": with exactly two footstep sounds in the reference level WadTool hung for good. The last footstep sound was never played, and a single one neither | The footsteps change between all footstep sounds of the level |
 | fix | Mesh editor: painting the shades or the weights of vertices built the whole mesh again for each vertex, which is slow in large meshes | Only the colors change while you paint |
 | fix | Animation editor, "Smooth reverse" and "Linear reverse": the change did not fade out over the selected key frames when the selection did not start at the first key frame | It fades from the key frame at the cursor to the last selected one, wherever the selection starts |
+| fix | Animation editor: with several key frames selected and the cursor at the first of them, the modes "Smooth", "Linear" and the two symmetric ones did not change the key frame at the cursor, and the bone vanished from the view. With the cursor before the selection the first selected key frame went wrong too | The key frame at the cursor always changes in full, and so do those after it in the modes that do not fade out |
 
 ## TombIDE
 
