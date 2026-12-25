@@ -1,0 +1,413 @@
+log
+  TombEngine Project Converter
+   
+  LARA -> [0] LARA
+  SHOTGUN_ANIM -> [4] SHOTGUN_ANIM
+      Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+  LARA_HOLSTERS -> [17] LARA_HOLSTERS
+      Copying holsters meshes for LARA_HOLSTERS
+  HAIR -> [37] HAIR_PRIMARY
+      Adjusting mesh connections for HAIR_PRIMARY
+  WARNING:     Slot VEHICLE_EXTRA is not supported by TombEngine and it will be remapped to ANIMATING33
+  VEHICLE_EXTRA -> [1232] ANIMATING33
+  SKELETON -> [255] SKELETON
+  WARNING:     Slot GUIDE_MIP is not supported by TombEngine and it will be remapped to ANIMATING34
+  GUIDE_MIP -> [1233] ANIMATING34
+  TRAPDOOR1 -> [375] TRAPDOOR1
+      Adjusting bridge object collision box TRAPDOOR1
+      Adjusting bridge bounds for TRAPDOOR1
+  TEETH_SPIKES -> [341] TEETH_SPIKES
+  FIREROPE -> [364] FIREROPE
+      Removing collision for FIREROPE
+  TWOBLOCK_PLATFORM -> [388] TWOBLOCK_PLATFORM
+      Adjusting bridge object collision box TWOBLOCK_PLATFORM
+      Adjusting bridge bounds for TWOBLOCK_PLATFORM
+  EXPANDING_PLATFORM -> [423] EXPANDING_PLATFORM
+      Adjusting mesh and pivot point for EXPANDING_PLATFORM
+  SWITCH_TYPE1 -> [800] SWITCH_TYPE1
+      Fixing switch state ID order for SWITCH_TYPE1
+  TURN_SWITCH -> [825] TURN_SWITCH
+      Modifying collision for TURN_SWITCH
+  MEMCARD_LOAD_INV_ITEM -> [990] PC_LOAD_INV_ITEM
+      Adding STOPWATCH from reference Wad2
+  MEMCARD_SAVE_INV_ITEM -> [991] PC_SAVE_INV_ITEM
+  ANIMATING12 -> [1211] ANIMATING12
+      Removing collision for ANIMATING12
+  WARNING:     Slot BINOCULAR_GRAPHICS is not supported by TombEngine and it will be remapped to ANIMATING35
+  BINOCULAR_GRAPHICS -> [1234] ANIMATING35
+  Moveable #463: -> [1354] DEFAULT_SPRITES
+      DEFAULT_SPRITES found, adding new sprites slots from a reference Wad2
+      Adding DEFAULT_SPRITES
+      Adding MISC_SPRITES
+      Adding FIRE_SPRITES
+  Moveable #464: -> [1355] MISC_SPRITES
+  Moveable #470: -> [1235] Sprite sequence #1235
+  Saving <folder>/wad0.wad2 to <folder>/wad0_TombEngine.wad2
+  WARNING: Slot not found! 99
+   
+  Project was converted successfully!
+  Notes about the conversion:
+   
+     - Enemies now have MESHSWAP slots (e.g., BADDY2 -> MESHSWAP_BADDY2), use WadTool for remapping these slots.
+     - Some slots are not supported and were added as ANIMATING above 16.
+     - TEN uses different slots for every sprite (fire, smoke). They were added from a reference Wad2.
+     - Soundmap has been updated to the TombEngine map. Sounds are converted from their legacy counterparts automatically
+     - TRNG triggers are not supported and won't be compiled.
+     - TEN requires new LARA object which was copied from reference Wad2.
+     - Weapon anims and holsters objects have changed and were also converted.
+
+wad 0: TombEngine, notes "Autoconverted from palace.prj2"
+moveable 0 LARA: from the reference wad
+moveable 4 SHOTGUN_ANIM: was 3
+  -     mesh M7 name="M3_7" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(72.0000,0.0000,80.0000) radius=102.4500 box=[(8.0000,-64.0000,32.0000)..(136.0000,64.0000,128.0000)]
+  -       positions=n=5 fnv=fa49bd3b960976bc
+  -       normals count=5 n=5 fnv=3c6181a4b5fc3416
+  -       colors count=5 n=5 fnv=f4e36867f176cd3b
+  +     mesh M7 name="M3_14" lighting=Normals hidden=True vertices=5 polys=3 quads=2 triangles=1
+  +       sphere center=(79.0000,0.0000,192.0000) radius=102.4500 box=[(15.0000,136.0000,124.0000)..(143.0000,264.0000,220.0000)]
+  +       positions=n=5 fnv=bd2673bf232d9a8a
+  +       normals count=5 n=5 fnv=ac40fbd6cb391e47
+  +       colors count=5 n=5 fnv=3936d483fc86c105
+  -     mesh M14 name="M3_14" lighting=Normals hidden=True vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(79.0000,0.0000,192.0000) radius=102.4500 box=[(15.0000,-64.0000,144.0000)..(143.0000,64.0000,240.0000)]
+  -       positions=n=5 fnv=fbb6b6dd2aab19f9
+  -       normals count=5 n=5 fnv=ac40fbd6cb391e47
+  -       colors count=5 n=5 fnv=3936d483fc86c105
+  +     mesh M14 name="M3_7" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  +       sphere center=(72.0000,0.0000,80.0000) radius=102.4500 box=[(8.0000,-64.0000,32.0000)..(136.0000,64.0000,128.0000)]
+  +       positions=n=5 fnv=fa49bd3b960976bc
+  +       normals count=5 n=5 fnv=3c6181a4b5fc3416
+  +       colors count=5 n=5 fnv=f4e36867f176cd3b
+moveable 17 LARA_HOLSTERS: was 13
+  -   bones=9 animations=1 skin=none
+  +   bones=15 animations=1 skin=none
+  -     mesh M0 name="M13_0" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(65.0000,0.0000,-32.0000) radius=102.4500 box=[(1.0000,-64.0000,-80.0000)..(129.0000,64.0000,16.0000)]
+  -       positions=n=5 fnv=81b825876e6deb89
+  -       normals count=5 n=5 fnv=bb6528a5ff9c187d
+  -       colors count=5 n=5 fnv=2033827622bbb811
+  +     mesh M0 name="M0_0" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(97.0000,0.0000,-56.0000) radius=136.0000 box=[(1.0000,-64.0000,-128.0000)..(193.0000,64.0000,16.0000)]
+  +       positions=n=7 fnv=2363cf996ff5c741
+  +       normals count=7 n=7 fnv=6529126e78e4dce4
+  +       colors count=7 n=7 fnv=bb2eceaf46d383fb
+  -     mesh M1 name="M13_1" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(66.0000,0.0000,-16.0000) radius=102.4500 box=[(2.0000,-64.0000,-64.0000)..(130.0000,64.0000,32.0000)]
+  -       positions=n=5 fnv=4e66aec87cd5fbb3
+  -       normals count=5 n=5 fnv=4b77cfee06da0fe3
+  -       colors count=5 n=5 fnv=943ca16aecbbc47c
+  +     mesh M1 name="M13_4" lighting=Normals hidden=True vertices=5 polys=3 quads=2 triangles=1
+  +       sphere center=(69.0000,0.0000,32.0000) radius=102.4500 box=[(5.0000,-64.0000,-16.0000)..(133.0000,64.0000,80.0000)]
+  +       positions=n=5 fnv=d73f95543db5797b
+  +       normals count=5 n=5 fnv=6ec78086c07bd779
+  +       colors count=5 n=5 fnv=b8ac278f50a12b52
+  -       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  -       textureUse=T0x3
+  +       textureAreas=n=3 fnv=b37f52b0d3615e4f
+  +       textureUse=T1x3
+  -     mesh M2 name="M13_2" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(67.0000,0.0000,0.0000) radius=102.4500 box=[(3.0000,-64.0000,-48.0000)..(131.0000,64.0000,48.0000)]
+  -       positions=n=5 fnv=4d4284e76fdc8f43
+  -       normals count=5 n=5 fnv=4bfe5f76a6fb9b63
+  -       colors count=5 n=5 fnv=fef84e8b4b62d807
+  +     mesh M2 name="M0_2" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(99.0000,0.0000,-24.0000) radius=136.0000 box=[(3.0000,-64.0000,-96.0000)..(195.0000,64.0000,48.0000)]
+  +       positions=n=7 fnv=fde2a8ff85d0b349
+  +       normals count=7 n=7 fnv=dd663ee34bc87465
+  +       colors count=7 n=7 fnv=3a88607f4fea0414
+  -     mesh M3 name="M13_3" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(68.0000,0.0000,16.0000) radius=102.4500 box=[(4.0000,-64.0000,-32.0000)..(132.0000,64.0000,64.0000)]
+  -       positions=n=5 fnv=6ce9b392428544ba
+  -       normals count=5 n=5 fnv=d7ace4b9298c4d74
+  -       colors count=5 n=5 fnv=bebffac9f1a24815
+  +     mesh M3 name="M0_3" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(100.0000,0.0000,-8.0000) radius=136.0000 box=[(4.0000,-64.0000,-80.0000)..(196.0000,64.0000,64.0000)]
+  +       positions=n=7 fnv=fc82d02e0ce34af1
+  +       normals count=7 n=7 fnv=d7ed706c24bf7bd7
+  +       colors count=7 n=7 fnv=d9358aa007421b02
+  -     mesh M4 name="M13_4" lighting=Normals hidden=True vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(69.0000,0.0000,32.0000) radius=102.4500 box=[(5.0000,-64.0000,-16.0000)..(133.0000,64.0000,80.0000)]
+  -       positions=n=5 fnv=d73f95543db5797b
+  -       normals count=5 n=5 fnv=6ec78086c07bd779
+  -       colors count=5 n=5 fnv=b8ac278f50a12b52
+  +     mesh M4 name="M13_8" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  +       sphere center=(73.0000,0.0000,96.0000) radius=102.4500 box=[(9.0000,-64.0000,48.0000)..(137.0000,64.0000,144.0000)]
+  +       positions=n=5 fnv=11fd59886060de31
+  +       normals count=5 n=5 fnv=27fdb83a07d6b7a6
+  +       colors count=5 n=5 fnv=c04cffc90884a530
+  -       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  -       textureUse=T0x3
+  +       textureAreas=n=3 fnv=b37f52b0d3615e4f
+  +       textureUse=T1x3
+  -     mesh M5 name="M13_5" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(70.0000,0.0000,48.0000) radius=102.4500 box=[(6.0000,-64.0000,0.0000)..(134.0000,64.0000,96.0000)]
+  -       positions=n=5 fnv=ce380f9131d4db6b
+  -       normals count=5 n=5 fnv=be05604d61e0ab3c
+  -       colors count=5 n=5 fnv=d4bad13cd82e7793
+  +     mesh M5 name="M0_5" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(102.0000,0.0000,24.0000) radius=136.0000 box=[(6.0000,-64.0000,-48.0000)..(198.0000,64.0000,96.0000)]
+  +       positions=n=7 fnv=32d436f3401784eb
+  +       normals count=7 n=7 fnv=5258580b36a23ecb
+  +       colors count=7 n=7 fnv=c1d9106e4745f7a1
+  -     mesh M6 name="M13_6" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(71.0000,0.0000,64.0000) radius=102.4500 box=[(7.0000,-64.0000,16.0000)..(135.0000,64.0000,112.0000)]
+  -       positions=n=5 fnv=8800c0df27fcc00b
+  -       normals count=5 n=5 fnv=1ecae197692ccf38
+  -       colors count=5 n=5 fnv=2ae5ed77500de3f3
+  +     mesh M6 name="M0_6" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(103.0000,0.0000,40.0000) radius=136.0000 box=[(7.0000,-64.0000,-32.0000)..(199.0000,64.0000,112.0000)]
+  +       positions=n=7 fnv=8a98d389c718f6ee
+  +       normals count=7 n=7 fnv=e8f9ddc51b69d6ad
+  +       colors count=7 n=7 fnv=1927fff4d4ca7fdd
+  -     mesh M7 name="M13_7" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(72.0000,0.0000,80.0000) radius=102.4500 box=[(8.0000,-64.0000,32.0000)..(136.0000,64.0000,128.0000)]
+  -       positions=n=5 fnv=fa49bd3b960976bc
+  -       normals count=5 n=5 fnv=3c6181a4b5fc3416
+  -       colors count=5 n=5 fnv=f4e36867f176cd3b
+  +     mesh M7 name="M0_7" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(104.0000,0.0000,56.0000) radius=136.0000 box=[(8.0000,-64.0000,-16.0000)..(200.0000,64.0000,128.0000)]
+  +       positions=n=7 fnv=e419b643a5e65918
+  +       normals count=7 n=7 fnv=051ccbd94547f31d
+  +       colors count=7 n=7 fnv=b47f4ffe719772c5
+  -     mesh M8 name="M13_8" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  -       sphere center=(73.0000,0.0000,96.0000) radius=102.4500 box=[(9.0000,-64.0000,48.0000)..(137.0000,64.0000,144.0000)]
+  -       positions=n=5 fnv=11fd59886060de31
+  -       normals count=5 n=5 fnv=27fdb83a07d6b7a6
+  -       colors count=5 n=5 fnv=c04cffc90884a530
+  +     mesh M8 name="M0_8" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(105.0000,0.0000,72.0000) radius=136.0000 box=[(9.0000,-64.0000,0.0000)..(201.0000,64.0000,144.0000)]
+  +       positions=n=7 fnv=1554d0335f242c37
+  +       normals count=7 n=7 fnv=1d7276183ab217f0
+  +       colors count=7 n=7 fnv=188ae0f636be7ed2
+  +   bone[9] name="Bone9" opcode=NotUseStack translation=(90.0000,-180.0000,9.0000)
+  +     mesh M9 name="M0_9" lighting=Normals hidden=True vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(106.0000,0.0000,88.0000) radius=136.0000 box=[(10.0000,-64.0000,16.0000)..(202.0000,64.0000,160.0000)]
+  +       positions=n=7 fnv=e2b6669c5204acf8
+  +       normals count=7 n=7 fnv=0191fce173b55133
+  +       colors count=7 n=7 fnv=dc308cf225c5a5f4
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  +   bone[10] name="Bone10" opcode=NotUseStack translation=(100.0000,-200.0000,10.0000)
+  +     mesh M10 name="M0_10" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(107.0000,0.0000,104.0000) radius=136.0000 box=[(11.0000,-64.0000,32.0000)..(203.0000,64.0000,176.0000)]
+  +       positions=n=7 fnv=497277fc140a74ff
+  +       normals count=7 n=7 fnv=bec73be1bb866e17
+  +       colors count=7 n=7 fnv=ad17f7a94acf1012
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  +   bone[11] name="Bone11" opcode=NotUseStack translation=(110.0000,-220.0000,11.0000)
+  +     mesh M11 name="M0_11" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(108.0000,0.0000,120.0000) radius=136.0000 box=[(12.0000,-64.0000,48.0000)..(204.0000,64.0000,192.0000)]
+  +       positions=n=7 fnv=047d2f9efb77cad8
+  +       normals count=7 n=7 fnv=32b43d00d70b7919
+  +       colors count=7 n=7 fnv=42c5ce865c08fd8c
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  +   bone[12] name="Bone12" opcode=NotUseStack translation=(120.0000,-240.0000,12.0000)
+  +     mesh M12 name="M0_12" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(109.0000,0.0000,136.0000) radius=136.0000 box=[(13.0000,-64.0000,64.0000)..(205.0000,64.0000,208.0000)]
+  +       positions=n=7 fnv=592df79909587768
+  +       normals count=7 n=7 fnv=2982ebfef1e067dc
+  +       colors count=7 n=7 fnv=572b083792aa1237
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  +   bone[13] name="Bone13" opcode=NotUseStack translation=(130.0000,-260.0000,13.0000)
+  +     mesh M13 name="M0_13" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(110.0000,0.0000,152.0000) radius=136.0000 box=[(14.0000,-64.0000,80.0000)..(206.0000,64.0000,224.0000)]
+  +       positions=n=7 fnv=84e79c7a78892578
+  +       normals count=7 n=7 fnv=7a47028d767a3c35
+  +       colors count=7 n=7 fnv=e2674c30ec9784a3
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  +   bone[14] name="Bone14" opcode=NotUseStack translation=(140.0000,-280.0000,14.0000)
+  +     mesh M14 name="M0_14" lighting=Normals hidden=True vertices=7 polys=3 quads=2 triangles=1
+  +       sphere center=(111.0000,0.0000,168.0000) radius=136.0000 box=[(15.0000,-64.0000,96.0000)..(207.0000,64.0000,240.0000)]
+  +       positions=n=7 fnv=395b9bf6cb7fc74e
+  +       normals count=7 n=7 fnv=10be7c691c43cae2
+  +       colors count=7 n=7 fnv=690fe40091c8e497
+  +       weights count=0 n=0 fnv=cbf29ce484222325
+  +       attributes count=0 n=0 fnv=cbf29ce484222325
+  +       polygons=n=3 fnv=5dd99206f0aed08d
+  +       textureAreas=n=3 fnv=e74ecb63f3397d7a
+  +       textureUse=T0x3
+  - textures count=1
+  -   T0 size=32x32 pixels=4507cea1ce8cbb25
+  + textures count=2
+  +   T0 size=32x32 pixels=62335e6532fd6c25
+  +   T1 size=32x32 pixels=4507cea1ce8cbb25
+moveable 37 HAIR_PRIMARY: was 30
+  -       positions=n=8 fnv=dff40fec235fd0d0
+  +       positions=n=8 fnv=a7ba282537f3a8e0
+  -       positions=n=8 fnv=4c89c594bbe08c6f
+  +       positions=n=8 fnv=62fac13edd14e187
+moveable 255 SKELETON: was 35
+  -     command[1] PlaySound 0,16396,0
+  +     command[1] PlaySound 0,12,1
+moveable 341 TEETH_SPIKES: was 132
+moveable 364 FIREROPE: was 147
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 375 TRAPDOOR1: was 122
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 388 TWOBLOCK_PLATFORM: was 150
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(-128.00,-200.00,-128.00)..(128.00,0.00,128.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 423 EXPANDING_PLATFORM: was 153
+  -       positions=n=6 fnv=0c0a2bb396720357
+  +       positions=n=6 fnv=b913d8b02bf79b85
+  -       positions=n=5 fnv=ce380f9131d4db6b
+  +       positions=n=5 fnv=a6c75f2367e8cf0f
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,412.00)..(100.00,0.00,612.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,412.00)..(101.00,0.00,612.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,412.00)..(102.00,0.00,612.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 800 SWITCH_TYPE1: was 306
+  -   animation[0] name="Down" frameRate=1 state=0 endFrame=0 next=0:0
+  +   animation[0] name="Down" frameRate=1 state=1 endFrame=0 next=0:0
+  -     stateChange[0] state=1 dispatches=1
+  +     stateChange[0] state=0 dispatches=1
+  -   animation[1] name="Up" frameRate=1 state=1 endFrame=0 next=1:0
+  +   animation[1] name="Up" frameRate=1 state=0 endFrame=0 next=1:0
+  -     stateChange[0] state=0 dispatches=1
+  +     stateChange[0] state=1 dispatches=1
+moveable 825 TURN_SWITCH: was 316
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(-256.00,-200.00,-256.00)..(256.00,0.00,256.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(-256.00,-200.00,-256.00)..(256.00,0.00,256.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(-256.00,-200.00,-256.00)..(256.00,0.00,256.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 987 STOPWATCH_ITEM: from the reference wad
+moveable 990 PC_LOAD_INV_ITEM: was 376
+moveable 991 PC_SAVE_INV_ITEM: was 377
+moveable 1211 ANIMATING12: was 449
+  -       frame[0] offset=(0.00,0.00,0.00) box=[(-100.00,-200.00,-100.00)..(100.00,0.00,100.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  -       frame[1] offset=(8.00,-4.00,2.00) box=[(-101.00,-200.00,-100.00)..(101.00,0.00,100.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  -       frame[2] offset=(16.00,-8.00,4.00) box=[(-102.00,-200.00,-100.00)..(102.00,0.00,100.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+  +       frame[0] offset=(0.00,0.00,0.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(0.00,90.00,30.00);(7.00,91.00,27.00)
+  +       frame[1] offset=(8.00,-4.00,2.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(15.00,80.00,35.00);(22.00,81.00,32.00)
+  +       frame[2] offset=(16.00,-8.00,4.00) box=[(0.00,0.00,0.00)..(0.00,0.00,0.00)] angles=(30.00,70.00,40.00);(37.00,71.00,37.00)
+moveable 1232 ANIMATING33: was 33
+moveable 1233 ANIMATING34: was 38
+moveable 1234 ANIMATING35: was 461
+static 5: was 5
+static 6: was 6
+sprites 1235 Sprite sequence #1235: was 470
+sprites 1354 DEFAULT_SPRITES: from the reference wad
+sprites 1355 MISC_SPRITES: was 464
+sprites 1360 FIRE_SPRITES: from the reference wad
+
+level: what changes (- before, + after)
+  - settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).tr4'
+  - settings GameVersion=TR4
+  + settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).ten'
+  + settings GameVersion=TombEngine
+  - settings LevelFilePath='<folder>/palace.prj2'
+  + settings LevelFilePath='<folder>/palace_TombEngine.prj2'
+  - settings RemapAnimatedTextures=true
+  + settings RemapAnimatedTextures=false
+  - settings wad[0] path='<folder>/wad0.wad2'
+  + settings wad[0] path='$(LevelDirectory)/wad0_TombEngine.wad2'
+  - room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1024.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#0
+  - room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1152.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#3
+  - room[0] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1280.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#13
+  - room[0] obj[3] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1408.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#30
+  - room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1536.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#33
+  - room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1664.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#35
+  - room[0] obj[6] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1792.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#38
+  - room[0] obj[7] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(1920.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#122
+  - room[0] obj[8] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2048.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#147
+  - room[0] obj[9] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2176.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#150
+  - room[0] obj[10] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2304.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#153
+  - room[0] obj[11] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2432.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#306
+  - room[0] obj[12] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2560.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#316
+  - room[0] obj[13] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2688.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#376
+  - room[0] obj[14] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2816.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#377
+  - room[0] obj[15] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2944.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#449
+  - room[0] obj[16] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.250,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#461
+  - room[0] obj[17] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[18] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=1 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[19] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[20] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=3 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[21] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=4 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[22] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=5 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[23] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=6 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[24] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=7 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[25] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=10 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[26] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=14 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[27] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=17 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[28] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=35 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#132
+  - room[0] obj[29] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#99
+  - room[0] obj[30] StaticInstance Color=(0.500,0.250,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
+  - room[0] obj[31] StaticInstance Color=(0.500,0.250,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#6
+  - room[0] obj[32] LightInstance CastDynamicShadows=false Color=(1.000,1.000,1.000) Enabled=true InnerAngle=20.000 InnerRange=1.000 Intensity=0.500 IsDynamicallyUsed=true IsObstructedByRoomGeometry=false IsStaticallyUsed=false IsUsedForImportedGeometry=false OuterAngle=25.000 OuterRange=5.000 Position=(0.000,0.000,0.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=FogBulb
+  + room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='lara_0' LuaProperties={} Ocb=0 Position=(1024.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#0
+  + room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='crossbow_anim_1' LuaProperties={} Ocb=0 Position=(1152.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#4
+  + room[0] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='lara_speech_head1_2' LuaProperties={} Ocb=0 Position=(1280.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#17
+  + room[0] obj[3] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='guide_3' LuaProperties={} Ocb=0 Position=(1408.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#37
+  + room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1232_4' LuaProperties={} Ocb=0 Position=(1536.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1232
+  + room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='quest_item4_5' LuaProperties={} Ocb=0 Position=(1664.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#255
+  + room[0] obj[6] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1233_6' LuaProperties={} Ocb=0 Position=(1792.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1233
+  + room[0] obj[7] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='compass_item_7' LuaProperties={} Ocb=0 Position=(1920.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#375
+  + room[0] obj[8] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='grenade_gun_ammo3_item_8' LuaProperties={} Ocb=0 Position=(2048.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#364
+  + room[0] obj[9] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='gun_flash_9' LuaProperties={} Ocb=0 Position=(2176.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#388
+  + room[0] obj[10] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='waterfall1_10' LuaProperties={} Ocb=0 Position=(2304.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#423
+  + room[0] obj[11] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #800_11' LuaProperties={} Ocb=0 Position=(2432.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#800
+  + room[0] obj[12] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #825_12' LuaProperties={} Ocb=0 Position=(2560.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#825
+  + room[0] obj[13] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #990_13' LuaProperties={} Ocb=0 Position=(2688.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#990
+  + room[0] obj[14] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #991_14' LuaProperties={} Ocb=0 Position=(2816.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#991
+  + room[0] obj[15] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1211_15' LuaProperties={} Ocb=0 Position=(2944.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1211
+  + room[0] obj[16] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1234_16' LuaProperties={} Ocb=0 Position=(3072.000,0.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1234
+  + room[0] obj[17] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_17' LuaProperties={} Ocb=0 Position=(2560.000,1024.000,2560.000) Roll=-180.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[18] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_18' LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=-225.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[19] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_19' LuaProperties={} Ocb=0 Position=(3072.000,512.000,2560.000) Roll=-270.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[20] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_20' LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=-315.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[21] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_21' LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[22] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_22' LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=-45.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[23] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_23' LuaProperties={} Ocb=0 Position=(2048.000,512.000,2560.000) Roll=-90.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[24] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_24' LuaProperties={} Ocb=0 Position=(2560.000,0.000,2560.000) Roll=-135.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[25] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_25' LuaProperties={} Ocb=0 Position=(2560.000,512.000,2048.000) Roll=0.000 RotationX=270.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[26] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_26' LuaProperties={} Ocb=0 Position=(2560.000,512.000,3072.000) Roll=0.000 RotationX=90.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[27] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_27' LuaProperties={} Ocb=1 Position=(2560.000,0.000,2560.000) Roll=-225.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[28] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sequence_switch1_28' LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) Roll=-315.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#341
+  + room[0] obj[29] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='sas_captain_29' LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#99
+  + room[0] obj[30] StaticInstance Color=(0.500,0.250,1.000) LuaName='static_mesh_30' LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
+  + room[0] obj[31] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_31' LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#6
+  + room[0] obj[32] LightInstance CastDynamicShadows=false Color=(1.000,1.000,1.000) Enabled=true InnerAngle=20.000 InnerRange=1.000 Intensity=0.100 IsDynamicallyUsed=true IsObstructedByRoomGeometry=false IsStaticallyUsed=false IsUsedForImportedGeometry=false OuterAngle=25.000 OuterRange=5.000 Position=(0.000,0.000,0.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=FogBulb
+  - room[0] obj[34] CameraInstance CameraMode=Default GlideOut=false LuaName=null MoveTimer=0 Position=(0.000,0.000,0.000) ScriptId=null
+  - room[0] obj[35] SinkInstance LuaName=null Position=(0.000,0.000,0.000) ScriptId=null Strength=0
+  - room[0] obj[36] SoundSourceInstance LuaName=null PlayMode=Automatic Position=(0.000,0.000,0.000) ScriptId=null SoundId=12
+  + room[0] obj[34] CameraInstance CameraMode=Default GlideOut=false LuaName='camera_32' MoveTimer=0 Position=(0.000,0.000,0.000) ScriptId=null
+  + room[0] obj[35] SinkInstance LuaName='sink_33' Position=(0.000,0.000,0.000) ScriptId=null Strength=0
+  + room[0] obj[36] SoundSourceInstance LuaName='sound_source_34' PlayMode=Automatic Position=(0.000,0.000,0.000) ScriptId=null SoundId=12

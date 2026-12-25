@@ -161,6 +161,8 @@ internal static class Tr1
             HorizonSlot = null,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,

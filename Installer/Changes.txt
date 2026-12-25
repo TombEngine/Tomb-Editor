@@ -119,6 +119,7 @@ Tomb Editor - fixes:
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
+ * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
@@ -147,6 +148,9 @@ Tomb Editor - level compiler:
  * Fixed values of a node moving to other arguments when a newer version has removed or renamed one of its arguments.
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
  * Fixed many objects, sprites and sounds of TR1 to TR5 getting lost or becoming other ones when converting to TEN.
+ * Fixed wrong collision of the fire rope, turn switch and ANIMATING12 to ANIMATING16 when converting TRNG projects to TEN.
+ * Fixed objects of different wads getting the same ANIMATING slot when converting projects with several wads to TEN.
+ * Fixed missing stopwatch item when converting projects with a motorbike or jeep to TEN.
  * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed the warning about too long sounds measuring the file instead of the converted sound.
@@ -209,6 +213,7 @@ WadTool:
  * Fixed wrong end frames of animations after inserting, deleting, pasting or resampling frames, and sounds at a wrong place after resampling or reversing.
  * Fixed undo overwriting another animation after one was deleted, and open tool windows writing old values back.
  * Fixed imported animations mixing up bones with similar names, such as "Bone_1" and "Bone_10".
+ * Fixed wrong bending of imported skins where more than four bones hold a vertex.
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing skin meshes into Lara.
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.

@@ -1,0 +1,47 @@
+log
+  TombEngine Project Converter
+   
+  MOTORBIKE -> [65] MOTORBIKE
+      Adding motorbike animations for motorbike
+  JEEP -> [63] JEEP
+      Adding jeep animations for jeep
+  MEMCARD_LOAD_INV_ITEM -> [990] PC_LOAD_INV_ITEM
+      Adding STOPWATCH from reference Wad2
+  MEMCARD_SAVE_INV_ITEM -> [991] PC_SAVE_INV_ITEM
+  Saving <folder>/wad0.wad2 to <folder>/wad0_TombEngine.wad2
+   
+  Project was converted successfully!
+  Notes about the conversion:
+   
+     - Enemies now have MESHSWAP slots (e.g., BADDY2 -> MESHSWAP_BADDY2), use WadTool for remapping these slots.
+     - Some slots are not supported and were added as ANIMATING above 16.
+     - TEN uses different slots for every sprite (fire, smoke). They were added from a reference Wad2.
+     - Soundmap has been updated to the TombEngine map. Sounds are converted from their legacy counterparts automatically
+     - TRNG triggers are not supported and won't be compiled.
+     - TEN requires new LARA object which was copied from reference Wad2.
+     - Weapon anims and holsters objects have changed and were also converted.
+
+wad 0: TombEngine, notes "Autoconverted from palace.prj2"
+moveable 62 JEEP_LARA_ANIMS: from the reference wad
+moveable 63 JEEP: was 32
+moveable 64 MOTORBIKE_LARA_ANIMS: from the reference wad
+moveable 65 MOTORBIKE: was 31
+moveable 987 STOPWATCH_ITEM: from the reference wad
+moveable 990 PC_LOAD_INV_ITEM: was 376
+moveable 991 PC_SAVE_INV_ITEM: was 377
+
+level: what changes (- before, + after)
+  - settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).tr4'
+  - settings GameVersion=TR4
+  + settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).ten'
+  + settings GameVersion=TombEngine
+  - settings LevelFilePath='<folder>/palace.prj2'
+  + settings LevelFilePath='<folder>/palace_TombEngine.prj2'
+  - settings RemapAnimatedTextures=true
+  + settings RemapAnimatedTextures=false
+  - settings wad[0] path='<folder>/wad0.wad2'
+  + settings wad[0] path='$(LevelDirectory)/wad0_TombEngine.wad2'
+  - room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#31
+  - room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#32
+  + room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='horse_0' LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#65
+  + room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='mutant_1' LuaProperties={} Ocb=0 Position=(0.000,0.000,0.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#63

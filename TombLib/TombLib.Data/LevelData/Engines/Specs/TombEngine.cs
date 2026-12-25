@@ -166,6 +166,8 @@ internal static class TombEngine
             HorizonSlot = 1350,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = true,
             HasMeshLightingTypes = false,
             HasVertexColors = true,

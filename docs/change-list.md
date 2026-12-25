@@ -59,6 +59,10 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 | fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
 | fix | "Build level": a sound file that is there but cannot be read, for example a damaged one, became silence in the level, and only the log file told it | The build log warns with the name of the file and the reason |
+| fix | Converting a TRNG project to Tomb Engine left out three corrections that a TR4 project gets: Lara bumped into the fire rope and ANIMATING12 to ANIMATING16, which have no collision in the old engine, and the turn switch kept the box of its key frames | The objects are the same as from a TR4 project. A project that was converted before keeps the wrong boxes until it is converted again |
+| fix | Converting a project with several wads to Tomb Engine gave objects of two wads the same slot, if Tomb Engine has none for them (ANIMATING33 and up). The one of the first wad stood in the level for both | Each of them has a slot of its own. An object that several wads have keeps one slot in all of them |
+| fix | A project with a motorbike or a jeep that was converted to Tomb Engine got no stopwatch for its load and save items | The stopwatch is added, as without a vehicle |
+| fix | "Export rooms" failed with "Value cannot be null" when a texture on a face crosses the border of a 256 pixel page of a picture. With a larger picture the face showed another part of it | The rooms are exported and a warning names the face. The face shows the page with the upper left corner of its texture |
 
 ### Rooms, objects and selection
 
@@ -360,6 +364,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
 | fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | The end frame follows the frames. Sounds follow when an animation is resampled or reversed, but not yet when key frames are inserted, deleted, pasted or interpolated. State changes follow only "Resample to the frame rate", so check them after the other edits |
 | fix | Import of an animation from a model: when the name of one bone is the start of another one ("Bone_1" and "Bone_10", "Arm" and "ArmLeft"), a bone could get the movement of the other | Each bone gets the movement with its own name. Names with a prefix or a suffix are still found. When a movement fits several bones, it is left out and the log names them; before, the first of them took it |
+| fix | Import of a skinned model: a place that more than four bones hold kept the four bones with the highest numbers, so the skin could bend wrongly | It keeps the four strongest. Import the model again to repair a skin |
 | fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
 | behaves differently | The side columns of the main window could be 150 wide | At least 190 |
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
