@@ -13,7 +13,7 @@ namespace TombEditor.Tests.Viewport;
 
 /// <summary>
 /// The camera requests of the program: a request made on the registered service reaches the 3D view that attached itself, the last one to attach, and none reaches a view that
-/// detached; a reset and a preview of the camera are announced after the view did them.
+/// detached; a reset, a flight and a preview of the camera are announced after the view did them.
 /// </summary>
 [TestClass]
 public sealed class CameraRequestsTests
@@ -50,7 +50,7 @@ public sealed class CameraRequestsTests
     }
 
     [TestMethod]
-    public void AResetAndAPreviewAreAnnouncedAfterTheViewDidThem_AndAlsoWithoutAView()
+    public void AResetAFlightAndAPreviewAreAnnouncedAfterTheViewDidThem_AndAlsoWithoutAView()
     {
         using ServiceProvider services = new ServiceCollection().AddTombEditorMessenger().AddTombEditorViewport()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -65,18 +65,25 @@ public sealed class CameraRequestsTests
             log.Add($"reset {message.NewCamera} {message.Room?.Name ?? "selected"} after {view.Requests.Count} requests"));
         messenger.Register<List<string>, CameraPreviewToggledMessage>(announced, (log, message) =>
             log.Add($"preview {message.On} {(message.Camera == flyby ? "flyby" : "none")} after {view.Requests.Count} requests"));
+        messenger.Register<List<string>, FlyModeToggledMessage>(announced, (log, message) => log.Add($"fly {message.On} after {view.Requests.Count} requests"));
 
         requests.ResetCamera(true);
         requests.ToggleCameraPreview(false);
+        requests.ToggleFlyMode(false);
 
         using (services.GetRequiredService<CameraRequests>().Attach(view))
         {
             requests.ResetCamera(false, room);
             requests.ToggleCameraPreview(true, flyby);
+            requests.ToggleFlyMode(true);
         }
 
         CollectionAssert.AreEqual(
-            new[] { "reset True selected after 0 requests", "preview False none after 0 requests", "reset False Framed after 1 requests", "preview True flyby after 2 requests" },
+            new[]
+            {
+                "reset True selected after 0 requests", "preview False none after 0 requests", "fly False after 0 requests", "reset False Framed after 1 requests",
+                "preview True flyby after 2 requests", "fly True after 3 requests"
+            },
             announced);
     }
 }

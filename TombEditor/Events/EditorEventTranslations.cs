@@ -95,12 +95,19 @@ internal static class EditorEventTranslations
         For<SelectionHiddenChangedMessage>(static message => new Editor.HideSelectionEvent { HideSelection = message.Current }),
         For<CameraResetMessage>(static message => new Editor.ResetCameraEvent { NewCamera = message.NewCamera, Room = message.Room }),
         For<CameraPreviewToggledMessage>(static message => new Editor.ToggleCameraPreviewEvent { PreviewState = message.On, Object = message.Camera }),
+        For<FlyModeToggledMessage>(static message => new Editor.ToggleFlyModeEvent { FlyModeState = message.On }),
         For<SectorColoringChangedMessage>(static _ => new SectorColoringManager.ChangeSectorColoringInfoEvent()),
 
         // The main window.
         For<ShellActivatedMessage>(static _ => new Editor.EditorFocusedEvent()),
         For<RenderingSuspendedMessage>(static _ => new Editor.SuspendRenderingEvent()),
         For<RenderingResumedMessage>(static _ => new Editor.ResumeRenderingEvent()),
+        For<QuitRequestedMessage>(static _ => new Editor.EditorQuitEvent()),
+        For<ToolWindowToggleRequestedMessage>(static message => new Editor.ToolWindowToggleEvent { Name = message.Name }),
+        For<LayoutSwitchRequestedMessage>(static message => new Editor.SwitchLayoutEvent { LayoutIndex = message.LayoutIndex }),
+        For<DefaultControlRequestedMessage>(static message => new Editor.DefaultControlActivationEvent { ContainerName = message.ContainerName }),
+        For<CommandPaletteRequestedMessage>(static _ => new Editor.CommandPaletteRequestedEvent()),
+        For<PaletteResetRequestedMessage>(static _ => new Editor.ResetPaletteEvent()),
         For<NotificationPostedMessage>(static message => new Editor.MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }),
         For<NotificationsClearedMessage>(static _ => new Editor.MessageEvent { Message = string.Empty, Type = PopupType.None })
     ];

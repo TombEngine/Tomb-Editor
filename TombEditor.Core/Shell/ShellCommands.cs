@@ -5,10 +5,10 @@ using TombLib.Utils;
 namespace TombEditor.Shell;
 
 /// <summary>
-/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. The pause of
-/// the 3D view is also announced (<see cref="RenderingSuspendedMessage"/>, <see cref="RenderingResumedMessage"/>), with or without a window.
+/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. Each request but the one for a
+/// texture is also announced on the messenger before the window hears of it, with or without a window.
 /// </summary>
-/// <param name="messenger">The messenger of the editor, on which the pause of the 3D view is announced before the window hears of it.</param>
+/// <param name="messenger">The messenger of the editor, on which the requests are announced.</param>
 public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 {
     private readonly RequestTarget<IShellCommands> _window = new();
@@ -21,23 +21,38 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 
     /// <inheritdoc/>
     public void Quit()
-        => _window.Current?.Quit();
+    {
+        messenger.Send(new QuitRequestedMessage());
+        _window.Current?.Quit();
+    }
 
     /// <inheritdoc/>
     public void ToggleToolWindow(string name)
-        => _window.Current?.ToggleToolWindow(name);
+    {
+        messenger.Send(new ToolWindowToggleRequestedMessage(name));
+        _window.Current?.ToggleToolWindow(name);
+    }
 
     /// <inheritdoc/>
     public void SwitchLayout(int layoutIndex)
-        => _window.Current?.SwitchLayout(layoutIndex);
+    {
+        messenger.Send(new LayoutSwitchRequestedMessage(layoutIndex));
+        _window.Current?.SwitchLayout(layoutIndex);
+    }
 
     /// <inheritdoc/>
     public void ActivateDefaultControl(string containerName)
-        => _window.Current?.ActivateDefaultControl(containerName);
+    {
+        messenger.Send(new DefaultControlRequestedMessage(containerName));
+        _window.Current?.ActivateDefaultControl(containerName);
+    }
 
     /// <inheritdoc/>
     public void ShowCommandPalette()
-        => _window.Current?.ShowCommandPalette();
+    {
+        messenger.Send(new CommandPaletteRequestedMessage());
+        _window.Current?.ShowCommandPalette();
+    }
 
     /// <inheritdoc/>
     public void SuspendRendering()
@@ -59,5 +74,8 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 
     /// <inheritdoc/>
     public void ResetPalette()
-        => _window.Current?.ResetPalette();
+    {
+        messenger.Send(new PaletteResetRequestedMessage());
+        _window.Current?.ResetPalette();
+    }
 }

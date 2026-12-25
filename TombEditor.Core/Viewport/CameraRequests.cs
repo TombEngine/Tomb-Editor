@@ -10,8 +10,8 @@ namespace TombEditor.Viewport;
 
 /// <summary>
 /// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is. A reset of the camera
-/// (<see cref="CameraResetMessage"/>) and the start or the end of a preview (<see cref="CameraPreviewToggledMessage"/>) are announced after the view did it, whether a view is
-/// attached or not.
+/// (<see cref="CameraResetMessage"/>) and the start or the end of a flight (<see cref="FlyModeToggledMessage"/>) or of a preview (<see cref="CameraPreviewToggledMessage"/>) are
+/// announced after the view did it, whether a view is attached or not.
 /// </summary>
 /// <param name="messenger">The messenger of the editor, on which the requests that others follow are announced.</param>
 public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
@@ -44,7 +44,10 @@ public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
 
     /// <inheritdoc/>
     public void ToggleFlyMode(bool flying)
-        => _view.Current?.ToggleFlyMode(flying);
+    {
+        _view.Current?.ToggleFlyMode(flying);
+        messenger.Send(new FlyModeToggledMessage(flying));
+    }
 
     /// <inheritdoc/>
     public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)

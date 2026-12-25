@@ -286,13 +286,13 @@ public partial class Editor
     public void FocusCamera(ViewFocus focus)
         => _camera.FocusCamera(focus);
 
-    /// <summary>Lets the camera of the 3D view fly or ends the flight (<see cref="ICameraRequests.ToggleFlyMode"/>), then raises <see cref="ToggleFlyModeEvent"/>.</summary>
+    /// <summary>
+    /// Lets the camera of the 3D view fly or ends the flight (<see cref="ICameraRequests.ToggleFlyMode"/>), whose announcement (<see cref="FlyModeToggledMessage"/>) raises
+    /// <see cref="ToggleFlyModeEvent"/>.
+    /// </summary>
     /// <param name="state"><see langword="true"/> to fly.</param>
     public void ToggleFlyMode(bool state)
-    {
-        _camera.ToggleFlyMode(state);
-        RaiseEvent(new ToggleFlyModeEvent { FlyModeState = state });
-    }
+        => _camera.ToggleFlyMode(state);
 
     /// <summary>
     /// Starts or ends the preview of a camera in the 3D view (<see cref="ICameraRequests.ToggleCameraPreview"/>), whose announcement (<see cref="CameraPreviewToggledMessage"/>)
@@ -313,45 +313,28 @@ public partial class Editor
     public void CameraPreviewScrub(FlybyFrameState frame)
         => _camera.ShowPreviewFrame(frame);
 
-    // The requests to the main window raise their legacy event first and then reach the window, which heard them last when it was a subscriber of the events.
-
-    /// <summary>Raises <see cref="EditorQuitEvent"/>, then closes the main window (<see cref="IShellCommands.Quit"/>).</summary>
+    /// <summary>Closes the main window (<see cref="IShellCommands.Quit"/>).</summary>
     public void Quit()
-    {
-        RaiseEvent(new EditorQuitEvent());
-        _shell.Quit();
-    }
+        => _shell.Quit();
 
-    /// <summary>Raises <see cref="ToolWindowToggleEvent"/>, then shows or hides a tool window (<see cref="IShellCommands.ToggleToolWindow"/>).</summary>
+    /// <summary>Shows or hides a tool window (<see cref="IShellCommands.ToggleToolWindow"/>).</summary>
     /// <param name="name">The logical name of the tool window, such as <c>TexturePanel</c>.</param>
     public void ToggleToolWindow(string name)
-    {
-        RaiseEvent(new ToolWindowToggleEvent { Name = name });
-        _shell.ToggleToolWindow(name);
-    }
+        => _shell.ToggleToolWindow(name);
 
-    /// <summary>Raises <see cref="SwitchLayoutEvent"/>, then arranges the panels as a saved layout (<see cref="IShellCommands.SwitchLayout"/>).</summary>
+    /// <summary>Arranges the panels as a saved layout (<see cref="IShellCommands.SwitchLayout"/>).</summary>
     /// <param name="layoutIndex">The index of the saved layout, or <c>-1</c> for the default layout.</param>
     public void SwitchLayout(int layoutIndex)
-    {
-        RaiseEvent(new SwitchLayoutEvent { LayoutIndex = layoutIndex });
-        _shell.SwitchLayout(layoutIndex);
-    }
+        => _shell.SwitchLayout(layoutIndex);
 
-    /// <summary>Raises <see cref="DefaultControlActivationEvent"/>, then gives the focus to the default control of a panel (<see cref="IShellCommands.ActivateDefaultControl"/>).</summary>
+    /// <summary>Gives the focus to the default control of a panel (<see cref="IShellCommands.ActivateDefaultControl"/>).</summary>
     /// <param name="containerName">The logical name of the panel.</param>
     public void ActivateDefaultControl(string containerName)
-    {
-        RaiseEvent(new DefaultControlActivationEvent { ContainerName = containerName });
-        _shell.ActivateDefaultControl(containerName);
-    }
+        => _shell.ActivateDefaultControl(containerName);
 
-    /// <summary>Raises <see cref="CommandPaletteRequestedEvent"/>, then opens the command palette (<see cref="IShellCommands.ShowCommandPalette"/>).</summary>
+    /// <summary>Opens the command palette (<see cref="IShellCommands.ShowCommandPalette"/>).</summary>
     public void RequestCommandPalette()
-    {
-        RaiseEvent(new CommandPaletteRequestedEvent());
-        _shell.ShowCommandPalette();
-    }
+        => _shell.ShowCommandPalette();
 
     /// <summary>Stops drawing the 3D view while its geometry is rebuilt (<see cref="IShellCommands.SuspendRendering"/>).</summary>
     public void SuspendRendering()
@@ -366,12 +349,9 @@ public partial class Editor
     public void SelectTextureAndCenterView(TextureArea texture)
         => _shell.ShowTexture(texture);
 
-    /// <summary>Raises <see cref="ResetPaletteEvent"/>, then gives the palette panel and the level the default colors (<see cref="IShellCommands.ResetPalette"/>).</summary>
+    /// <summary>Gives the palette panel and the level the default colors (<see cref="IShellCommands.ResetPalette"/>).</summary>
     public void ResetPalette()
-    {
-        RaiseEvent(new ResetPaletteEvent());
-        _shell.ResetPalette();
-    }
+        => _shell.ResetPalette();
 
     /// <summary>Applies new level settings and makes the change undoable (<see cref="EditorUndoManager.UpdateLevelSettingsWithUndo"/> of the current level session).</summary>
     /// <param name="newSettings">The settings to apply.</param>
