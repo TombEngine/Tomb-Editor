@@ -363,9 +363,9 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
-    public void AFaceThatIsNotDrawnIsMarkedInTheSectors_AndTheRefusalNamesEveryOne()
+    public void AFaceThatIsNotDrawnIsMarkedInTheSectors_AndSkippedWhenAListIsTextured()
     {
-        (SectorsResult read, CommandRunResult refused, bool untouched) = WithFixture(static editor =>
+        (SectorsResult read, CommandRunResult textured, CommandRunResult refused, bool changed) = WithFixture(static editor =>
         {
             Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
             TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
@@ -377,7 +377,8 @@ public class TexturingCommandTests
             return (
                 HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
                 HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
-                before == hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
+                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
+                before != hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
         });
 
         IReadOnlyList<FaceTexture> faces = read.Sectors.Single().Faces!;
@@ -386,10 +387,16 @@ public class TexturingCommandTests
         Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor).Drawn);
         Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor_Triangle2).Drawn, "The second triangle of a flat floor is drawn with the first.");
 
-        Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
-        StringAssert.Contains(refused.Message, "Wall_PositiveX_QA");
+        Assert.AreEqual(CommandRunOutcome.Completed, textured.Outcome, textured.Message);
+        Assert.IsTrue(changed);
+
+        TexturingResult answer = textured.ReadValue<TexturingResult>()!;
+
+        Assert.AreEqual((1, 1), (answer.FacesMatched, answer.FacesChanged));
+        CollectionAssert.AreEquivalent(new[] { SectorFace.Wall_PositiveX_QA, SectorFace.Wall_PositiveX_Floor2 }, answer.Skipped!.Select(static face => face.Face).ToArray());
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, "Nothing is left to texture.");
         StringAssert.Contains(refused.Message, "Wall_PositiveX_Floor2");
-        Assert.IsTrue(untouched);
     }
 
     [TestMethod]
