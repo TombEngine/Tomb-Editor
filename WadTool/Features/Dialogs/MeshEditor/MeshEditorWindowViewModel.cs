@@ -262,7 +262,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 if (newIndex == -1)
                     return;
 
-                UpdateUI();
                 break;
 
             case MeshEditingMode.VertexEffects:
@@ -298,8 +297,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 break;
         }
 
-        if (panel.EditingMode != MeshEditingMode.VertexRemap && panel.EditingMode != MeshEditingMode.Sphere)
-            UpdateUI();
+        // The part of the mode has told the viewport what it changed, so the mesh is not built again for every painted vertex.
+        if (panel.EditingMode != MeshEditingMode.Sphere)
+            UpdateFields(panel);
     }
 
     // ---- UI sync ----
@@ -309,6 +309,13 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        UpdateFields(panel);
+        panel.InvalidateMesh();
+    }
+
+    // Shows what the viewport edits, without a change of its mesh.
+    private void UpdateFields(PanelRenderingMesh panel)
+    {
         EditingEnabled = panel.Mesh is not null;
         VertexTools.UpdateRemap(panel);
 
@@ -336,7 +343,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         MeshIoEnabled = _context.PanelWithMesh is not null;
 
         UpdateStatusLabel();
-        panel.InvalidateMesh();
     }
 
     private void UpdateStatusLabel()
