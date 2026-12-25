@@ -42,7 +42,7 @@ public sealed record AgentApprovalTexts
 
         var text = new StringBuilder();
 
-        text.AppendLine("An AI agent wants to run a command in this application.");
+        text.AppendLine("An agent wants to run a command in this application.");
         text.AppendLine();
         text.Append("Command: ").Append(request.Title).Append(" (").Append(request.CommandId).AppendLine(")");
 
@@ -66,7 +66,7 @@ public sealed record AgentApprovalTexts
     {
         var text = new StringBuilder();
 
-        text.Append("An AI agent wants to run ").Append(batch.Commands.Count).AppendLine(" commands in this application as one change, which you can undo in one step.");
+        text.Append("An agent wants to run ").Append(batch.Commands.Count).AppendLine(" commands in this application as one change, which you can undo in one step.");
 
         if (batch.IsPreview)
             text.AppendLine("It is a preview: the changes are taken back once the commands ran.");

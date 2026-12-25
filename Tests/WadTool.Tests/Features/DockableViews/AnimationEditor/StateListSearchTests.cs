@@ -53,10 +53,10 @@ public sealed class StateListSearchTests
             void Turn(int delta)
                 => list.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
 
-            model.StateNames.AddRange(s_choices);
+            model.Parameters.StateNames.AddRange(s_choices);
             model.Editor.CurrentAnim = model.Editor.Animations[0];
             model.Editor.CurrentAnim.WadAnimation.StateId = 11;
-            model.StateIdText = "11";
+            model.Parameters.StateIdText = "11";
 
             Turn(-120);
             Assert.AreEqual(12, model.Editor.CurrentAnim.WadAnimation.StateId);
@@ -84,7 +84,7 @@ public sealed class StateListSearchTests
                 host.Provider.GetRequiredService<IReferenceLevelService>(),
                 host.Provider.GetRequiredService<IMessenger>());
 
-            model.StateNameChoices.AddRange(s_choices);
+            model.Parameters.StateNameChoices.AddRange(s_choices);
 
             var panel = new CurrentAnimationPanel { DataContext = model };
             var window = new Window { Content = panel, Width = 500, Height = 400, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };

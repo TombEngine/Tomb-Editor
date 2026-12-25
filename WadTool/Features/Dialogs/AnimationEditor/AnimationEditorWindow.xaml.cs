@@ -3,7 +3,6 @@
 using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.Extensions;
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -57,14 +56,14 @@ public partial class AnimationEditorWindow : DialogView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_vm is not null)
-            _vm.NameFocusRequested -= OnNameFocusRequested;
+            _vm.ListTools.NameFocusRequested -= OnNameFocusRequested;
 
         _vm = e.NewValue as AnimationEditorWindowViewModel;
 
         if (_vm is null)
             return;
 
-        _vm.NameFocusRequested += OnNameFocusRequested;
+        _vm.ListTools.NameFocusRequested += OnNameFocusRequested;
         _vm.AttachControls(_panel, _timeline, _bezier);
         RestoreDockLayout();
     }
@@ -102,14 +101,14 @@ public partial class AnimationEditorWindow : DialogView
             Key.Z when control => _vm.UndoCommand,
             Key.Y when control => _vm.RedoCommand,
             Key.S when control => _vm.SaveCommand,
-            Key.I when control => _vm.InterpolateCommand,
-            Key.X when control => _vm.CutFrameCommand,
-            Key.C when control => _vm.CopyFrameCommand,
-            Key.V when control => _vm.PasteFrameCommand,
-            Key.Space when none => _vm.PlayCommand,
-            Key.Up when none => _vm.GotoStartCommand,
-            Key.Down when none => _vm.GotoEndCommand,
-            Key.Delete when none => _vm.DeleteFrameCommand,
+            Key.I when control => _vm.FrameTools.InterpolateCommand,
+            Key.X when control => _vm.FrameTools.CutFrameCommand,
+            Key.C when control => _vm.FrameTools.CopyFrameCommand,
+            Key.V when control => _vm.FrameTools.PasteFrameCommand,
+            Key.Space when none => _vm.Playback.PlayCommand,
+            Key.Up when none => _vm.Timeline.GotoStartCommand,
+            Key.Down when none => _vm.Timeline.GotoEndCommand,
+            Key.Delete when none => _vm.FrameTools.DeleteFrameCommand,
             _ => null
         };
 
@@ -137,23 +136,23 @@ public partial class AnimationEditorWindow : DialogView
         switch (e.Key)
         {
             case Key.Left when none:
-                _vm.StepFrameLooping(false);
+                _vm.Timeline.StepFrameLooping(false);
                 break;
 
             case Key.Right when none:
-                _vm.StepFrameLooping(true);
+                _vm.Timeline.StepFrameLooping(true);
                 break;
 
             case Key.I when none:
-                _vm.MarkSelection(true);
+                _vm.Timeline.MarkSelection(true);
                 break;
 
             case Key.O when none:
-                _vm.MarkSelection(false);
+                _vm.Timeline.MarkSelection(false);
                 break;
 
             case Key.A when control:
-                _vm.SelectAllFrames();
+                _vm.Timeline.SelectAllCommand.Execute(null);
                 break;
 
             case Key.Escape when none:
@@ -168,15 +167,15 @@ public partial class AnimationEditorWindow : DialogView
         return true;
     }
 
-    private void OnBezierValueChanging(object? sender, EventArgs e) => _vm?.OnBlendCurveChanging();
+    private void OnBezierValueChanging(object? sender, EventArgs e) => _vm?.Parameters.OnBlendCurveChanging();
 
     private void OnBezierDragEnded(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
 
-    private void OnBezierValueChanged(object? sender, EventArgs e) => _vm?.OnBlendCurveEdited();
+    private void OnBezierValueChanged(object? sender, EventArgs e) => _vm?.Parameters.OnBlendCurveEdited();
 
     private void OnPanelPointerEntered(object? sender, EventArgs e) => _vm?.ResetUndoCoalescing();
 
-    private void OnPanelPointerDragged(object? sender, EventArgs e) => _vm?.RefreshTransformUI();
+    private void OnPanelPointerDragged(object? sender, EventArgs e) => _vm?.KeyFrame.Read();
 
     private void OnClosed(object? sender, EventArgs e)
     {

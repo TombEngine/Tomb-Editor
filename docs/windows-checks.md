@@ -1087,6 +1087,8 @@ do not regenerate any.
   `MeshEditorChanges`) and the window binds to them by path; its editing rules are in `TombLib.Data`
   (`TombLib.Wad.MeshEditing`). The animation editor's sound preview (`AnimationSoundPreview`) and keyframe edits
   (`KeyFrameEdits`) left its partials.
+- The animation editor has a part per area too (docs/wadtool-architecture.md, section 4.5). `AnimationEditorBindingTests`
+  finds a binding without its member, but not a wrong look: play a chain with a blend, drag the gizmo, and use the menus.
 - Run `WadTool.Tests` in full, especially `MeshEditorWindowViewModelTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
   `MeshEditorSwatchTests`, the mesh editor style tests, `WadToolUndoSafetyTests` and `WadToolWindowBindingTests`;
   watch the debug output of the mesh editor for binding errors.

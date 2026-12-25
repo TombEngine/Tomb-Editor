@@ -84,7 +84,7 @@ internal sealed class LevelEditorCommands(ShellViewModel shell, LevelEditorLaunc
 		if (!agentsAreOn)
 		{
 			return new OpenInTombEditorResult(file, AlreadyOpen: false, Started: true, LevelEditorAccess.AgentsOff, Instance: null,
-				"Tomb Editor was started with the level, and agents cannot reach it: its agents are turned off. Ask the user to turn Tomb Editor on (AI agents page of its options), then run the command again.");
+				"Tomb Editor was started with the level, and agents cannot reach it: its agents are turned off. Ask the user to turn Tomb Editor on (Agents page of its options), then run the command again.");
 		}
 
 		context.Report(null, "Waiting for Tomb Editor to open the level");

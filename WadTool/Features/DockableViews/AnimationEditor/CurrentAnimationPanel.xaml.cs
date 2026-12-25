@@ -50,7 +50,7 @@ public partial class CurrentAnimationPanel : UserControl
             return;
 
         if (_stateSteps.Collect(e.Delta) is int step and not 0)
-            ViewModel.StepState(-step);
+            ViewModel.Parameters.StepState(-step);
 
         e.Handled = true;
     }

@@ -60,31 +60,31 @@ public sealed class AnimationEditorUndoTests
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
             editor.Select(1);
-            editor.StateNames.AddRange(["5", "6"]);
+            editor.Parameters.StateNames.AddRange(["5", "6"]);
 
             // The arrow buttons of a number box and the check boxes leave the keyboard where it is.
             UndoSteps.Check(editor,
-                () => editor.AnimName = "Renamed",
-                () => editor.StepState(1),
-                () => editor.FrameRate = 2,
-                () => editor.EndFrame = 7,
-                () => editor.NextAnimation = 0,
-                () => editor.NextFrame = 3,
-                () => editor.StartVertVel = 1.5,
-                () => editor.EndVertVel = 2.5,
-                () => editor.StartHorVel = 3.5,
-                () => editor.EndHorVel = 4.5,
-                () => editor.BlendFrameCount = 9,
-                () => editor.BBoxMinX = -500,
-                () => editor.BBoxMinY = -501,
-                () => editor.BBoxMinZ = -502,
-                () => editor.BBoxMaxX = 500,
-                () => editor.BBoxMaxY = 501,
-                () => editor.BBoxMaxZ = 502,
-                () => editor.RootPosY = true,
-                () => editor.RootPosZ = true,
-                () => editor.RootPosZ = false,
-                () => editor.RootRotX = true);
+                () => editor.Parameters.AnimName = "Renamed",
+                () => editor.Parameters.StepState(1),
+                () => editor.Parameters.FrameRate = 2,
+                () => editor.Parameters.EndFrame = 7,
+                () => editor.Parameters.NextAnimation = 0,
+                () => editor.Parameters.NextFrame = 3,
+                () => editor.Parameters.StartVertVel = 1.5,
+                () => editor.Parameters.EndVertVel = 2.5,
+                () => editor.Parameters.StartHorVel = 3.5,
+                () => editor.Parameters.EndHorVel = 4.5,
+                () => editor.Parameters.BlendFrameCount = 9,
+                () => editor.KeyFrame.BBoxMinX = -500,
+                () => editor.KeyFrame.BBoxMinY = -501,
+                () => editor.KeyFrame.BBoxMinZ = -502,
+                () => editor.KeyFrame.BBoxMaxX = 500,
+                () => editor.KeyFrame.BBoxMaxY = 501,
+                () => editor.KeyFrame.BBoxMaxZ = 502,
+                () => editor.Parameters.RootPosY = true,
+                () => editor.Parameters.RootPosZ = true,
+                () => editor.Parameters.RootPosZ = false,
+                () => editor.Parameters.RootRotX = true);
         });
     }
 
@@ -94,15 +94,15 @@ public sealed class AnimationEditorUndoTests
         AnimationEditorInWindow.Run((editor, _, _) => UndoSteps.Check(editor,
             () =>
             {
-                editor.AnimName = "R";
-                editor.AnimName = "Ru";
-                editor.AnimName = "Run";
+                editor.Parameters.AnimName = "R";
+                editor.Parameters.AnimName = "Ru";
+                editor.Parameters.AnimName = "Run";
             },
             () =>
             {
-                editor.BBoxMinX = -300;
-                editor.BBoxMinX = -301;
-                editor.BBoxMinX = -302;
+                editor.KeyFrame.BBoxMinX = -300;
+                editor.KeyFrame.BBoxMinX = -301;
+                editor.KeyFrame.BBoxMinX = -302;
             }));
     }
 
@@ -110,11 +110,11 @@ public sealed class AnimationEditorUndoTests
     public void AnEditAfterAnotherStep_IsAStepOfItsOwn()
     {
         AnimationEditorInWindow.Run((editor, _, _) => UndoSteps.Check(editor,
-            () => editor.EndFrame = 2,
-            () => editor.ResampleAnimationToFramerateCommand.Execute(null),
-            () => editor.EndFrame = 1,
+            () => editor.Parameters.EndFrame = 2,
+            () => editor.FrameTools.ResampleAnimationToFramerateCommand.Execute(null),
+            () => editor.Parameters.EndFrame = 1,
             () => editor.Editor.UpdateTransform(0, Vector3.Zero, new Vector3(300.0f, 0.0f, 0.0f)),
-            () => editor.EndFrame = 3,
+            () => editor.Parameters.EndFrame = 3,
             () => editor.Editor.UpdateTransform(0, Vector3.Zero, new Vector3(600.0f, 0.0f, 0.0f))));
     }
 
@@ -125,9 +125,9 @@ public sealed class AnimationEditorUndoTests
         {
             string before = editor.Editor.Describe();
 
-            editor.EndFrame = 2;
+            editor.Parameters.EndFrame = 2;
             editor.UndoCommand.Execute(null);
-            editor.EndFrame = 1;
+            editor.Parameters.EndFrame = 1;
             editor.UndoCommand.Execute(null);
 
             Assert.AreEqual(before, editor.Editor.Describe());
@@ -139,22 +139,22 @@ public sealed class AnimationEditorUndoTests
     public void TwoNumbersInTheSameBoxWithEnter_AreTwoSteps()
     {
         AnimationEditorInWindow.Run((editor, view, window) => UndoSteps.Check(editor,
-            () => window.TypeAndEnter(view, "EndFrame", "2"),
-            () => window.TypeAndEnter(view, "EndFrame", "3"),
-            () => window.TypeAndEnter(view, "BBoxMaxX", "250"),
-            () => window.TypeAndEnter(view, "BBoxMaxX", "260"),
-            () => window.TypeAndEnter(view, "BlendFrameCount", "5"),
-            () => window.TypeAndEnter(view, "BlendFrameCount", "6")), TRVersion.Game.TombEngine);
+            () => window.TypeAndEnter(view, "Parameters.EndFrame", "2"),
+            () => window.TypeAndEnter(view, "Parameters.EndFrame", "3"),
+            () => window.TypeAndEnter(view, "KeyFrame.BBoxMaxX", "250"),
+            () => window.TypeAndEnter(view, "KeyFrame.BBoxMaxX", "260"),
+            () => window.TypeAndEnter(view, "Parameters.BlendFrameCount", "5"),
+            () => window.TypeAndEnter(view, "Parameters.BlendFrameCount", "6")), TRVersion.Game.TombEngine);
     }
 
     [TestMethod]
     public void TwoStatesThatArePickedOrTyped_AreTwoSteps()
     {
         AnimationEditorInWindow.Run((editor, _, _) => UndoSteps.Check(editor,
-            () => editor.StateIdText = "7",
-            () => editor.StateIdText = "8",
-            () => editor.SelectedStateName = "9",
-            () => editor.SelectedStateName = "10"));
+            () => editor.Parameters.StateIdText = "7",
+            () => editor.Parameters.StateIdText = "8",
+            () => editor.Parameters.SelectedStateName = "9",
+            () => editor.Parameters.SelectedStateName = "10"));
     }
 
     [TestMethod]
@@ -165,17 +165,17 @@ public sealed class AnimationEditorUndoTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
             UndoSteps.Check(editor,
-                () => editor.BBoxMinX = -300,
+                () => editor.KeyFrame.BBoxMinX = -300,
                 () =>
                 {
                     timeline.Value = 1;
-                    editor.BBoxMinX = -400;
+                    editor.KeyFrame.BBoxMinX = -400;
                 },
                 () =>
                 {
                     timeline.SelectionStart = 0;
                     timeline.SelectionEnd = 2;
-                    editor.BBoxMinX = -500;
+                    editor.KeyFrame.BBoxMinX = -500;
                 });
         });
     }
@@ -188,17 +188,17 @@ public sealed class AnimationEditorUndoTests
             AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).First();
 
             UndoSteps.Check(editor,
-                () => editor.TranslationX = 300.0,
+                () => editor.KeyFrame.TranslationX = 300.0,
                 () =>
                 {
                     timeline.Value = 1;
-                    editor.TranslationX = 400.0;
+                    editor.KeyFrame.TranslationX = 400.0;
                 },
                 () =>
                 {
                     timeline.SelectionStart = 0;
                     timeline.SelectionEnd = 2;
-                    editor.TranslationX = 500.0;
+                    editor.KeyFrame.TranslationX = 500.0;
                 });
         });
     }
@@ -209,12 +209,12 @@ public sealed class AnimationEditorUndoTests
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
             editor.Select(1);
-            editor.EndFrame = 3;
+            editor.Parameters.EndFrame = 3;
 
             string changed = editor.Editor.Describe();
             Animation keyFrames = editor.Editor.CurrentAnim.DirectXAnimation;
 
-            editor.EditAnimCommands(null);
+            editor.Dialogs.EditAnimCommands(null);
             InputWindow.Flush();
             AnimCommandsEditorWindowViewModel commands = EditorToolWindows.Of(editor.Editor.Session).Find<AnimCommandsEditorWindowViewModel>()!;
             commands.AddRowCommand.Execute(null);
@@ -234,16 +234,16 @@ public sealed class AnimationEditorUndoTests
     {
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
-            editor.AnimName = "A";
-            editor.BBoxMinX = -300;
+            editor.Parameters.AnimName = "A";
+            editor.KeyFrame.BBoxMinX = -300;
             editor.SaveCommand.Execute(null);
 
-            editor.BBoxMinX = -301;
+            editor.KeyFrame.BBoxMinX = -301;
             Assert.IsTrue(editor.SaveCommand.CanExecute(null));
             editor.SaveCommand.Execute(null);
             string saved = editor.Editor.Describe();
 
-            editor.AnimName = "AB";
+            editor.Parameters.AnimName = "AB";
             Assert.IsTrue(editor.SaveCommand.CanExecute(null));
 
             editor.UndoCommand.Execute(null);
@@ -256,7 +256,7 @@ public sealed class AnimationEditorUndoTests
     {
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
-            editor.EndFrame = 2;
+            editor.Parameters.EndFrame = 2;
             editor.SaveCommand.Execute(null);
             Assert.IsFalse(editor.SaveCommand.CanExecute(null));
 
@@ -266,7 +266,7 @@ public sealed class AnimationEditorUndoTests
             editor.SaveCommand.Execute(null);
             editor.RedoCommand.Execute(null);
             Assert.IsTrue(editor.SaveCommand.CanExecute(null));
-            Assert.AreEqual(2.0, editor.EndFrame);
+            Assert.AreEqual(2.0, editor.Parameters.EndFrame);
         });
     }
 
@@ -282,8 +282,8 @@ public sealed class AnimationEditorUndoTests
             UndoSteps.Check(editor,
                 () => Drag(curve, 1),
                 () => Drag(curve, 2),
-                () => editor.BlendPresetIndex = 1,
-                () => editor.BlendPresetIndex = 2,
+                () => editor.Parameters.BlendPresetIndex = 1,
+                () => editor.Parameters.BlendPresetIndex = 2,
                 () => curve.RaiseEvent(DoubleClick()));
 
             Assert.AreEqual(BezierCurve2.Linear, editor.Editor.CurrentAnim.WadAnimation.BlendCurve);
@@ -301,7 +301,7 @@ public sealed class AnimationEditorUndoTests
             Assert.IsTrue(curve.BeginDrag(curve.GetScreenPoints()[1]));
             curve.EndDrag();
             curve.RaiseEvent(DoubleClick());
-            editor.BlendPresetIndex = 0;
+            editor.Parameters.BlendPresetIndex = 0;
 
             Assert.IsFalse(editor.UndoCommand.CanExecute(null), "The curve is linear already.");
             Assert.IsFalse(editor.SaveCommand.CanExecute(null));
@@ -313,7 +313,7 @@ public sealed class AnimationEditorUndoTests
     {
         AnimationEditorInWindow.Run((editor, _, _) =>
         {
-            editor.BlendPresetIndex = 1;
+            editor.Parameters.BlendPresetIndex = 1;
 
             Assert.IsTrue(editor.SaveCommand.CanExecute(null));
         });
@@ -343,9 +343,9 @@ public sealed class AnimationEditorUndoTests
 
     private static IRelayCommand CommandOf(AnimationEditorWindowViewModel editor, string way) => way switch
     {
-        "insert" => editor.InsertFramesAfterCurrentCommand,
-        "delete" => editor.DeleteEveryNthFrameCommand,
-        _ => editor.ResampleAnimationCommand
+        "insert" => editor.FrameTools.InsertFramesAfterCurrentCommand,
+        "delete" => editor.FrameTools.DeleteEveryNthFrameCommand,
+        _ => editor.FrameTools.ResampleAnimationCommand
     };
 
     private static void Ask(IRelayCommand command, string number)

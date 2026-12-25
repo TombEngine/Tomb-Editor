@@ -7,6 +7,7 @@ using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
@@ -177,7 +178,7 @@ public class PickedTexturePartTests
         {
             var manager = new TombEngineTexInfoManager(level, reporter, 512);
 
-            _ = manager.AddTexture(texture, TextureDestination.RoomOrAggressive, isForTriangle: false, texture.BlendMode);
+            _ = manager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
             manager.LayOutAllData();
 
             return manager.AnimatedTextures.Sum(static set => set.Value.Count);
@@ -185,8 +186,8 @@ public class PickedTexturePartTests
 
         var classicManager = new TexInfoManager(level, reporter, 256);
 
-        _ = classicManager.AddTexture(texture, isForRoom: true, isForTriangle: false);
-        classicManager.LayOutAllData(level.Settings.GameVersion);
+        _ = classicManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
+        classicManager.LayOutAllData();
 
         return classicManager.AnimatedTextures.Sum(static set => set.Value.Count);
     }

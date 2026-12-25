@@ -1,6 +1,6 @@
 # Connect an agent
 
-Every tool of the suite (Tomb Editor, WadTool, SoundTool and TombIDE) can serve a local AI agent, an MCP client such as
+Every tool of the suite (Tomb Editor, WadTool, SoundTool and TombIDE) can serve a local agent, an MCP client such as
 Claude Code, Codex, Cursor or Visual Studio Code, through its agent bridge. The agent reads the commands of the tool,
 runs them, and the user sees every change in the tool and can undo it. This guide tells how to turn the bridge on, how
 to set up an agent, and what an agent can and cannot do. The commands of each tool are listed in its reference:
@@ -18,11 +18,11 @@ The references are generated from the command catalogs of the tools by `Tools/Ag
 
 ## Turn the bridge on
 
-Each tool has the same control: in Tomb Editor on the AI agents page of Tools > Editor options, in WadTool and SoundTool on
-the AI agents page of their Options window, and in TombIDE on its AI agents page, which shows the control once for every
+Each tool has the same control: in Tomb Editor on the Agents page of Tools > Editor options, in WadTool and SoundTool on
+the Agents page of their Options window, and in TombIDE on its Agents page, which shows the control once for every
 tool of the suite. The Tools menu of Tomb Editor, WadTool and SoundTool also has the switch and **Copy agent setup**.
 
-- **Let AI agents work in (tool)** is off by default. While it is off the tool does not listen. When it is on, an agent
+- **Let agents work in (tool)** is off by default. While it is off the tool does not listen. When it is on, an agent
   connects through a named pipe of the Windows account of the user, never through the network.
 - With the switch on, one mode decides what an agent may do without asking:
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
@@ -40,7 +40,7 @@ tool of the suite. The Tools menu of Tomb Editor, WadTool and SoundTool also has
   **Use recommended choices** puts them all back. The commands that only Full control reaches are not on the list.
 
 The switch, the mode and the choices are kept for every tool in one settings file of the suite
-(`%AppData%\TombEditor\Shared\AgentSettings.json`), so every window of a tool and the AI agents page of TombIDE show the
+(`%AppData%\TombEditor\Shared\AgentSettings.json`), so every window of a tool and the Agents page of TombIDE show the
 same settings, and a change in one takes effect in all of them at once.
 
 While an agent is connected, the status bar at the bottom of the main window says so at its right side and names the
@@ -85,7 +85,7 @@ it to have the user start the tool and turn the switch on; the agent then connec
 TombIDE serves two bridges from one executable: `tombide-projects` serves the projects, the levels, the builds and the
 game with or without an open project, and `tombide` serves the scripts of the open project in its Scripting Studio.
 **An agent that works on a whole project needs both**: keep both entries in its configuration and turn both switches on
-(they are two entries of the AI agents page of TombIDE). With `tombide-projects` alone it cannot read or write a script, and
+(they are two entries of the Agents page of TombIDE). With `tombide-projects` alone it cannot read or write a script, and
 with `tombide` alone it cannot open a project, build a level or start the game. It opens the project first
 (`projects.open`), because the scripts of a project are served only while it is open.
 

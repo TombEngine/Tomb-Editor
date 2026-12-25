@@ -1,0 +1,199 @@
+== TR2, padding 8 ==
+faces:
+  water/0 0/0, water/1 0/1, water/2 0/2, water/3 0/3, water without corner 0/0 4/0, water without corner 0/1 4/2, water without corner 0/2 4/1, water without corner 1/0 8/1
+  water without corner 1/1 8/0, water without corner 1/2 8/2, water without corner 2/0 12/2, water without corner 2/1 12/1, water without corner 2/2 12/0, water without corner 3/0 16/0, water without corner 3/1 16/2, water without corner 3/2 16/1
+  mirrored water/0 20/0, mirrored water/1 20/1, mirrored water/2 20/2, mirrored water/3 20/3, mirrored water without corner 0/0 24/0, mirrored water without corner 0/1 24/1, mirrored water without corner 0/2 24/2, mirrored water without corner 1/0 28/2
+  mirrored water without corner 1/1 28/0, mirrored water without corner 1/2 28/1, mirrored water without corner 2/0 32/1, mirrored water without corner 2/1 32/2, mirrored water without corner 2/2 32/0, mirrored water without corner 3/0 36/0, mirrored water without corner 3/1 36/1, mirrored water without corner 3/2 36/2
+  second frame of water 1/0, additive water 41/0, water of two sides 3/0, moved water 1/0, water moved too far 44/0, moved half of water 17/0, moveable with water 45/0, fan/0 46/0
+  fan/1 46/1, fan/2 46/2, mirrored fan 50/0, half of fan 57/0, conveyor 60/0, half of conveyor 62/0, subtractive conveyor 67/0, door 71/0
+  turned door 70/3, second picture 73/0, half of first picture 74/0, still 76/0, part 0,0 of water 78/0, turned part 0,0 of water 78/0, mirrored part 0,0 of water 82/0, half of part 0,0 of water 86/0
+  additive part 0,0 of water 90/0, part 1,0 of water 94/0, turned part 1,0 of water 94/0, mirrored part 1,0 of water 98/0, half of part 1,0 of water 102/0, additive part 1,0 of water 106/0, part 0,1 of water 110/0, turned part 0,1 of water 110/0
+  mirrored part 0,1 of water 114/0, half of part 0,1 of water 118/0, additive part 0,1 of water 122/0, part 1,1 of water 126/0, turned part 1,1 of water 126/0, mirrored part 1,1 of water 130/0, half of part 1,1 of water 134/0, additive part 1,1 of water 138/0
+  part 0,0 of door 141/0, turned part 0,0 of door 141/0, mirrored part 0,0 of door 143/0, half of part 0,0 of door 145/0, additive part 0,0 of door 147/0, part 1,0 of door 149/0, turned part 1,0 of door 149/0, mirrored part 1,0 of door 151/0
+  half of part 1,0 of door 153/0, additive part 1,0 of door 155/0, part 0,1 of door 157/0, turned part 0,1 of door 157/0, mirrored part 0,1 of door 159/0, half of part 0,1 of door 161/0, additive part 0,1 of door 163/0, part 1,1 of door 165/0
+  turned part 1,1 of door 165/0, mirrored part 1,1 of door 167/0, half of part 1,1 of door 169/0, additive part 1,1 of door 171/0, same water/3/3
+texture infos: 173
+uv rotate sets: 0
+pages: rooms 3 objects 1 bump 0
+animated textures:, lines n=52 fnv=505b6568d863137c
+object textures as written: 3464 bytes, lines n=109 fnv=1f5209e65f4d12c2
+animated textures as written: 450 bytes, lines n=15 fnv=1defd65ad1431fc6
+warnings: 0
+room pages: 256x768 fnv=cf74e52a89414f87
+object pages: 256x256 fnv=db7899adf2680870
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR4, padding 8 ==
+faces:
+  water/0 0/0, water/1 0/1, water/2 0/2, water/3 0/3, water without corner 0/0 4/0, water without corner 0/1 4/2, water without corner 0/2 4/1, water without corner 1/0 8/1
+  water without corner 1/1 8/0, water without corner 1/2 8/2, water without corner 2/0 12/2, water without corner 2/1 12/1, water without corner 2/2 12/0, water without corner 3/0 16/0, water without corner 3/1 16/2, water without corner 3/2 16/1
+  mirrored water/0 20/0, mirrored water/1 20/1, mirrored water/2 20/2, mirrored water/3 20/3, mirrored water without corner 0/0 24/0, mirrored water without corner 0/1 24/1, mirrored water without corner 0/2 24/2, mirrored water without corner 1/0 28/2
+  mirrored water without corner 1/1 28/0, mirrored water without corner 1/2 28/1, mirrored water without corner 2/0 32/1, mirrored water without corner 2/1 32/2, mirrored water without corner 2/2 32/0, mirrored water without corner 3/0 36/0, mirrored water without corner 3/1 36/1, mirrored water without corner 3/2 36/2
+  second frame of water 1/0, additive water 41/0, water of two sides 3/0, moved water 1/0, water moved too far 44/0, moved half of water 17/0, moveable with water 45/0, fan/0 46/0
+  fan/1 46/1, fan/2 46/2, mirrored fan 50/0, half of fan 57/0, conveyor 60/0, half of conveyor 62/0, subtractive conveyor 67/0, door 71/0
+  turned door 70/3, second picture 73/0, half of first picture 74/0, still 76/0, part 0,0 of water 78/0, turned part 0,0 of water 78/0, mirrored part 0,0 of water 82/0, half of part 0,0 of water 86/0
+  additive part 0,0 of water 90/0, part 1,0 of water 94/0, turned part 1,0 of water 94/0, mirrored part 1,0 of water 98/0, half of part 1,0 of water 102/0, additive part 1,0 of water 106/0, part 0,1 of water 110/0, turned part 0,1 of water 110/0
+  mirrored part 0,1 of water 114/0, half of part 0,1 of water 118/0, additive part 0,1 of water 122/0, part 1,1 of water 126/0, turned part 1,1 of water 126/0, mirrored part 1,1 of water 130/0, half of part 1,1 of water 134/0, additive part 1,1 of water 138/0
+  part 0,0 of door 141/0, turned part 0,0 of door 141/0, mirrored part 0,0 of door 143/0, half of part 0,0 of door 145/0, additive part 0,0 of door 147/0, part 1,0 of door 149/0, turned part 1,0 of door 149/0, mirrored part 1,0 of door 151/0
+  half of part 1,0 of door 153/0, additive part 1,0 of door 155/0, part 0,1 of door 157/0, turned part 0,1 of door 157/0, mirrored part 0,1 of door 159/0, half of part 0,1 of door 161/0, additive part 0,1 of door 163/0, part 1,1 of door 165/0
+  turned part 1,1 of door 165/0, mirrored part 1,1 of door 167/0, half of part 1,1 of door 169/0, additive part 1,1 of door 171/0, same water/3/3
+texture infos: 173
+uv rotate sets: 0
+pages: rooms 3 objects 1 bump 0
+animated textures:, lines n=52 fnv=505b6568d863137c
+object textures as written: 6578 bytes, lines n=206 fnv=b44ab9d1a64e439c
+animated textures as written: 450 bytes, lines n=15 fnv=1defd65ad1431fc6
+warnings: 0
+room pages: 256x768 fnv=cf74e52a89414f87
+object pages: 256x256 fnv=db7899adf2680870
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR4, padding 8, in the other order ==
+faces:
+  same water/3/3, additive part 1,1 of door 4/0, half of part 1,1 of door 6/0, mirrored part 1,1 of door 8/0, turned part 1,1 of door 10/0, part 1,1 of door 10/0, additive part 0,1 of door 12/0, half of part 0,1 of door 14/0
+  mirrored part 0,1 of door 16/0, turned part 0,1 of door 18/0, part 0,1 of door 18/0, additive part 1,0 of door 20/0, half of part 1,0 of door 22/0, mirrored part 1,0 of door 24/0, turned part 1,0 of door 26/0, part 1,0 of door 26/0
+  additive part 0,0 of door 28/0, half of part 0,0 of door 30/0, mirrored part 0,0 of door 32/0, turned part 0,0 of door 34/0, part 0,0 of door 34/0, additive part 1,1 of water 37/0, half of part 1,1 of water 41/0, mirrored part 1,1 of water 45/0
+  turned part 1,1 of water 49/0, part 1,1 of water 49/0, additive part 0,1 of water 53/0, half of part 0,1 of water 57/0, mirrored part 0,1 of water 61/0, turned part 0,1 of water 65/0, part 0,1 of water 65/0, additive part 1,0 of water 69/0
+  half of part 1,0 of water 73/0, mirrored part 1,0 of water 77/0, turned part 1,0 of water 81/0, part 1,0 of water 81/0, additive part 0,0 of water 85/0, half of part 0,0 of water 89/0, mirrored part 0,0 of water 93/0, turned part 0,0 of water 97/0
+  part 0,0 of water 97/0, still 100/0, half of first picture 101/0, second picture 104/0, turned door 105/3, door 106/0, subtractive conveyor 108/0, half of conveyor 111/0
+  conveyor 117/0, half of fan 122/0, mirrored fan 123/0, fan/2 127/2, fan/1 127/1, fan/0 127/0, moveable with water 131/0, moved half of water 133/0
+  water moved too far 136/0, moved water 1/0, water of two sides 3/0, additive water 138/0, second frame of water 1/0, mirrored water without corner 3/2 141/2, mirrored water without corner 3/1 141/1, mirrored water without corner 3/0 141/0
+  mirrored water without corner 2/2 145/0, mirrored water without corner 2/1 145/2, mirrored water without corner 2/0 145/1, mirrored water without corner 1/2 149/1, mirrored water without corner 1/1 149/0, mirrored water without corner 1/0 149/2, mirrored water without corner 0/2 153/2, mirrored water without corner 0/1 153/1
+  mirrored water without corner 0/0 153/0, mirrored water/3 157/3, mirrored water/2 157/2, mirrored water/1 157/1, mirrored water/0 157/0, water without corner 3/2 132/1, water without corner 3/1 132/2, water without corner 3/0 132/0
+  water without corner 2/2 161/0, water without corner 2/1 161/1, water without corner 2/0 161/2, water without corner 1/2 165/2, water without corner 1/1 165/0, water without corner 1/0 165/1, water without corner 0/2 169/1, water without corner 0/1 169/2
+  water without corner 0/0 169/0, water/3 0/3, water/2 0/2, water/1 0/1, water/0 0/0
+texture infos: 173
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:, lines n=52 fnv=12d74f0097fcb058
+object textures as written: 6578 bytes, lines n=206 fnv=597de35a2d8329c4
+animated textures as written: 450 bytes, lines n=15 fnv=2305f493209d6b41
+warnings: 0
+room pages: 256x512 fnv=089f39ddf266177b
+object pages: 256x256 fnv=db7899adf2680870
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR4, padding 8, fast mode ==
+faces:
+  water/0 0/0, water/1 0/1, water/2 0/2, water/3 0/3, water without corner 0/0 4/0, water without corner 0/1 4/2, water without corner 0/2 4/1, water without corner 1/0 8/1
+  water without corner 1/1 8/0, water without corner 1/2 8/2, water without corner 2/0 12/2, water without corner 2/1 12/1, water without corner 2/2 12/0, water without corner 3/0 16/0, water without corner 3/1 16/2, water without corner 3/2 16/1
+  mirrored water/0 20/0, mirrored water/1 20/1, mirrored water/2 20/2, mirrored water/3 20/3, mirrored water without corner 0/0 24/0, mirrored water without corner 0/1 24/1, mirrored water without corner 0/2 24/2, mirrored water without corner 1/0 28/2
+  mirrored water without corner 1/1 28/0, mirrored water without corner 1/2 28/1, mirrored water without corner 2/0 32/1, mirrored water without corner 2/1 32/2, mirrored water without corner 2/2 32/0, mirrored water without corner 3/0 36/0, mirrored water without corner 3/1 36/1, mirrored water without corner 3/2 36/2
+  second frame of water 1/0, additive water 41/0, water of two sides 3/0, moved water 1/0, water moved too far 44/0, moved half of water 17/0, moveable with water 45/0, fan/0 46/0
+  fan/1 46/1, fan/2 46/2, mirrored fan 50/0, half of fan 57/0, conveyor 60/0, half of conveyor 62/0, subtractive conveyor 67/0, door 71/0
+  turned door 70/3, second picture 73/0, half of first picture 74/0, still 76/0, part 0,0 of water 78/0, turned part 0,0 of water 78/0, mirrored part 0,0 of water 82/0, half of part 0,0 of water 86/0
+  additive part 0,0 of water 90/0, part 1,0 of water 94/0, turned part 1,0 of water 94/0, mirrored part 1,0 of water 98/0, half of part 1,0 of water 102/0, additive part 1,0 of water 106/0, part 0,1 of water 110/0, turned part 0,1 of water 110/0
+  mirrored part 0,1 of water 114/0, half of part 0,1 of water 118/0, additive part 0,1 of water 122/0, part 1,1 of water 126/0, turned part 1,1 of water 126/0, mirrored part 1,1 of water 130/0, half of part 1,1 of water 134/0, additive part 1,1 of water 138/0
+  part 0,0 of door 141/0, turned part 0,0 of door 141/0, mirrored part 0,0 of door 143/0, half of part 0,0 of door 145/0, additive part 0,0 of door 147/0, part 1,0 of door 149/0, turned part 1,0 of door 149/0, mirrored part 1,0 of door 151/0
+  half of part 1,0 of door 153/0, additive part 1,0 of door 155/0, part 0,1 of door 157/0, turned part 0,1 of door 157/0, mirrored part 0,1 of door 159/0, half of part 0,1 of door 161/0, additive part 0,1 of door 163/0, part 1,1 of door 165/0
+  turned part 1,1 of door 165/0, mirrored part 1,1 of door 167/0, half of part 1,1 of door 169/0, additive part 1,1 of door 171/0, same water/3/3
+texture infos: 173
+uv rotate sets: 0
+pages: rooms 9 objects 1 bump 0
+animated textures:, lines n=52 fnv=505b6568d863137c
+object textures as written: 6578 bytes, lines n=206 fnv=34ab1c95d1a3299f
+animated textures as written: 450 bytes, lines n=15 fnv=1defd65ad1431fc6
+warnings: 0
+room pages: 256x2304 fnv=f3c1551dc25c5384
+object pages: 256x256 fnv=db7899adf2680870
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TRNG, padding 8 ==
+faces:
+  water/0 0/0, water/1 0/1, water/2 0/2, water/3 0/3, water without corner 0/0 4/0, water without corner 0/1 4/2, water without corner 0/2 4/1, water without corner 1/0 8/1
+  water without corner 1/1 8/0, water without corner 1/2 8/2, water without corner 2/0 12/2, water without corner 2/1 12/1, water without corner 2/2 12/0, water without corner 3/0 16/0, water without corner 3/1 16/2, water without corner 3/2 16/1
+  mirrored water/0 20/0, mirrored water/1 20/1, mirrored water/2 20/2, mirrored water/3 20/3, mirrored water without corner 0/0 24/0, mirrored water without corner 0/1 24/1, mirrored water without corner 0/2 24/2, mirrored water without corner 1/0 28/2
+  mirrored water without corner 1/1 28/0, mirrored water without corner 1/2 28/1, mirrored water without corner 2/0 32/1, mirrored water without corner 2/1 32/2, mirrored water without corner 2/2 32/0, mirrored water without corner 3/0 36/0, mirrored water without corner 3/1 36/1, mirrored water without corner 3/2 36/2
+  second frame of water 1/0, additive water 41/0, water of two sides 3/0, moved water 1/0, water moved too far 44/0, moved half of water 17/0, moveable with water 45/0, fan/0 46/0
+  fan/1 46/1, fan/2 46/2, mirrored fan 50/0, half of fan 57/0, conveyor 60/0, half of conveyor 62/0, subtractive conveyor 67/0, door 71/0
+  turned door 70/3, second picture 73/0, half of first picture 74/0, still 76/0, part 0,0 of water 78/0, turned part 0,0 of water 78/0, mirrored part 0,0 of water 82/0, half of part 0,0 of water 86/0
+  additive part 0,0 of water 90/0, part 1,0 of water 94/0, turned part 1,0 of water 94/0, mirrored part 1,0 of water 98/0, half of part 1,0 of water 102/0, additive part 1,0 of water 106/0, part 0,1 of water 110/0, turned part 0,1 of water 110/0
+  mirrored part 0,1 of water 114/0, half of part 0,1 of water 118/0, additive part 0,1 of water 122/0, part 1,1 of water 126/0, turned part 1,1 of water 126/0, mirrored part 1,1 of water 130/0, half of part 1,1 of water 134/0, additive part 1,1 of water 138/0
+  part 0,0 of door 141/0, turned part 0,0 of door 141/0, mirrored part 0,0 of door 143/0, half of part 0,0 of door 145/0, additive part 0,0 of door 147/0, part 1,0 of door 149/0, turned part 1,0 of door 149/0, mirrored part 1,0 of door 151/0
+  half of part 1,0 of door 153/0, additive part 1,0 of door 155/0, part 0,1 of door 157/0, turned part 0,1 of door 157/0, mirrored part 0,1 of door 159/0, half of part 0,1 of door 161/0, additive part 0,1 of door 163/0, part 1,1 of door 165/0
+  turned part 1,1 of door 165/0, mirrored part 1,1 of door 167/0, half of part 1,1 of door 169/0, additive part 1,1 of door 171/0, same water/3/3
+texture infos: 173
+uv rotate sets: 0
+pages: rooms 3 objects 1 bump 0
+animated textures:, lines n=52 fnv=505b6568d863137c
+object textures as written: 6578 bytes, lines n=206 fnv=b44ab9d1a64e439c
+animated textures as written: 450 bytes, lines n=15 fnv=1defd65ad1431fc6
+warnings: 0
+room pages: 256x768 fnv=cf74e52a89414f87
+object pages: 256x256 fnv=db7899adf2680870
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TombEngine, padding 8 ==
+faces:
+  water/0 0/0 animated, water/1 0/1 animated, water/2 0/2 animated, water/3 0/3 animated, water without corner 0/0 4/0 animated, water without corner 0/1 4/2 animated, water without corner 0/2 4/1 animated, water without corner 1/0 8/1 animated
+  water without corner 1/1 8/0 animated, water without corner 1/2 8/2 animated, water without corner 2/0 12/2 animated, water without corner 2/1 12/1 animated, water without corner 2/2 12/0 animated, water without corner 3/0 16/0 animated, water without corner 3/1 16/2 animated, water without corner 3/2 16/1 animated
+  mirrored water/0 20/0 animated, mirrored water/1 20/1 animated, mirrored water/2 20/2 animated, mirrored water/3 20/3 animated, mirrored water without corner 0/0 24/0 animated, mirrored water without corner 0/1 24/1 animated, mirrored water without corner 0/2 24/2 animated, mirrored water without corner 1/0 28/2 animated
+  mirrored water without corner 1/1 28/0 animated, mirrored water without corner 1/2 28/1 animated, mirrored water without corner 2/0 32/1 animated, mirrored water without corner 2/1 32/2 animated, mirrored water without corner 2/2 32/0 animated, mirrored water without corner 3/0 36/0 animated, mirrored water without corner 3/1 36/1 animated, mirrored water without corner 3/2 36/2 animated
+  second frame of water 1/0 animated, additive water 41/0 animated, water of two sides 3/0 animated, moved water 44/0, water moved too far 45/0, moved half of water 46/0, moveable with water 47/0, fan/0 48/0 animated
+  fan/1 48/1 animated, fan/2 48/2 animated, mirrored fan 52/0 animated, half of fan 59/0 animated, conveyor 62/0 animated, half of conveyor 64/0 animated, subtractive conveyor 69/0 animated, door 73/0 animated
+  turned door 72/3 animated, second picture 75/0 animated, half of first picture 76/0 animated, still 78/0, part 0,0 of water 80/0 animated, turned part 0,0 of water 80/0 animated, mirrored part 0,0 of water 84/0 animated, half of part 0,0 of water 88/0 animated
+  additive part 0,0 of water 92/0 animated, part 1,0 of water 96/0 animated, turned part 1,0 of water 96/0 animated, mirrored part 1,0 of water 100/0 animated, half of part 1,0 of water 104/0 animated, additive part 1,0 of water 108/0 animated, part 0,1 of water 112/0 animated, turned part 0,1 of water 112/0 animated
+  mirrored part 0,1 of water 116/0 animated, half of part 0,1 of water 120/0 animated, additive part 0,1 of water 124/0 animated, part 1,1 of water 128/0 animated, turned part 1,1 of water 128/0 animated, mirrored part 1,1 of water 132/0 animated, half of part 1,1 of water 136/0 animated, additive part 1,1 of water 140/0 animated
+  part 0,0 of door 143/0 animated, turned part 0,0 of door 143/0 animated, mirrored part 0,0 of door 145/0 animated, half of part 0,0 of door 147/0 animated, additive part 0,0 of door 149/0 animated, part 1,0 of door 151/0 animated, turned part 1,0 of door 151/0 animated, mirrored part 1,0 of door 153/0 animated
+  half of part 1,0 of door 155/0 animated, additive part 1,0 of door 157/0 animated, part 0,1 of door 159/0 animated, turned part 0,1 of door 159/0 animated, mirrored part 0,1 of door 161/0 animated, half of part 0,1 of door 163/0 animated, additive part 0,1 of door 165/0 animated, part 1,1 of door 167/0 animated
+  turned part 1,1 of door 167/0 animated, mirrored part 1,1 of door 169/0 animated, half of part 1,1 of door 171/0 animated, additive part 1,1 of door 173/0 animated, same water/3/3 animated
+texture infos: 175
+uv rotate sets: 0
+animated textures:, lines n=52 fnv=9d57a5205ea1a6ce
+animated textures as written: 6380 bytes, lines n=200 fnv=72cc96824b9c7b9d
+object textures:, lines n=175 fnv=9480895a7d5818d3
+room atlases: 1, lines n=2 fnv=382c32228f1ed201
+moveable atlases: 1, lines n=2 fnv=51cca5704e1bc784
+static atlases: 0
+animated atlases: 52, lines n=104 fnv=8450db05423ff84a
+warnings: 0
+
+== TombEngine, padding 8, in the other order ==
+faces:
+  same water/3/3 animated, additive part 1,1 of door 4/0 animated, half of part 1,1 of door 6/0 animated, mirrored part 1,1 of door 8/0 animated, turned part 1,1 of door 10/0 animated, part 1,1 of door 10/0 animated, additive part 0,1 of door 12/0 animated, half of part 0,1 of door 14/0 animated
+  mirrored part 0,1 of door 16/0 animated, turned part 0,1 of door 18/0 animated, part 0,1 of door 18/0 animated, additive part 1,0 of door 20/0 animated, half of part 1,0 of door 22/0 animated, mirrored part 1,0 of door 24/0 animated, turned part 1,0 of door 26/0 animated, part 1,0 of door 26/0 animated
+  additive part 0,0 of door 28/0 animated, half of part 0,0 of door 30/0 animated, mirrored part 0,0 of door 32/0 animated, turned part 0,0 of door 34/0 animated, part 0,0 of door 34/0 animated, additive part 1,1 of water 37/0 animated, half of part 1,1 of water 41/0 animated, mirrored part 1,1 of water 45/0 animated
+  turned part 1,1 of water 49/0 animated, part 1,1 of water 49/0 animated, additive part 0,1 of water 53/0 animated, half of part 0,1 of water 57/0 animated, mirrored part 0,1 of water 61/0 animated, turned part 0,1 of water 65/0 animated, part 0,1 of water 65/0 animated, additive part 1,0 of water 69/0 animated
+  half of part 1,0 of water 73/0 animated, mirrored part 1,0 of water 77/0 animated, turned part 1,0 of water 81/0 animated, part 1,0 of water 81/0 animated, additive part 0,0 of water 85/0 animated, half of part 0,0 of water 89/0 animated, mirrored part 0,0 of water 93/0 animated, turned part 0,0 of water 97/0 animated
+  part 0,0 of water 97/0 animated, still 100/0, half of first picture 101/0 animated, second picture 104/0 animated, turned door 105/3 animated, door 106/0 animated, subtractive conveyor 108/0 animated, half of conveyor 111/0 animated
+  conveyor 117/0 animated, half of fan 122/0 animated, mirrored fan 123/0 animated, fan/2 127/2 animated, fan/1 127/1 animated, fan/0 127/0 animated, moveable with water 131/0, moved half of water 132/0
+  water moved too far 133/0, moved water 134/0, water of two sides 3/0 animated, additive water 136/0 animated, second frame of water 1/0 animated, mirrored water without corner 3/2 139/2 animated, mirrored water without corner 3/1 139/1 animated, mirrored water without corner 3/0 139/0 animated
+  mirrored water without corner 2/2 143/0 animated, mirrored water without corner 2/1 143/2 animated, mirrored water without corner 2/0 143/1 animated, mirrored water without corner 1/2 147/1 animated, mirrored water without corner 1/1 147/0 animated, mirrored water without corner 1/0 147/2 animated, mirrored water without corner 0/2 151/2 animated, mirrored water without corner 0/1 151/1 animated
+  mirrored water without corner 0/0 151/0 animated, mirrored water/3 155/3 animated, mirrored water/2 155/2 animated, mirrored water/1 155/1 animated, mirrored water/0 155/0 animated, water without corner 3/2 159/1 animated, water without corner 3/1 159/2 animated, water without corner 3/0 159/0 animated
+  water without corner 2/2 163/0 animated, water without corner 2/1 163/1 animated, water without corner 2/0 163/2 animated, water without corner 1/2 167/2 animated, water without corner 1/1 167/0 animated, water without corner 1/0 167/1 animated, water without corner 0/2 171/1 animated, water without corner 0/1 171/2 animated
+  water without corner 0/0 171/0 animated, water/3 0/3 animated, water/2 0/2 animated, water/1 0/1 animated, water/0 0/0 animated
+texture infos: 175
+uv rotate sets: 0
+animated textures:, lines n=52 fnv=6dafec8c26c4befc
+animated textures as written: 6380 bytes, lines n=200 fnv=107c8414d6ae984f
+object textures:, lines n=175 fnv=98574a04a4de01e9
+room atlases: 1, lines n=2 fnv=8f6184456cd632a3
+moveable atlases: 1, lines n=2 fnv=51cca5704e1bc784
+static atlases: 0
+animated atlases: 52, lines n=104 fnv=6853c3bb0f3cdc4e
+warnings: 0
+
+== TombEngine, padding 8, fast mode ==
+faces:
+  water/0 0/0 animated, water/1 0/1 animated, water/2 0/2 animated, water/3 0/3 animated, water without corner 0/0 4/0 animated, water without corner 0/1 4/2 animated, water without corner 0/2 4/1 animated, water without corner 1/0 8/1 animated
+  water without corner 1/1 8/0 animated, water without corner 1/2 8/2 animated, water without corner 2/0 12/2 animated, water without corner 2/1 12/1 animated, water without corner 2/2 12/0 animated, water without corner 3/0 16/0 animated, water without corner 3/1 16/2 animated, water without corner 3/2 16/1 animated
+  mirrored water/0 20/0 animated, mirrored water/1 20/1 animated, mirrored water/2 20/2 animated, mirrored water/3 20/3 animated, mirrored water without corner 0/0 24/0 animated, mirrored water without corner 0/1 24/1 animated, mirrored water without corner 0/2 24/2 animated, mirrored water without corner 1/0 28/2 animated
+  mirrored water without corner 1/1 28/0 animated, mirrored water without corner 1/2 28/1 animated, mirrored water without corner 2/0 32/1 animated, mirrored water without corner 2/1 32/2 animated, mirrored water without corner 2/2 32/0 animated, mirrored water without corner 3/0 36/0 animated, mirrored water without corner 3/1 36/1 animated, mirrored water without corner 3/2 36/2 animated
+  second frame of water 1/0 animated, additive water 41/0 animated, water of two sides 3/0 animated, moved water 44/0, water moved too far 45/0, moved half of water 46/0, moveable with water 47/0, fan/0 48/0 animated
+  fan/1 48/1 animated, fan/2 48/2 animated, mirrored fan 52/0 animated, half of fan 59/0 animated, conveyor 62/0 animated, half of conveyor 64/0 animated, subtractive conveyor 69/0 animated, door 73/0 animated
+  turned door 72/3 animated, second picture 75/0 animated, half of first picture 76/0 animated, still 78/0, part 0,0 of water 80/0 animated, turned part 0,0 of water 80/0 animated, mirrored part 0,0 of water 84/0 animated, half of part 0,0 of water 88/0 animated
+  additive part 0,0 of water 92/0 animated, part 1,0 of water 96/0 animated, turned part 1,0 of water 96/0 animated, mirrored part 1,0 of water 100/0 animated, half of part 1,0 of water 104/0 animated, additive part 1,0 of water 108/0 animated, part 0,1 of water 112/0 animated, turned part 0,1 of water 112/0 animated
+  mirrored part 0,1 of water 116/0 animated, half of part 0,1 of water 120/0 animated, additive part 0,1 of water 124/0 animated, part 1,1 of water 128/0 animated, turned part 1,1 of water 128/0 animated, mirrored part 1,1 of water 132/0 animated, half of part 1,1 of water 136/0 animated, additive part 1,1 of water 140/0 animated
+  part 0,0 of door 143/0 animated, turned part 0,0 of door 143/0 animated, mirrored part 0,0 of door 145/0 animated, half of part 0,0 of door 147/0 animated, additive part 0,0 of door 149/0 animated, part 1,0 of door 151/0 animated, turned part 1,0 of door 151/0 animated, mirrored part 1,0 of door 153/0 animated
+  half of part 1,0 of door 155/0 animated, additive part 1,0 of door 157/0 animated, part 0,1 of door 159/0 animated, turned part 0,1 of door 159/0 animated, mirrored part 0,1 of door 161/0 animated, half of part 0,1 of door 163/0 animated, additive part 0,1 of door 165/0 animated, part 1,1 of door 167/0 animated
+  turned part 1,1 of door 167/0 animated, mirrored part 1,1 of door 169/0 animated, half of part 1,1 of door 171/0 animated, additive part 1,1 of door 173/0 animated, same water/3/3 animated
+texture infos: 175
+uv rotate sets: 0
+animated textures:, lines n=52 fnv=9d57a5205ea1a6ce
+animated textures as written: 6380 bytes, lines n=200 fnv=72cc96824b9c7b9d
+object textures:, lines n=175 fnv=9480895a7d5818d3
+room atlases: 1, lines n=2 fnv=382c32228f1ed201
+moveable atlases: 1, lines n=2 fnv=51cca5704e1bc784
+static atlases: 0
+animated atlases: 52, lines n=104 fnv=8450db05423ff84a
+warnings: 0

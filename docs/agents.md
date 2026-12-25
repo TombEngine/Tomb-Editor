@@ -101,7 +101,7 @@ A window that sets values has an edit command instead, which refuses what the wi
       list does not show them.
   - **Advanced**, collapsed: "Customize what Auto allows" (the per-command list, with the recommended choices and a
     reset) and any extras of one tool. Differences between the tools appear only here; most users never open it.
-- The settings live in one suite settings file, so TombIDE's **AI agents** page shows the same control once per tool,
+- The settings live in one suite settings file, so TombIDE's **Agents** page shows the same control once per tool,
   with one **Copy agent setup** that writes the MCP client entries for all tools at once.
 - The same status indicator in every tool shows that an agent is working, with a Stop button; in Full control it
   says so in a stronger color.
@@ -121,7 +121,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   How to build and test there is in [linux-builds.md](linux-builds.md).
 - **AG-01. Agent settings and auto mode** (`TombLib/TombLib.Workbench*`, `TombLib.WPF`, each tool's options). The suite
   settings file, master switch per tool, recommended permissions, auto mode, the status indicator with Stop, the
-  allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite.
+  allow-all choice in the prompt, the TombIDE Agents page, and one Copy agent setup for the suite.
 - **AG-02. Instances.** A tool that runs twice gets two pipes; an agent can list the running tools of the suite (tool,
   open file or project, process) and pick one, like Roblox Studio's instance list.
 - **AG-03. Batches and preview.** One command that runs a list of edits as one undo step, all or nothing: if one
@@ -142,7 +142,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-04. Agent modes.** Turn AG-01's master switch, auto mode check box and the prompt's allow-all choice into
   exactly the control of "Turning it on" (the switch, then Auto, Ask before every edit or Full control, with
   Advanced folded), built once in `TombLib.Workbench.Wpf.Hosting` from AG-01's shared options view and hosted by every
-  tool's options and by TombIDE's AI agents page, which loses its old granular layout. No migration: rename or reshape
+  tool's options and by TombIDE's Agents page, which loses its old granular layout. No migration: rename or reshape
   the setting keys as the design needs.
 - **AG-10. Start the bridge** (`TombEditor/Agent`). Controller, setting, approval prompt and relay, copied from WadTool
   and SoundTool; the existing allow-list goes live. Depends on AG-01. Two more commands come with it: an agent may undo its own newest steps,

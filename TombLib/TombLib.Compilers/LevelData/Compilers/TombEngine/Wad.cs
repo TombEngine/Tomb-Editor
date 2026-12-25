@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -72,7 +73,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
 					if (doubleSided)
                         texture.Mirror(poly.IsTriangle);
-                    var result = _textureInfoManager.AddTexture(texture, destination, poly.IsTriangle, texture.BlendMode);
+                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, destination, poly.IsTriangle) { SortingBlendMode = texture.BlendMode });
 
                     int[] indices = poly.IsTriangle ? new int[] { poly.Index0, poly.Index1, poly.Index2 } : 
                                                       new int[] { poly.Index0, poly.Index1, poly.Index2, poly.Index3 };

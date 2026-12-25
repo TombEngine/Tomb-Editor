@@ -18,7 +18,7 @@ public static class StudioAgentServiceCollectionExtensions
 {
 	/// <summary>
 	/// Registers the agent bridge host (off until the switch of TombIDE in the agent settings of the suite turns it on) and the agent commands, the controller, the status of a connected
-	/// agent and the AI agents page of a project.
+	/// agent and the Agents page of a project.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>

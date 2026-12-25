@@ -25,7 +25,7 @@ public sealed class AnimationListUndoTests
     public void EveryChangeOfTheList_IsOneStep()
     {
         AnimationEditorInWindow.Run((editor, view, _) => UndoSteps.Check(editor, DescribeWhatTheListShows,
-            () => editor.AddAnimationCommand.Execute(null),
+            () => editor.ListTools.AddAnimationCommand.Execute(null),
             () => Paste(editor, 1),
             () => Split(editor, view, 0, 2),
             () => Delete(editor, view, 1),
@@ -38,10 +38,10 @@ public sealed class AnimationListUndoTests
     {
         AnimationEditorInWindow.Run((editor, view, _) => UndoSteps.Check(editor, DescribeWhatTheListShows,
             () => Edit(editor, 2, "Before"),
-            () => editor.NextAnimation = 1,
+            () => editor.Parameters.NextAnimation = 1,
             () => Delete(editor, view, 0),
             () => Edit(editor, 1, "After"),
-            () => editor.EndFrame = 1,
+            () => editor.Parameters.EndFrame = 1,
             () => Split(editor, view, 0, 3),
             () => Edit(editor, 0, "First half"),
             () => Delete(editor, view, 2),
@@ -54,11 +54,11 @@ public sealed class AnimationListUndoTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             UndoSteps.Check(editor, DescribeWhatTheListShows,
-                () => editor.EndFrame = 2,
+                () => editor.Parameters.EndFrame = 2,
                 () => Delete(editor, view, 0, 1, 2),
-                () => editor.AddAnimationCommand.Execute(null));
+                () => editor.ListTools.AddAnimationCommand.Execute(null));
 
-            Assert.AreEqual(1, editor.Animations.Count);
+            Assert.AreEqual(1, editor.AnimationList.Animations.Count);
         });
     }
 
@@ -74,7 +74,7 @@ public sealed class AnimationListUndoTests
 
             editor.UndoCommand.Execute(null);
             Assert.AreEqual("0 2", Selected(editor));
-            Assert.AreEqual(2, editor.SelectedAnim?.Node.Index);
+            Assert.AreEqual(2, editor.AnimationList.SelectedAnim?.Node.Index);
 
             editor.UndoCommand.Execute(null);
             Assert.AreEqual("1", Selected(editor));
@@ -93,12 +93,12 @@ public sealed class AnimationListUndoTests
         AnimationEditorInWindow.Run((editor, view, _) =>
         {
             Delete(editor, view, 0);
-            editor.FilterText = "Jump";
+            editor.AnimationList.FilterText = "Jump";
             editor.UndoCommand.Execute(null);
 
-            Assert.AreEqual(string.Empty, editor.FilterText);
-            Assert.AreEqual(3, editor.Animations.Count);
-            Assert.AreEqual(0, editor.SelectedAnim?.Node.Index);
+            Assert.AreEqual(string.Empty, editor.AnimationList.FilterText);
+            Assert.AreEqual(3, editor.AnimationList.Animations.Count);
+            Assert.AreEqual(0, editor.AnimationList.SelectedAnim?.Node.Index);
         });
     }
 
@@ -110,7 +110,7 @@ public sealed class AnimationListUndoTests
             Cut(editor, 1);
             editor.UndoCommand.Execute(null);
             Edit(editor, 1, "Later");
-            editor.PasteAnimationCommand.Execute(null);
+            editor.ListTools.PasteAnimationCommand.Execute(null);
 
             Assert.AreEqual("Walk - Copy", editor.Editor.Animations[^1].WadAnimation.Name);
         });
@@ -143,7 +143,7 @@ public sealed class AnimationListUndoTests
             using var files = new AnimationFiles(1);
             files.Write(1, "Second");
 
-            UndoSteps.Check(editor, DescribeWhatTheListShows, () => editor.ImportAnimations(files.Folder));
+            UndoSteps.Check(editor, DescribeWhatTheListShows, () => editor.Files.ImportFolder(files.Folder));
         });
     }
 
@@ -154,7 +154,7 @@ public sealed class AnimationListUndoTests
         {
             using var files = new AnimationFiles();
 
-            editor.ImportAnimations(files.Folder);
+            editor.Files.ImportFolder(files.Folder);
 
             Assert.IsFalse(editor.UndoCommand.CanExecute(null));
             Assert.IsFalse(editor.SaveCommand.CanExecute(null), "Nothing changed, so nothing is to save.");
@@ -171,10 +171,10 @@ public sealed class AnimationListUndoTests
             UndoSteps.Check(editor, DescribeWhatTheListShows, () =>
             {
                 using var answer = new MessageBoxAnswer("Yes");
-                editor.DeleteSelectedAnimationsCommand.Execute(null);
+                editor.ListTools.DeleteSelectedAnimationsCommand.Execute(null);
             });
 
-            Assert.AreEqual(1, editor.Animations.Count);
+            Assert.AreEqual(1, editor.AnimationList.Animations.Count);
         });
     }
 
@@ -264,7 +264,7 @@ public sealed class AnimationListUndoTests
         switch (random.Next(8))
         {
             case 0:
-                editor.AddAnimationCommand.Execute(null);
+                editor.ListTools.AddAnimationCommand.Execute(null);
                 break;
 
             case 1:
@@ -286,12 +286,12 @@ public sealed class AnimationListUndoTests
 
             case 5:
                 editor.Select(index);
-                editor.NextAnimation = (editor.NextAnimation + 1.0 + random.Next(20)) % 40.0;
+                editor.Parameters.NextAnimation = (editor.Parameters.NextAnimation + 1.0 + random.Next(20)) % 40.0;
                 break;
 
             case 6:
                 editor.Select(index);
-                editor.AddFrameCommand.Execute(null);
+                editor.FrameTools.AddFrameCommand.Execute(null);
                 break;
 
             default:
@@ -302,50 +302,50 @@ public sealed class AnimationListUndoTests
 
     private static string DescribeWhatTheListShows(AnimationEditorWindowViewModel editor)
     {
-        CollectionAssert.AreEqual(editor.Editor.Animations, editor.Animations.Select(static item => item.Node).ToList());
-        Assert.AreSame(editor.Editor.CurrentAnim, editor.SelectedAnim?.Node);
-        CollectionAssert.AreEqual(editor.Animations.Select(static item => "(" + item.Node.Index + ") " + item.Node.WadAnimation.Name).ToArray(), editor.Animations.Select(static item => item.Label).ToArray());
+        CollectionAssert.AreEqual(editor.Editor.Animations, editor.AnimationList.Animations.Select(static item => item.Node).ToList());
+        Assert.AreSame(editor.Editor.CurrentAnim, editor.AnimationList.SelectedAnim?.Node);
+        CollectionAssert.AreEqual(editor.AnimationList.Animations.Select(static item => "(" + item.Node.Index + ") " + item.Node.WadAnimation.Name).ToArray(), editor.AnimationList.Animations.Select(static item => item.Label).ToArray());
 
         return editor.Editor.Describe();
     }
 
     private static string Selected(AnimationEditorWindowViewModel editor)
-        => string.Join(" ", editor.ListSelection.Shown.Select(static node => node.Index).Order());
+        => string.Join(" ", editor.AnimationList.Selection.Shown.Select(static node => node.Index).Order());
 
     private static void Edit(AnimationEditorWindowViewModel editor, int index, string name)
     {
         editor.Select(index);
-        editor.AnimName = name;
+        editor.Parameters.AnimName = name;
         editor.ResetUndoCoalescing();
     }
 
     private static void Paste(AnimationEditorWindowViewModel editor, int index)
     {
         editor.Select(index);
-        editor.CopyAnimationCommand.Execute(null);
-        editor.PasteAnimationCommand.Execute(null);
+        editor.ListTools.CopyAnimationCommand.Execute(null);
+        editor.ListTools.PasteAnimationCommand.Execute(null);
     }
 
     private static void Split(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, int index, int keyFrame)
     {
         editor.Select(index);
         InputWindow.Find<AnimationTrackBar>(view).First().Value = keyFrame;
-        editor.SplitAnimationCommand.Execute(null);
+        editor.ListTools.SplitAnimationCommand.Execute(null);
     }
 
     private static void Delete(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
     {
         SelectRows(editor, view, indexes);
-        editor.DeleteAnimations(editor.ListSelection.Shown);
+        editor.ListTools.Delete(editor.AnimationList.Selection.Shown);
     }
 
     private static void SelectRows(AnimationEditorWindowViewModel editor, AnimationEditorWindow view, params int[] indexes)
     {
-        ListBox list = InputWindow.Find<ListBox>(view).First(list => ReferenceEquals(list.ItemsSource, editor.Animations));
+        ListBox list = InputWindow.Find<ListBox>(view).First(list => ReferenceEquals(list.ItemsSource, editor.AnimationList.Animations));
 
         editor.Select(indexes[0]);
 
-        foreach (AnimListItem item in editor.Animations.Where(item => indexes.Contains(item.Node.Index) && !list.SelectedItems.Contains(item)).ToList())
+        foreach (AnimListItem item in editor.AnimationList.Animations.Where(item => indexes.Contains(item.Node.Index) && !list.SelectedItems.Contains(item)).ToList())
             list.SelectedItems.Add(item);
     }
 
@@ -354,13 +354,13 @@ public sealed class AnimationListUndoTests
         editor.Select(index);
 
         using var answer = new MessageBoxAnswer("Yes");
-        editor.CutAnimationCommand.Execute(null);
+        editor.ListTools.CutAnimationCommand.Execute(null);
     }
 
     private static void Import(AnimationEditorWindowViewModel editor, string folder, string fillsSlots)
     {
         using var answer = new MessageBoxAnswer(fillsSlots);
-        editor.ImportAnimations(folder);
+        editor.Files.ImportFolder(folder);
     }
 
     // A folder with animation files, as a batch export writes them.

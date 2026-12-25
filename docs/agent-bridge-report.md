@@ -132,7 +132,7 @@ the two rooms is water, or the command could take the opacity as an argument.
 
 - Every compile warned "Compiled TexInfo 905 is broken, coordinates are invalid." and the same for 906. The numbers did not
   change when hundreds of room faces changed, so they are probably textures of the default wad (`TombEngine.wad2`) and not of
-  the level. The check is in `TombEngineTexInfoManager.cs`, in a `#if DEBUG` block. No visible damage was found.
+  the level. The check is `BrokenTexInfos.Check`, in debug builds only. No visible damage was found.
 - Two batch builds started at the same moment: one failed with `COMPILE_FAILED`, "A generic error occurred in GDI+.", exit
   code 3. The same level built alone succeeded. A likely cause is the debug output: both
   processes write the same `OutputDebug\*.png` files in the current folder (`Textures.cs`). Seen once in a Debug build; a

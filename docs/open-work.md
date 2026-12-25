@@ -168,16 +168,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A sprite that is too large still counts in its sequence** (`TexturePacking/SpriteSequences.cs`, both compilers). It
   gets no texture, but the offset of every later sequence includes it, so they point past their own sprites. Left
   because what the engines expect of the count was not proven.
-- **`TombEngineTexInfoManager.ParentTextureArea.Area`** moves the child areas when it grows but does not index them
-  again in the lookup grid of the parent.
-- **Texture equality falls back to `GetHashCode`** in both texture managers (`ParametersSimilar`), so two textures with
-  the same hash code count as one. It takes textures with neither a path nor a content hash.
-- **Parts of an animated picture are black** when a group tool spread a frame over several faces and a frame ends at the lower or right edge of the
-  picture (seen in TRNG; the old build does it too). `AnimatedTexturePart.CutFrames` calculates the corners of the part in the other frames, gets
-  832.00006 instead of 832 and rounds it up to 833. The area is then one pixel larger than the picture, and `ImageC.CopyFrom` copies nothing at all, without
-  a message; only the padding gets its first row. To see it: a picture of 640x832 with 4x4 frames of 160x208, an animation set of the 16 frames, the first
-  frame over a floor of 10 by 13 sectors with a group tool. The fourth and fifth part of the last row are black in the frames 12 to 15. With free space
-  below and right of the frames nothing is black. The rounding could leave out differences far below a pixel, or the area could stay inside the picture.
+- **Faults of the texture packers** that change level files when they are fixed: scrolling triangles in merged statics,
+  imported geometry and objects, the same texture file twice in a level, and three smaller ones
+  ([texture-packing.md](texture-packing.md), "Known faults").
+- **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
+  two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
+- **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
 - **Two batch builds of Tomb Engine levels at the same time in one game folder** disturb each other: one of them ended with "Could not find file
   ...\NodeCatalogs\Creatures.lua", because each build replaces the script files of the folder. Seen once.
 - **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same
@@ -345,7 +341,7 @@ references](agents) list; the entries below are wider than one command.
 ### TombIDE
 
 - The agent commands of the projects bridge cannot be undone.
-- The AI agents page is in the options of the Scripting Studio, so somebody without a project cannot turn `tombide-projects` on,
+- The Agents page is in the options of the Scripting Studio, so somebody without a project cannot turn `tombide-projects` on,
   although [connect-an-agent.md](connect-an-agent.md) says that it works without one. "TombIDE" and "TombIDE projects" are easy
   to mix up ([agent-bridge-report.md](agent-bridge-report.md), 4).
 - A new Tomb Engine project has no `title.ten`, and the walkthrough does not say so (the same report, 5).
@@ -369,7 +365,6 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- The two texture packers are hard to follow and nearly copies of each other; the plan is in [texture-packing.md](texture-packing.md).
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The plan for them, and for decals, divided faces, sculpting, painting and brushes, is [geometry-plan.md](geometry-plan.md); the details of the rework are in
   [room-geometry-rework.md](room-geometry-rework.md). They wait for the speed work and the end of `Editor.cs`. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?

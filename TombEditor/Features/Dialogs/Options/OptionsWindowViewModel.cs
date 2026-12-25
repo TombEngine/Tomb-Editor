@@ -61,7 +61,7 @@ namespace TombEditor.Features.Dialogs.Options
         public FileTypesViewModel FileTypes { get; }
 
         /// <summary>
-        /// Gets the page of the "AI agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
+        /// Gets the page of the "Agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
         /// <see langword="null"/> when the program runs no agent bridge (the tab is left out).
         /// </summary>
         public AgentToolOptionsViewModel? Agents { get; }
@@ -531,7 +531,7 @@ namespace TombEditor.Features.Dialogs.Options
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
 
-            // AI agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
+            // Agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
             if (Agents is not null)
             {
                 Tabs.Add(Tab(Loc("Tab_Agents"),

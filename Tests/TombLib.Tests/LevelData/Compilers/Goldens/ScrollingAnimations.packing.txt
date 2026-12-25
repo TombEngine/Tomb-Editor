@@ -1,0 +1,1005 @@
+== TR3, padding 8 ==
+faces:
+  water -> 0 turned 0
+  additive slide -> 3 turned 0
+  fall turned 0 -> 4 turned 0
+  fall turned 1 -> 4 turned 1
+  fall turned 2 -> 4 turned 2
+  fall turned 3 -> 4 turned 3
+  fall without corner 0 turned 0 -> 5 turned 0
+  fall without corner 0 turned 1 -> 5 turned 2
+  fall without corner 0 turned 2 -> 5 turned 1
+  fall without corner 1 turned 0 -> 6 turned 1
+  fall without corner 1 turned 1 -> 6 turned 0
+  fall without corner 1 turned 2 -> 6 turned 2
+  fall without corner 2 turned 0 -> 7 turned 2
+  fall without corner 2 turned 1 -> 7 turned 1
+  fall without corner 2 turned 2 -> 7 turned 0
+  fall without corner 3 turned 0 -> 8 turned 0
+  fall without corner 3 turned 1 -> 8 turned 2
+  fall without corner 3 turned 2 -> 8 turned 1
+  mirrored fall turned 0 -> 9 turned 2
+  mirrored fall turned 1 -> 9 turned 3
+  mirrored fall turned 2 -> 9 turned 0
+  mirrored fall turned 3 -> 9 turned 1
+  mirrored fall without corner 0 turned 0 -> 10 turned 1
+  mirrored fall without corner 0 turned 1 -> 10 turned 2
+  mirrored fall without corner 0 turned 2 -> 10 turned 0
+  mirrored fall without corner 1 turned 0 -> 11 turned 0
+  mirrored fall without corner 1 turned 1 -> 11 turned 1
+  mirrored fall without corner 1 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 0 -> 12 turned 0
+  mirrored fall without corner 2 turned 1 -> 12 turned 1
+  mirrored fall without corner 2 turned 2 -> 12 turned 2
+  mirrored fall without corner 3 turned 0 -> 13 turned 2
+  mirrored fall without corner 3 turned 1 -> 13 turned 0
+  mirrored fall without corner 3 turned 2 -> 13 turned 1
+  additive fall -> 14 turned 0
+  additive half of fall -> 15 turned 0
+  mirrored river -> 16 turned 2
+  additive river -> 17 turned 0
+  half of river -> 18 turned 1
+  part of fall -> 19 turned 0
+  topmost fall -> 4 turned 0
+  screen -> 20 turned 0
+  moveable with fall -> 21 turned 0
+  tile -> 22 turned 0
+texture infos: 23
+uv rotate sets: 16
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 2 3
+  Fall: 4
+  Fall: 5
+  Fall: 6
+  Fall: 7
+  Fall: 8
+  Fall: 9
+  Fall: 10
+  Fall: 11
+  Fall: 12
+  Fall: 13
+  Fall: 14
+  Fall: 15
+  River: 16
+  River: 17
+  River: 18
+  Water: 0 1
+  Screen: 20
+object textures as written: 464 bytes
+  17000000000000007f077fa77f477fa77f477fe77f077fe7000000007fa77f57
+  7fe77f577fe77f977fa77f97020000007fa77f077fe77f077fe77f477fa77f47
+  020000007f077f577f477f577f477f977f077f97000000007f077f077f477f07
+  7f477f477f077f47000000007f477f077f477f477f077f470000000000000000
+  7f077f077f477f477f077f4700000000000000007f077f077f477f077f077f47
+  00000000000000007f077f077f477f077f477f4700000000000000007f477f07
+  7f077f077f077f477f477f47000000007f477f077f077f477f477f4700000000
+  000000007f077f077f077f477f477f4700000000000000007f477f077f077f07
+  7f077f4700000000000000007f477f077f077f077f477f470000000002000000
+  7f077f077f477f077f477f477f077f47020000007f077f077f477f077f477f47
+  00000000000000007f977f577f577f577f577fd77f977fd7020000007f577f57
+  7f977f577f977fd77f577fd7000000007f577f577f977fd77f577fd700000000
+  000000007f077f077f277f077f277f277f077f27000000007fa77fa77fe77fa7
+  7fe77fe77fa77fe7000000007f077f077f477f077f477f477f077f4700000000
+  7f577f077f977f077f977f477f577f47
+animated textures as written: 82 bytes
+  2700000012000100020003000000040000000500000006000000070000000800
+  0000090000000a0000000b0000000c0000000d0000000e0000000f0000001000
+  000011000000120001000000010000001400
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TR4, padding 8 ==
+faces:
+  water -> 0 turned 0
+  additive slide -> 3 turned 0 as quad
+  fall turned 0 -> 4 turned 0 as quad
+  fall turned 1 -> 4 turned 1 as quad
+  fall turned 2 -> 4 turned 2 as quad
+  fall turned 3 -> 4 turned 3 as quad
+  fall without corner 0 turned 0 -> 4 turned 1 as quad
+  fall without corner 0 turned 1 -> 5 turned 2
+  fall without corner 0 turned 2 -> 5 turned 1
+  fall without corner 1 turned 0 -> 4 turned 2 as quad
+  fall without corner 1 turned 1 -> 6 turned 0
+  fall without corner 1 turned 2 -> 6 turned 2
+  fall without corner 2 turned 0 -> 4 turned 3 as quad
+  fall without corner 2 turned 1 -> 7 turned 1
+  fall without corner 2 turned 2 -> 7 turned 0
+  fall without corner 3 turned 0 -> 4 turned 0 as quad
+  fall without corner 3 turned 1 -> 8 turned 2
+  fall without corner 3 turned 2 -> 8 turned 1
+  mirrored fall turned 0 -> 9 turned 2 as quad
+  mirrored fall turned 1 -> 9 turned 3 as quad
+  mirrored fall turned 2 -> 9 turned 0 as quad
+  mirrored fall turned 3 -> 9 turned 1 as quad
+  mirrored fall without corner 0 turned 0 -> 9 turned 2 as quad
+  mirrored fall without corner 0 turned 1 -> 10 turned 2
+  mirrored fall without corner 0 turned 2 -> 10 turned 0
+  mirrored fall without corner 1 turned 0 -> 9 turned 1 as quad
+  mirrored fall without corner 1 turned 1 -> 11 turned 1
+  mirrored fall without corner 1 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 0 -> 9 turned 0 as quad
+  mirrored fall without corner 2 turned 1 -> 12 turned 1
+  mirrored fall without corner 2 turned 2 -> 12 turned 2
+  mirrored fall without corner 3 turned 0 -> 9 turned 3 as quad
+  mirrored fall without corner 3 turned 1 -> 13 turned 0
+  mirrored fall without corner 3 turned 2 -> 13 turned 1
+  additive fall -> 14 turned 0 as quad
+  additive half of fall -> 14 turned 0 as quad
+  mirrored river -> 15 turned 2 as quad
+  additive river -> 16 turned 0 as quad
+  half of river -> 17 turned 2 as quad
+  part of fall -> 18 turned 0
+  topmost fall -> 4 turned 0 as quad
+  screen -> 19 turned 0
+  moveable with fall -> 20 turned 0
+  tile -> 21 turned 0
+texture infos: 22
+uv rotate sets: 7
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 2 3
+  Fall: 4
+  Fall: 9
+  Fall: 14
+  River: 15
+  River: 16
+  River: 17
+  Water: 0 1
+  Screen: 19
+object textures as written: 840 bytes
+  160000000000000000807f077fa77f487fa77f487fe87f077fe8000000000000
+  000000fe814600fe81460000000000807fa77f577fe87f577fe87f987fa77f98
+  000000000000000000fe814600fe81460200000000807fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460200000000807f077f57
+  7f487f577f487f987f077f98000000000000000000fe814600fe814600000000
+  00807f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000008002807f487f087f477f487f087f47000000000000000000000000
+  00fc7f4600fc7f460000008003807f077f087f477f477f087f48000000000000
+  00000000000000fc7f4600fc7f460000008000807f077f077f487f077f077f48
+  00000000000000000000000000fe814600fe81460000008001807f087f077f48
+  7f087f477f4700000000000000000000000000fc7f4600fc7f46000000000180
+  7f487f077f077f077f077f487f487f48000000000000000000fe814600fe8146
+  0000008007807f487f087f087f477f477f4800000000000000000000000000fc
+  7f4600fc7f460000008006807f077f087f087f487f477f470000000000000000
+  0000000000fc7f4600fc7f460000008005807f477f077f077f087f087f470000
+  0000000000000000000000fc7f4600fc7f460000008004807f487f077f077f07
+  7f487f4800000000000000000000000000fe814600fe81460200000000807f07
+  7f077f487f077f487f487f077f48000000000000000000fe814600fe81460000
+  000001807f987f577f577f577f577fd87f987fd8000000000000000000fe8146
+  00ff00470200000000807f577f577f987f577f987fd87f577fd8000000000000
+  000000fe814600ff00470000000000807f577f577f987f577f987fd87f577fd8
+  000000000000000000fe814600ff00470000000000807f077f077f287f077f28
+  7f287f077f28000000000000000000fc034600fc03460000000000807fa77fa7
+  7fe87fa77fe87fe87fa77fe8000000000000000000fe814600fe814600000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000000000807f577f077f987f077f987f487f577f480000000000000000
+  00fe814600fe8146
+animated textures as written: 46 bytes
+  150000000900010002000300000004000000090000000e0000000f0000001000
+  0000110001000000010000001300
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TR4, padding 8, in the other order ==
+faces:
+  tile -> 0 turned 0
+  moveable with fall -> 1 turned 0
+  screen -> 2 turned 0
+  topmost fall -> 3 turned 0 as quad
+  part of fall -> 4 turned 0
+  half of river -> 5 turned 2 as quad
+  additive river -> 6 turned 0 as quad
+  mirrored river -> 7 turned 2 as quad
+  additive half of fall -> 8 turned 0 as quad
+  additive fall -> 8 turned 0 as quad
+  mirrored fall without corner 3 turned 2 -> 9 turned 1
+  mirrored fall without corner 3 turned 1 -> 9 turned 0
+  mirrored fall without corner 3 turned 0 -> 10 turned 3 as quad
+  mirrored fall without corner 2 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 1 -> 11 turned 1
+  mirrored fall without corner 2 turned 0 -> 10 turned 0 as quad
+  mirrored fall without corner 1 turned 2 -> 12 turned 2
+  mirrored fall without corner 1 turned 1 -> 12 turned 1
+  mirrored fall without corner 1 turned 0 -> 10 turned 1 as quad
+  mirrored fall without corner 0 turned 2 -> 13 turned 0
+  mirrored fall without corner 0 turned 1 -> 13 turned 2
+  mirrored fall without corner 0 turned 0 -> 10 turned 2 as quad
+  mirrored fall turned 3 -> 10 turned 1 as quad
+  mirrored fall turned 2 -> 10 turned 0 as quad
+  mirrored fall turned 1 -> 10 turned 3 as quad
+  mirrored fall turned 0 -> 10 turned 2 as quad
+  fall without corner 3 turned 2 -> 14 turned 1
+  fall without corner 3 turned 1 -> 14 turned 2
+  fall without corner 3 turned 0 -> 3 turned 0 as quad
+  fall without corner 2 turned 2 -> 15 turned 0
+  fall without corner 2 turned 1 -> 15 turned 1
+  fall without corner 2 turned 0 -> 3 turned 3 as quad
+  fall without corner 1 turned 2 -> 16 turned 2
+  fall without corner 1 turned 1 -> 16 turned 0
+  fall without corner 1 turned 0 -> 3 turned 2 as quad
+  fall without corner 0 turned 2 -> 17 turned 1
+  fall without corner 0 turned 1 -> 17 turned 2
+  fall without corner 0 turned 0 -> 3 turned 1 as quad
+  fall turned 3 -> 3 turned 3 as quad
+  fall turned 2 -> 3 turned 2 as quad
+  fall turned 1 -> 3 turned 1 as quad
+  fall turned 0 -> 3 turned 0 as quad
+  additive slide -> 19 turned 0 as quad
+  water -> 20 turned 0
+texture infos: 22
+uv rotate sets: 7
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Fall: 3
+  River: 5
+  River: 6
+  River: 7
+  Fall: 8
+  Fall: 10
+  Slide: 18 19
+  Screen: 2
+  Water: 20 21
+object textures as written: 840 bytes
+  160000000000000000807f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe81460000000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe81460000000000807fa77f577fe87f577fe8
+  7f987fa77f98000000000000000000fe814600fe81460000000000807f577f07
+  7f987f077f987f487f577f48000000000000000000fe814600fe814600000000
+  00807f577f077f787f077f787f287f577f28000000000000000000fc034600fc
+  03460000000000807f077f577f487f577f487fd87f077fd80000000000000000
+  00fe814600ff00470200000000807f077f577f487f577f487fd87f077fd80000
+  00000000000000fe814600ff00470000000001807f487f577f077f577f077fd8
+  7f487fd8000000000000000000fe814600ff00470200000000807f577f077f98
+  7f077f987f487f577f48000000000000000000fe814600fe8146000000800480
+  7f987f077f577f077f987f4800000000000000000000000000fe814600fe8146
+  0000000001807f987f077f577f077f577f487f987f48000000000000000000fe
+  814600fe81460000008005807f977f077f577f087f587f470000000000000000
+  0000000000fc7f4600fc7f460000008006807f577f087f587f487f977f470000
+  0000000000000000000000fc7f4600fc7f460000008007807f987f087f587f47
+  7f977f4800000000000000000000000000fc7f4600fc7f460000008001807f58
+  7f077f987f087f977f4700000000000000000000000000fc7f4600fc7f460000
+  008000807f577f077f987f077f577f4800000000000000000000000000fe8146
+  00fe81460000008003807f577f087f977f477f587f4800000000000000000000
+  000000fc7f4600fc7f460000008002807f987f087f977f487f587f4700000000
+  000000000000000000fc7f4600fc7f460200000000807fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460200000000807f577f57
+  7f987f577f987f987f577f98000000000000000000fe814600fe814600000000
+  00807f577fa77f987fa77f987fe87f577fe8000000000000000000fe814600fe
+  81460000000000807fa77fa77fe87fa77fe87fe87fa77fe80000000000000000
+  00fe814600fe8146
+animated textures as written: 46 bytes
+  150000000900000003000000050000000600000007000000080000000a000100
+  1200130000000200010014001500
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TR4, padding 0 ==
+faces:
+  water -> 0 turned 0
+  additive slide -> 3 turned 0 as quad
+  fall turned 0 -> 4 turned 0 as quad
+  fall turned 1 -> 4 turned 1 as quad
+  fall turned 2 -> 4 turned 2 as quad
+  fall turned 3 -> 4 turned 3 as quad
+  fall without corner 0 turned 0 -> 4 turned 1 as quad
+  fall without corner 0 turned 1 -> 5 turned 2
+  fall without corner 0 turned 2 -> 5 turned 1
+  fall without corner 1 turned 0 -> 4 turned 2 as quad
+  fall without corner 1 turned 1 -> 6 turned 0
+  fall without corner 1 turned 2 -> 6 turned 2
+  fall without corner 2 turned 0 -> 4 turned 3 as quad
+  fall without corner 2 turned 1 -> 7 turned 1
+  fall without corner 2 turned 2 -> 7 turned 0
+  fall without corner 3 turned 0 -> 4 turned 0 as quad
+  fall without corner 3 turned 1 -> 8 turned 2
+  fall without corner 3 turned 2 -> 8 turned 1
+  mirrored fall turned 0 -> 9 turned 2 as quad
+  mirrored fall turned 1 -> 9 turned 3 as quad
+  mirrored fall turned 2 -> 9 turned 0 as quad
+  mirrored fall turned 3 -> 9 turned 1 as quad
+  mirrored fall without corner 0 turned 0 -> 9 turned 2 as quad
+  mirrored fall without corner 0 turned 1 -> 10 turned 2
+  mirrored fall without corner 0 turned 2 -> 10 turned 0
+  mirrored fall without corner 1 turned 0 -> 9 turned 1 as quad
+  mirrored fall without corner 1 turned 1 -> 11 turned 1
+  mirrored fall without corner 1 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 0 -> 9 turned 0 as quad
+  mirrored fall without corner 2 turned 1 -> 12 turned 1
+  mirrored fall without corner 2 turned 2 -> 12 turned 2
+  mirrored fall without corner 3 turned 0 -> 9 turned 3 as quad
+  mirrored fall without corner 3 turned 1 -> 13 turned 0
+  mirrored fall without corner 3 turned 2 -> 13 turned 1
+  additive fall -> 14 turned 0 as quad
+  additive half of fall -> 14 turned 0 as quad
+  mirrored river -> 15 turned 2 as quad
+  additive river -> 16 turned 0 as quad
+  half of river -> 17 turned 2 as quad
+  part of fall -> 18 turned 0
+  topmost fall -> 4 turned 0 as quad
+  screen -> 19 turned 0
+  moveable with fall -> 20 turned 0
+  tile -> 21 turned 0
+texture infos: 22
+uv rotate sets: 7
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 2 3
+  Fall: 4
+  Fall: 9
+  Fall: 14
+  River: 15
+  River: 16
+  River: 17
+  Water: 0 1
+  Screen: 19
+object textures as written: 840 bytes
+  16000000000000000080000000c0004000c00040feff0000feff000000000000
+  000000fc7f4600f47f4600000000008000400040008000400080008000400080
+  000000000000000000fc7f4600fc7f460200000000800080000000c0000000c0
+  004000800040000000000000000000fc7f4600fc7f4602000000008000c00000
+  feff0000feff004000c00040000000000000000000f47f4600fc7f4600000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f4600000080028000400001003f00400001003f000000000000000000000000
+  00fc7b4600fc7b4600000080038000000001003f003f00010040000000000000
+  00000000000000fc7b4600fc7b46000000800080000000000040000000000040
+  00000000000000000000000000fc7f4600fc7f46000000800180000100000040
+  0001003f003f00000000000000000000000000fc7b4600fc7b46000000000180
+  00400000000000000000004000400040000000000000000000fc7f4600fc7f46
+  000000800780004000010001003f003f004000000000000000000000000000fc
+  7b4600fc7b460000008006800000000100010040003f003f0000000000000000
+  0000000000fc7b4600fc7b46000000800580003f0000000000010001003f0000
+  0000000000000000000000fc7b4600fc7b460000008004800040000000000000
+  0040004000000000000000000000000000fc7f4600fc7f460200000000800000
+  0000004000000040004000000040000000000000000000fc7f4600fc7f460000
+  000001800040004000000040000000c0004000c0000000000000000000fc7f46
+  00feff460200000000800000004000400040004000c0000000c0000000000000
+  000000fc7f4600feff460000000000800000004000400040004000c0000000c0
+  000000000000000000fc7f4600feff4600000000008000000000002000000020
+  002000000020000000000000000000f8ff4500f8ff4500000000008000800040
+  00c0004000c0008000800080000000000000000000fc7f4600fc7f4600000000
+  00007f007f007f417f007f417f417f007f41000000000000000000fe814600fe
+  8146000000000080004000000080000000800040004000400000000000000000
+  00fc7f4600fc7f46
+animated textures as written: 46 bytes
+  150000000900010002000300000004000000090000000e0000000f0000001000
+  0000110001000000010000001300
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TRNG, padding 8 ==
+faces:
+  water -> 0 turned 0
+  additive slide -> 3 turned 0 as quad
+  fall turned 0 -> 4 turned 0 as quad
+  fall turned 1 -> 4 turned 1 as quad
+  fall turned 2 -> 4 turned 2 as quad
+  fall turned 3 -> 4 turned 3 as quad
+  fall without corner 0 turned 0 -> 4 turned 1 as quad
+  fall without corner 0 turned 1 -> 5 turned 2
+  fall without corner 0 turned 2 -> 5 turned 1
+  fall without corner 1 turned 0 -> 4 turned 2 as quad
+  fall without corner 1 turned 1 -> 6 turned 0
+  fall without corner 1 turned 2 -> 6 turned 2
+  fall without corner 2 turned 0 -> 4 turned 3 as quad
+  fall without corner 2 turned 1 -> 7 turned 1
+  fall without corner 2 turned 2 -> 7 turned 0
+  fall without corner 3 turned 0 -> 4 turned 0 as quad
+  fall without corner 3 turned 1 -> 8 turned 2
+  fall without corner 3 turned 2 -> 8 turned 1
+  mirrored fall turned 0 -> 9 turned 2 as quad
+  mirrored fall turned 1 -> 9 turned 3 as quad
+  mirrored fall turned 2 -> 9 turned 0 as quad
+  mirrored fall turned 3 -> 9 turned 1 as quad
+  mirrored fall without corner 0 turned 0 -> 9 turned 2 as quad
+  mirrored fall without corner 0 turned 1 -> 10 turned 2
+  mirrored fall without corner 0 turned 2 -> 10 turned 0
+  mirrored fall without corner 1 turned 0 -> 9 turned 1 as quad
+  mirrored fall without corner 1 turned 1 -> 11 turned 1
+  mirrored fall without corner 1 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 0 -> 9 turned 0 as quad
+  mirrored fall without corner 2 turned 1 -> 12 turned 1
+  mirrored fall without corner 2 turned 2 -> 12 turned 2
+  mirrored fall without corner 3 turned 0 -> 9 turned 3 as quad
+  mirrored fall without corner 3 turned 1 -> 13 turned 0
+  mirrored fall without corner 3 turned 2 -> 13 turned 1
+  additive fall -> 14 turned 0 as quad
+  additive half of fall -> 14 turned 0 as quad
+  mirrored river -> 15 turned 2 as quad
+  additive river -> 16 turned 0 as quad
+  half of river -> 17 turned 2 as quad
+  part of fall -> 18 turned 0
+  topmost fall -> 4 turned 0 as quad
+  screen -> 19 turned 0
+  moveable with fall -> 20 turned 0
+  tile -> 21 turned 0
+texture infos: 23
+uv rotate sets: 8
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 22
+  Slide: 2 3
+  Fall: 4
+  Fall: 9
+  Fall: 14
+  River: 15
+  River: 16
+  River: 17
+  Water: 0 1
+  Screen: 19
+object textures as written: 878 bytes
+  170000000000000000807f077fa77f487fa77f487fe87f077fe8000000000000
+  000000fe814600fe81460000000000807fa77f577fe87f577fe87f987fa77f98
+  000000000000000000fe814600fe81460200000000807fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460200000000807f077f57
+  7f487f577f487f987f077f98000000000000000000fe814600fe814600000000
+  00807f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000008002807f487f087f477f487f087f47000000000000000000000000
+  00fc7f4600fc7f460000008003807f077f087f477f477f087f48000000000000
+  00000000000000fc7f4600fc7f460000008000807f077f077f487f077f077f48
+  00000000000000000000000000fe814600fe81460000008001807f087f077f48
+  7f087f477f4700000000000000000000000000fc7f4600fc7f46000000000180
+  7f487f077f077f077f077f487f487f48000000000000000000fe814600fe8146
+  0000008007807f487f087f087f477f477f4800000000000000000000000000fc
+  7f4600fc7f460000008006807f077f087f087f487f477f470000000000000000
+  0000000000fc7f4600fc7f460000008005807f477f077f077f087f087f470000
+  0000000000000000000000fc7f4600fc7f460000008004807f487f077f077f07
+  7f487f4800000000000000000000000000fe814600fe81460200000000807f07
+  7f077f487f077f487f487f077f48000000000000000000fe814600fe81460000
+  000001807f987f577f577f577f577fd87f987fd8000000000000000000fe8146
+  00ff00470200000000807f577f577f987f577f987fd87f577fd8000000000000
+  000000fe814600ff00470000000000807f577f577f987f577f987fd87f577fd8
+  000000000000000000fe814600ff00470000000000807f077f077f287f077f28
+  7f287f077f28000000000000000000fc034600fc03460000000000807fa77fa7
+  7fe87fa77fe87fe87fa77fe8000000000000000000fe814600fe814600000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000000000807f577f077f987f077f987f487f577f480000000000000000
+  00fe814600fe81460000000000807fa77f077fe87f077fe87f487fa77f480000
+  00000000000000fe814600fe8146
+animated textures as written: 50 bytes
+  170000000a0000001600010002000300000004000000090000000e0000000f00
+  000010000000110001000000010000001300
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TRNG, padding 8, in the other order ==
+faces:
+  tile -> 0 turned 0
+  moveable with fall -> 1 turned 0
+  screen -> 2 turned 0
+  topmost fall -> 3 turned 0 as quad
+  part of fall -> 4 turned 0
+  half of river -> 5 turned 2 as quad
+  additive river -> 6 turned 0 as quad
+  mirrored river -> 7 turned 2 as quad
+  additive half of fall -> 8 turned 0 as quad
+  additive fall -> 8 turned 0 as quad
+  mirrored fall without corner 3 turned 2 -> 9 turned 1
+  mirrored fall without corner 3 turned 1 -> 9 turned 0
+  mirrored fall without corner 3 turned 0 -> 10 turned 3 as quad
+  mirrored fall without corner 2 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 1 -> 11 turned 1
+  mirrored fall without corner 2 turned 0 -> 10 turned 0 as quad
+  mirrored fall without corner 1 turned 2 -> 12 turned 2
+  mirrored fall without corner 1 turned 1 -> 12 turned 1
+  mirrored fall without corner 1 turned 0 -> 10 turned 1 as quad
+  mirrored fall without corner 0 turned 2 -> 13 turned 0
+  mirrored fall without corner 0 turned 1 -> 13 turned 2
+  mirrored fall without corner 0 turned 0 -> 10 turned 2 as quad
+  mirrored fall turned 3 -> 10 turned 1 as quad
+  mirrored fall turned 2 -> 10 turned 0 as quad
+  mirrored fall turned 1 -> 10 turned 3 as quad
+  mirrored fall turned 0 -> 10 turned 2 as quad
+  fall without corner 3 turned 2 -> 14 turned 1
+  fall without corner 3 turned 1 -> 14 turned 2
+  fall without corner 3 turned 0 -> 3 turned 0 as quad
+  fall without corner 2 turned 2 -> 15 turned 0
+  fall without corner 2 turned 1 -> 15 turned 1
+  fall without corner 2 turned 0 -> 3 turned 3 as quad
+  fall without corner 1 turned 2 -> 16 turned 2
+  fall without corner 1 turned 1 -> 16 turned 0
+  fall without corner 1 turned 0 -> 3 turned 2 as quad
+  fall without corner 0 turned 2 -> 17 turned 1
+  fall without corner 0 turned 1 -> 17 turned 2
+  fall without corner 0 turned 0 -> 3 turned 1 as quad
+  fall turned 3 -> 3 turned 3 as quad
+  fall turned 2 -> 3 turned 2 as quad
+  fall turned 1 -> 3 turned 1 as quad
+  fall turned 0 -> 3 turned 0 as quad
+  additive slide -> 19 turned 0 as quad
+  water -> 20 turned 0
+texture infos: 23
+uv rotate sets: 8
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 22
+  Fall: 3
+  River: 5
+  River: 6
+  River: 7
+  Fall: 8
+  Fall: 10
+  Slide: 18 19
+  Screen: 2
+  Water: 20 21
+object textures as written: 878 bytes
+  170000000000000000807f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe81460000000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe81460000000000807fa77f577fe87f577fe8
+  7f987fa77f98000000000000000000fe814600fe81460000000000807f577f07
+  7f987f077f987f487f577f48000000000000000000fe814600fe814600000000
+  00807f577f077f787f077f787f287f577f28000000000000000000fc034600fc
+  03460000000000807f077f577f487f577f487fd87f077fd80000000000000000
+  00fe814600ff00470200000000807f077f577f487f577f487fd87f077fd80000
+  00000000000000fe814600ff00470000000001807f487f577f077f577f077fd8
+  7f487fd8000000000000000000fe814600ff00470200000000807f577f077f98
+  7f077f987f487f577f48000000000000000000fe814600fe8146000000800480
+  7f987f077f577f077f987f4800000000000000000000000000fe814600fe8146
+  0000000001807f987f077f577f077f577f487f987f48000000000000000000fe
+  814600fe81460000008005807f977f077f577f087f587f470000000000000000
+  0000000000fc7f4600fc7f460000008006807f577f087f587f487f977f470000
+  0000000000000000000000fc7f4600fc7f460000008007807f987f087f587f47
+  7f977f4800000000000000000000000000fc7f4600fc7f460000008001807f58
+  7f077f987f087f977f4700000000000000000000000000fc7f4600fc7f460000
+  008000807f577f077f987f077f577f4800000000000000000000000000fe8146
+  00fe81460000008003807f577f087f977f477f587f4800000000000000000000
+  000000fc7f4600fc7f460000008002807f987f087f977f487f587f4700000000
+  000000000000000000fc7f4600fc7f460200000000807fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460200000000807f577f57
+  7f987f577f987f987f577f98000000000000000000fe814600fe814600000000
+  00807f577fa77f987fa77f987fe87f577fe8000000000000000000fe814600fe
+  81460000000000807fa77fa77fe87fa77fe87fe87fa77fe80000000000000000
+  00fe814600fe81460000000000807fa77f077fe87f077fe87f487fa77f480000
+  00000000000000fe814600fe8146
+animated textures as written: 50 bytes
+  170000000a000000160000000300000005000000060000000700000008000000
+  0a0001001200130000000200010014001500
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TR5, padding 8 ==
+faces:
+  water -> 0 turned 0
+  additive slide -> 3 turned 0 as quad
+  fall turned 0 -> 4 turned 0 as quad
+  fall turned 1 -> 4 turned 1 as quad
+  fall turned 2 -> 4 turned 2 as quad
+  fall turned 3 -> 4 turned 3 as quad
+  fall without corner 0 turned 0 -> 4 turned 1 as quad
+  fall without corner 0 turned 1 -> 5 turned 2
+  fall without corner 0 turned 2 -> 5 turned 1
+  fall without corner 1 turned 0 -> 4 turned 2 as quad
+  fall without corner 1 turned 1 -> 6 turned 0
+  fall without corner 1 turned 2 -> 6 turned 2
+  fall without corner 2 turned 0 -> 4 turned 3 as quad
+  fall without corner 2 turned 1 -> 7 turned 1
+  fall without corner 2 turned 2 -> 7 turned 0
+  fall without corner 3 turned 0 -> 4 turned 0 as quad
+  fall without corner 3 turned 1 -> 8 turned 2
+  fall without corner 3 turned 2 -> 8 turned 1
+  mirrored fall turned 0 -> 9 turned 2 as quad
+  mirrored fall turned 1 -> 9 turned 3 as quad
+  mirrored fall turned 2 -> 9 turned 0 as quad
+  mirrored fall turned 3 -> 9 turned 1 as quad
+  mirrored fall without corner 0 turned 0 -> 9 turned 2 as quad
+  mirrored fall without corner 0 turned 1 -> 10 turned 2
+  mirrored fall without corner 0 turned 2 -> 10 turned 0
+  mirrored fall without corner 1 turned 0 -> 9 turned 1 as quad
+  mirrored fall without corner 1 turned 1 -> 11 turned 1
+  mirrored fall without corner 1 turned 2 -> 11 turned 2
+  mirrored fall without corner 2 turned 0 -> 9 turned 0 as quad
+  mirrored fall without corner 2 turned 1 -> 12 turned 1
+  mirrored fall without corner 2 turned 2 -> 12 turned 2
+  mirrored fall without corner 3 turned 0 -> 9 turned 3 as quad
+  mirrored fall without corner 3 turned 1 -> 13 turned 0
+  mirrored fall without corner 3 turned 2 -> 13 turned 1
+  additive fall -> 14 turned 0 as quad
+  additive half of fall -> 14 turned 0 as quad
+  mirrored river -> 15 turned 2 as quad
+  additive river -> 16 turned 0 as quad
+  half of river -> 17 turned 2 as quad
+  part of fall -> 18 turned 0
+  topmost fall -> 4 turned 0 as quad
+  screen -> 19 turned 0
+  moveable with fall -> 20 turned 0
+  tile -> 21 turned 0
+texture infos: 22
+uv rotate sets: 7
+pages: rooms 1 objects 1 bump 0
+animated textures:
+  Slide: 2 3
+  Fall: 4
+  Fall: 9
+  Fall: 14
+  River: 15
+  River: 16
+  River: 17
+  Water: 0 1
+  Screen: 19
+object textures as written: 884 bytes
+  160000000000000000807f077fa77f487fa77f487fe87f077fe8000000000000
+  000000fe814600fe814600000000000000807fa77f577fe87f577fe87f987fa7
+  7f98000000000000000000fe814600fe814600000200000000807fa77f077fe8
+  7f077fe87f487fa77f48000000000000000000fe814600fe8146000002000000
+  00807f077f577f487f577f487f987f077f98000000000000000000fe814600fe
+  814600000000000000807f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe814600000000008002807f487f087f477f487f087f470000
+  0000000000000000000000fc7f4600fc7f4600000000008003807f077f087f47
+  7f477f087f4800000000000000000000000000fc7f4600fc7f46000000000080
+  00807f077f077f487f077f077f4800000000000000000000000000fe814600fe
+  814600000000008001807f087f077f487f087f477f4700000000000000000000
+  000000fc7f4600fc7f4600000000000001807f487f077f077f077f077f487f48
+  7f48000000000000000000fe814600fe814600000000008007807f487f087f08
+  7f477f477f4800000000000000000000000000fc7f4600fc7f46000000000080
+  06807f077f087f087f487f477f4700000000000000000000000000fc7f4600fc
+  7f4600000000008005807f477f077f077f087f087f4700000000000000000000
+  000000fc7f4600fc7f4600000000008004807f487f077f077f077f487f480000
+  0000000000000000000000fe814600fe814600000200000000807f077f077f48
+  7f077f487f487f077f48000000000000000000fe814600fe8146000000000000
+  01807f987f577f577f577f577fd87f987fd8000000000000000000fe814600ff
+  004700000200000000807f577f577f987f577f987fd87f577fd8000000000000
+  000000fe814600ff004700000000000000807f577f577f987f577f987fd87f57
+  7fd8000000000000000000fe814600ff004700000000000000807f077f077f28
+  7f077f287f287f077f28000000000000000000fc034600fc0346000000000000
+  00807fa77fa77fe87fa77fe87fe87fa77fe8000000000000000000fe814600fe
+  814600000000000000007f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe814600000000000000807f577f077f987f077f987f487f57
+  7f48000000000000000000fe814600fe81460000
+animated textures as written: 46 bytes
+  150000000900010002000300000004000000090000000e0000000f0000001000
+  0000110001000000010000001300
+warnings: 0
+room pages: 256x256
+object pages: 256x256
+bump pages: 256x0
+
+== TombEngine, padding 8 ==
+faces:
+  water -> 0 turned 0 animated
+  additive slide -> 3 turned 0 animated
+  fall turned 0 -> 4 turned 0 animated
+  fall turned 1 -> 4 turned 1 animated
+  fall turned 2 -> 4 turned 2 animated
+  fall turned 3 -> 4 turned 3 animated
+  fall without corner 0 turned 0 -> 5 turned 0 animated
+  fall without corner 0 turned 1 -> 5 turned 2 animated
+  fall without corner 0 turned 2 -> 5 turned 1 animated
+  fall without corner 1 turned 0 -> 6 turned 1 animated
+  fall without corner 1 turned 1 -> 6 turned 0 animated
+  fall without corner 1 turned 2 -> 6 turned 2 animated
+  fall without corner 2 turned 0 -> 7 turned 2 animated
+  fall without corner 2 turned 1 -> 7 turned 1 animated
+  fall without corner 2 turned 2 -> 7 turned 0 animated
+  fall without corner 3 turned 0 -> 8 turned 0 animated
+  fall without corner 3 turned 1 -> 8 turned 2 animated
+  fall without corner 3 turned 2 -> 8 turned 1 animated
+  mirrored fall turned 0 -> 9 turned 2 animated
+  mirrored fall turned 1 -> 9 turned 3 animated
+  mirrored fall turned 2 -> 9 turned 0 animated
+  mirrored fall turned 3 -> 9 turned 1 animated
+  mirrored fall without corner 0 turned 0 -> 10 turned 1 animated
+  mirrored fall without corner 0 turned 1 -> 10 turned 2 animated
+  mirrored fall without corner 0 turned 2 -> 10 turned 0 animated
+  mirrored fall without corner 1 turned 0 -> 11 turned 0 animated
+  mirrored fall without corner 1 turned 1 -> 11 turned 1 animated
+  mirrored fall without corner 1 turned 2 -> 11 turned 2 animated
+  mirrored fall without corner 2 turned 0 -> 12 turned 0 animated
+  mirrored fall without corner 2 turned 1 -> 12 turned 1 animated
+  mirrored fall without corner 2 turned 2 -> 12 turned 2 animated
+  mirrored fall without corner 3 turned 0 -> 13 turned 2 animated
+  mirrored fall without corner 3 turned 1 -> 13 turned 0 animated
+  mirrored fall without corner 3 turned 2 -> 13 turned 1 animated
+  additive fall -> 14 turned 0 animated
+  additive half of fall -> 15 turned 0 animated
+  mirrored river -> 16 turned 2 animated
+  additive river -> 17 turned 0 animated
+  half of river -> 18 turned 1 animated
+  part of fall -> 19 turned 0
+  topmost fall -> 4 turned 0 animated
+  screen -> 20 turned 0 animated
+  moveable with fall -> 21 turned 0
+  tile -> 22 turned 0
+texture infos: 23
+uv rotate sets: 16
+animated textures:
+  Slide: 2 3
+  Fall: 4
+  Fall: 5
+  Fall: 6
+  Fall: 7
+  Fall: 8
+  Fall: 9
+  Fall: 10
+  Fall: 11
+  Fall: 12
+  Fall: 13
+  Fall: 14
+  Fall: 15
+  River: 16
+  River: 17
+  River: 18
+  Water: 0 1
+  Screen: 20
+animated textures as written: 968 bytes
+  120000000000000006000000000000000000020000000000003d0000003d0000
+  903e0000003d0000903e0000903e0000003d0000903e0000b03e0000003d0000
+  183f0000003d0000183f0000903e0000b03e0000903e0100000006010000b442
+  0000003f0100000000000000000000000000803f000000000000803f0000803f
+  000000000000803f0200000006010000b4420000003f010000000000803f0000
+  00000000803f0000803f000000000000803f0000000000000000030000000601
+  0000b4420000003f0100000000000000000000000000803f0000803f00000000
+  0000803f00000000000000000400000006010000b4420000003f010000000000
+  0000000000000000803f00000000000000000000803f00000000000000000500
+  000006010000b4420000003f0100000000000000000000000000803f00000000
+  0000803f0000803f00000000000000000600000006010000b4420000003f0100
+  00000000803f000000000000000000000000000000000000803f0000803f0000
+  803f0700000006010000b4420000003f010000000000803f0000000000000000
+  0000803f0000803f0000803f00000000000000000800000006010000b4420000
+  003f010000000000000000000000000000000000803f0000803f0000803f0000
+  0000000000000900000006010000b4420000003f010000000000803f00000000
+  0000000000000000000000000000803f00000000000000000a00000006010000
+  b4420000003f010000000000803f0000000000000000000000000000803f0000
+  803f00000000000000000b00000006010000b4420000003f0100000000000000
+  000000000000803f000000000000803f0000803f000000000000803f0c000000
+  06010000b4420000003f0100000000000000000000000000803f000000000000
+  803f0000803f00000000000000000d0000000600000000000000000001000000
+  0000903e0000003d0000003d0000003d0000003d0000083f0000903e0000083f
+  0e00000006000000000000000000010000000000003d0000003d0000903e0000
+  003d0000903e0000083f0000003d0000083f0f00000006000000000000000000
+  010000000000003d0000003d0000903e0000083f0000003d0000083f00000000
+  000000001000000006000000000000000000020000000000003d0000003d0000
+  903e0000003d0000903e0000903e0000003d0000903e0000b03e0000003d0000
+  183f0000003d0000183f0000903e0000b03e0000903e11000000060200000000
+  00000000010000000000003d0000003d0000903e0000003d0000903e0000903e
+  0000003d0000903e
+object textures:
+  RoomOrAggressive Normal bump None atlas 16 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Normal bump None atlas 16 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+  RoomOrAggressive Additive bump None atlas 0 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Additive bump None atlas 0 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+  RoomOrAggressive Normal bump None atlas 1 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 2 of (64,64) corners (16384,0) (16384,16384) (0,16384) uv (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 3 of (64,64) corners (0,0) (16384,16384) (0,16384) uv (0,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 4 of (64,64) corners (0,0) (16384,0) (0,16384) uv (0,0) (1,0) (0,1)
+  RoomOrAggressive Normal bump None atlas 5 of (64,64) corners (0,0) (16384,0) (16384,16384) uv (0,0) (1,0) (1,1)
+  RoomOrAggressive Normal bump None atlas 6 of (64,64) corners (16384,0) (0,0) (0,16384) (16384,16384) uv (1,0) (0,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 7 of (64,64) corners (16384,0) (0,16384) (16384,16384) uv (1,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 8 of (64,64) corners (0,0) (0,16384) (16384,16384) uv (0,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 9 of (64,64) corners (16384,0) (0,0) (0,16384) uv (1,0) (0,0) (0,1)
+  RoomOrAggressive Normal bump None atlas 10 of (64,64) corners (16384,0) (0,0) (16384,16384) uv (1,0) (0,0) (1,1)
+  RoomOrAggressive Additive bump None atlas 11 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Additive bump None atlas 12 of (64,64) corners (0,0) (16384,0) (16384,16384) uv (0,0) (1,0) (1,1)
+  RoomOrAggressive Normal bump None atlas 13 of (256,256) corners (18432,2048) (2048,2048) (2048,34816) (18432,34816) uv (0.28125,0.03125) (0.03125,0.03125) (0.03125,0.53125) (0.28125,0.53125)
+  RoomOrAggressive Additive bump None atlas 14 of (256,256) corners (2048,2048) (18432,2048) (18432,34816) (2048,34816) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.53125) (0.03125,0.53125)
+  RoomOrAggressive Normal bump None atlas 15 of (256,256) corners (2048,2048) (18432,34816) (2048,34816) uv (0.03125,0.03125) (0.28125,0.53125) (0.03125,0.53125)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,2048) (10240,2048) (10240,10240) (2048,10240) uv (0.015625,0.015625) (0.078125,0.015625) (0.078125,0.078125) (0.015625,0.078125)
+  RoomOrAggressive Normal bump None atlas 17 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  Moveable Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.171875,0.015625) (0.296875,0.015625) (0.296875,0.140625) (0.171875,0.140625)
+room atlases: 1
+  color 512x512 fnv=9c7b9a47c5fc99f3
+  normal 512x512 fnv=6143d5b43aa1ad24
+moveable atlases: 1
+  color 512x512 fnv=80993d807bd2129f
+  normal 512x512 fnv=f033844d09df5e94
+static atlases: 0
+animated atlases: 18
+  color 256x256 fnv=33c1977a5f413e20
+  normal 256x256 fnv=a9bbd7797f26c885
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 256x256 fnv=2d88fa7fcbde3f31
+  normal 256x256 fnv=cee17cbc75231d74
+  color 256x256 fnv=2b75a6c94175eb40
+  normal 256x256 fnv=93b376d76e39afd5
+warnings: 0
+
+== TombEngine, padding 8, in the other order ==
+faces:
+  tile -> 0 turned 0
+  moveable with fall -> 1 turned 0
+  screen -> 2 turned 0 animated
+  topmost fall -> 3 turned 0 animated
+  part of fall -> 4 turned 0
+  half of river -> 5 turned 1 animated
+  additive river -> 6 turned 0 animated
+  mirrored river -> 7 turned 2 animated
+  additive half of fall -> 8 turned 0 animated
+  additive fall -> 9 turned 0 animated
+  mirrored fall without corner 3 turned 2 -> 10 turned 1 animated
+  mirrored fall without corner 3 turned 1 -> 10 turned 0 animated
+  mirrored fall without corner 3 turned 0 -> 10 turned 2 animated
+  mirrored fall without corner 2 turned 2 -> 11 turned 2 animated
+  mirrored fall without corner 2 turned 1 -> 11 turned 1 animated
+  mirrored fall without corner 2 turned 0 -> 11 turned 0 animated
+  mirrored fall without corner 1 turned 2 -> 12 turned 2 animated
+  mirrored fall without corner 1 turned 1 -> 12 turned 1 animated
+  mirrored fall without corner 1 turned 0 -> 12 turned 0 animated
+  mirrored fall without corner 0 turned 2 -> 13 turned 0 animated
+  mirrored fall without corner 0 turned 1 -> 13 turned 2 animated
+  mirrored fall without corner 0 turned 0 -> 13 turned 1 animated
+  mirrored fall turned 3 -> 14 turned 1 animated
+  mirrored fall turned 2 -> 14 turned 0 animated
+  mirrored fall turned 1 -> 14 turned 3 animated
+  mirrored fall turned 0 -> 14 turned 2 animated
+  fall without corner 3 turned 2 -> 15 turned 1 animated
+  fall without corner 3 turned 1 -> 15 turned 2 animated
+  fall without corner 3 turned 0 -> 15 turned 0 animated
+  fall without corner 2 turned 2 -> 16 turned 0 animated
+  fall without corner 2 turned 1 -> 16 turned 1 animated
+  fall without corner 2 turned 0 -> 16 turned 2 animated
+  fall without corner 1 turned 2 -> 17 turned 2 animated
+  fall without corner 1 turned 1 -> 17 turned 0 animated
+  fall without corner 1 turned 0 -> 17 turned 1 animated
+  fall without corner 0 turned 2 -> 18 turned 1 animated
+  fall without corner 0 turned 1 -> 18 turned 2 animated
+  fall without corner 0 turned 0 -> 18 turned 0 animated
+  fall turned 3 -> 3 turned 3 animated
+  fall turned 2 -> 3 turned 2 animated
+  fall turned 1 -> 3 turned 1 animated
+  fall turned 0 -> 3 turned 0 animated
+  additive slide -> 20 turned 0 animated
+  water -> 21 turned 0 animated
+texture infos: 23
+uv rotate sets: 16
+animated textures:
+  Fall: 3
+  River: 5
+  River: 6
+  River: 7
+  Fall: 8
+  Fall: 9
+  Fall: 10
+  Fall: 11
+  Fall: 12
+  Fall: 13
+  Fall: 14
+  Fall: 15
+  Fall: 16
+  Fall: 17
+  Fall: 18
+  Slide: 19 20
+  Screen: 2
+  Water: 21 22
+animated textures as written: 968 bytes
+  120000000000000006010000b4420000003f0100000000000000000000000000
+  803f000000000000803f0000803f000000000000803f01000000060000000000
+  00000000010000000000003d0000003d0000903e0000083f0000003d0000083f
+  00000000000000000200000006000000000000000000010000000000003d0000
+  003d0000903e0000003d0000903e0000083f0000003d0000083f030000000600
+  0000000000000000010000000000903e0000003d0000003d0000003d0000003d
+  0000083f0000903e0000083f0400000006010000b4420000003f010000000000
+  0000000000000000803f000000000000803f0000803f00000000000000000500
+  000006010000b4420000003f0100000000000000000000000000803f00000000
+  0000803f0000803f000000000000803f0600000006010000b4420000003f0100
+  00000000803f0000000000000000000000000000803f0000803f000000000000
+  00000700000006010000b4420000003f010000000000803f0000000000000000
+  00000000000000000000803f00000000000000000800000006010000b4420000
+  003f010000000000000000000000000000000000803f0000803f0000803f0000
+  0000000000000900000006010000b4420000003f010000000000803f00000000
+  000000000000803f0000803f0000803f00000000000000000a00000006010000
+  b4420000003f010000000000803f000000000000000000000000000000000000
+  803f0000803f0000803f0b00000006010000b4420000003f0100000000000000
+  000000000000803f000000000000803f0000803f00000000000000000c000000
+  06010000b4420000003f0100000000000000000000000000803f000000000000
+  00000000803f00000000000000000d00000006010000b4420000003f01000000
+  00000000000000000000803f0000803f000000000000803f0000000000000000
+  0e00000006010000b4420000003f010000000000803f000000000000803f0000
+  803f000000000000803f00000000000000000f00000006000000000000000000
+  020000000000003d0000003d0000903e0000003d0000903e0000903e0000003d
+  0000903e0000b03e0000003d0000183f0000003d0000183f0000903e0000b03e
+  0000903e1000000006020000000000000000010000000000003d0000003d0000
+  903e0000003d0000903e0000903e0000003d0000903e11000000060000000000
+  00000000020000000000003d0000003d0000903e0000003d0000903e0000903e
+  0000003d0000903e0000b03e0000003d0000183f0000003d0000183f0000903e
+  0000b03e0000903e
+object textures:
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  RoomOrAggressive Normal bump None atlas 16 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Normal bump None atlas 0 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (22528,2048) (30720,2048) (30720,10240) (22528,10240) uv (0.171875,0.015625) (0.234375,0.015625) (0.234375,0.078125) (0.171875,0.078125)
+  RoomOrAggressive Normal bump None atlas 1 of (256,256) corners (2048,2048) (18432,34816) (2048,34816) uv (0.03125,0.03125) (0.28125,0.53125) (0.03125,0.53125)
+  RoomOrAggressive Additive bump None atlas 2 of (256,256) corners (2048,2048) (18432,2048) (18432,34816) (2048,34816) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.53125) (0.03125,0.53125)
+  RoomOrAggressive Normal bump None atlas 3 of (256,256) corners (18432,2048) (2048,2048) (2048,34816) (18432,34816) uv (0.28125,0.03125) (0.03125,0.03125) (0.03125,0.53125) (0.28125,0.53125)
+  RoomOrAggressive Additive bump None atlas 4 of (64,64) corners (0,0) (16384,0) (16384,16384) uv (0,0) (1,0) (1,1)
+  RoomOrAggressive Additive bump None atlas 5 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 6 of (64,64) corners (16384,0) (0,0) (16384,16384) uv (1,0) (0,0) (1,1)
+  RoomOrAggressive Normal bump None atlas 7 of (64,64) corners (16384,0) (0,0) (0,16384) uv (1,0) (0,0) (0,1)
+  RoomOrAggressive Normal bump None atlas 8 of (64,64) corners (0,0) (0,16384) (16384,16384) uv (0,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 9 of (64,64) corners (16384,0) (0,16384) (16384,16384) uv (1,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 10 of (64,64) corners (16384,0) (0,0) (0,16384) (16384,16384) uv (1,0) (0,0) (0,1) (1,1)
+  RoomOrAggressive Normal bump None atlas 11 of (64,64) corners (0,0) (16384,0) (16384,16384) uv (0,0) (1,0) (1,1)
+  RoomOrAggressive Normal bump None atlas 12 of (64,64) corners (0,0) (16384,0) (0,16384) uv (0,0) (1,0) (0,1)
+  RoomOrAggressive Normal bump None atlas 13 of (64,64) corners (0,0) (16384,16384) (0,16384) uv (0,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 14 of (64,64) corners (16384,0) (16384,16384) (0,16384) uv (1,0) (1,1) (0,1)
+  RoomOrAggressive Additive bump None atlas 15 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Additive bump None atlas 15 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+  RoomOrAggressive Normal bump None atlas 17 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Normal bump None atlas 17 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+room atlases: 1
+  color 512x512 fnv=6fcb9ecebd6d32f3
+  normal 512x512 fnv=540a1067e23a4244
+moveable atlases: 1
+  color 512x512 fnv=80993d807bd2129f
+  normal 512x512 fnv=f033844d09df5e94
+static atlases: 0
+animated atlases: 18
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 256x256 fnv=3bd54ec2f15c2cb9
+  normal 256x256 fnv=ecdf22f1c9eb6e75
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 64x64 fnv=dde20f007b4c199f
+  normal 64x64 fnv=554d32fb7bbb2d54
+  color 256x256 fnv=33c1977a5f413e20
+  normal 256x256 fnv=a9bbd7797f26c885
+  color 256x256 fnv=2b75a6c94175eb40
+  normal 256x256 fnv=93b376d76e39afd5
+  color 256x256 fnv=2d88fa7fcbde3f31
+  normal 256x256 fnv=cee17cbc75231d74
+warnings: 0

@@ -20,27 +20,27 @@
                 <tombLibControls:AnimationTrackBar x:Name="timeline">
                     <tombLibControls:AnimationTrackBar.ContextMenu>
                         <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                            <MenuItem Command="{Binding MarkInCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkIn}" InputGestureText="I" />
-                            <MenuItem Command="{Binding MarkOutCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkOut}" InputGestureText="O" />
-                            <MenuItem Command="{Binding SelectAllCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectAll}" InputGestureText="Ctrl+A" />
-                            <MenuItem Command="{Binding ClearSelectionCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ClearSelection}" />
+                            <MenuItem Command="{Binding Timeline.MarkInCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkIn}" InputGestureText="I" />
+                            <MenuItem Command="{Binding Timeline.MarkOutCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.MarkOut}" InputGestureText="O" />
+                            <MenuItem Command="{Binding Timeline.SelectAllCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.SelectAll}" InputGestureText="Ctrl+A" />
+                            <MenuItem Command="{Binding Timeline.ClearSelectionCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ClearSelection}" />
                             <Separator />
-                            <MenuItem Command="{Binding CreateAnimCommandCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateAnimCommand}" />
-                            <MenuItem Command="{Binding CreateStateChangeCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateStateChange}" />
+                            <MenuItem Command="{Binding Dialogs.CreateAnimCommandCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateAnimCommand}" />
+                            <MenuItem Command="{Binding Dialogs.CreateStateChangeCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.CreateStateChange}" />
                         </ContextMenu>
                     </tombLibControls:AnimationTrackBar.ContextMenu>
                 </tombLibControls:AnimationTrackBar>
             </Border>
             <spaced:SpacedStackPanel Grid.Column="1" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="0">
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoStartCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToStart}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/Start}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoPrevCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Back1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameBack}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Playback.PlayCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Playback}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/play}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <DataTrigger Binding="{Binding Playback.IsPlaying}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Stop}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -48,16 +48,16 @@
                             </Image.Style>
                         </Image>
                     </Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
-                    <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
+                    <Button Style="{StaticResource TransportBtn}" Command="{Binding Timeline.GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
                     <Separator Style="{StaticResource TbSep}" />
-                    <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
+                    <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding Playback.ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/ChainDisabled}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ChainPlayback}" Value="True">
+                                        <DataTrigger Binding="{Binding Playback.ChainPlayback}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/ChainEnabled}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -67,16 +67,16 @@
                     </ToggleButton>
                     <ToggleButton
                         Style="{StaticResource TransportToggle}"
-                        Command="{Binding ToggleSoundCommand}"
-                        IsEnabled="{Binding RoomsEnabled}"
-                        IsChecked="{Binding SoundPreview, Mode=OneWay}"
+                        Command="{Binding Sounds.ToggleSoundCommand}"
+                        IsEnabled="{Binding Sounds.HasReferenceLevel}"
+                        IsChecked="{Binding Sounds.SoundPreview, Mode=OneWay}"
                         ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ToggleSoundPreview}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Mute}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SoundPreview}" Value="True">
+                                        <DataTrigger Binding="{Binding Sounds.SoundPreview}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Objects/speaker}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -86,24 +86,24 @@
                     </ToggleButton>
                     <Button
                         Style="{StaticResource TransportBtn}"
-                        Command="{Binding CycleSoundConditionCommand}"
-                        IsEnabled="{Binding RoomsEnabled}"
-                        ToolTip="{Binding SoundConditionToolTip}">
+                        Command="{Binding Sounds.CycleSoundConditionCommand}"
+                        IsEnabled="{Binding Sounds.HasReferenceLevel}"
+                        ToolTip="{Binding Sounds.SoundConditionToolTip}">
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
                                     <Setter Property="Source" Value="{tomb:Icon General/animcommand}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="LandWithMaterial">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="LandWithMaterial">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/OnLand}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Water">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Water">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/InShallowWater}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Quicksand">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Quicksand">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Sand}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding SoundConditionLabel}" Value="Underwater">
+                                        <DataTrigger Binding="{Binding Sounds.SoundConditionLabel}" Value="Underwater">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Underwater}" />
                                         </DataTrigger>
                                     </Style.Triggers>

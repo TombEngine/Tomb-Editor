@@ -17,10 +17,10 @@ Read only: nothing was built or run. "Proven" means proven from the source, and 
 - Callers that test only for `No` or `Cancel`, so `None` goes on:
   - **`WadTool/Features/Main/WadToolShell.cs:157-162`**: change a wad, close WadTool, close "Do you want to save changes?" with the X. `CanDiscardChanges` returns true, the program ends and **the changes are lost**. New wad and Open destination use the same method, and so does the close for an update.
   - `WadTool/Features/Main/CopyQuestions.cs:83-86`: X on "Do you want to replace it?" replaces the object in the destination.
-  - `WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel.Editing.cs:126` and `:250`: X deletes the frames or the animation.
+  - `AnimationEditorFrameTools.DeleteFrame` and `AnimationEditorListTools.DeleteAnimation` of WadTool: X deletes the frames or the animation.
   - `TombEditor/Commands/Objects/ObjectInteractiveCommands.cs:395`: X deletes all lights, and the text says that this cannot be undone.
   - `TombEditor/EditorActions.cs:2531`: X unlocks the rooms. `EditorActions.cs:3090`: X reconnects the other files.
-- Callers that are right: `EditorActions.cs:85`, `MeshEditorWindowViewModel.cs:577`, `AnimationEditorWindowViewModel.cs:510`, `GraphicalDialogHandler.cs:69-73`.
+- Callers that are right: `EditorActions.cs:85`, `MeshEditorWindowViewModel.cs:577`, `AnimationEditorWindowViewModel.CanClose`, `GraphicalDialogHandler.cs:69-73`.
 - Suggestion: map `None` once, in `UserDialogs.Show`: to `Cancel` if the set has it, else `No`, else `OK`. Add a test of the mapping.
 - Risk: none for the callers above; look at sets with Abort/Retry/Ignore. Effort S.
 

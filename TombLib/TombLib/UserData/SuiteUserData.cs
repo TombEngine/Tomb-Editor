@@ -12,7 +12,7 @@ namespace TombLib.Utils;
 /// </summary>
 /// <remarks>
 /// Each tool has a folder of its own (<c>%AppData%\TombEditor\&lt;Tool&gt;</c>), and what the tools share (the suite theme, the user themes, the
-/// geometry presets, the settings of the AI agents) is in <c>%AppData%\TombEditor\Shared</c>. The environment variable <see cref="EnvironmentVariable"/> names another root, for tests
+/// geometry presets, the settings of the agents) is in <c>%AppData%\TombEditor\Shared</c>. The environment variable <see cref="EnvironmentVariable"/> names another root, for tests
 /// and for trial runs.
 /// </remarks>
 public static class SuiteUserData
@@ -49,7 +49,7 @@ public static class SuiteUserData
     public static string SuiteThemeFile => Path.Combine(SharedFolder, "SuiteTheme.json");
 
     /// <summary>
-    /// Gets the settings file of the AI agents that every tool reads and writes: the master switch, the mode and the choices about Auto of each tool. It belongs to the account,
+    /// Gets the settings file of the agents that every tool reads and writes: the master switch, the mode and the choices about Auto of each tool. It belongs to the account,
     /// never to an installation, so a copied suite cannot arrive with an agent turned on.
     /// </summary>
     public static string AgentSettingsFile => Path.Combine(SharedFolder, "AgentSettings.json");

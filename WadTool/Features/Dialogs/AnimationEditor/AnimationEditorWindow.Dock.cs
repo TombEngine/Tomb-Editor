@@ -1,7 +1,6 @@
 #nullable enable
 
 using DarkUI.WPF.AvalonDock;
-using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,7 +24,7 @@ public partial class AnimationEditorWindow
 
         if (_vm.Configuration.AnimationEditor_DockLayoutVersion == DockLayoutVersion)
             _dock.Load(_vm.Configuration.AnimationEditor_DockLayout);
-        _vm.PropertyChanged += OnViewModelPropertyChanged;
+        _vm.KeyFrame.PropertyChanged += OnKeyFramePropertyChanged;
 
         // Layouts saved while the timeline was not floatable still carry that flag.
         if (_dock.Find("timeline") is { } timeline)
@@ -60,16 +59,16 @@ public partial class AnimationEditorWindow
         UpdateTransformTitle();
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnKeyFramePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(AnimationEditorWindowViewModel.TransformHeader))
+        if (e.PropertyName == nameof(AnimationEditorKeyFrame.TransformHeader))
             UpdateTransformTitle();
     }
 
     private void UpdateTransformTitle()
     {
-        if (_dock.Find(TransformPanelId) is { } anchorable && _vm is not null && !string.IsNullOrEmpty(_vm.TransformHeader))
-            anchorable.Title = _vm.TransformHeader;
+        if (_dock.Find(TransformPanelId) is { } anchorable && _vm is not null && !string.IsNullOrEmpty(_vm.KeyFrame.TransformHeader))
+            anchorable.Title = _vm.KeyFrame.TransformHeader;
     }
 
     private void OnViewMenuOpened(object sender, RoutedEventArgs e)

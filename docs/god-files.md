@@ -167,4 +167,5 @@ WadTool had the same shape on a smaller scale: `WadTool/WadToolClass.cs`, the co
 session per open wad in two role slots, a session per open editor), and the slices WT-GOD-0 to WT-GOD-7, which are
 done: the tool object and `WadActions.cs` are deleted. It reuses the patterns above where they fit (a service per area
 with its prompts, the ratchet tests); it needs no command groups, because every WadTool command is a workbench
-descriptor already.
+descriptor already. Both view models are split now into a class per area with its own state; the ratchets of their
+lines stay, so that nothing grows back.

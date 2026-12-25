@@ -309,7 +309,7 @@ still. But the engine is different here from what we expected:
 - For scrolling, the shader **keeps** the polygon's own coordinates and moves them per pixel, wrapping at the border of
   the picture (TEN: `Shaders/AnimatedTextures.hlsli:21-47` and `:101-109`).
 - The compiler gives a scrolling set with one frame a picture of exactly its own size
-  (`Compilers/TombEngine/TombEngineTexInfoManager.cs:1105-1137`).
+  (`TombEngineAtlasBuilder.BuildAnimationAtlas`).
 
 So a piece with its own coordinates inside that picture should scroll correctly **without an engine change**. Only our
 compiler must put the piece into the sequence of the whole frame, and keep that frame first in the list. A sequence of

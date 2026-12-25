@@ -11,17 +11,17 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.AgentBridge;
 
 /// <summary>
-/// The agent settings of one tool as every tool shows them: the switch "Let AI agents work in", then the mode (Auto, Ask before every edit or Full control), and under
+/// The agent settings of one tool as every tool shows them: the switch "Let agents work in", then the mode (Auto, Ask before every edit or Full control), and under
 /// Advanced, folded, the commands that Auto runs without asking. The values are edited as a draft until Apply.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The draft is written as the changes of the user, not as a whole: a value the user left alone keeps what the file holds when Apply writes, so a switch or a mode that
-/// another window or the AI agents page changed meanwhile is not written back. The write is the user's request (<see cref="AgentBridgeUserRequest"/>), so a start of the
+/// another window or the Agents page changed meanwhile is not written back. The write is the user's request (<see cref="AgentBridgeUserRequest"/>), so a start of the
 /// bridge that fails is shown.
 /// </para>
 /// <para>
-/// A model of a tool whose commands this process does not know (another tool, on the AI agents page) has no commands to customize and edits the switch and the mode only. A
+/// A model of a tool whose commands this process does not know (another tool, on the Agents page) has no commands to customize and edits the switch and the mode only. A
 /// reset to the defaults drops every choice about Auto of the tool all the same, also the ones of commands that this process does not know.
 /// </para>
 /// </remarks>
@@ -81,7 +81,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
 
         Tool = tool;
         _baseline = settings.Get(tool.Id);
-        // Only the program that serves a tool knows its commands; the AI agents page of TombIDE shows the switch and the mode of the others.
+        // Only the program that serves a tool knows its commands; the Agents page of TombIDE shows the switch and the mode of the others.
         ServedElsewhereText = permissions.Permissions.Count == 0 ? _localization.Format("ServedElsewhere", tool.DisplayName) : string.Empty;
 
         Show(_baseline);

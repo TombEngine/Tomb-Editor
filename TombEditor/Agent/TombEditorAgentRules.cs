@@ -32,7 +32,7 @@ using TombEditor.Commands.Volumes;
 namespace TombEditor.Agent;
 
 /// <summary>
-/// Decides which commands of Tomb Editor an AI agent can reach through the agent bridge: explicit lists of ids, pinned by a test, so a new command never becomes reachable by accident.
+/// Decides which commands of Tomb Editor an agent can reach through the agent bridge: explicit lists of ids, pinned by a test, so a new command never becomes reachable by accident.
 /// </summary>
 /// <remarks>
 /// <para>
