@@ -5,7 +5,6 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.IO;
-using TombLib.LevelData.Compilers.Util;
 
 namespace TombLib.LevelData.Compilers
 {
@@ -15,32 +14,6 @@ namespace TombLib.LevelData.Compilers
         BaseRoom,
         AlternateRoom
     }
-
-#nullable enable
-    public class ShadeMatchSignature
-    {
-        public bool IsWater;
-        public int AlternateGroup;
-        public Vector3 Position;
-
-        // Signatures are equal only when every field is equal; the hash is the same on every run, so the matched
-        // colors do not depend on the process.
-        public override int GetHashCode()
-        {
-            int hash = StableHash.Add(StableHash.Start, Position);
-            hash = StableHash.Add(hash, AlternateGroup);
-            return StableHash.Add(hash, IsWater ? 1 : 0);
-        }
-
-        public override bool Equals(object? obj)
-        {
-            return obj is ShadeMatchSignature other &&
-                   IsWater == other.IsWater &&
-                   AlternateGroup == other.AlternateGroup &&
-                   Position.Equals(other.Position);
-        }
-    }
-#nullable restore
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct tr_color

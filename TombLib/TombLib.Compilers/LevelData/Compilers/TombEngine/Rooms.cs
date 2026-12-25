@@ -10,6 +10,7 @@ using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -30,8 +31,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 		// The faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it.
 		private readonly Dictionary<TombEngineVertex, List<NormalHelper>> _smoothedFaces = new Dictionary<TombEngineVertex, List<NormalHelper>>(ReferenceEqualityComparer.Instance);
 
-        private Dictionary<Room, VectorInt2> _roomsMinFloorMaxCeilingCache = new Dictionary<Room, VectorInt2>();
-        
 		private void BuildRooms(CancellationToken cancelToken)
         {
             ReportProgress(5, "Lighting Rooms");
@@ -53,9 +52,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 _roomRemapping.Add(room, _roomUnmapping.Count);
                 _roomUnmapping.Add(room);
                 room.RebuildPortalsCache();
-                _roomsMinFloorMaxCeilingCache.Add(
-                    room,
-                    new VectorInt2(room.GetLowestCorner(), room.GetHighestCorner()));
             }
 
             foreach (var room in _roomRemapping.Keys)
@@ -169,7 +165,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 newRoom.Flags |= 0x0020;
 
             // Not-near-horizon flag (set automatically)
-            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => p.Room.Properties.FlagHorizon))
+            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => PortalNeighbors.RoomBehind(p).Properties.FlagHorizon))
                 newRoom.Flags |= 0x0040;
 
             if (room.Properties.FlagDamage)
@@ -586,7 +582,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             // Assign vertex effects
 
-            List<(PortalInstance Portal, Room RoomBehind)> portals = [.. room.PortalsCache.Select(portal => (portal, RoomLighting.RoomBehind(portal)))];
+            List<PortalSurface> portalSurfaces = [.. room.PortalsCache.Select(portal => new PortalSurface(portal))];
 
             for (int i = 0; i < newRoom.Vertices.Count; ++i)
             {
@@ -600,23 +596,24 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 if (xv <= 0 || zv <= 0 || xv >= room.NumXSectors || zv >= room.NumZSectors)
                     continue;
 
-                foreach ((PortalInstance portal, Room roomBehind) in portals)
+                var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
+
+                foreach (PortalSurface surface in portalSurfaces)
                 {
+                    PortalInstance portal = surface.Portal;
+                    Room roomBehind = surface.RoomBehind;
                     RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
 
                     PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
                     bool isTraversablePortal = corner.IsTraversable;
 
-                    var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
-
                     // Preemptively disable movement for all portal faces
-                    if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) || 
-                        portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                    if (surface.Contains(pos))
                         trVertex.Locked = true;
 
                     // A bit complex but working code for water surface movement.
                     // Works better than winroomedit as it takes adjacent portals into account.
-                    if ((waterPortals.Contains(portal) && !portal.PositionOnPortalFast(pos, false, true, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y)))
+                    if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(pos))
                     {
                         // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
                         if (corner.IsOpenSurface)
@@ -629,7 +626,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
                     {
                         // Assign mist, if set, for vertices inside portal
-                        if (portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        if (surface.ContainsInside(pos))
                         {
                             trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
                             break;
@@ -639,8 +636,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
                     {
                         // Assign reflection, if set, for all enclosed portal faces
-                        if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) ||
-                            portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        if (surface.Contains(pos))
                         {
                             trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
                             break;
@@ -649,8 +645,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     if (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement)
                     {
-                        if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) || 
-                            portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        if (surface.Contains(pos))
                         {
                             // Disable glow for portal faces, if room light interp mode is not sharp-cut
                             if (interpMode != RoomLightInterpolationMode.NoInterpolate)
@@ -697,6 +692,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
 
             ConvertLights(room, newRoom);
+
+            // The engine skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+            // It lies in the middle of a sector, where it meets no vertex of another room.
+            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
+            {
+                newRoom.Vertices.Add(new TombEngineVertex
+                {
+                    Position = new Vector3(Level.SectorSizeUnit * 1.5f, -room.WorldPos.Y, Level.SectorSizeUnit * 1.5f),
+                    Color = newRoom.AmbientLight
+                });
+            }
 
             return newRoom;
         }

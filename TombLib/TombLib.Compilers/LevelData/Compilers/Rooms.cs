@@ -601,7 +601,7 @@ namespace TombLib.LevelData.Compilers
 
                 // Assign vertex effects
 
-                List<(PortalInstance Portal, Room RoomBehind)> portals = [.. room.Portals.Select(portal => (portal, RoomLighting.RoomBehind(portal)))];
+                List<PortalSurface> portalSurfaces = [.. room.Portals.Select(portal => new PortalSurface(portal))];
 
                 for (int i = 0; i < roomVertices.Count; ++i)
                 {
@@ -611,8 +611,13 @@ namespace TombLib.LevelData.Compilers
                     bool allowMovement = true;
                     bool allowGlow = true;
 
-                    foreach ((PortalInstance portal, Room roomBehind) in portals)
+                    var position = new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z);
+
+                    foreach (PortalSurface surface in portalSurfaces)
                     {
+                        PortalInstance portal = surface.Portal;
+                        Room roomBehind = surface.RoomBehind;
+
                         var xv = trVertex.Position.X / (int)Level.SectorSizeUnit;
                         var zv = trVertex.Position.Z / (int)Level.SectorSizeUnit;
 
@@ -626,7 +631,7 @@ namespace TombLib.LevelData.Compilers
 
                             // A bit complex but working code for water surface movement.
                             // Works better than winroomedit as it takes adjacent portals into account.
-                            if ((waterPortals.Contains(portal) && !portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, true)))
+                            if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(position))
                             {
                                 // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
                                 if (corner.IsOpenSurface)
@@ -638,7 +643,7 @@ namespace TombLib.LevelData.Compilers
                             if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
                             {
                                 // Assign mist, if set, for vertices inside portal
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.ContainsInside(position))
                                 {
                                     flags |= 0x4000;
                                     break;
@@ -648,8 +653,7 @@ namespace TombLib.LevelData.Compilers
                                 ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
                             {
                                 // Assign reflection, if set, for all enclosed portal faces
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                    portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.Contains(position))
                                 {
                                     flags |= 0x4000;
                                     break;
@@ -659,8 +663,7 @@ namespace TombLib.LevelData.Compilers
                                     || _format.HasNoMovementFlagInRoomVertices) // Always check portal edges where the 0x8000 "no movement" flag is written
                             {
                                 // Disable movement for portal faces
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                    portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.Contains(position))
                                 {
                                     // Still allow movement, if adjoining room has very same properties
                                     if (!(otherRoomLightEffect == lightEffect &&
@@ -675,8 +678,7 @@ namespace TombLib.LevelData.Compilers
                                 if (interpMode != RoomLightInterpolationMode.NoInterpolate)
                                 {
                                     // Disable glow for portal faces
-                                    if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                        portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                    if (surface.Contains(position))
                                     {
                                         // Still allow glow, if adjoining room has very same properties
                                         if (!((otherRoomLightEffect == RoomLightEffect.Glow ||
@@ -815,6 +817,21 @@ namespace TombLib.LevelData.Compilers
 
             ConvertLights(room, newRoom);
 
+            // TR4 skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+            // It lies in the middle of a sector, where it meets no vertex of another room.
+            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
+            {
+                const short MiddleOfSector = (short)(Level.SectorSizeUnit * 1.5f);
+                var (lighting1, lighting2) = PackLightColor(room.Properties.AmbientLight, _level.Settings);
+
+                newRoom.Vertices.Add(new tr_room_vertex
+                {
+                    Position = new tr_vertex(MiddleOfSector, (short)-room.WorldPos.Y, MiddleOfSector),
+                    Lighting1 = lighting1,
+                    Lighting2 = lighting2
+                });
+            }
+
             // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
             if (!_fileEngine.Textures.HasDoubleSidedFaces)
             {
@@ -842,8 +859,8 @@ namespace TombLib.LevelData.Compilers
 
             foreach (var light in room.Objects.OfType<LightInstance>())
             {
-                // The first engines light their moveables by fewer types. Effect lights go on: no engine gets them, but they count for the limit below.
-                if (light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
+                // No engine gets an effect light, and the first engines light their moveables by fewer types.
+                if (light.Type == LightType.Effect || light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
                     continue;
 
                 if (!light.Enabled || !light.IsDynamicallyUsed)
@@ -871,7 +888,7 @@ namespace TombLib.LevelData.Compilers
                 else
                 {
                     color = PackColorTo24Bit(light.Color);
-                    intensity = (ushort)Math.Max(0, Math.Min(ushort.MaxValue, Math.Abs(light.Intensity) * 8191.0f));
+                    intensity = (ushort)Math.Min(_format.MaxLightIntensity, Math.Abs(light.Intensity) * 8191.0f);
                 }
 
                 if (intensity == 0 || color.Red == 0 && color.Green == 0 && color.Blue == 0)
@@ -922,13 +939,14 @@ namespace TombLib.LevelData.Compilers
                         newLight.DirectionZ = -sunDirection.Z;
                         break;
                     case LightType.FogBulb:
+                        // The lights keep the order of the level, with the fog bulbs among them. After a fog bulb, TR4 reads the intensity of each other light from an
+                        // entry further up (docs/open-work.md). It stays like this on purpose: the fog bulbs last would change the light on the objects of a level that is
+                        // compiled again.
                         newLight.LightType = 4;
                         newLight.In  = light.InnerRange * Level.SectorSizeUnit;
                         newLight.Out = light.OuterRange * Level.SectorSizeUnit;
                         newLight.Length = light.Intensity; // Store float intensity as length
                         break;
-                    case LightType.Effect:
-                        continue;
                     default:
                         throw new Exception("Unknown light type '" + light.Type + "' encountered.");
                 }

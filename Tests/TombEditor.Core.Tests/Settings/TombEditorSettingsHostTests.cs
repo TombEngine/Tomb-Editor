@@ -89,6 +89,24 @@ public sealed class TombEditorSettingsHostTests
     }
 
     [TestMethod]
+    public async Task TheOptionOfTheGridPaintTool_IsOffAtFirst_AndIsKeptForTheNextStart()
+    {
+        using var folder = new SettingsFolder();
+
+        using (TombEditorSettingsHost first = await folder.StartAsync())
+        {
+            Assert.IsFalse(first.Settings.Get(UiStateSettings.GridPaintCountsWallPieces));
+
+            await first.Settings.SetAsync(UiStateSettings.GridPaintCountsWallPieces, true);
+            Assert.IsTrue((await first.FlushAsync()).Succeeded);
+        }
+
+        using TombEditorSettingsHost second = await folder.StartAsync();
+
+        Assert.IsTrue(second.Settings.Get(UiStateSettings.GridPaintCountsWallPieces));
+    }
+
+    [TestMethod]
     public async Task TheRegistration_GivesTheSettingsOfTheHost()
     {
         using var folder = new SettingsFolder();

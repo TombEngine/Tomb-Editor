@@ -94,6 +94,43 @@ public class NodeArgumentListTests
             Assert.AreEqual(prefix + name, arguments[0].Value);
         });
 
+    [TestMethod]
+    [DataRow("\"gone\"")]
+    [DataRow("TEN.Something")]
+    public void ANameThatIsNotInTheList_StaysInTheNode_AndNothingIsChosen(string value)
+        => Run((rig, _) =>
+        {
+            (ArgumentViewModel argument, List<TriggerNodeArgument> arguments) = OpenStatic(rig, value);
+
+            Assert.IsNotNull(rig.Handles.Statue.LuaName, "The list has another object.");
+            Assert.AreEqual(1, argument.Items.Count);
+            Assert.IsNull(argument.SelectedItem);
+            Assert.AreEqual(value, arguments[0].Value);
+
+            argument.SelectedItem = argument.Items[0];
+            Assert.AreEqual(argument.Items[0].Value, arguments[0].Value, "The choice of the user counts.");
+        });
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("0")]
+    [DataRow("7")]
+    [DataRow("false")]
+    public void AnEmptyValueOrANumber_TakesAnEntryOfTheList(string value)
+        => Run((rig, _) =>
+        {
+            (ArgumentViewModel argument, List<TriggerNodeArgument> arguments) = OpenStatic(rig, value);
+
+            Assert.AreEqual(argument.Items[0], argument.SelectedItem);
+            Assert.AreEqual(argument.Items[0].Value, arguments[0].Value);
+        });
+
+    private static (ArgumentViewModel ViewModel, List<TriggerNodeArgument> Arguments) OpenStatic(SurfaceRig rig, string value)
+    {
+        List<TriggerNodeArgument> arguments = [new TriggerNodeArgument { Name = "static", Value = value }];
+        return (new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.Statics }, new ArgumentDataProvider(rig.Editor, [])), arguments);
+    }
+
     private static StaticInstance AddStatic(SurfaceRig rig, string name)
     {
         var instance = new StaticInstance { WadObjectId = rig.Handles.Statue.WadObjectId, LuaName = name };

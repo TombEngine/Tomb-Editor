@@ -133,6 +133,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   because what the engines expect of the count was not proven.
 - **Faults of the texture packers** that change level files when they are fixed: the same texture file twice in a level, and two smaller ones
   ([texture-packing.md](texture-packing.md), "Known faults").
+- **The effect strength of a dry room above water mixes with that of the water** (`RoomLighting.WaterSchemeOf`, water * 4 + room). It is
+  right for the strengths 1 to 4 of both. With the room at strength 0 the row belongs to the next weaker water, and water of strength 1 then
+  gets row 4, which has no waves. What strength 0 should mean there was never said, so it stays.
 - **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
   two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
 - **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
@@ -196,6 +199,17 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
 
 - `SetArbitaryRotationsYX` turns a stored X rotation of -90 degrees into -90 plus 180 degrees on Y at every load
   (lights, flyby cameras, imported geometry): section 5.3 of [tomblib-architecture.md](tomblib-architecture.md).
+- **The color that rooms share at a portal depends on their order** (`PortalShadeMatcher.BlendColors`, both compilers). Each room halves the color
+  so far and adds half of the color of the room behind the portal. Two rooms so get 3/4 of the color of the room with the lower number and 1/4 of
+  the other one, not a mean. In a row of three rooms by number, the middle one has 9/16, the last one 4/16 and the first one 3/16. A true mean
+  would change how the portals of existing levels look when they are compiled again, so it stays. `PortalShadeMatcherTests` holds the numbers. When
+  the 3D view shows the fade at portals, it should show the same colors.
+- **TR4 fog bulbs stay in their place among the other lights** (`ConvertLights` of the classic compiler). tomb4 leaves the fog bulbs out of its list for
+  moving objects, but reads the intensity of the next light by its place in the shorter list (`ProcessRoomData`, `specific/drawroom.cpp`, lines
+  408-479). After one fog bulb in a room, each other light so has the intensity of the entry before it: the first one that of the fog bulb, which is
+  always 1. Two checks of the type (the strength of a shadow, and the limit of the angle of a spotlight) read that entry too. The color, place, range and
+  type are the light's own. Only Lara and other moving objects show it. Writing the fog bulbs last would avoid it, but it would change the light in
+  existing levels.
 
 ## Questions for the owner
 
@@ -385,7 +399,6 @@ references](agents) list; the entries below are wider than one command.
   `ResourcesC.font` with its resource `font.bin`, the sprite font of the old renderer, outside of the tests. Removing it
   changes the golden `Embedded.txt` and its test (`ImageDecodingGoldenTests`), and `InputAndCoreMigrationTests`.
 - `ChunkWriter` with `Compression.Zlib` writes an empty block. Nothing uses it.
-- `ShadeMatchSignature` lies in `Structs.cs`; `PortalShadeMatcher` in `Lighting/` is its only user.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.

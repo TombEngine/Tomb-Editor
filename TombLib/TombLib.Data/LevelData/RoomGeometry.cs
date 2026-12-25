@@ -455,6 +455,35 @@ namespace TombLib.LevelData
 
         #endregion Direction & Geometry Helpers
 
+        /// <summary>
+        /// Gets which diagonal of the sector a triangle of a floor or a ceiling is cut along. It is that of the surface
+        /// (<see cref="SectorSurface.SplitDirectionIsXEqualsZWithDiagonalSplit"/>), except beside a triangular portal in a surface that does not fold: the portal has its own there.
+        /// </summary>
+        /// <param name="x">The sector on X.</param>
+        /// <param name="z">The sector on Z.</param>
+        /// <param name="face">The face of the floor or the ceiling.</param>
+        /// <returns>
+        /// <see langword="true"/> for the diagonal from the corner of the lower X and Z to that of the higher X and Z, <see langword="false"/> for the other one, or <see langword="null"/> when the
+        /// face is not drawn as a triangle.
+        /// </returns>
+        public bool? IsCutAlongXEqualsZ(int x, int z, SectorFace face)
+        {
+            if (!VertexRangeLookup.TryGetValue(new SectorFaceIdentity(x, z, face), out VertexRange range) || range.Count != 3)
+                return null;
+
+            float middleX = (x + 0.5f) * Level.SectorSizeUnit;
+            float middleZ = (z + 0.5f) * Level.SectorSizeUnit;
+            int cornersOnDiagonal = 0;
+
+            for (int i = range.Start; i < range.Start + range.Count; i++)
+            {
+                if (VertexPositions[i].X > middleX == VertexPositions[i].Z > middleZ)
+                    cornersOnDiagonal++;
+            }
+
+            return cornersOnDiagonal == 2;
+        }
+
         public void UpdateFaceTexture(int x, int z, SectorFace face, TextureArea texture, bool wasDoubleSided)
         {
             Version++;

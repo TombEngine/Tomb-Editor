@@ -1836,4 +1836,22 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     ask for the picture: it shows the same as the 3D view, with the marks on the right places. The view, the selection and the mouse do not
     move. With the 2D map open or the window minimized the agent says that it sees no 3D view. Also `LevelViewportTests`, whose window
     Wine cannot draw.
-16. All test projects once, as in step 3 of "How to run the checks".
+16. Four rooms with the light effect "Glow" and the strengths 1 to 4, in TR4 or TRNG: strength 4 shimmers as widely as strength 3 and is the brightest.
+17. Face edit, a wall with three pieces: right-click the Grid Paint tool. "Count wall pieces as rows" lies under a line, without a tick. Turn it on, click
+    the upper piece with 2x2 and a texture of two rows, and drag along the wall: the rows meet at the same pieces everywhere, and one undo takes the
+    whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
+18. Fly mode: while it is on, its button on the toolbar looks pressed. It goes out with the button, the key and Escape, and "Toggle fly mode" in the
+    View menu has a check mark for as long.
+19. The repairs that change a compiled level, each seen once in the game. [change-list.md](change-list.md) says what was wrong before.
+    - A pool under a hall that also has one lower square away from the pool: the surface shimmers, reflects and moves as without that square (any engine).
+    - A room whose faces are all invisible, with a bright colored light in it, and Lara inside: the light colors her (TR4 or TRNG, and TombEngine).
+    - Two dark rooms with a portal between them, and two bright rooms with a portal beside them, all with a corner at the same place: the dark
+      ones stay dark there.
+    - A light of intensity 8 next to Lara lights her as brightly as one of 4 (TR4 or TRNG).
+    - An enemy that has to walk through a portal into a flipped room, and one that crosses a pit which the flip map has filled: both come (TR4 or TRNG,
+      and TombEngine).
+    - TombEngine, a sun with a lens flare: it shows also while the camera is in a room without the horizon and looks out into one with it.
+    - TombEngine, a merged static with vertices that move or glow by themselves, in a room with an effect: it keeps them.
+20. A real model with bones, saved from Blender as FBX and as Collada (from 3ds Max too, if it is there): import it with animations in WadTool of this
+    version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
+21. All test projects once, as in step 3 of "How to run the checks".

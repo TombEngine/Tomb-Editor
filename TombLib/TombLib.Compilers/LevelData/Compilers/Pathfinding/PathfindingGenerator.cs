@@ -317,6 +317,11 @@ public sealed class PathfindingGenerator
             => alongX ? GetHeight(position, across) : GetHeight(across, position);
     }
 
+    // Gets the version of a room that is in the game in the state of the probe. Portals always name the base room, and so does a box that is the same in
+    // both states. The zones know two states only, so the flip map numbers do not matter.
+    private Room InState(Room room)
+        => _flipped && room.AlternateRoom is { } flipRoom ? flipRoom : room;
+
     // Finds the room a world sector is in, starting from the room of the probe: a sector outside the probe room is looked for through the wall portals
     // on its border, and then the probe goes down through floor portals that do not change between water and dry. Returns whether the sector can be
     // reached.
@@ -346,7 +351,7 @@ public sealed class PathfindingGenerator
             if (sector.WallPortal is null)
                 break;
 
-            Room adjoiningRoom = sector.WallPortal.AdjoiningRoom;
+            Room adjoiningRoom = InState(sector.WallPortal.AdjoiningRoom);
 
             if (_rules.StopsAtPortalLoops)
             {
@@ -377,7 +382,7 @@ public sealed class PathfindingGenerator
 
         while (room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true).TraversableType == Room.RoomConnectionType.FullPortal)
         {
-            Room adjoiningRoom = sector.FloorPortal.AdjoiningRoom;
+            Room adjoiningRoom = InState(sector.FloorPortal.AdjoiningRoom);
 
             if (room.Properties.Type == RoomType.Water != (adjoiningRoom.Properties.Type == RoomType.Water))
                 break;
@@ -423,10 +428,7 @@ public sealed class PathfindingGenerator
 
         if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(ceiling, average, floor) is WaterSurface waterSurface)
         {
-            Room roomAbove = sector.CeilingPortal.AdjoiningRoom;
-
-            if (roomAbove.AlternateRoom is not null && _flipped)
-                roomAbove = roomAbove.AlternateRoom;
+            Room roomAbove = InState(sector.CeilingPortal.AdjoiningRoom);
 
             if (roomAbove.Properties.Type != RoomType.Water)
             {
@@ -493,7 +495,7 @@ public sealed class PathfindingGenerator
 
         if (sector.WallPortal is not null && sector.WallPortal.Opacity != PortalOpacity.SolidFaces)
         {
-            room = sector.WallPortal.AdjoiningRoom;
+            room = InState(sector.WallPortal.AdjoiningRoom);
             _room = room;
             _crossedWallPortal = true;
 
@@ -509,7 +511,7 @@ public sealed class PathfindingGenerator
 
         while (sector.FloorPortal is not null && connection.TraversableType != Room.RoomConnectionType.NoPortal)
         {
-            Room roomBelow = sector.FloorPortal.AdjoiningRoom;
+            Room roomBelow = InState(sector.FloorPortal.AdjoiningRoom);
 
             // A solid floor portal is a floor, unless it is the surface between water and a dry room.
             bool sameWater = room.Properties.Type == RoomType.Water == (roomBelow.Properties.Type == RoomType.Water);
@@ -709,7 +711,7 @@ public sealed class PathfindingGenerator
 
         for (int position = start; position < end; position++)
         {
-            _room = high.Room;
+            _room = InState(high.Room);
 
             if (!(edgeOnX ? ClampRoom(inside, position) : ClampRoom(position, inside)))
                 return false;
@@ -752,7 +754,7 @@ public sealed class PathfindingGenerator
     // at least two clicks below the floor of the boxes.
     private bool TestGap(Room room, int gap, int width, int across, bool gapOnX, int height)
     {
-        _room = room;
+        _room = InState(room);
 
         if (!Reach(gap - 1))
             return false;
