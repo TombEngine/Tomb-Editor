@@ -150,6 +150,7 @@ Tomb Editor - level compiler:
  * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed the warning about too long sounds measuring the file instead of the converted sound.
+ * Fixed sound files that cannot be read becoming silent in the level without a warning in the build log.
  * Fixed rooms with much imported geometry getting a wrong size in classic levels.
  * Fixed rare deformed room geometry in compiled levels.
  * Improved the "too many sound samples" error: it now also tells the sample count and the limit.
@@ -214,6 +215,9 @@ WadTool:
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
+ * Fixed the animation editor hanging when footstep sounds are previewed and the reference level has exactly two of them.
+ * Fixed the "Linear reverse" and "Smooth reverse" modes of the animation editor not fading out when the selection starts later in the animation.
+ * Fixed the key frame at the cursor not changing when it is the first one selected and several key frames are changed at once.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.

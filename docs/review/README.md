@@ -17,8 +17,7 @@ entry again before starting, and remove it here when it is done.
 - **It is not in heavy debt any more.** TombIDE, SoundTool, the scripting libraries and the new parts of the compilers are light.
   WadTool, DarkUI and TombLib.WPF are light to medium. Tomb Editor, the renderers, the old half of TombLib.Data and the old files of
   the compilers are medium. No project depends on one above it, no WinForms is left, and the rules can be tested without a window.
-- **What is left is mostly two generations side by side**: two message boxes, two command tables in Tomb Editor, two copies of the
-  settings store. Each works; together they make the code harder to learn.
+- **What is left is mostly two generations side by side**: two message boxes and two command tables in Tomb Editor. Each works; together they make the code harder to learn.
 - **Some of it is over-engineered**: part 4. The new code tends to add a layer instead of replacing one. The rule for the time after
   this review: no new service, interface or store unless it takes an old one away.
 
@@ -70,9 +69,8 @@ shaders do not (core-and-rendering 8). The rest is in the reports, each with the
 | 1 | One message box. Three ways to ask a question exist on two libraries; keep the one of the Toolkit and drop `CustomMessageBox.WPF` (across-structure 7, soundtool 13) | One look, and tests can answer every question. Two errors of part 1 came from the old one | medium | M to L |
 | 2 | Delete the 29 `I...Services` interfaces in `TombEditor/Commands` that have one class, one user and no test (across-structure 8) | 1,581 lines | low | M |
 | 3 | One way to write a file safely (part 2, first group) | Removes errors as well | low | M |
-| 4 | One settings store for WadTool and SoundTool; the two are copies (soundtool 14, scout-tools 4) | about 200 lines | low | M |
 | 5 | Let the command groups of Tomb Editor declare their commands themselves and take the old command table away (across-structure 9) | One table to learn instead of two | medium | L |
-| 6 | Delete dead code and texts: about 290 unused texts, dead converters, dead members (the four scouts, tombeditor-views 32, soundtool 28, compilers 33) | Safe and quick | none | S |
+| 6 | Delete dead code and texts that are left: about 290 unused texts, dead members (the four scouts, tombeditor-views 32, soundtool 28, compilers 33) | Safe and quick | none | S |
 | 7 | .NET's own folder dialog instead of 254 lines of COM code (soundtool 16) | 254 lines | low | S |
 | 8 | The single start of a program: use what the Toolkit has (compilers 23) | One mechanism | low | S |
 | 9 | Drop the second form (`Func<Project>`) of every operation in TombIDE.Core, and the download source and restart that nobody uses (tombide 3 to 5) | Easier to read | low | M |
