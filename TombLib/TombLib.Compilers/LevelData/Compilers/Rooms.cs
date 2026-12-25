@@ -601,7 +601,7 @@ namespace TombLib.LevelData.Compilers
 
                 // Assign vertex effects
 
-                List<(PortalInstance Portal, Room RoomBehind)> portals = [.. room.Portals.Select(portal => (portal, RoomLighting.RoomBehind(portal)))];
+                List<PortalSurface> portalSurfaces = [.. room.Portals.Select(portal => new PortalSurface(portal))];
 
                 for (int i = 0; i < roomVertices.Count; ++i)
                 {
@@ -611,8 +611,13 @@ namespace TombLib.LevelData.Compilers
                     bool allowMovement = true;
                     bool allowGlow = true;
 
-                    foreach ((PortalInstance portal, Room roomBehind) in portals)
+                    var position = new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z);
+
+                    foreach (PortalSurface surface in portalSurfaces)
                     {
+                        PortalInstance portal = surface.Portal;
+                        Room roomBehind = surface.RoomBehind;
+
                         var xv = trVertex.Position.X / (int)Level.SectorSizeUnit;
                         var zv = trVertex.Position.Z / (int)Level.SectorSizeUnit;
 
@@ -626,7 +631,7 @@ namespace TombLib.LevelData.Compilers
 
                             // A bit complex but working code for water surface movement.
                             // Works better than winroomedit as it takes adjacent portals into account.
-                            if ((waterPortals.Contains(portal) && !portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, true)))
+                            if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(position))
                             {
                                 // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
                                 if (corner.IsOpenSurface)
@@ -638,7 +643,7 @@ namespace TombLib.LevelData.Compilers
                             if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
                             {
                                 // Assign mist, if set, for vertices inside portal
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.ContainsInside(position))
                                 {
                                     flags |= 0x4000;
                                     break;
@@ -648,8 +653,7 @@ namespace TombLib.LevelData.Compilers
                                 ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
                             {
                                 // Assign reflection, if set, for all enclosed portal faces
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                    portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.Contains(position))
                                 {
                                     flags |= 0x4000;
                                     break;
@@ -659,8 +663,7 @@ namespace TombLib.LevelData.Compilers
                                     || _format.HasNoMovementFlagInRoomVertices) // Always check portal edges where the 0x8000 "no movement" flag is written
                             {
                                 // Disable movement for portal faces
-                                if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                    portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                if (surface.Contains(position))
                                 {
                                     // Still allow movement, if adjoining room has very same properties
                                     if (!(otherRoomLightEffect == lightEffect &&
@@ -675,8 +678,7 @@ namespace TombLib.LevelData.Compilers
                                 if (interpMode != RoomLightInterpolationMode.NoInterpolate)
                                 {
                                     // Disable glow for portal faces
-                                    if (portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), false, false) ||
-                                        portal.PositionOnPortal(new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z), true, false))
+                                    if (surface.Contains(position))
                                     {
                                         // Still allow glow, if adjoining room has very same properties
                                         if (!((otherRoomLightEffect == RoomLightEffect.Glow ||

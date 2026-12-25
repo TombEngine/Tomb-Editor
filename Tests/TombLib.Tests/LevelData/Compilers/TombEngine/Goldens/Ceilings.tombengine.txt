@@ -4,7 +4,7 @@ warnings: 2
 rooms: 2
   0 Vault:
     Info: {X=0 Z=0 YBottom=0 YTop=-3584}
-    Vertices: n=373 fnv=b7fd1e4dbfdb5577
+    Vertices: n=373 fnv=c7e62fa944220e2b
     Buckets: n=6 fnv=62823f97223156e3
     Portals: n=1 fnv=7512cbd557082763
       {AdjoiningRoom=1 Normal={X=0 Y=1 Z=0} Vertices=[{X=12288 Y=-3073 Z=7168}, {X=10240 Y=-3073 Z=7168}, {X=10240 Y=-3073 Z=10240}, {X=12288 Y=-3073 Z=10240}] Direction=Ceiling}

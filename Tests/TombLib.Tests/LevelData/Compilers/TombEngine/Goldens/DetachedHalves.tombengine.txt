@@ -19,7 +19,7 @@ rooms: 3
     AlternateGroup: -1
   1 Upper:
     Info: {X=12288 Z=0 YBottom=0 YTop=-3072}
-    Vertices: n=36 fnv=57dd206e9e9f9b1b
+    Vertices: n=36 fnv=5e0530807a982e8e
     Buckets: n=4 fnv=b67954434f169d6b
     Portals: n=1 fnv=74ab672e8a8be011
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}] Direction=Floor}
@@ -36,7 +36,7 @@ rooms: 3
     AlternateGroup: -1
   2 Lower:
     Info: {X=12288 Z=0 YBottom=1024 YTop=0}
-    Vertices: n=36 fnv=cec11167da6f3726
+    Vertices: n=36 fnv=48e198d95433bb95
     Buckets: n=4 fnv=1ad59af6169ed234
     Portals: n=1 fnv=a3933371f8c2b437
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}] Direction=Ceiling}

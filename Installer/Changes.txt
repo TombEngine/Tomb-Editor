@@ -134,6 +134,7 @@ Tomb Editor - level compiler:
  * Fixed floor and ceiling portals that are split or sloped, which could make rooms below or mirrors disappear.
  * Fixed missing or leftover water reflections and movement in flipped rooms above a pool that a flip map fills or empties.
  * Fixed wrong light at portals where rooms touch that have no portal between them.
+ * Fixed missing water reflections, mist and water movement when any other square of the room is lower than the portal floor, or higher than the portal ceiling.
  * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
  * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.

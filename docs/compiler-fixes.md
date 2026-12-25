@@ -258,6 +258,25 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: the color of vertices at portal corners where rooms meet that no portal joins there,
   also those of flip rooms. No golden changes.
 
+## A lower square elsewhere in the room does not switch the water effects off
+
+- Issue: [TombEngine/Tomb-Editor#975](https://github.com/TombEngine/Tomb-Editor/issues/975).
+- Engines: all. The effects are flags or strengths of the vertices in the level file.
+- Cause: to find the vertices on the surface of a floor or ceiling portal, the compilers compared the height of a vertex
+  with the lowest or highest corner of the whole room. One lowered square anywhere in a hall moved that height away from
+  the surface of the pool, and the hall lost its reflection, its mist and its moving vertices there.
+- Fix: `PortalSurface` holds the planes of the open sectors of the portal, which `PortalBuilder` already works out for
+  the portals of the level file. It is made once for each portal of a room.
+- What changes in existing levels: vertices at a portal that is not at the lowest (floor) or highest (ceiling) height of
+  its room get their reflection, mist and movement, and those of a surface on several levels or on a slope get them
+  everywhere. The vertices that must stand still at a portal do so there too: the flag for no movement in TR2 and TR3,
+  the locked vertices of Tomb Engine, and the edge of a glow or movement of the room. Vertices at the same height as the
+  lowest square but not at the opening, for example around a portal whose two rooms do not touch, are no longer taken
+  for the surface.
+- The goldens of the levels Ceilings, DetachedHalves, Portals and Shading change for this reason: in the first three,
+  vertices at the opening are locked now, and floor corners beside it are not; in Shading, the portal between hall and
+  pool has no opening, so 9 vertices of each room lose the flag for no movement in TR2 and TR3.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

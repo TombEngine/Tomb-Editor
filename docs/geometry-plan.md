@@ -113,8 +113,8 @@ The rework builds the type and `Plain`, and gives each reader the right name to 
 | Shadows of the baked light | the sectors, as today. The test starts at the place where the point was before it was moved. A point below the floor would be dark otherwise |
 | Engines without details (from the engine spec) | `Plain` only |
 
-Each drawn corner remembers **where it was before it was moved**. The shadow test, the seams and the effects at portals and water surfaces (`PositionOnPortalFast` in the
-TombEngine compiler) need that place.
+Each drawn corner remembers **where it was before it was moved**. The shadow test, the seams and the effects at portals and water surfaces (`PortalSurface` in the
+compilers) need that place.
 
 ### The owner of the looks
 
