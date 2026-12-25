@@ -2613,13 +2613,17 @@ Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `sectors.set-flag`
 
@@ -2663,13 +2667,17 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `sectors.set-diagonal`
 
@@ -2714,13 +2722,17 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2763,13 +2775,17 @@ Toggles the forced solid floor of the sectors of an area.
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `seams.list`
 
@@ -2827,7 +2843,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 **Raise or lower sectors**. Action, recommended: Auto runs it without asking.
 
-Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half at both ends of the diagonal moves with the whole sector. The halves of a diagonal step can cross (one past the other at one end of the diagonal): the wall beyond the crossing is a face of its own, and notes tell when the collision of the engine does not hold such a step. Past each other at both ends they do not go. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
+Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half at both ends of the diagonal moves with the whole sector. The halves of a diagonal step can cross (one past the other at one end of the diagonal): the wall beyond the crossing is a face of its own, and notes tell when the collision of the engine does not hold such a step. Past each other at both ends they do not go. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: a wall sector in the opening of a portal stands for the floor and the ceiling of the room behind it, so the raise moves those and nothing is to be seen in the room itself, and a smooth edit takes the corners of the sectors around along, also in other rooms. The answer lists each sector beyond the area that moved, with its room (alsoMoved). All of it is one undo step. In every engine except Tomb Engine the amount for a floor or a ceiling must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -2875,13 +2891,17 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.randomize`
 
@@ -2931,13 +2951,17 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.realign`
 
@@ -2984,13 +3008,17 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.convert-to-quads`
 
@@ -3037,19 +3065,23 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.smooth`
 
 **Smooth surface**. Action, recommended: Auto runs it without asking.
 
-Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells. In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
+Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells: the answer lists them (alsoMoved). In every engine except Tomb Engine the step height must be whole clicks (256 units), because collision there knows no other heights: it is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -3090,13 +3122,17 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.average`
 
@@ -3143,13 +3179,17 @@ Gives every sector of an area the average height of its corners, using the step 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.flip-split`
 
@@ -3193,13 +3233,17 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.detach-halves`
 
@@ -3245,13 +3289,17 @@ Detaches the two diagonal halves of the floor or ceiling of the sectors of an ar
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.join-halves`
 
@@ -3295,13 +3343,17 @@ Joins the detached diagonal halves of the floor or ceiling of the sectors of an 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.grid-walls`
 
@@ -3346,13 +3398,17 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.flatten`
 
@@ -3396,13 +3452,17 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.reset`
 
@@ -3445,13 +3505,17 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ### `geometry.add-portal`
 
@@ -3490,13 +3554,17 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
 | `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
-| `notes` | array of string or null | What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
+| `notes` | array of string or null | What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know. |
 | `newTriangles` | array of object or null | With allowTriangles: the floors and ceilings that were square before this run and are not now, so you can tell the user where they are. Null without allowTriangles. |
 | `newTriangles[].room` | integer | The slot of the room. |
 | `newTriangles[].x` | integer | The x of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].z` | integer | The z of the sector, in the coordinates of the room after the change. |
 | `newTriangles[].surface` | one of: floor, ceiling | Whether it is the floor or the ceiling. |
-| `otherRooms` | array of integer or null | For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed. |
+| `alsoMoved` | array of object or null | For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved. |
+| `alsoMoved[].room` | integer | The slot of the room, which can be the room of the command. |
+| `alsoMoved[].floor` | array of (same shape as cells[]) or null | The sectors whose floor moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].ceiling` | array of (same shape as cells[]) or null | The sectors whose ceiling moved, as rectangles in the coordinates of this room. Left out when none did. |
+| `alsoMoved[].wallParts` | array of (same shape as cells[]) or null | The sectors where only the lines between the parts of a wall moved (the heights of a full wall, or the extra splits), as rectangles in the coordinates of this room. Left out when none did. |
 
 ## Objects
 

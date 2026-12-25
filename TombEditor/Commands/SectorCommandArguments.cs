@@ -116,19 +116,19 @@ public enum SectorFlag
 /// </param>
 /// <param name="Notes">The diagonal steps of the area that the collision of the engine does not hold as they are drawn, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="NewTriangles">The floors and ceilings that the run was allowed to make into triangles, or <see langword="null"/>.</param>
-/// <param name="OtherRooms">The slots of the other rooms that <c>geometry.raise</c> or <c>geometry.smooth</c> changed, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="AlsoMoved">The sectors beyond the addressed ones that <c>geometry.raise</c> or <c>geometry.smooth</c> moved, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
     [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
     [property: Description("The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command.")] IReadOnlyList<SectorHalfArgument>? Halves = null,
-    [property: Description("What to know about the result: the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know.")]
+    [property: Description("What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? Notes = null,
     [property: Description(TriangleGuard.ListDescription)] IReadOnlyList<TriangleSector>? NewTriangles = null,
-    [property: Description("For geometry.raise and geometry.smooth: the slots of the other rooms whose corners moved too, because a portal of the area leads there. Left out when no other room changed.")]
+    [property: Description("For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<int>? OtherRooms = null);
+    IReadOnlyList<MovedSectors>? AlsoMoved = null);
 
 /// <summary>A floor or a ceiling that is not square.</summary>
 /// <param name="Room">The slot of the room.</param>

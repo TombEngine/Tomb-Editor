@@ -145,9 +145,13 @@ public sealed class SectorServices : ISectorServices
 
         TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
-        IReadOnlyList<Room> changed = EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, triangles, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+        MovedSectorsFinder? moved = FindMoved(room, region, SectorRegionRaise.RoomsTouched(room, region.Bounds, arguments.Smooth));
 
-        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves, OtherRooms = OtherRooms(room, changed), NewTriangles = triangles.Made };
+        EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, triangles, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+
+        SectorEditResult result = Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves, AlsoMoved = moved?.Find(), NewTriangles = triangles.Made };
+
+        return result.AlsoMoved is not null && moved?.DescribeOpenings() is { } openings ? result with { Notes = [openings, .. result.Notes ?? []] } : result;
     }
 
     /// <inheritdoc />
@@ -205,12 +209,13 @@ public sealed class SectorServices : ISectorServices
         SectorVerticalPart part = ToPart(arguments.Surface);
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
-        IReadOnlyList<Room> changed = Record(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles);
+        List<Room> touched = [.. SurfaceHeightEdits.SmoothingRooms(room, region.Bounds)];
+        MovedSectorsFinder? moved = FindMoved(room, region, touched);
 
-        if (changed.Count > 0)
+        if (Record(touched, () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles).Count > 0)
             new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
 
-        return Result(arguments.Room, region, arguments.Cells) with { OtherRooms = OtherRooms(room, changed), NewTriangles = triangles.Made };
+        return Result(arguments.Room, region, arguments.Cells) with { AlsoMoved = moved?.Find(), NewTriangles = triangles.Made };
     }
 
     /// <inheritdoc />
@@ -449,7 +454,7 @@ public sealed class SectorServices : ISectorServices
         bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
         => EditGeometry(room, region, arrow, vertical, increment, smooth, TriangleGuard.None, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, disableUndo, grabbedFace, raiseConnectedHalves);
 
-    private IReadOnlyList<Room> EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
+    private void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
         bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
         var rebuild = new RoomRebuild(_editor.Current);
@@ -457,21 +462,17 @@ public sealed class SectorServices : ISectorServices
         if (disableUndo)
         {
             Apply(rebuild.RebuildArea);
-            return [];
+            return;
         }
 
         // The rebuild marks the level as changed, so it waits until it is known that something changed.
         var changedAreas = new List<(Room Room, RectangleInt2 Area)>();
 
-        IReadOnlyList<Room> recorded = Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles);
-
-        if (recorded.Count > 0)
+        if (Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles).Count > 0)
         {
             foreach ((Room changed, RectangleInt2 area) in changedAreas)
                 rebuild.RebuildArea(changed, area);
         }
-
-        return recorded;
 
         void Apply(Action<Room, RectangleInt2> areaChanged)
             => SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace,
@@ -702,12 +703,9 @@ public sealed class SectorServices : ISectorServices
     private SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
         => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells, Notes: DiagonalStepNotes.Of(RoomLookup.Get(Level, room), region));
 
-    private int[]? OtherRooms(Room room, IReadOnlyList<Room> changed)
-    {
-        int[] slots = [.. changed.Where(other => other != room).Select(other => RoomLookup.GetSlot(Level, other)).Order()];
-
-        return slots.Length > 0 ? slots : null;
-    }
+    // The user sees what moved in the 3D view, so only the answer to an agent is worth the comparison.
+    private MovedSectorsFinder? FindMoved(Room room, SectorRegion region, IEnumerable<Room> touched)
+        => _selectResults ? null : new MovedSectorsFinder(Level, room, region, touched);
 
     private int GetStepHeight(int? requested, bool visualOffset)
     {

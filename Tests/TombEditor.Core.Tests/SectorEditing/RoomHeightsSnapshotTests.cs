@@ -76,6 +76,31 @@ public sealed class RoomHeightsSnapshotTests
         Assert.AreEqual((0, 0), sector.Floor.GetStepDiagonal());
     }
 
+    [TestMethod]
+    public void TheChangesNameTheSurfacesThatMoved_AndForAFullWallOnlyItsParts()
+    {
+        var room = new Room(Level.CreateSimpleLevel(), 6, 5, System.Numerics.Vector3.One);
+        var snapshot = new RoomHeightsSnapshot(room);
+
+        room.Sectors[4, 1].Floor.XnZp += Step;
+        room.Sectors[2, 3].Ceiling.XpZn -= Step;
+        room.Sectors[0, 2].Floor.XnZn += Step;
+        room.Sectors[1, 1].SetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZn, -Step);
+
+        CollectionAssert.AreEquivalent(
+            new SectorHeightChange[]
+            {
+                new(new VectorInt2(4, 1), Floor: true, Ceiling: false, WallParts: false),
+                new(new VectorInt2(2, 3), Floor: false, Ceiling: true, WallParts: false),
+                new(new VectorInt2(0, 2), Floor: false, Ceiling: false, WallParts: true),
+                new(new VectorInt2(1, 1), Floor: false, Ceiling: false, WallParts: true)
+            },
+            snapshot.FindChanges().ToArray());
+
+        snapshot.Restore();
+        Assert.IsFalse(snapshot.FindChanges().Any());
+    }
+
     // Applies a drag to the same random rooms twice: over several places to the last one, and straight to the last one.
     private static void AssertWayDoesNotMatter(Action<Room, int> move)
     {
