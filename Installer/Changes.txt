@@ -140,6 +140,8 @@ Tomb Editor - level compiler:
  * Fixed walls and room corners of flip rooms leading, or not leading, to the next room by the squares from before the flip map.
  * Fixed the room effects "Glow" and "Mist" shimmering weakest at strength 4 (TR3, TR4, TR5, TRNG).
  * Fixed white, overlit vertices in a room of effect strength 1 above water of strength 0 (TR3, TR4, TR5, TRNG).
+ * Fixed the lens flare of the sun missing in rooms beside a room with the horizon (TEN).
+ * Fixed merged statics with a glow or a movement of their own losing the movement of the room or their own (TEN).
  * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
  * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.

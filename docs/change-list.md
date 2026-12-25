@@ -268,6 +268,8 @@ A level compiles as before, with these exceptions:
 | fix | In a flip room, a wall under an opening in the ceiling led up only if the room above was open there before the flip map, not after it. In Tomb Engine the corner of a flip room had the same fault with the room behind the wall | The flip room above or behind counts |
 | fix (TR3, TR4, TR5, TRNG) | The room effects "Glow" and "Mist" shimmered more from strength 1 to 3, but at strength 4 less than at 1 | Strength 4 swings as widely as strength 3 and is brighter, the most that the engines have. Strengths 0 to 3 are the same |
 | fix (TR3, TR4, TR5, TRNG) | A room of effect strength 1 above water of effect strength 0 was drawn white at the shimmering vertices | It shimmers like a glow of strength 1 |
+| fix (Tomb Engine) | The lens flare of the sun was not drawn while the camera was in a room without the horizon, also beside a room with it | It is drawn there too, when nothing hides the sun |
+| fix (Tomb Engine) | Vertices of a merged static with a glow of their own did not move with a room or a water surface, and those with a movement of their own took that of the room | The static keeps its own glow and movement, and the room gives what it does not have |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |

@@ -10,6 +10,7 @@ using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -164,7 +165,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 newRoom.Flags |= 0x0020;
 
             // Not-near-horizon flag (set automatically)
-            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => p.Room.Properties.FlagHorizon))
+            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => PortalNeighbors.RoomBehind(p).Properties.FlagHorizon))
                 newRoom.Flags |= 0x0040;
 
             if (room.Properties.FlagDamage)

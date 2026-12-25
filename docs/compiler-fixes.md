@@ -331,6 +331,28 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: rooms with glow or mist of strength 4 that do not lie above water, and rooms of
   strength 1 above water of strength 0. No golden changes.
 
+## Rooms beside the horizon show the lens flare
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine. Its only use of the flag 0x40 of a room (`ENV_FLAG_NOT_NEAR_SKYBOX`) is in `LensFlare.cpp`, which
+  draws no lens flare of the sun while the camera is in such a room. The horizon itself does not depend on it.
+- Cause: the flag is for rooms that neither have the horizon nor lie beside a room with it. The compiler asked the room of
+  the portal, which is the room itself, instead of the room behind the portal.
+- Fix: it asks `PortalNeighbors.RoomBehind`, so a flip room looks at the flip room beside it.
+- What changes in existing levels: the flag 0x40 is gone from every room without the horizon that has a portal to a room
+  with it. A level with a lens flare shows it there when nothing hides the sun.
+
+## Merged statics keep their movement in TombEngine
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine. The shader scales glow and movement separately (`DecodeGlow`, `DecodeMove` in
+  `VertexEffects.hlsli`).
+- Cause: the movement of the room was given to a vertex without a glow, where a vertex without a movement was meant
+  (`SetEffects`). The vertices of a room itself were right, because the compiler sets the movement before the glow.
+- Fix: the test asks for the movement.
+- What changes in existing levels: merged statics whose vertices have a glow or a movement of their own, in rooms with the
+  effects "Movement" or "Glow and movement", in quicksand and at water surfaces. No golden changes.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
