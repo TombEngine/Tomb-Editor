@@ -1854,4 +1854,6 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     - TombEngine, a merged static with vertices that move or glow by themselves, in a room with an effect: it keeps them.
 20. A real model with bones, saved from Blender as FBX and as Collada (from 3ds Max too, if it is there): import it with animations in WadTool of this
     version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
-21. All test projects once, as in step 3 of "How to run the checks".
+21. All test projects once, as in step 3 of "How to run the checks". Five recorded levels fail, since the repairs of point 19 change them and only Windows can record
+    them again: `Shading.classic.windows.txt`, and `Ceilings`, `DetachedHalves`, `Portals` and `Shading.tombengine.windows.txt`. Put the measured
+    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests.
