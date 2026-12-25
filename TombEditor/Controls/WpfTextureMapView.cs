@@ -2,9 +2,7 @@
 
 using System.Windows.Input;
 using TombEditor.Documents;
-using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
@@ -17,26 +15,15 @@ namespace TombEditor.Controls;
 /// WPF texture-map view with the settings of the editor. Per-dialog subclasses
 /// override only the behavioral hooks.
 /// </summary>
-/// <remarks>The map of a dialog reads the open editor from its creation on; the one of the texture panel gets its source from the main window (<see cref="Attach"/>).</remarks>
+/// <remarks>A map reads what it shows from the source that its window or its panel gives it (<see cref="Attach"/>). Without one it draws with the default settings.</remarks>
 public class WpfTextureMapView : TextureMapBase
 {
     private readonly LocalizationService _localization = new();
     private TextureMapSource? _source;
 
-    public WpfTextureMapView() : this(Editor.Instance)
-    { }
-
-    /// <summary>Initializes a new instance of the <see cref="WpfTextureMapView"/> class.</summary>
-    /// <param name="editor">The editor that the map reads, or <see langword="null"/> when the map gets its source later (<see cref="Attach"/>).</param>
-    private protected WpfTextureMapView(Editor? editor)
-    {
-        if (editor is not null)
-            Attach(new TextureMapSource(editor.Messages, editor.Service<ILevelSessionHost>(), editor.Settings, editor.Service<ICurrent<LevelTextureRequests>>()));
-    }
-
     /// <summary>Lets the map read the settings and the open level from now on, and hear their changes until it is unloaded.</summary>
     /// <param name="source">What the map reads.</param>
-    private protected void Attach(TextureMapSource source)
+    internal void Attach(TextureMapSource source)
     {
         _source = source;
 

@@ -88,7 +88,7 @@ public class PickedTexturePartTests
 
             PickGroupedPart(editor);
 
-            TextureArea selected = Select(new WpfTextureMapView(), editor.SelectedTexture, isCornerDrag);
+            TextureArea selected = Select(new WpfTextureMapView().Reading(editor), editor.SelectedTexture, isCornerDrag);
 
             Assert.IsTrue(selected.ParentArea.IsZero);
 

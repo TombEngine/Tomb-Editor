@@ -157,7 +157,7 @@ public class AnimatedTexturesWindowTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var context = new TombEditorAnimatedTexturesContext(rig.Editor);
+            using var context = rig.Editor.MakeTool<TombEditorAnimatedTexturesContext>();
             var levels = new List<Level>();
 
             context.OnContextInvalidated = () => levels.Add(rig.Editor.Level);
@@ -223,8 +223,8 @@ public class AnimatedTexturesWindowTests
             sets.Clear();
             sets.Add(set);
 
-            using var context = new TombEditorAnimatedTexturesContext(rig.Editor);
-            var viewModel = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView());
+            using var context = rig.Editor.MakeTool<TombEditorAnimatedTexturesContext>();
+            var viewModel = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView().Reading(rig.Editor));
 
             s_view = new AnimatedTexturesWindow();
 

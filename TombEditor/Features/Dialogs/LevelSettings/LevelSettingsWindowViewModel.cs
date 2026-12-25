@@ -14,6 +14,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Composition;
+using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.LevelResources;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -22,7 +24,6 @@ using TombLib.LevelData.LevelOptions;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -121,6 +122,12 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         /// <summary>Stops listening to editor events once the dialog is closed.</summary>
         public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+
+        /// <summary>Makes the preview of a texture of the level.</summary>
+        /// <param name="texture">The texture.</param>
+        /// <returns>The view model of the preview.</returns>
+        internal TexturePreviewWindowViewModel MakePreview(LevelTexture texture)
+            => _editor.Service<LevelWindows>().Create<TexturePreviewWindowViewModel>(texture);
 
         // Reloading a resource from a row raises these events; the matching rows are refreshed.
         private void OnEditorEvent(IEditorEvent editorEvent)

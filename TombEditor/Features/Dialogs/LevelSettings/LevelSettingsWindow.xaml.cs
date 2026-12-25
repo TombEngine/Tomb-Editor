@@ -78,8 +78,8 @@ public partial class LevelSettingsWindow : DialogView
 
     private void ShowTexturePreview_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: TextureRow row })
-            ShowPreview(sender, new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel(row.Texture) });
+        if (sender is FrameworkElement { DataContext: TextureRow row } && DataContext is LevelSettingsWindowViewModel viewModel)
+            ShowPreview(sender, new TexturePreviewWindow { DataContext = viewModel.MakePreview(row.Texture) });
     }
 
     private void ShowWadPreview_Click(object sender, RoutedEventArgs e)

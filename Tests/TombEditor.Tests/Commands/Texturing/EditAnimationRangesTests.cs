@@ -6,6 +6,7 @@ using System.Windows.Automation.Provider;
 using TestSupport;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.AnimatedTextures;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -129,7 +130,7 @@ public class EditAnimationRangesTests
 
                 try
                 {
-                    TexturingInteractiveCommands.EditAnimationRanges(rig.Editor);
+                    rig.Provider.GetRequiredService<AnimatedTexturesTool>().Open();
                     ShownView.Pump();
 
                     AnimatedTexturesWindow view = Application.Current.Windows.OfType<Window>().SelectMany(ShownView.Find<AnimatedTexturesWindow>).Single();

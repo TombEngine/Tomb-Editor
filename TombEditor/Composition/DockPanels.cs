@@ -49,7 +49,7 @@ internal sealed class DockPanels
     /// <param name="services">The container of the program.</param>
     /// <param name="editor">The editor that the window shows.</param>
     public DockPanels(IServiceProvider services, Editor editor)
-        => _services = new PanelServices(services, editor.Messages, new PanelActions(editor));
+        => _services = new PanelServices(services, new PanelActions(editor, services.GetRequiredService<ICurrent<LevelWindows>>()));
 
     /// <summary>
     /// Attaches the panels of the main window. The order is the one in which they hear a message, and it decides what the user sees when a panel changes the state again while it hears one.
@@ -155,7 +155,7 @@ internal sealed class DockPanels
     public void Attach(TexturePanelView view)
     {
         // The map hears a message before the panel around it, which gives it another texture then.
-        view.MapView.Attach(Create<TextureMapSource>(), Get<ICurrent<IPickService>>(), Get<ICurrent<LevelSettingsChoices>>());
+        view.MapView.Attach(Get<TextureMapSource>(), Get<ICurrent<IPickService>>(), Get<ICurrent<LevelSettingsChoices>>());
         view.Attach(Create<TexturePanelViewModel>());
     }
 
@@ -175,14 +175,14 @@ internal sealed class DockPanels
         => _services.GetRequiredService<T>();
 
     // The container, with the services that exist once for a window.
-    private sealed class PanelServices(IServiceProvider services, ViewMessages messages, IPanelActions actions) : IServiceProvider
+    private sealed class PanelServices(IServiceProvider services, IPanelActions actions) : IServiceProvider
     {
         public object? GetService(Type serviceType)
-            => serviceType == typeof(ViewMessages) ? messages : serviceType == typeof(IPanelActions) ? actions : services.GetService(serviceType);
+            => serviceType == typeof(IPanelActions) ? actions : services.GetService(serviceType);
     }
 
-    // The windows and the commands still take the editor.
-    private sealed class PanelActions(Editor editor) : IPanelActions
+    // The windows of the objects and the commands still take the editor.
+    private sealed class PanelActions(Editor editor, ICurrent<LevelWindows> windows) : IPanelActions
     {
         public ICommand GetCommand(string name)
             => HostedCommands.GetCommand(name, editor);
@@ -191,9 +191,12 @@ internal sealed class DockPanels
             => ObjectWindows.Edit(editor, instance, owner);
 
         public void EditTextureSounds(LevelTexture texture, IWindowOwner? owner)
-            => DialogHost.Show(new FootStepSoundsWindowViewModel(texture, editor), owner);
+            => Show<FootStepSoundsWindowViewModel>(texture, owner);
 
         public void EditBumpMaps(LevelTexture texture, IWindowOwner? owner)
-            => DialogHost.Show(new BumpMapsWindowViewModel(texture, editor), owner);
+            => Show<BumpMapsWindowViewModel>(texture, owner);
+
+        private void Show<TViewModel>(LevelTexture texture, IWindowOwner? owner) where TViewModel : DialogViewModel
+            => windows.Value.Show(windows.Value.Create<TViewModel>(texture), owner);
     }
 }

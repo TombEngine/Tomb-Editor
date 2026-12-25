@@ -12,6 +12,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
+using TombEditor.Composition;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ChooseRoom;
@@ -20,6 +21,7 @@ using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.Dialogs.SelectRoomByTags;
+using TombEditor.Features.Dialogs.TextureRemap;
 using TombEditor.Features.Dialogs.Trigger;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -127,7 +129,7 @@ namespace TombEditor
             // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
             TexturingInteractiveCommands.AddTo(
                 table,
-                remapTexture: args => DialogHost.Show(new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor), args.Window),
+                remapTexture: InteractiveCommandTable.Body<LevelWindows>(static (windows, args) => windows.Show(windows.Create<TextureRemapWindowViewModel>(), args.Window)),
                 searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
 
             // The Rooms family declares its entries itself; the ones that open a window of a feature slice get their bodies from here.

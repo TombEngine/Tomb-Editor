@@ -21,7 +21,7 @@ public class FootStepSoundsWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor();
         LevelTexture texture = TextureSquares.Add(editor);
         TextureFootStep.Type initial = texture.GetFootStepSound(0, 0);
-        var viewModel = new FootStepSoundsWindowViewModel(texture, editor);
+        var viewModel = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(viewModel, TextureSquares.Select(texture, 0, 0, 2, 2), TextureFootStep.Type.Grass);
 
@@ -54,12 +54,12 @@ public class FootStepSoundsWindowViewModelTests
         LevelTexture texture = TextureSquares.Add(editor);
         TextureFootStep.Type initial = texture.GetFootStepSound(0, 0);
 
-        var first = new FootStepSoundsWindowViewModel(texture, editor);
+        var first = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(first, TextureSquares.Select(texture, 0, 0, 1, 1), TextureFootStep.Type.Grass);
         first.OnClosed();
 
-        var second = new FootStepSoundsWindowViewModel(texture, editor);
+        var second = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(second, TextureSquares.Select(texture, 0, 0, 1, 1), TextureFootStep.Type.Snow);
         second.OnClosed();
@@ -80,9 +80,9 @@ public class FootStepSoundsWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor();
         LevelTexture texture = TextureSquares.Add(editor);
 
-        new FootStepSoundsWindowViewModel(texture, editor).OnClosed();
+        editor.MakeWindow<FootStepSoundsWindowViewModel>(texture).OnClosed();
 
-        var unchanged = new FootStepSoundsWindowViewModel(texture, editor);
+        var unchanged = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(unchanged, TextureSquares.Select(texture, 0, 0, 1, 1), texture.GetFootStepSound(0, 0));
         unchanged.OnClosed();

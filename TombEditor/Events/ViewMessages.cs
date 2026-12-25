@@ -8,16 +8,22 @@ using TombEditor.Documents;
 namespace TombEditor.Events;
 
 /// <summary>
-/// Hands the messages of the services to the panels of the main window. A panel hears a message in the place that it has among the other recipients, which is given by the time at which it registered.
+/// Hands the messages of the services to the panels of the main window and to the open windows. A panel hears a message in the place that it has among the other recipients, which is given by the time at which it registered.
 /// </summary>
 /// <remarks>
 /// A handler runs on the UI thread and gives its exception to the program, so the sender of the message goes on with the next recipient. The one message that is different is
 /// <see cref="LevelOpenedMessage"/>: its handler runs in the call of the sender, so the exception of a panel that cannot show the level reaches the caller that opens it.
 /// </remarks>
 /// <param name="messenger">The messenger of the editor.</param>
-/// <param name="thread">The UI thread.</param>
-internal sealed class ViewMessages(IMessenger messenger, SynchronizationContext thread)
+internal sealed class ViewMessages(IMessenger messenger)
 {
+    private SynchronizationContext? _thread;
+
+    /// <summary>Names the thread on which the handlers run. The editor calls it when it starts, before there is a view.</summary>
+    /// <param name="thread">The UI thread.</param>
+    public void RunOn(SynchronizationContext thread)
+        => _thread = thread;
+
     /// <summary>Starts the registration of a panel, which hears every type of message at most once.</summary>
     /// <typeparam name="TView">The type of the panel, or of its view model.</typeparam>
     /// <param name="view">The panel, or its view model. The messenger keeps it until <see cref="Stop"/>.</param>
@@ -32,6 +38,8 @@ internal sealed class ViewMessages(IMessenger messenger, SynchronizationContext 
 
     private void Register<TView, TMessage>(TView view, Action<TView, TMessage> handler) where TView : class where TMessage : class
     {
+        SynchronizationContext thread = _thread ?? throw new InvalidOperationException("The UI thread of the views is not known yet.");
+
         if (typeof(TMessage) == typeof(LevelOpenedMessage))
             messenger.Register<TView, TMessage>(view, (recipient, message) => handler(recipient, message));
         else

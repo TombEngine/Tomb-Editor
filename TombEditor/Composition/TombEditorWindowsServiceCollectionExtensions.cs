@@ -1,0 +1,31 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Controls;
+using TombEditor.Events;
+using TombEditor.Features.Dialogs.AnimatedTextures;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The windows slice of the composition root: what makes the windows of the editor and what their view models hear and read.
+/// </summary>
+public static class TombEditorWindowsServiceCollectionExtensions
+{
+    /// <summary>Registers what makes the windows, what opens the ones that stay open, the messages for the views, and what the texture maps read.</summary>
+    /// <param name="services">The service collection, with the services of a level session and the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorWindows(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ViewMessages>();
+        services.TryAddSingleton<TextureMapSource>();
+        services.TryAddSingleton<ToolWindows>();
+
+        services.TryAddSingleton<AnimatedTexturesTool>();
+
+        services.TryAddScoped<LevelWindows>();
+
+        return services;
+    }
+}

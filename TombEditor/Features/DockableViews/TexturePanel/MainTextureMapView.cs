@@ -26,9 +26,6 @@ public sealed class MainTextureMapView : WpfTextureMapView
     private ICurrent<IPickService>? _picks;
     private ICurrent<LevelSettingsChoices>? _choices;
 
-    public MainTextureMapView() : base(null)
-    { }
-
     /// <summary>Lets the map read the settings and the open level from now on.</summary>
     /// <param name="source">What the map reads.</param>
     /// <param name="picks">Has the texture that the user picked.</param>

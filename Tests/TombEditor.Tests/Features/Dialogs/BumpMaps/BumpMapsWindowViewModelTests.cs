@@ -23,7 +23,7 @@ public class BumpMapsWindowViewModelTests
 
         texture.BumpPath = "bump.png";
 
-        var viewModel = new BumpMapsWindowViewModel(texture, editor);
+        var viewModel = editor.MakeWindow<BumpMapsWindowViewModel>(texture);
 
         viewModel.ToggleCustomFileCommand.Execute(null);
 
@@ -63,7 +63,7 @@ public class BumpMapsWindowViewModelTests
         texture.BumpPath = "bump.png";
         editor.HasUnsavedChanges = false;
 
-        new BumpMapsWindowViewModel(texture, editor).ToggleCustomFileCommand.Execute(null);
+        editor.MakeWindow<BumpMapsWindowViewModel>(texture).ToggleCustomFileCommand.Execute(null);
 
         Assert.IsTrue(editor.HasUnsavedChanges);
     }
@@ -74,11 +74,10 @@ public class BumpMapsWindowViewModelTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         LevelTexture texture = TextureSquares.Add(editor);
-        var viewModel = new BumpMapsWindowViewModel(texture, editor)
-        {
-            SelectedLevel = BumpMappingLevel.None,
-            MapSelectionProvider = () => TextureSquares.Select(texture, 0, 0, 4, 4)
-        };
+        var viewModel = editor.MakeWindow<BumpMapsWindowViewModel>(texture);
+
+        viewModel.SelectedLevel = BumpMappingLevel.None;
+        viewModel.MapSelectionProvider = () => TextureSquares.Select(texture, 0, 0, 4, 4);
 
         viewModel.AssignBumpMapCommand.Execute(null);
         viewModel.OnClosed();

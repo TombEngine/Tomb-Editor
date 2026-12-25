@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.LevelResources;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -532,7 +533,7 @@ public class ResourceUndoTests
 
         sets.Add(new AnimatedTextureSet { Name = "Water" });
 
-        using var context = new TombEditorAnimatedTexturesContext(editor, "Animated textures");
+        using var context = editor.MakeTool<TombEditorAnimatedTexturesContext>("Animated textures");
 
         context.RecordChanges();
 
@@ -569,7 +570,7 @@ public class ResourceUndoTests
     public void TheAnimatedTexturesContextClosesWhenTheSettingsAreReplaced()
     {
         using var editor = UndoTestSupport.CreateEditor();
-        var context = new TombEditorAnimatedTexturesContext(editor);
+        var context = editor.MakeTool<TombEditorAnimatedTexturesContext>();
         var closed = 0;
         var replaced = new List<Editor.LevelSettingsReplacedEvent>();
 

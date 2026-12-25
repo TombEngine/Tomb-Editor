@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombEditor.Features.Dialogs.TextureRemap;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -41,14 +42,13 @@ public sealed class TextureRemapWindowViewModelTests
         if (frame)
             set.Frames.Add(new AnimatedTextureFrame { Texture = source, TexCoord1 = new Vector2(64.0f, 0.0f), TexCoord2 = new Vector2(64.0f, 64.0f), TexCoord3 = new Vector2(0.0f, 64.0f) });
 
-        var viewModel = new TextureRemapWindowViewModel(editor)
-        {
-            SourceTexture = source,
-            DestinationTexture = destination,
-            SourceStart = Vector2.Zero,
-            SourceEnd = new Vector2(64.0f, 64.0f),
-            DestinationStart = Vector2.Zero
-        };
+        var viewModel = editor.MakeWindow<TextureRemapWindowViewModel>();
+
+        viewModel.SourceTexture = source;
+        viewModel.DestinationTexture = destination;
+        viewModel.SourceStart = Vector2.Zero;
+        viewModel.SourceEnd = new Vector2(64.0f, 64.0f);
+        viewModel.DestinationStart = Vector2.Zero;
 
         viewModel.ApplyRemapCommand.Execute(null);
 

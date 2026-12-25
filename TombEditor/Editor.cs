@@ -473,7 +473,8 @@ namespace TombEditor
             _coloring = services.Coloring;
             _settingsAnnouncer = services.SettingsAnnouncer;
             _subscriptions = new EditorEventSubscriptions(_messenger, synchronizationContext);
-            Messages = new ViewMessages(_messenger, synchronizationContext);
+            Messages = services.Messages;
+            Messages.RunOn(synchronizationContext);
             _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, _) => editor.TakeSession());
 
             // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that

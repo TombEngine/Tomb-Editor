@@ -52,7 +52,14 @@ internal class InteractiveCommandTable
     /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
     /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
     public void Add<TCommands>(string name, string friendlyName, CommandType type, Action<TCommands, CommandArgs> body) where TCommands : class
-        => _add(name, friendlyName, type, args => body(args.Editor.Service<TCommands>(), args));
+        => _add(name, friendlyName, type, Body(body));
+
+    /// <summary>Gives a body the service of the level session that it is in, for a command that another class adds.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <returns>The body that the table takes.</returns>
+    public static Action<CommandArgs> Body<TCommands>(Action<TCommands, CommandArgs> body) where TCommands : class
+        => args => body(args.Editor.Service<TCommands>(), args);
 }
 
 /// <summary>The interactive command table for a family whose commands have their bodies in one class (<see cref="InteractiveCommandTable.For"/>).</summary>

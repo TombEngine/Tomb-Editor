@@ -154,7 +154,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLevelResources()
             .AddTombEditorCommandServices()
             .AddTombEditorInteractiveCommands()
-            .AddTombEditorDockPanels();
+            .AddTombEditorDockPanels()
+            .AddTombEditorWindows();
     }
 
     /// <summary>

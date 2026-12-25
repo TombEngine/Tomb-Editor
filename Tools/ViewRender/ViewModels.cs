@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
@@ -116,7 +117,8 @@ internal static class ViewModels
         if (typeof(PositionBasedObjectInstance).IsAssignableFrom(type) && type is { IsAbstract: false } && type.GetConstructor(Type.EmptyTypes) is not null)
             return TryMakeObject(type, out value);
 
-        if (Services?.GetService(type) is { } service)
+        // The state is in the container of the editor, the texts and the windows are in the one of the host.
+        if ((Editor.Instance?.Service<LevelSession>().Services.GetService(type) ?? Services?.GetService(type)) is { } service)
         {
             value = service;
 

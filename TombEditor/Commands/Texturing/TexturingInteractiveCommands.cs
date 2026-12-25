@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombEditor.Features.Dialogs.AnimatedTextures;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -11,8 +12,6 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
-using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Commands.Texturing;
 
@@ -76,7 +75,7 @@ internal sealed class TexturingInteractiveCommands(
         table.Add("TextureWalls", "Texture walls", CommandType.Textures, static (texturing, _) => texturing.TextureSelection(SectorFaceType.Wall));
         table.Add("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, static (texturing, _) => texturing.ClearSelection());
         table.Add("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, static (texturing, _) => texturing.ClearLevel());
-        table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, static args => EditAnimationRanges(args.Editor));
+        table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, static (AnimatedTexturesTool tool, CommandArgs _) => tool.Open());
         table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.None));
         table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.SolidFaces));
         table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.TraversableFaces));
@@ -142,41 +141,6 @@ internal sealed class TexturingInteractiveCommands(
     /// <summary>Removes the textures of every face of the level.</summary>
     public void ClearLevel()
         => faces.ClearAll(session.Level);
-
-    /// <summary>Opens the window of the animated texture sets, or brings it to the front.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void EditAnimationRanges(Editor editor)
-    {
-        DialogHost dialogs = DialogHost.Current;
-        TombEditorAnimatedTexturesContext? context = null;
-        System.Windows.Window? mainWindow = System.Windows.Application.Current.MainWindow;
-
-        // The window can stay open while the level is saved or replaced or the editor closes, which a user starts in the main window. The main window is also activated in the
-        // middle of the close of the window, before Cancel has put the old sets back, so the look at the sets waits for the end of that.
-        void RecordChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.RecordChanges());
-
-        dialogs.ShowOrActivateTool(
-            () =>
-            {
-                context = new TombEditorAnimatedTexturesContext(editor, AppLocalization.Instance["TombLib.AnimatedTextures.Title"]);
-
-                if (mainWindow is not null)
-                    mainWindow.Activated += RecordChanges;
-
-                return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, new Controls.WpfAnimatedTextureMapView());
-            },
-            mainWindow,
-            // The window is modeless; the context listens to editor events and must be released on close.
-            closed: () =>
-            {
-                if (mainWindow is not null)
-                    mainWindow.Activated -= RecordChanges;
-
-                context?.RecordChanges();
-                context?.Dispose();
-            },
-            placement: new DialogPlacement(new SettingsWindowPlacementStore(editor.Settings), "AnimatedTextures"));
-    }
 
     /// <summary>Asks for image files and loads them as level textures.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>

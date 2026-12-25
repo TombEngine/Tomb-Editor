@@ -35,6 +35,7 @@ public partial class TexturePreviewWindow : Window
         if (e.NewValue is TexturePreviewWindowViewModel vm)
         {
             vm.PropertyChanged += OnViewModelPropertyChanged;
+            MapView.Attach(vm.MapSource);
             MapView.VisibleTexture = vm.VisibleTexture;
         }
     }

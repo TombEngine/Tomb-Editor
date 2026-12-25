@@ -794,7 +794,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        _editor.Service<EventSetDeletion>().Delete(set, recordUndo: false);
+                        Deletion.Delete(set, recordUndo: false);
                 }
 
                 // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
@@ -814,11 +814,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            _editor.Service<EventSetDeletion>().Delete(toDelete, recordUndo: false);
+            Deletion.Delete(toDelete, recordUndo: false);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
         }
+
+        private EventSetDeletion Deletion => _editor.Service<EventSetDeletion>();
 
         private EventSet? FindAdjacentSet(SetTreeNode current)
         {
