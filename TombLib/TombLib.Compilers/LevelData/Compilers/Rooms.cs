@@ -939,6 +939,9 @@ namespace TombLib.LevelData.Compilers
                         newLight.DirectionZ = -sunDirection.Z;
                         break;
                     case LightType.FogBulb:
+                        // The lights keep the order of the level, with the fog bulbs among them. After a fog bulb, TR4 reads the intensity of each other light from an
+                        // entry further up (docs/open-work.md). It stays like this on purpose: the fog bulbs last would change the light on the objects of a level that is
+                        // compiled again.
                         newLight.LightType = 4;
                         newLight.In  = light.InnerRange * Level.SectorSizeUnit;
                         newLight.Out = light.OuterRange * Level.SectorSizeUnit;

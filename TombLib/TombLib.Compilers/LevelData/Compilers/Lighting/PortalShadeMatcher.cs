@@ -203,6 +203,10 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
         if (!state.Colors.TryGetValue(key, out TColor reference))
             reference = room.Colors[vertex];
 
+        // This is no mean of the rooms. Each meeting halves the color so far and adds half of the color of the other room, once from each side of the portal and in
+        // the order of the rooms. Of two rooms, the one that comes first in the level ends with three quarters and the other one with a quarter. With more rooms, the
+        // one that is blended last has at least half. It stays like this on purpose: a true mean would change the light at the portals of every level that is
+        // compiled again.
         state.Colors[key] = _rules.Blend(otherColor, reference);
     }
 

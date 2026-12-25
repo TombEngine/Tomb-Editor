@@ -43,6 +43,18 @@ public class PortalShadeMatcherTests
     }
 
     [TestMethod]
+    public void TheOrderOfTheRoomsDecidesTheSharedColor_SoThatALevelKeepsItsLookWhenItIsCompiledAgain()
+    {
+        // The room that comes first has three quarters of the color, and the other one a quarter, rounded down at each step.
+        CollectionAssert.AreEqual(new uint?[] { 10, 10 }, Match(new TestRoom(Dark, 1), new TestRoom(Bright, 0)));
+        CollectionAssert.AreEqual(new uint?[] { 23, 23 }, Match(new TestRoom(Bright, 1), new TestRoom(Dark, 0)));
+
+        // In a chain of three rooms the middle one is blended last. It has nine sixteenths, the last room four and the first room three.
+        CollectionAssert.AreEqual(new uint?[] { 18, 18, 18 }, Match(new TestRoom(Dark, 1), new TestRoom(Bright, 0, 2), new TestRoom(Dark, 1)));
+        CollectionAssert.AreEqual(new uint?[] { 10, 10, 10 }, Match(new TestRoom(Dark, 1), new TestRoom(Dark, 0, 2), new TestRoom(Bright, 1)));
+    }
+
+    [TestMethod]
     public void AFlipRoom_TakesTheColorOfTheRoomBesideIt_NotThatOfAPairThatItOnlyTouches()
     {
         uint?[] colors = Match(

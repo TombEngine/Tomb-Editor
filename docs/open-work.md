@@ -216,6 +216,17 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 - `SetArbitaryRotationsYX` turns a stored X rotation of -90 degrees into -90 plus 180 degrees on Y at every load
   (lights, flyby cameras, imported geometry): section 5.3 of [tomblib-architecture.md](tomblib-architecture.md).
+- **The color that rooms share at a portal depends on their order** (`PortalShadeMatcher.BlendColors`, both compilers). Each room halves the color
+  so far and adds half of the color of the room behind the portal. Two rooms so get 3/4 of the color of the room with the lower number and 1/4 of
+  the other one, not a mean. In a row of three rooms by number, the middle one has 9/16, the last one 4/16 and the first one 3/16. A true mean
+  would change how the portals of existing levels look when they are compiled again, so it stays. `PortalShadeMatcherTests` holds the numbers. When
+  the 3D view shows the fade at portals, it should show the same colors.
+- **TR4 fog bulbs stay in their place among the other lights** (`ConvertLights` of the classic compiler). tomb4 leaves the fog bulbs out of its list for
+  moving objects, but reads the intensity of the next light by its place in the shorter list (`ProcessRoomData`, `specific/drawroom.cpp`, lines
+  408-479). After one fog bulb in a room, each other light so has the intensity of the entry before it: the first one that of the fog bulb, which is
+  always 1. Two checks of the type (the strength of a shadow, and the limit of the angle of a spotlight) read that entry too. The color, place, range and
+  type are the light's own. Only Lara and other moving objects show it. Writing the fog bulbs last would avoid it, but it would change the light in
+  existing levels.
 
 ## Questions for the owner
 
