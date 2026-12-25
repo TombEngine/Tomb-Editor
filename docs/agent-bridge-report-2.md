@@ -7,6 +7,9 @@ report is [agent-bridge-report.md](agent-bridge-report.md); nothing in it is rep
 Build tested: the Debug x64 build of `3e728c2fc`. Nothing in the product code was changed. "Reproduced" means that it
 happened in the tools or in the game; "read" means that it was only read in the code.
 
+Since then most of it is fixed; what is left is in [open-work.md](open-work.md), "Agent commands", and in
+[agent-bridge-review.md](agent-bridge-review.md).
+
 ## Summary
 
 | # | What | Kind | State |

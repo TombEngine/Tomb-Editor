@@ -77,7 +77,7 @@ come before soft alpha too (`RendererSorted.cpp`, `getBlendPriority`). Paint has
 would cover it.
 
 The way out: **where the base stands still, the compiler mixes base and paint into one solid picture.** Then only the decal is a second face. The plan does this for **all** painted
-faces with a still base, not only for those with a decal: the other editor has shown that it works in the game, and nothing has to be sorted.
+faces with a still base, not only for those with a decal: Jujumanjiji's experiment has shown that it works in the game, and nothing has to be sorted.
 
 - The order is right in every engine.
 - It costs space: the picture needs the size of the base texture to stay as sharp. Numbers are in [geometry-plan.md](geometry-plan.md), section 7.

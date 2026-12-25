@@ -8,7 +8,9 @@ with file and line are in [engine-checks](engine-checks/).
 An entry is corrected when all of this is done:
 
 1. It was read again in the source of the engine by someone who did not write the entry, and that person tried to prove it wrong.
-2. Where more than one source exists, they agree, or the entry says which one counts and why.
+2. Where more than one source exists, they agree, or the entry says which one counts and why. The living source of an engine counts before a
+   decompilation of the original game (TRX before tomb3-legacy and tomb4-legacy). TRNG Community Edition can do more than TRNG, so it proves nothing
+   about TRNG. When all disagree, the suite keeps what it does today.
 3. A small level shows the fault before the correction and not after it, in the real game. If that is not possible, the entry says so and the
    owner decides.
 4. The change of the golden table holds the lines of this entry and no others.

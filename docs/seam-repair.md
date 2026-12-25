@@ -55,7 +55,7 @@ the edge. With this box it happens at every point. So write it as one function o
 
 ## When
 
-It does not have to wait for the rework of `Room`, `Sector` and `RoomGeometry`. Both compilers already take the faces of a room from one list
+Not queued: the owner put it off without a date (2026-12-25, [work-plan.md](work-plan.md)). By the code it does not have to wait for the rework of `Room`, `Sector` and `RoomGeometry`. Both compilers already take the faces of a room from one list
 (`Compilers/Geometry/RoomGeometryFaces.cs`), so the cut can happen right behind it, in one place. The setting is one more of the level settings: settings, file, window, agent command.
 
 - **First:** the box, the cut, the light, the message, still textures and animations by frames. Medium to small.

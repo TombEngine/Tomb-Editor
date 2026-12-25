@@ -11,34 +11,27 @@ Much of it was learned from the editor of **Jujumanjiji**, who tried sculpting, 
 
 ## 1. For the owner, in one page
 
-**Which approach is better, ours or theirs?** Each is better in one half.
-
-- **Theirs is better as a proof and in the use.** It works in a game, without a change of the engine. Our order "brushes first, sculpting much later" was wrong, and so was our
-  limit to floors and ceilings.
-- **Ours is better as a foundation.** Their sculpting is tied to the exact height of each point. Raise a floor by one click, and the hills on it are gone. Turn a room, and they
-  stay behind. That is fine for one builder who knows it, and not for an editor that everybody uses.
-
-**The answer: their features and their way to paint, on our foundation.** One idea carries all of it:
+Jujumanjiji's experiment proved in a game that sculpting and painting work without a change of the engine, and showed how they are used. Our older order, "brushes first, sculpting much later", was
+wrong, and so was the limit to floors and ceilings. The features and the way to paint come from there, on a foundation that fits an editor with many users. One idea carries all of it:
 
 > **A face owns its looks.** Texture, decal, paint and sculpted points belong to the face, as the texture does today. They go where the texture goes: up and down with the floor,
 > along when the room is turned, copied, cut or joined. The sector below them stays what Lara stands on.
 
-**What comes from the other editor**
+**What comes from the experiment**
 
 - Sculpting of floors, ceilings **and walls**, in all directions, over the border from one face to the next.
 - Painting that is mixed into one solid picture when the level is compiled. It cannot flicker and needs no sorting.
 - The trick by which a divided face costs no extra texture infos in TombEngine.
 - The tools: raise, lower, smooth, flatten, noise, moving points, a soft edge, the real shape as a wire.
 
-**What does not come**
+**What is left out**
 
-- The way it is stored, and the second copy of the room geometry.
 - Doors and openings that only look like ones, bevels, welding, and the editing of texture coordinates by hand. Recesses come later and in a simpler form (section 6).
-- The window with 16 modes. Ours has five sculpting tools and three sliders.
+- Many modes. There are five sculpting tools and three sliders.
 
 **The order**
 
-1. What is planned already: the speed work, and the end of `Editor.cs`.
+1. The end of `Editor.cs`, and the cleanup of the room building in the compilers.
 2. The rework, in steps that nobody sees ([room-geometry-rework.md](room-geometry-rework.md)).
 3. Decals. They are the smallest feature and show whether the rework is good.
 4. Divided faces, then sculpting, then painting. All three without a change of the engine.
@@ -54,29 +47,26 @@ Much of it was learned from the editor of **Jujumanjiji**, who tried sculpting, 
 | Sculpting and painting before brushes? | **Yes.** Both are proven and need no engine change. A brush without collision is only for looks, and an imported model can do that today. |
 | Lara stands on the sector and not on the sculpted shape. Is a clear warning in the 3D view enough? | **Yes.** The engine (2.0.2) knows only two planes for each floor. The tint shows where feet would sink in or float, and one button fits the sector to the shape. If the engine learns more one day, nothing in the plan stands in the way. |
 | Doors for looks, bevels and texture coordinates by hand? | **Left out.** Brushes make better doors and frames. It can be looked at again when builders miss something. |
-| Open levels of the other editor? | **No.** It was an experiment that was never released, so there are none. |
 
-## 2. The comparison
+## 2. The design decisions
 
-"Theirs" is an experiment of one builder, so gaps in it are no surprise. The column says what its code does, read and not run. "Proven" means that its author's pictures show it in the game.
-
-| Part | Theirs | We take | We do differently, and why |
-|---|---|---|---|
-| **Storage of points** | in the sector, with the position of the point as the key, height included | the sector as the owner | The key is a name inside the face (section 4). With the height in the key, one raised corner loses a quarter of the points of that sector, a raised floor half of them, and lowering the ceiling half |
-| **Mesh** | the room geometry is built twice, and the compiler works the grid out a third time | the plain shape is kept beside the drawn one, for collision and as a wire | One type and one builder with two results. The compiler reads the same list as the 3D view, so both always show the same |
-| **Stitching** | none. A divided face beside a plain one leaves open edges | nothing | One stitching step, which also closes the seams of plain rooms |
-| **Division** | one number for the sector: 2, 4 or 8 for all its faces | the three sizes | Each face has its own, and walls count columns and rows apart. A sector often needs one fine wall and a plain floor |
-| **Recesses** | panels with frame, bevel, depth and an own point list for each | the wish for niches with straight sides | A box sunk into a face, made with the code of the brushes (section 6) |
-| **Painting** | masks of 128 x 128 per coat, mixed into one solid picture per face. **Proven** | the mixing, the masks, the stroke as a ball in the world | The picture is as sharp as the texture below it, material maps are mixed too, the masks are compressed, and animated ground works in another way (section 7) |
-| **Compiling** | pieces keep the texture info of the whole face. **Proven** | exactly this. **It is better than what we had planned** | Also for scrolling textures, which they do not divide |
-| **Picking** | boxes over blocks of triangles | ours does the same already | A hit names the face and the cell, so all texture and height tools go on working |
-| **Tools** | about 16 modes, soft edge, one press of the mouse is one undo step | the good ones, see section 8 | Five instead of 16. A face divides itself at the first stroke |
-| **Undo** | copies the whole room for each stroke | one stroke is one step | Only the touched faces are kept, because the data of a face is never changed, only replaced |
-| **Interface** | one crowded window | the plain shape as a wire | The tools sit in the existing tool palette |
-| **Turning, mirroring, copying** | copied with the sector, but **not turned or mirrored** | - | Turned and mirrored like the texture |
-| **Rooms behind a portal** | nothing. Shared edges come apart | - | Edges at portals are stitched with the faces of the other room |
-| **Light** | the light of the plain corners, spread over the points | this, while the mouse button is down | Afterwards each point gets its own light |
-| **Statistics** | count the plain room only | - | Count what is compiled |
+| Part | How it is made here, and why |
+|---|---|
+| **Storage of points** | In the sector. The key of a point is a name inside the face (section 4), not its height, so points survive when a corner, a floor or a ceiling is raised |
+| **Mesh** | The plain shape is kept beside the drawn one, for collision and as a wire. One type and one builder with two results. The compiler reads the same list as the 3D view, so both always show the same |
+| **Stitching** | One step closes the edges between a divided face and a plain one, and the seams of plain rooms too |
+| **Division** | 2, 4 or 8. Each face has its own, and walls count columns and rows apart: a sector often needs one fine wall and a plain floor |
+| **Recesses** | A box sunk into a face, with straight sides, made with the code of the brushes (section 6) |
+| **Painting** | Masks of 128 x 128 for each coat, mixed into one solid picture for each face; the stroke is a ball in the world. The picture is as sharp as the texture below it, material maps are mixed too, the masks are compressed, and animated ground works in another way (section 7) |
+| **Compiling** | Pieces keep the texture info of the whole face, also with scrolling textures |
+| **Picking** | Boxes over blocks of triangles. A hit names the face and the cell, so all texture and height tools go on working |
+| **Tools** | Five, with a soft edge (section 8). One press of the mouse is one undo step. A face divides itself at the first stroke |
+| **Undo** | Only the touched faces are kept, because the data of a face is never changed, only replaced |
+| **Interface** | The plain shape as a wire. The tools sit in the existing tool palette |
+| **Turning, mirroring, copying** | Like the texture of the face |
+| **Rooms behind a portal** | Edges at portals are stitched with the faces of the other room |
+| **Light** | While the mouse button is down, the light of the plain corners is spread over the points. Afterwards each point gets its own light |
+| **Statistics** | Count what is compiled |
 
 ## 3. The foundation
 
@@ -99,7 +89,7 @@ The rework builds the type and `Plain`, and gives each reader the right name to 
 
 | Way | Good | Why not |
 |---|---|---|
-| A visual mesh beside the normal one (theirs) | the old code stays untouched, it works soon | The shape is worked out in three places. Every reader has to choose by itself, and some forget it: their statistics count too little |
+| A visual mesh beside the normal one | the old code stays untouched, it works soon | The shape is worked out in several places, and every reader has to choose by itself |
 | One list with more triangles (our older design) | only one thing exists | Portals, slope checks and height tools need the plain shape. They would have to find it between the triangles |
 | **Two results of one builder** | each reader says once which of the two it needs | The wrong choice is possible. So the names say what they are, and the rework decides for each reader |
 
@@ -161,7 +151,7 @@ face can never come apart from its neighbor, whatever is stored. The tools write
 
 | Key | Result |
 |---|---|
-| Position with height (theirs) | Simple, and two faces share a point by themselves. Lost at every change of a height. Old points stay in the file and come back when the old height does |
+| Position with height | Simple, and two faces share a point by themselves. Lost at every change of a height. Old points stay in the file and come back when the old height does |
 | One grid for the room | No shared points at all. But each tool that resizes, splits, joins, turns or copies rooms has to learn it |
 | Face and grid number alone, without the common place | Edges open as soon as two faces disagree |
 | **Name inside the face, brought together when building** | Follows the sector through all tools. The cost is the bringing together, which is done anyway to share light |
@@ -249,7 +239,7 @@ builds only its own. Tested with 600 test rooms that were cut in two along a lin
 
 ## 6. Recesses, bevels, doors, loop cuts
 
-They exist in the other editor partly because it has no brushes. What a builder wants, and how it is made here:
+What a builder wants, and how it is made here:
 
 | The builder wants | How | Kind |
 |---|---|---|
@@ -275,7 +265,7 @@ around a hole do the same.
 
 | Question | Answer |
 |---|---|
-| Does a divided or sculpted face need more texture infos? | **No, in TombEngine.** Each piece keeps the info of the whole face and only takes its own part of the picture, when the coordinates are written (`PrepareRoomBuckets`). The other editor does this, and it works in the game |
+| Does a divided or sculpted face need more texture infos? | **No, in TombEngine.** Each piece keeps the info of the whole face and only takes its own part of the picture, when the coordinates are written (`PrepareRoomBuckets`). The experiment showed that it works in the game |
 | Scrolling textures (water, lava) on divided faces? | **Yes, no extra cost.** The shader moves the own coordinates of each piece, so all pieces belong to one sequence. Read in the shader, must be tried in a game first |
 | Textures with frames? | Each different piece needs a sequence: 4 at 2 x 2, 16 at 4 x 4 for one animation, **no matter how many faces use it**. 8 x 8 is refused for them. A small change in a shader of the engine would make them free ([freeform-geometry.md](freeform-geometry.md), section 5.3) |
 | Videos? | Fill a whole face. They are not divided |
@@ -291,7 +281,7 @@ test of the rework.
 Each coat of paint is a texture and a **mask**, a small gray picture that says how strong the paint is at each point. The stroke is a ball in the world, so it runs over corners,
 walls and room borders. Three ways to show it:
 
-| | One solid picture (theirs) | A second face with a soft picture (our older plan) | Strength in the corners |
+| | One solid picture | A second face with a soft picture (our older plan) | Strength in the corners |
 |---|---|---|---|
 | Proven in a game | **yes** | no | no |
 | Engine change | none | none | needed, small |
@@ -307,7 +297,7 @@ textures, never the picture. A blending shader of the engine can use these masks
 
 What we do better than the original:
 
-- **Size.** The picture gets the size of the ground texture, at least 128 and at most 256 points. Theirs is always 128, so a sharp ground gets blurry.
+- **Size.** The picture gets the size of the ground texture, at least 128 and at most 256 points.
 - **Smooth reading** of both textures instead of the nearest point.
 - **Material maps** (normal, roughness and the others) are mixed with the same mask.
 - **The paint texture lies in the world**, one tile a sector, and not in the face. So it runs on over splits and sector borders.
@@ -378,10 +368,10 @@ learned:
 
 | Question | Answer |
 |---|---|
-| Size of the stored masks | **128 points a sector.** Works in the other editor, and packed they are small |
+| Size of the stored masks | **128 points a sector.** Proven in the experiment, and packed they are small |
 | How large and how many brushes | **No limit in the data.** The statistics count their faces like all others, and the level check warns |
 | Free dragging of single corners | **No.** Sculpting covers it for sectors, wedge and prism for brushes |
-| Finer light beside plain sectors | **Settled by the tools:** a soft edge ends the shape before the border, and the border has the same light on both sides. If it still looks wrong in a game, the light of the plain corners is spread over the points, which the other editor does |
+| Finer light beside plain sectors | **Settled by the tools:** a soft edge ends the shape before the border, and the border has the same light on both sides. If it still looks wrong in a game, the light of the plain corners is spread over the points |
 | Enemies on brushes | **They ignore them.** Large walkable shapes stay sectors |
 | Older engines | **Decals only.** A later step may give them brushes for looks |
 | Does the TombEngine team want collision for brushes | **Still open.** Ask when the first version is in use and builders miss it. Nothing before it depends on the answer |
@@ -444,7 +434,7 @@ reader or the writer beyond that: the size of a sector chunk may already grow as
 - During a stroke only the places of points change, not the triangles, except at the first touch of an edge. So the stroke moves points in the existing buffer. The full build and
   the light come when the button is released.
 - The light is the slow part. It grows with the points, and a large room already takes over a second without details. Release starts the calculation in the background, and the
-  spread light stays until it is done. This is why the speed work comes first.
+  spread light stays until it is done. The speed work ([speed-and-memory.md](speed-and-memory.md)) helps here too; it comes after the rework.
 - Memory of the points is small: 690 KB for the large room at 4 x 4.
 - Compiling: divided faces add polygons but no searches for texture infos. Painted faces add one picture each, which goes past the search because no other face can share it.
 
@@ -471,7 +461,7 @@ The first feature that uses or follows this work also adds the name **Jujumanjij
 |---|---|---|
 | Corners where three or more rooms meet open after an edit | the tools write to all, the seam check reports | If it happens often: a common edge list for the level, instead of points in each face |
 | Collision and looks drift apart, levels feel bad | tint, "Fit sector to shape", small first strength | If players sink in all the time: a limit for floors, not for walls |
-| Scrolling pieces do not work in the game | tried before F2 is built on it, by changing a compiled level | Then faces that scroll stay whole, as in the other editor |
+| Scrolling pieces do not work in the game | tried before F2 is built on it, by changing a compiled level | Then faces that scroll stay whole |
 | Painted levels need too much texture memory | statistics, compression, full tiles need no picture | If 256 points are too much in real levels: 128 for all, or the blending shader earlier |
 | Mixed pictures look flat or different beside unpainted faces | material maps are mixed too, one test floor half painted | Then the soft second face for faces with strong maps |
 | Bumps show the border of a texture tile | cells of a face share one tile, so there is no border inside | - |

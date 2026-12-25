@@ -1,76 +1,30 @@
 # Feature proposals
 
-Status: scoping of 2026-12-22, nothing here is built. The ideas come from the owner and from level designers. The facts were
-checked against the code of this repository and the `develop` branch of TombEngine (`6e77ecb`). Numbers were measured on a
-Linux machine with 4 cores; they say what is slow, not how long it takes on another computer.
+Ideas that are not built yet, with their design. The ideas come from the owner and from level designers. The facts were checked against the code of this repository
+and the `develop` branch of TombEngine (`6e77ecb`) on 2026-12-22. When each one comes is in [work-plan.md](work-plan.md), and only there. An idea that is
+built leaves this page, except 4 and 5, which say how the data is stored; [change-list.md](change-list.md) then says what it does. The numbers stay as they were, since other documents name them.
 
 Sizes: **small** is one contained change, **medium** touches several areas or needs a new file format field, **large** needs
 phases and a design that the owner approves first.
 
 ## Summary
 
-| # | Idea | Size | Reach | When |
-|---|---|---|---|---|
-| 1 | Fast lighting in large rooms | medium | yes | now, no refactor needed |
-| 2 | Animation import fault, then animation and whole model export | small, then medium | yes | now |
-| 3 | A panel with the problems of the level | medium | yes | now |
-| 4 | Ghost blocks on diagonal walls | small | yes | done |
-| 5 | Ghost blocks that are diagonal steps or walls themselves | medium | yes | done |
-| 6 | Fog in the 3D view | medium | yes | after the engine rules |
-| 7 | Animated textures in the 3D view | medium | yes | the first feature of Tomb Editor after `Editor.cs` is gone |
-| 8 | Position keyframes for every mesh | medium here, small in the engine | not yet: the engine has no support | backlog (owner decision, 2026-12-22) |
-| 9 | Rebuilding only a part of the room geometry | large | not worth it now | with the detail geometry, if at all |
-| 10 | Hide and show objects, one by one or as a named group | small, then medium | yes | after the refactor of `EditorActions` |
+| # | Idea | Size | State |
+|---|---|---|---|
+| 1 | Fast lighting in large rooms | - | built |
+| 2 | Export of animations and whole models from WadTool | medium | in work; the import fault is repaired |
+| 3 | A panel with the problems of the level | medium | open |
+| 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
+| 6 | Fog in the 3D view | medium | open |
+| 7 | Animated textures in the 3D view | medium | planned |
+| 8 | Position key frames for every mesh | medium here, small in the engine | waits for TombEngine |
+| 9 | Rebuilding only a part of the room geometry | large | not worth it now |
+| 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
+| 11 | Lights in the 3D view as the engine shows them | medium | planned |
+| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is planned |
+| 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
 
-"The engine rules" is the planned refactor that puts the differences between the engines in one place. Items 4 to 8 change
-the compilers or behave differently per engine, so they would add to the scattered version checks or collide with that work.
-Items 1 to 3 do not touch them and can be done before it or beside it.
-
-## 1. Fast lighting in large rooms
-
-**The geometry is not the slow part.** Times in milliseconds for one change in a room of TombEngine:
-
-| Room | Lights | Geometry | Lighting, fast preview | Lighting, real quality | 3D view |
-|---|---|---|---|---|---|
-| 32 x 32 | 40 | 10 | 25 to 81 | 235 to 249 | 4 |
-| 64 x 64 | 80 | 15 | 153 to 170 | 672 to 693 | 17 |
-| 100 x 100 | 150 | 28 | 630 to 676 | 1602 to 1647 | 25 |
-
-(Two runs. The 3D view is one whole frame, drawn by a software driver without lights or objects. The refresh of the other
-panels was not measured.)
-
-Every change lights every vertex of the room again with every light, on one core. `Room.SmartBuildGeometry` works out which
-area changed and then does not use it.
-
-**Design.**
-
-1. Calculate the vertices of a room on all cores. The colors stay the same bit for bit; measured 2 to 4 times faster.
-2. Calculate only the vertices that a change can reach: those within the old and the new range of a light that was
-   edited; for a changed sector, those of the new faces and those within the range of every light that reaches the sector,
-   because the sector can cast a new shadow. Every such vertex still adds up all lights in the same order.
-
-   | Room | Quality | Whole room today | One light moved | One sector raised |
-   |---|---|---|---|---|
-   | 32 x 32, 40 lights | real | 249 | 15 | 48 |
-   | 64 x 64, 80 lights | real | 693 | 9 | 33 |
-   | 100 x 100, 150 lights | fast | 676 | 7 | 17 |
-   | 100 x 100, 150 lights | real | 1647 | 16 | 45 |
-
-   Measured with a prototype outside the editor, which found the vertices but did not yet average the colors at shared
-   corners. For the moved light the colors were compared and equal to those of a full calculation.
-3. A sun reaches the whole room, so a room with a sun gets only step 1 when the sun or a sector changes. If that is still
-   felt while dragging, use the fast preview during the drag and the real quality on release.
-
-**Risks.** The build throws the colors away, so the colors of unchanged faces must be carried over by face. A test compares
-the partial result with a full one after random edits; that test is the safety of the whole change.
-
-## 2. Animation import fault, then export
-
-**Fault found on the way (reproduced).** The importer matches an animation track to a mesh when the name of the track
-*contains* the name of the mesh (`GeometryIO/Importers/Assimp.cs`, `meshNameList.IndexOf(... Contains ...)`). With `bone1` to
-`bone12`, the tracks of 10, 11 and 12 are added to `bone1` and their own bones stay still. The default names of Blender
-(`Cube`, `Cube.001`) fail in the same way. Names with leading zeros work. Fix: an equal name first, and a looser match only
-when it is the only one.
+## 2. Export of animations and models
 
 **What exists.** WadTool writes single meshes and its own `.anim` files. Whole models (#539) and animations in a format of
 a 3D program are missing.
@@ -135,7 +89,7 @@ close to the game. The shaders of rooms, objects, sprites and the sky all need i
 **Distance fog** of TombEngine is set in the level script (`Flow.Level`), which the editor does not read. Give the 3D view
 values of its own at first (color, start, end). Reading them from the script is a separate, later step.
 
-Classic engines treat bulbs differently (TR4 ignores the color), which is why this comes after the engine rules.
+Classic engines treat bulbs differently (TR4 ignores the color).
 
 **Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
 
@@ -192,8 +146,8 @@ place where the position goes: today it is the fixed joint, plus the position fo
 
 ## 9. Rebuilding only a part of the room geometry
 
-Not now. The geometry of the largest room took 28 ms and its upload about 10; the lighting took up to 1650. Item 1 removes the
-delay that is felt. A partial build would need a new way to number the vertices, which undo, picking, the 3D view and both
+Not now. The geometry of the largest room took 28 ms and its upload about 10; the lighting took up to 1650. Since then the
+lighting was made fast, so the delay that was felt is gone. A partial build would need a new way to number the vertices, which undo, picking, the 3D view and both
 compilers rely on. Divided and sculpted faces multiply the triangles; how a stroke
 stays fast without a partial build is in [geometry-plan.md](geometry-plan.md), section 10.
 
@@ -226,19 +180,39 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 **Questions for the owner:** should rooms go into the groups too, as Hammer does with everything in the map? And does the state
 "hidden" belong in the level, or only to the computer of the person who hid it?
 
-## Other improvements for level designers
+## 11. Lights in the 3D view as the engine shows them
 
-From the open issues and from what is missing next to the ideas above.
+Only the preview changes, never the compiled level. What the engines do, with the places in their sources, is in [light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md).
+In this order, once `Editor.cs` is gone, because that work moves the lighting and the 3D view:
 
-**Worth doing before a refactor** (contained, no dependency):
+**The fade of the light at portals.** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms share
+at a portal (`PortalShadeMatcher`), so the game fades from one room to the other, and the 3D view shows a hard edge. The blend is 3/4 of the room with the lower number and 1/4 of the
+other one, not a mean; it stays, because a change would alter existing levels, and the view shows the same.
 
-- **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
-- **Import only the frames of an animation** (#662), keeping state changes and commands. Small; fits item 2.
-- **Resize a model** in WadTool (#917). Medium: meshes, joints, keyframes and collision together.
-- **Another object as a reference in the animation editor** (#1295). Medium.
-- **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents; the drawing is missing. Medium.
+- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
+  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
+  blends twice.
+- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
+- **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
+- **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
+  share a texture. That can move the cut, and is known only after packing.
 
-**Later, the gizmo of Tomb Editor and WadTool.** Both change how it feels for everybody, so they wait on purpose.
+**Lights above 1.0.** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. Today the view adds the same gray for all.
+
+**The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
+
+- First imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light (`MergedGeometryLight`), so the view takes the
+  same code, in the background when a light changes.
+- Then moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
+  the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
+- The time of a frame and of a changed light is measured before the switch is on by default.
+
+## 12. The gizmo
+
+**World and local axes in Tomb Editor.** A switch: the arrows follow the world, or the object as it is turned. While something is dragged, the change is shown beside the gizmo. WadTool gets both
+first; the same code (`BaseGizmo`) then serves Tomb Editor.
+
+**Only noted, because both change how it feels for everybody:**
 
 - **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
   far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
@@ -246,7 +220,9 @@ From the open issues and from what is missing next to the ideas above.
 - **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
   `BaseGizmo`, drawing, picking and the snapping for two axes.
 
-**Without a date: where Lara slides, exactly as each engine does it.** The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
+## 13. Slide directions and illegal slopes
+
+The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
 the engines and not an estimate. Read in the sources so far:
 
 - **When she slides.** TR3, TR4, TR5 and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`, `Lara_Col_TestSlide`; TRX
@@ -260,35 +236,28 @@ the engines and not an estimate. Read in the sources so far:
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
 
-**After `Editor.cs`, with the animated textures: the light at portals as in the game.** The light of a room never reaches the next room, in the 3D view and in the game. But the
-compilers give the corners that two rooms share at a portal the mean of both colors (`PortalShadeMatcher`), so the game fades from one room to the
-other, and the 3D view shows a hard edge.
+## Other improvements for level designers
 
-- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
-  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
-  blends twice.
-- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
-- Medium. It waits for the end of `Editor.cs`, because that work moves the lighting and the 3D view.
-- **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
-- **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
-  share a texture. That can move the cut, and is known only after packing.
+From the open issues and from what is missing next to the ideas above.
 
-**After the refactor of `Room`:**
+**Contained, no dependency:**
 
-- **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
-- **Moving objects to another room** (#46) and **grouping objects** (#787), as far as item 10 does not cover it.
+- **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
+- In work with item 2: importing only the frames of an animation (#662), and resizing a model in WadTool (#917).
+- **Another object as a reference in the animation editor** (#1295). Medium.
+- **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents (`pathfinding.map`); the drawing is missing. Medium.
+
+**Starting the game:**
+
 - **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor and `level.play` already start TombEngine
   straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
-  selected sector needs no change of the engine. Large value for every test of a level. Medium. It does not have to wait for
-  the refactor.
+  selected sector needs no change of the engine. Large value for every test of a level. Medium.
 - **A picture from the game for agents:** start the compiled level, put the camera at a place and answer the picture. An agent did this with a
   script of its own in a copy of the game, because no picture of the editor shows the light, the fog and the sky as the player sees them.
   It needs a place to start from (the item above), a small script that sets the camera, and a way for the game to write a picture and end.
   Medium; the last part is a question for Tomb Engine.
 
-## Recommended order
+**After the refactor of `Room`:**
 
-1. The faults of the agent bridge review, and the import fault of item 2.
-2. The engine rules, as planned. Items 1, 2 and 3 can run beside it, because they touch other files.
-3. Animated textures (7) right after `Editor.cs` is gone, because that work changes the 3D view; fog (6) later. Diagonal ghost blocks (4 and 5) are done.
-4. The refactor of `Room`, then the items that wait for it.
+- **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
+- **Moving objects to another room** (#46) and **grouping objects** (#787), as far as item 10 does not cover it.

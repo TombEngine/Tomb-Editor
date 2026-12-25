@@ -5,59 +5,22 @@ entry. The faults and the entries about code were checked against the code when 
 the agent commands and the Windows checks come from the work that found them. Check an entry again before starting.
 Remove it when it is done, and add one instead of leaving a note elsewhere.
 
-Not repeated here:
+What comes next and everything that was put off is in [work-plan.md](work-plan.md), and only there. Also not repeated here:
 
-- the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
-  (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
-  [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`, `RoomGeometry` and the features on top of them);
-- code that is hard to read, worst first, with the faults found in it and what to clean up: [code-cleanup.md](code-cleanup.md), which waits for
-  a decision of the maintainer;
-- the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
-- the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
-  for new features: [feature-proposals.md](feature-proposals.md);
+- the plans for large pieces: [editor-state.md](editor-state.md) (`Editor`), [god-files.md](god-files.md) (its section 4),
+  [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions), [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`,
+  `RoomGeometry` and the features on top of them), [speed-and-memory.md](speed-and-memory.md);
+- code that is hard to read, worst first, with the faults found in it: [code-cleanup.md](code-cleanup.md); moves of files and folders:
+  [cleanup-lanes.md](cleanup-lanes.md);
+- ideas for new features: [feature-proposals.md](feature-proposals.md);
 - the findings of the review of the whole suite in December 2026, sorted and with their state: [review](review/README.md);
-- what testers should know about this branch: [change-list.md](change-list.md);
-- the changes to the windows that the design team still looks at: [interface-suggestions.md](interface-suggestions.md);
-- the comparison of the old WinForms windows with the new ones, which needs Windows: [ui-comparison.md](ui-comparison.md);
-- where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
-  where the two level compilers disagree with each other: section 8.1 of
-  [tomblib-architecture.md](tomblib-architecture.md).
-
-## First after the engine rules are moved
-
-Agreed with the owner. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
-request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
-
-The wrong engine rules follow, see engine-corrections.md.
-
-### From the seventh Windows run
-
-The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`. The white faces after the first save (34.1) are fixed
-in the pull request itself.
-
-New, or not compared with the build before:
-
-- **Sounds and state changes stay at their old frames** when the animation editor inserts, deletes, pastes or interpolates key frames (24.2).
-  The agent commands move both.
-- **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
-- **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
-- **Searching the list of rooms with Enter** stops at the second hit, and Escape then makes a room in an empty slot (10.2).
-  The search is new since then, so run 9 looks again.
-- **"Launch Game" starts while the engine is being replaced** (29.3).
-- **`levels.removeScript` on TRNG** writes "EMPTY STRING SLOT 1" for "EMPTY STRING SLOT 01" (30.2).
-- **Ctrl+Up and Ctrl+Down do nothing** in the mesh tree of the skeleton editor (26.3).
-- **The top rows of a maximized document window** do not drag it (2.2).
-- Tests: `HorizontalEdgesOfHintedGlyphsLandOnPixelRows` expects one row too many for two sizes (33.1); some tests of the Scripting Studio and the
-  workbench fail now and then under load (7.1, 7.2, 33.2).
-
-Old:
-
-- **An undocked panel on the 125 percent monitor** comes back at a wrong place when the pointer is on the other one (3.2).
-- **Static editor: a light picked in the list** cannot be edited at once (26.5).
-- **The main preview of WadTool shows no shades** and no lights of a static (27.2).
-- **A message box of TombIDE with only OK** does not close with Enter or Space (34.2).
-- The shipped `API.xml` of Tomb Engine uses the undefined type `RotationAxis` (34.3), and the list of animations has class names as accessible
-  names (34.4).
+- the open findings 10 to 13, 16, 19 and 20 of the review of the agent interface, and its small ones: [agent-bridge-review.md](agent-bridge-review.md);
+- known faults of the texture packers: [texture-packing.md](texture-packing.md);
+- where the compiled levels disagree with the engines: [engine-corrections.md](engine-corrections.md), [pathfinding.md](pathfinding.md),
+  [portals.md](portals.md); and where the two level compilers disagree with each other: section 8.1 of
+  [tomblib-architecture.md](tomblib-architecture.md);
+- what testers should know: [change-list.md](change-list.md); the changes to the windows that the design team still looks at:
+  [interface-suggestions.md](interface-suggestions.md).
 
 ## Faults
 
@@ -66,7 +29,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 ### Tomb Editor
 
 - **A maximized undocked panel at 125 percent** has a 1 pixel line of the panel background beside its bar (run 6, 2.4,
-  cosmetic). The other window faults of run 6 are fixed and wait for run 7 of [windows-checks.md](windows-checks.md).
+  cosmetic).
 - **Invisible faces are drawn under the highlight of the grid paint tool** in the texture views: `RoomGeometry.hlsl` adds the light
   of the highlight to a face that it had made invisible, so the face shows a light tint and hides the objects behind it. The highlight
   must leave out faces with `InvisibleOut`. Not fixed yet, because the shaders for DirectX can be compiled on Windows only.
@@ -82,7 +45,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
 - **An agent does not see changes in an open animated textures window.** The level is marked unsaved when the main window is used again
   or the tool window closes, so `level.open` and `level.new` replace the level without the refusal while the user still works in the
-  window, and a backup waits as long (`TombEditorAnimatedTexturesContext.MarkChanges`).
+  window, and a backup waits as long (`TombEditorAnimatedTexturesContext.RecordChanges`).
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
 - **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
   file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).
@@ -209,6 +172,26 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **Script Catalog**: after a change of the category by key a cell has the focus but no row is selected, so Ctrl+C
   copies nothing until an arrow key or a click selects one (run 6, 3.3).
 
+### Found in a Windows run
+
+The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`, unless another run is named.
+
+- **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
+- **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
+- **"Launch Game" starts while the engine is being replaced** (29.3).
+- **`levels.removeScript` on TRNG** writes "EMPTY STRING SLOT 1" for "EMPTY STRING SLOT 01" (30.2).
+- **The top rows of a maximized document window** do not drag it (2.2).
+- Tests: `HorizontalEdgesOfHintedGlyphsLandOnPixelRows` expects one row too many for two sizes (33.1); some tests of the Scripting Studio and the
+  workbench fail now and then under load (7.1, 7.2, 33.2).
+- **An undocked panel on the 125 percent monitor** comes back at a wrong place when the pointer is on the other one (3.2).
+- **The main preview of WadTool shows no shades** and no lights of a static (27.2).
+- **A message box of TombIDE with only OK** does not close with Enter or Space (34.2).
+- The shipped `API.xml` of Tomb Engine uses the undefined type `RotationAxis` (34.3), and the list of animations has class names as accessible
+  names (34.4).
+- **A new project for TR1X, TR2X or TR3X does not start its game** (run 9, 5.3). The shipped `gameflow.json5` names a first level that does not exist
+  (`level1.phd`, `level1.tr2`), and a level made in TombIDE becomes the second one. The game plays when the first entry is taken out of
+  `gameflow.json5` and `strings.json5`. Old.
+
 ### Kept on purpose for now
 
 - `SetArbitaryRotationsYX` turns a stored X rotation of -90 degrees into -90 plus 180 degrees on Y at every load
@@ -254,8 +237,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Diagonal halves and selection
 
-- `geometry.raise` follows the user's option for connected halves: no argument overrides it, and the answer does not
-  name the halves that the plan moved. Sectors connected through portals are not planned.
+- `geometry.raise` follows the user's option for connected halves: no argument overrides it. The answer
+  names other sectors that moved (`alsoMoved`), but not which halves. Sectors connected through portals are not planned.
 - No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising. (`objects.edit` does
   it for a ghost block.)
 - A release of TombEngine that compares the two planes of a step along the whole diagonal, not only in the middle of the sector, sets
@@ -263,11 +246,14 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - The two planes of a fold, which meet along the diagonal, can differ in the middle of the sector by a rounding error of the level compiler
   (`RoomSectorShape.GetSplitPlane`), and TombEngine then takes the fold for a diagonal step. Heights that the compiler works out without a
   division by the normal would be equal there.
-- On a ceiling the 3D view draws the arrows on the wall faces of a diagonal with the split of the floor (`LevelRenderer.ArrowIndex`).
 - `rooms.build` flattens a detached half of a wall that it writes again.
 - Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows
   have no pictures of their own.
-- Wall faces take the arrow picture of the floor's split. The CPU path of `SectorTextures` (`SelectionArea`) has no use
+- **Ramps, stairs and noise skip a sector with a diagonal step** (`SectorRegionCorners`): it keeps its heights. How they should treat one is designed
+  in [diagonal-halves.md](diagonal-halves.md), section 13, and was to follow the halves, which are built.
+- Of the selection mask ([selection-mask.md](selection-mask.md)) these are left: copy and paste of a selection that is no rectangle, one trigger for each
+  rectangle of it, and a lasso or circle to select with. Of the halves, lists of wall splits that are made only when a sector has some.
+- Wall faces take the arrow picture of the floor's split, on a ceiling too (`LevelRenderer.ArrowIndex`). The CPU path of `SectorTextures` (`SelectionArea`) has no use
   since the Vulkan renderer.
 
 ### Code
@@ -287,8 +273,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   of the session host. Nothing checks in Debug that the state services are called on the UI thread.
 - `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
   it, whose sectors always have one.
+- **Follow-ups of the command palette:** the one-time changes of key bindings exist twice (`TombEditor/Commands/KeyBindingMigrations.cs` and
+  `TombIDE/TombIDE/Hosting/KeyBindingMigrations.cs`; the shared part belongs in `TombLib.Workbench/Keys/SharedKeyBindingOverrideStore.cs`), and their
+  tests leave a `.migrations` file in the temporary folder. The command center box has a fixed margin, puts its tooltip together in code, has no compact form in a narrow window
+  and does not follow a change of the language (`CommandPaletteBar.cs`). Tomb Editor registers the whole theme bridge of the Toolkit at the start, with the themes of the
+  code editor and the docking; what that costs was never measured. `Tools/ViewRender/README.md` lists `CommandCenterBox` among the views of the Scripting Studio.
 - The options window is its own schema and not the shared options of the workbench.
-- A layer in the 3D view for the zones of `pathfinding.map` was left for the new renderer, which is here now.
 
 ## Agent commands
 
@@ -319,7 +309,7 @@ references](agents) list; the entries below are wider than one command.
 - Textures are given as rectangles, so a triangle of a tile cannot be chosen. One texture cannot be reloaded alone, and
   imported geometry not at all. An import setting of a geometry cannot be changed after the import.
 - `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
-- `view.look` draws no labels, light meshes, bounding boxes or slope tints, and shows no flyby camera.
+- `view.look` draws no light meshes, bounding boxes or slope tints, and shows no flyby camera.
 - **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
   a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
@@ -342,6 +332,10 @@ references](agents) list; the entries below are wider than one command.
   modules that it requires, are not read.
 - Answer fields without a description: about 60 in the [reference](agents/tombeditor-commands.md) of Tomb Editor and about 140
   in that of the [Scripting Studio](agents/tombide-commands.md), most of them of the `editor.*` commands of CodeKit.
+- From [agent-bridge-report-2.md](agent-bridge-report-2.md): no command takes a project off the list of TombIDE when its folder is gone (4); `level.play` does not name
+  `game.readLog`, and `wads.add` and `wad.save` do not name `resources.reload` (5); `alignment` does not say that a ceiling shows a texture mirrored (8); `edit.undo-own` does
+  not say that the level stays unsaved after it (11).
+- Approvals are message boxes. A slim bar with Allow and Deny in the window of the tool was an idea for later.
 - From [agent-bridge-report.md](agent-bridge-report.md), 7 and 8: `sectors.set-diagonal` takes no corner, `rooms.delete` takes
   `rooms` where others take `room`, the relay lost its selected window after a `levels.build` of TombIDE (seen once), and the seam
   findings of `level.check` have no order by the size of the gap.
@@ -350,8 +344,7 @@ references](agents) list; the entries below are wider than one command.
 
 ### WadTool
 
-- Not covered: the skin mesh, a batch import of numbered `.anim` files, glTF animations, moving vertices and posing with the
-  gizmo. Fine editing is left to Blender on purpose.
+- Not covered: the import of a skin mesh, moving vertices and posing with the gizmo. Fine editing is left to Blender on purpose.
 - An image file cannot be the source of an animated frame, and bones that vertices are weighted to cannot change their number:
   the save drops the first, and the skeleton editor has no code for the second.
 - The key frame tools of the animation editor do not move the animation commands, the state change ranges and the incoming
@@ -412,10 +405,12 @@ references](agents) list; the entries below are wider than one command.
 - `GameStopper` and `GameProcessProbe` find the processes of a game each in its own way. `project.rename` of the agents
   repeats how `ProjectRenameFlow` updates the recent projects.
 - `ApiReference.Read` and `TextPages.Read` cut a text into pages twice.
+- DarkUI.WPF has no button with the accent color that does not also take Enter (`IsDefault`). The update button in the title bar of TombIDE therefore builds its face by hand
+  (`TitleBarView.xaml`), and its hover washes the blue out to gray in the Light theme.
 
 ## Tests
 
-- **Copies of helpers** (lane L36 of [work-plan.md](work-plan.md)): a temporary folder in several test classes beside
+- **Copies of helpers** (lane L36 of [cleanup-lanes.md](cleanup-lanes.md)): a temporary folder in several test classes beside
   `TombLib.Theming.Wpf.Tests/Support/TempFolder.cs`; dispatcher pumps in about ten classes beside `StaUiThread.Wait`;
   `ImmediateSynchronizationContext` in eight classes of TombEditor.Tests; `FakeAgentPrompt` in WadTool.Tests and
   SoundTool.Tests beside `RecordingAgentPrompt`; readers of `ProjectReference` in four projects; the position of a
@@ -492,13 +487,8 @@ General-purpose features that the suite would use from the Nickelony packages. N
 
 ## Data from others
 
-- **The catalogs** (`TombLib/TombLib/Catalogs/Engines`):
-  - TR1 `Moveables.xml`, ids 114 to 125: the `ten` names of the puzzle items, holes and done slots have an underscore
-    (`PUZZLE_ITEM_1`) that no TombEngine slot has (`PUZZLE_ITEM1`), so they do not convert and `level.playability`
-    misses them;
-  - TR2 `Moveables.xml`, id 186 ("Slot 1 full") maps to `PUZZLE_DONE3`; it should be `PUZZLE_DONE1`;
-  - no entry has a `category`, which `TrCatalog` reads, so the list of what can be placed guesses the kind from the
-    name.
+- **The catalogs** (`TombLib/TombLib/Catalogs/Engines`): no entry has a `category`, which `TrCatalog` reads, so the list of what can be placed guesses
+  the kind from the name.
 - **TRNG Community Edition**: the makers have to give the Lua API stubs with a `.luarc.json`, the layout of the files,
   whether the NG header is 1.3.0.7, whether a level has a Lua file of its own, the package (`engine.json` with the id
   `trngce`), a launcher icon and a badge (`TombIDE/TombIDE/Resources/Badges/TRNGCE_LVL.png` is a placeholder), and what
@@ -506,10 +496,9 @@ General-purpose features that the suite would use from the Nickelony packages. N
 
 ## Windows checks still open
 
-[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 6 (`windows-report*.md`)
-covered the builds, every test project, the goldens and the shaders. Run 11 played small levels for most engines in the
-game. What no run covered needs a person, a game or a
-real agent.
+[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 12 (there is no
+report 8) covered the builds, every test project, the goldens and the shaders, and runs 9, 11 and 12 played small levels for most engines in the
+game. Run 13 is prepared there. What no run covered needs a person, a game or a real agent.
 
 ### By hand, all tools
 
@@ -576,8 +565,6 @@ real agent.
 - Diagonal steps and walls that are tilted (#805) in TR2, TR4 and TEN; detached halves in each engine; triggers of
   cameras in flip rooms; a door that `build.door` made closes the right side; a TEN level with Compress textures off and
   one with Lua properties.
-- Steps whose halves cross, and ghost blocks with a diagonal of their own
-  ([windows-checks.md](windows-checks.md#crossing-halves-and-diagonal-ghost-blocks)).
 
 ### With an agent
 
