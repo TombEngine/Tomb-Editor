@@ -2,6 +2,7 @@ using System.IO;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Settings;
+using TombLib.Utils;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -40,14 +41,15 @@ public sealed class LevelEditorLauncher(SuiteTools tools, IProgramStarter starte
 	/// Starts Tomb Editor with the file of a level.
 	/// </summary>
 	/// <param name="start">What <see cref="Prepare"/> found; a start that is not ready starts nothing.</param>
+	/// <param name="newWindow">Whether the level opens in a window of its own, also when an editor runs already. Otherwise the settings of the editor decide.</param>
 	/// <returns><see langword="true"/> when the program was started.</returns>
 	/// <exception cref="ProcessStartException">The program could not be started.</exception>
-	public bool Start(LevelEditorStart start)
+	public bool Start(LevelEditorStart start, bool newWindow = false)
 	{
 		if (start is not { Program: { } program, File: { } file })
 			return false;
 
-		starter.Start(program, [file], Path.GetDirectoryName(program));
+		starter.Start(program, newWindow ? [file, SingleInstanceManagement.NewWindowSwitch] : [file], Path.GetDirectoryName(program));
 
 		return true;
 	}

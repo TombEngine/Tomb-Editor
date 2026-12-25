@@ -64,6 +64,7 @@ Tomb Editor - new features:
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
  * Added undo for pasted and imported rooms, animated textures, the palette, the default texture and the "Delete all" commands.
+ * Added a question before a level is opened that another window of Tomb Editor has open already.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.

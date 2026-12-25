@@ -5,6 +5,7 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.LevelFiles;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -356,6 +357,37 @@ public class LevelFileCommandTests
             Assert.AreEqual(editor.Level.RepairMessage, warnings.Last());
             StringAssert.Contains(warnings.Last(), room.Name + " [4, 5]");
             Assert.IsFalse(editor.Level.Rooms[0].Sectors[4, 5].GhostBlock.HasOffsets);
+        });
+    }
+
+    [TestMethod]
+    public void ALevelThatAnotherWindowHasOpen_IsNotOpened_ButTheOwnLevelIsReadAgain()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        Prj2Writer.SaveToPrj2(cellar, Level.CreateSimpleLevel(TRVersion.Game.TR4));
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var otherWindow = new OpenLevelMark();
+            var files = LevelFileServices.For(editor);
+
+            otherWindow.Set(cellar);
+
+            Level before = editor.Level;
+            var refused = Assert.ThrowsException<CommandRefusedException>(() => files.Open(cellar, discardUnsavedChanges: true));
+
+            StringAssert.Contains(refused.Message, "another window");
+            StringAssert.Contains(refused.Message, "select_instance");
+            Assert.AreSame(before, editor.Level);
+
+            otherWindow.Set(null);
+            _ = files.Open(cellar, discardUnsavedChanges: true);
+
+            // The mark of this window.
+            otherWindow.Set(cellar);
+            _ = files.Open(cellar, discardUnsavedChanges: true);
         });
     }
 

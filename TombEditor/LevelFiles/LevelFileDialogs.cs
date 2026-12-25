@@ -114,7 +114,7 @@ internal sealed class LevelFileDialogs(Editor editor, IWindowOwner? owner)
         if (string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Open Tomb Editor level", LevelSettings.FileFormatsLevel, null, false);
 
-        if (string.IsNullOrEmpty(path))
+        if (string.IsNullOrEmpty(path) || !AskToOpenTwice(path))
             return false;
 
         try
@@ -196,6 +196,11 @@ internal sealed class LevelFileDialogs(Editor editor, IWindowOwner? owner)
         if (Run("TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation)) && !string.IsNullOrEmpty(converted))
             Open(converted);
     }
+
+    private bool AskToOpenTwice(string path)
+        => !OpenLevelMark.IsOpenInAnotherWindow(path, editor.Level.Settings.LevelFilePath)
+            || UserDialogs.Show(owner, $"The level \"{path}\" is already open in another window of Tomb Editor.\nThe window that saves last replaces what the other one saved. Do you want to open it here too?",
+                OpenCaption, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
 
     private MessageBoxOutcome AskToReplace(string path)
         => UserDialogs.Show(owner, $"The file \"{path}\" exists already, and this level was never saved to it.\nDo you want to replace it? Choose No to save to another file.",

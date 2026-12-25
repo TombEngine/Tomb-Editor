@@ -1003,7 +1003,7 @@ Deletes a level as Delete Level of the Level Manager does: it leaves the list of
 
 **Open Level in Tomb Editor**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
+Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work; newWindow opens the level in a window of its own instead. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
 
 **Arguments**
 
@@ -1011,6 +1011,7 @@ Opens a level of a project in Tomb Editor, as Open Level of the Level Manager do
 |---|---|---|---|---|
 | `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+| `newWindow` | boolean | no | `false` | Opens the level in a window of its own, so that the level of an editor that runs already stays open. Give it to work on several levels at once. |
 
 **Answer**
 
@@ -1018,7 +1019,7 @@ Opens a level of a project in Tomb Editor, as Open Level of the Level Manager do
 |---|---|---|
 | `file` | string | The full path of the .prj2 file that the level opens. |
 | `alreadyOpen` | boolean | Whether an editor that agents can reach had the file open already; nothing was started then. |
-| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless its settings allow several windows. |
+| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless newWindow is given or its settings allow several windows. |
 | `access` | one of: ready, agentsOff, notReady | Whether the bridge of that editor can be used: Ready (see instance), AgentsOff (the agents of Tomb Editor are turned off, which only the user changes) or NotReady (no editor had the level open in time). |
 | `instance` | string or null | The id of the running editor with the level, for select_instance of the tombeditor server, or nothing when access is not Ready. |
 | `nextStep` | string | What to do next, in words. |

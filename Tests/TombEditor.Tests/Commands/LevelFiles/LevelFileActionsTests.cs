@@ -119,6 +119,19 @@ public sealed class LevelFileActionsTests
                 return s.PathOf("other.prj2");
             });
             Open(log, "a level for an engine that nobody knows", ["OK"], static s => s.CreateLevel("other.prj2", static level => level.Settings.GameVersion = (TRVersion.Game)19));
+
+            using var otherWindow = new OpenLevelMark();
+
+            foreach (string answer in new[] { "Yes", "No", "X" })
+            {
+                Open(log, $"a level that another window has open: {answer}", [answer], s =>
+                {
+                    string path = s.CreateLevel("other.prj2");
+                    otherWindow.Set(path);
+                    return path;
+                });
+            }
+
             log.Verify();
         });
 

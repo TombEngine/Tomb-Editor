@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using TombEditor.Composition;
+using TombEditor.LevelFiles;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib.LevelData;
@@ -59,6 +60,10 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         " was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes. Ask the user: save the level to another file with path, "
         + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
 
+    private const string OpenElsewhereMessage =
+        " is already open in another window of Tomb Editor, and the window that saves last would replace what the other one saved. Work on it in that window: list_instances names the window and "
+        + "select_instance connects to it. A window that is not in the list has its agents turned off.";
+
     private const string FileDescription = "level file";
     private const string OldFileDescription = "old level file";
 
@@ -102,6 +107,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     public IReadOnlyList<string> Open(string? path, bool discardUnsavedChanges)
     {
         string fullPath = AgentFilePaths.RequireExistingFile(path, FileDescription, Extension);
+
+        if (OpenLevelMark.IsOpenInAnotherWindow(fullPath, Current.Level.Settings.LevelFilePath))
+            throw new CommandRefusedException("The level \"" + fullPath + "\"" + OpenElsewhereMessage, PopupType.Warning);
 
         RequireCanReplaceLevel(discardUnsavedChanges);
 

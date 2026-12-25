@@ -103,6 +103,12 @@ the running instances of the suite. The relay adds two tools to those of the bri
 - `select_instance` connects the relay to one window by its instance id. The commands the agent sees after it are those
   of that window, so it lists them again.
 
+To work on two levels at once, open each in a window of its own and give each window its own agent session: a relay is
+connected to one window at a time. `levels.openInTombEditor` with `newWindow` opens the level in a new window. A user
+turns on "Allow multiple instances" in the options of Tomb Editor for the same. One level in two windows is not a way to
+share the work, because the window that saves last replaces what the other one saved: `level.open` refuses a level that
+another window has open.
+
 When exactly one window of the tool runs, the relay connects to it by itself and the agent needs neither tool.
 
 ## Tell the agent about your game
