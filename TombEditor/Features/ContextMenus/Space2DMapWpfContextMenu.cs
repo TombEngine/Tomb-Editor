@@ -2,6 +2,7 @@
 
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
+using System.Windows;
 using System.Windows.Controls;
 using TombLib;
 using TombLib.Services;
@@ -12,7 +13,7 @@ namespace TombEditor.Features.ContextMenus;
 internal static class Space2DMapWpfContextMenu
 {
     public static ContextMenu Show(Editor editor, IWindowOwner owner,
-                                   Vector2 position, System.Drawing.Point screenPoint)
+                                   Vector2 position, UIElement? target)
     {
         var menu = new ContextMenu();
 
@@ -27,7 +28,7 @@ internal static class Space2DMapWpfContextMenu
             },
             enabled: ClipboardHelper.Contains<RoomClipboardData>()));
 
-        Open(menu, screenPoint);
+        Open(menu, target);
         return menu;
     }
 }

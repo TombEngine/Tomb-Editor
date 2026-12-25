@@ -1,6 +1,7 @@
 #nullable enable
 
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
+using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands.Objects;
 using TombEditor.Objects;
@@ -14,7 +15,7 @@ internal static class SectorWpfContextMenu
 {
     public static ContextMenu Show(Editor editor, IWindowOwner owner,
                                    Room targetRoom, VectorInt2 targetSector,
-                                   System.Drawing.Point screenPoint)
+                                   UIElement? target)
     {
         var menu = new ContextMenu();
 
@@ -73,7 +74,7 @@ internal static class SectorWpfContextMenu
                 () => ObjectPlacement.Place(editor, new SphereVolumeInstance(), targetRoom, targetSector)));
         }
 
-        Open(menu, screenPoint);
+        Open(menu, target);
         return menu;
     }
 }

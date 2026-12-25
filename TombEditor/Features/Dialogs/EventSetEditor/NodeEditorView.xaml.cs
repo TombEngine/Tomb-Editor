@@ -427,9 +427,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Opens the searchable function list at a place of the canvas and hands over the function that the user chooses.</summary>
         private void ShowFunctionList(IEnumerable<NodeFunction> functions, Point position, Action<NodeFunction> choose)
         {
-            var deviceCursor = rootCanvas.PointToScreen(position);
-            var screenPosition = PresentationSource.FromVisual(rootCanvas)?.CompositionTarget?.TransformFromDevice.Transform(deviceCursor) ?? deviceCursor;
-            var list = new FunctionListWindow(functions, screenPosition);
+            var list = new FunctionListWindow(functions, rootCanvas.PointToScreen(position));
 
             list.Closed += (_, _) =>
             {

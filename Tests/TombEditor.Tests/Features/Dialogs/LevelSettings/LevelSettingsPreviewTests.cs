@@ -19,17 +19,25 @@ public class LevelSettingsPreviewTests
     [TestMethod]
     public void APreviewStandsLeftOfItsCell_CenteredOnIt()
     {
-        Point place = LevelSettingsWindow.FitPreview(new Rect(700.0, 500.0, 60.0, 20.0), s_window, s_preview);
+        Point place = LevelSettingsWindow.FitPreview(new Rect(700.0, 500.0, 60.0, 20.0), s_window, s_preview, scale: 1.0);
 
         Assert.AreEqual(new Point(395.0, 310.0), place);
     }
 
     [TestMethod]
+    public void TheMarginsGrowWithTheScale()
+    {
+        Point place = LevelSettingsWindow.FitPreview(new Rect(-700.0, 850.0, 90.0, 30.0), new Rect(-1000.0, 100.0, 1000.0, 800.0), new Size(450.0, 600.0), scale: 1.5);
+
+        Assert.AreEqual(new Point(-1157.5, 292.5), place);
+    }
+
+    [TestMethod]
     public void APreviewStaysInsideTheWindow()
     {
-        Assert.AreEqual(105.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 150.0, 60.0, 20.0), s_window, s_preview).Y);
-        Assert.AreEqual(495.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, s_preview).Y);
-        Assert.AreEqual(105.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, new Size(300.0, 2000.0)).Y, "The top is what the user needs.");
+        Assert.AreEqual(105.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 150.0, 60.0, 20.0), s_window, s_preview, scale: 1.0).Y);
+        Assert.AreEqual(495.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, s_preview, scale: 1.0).Y);
+        Assert.AreEqual(105.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, new Size(300.0, 2000.0), scale: 1.0).Y, "The top is what the user needs.");
     }
 
     [TestMethod]

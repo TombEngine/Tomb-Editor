@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -319,13 +321,11 @@ namespace TombEditor.Features.Map2D
                         if (_currentContextMenu != null)
                             _currentContextMenu.IsOpen = false;
                         Vector2 clickPos = FromVisualCoord(e.GetPosition(this));
-                        var screenPoint = PointToScreen(e.GetPosition(this));
-                        var screen = new System.Drawing.Point((int)screenPoint.X, (int)screenPoint.Y);
                         var owner = WPFUtils.GetWindowOwner();
                         if (_editor.SelectedRooms.Contains(DoPicking(clickPos)))
-                            _currentContextMenu = SelectedRoomWpfContextMenu.Show(_editor, owner, clickPos, screen);
+                            _currentContextMenu = SelectedRoomWpfContextMenu.Show(_editor, owner, clickPos, this);
                         else
-                            _currentContextMenu = Space2DMapWpfContextMenu.Show(_editor, owner, clickPos, screen);
+                            _currentContextMenu = Space2DMapWpfContextMenu.Show(_editor, owner, clickPos, this);
                     }
 
                     _viewMoveMouseWorldCoord = null;

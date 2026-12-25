@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DarkUI.WPF.Extensions;
 using TombLib.Services;
 using TombLib.Utils;
 
@@ -55,7 +56,7 @@ public class PopUpInfo : IDisposable
         popup.Show(parent, PopupAlignment.BottomRight, message, title, type);
     }
 
-    /// <summary>Shows a toast relative to a WPF anchor, in device independent coordinates.</summary>
+    /// <summary>Shows a toast relative to a WPF anchor.</summary>
     public void Show(FrameworkElement parent, PopupAlignment alignment, string message, string title = "",
         PopupType type = PopupType.Info, int timeout = 0, int padding = 10)
     {
@@ -220,8 +221,7 @@ public class PopUpInfo : IDisposable
                     break;
             }
 
-            _window.Left = x / scale;
-            _window.Top = y / scale;
+            PixelPlacement.MoveTo(_window, new Point(x, y));
         }
     }
 

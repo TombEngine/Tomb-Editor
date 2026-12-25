@@ -2,6 +2,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TombEditor.Commands.Objects;
 using TombLib;
 using TombLib.Icons;
@@ -9,7 +10,6 @@ using TombLib.LevelData;
 using Application = System.Windows.Application;
 using Image = System.Windows.Controls.Image;
 using MenuItem = System.Windows.Controls.MenuItem;
-using Point = System.Windows.Point;
 
 namespace TombEditor.Features.ContextMenus;
 
@@ -68,20 +68,19 @@ internal static class WpfContextMenuHelper
     }
 
     /// <summary>
-    /// Pop <paramref name="menu"/> at the supplied physical screen point.
-    /// Converts pixels to DIPs via the active WPF window's
-    /// <see cref="PresentationSource"/> so the popup lands under the
-    /// cursor on high-DPI displays. Also wires the menu into the main
-    /// window's resource tree so the DarkUI implicit styles resolve.
+    /// Opens a menu at the pointer.
     /// </summary>
-    public static void Open(ContextMenu menu, System.Drawing.Point screenPoint)
+    /// <remarks>
+    /// WPF takes the pointer in the pixels of the screen, so the menu lies under it at every scale and on every monitor.
+    /// The offsets of an absolute point count in the scale of the window that the menu gets, which is not the scale of any window that is open before.
+    /// </remarks>
+    /// <param name="menu">The menu.</param>
+    /// <param name="target">The view that was clicked: the menu gets the scale of its monitor.</param>
+    public static void Open(ContextMenu menu, UIElement? target)
     {
         ApplyImplicitStyle(menu);
-        menu.PlacementTarget = Application.Current?.MainWindow;
-        var dip = PhysicalToDip(screenPoint);
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint;
-        menu.HorizontalOffset = dip.X;
-        menu.VerticalOffset   = dip.Y;
+        menu.PlacementTarget = target;
+        menu.Placement = PlacementMode.MousePoint;
         menu.IsOpen = true;
     }
 
@@ -99,18 +98,5 @@ internal static class WpfContextMenuHelper
         var style = Application.Current?.TryFindResource("SmallImageIcon") as Style;
         if (style != null)
             image.Style = style;
-    }
-
-    private static Point PhysicalToDip(System.Drawing.Point screenPoint)
-    {
-        var window = Application.Current?.MainWindow;
-        if (window != null)
-        {
-            var src = PresentationSource.FromVisual(window);
-            if (src?.CompositionTarget != null)
-                return src.CompositionTarget.TransformFromDevice.Transform(
-                    new Point(screenPoint.X, screenPoint.Y));
-        }
-        return new Point(screenPoint.X, screenPoint.Y);
     }
 }
