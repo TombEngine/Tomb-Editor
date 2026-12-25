@@ -126,7 +126,7 @@ public class TombEditorKeyGateTests
                                 fly,
                                 preview,
                                 oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
-                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData),
+                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData) || oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
                                 focused);
                             string context = $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}";
 
@@ -215,7 +215,7 @@ public class TombEditorKeyGateTests
     }
 
     [TestMethod]
-    public void TheCameraPreviewLetsTheKeyOfPreviewCameraThrough_AndEscapeLeavesIt()
+    public void TheCameraPreviewLetsTheKeysOfPreviewCameraAndOfTheFlyModeThrough_AndEscapeLeavesIt()
     {
         StaUiThread.Run(() =>
         {
@@ -232,6 +232,7 @@ public class TombEditorKeyGateTests
                 var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
 
                 Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F8)), "F8 is the key of PreviewCamera.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "Shift+Z is the key of ToggleFlyMode, which ends the preview and flies.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "Every other key is consumed.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Left)), "The arrow keys too: the preview has no camera to move.");
 
@@ -325,7 +326,7 @@ public class TombEditorKeyGateTests
                                 fly,
                                 preview,
                                 oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
-                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData),
+                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData) || oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
                                 rig.FocusedElement);
 
                             Assert.AreEqual(expected.Swallowed, e.Handled, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: consumed");

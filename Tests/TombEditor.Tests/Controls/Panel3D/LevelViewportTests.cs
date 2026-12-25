@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.View;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
@@ -1053,6 +1054,36 @@ public sealed class LevelViewportTests
             Assert.IsNull(panel.BuildDofOverlay());
             panel.ToggleCameraPreview(false);
             Assert.AreEqual((float)DofMode.Back, panel.BuildDofOverlay()?.ColorStrength.W);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void TheCommandOfTheFlyModeEndsACameraPreview_AndFliesFromTheViewBeforeIt()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            Editor editor = rig.Editor;
+            var flyby = new FlybyCameraInstance();
+            editor.SelectedRoom.AddObject(editor.Level, flyby);
+
+            Vector3 position = panel.Camera.GetPosition();
+            editor.ToggleCameraPreview(true);
+            editor.CameraPreviewUpdated(flyby);
+            PumpViewport(panel);
+            Assert.AreEqual(CameraPreviewType.Static, editor.CameraPreviewMode);
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) > 1.0f, "The preview shows what the flyby camera sees.");
+
+            ViewInteractiveCommands.ToggleFlyMode(editor);
+
+            Assert.AreEqual(CameraPreviewType.None, editor.CameraPreviewMode);
+            Assert.IsTrue(editor.FlyMode);
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) < 0.01f);
+
+            ViewInteractiveCommands.ToggleFlyMode(editor);
+
+            Assert.IsFalse(editor.FlyMode);
+            Assert.AreEqual(CameraPreviewType.None, editor.CameraPreviewMode);
         });
     }
 

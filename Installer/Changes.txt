@@ -137,6 +137,7 @@ Tomb Editor - fixes:
  * Fixed shape tools leaving halves of diagonal steps and splits at a wrong height when the mouse is moved back during a drag.
  * Fixed smoothing next to a portal moving corners to a wrong height when the two rooms do not lie at the same height.
  * Fixed diagonal walls leaving a step when the floor or ceiling around them is raised or lowered with them.
+ * Fixed the fly mode during a camera preview: its button and Shift+Z now end the preview and start flying.
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
