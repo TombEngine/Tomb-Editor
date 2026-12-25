@@ -386,6 +386,15 @@ learned:
 | Older engines | **Decals only.** A later step may give them brushes for looks |
 | Does the TombEngine team want collision for brushes | **Still open.** Ask when the first version is in use and builders miss it. Nothing before it depends on the answer |
 
+**Views from the sides, as in Hammer** (idea of the owner, 2026-12-25; no date, nothing decided). A recommendation for the day brushes exist:
+
+- **Make shapes as in Hammer, look around as in Blender.** Drawing a box on a grid and pulling its sides fits an editor of sectors. Editing single points,
+  edges and faces of free meshes stays in Blender, whose models can be imported.
+- **First, straight views in the one 3D view:** top, front and side without perspective, with a grid and wires. It needs a camera without perspective,
+  since there is only a perspective one, and picking and gizmo in it. It helps to align objects even without brushes. Medium.
+- **Then, if builders miss it, several views at once.** `Panel3D` is one control with one camera and a renderer of its own. More of them need shared
+  buffers on the graphics card, one selection and one drag over all views, and a layout with panels. Large; easier once each mouse tool is a class of its own.
+
 ## 10. The work in steps
 
 Sizes compare the steps with each other. Every step can be merged alone, and every feature is useful if it is the last one.
