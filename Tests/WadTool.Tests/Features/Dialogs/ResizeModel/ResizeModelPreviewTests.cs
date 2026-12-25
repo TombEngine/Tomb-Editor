@@ -2,16 +2,22 @@
 
 using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Windowing;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using TestSupport;
+using TombLib.Graphics;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.ResizeModel;
 using WadTool.Operations;
@@ -162,11 +168,197 @@ public sealed class ResizeModelPreviewTests
             }
         });
 
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheMouseMovesTheCameraWhileTheWindowIsOpen_AndReachesNothingElse(bool isAccepted)
+        => StaUiThread.Run(() =>
+        {
+            Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
+
+            using var host = new WadToolTestHost(realDialogs: true, agentEnabled: true);
+            using var located = new LocatedServices(host.Provider);
+            host.Wads.Destination = WadFixture.Create();
+            var wad = host.Wads.Destination;
+            var main = host.Provider.GetRequiredService<MainWindow>();
+            var panel = (PanelRenderingMainPreview)((Border)main.FindName("panel3DHost")).Child;
+
+            // The view turns the model by itself while its window is active.
+            panel.AnimatePreview = false;
+
+            // Closing the main window would end the application of the tests.
+            main.Show();
+            InputWindow.Flush();
+
+            try
+            {
+                var selection = new MainSelection { WadArea = WadArea.Destination, Id = Id };
+                host.Workspace.MainSelection = selection;
+                host.Wads.MarkSaved();
+
+                var moveable = wad.Moveables[Id];
+                string before = WadTextDump.Dump(wad);
+                (float, float, float, Vector3) moved = default;
+                Exception? failure = null;
+
+                // The command host would take an exception of the dialog for one of the command.
+                using var answer = new DialogAnswer<ResizeModelWindowViewModel>(dialog =>
+                {
+                    try
+                    {
+                        MoveCamera(dialog);
+                    }
+                    catch (Exception exception)
+                    {
+                        failure = exception;
+                    }
+
+                    (isAccepted ? dialog.ConfirmCommand : dialog.CancelCommand).Execute(null);
+                });
+
+                void MoveCamera(ResizeModelWindowViewModel dialog)
+                {
+                    var window = Application.Current.Windows.OfType<Window>().Single(window => (window.Content as FrameworkElement)?.DataContext == dialog);
+                    var cover = Application.Current.Windows.OfType<CameraWindow>().Single();
+                    nint handle = new WindowInteropHelper(cover).Handle;
+
+                    InputWindow.Find<NumericUpDown>(window).First().Value = 2.0;
+                    InputWindow.Flush();
+                    var picture = panel.CurrentObject;
+                    Assert.AreEqual(moveable.Bones[1].Translation * 2.0f, ((WadMoveable)picture!).Bones[1].Translation);
+
+                    Assert.IsFalse(IsWindowEnabled(new WindowInteropHelper(main).Handle), "The main window takes no mouse and no keys, and cannot be closed by its button.");
+                    Assert.IsTrue(IsWindowEnabled(handle));
+                    AssertSameBounds(handle, panel.Handle);
+
+                    // The order of the windows is read at once, because Wine changes it later by itself.
+                    main.Left += 10.0;
+                    Assert.IsTrue(IsAbove(new WindowInteropHelper(window).Handle, handle), "The dialog stays in front.");
+                    AssertSameBounds(handle, panel.Handle);
+                    Assert.AreEqual(3, SendMessage(handle, MouseActivate, 0, 0), "A click does not activate the window over the view.");
+
+                    // A number that is still being typed.
+                    var box = InputWindow.Find<NumericUpDown>(window).ElementAt(1);
+                    InputWindow.Type(box, "1.7");
+
+                    var camera = panel.Camera;
+                    var start = Describe(camera);
+
+                    Drag(handle, RightDown, RightUp, 0x02);
+                    var turned = Describe(camera);
+                    Assert.AreNotEqual((start.X, start.Y), (turned.X, turned.Y));
+                    Assert.AreEqual((start.Distance, start.Target), (turned.Distance, turned.Target));
+
+                    Drag(handle, MiddleDown, MiddleUp, 0x10);
+                    var panned = Describe(camera);
+                    Assert.AreNotEqual(turned.Target, panned.Target);
+                    Assert.AreEqual((turned.X, turned.Y), (panned.X, panned.Y));
+
+                    _ = SendMessage(handle, MouseWheel, -120 << 16, 0);
+                    moved = Describe(camera);
+                    Assert.IsTrue(moved.Item3 > panned.Distance, "The wheel zooms out.");
+
+                    Drag(handle, LeftDown, LeftUp, 0x01);
+                    _ = SendMessage(handle, MouseMove, 0x02, Point(50, 60));
+                    Assert.AreEqual(moved, Describe(camera), "The left button and a button that was pressed elsewhere do nothing.");
+
+                    InputWindow.Flush();
+                    Assert.AreSame(camera, panel.Camera);
+                    Assert.AreSame(picture, panel.CurrentObject, "The preview stays.");
+                    Assert.AreEqual("1.7", box.TextBox!.Text);
+                    Assert.IsTrue(box.IsKeyboardFocusWithin, "The keyboard stays in the number box.");
+                    Assert.AreEqual(selection, host.Workspace.MainSelection);
+                    Assert.AreEqual(before, WadTextDump.Dump(wad));
+
+                    var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
+                    var refused = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]))).GetAwaiter().GetResult();
+                    Assert.AreEqual(CommandRunOutcome.Failed, refused.Outcome);
+                    StringAssert.Contains(refused.Message, "WadTool is busy");
+                    Assert.AreEqual(before, WadTextDump.Dump(wad));
+                }
+
+                WadToolCommandTests.Run(host, WadToolCommandIds.ObjectResizeModel);
+                InputWindow.Flush();
+
+                Assert.IsTrue(answer.WasAsked);
+                Assert.IsNull(failure, failure?.ToString());
+                Assert.AreEqual(moved, Describe(panel.Camera), "The camera stays where the user moved it.");
+                Assert.AreSame(wad.Moveables[Id], panel.CurrentObject);
+                Assert.AreEqual(isAccepted, moveable != wad.Moveables[Id]);
+                Assert.AreEqual(0, Application.Current.Windows.OfType<CameraWindow>().Count());
+                Assert.IsTrue(IsWindowEnabled(new WindowInteropHelper(main).Handle));
+            }
+            finally
+            {
+                main.Hide();
+            }
+        });
+
+    private static (float X, float Y, float Distance, Vector3 Target) Describe(ArcBallCamera camera)
+        => (camera.RotationX, camera.RotationY, camera.Distance, camera.Target);
+
+    private static void Drag(nint window, uint down, uint up, nint held)
+    {
+        _ = SendMessage(window, down, held, Point(40, 40));
+        _ = SendMessage(window, MouseMove, held, Point(70, 55));
+        _ = SendMessage(window, up, 0, Point(70, 55));
+        _ = SendMessage(window, MouseMove, 0, Point(90, 90));
+    }
+
+    private static nint Point(int x, int y)
+        => (y << 16) | x;
+
+    private static void AssertSameBounds(nint first, nint second)
+    {
+        Assert.IsTrue(GetWindowRect(first, out NativeRect actual) && GetWindowRect(second, out NativeRect expected) && actual == expected, "The window lies exactly over the view.");
+    }
+
+    private static bool IsAbove(nint first, nint second)
+    {
+        const uint Next = 2;
+
+        for (nint window = GetWindow(first, Next); window != 0; window = GetWindow(window, Next))
+        {
+            if (window == second)
+                return true;
+        }
+
+        return false;
+    }
+
+    private const uint MouseActivate = 0x0021;
+    private const uint MouseMove = 0x0200;
+    private const uint LeftDown = 0x0201;
+    private const uint LeftUp = 0x0202;
+    private const uint RightDown = 0x0204;
+    private const uint RightUp = 0x0205;
+    private const uint MiddleDown = 0x0207;
+    private const uint MiddleUp = 0x0208;
+    private const uint MouseWheel = 0x020A;
+
+    private readonly record struct NativeRect(int Left, int Top, int Right, int Bottom);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(nint window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint window, out NativeRect bounds);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetWindow(nint window, uint relation);
+
     private sealed class RecordingPreview : IObjectPreview
     {
         public List<IWadObject?> Shown { get; } = [];
 
         public void Show(Func<IWadObject?> create) => Shown.Add(create());
+
+        public void AllowCamera(Window dialog) { }
 
         public void End() { }
 

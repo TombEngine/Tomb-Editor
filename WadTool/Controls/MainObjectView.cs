@@ -19,6 +19,7 @@ internal sealed class MainObjectView(PanelItemPreview panel) : IObjectPreview
     private IWadObject? _object;
     private Func<IWadObject?>? _create;
     private bool _isPreviewing;
+    private CameraWindow? _cameraWindow;
 
     /// <summary>Shows an object of a wad and fits the camera to it. The camera stays when the object changed while a dialog previews it, so that accepting the dialog does not move the picture.</summary>
     /// <param name="wad">The wad, or <see langword="null"/> when nothing is selected.</param>
@@ -51,8 +52,20 @@ internal sealed class MainObjectView(PanelItemPreview panel) : IObjectPreview
     }
 
     /// <inheritdoc />
+    public void AllowCamera(Window dialog)
+    {
+        if (_cameraWindow is not null || GetScreenBounds() is null || Window.GetWindow(panel) is not { } main)
+            return;
+
+        _cameraWindow = new CameraWindow(panel, GetScreenBounds, main, dialog);
+        _cameraWindow.Cover();
+    }
+
+    /// <inheritdoc />
     public void End()
     {
+        _cameraWindow?.Close();
+        _cameraWindow = null;
         _create = null;
         _isPreviewing = false;
 

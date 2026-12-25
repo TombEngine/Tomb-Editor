@@ -140,6 +140,7 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   that, and the static editor writes the same note. The wad2 has it in the optional chunk `W2Scale`.
   While its window is open, `IObjectPreview` shows a resized copy in the 3D view of the main window. `MainObjectView` implements it
   and decides everything that the view shows; it makes only the newest copy, and the wad does not change.
+  The dialog stays modal: `CameraWindow`, an unseen window over the view that never takes the focus, gives the mouse to the camera and to nothing else.
 - `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
   `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
   A step of the history holds copies of the animated texture sets when a command or the window of the animated

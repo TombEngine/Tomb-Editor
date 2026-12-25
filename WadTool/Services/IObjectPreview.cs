@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Windowing;
 using System;
+using System.Windows;
 using TombLib.Wad;
 
 namespace WadTool.Services;
@@ -15,6 +16,13 @@ public interface IObjectPreview
     /// <see cref="End"/> it no longer runs.
     /// </param>
     void Show(Func<IWadObject?> create);
+
+    /// <summary>
+    /// Lets the user turn, move and zoom the camera of the view with the mouse while a modal dialog blocks the window of the view, until <see cref="End"/>. The dialog stays in front and keeps the
+    /// keyboard, and nothing else of the program can be reached.
+    /// </summary>
+    /// <param name="dialog">The window of the dialog, which is on the screen.</param>
+    void AllowCamera(Window dialog);
 
     /// <summary>Shows the object of the wad again, whatever it is now, and leaves the camera where it is.</summary>
     void End();

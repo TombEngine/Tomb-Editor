@@ -29,7 +29,10 @@ public partial class ResizeModelWindow : DialogView
     // The base class has given the window its size by now. The view model lives as long as the window.
     private void PlaceBesideView(object? sender, EventArgs e)
     {
-        if (HostWindow is { } window && (sender as ResizeModelWindowViewModel)?.Preview?.GetScreenBounds() is { } view)
-            WindowBesideView.Place(window, view);
+        if (HostWindow is not { } window || (sender as ResizeModelWindowViewModel)?.Preview is not { } preview || preview.GetScreenBounds() is not { } view)
+            return;
+
+        WindowBesideView.Place(window, view);
+        preview.AllowCamera(window);
     }
 }

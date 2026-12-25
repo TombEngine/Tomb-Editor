@@ -1849,3 +1849,10 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 22. Copy Lara of a TR3 wad into a new Tomb Engine wad and answer No to the reference Lara. Her animations play the same sounds as in the TR3 wad.
 23. Import a 3D file with a picture of 1024 x 256 pixels, whose faces are each smaller than 256 pixels, as the horizon of a new TR4 wad, and compile a
     level with it: there is no warning "has incorrect parent area", and the horizon looks as in the 3D program.
+24. Resize a model until it grows out of the view, with the Resize window open. Over the 3D view of the main window the right button turns, with Ctrl
+    zooms and with Shift moves the camera, the middle button moves it and the wheel zooms, and the preview stays. The Resize window keeps the keyboard:
+    a number that is half typed stays, and Enter and Escape work at once after a drag. A click in the view selects nothing, and the menus, the
+    trees, a dropped file, a shortcut and the close button of the main window do nothing. The wheel over a number box does what it did before.
+    Cancel shows the old size from the new place of the camera. Repeat it with the Resize window lying over the view, with WadTool maximized, on a
+    second monitor with another scaling, after Windows+D and back, and after a click from another program into the view. Close WadTool from the
+    taskbar while the Resize window is open: it does what it does with every open dialog.
