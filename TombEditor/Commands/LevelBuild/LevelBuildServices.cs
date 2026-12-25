@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.LevelBuild;
+using TombEditor.Statistics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
@@ -77,15 +78,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// <param name="current">The editor.</param>
     /// <param name="statistics">The numbers that the compiler gave.</param>
     public static void RaiseCompleted(Editor current, CompilerStatistics statistics)
-    {
-        current.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-        {
-            BoxCount = statistics.BoxCount,
-            OverlapCount = statistics.OverlapCount,
-            TextureCount = statistics.ObjectTextureCount,
-            InfoString = statistics.ToString()
-        });
-    }
+        => current.CompilationCompleted(new CompiledLevelCounts(statistics.BoxCount, statistics.OverlapCount, statistics.ObjectTextureCount));
 
     /// <inheritdoc />
     public CompileLevelResult Compile(CompileLevelArguments arguments, CancellationToken cancellationToken)

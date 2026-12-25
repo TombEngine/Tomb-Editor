@@ -1016,10 +1016,11 @@ public sealed class EditorForwardingTests
 
         rig.ShowStatistics();
         ui.PumpIdle();
-        rig.Editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent { BoxCount = 10, OverlapCount = 20, TextureCount = 30 });
+        rig.Editor.CompilationCompleted(new CompiledLevelCounts(10, 20, 30));
         ui.PumpUntil(() => rig.Editor.Stats.Compiled is not null);
 
         Assert.AreEqual(new CompiledLevelCounts(10, 20, 30), rig.Editor.Stats.Compiled);
+        Assert.AreEqual(1, rig.Events.OfType<Editor.LevelCompilationCompletedEvent>().Count());
 
         rig.Editor.Level = Level.CreateSimpleLevel();
         ui.PumpIdle();

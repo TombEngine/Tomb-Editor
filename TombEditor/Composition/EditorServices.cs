@@ -8,6 +8,7 @@ using TombEditor.Events;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Viewport;
 
@@ -27,6 +28,7 @@ namespace TombEditor.Composition;
 /// <param name="Coloring">The coloring of the sectors that the views draw.</param>
 /// <param name="Camera">The requests to the camera of the 3D view.</param>
 /// <param name="Shell">The requests to the main window.</param>
+/// <param name="SettingsAnnouncer">The announcer of applied settings.</param>
 public sealed record EditorServices(
     ILevelSessionHost Sessions,
     ILevelOpener Opener,
@@ -37,7 +39,8 @@ public sealed record EditorServices(
     IViewportService Viewport,
     ISectorColoring Coloring,
     ICameraRequests Camera,
-    IShellCommands Shell)
+    IShellCommands Shell,
+    ISettingsAnnouncer SettingsAnnouncer)
 {
     /// <summary>
     /// Gets the services of a container.
@@ -54,5 +57,6 @@ public sealed record EditorServices(
         provider.GetRequiredService<IViewportService>(),
         provider.GetRequiredService<ISectorColoring>(),
         provider.GetRequiredService<ICameraRequests>(),
-        provider.GetRequiredService<IShellCommands>());
+        provider.GetRequiredService<IShellCommands>(),
+        provider.GetRequiredService<ISettingsAnnouncer>());
 }

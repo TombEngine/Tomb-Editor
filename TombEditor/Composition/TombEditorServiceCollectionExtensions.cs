@@ -119,7 +119,8 @@ public static class TombEditorServiceCollectionExtensions
     /// <see cref="EditorServices.From"/> reads, and the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
     /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
-    /// (<c>AddTombEditorLighting</c>) of each level session, which the editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for
+    /// (<c>AddTombEditorLighting</c>) of each level session, which the editor resolves in the scope of each session it takes, and the announcer of applied settings
+    /// (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them for
     /// the program, and an editor made without them makes a small container of its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
@@ -140,7 +141,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
-            .AddTombEditorLighting();
+            .AddTombEditorLighting()
+            .AddTombEditorSettingsAnnouncer();
     }
 
     /// <summary>

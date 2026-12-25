@@ -151,8 +151,9 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// each level (one per level session, <see cref="ILevelDocument"/>), which holds whether the level has unsaved changes and applies new level settings.
     /// </summary>
     /// <param name="services">
-    /// The service collection, with the messenger, the level session services and the mode service of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>
-    /// and <see cref="AddTombEditorModes"/>, and the settings.
+    /// The service collection, with the messenger, the level session services, the mode service, the requests to the 3D view and the lighting of
+    /// <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>, <see cref="AddTombEditorModes"/>, <see cref="AddTombEditorViewport"/> and
+    /// <see cref="AddTombEditorLighting"/>, and the settings.
     /// </param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorDocuments(this IServiceCollection services)
@@ -191,6 +192,21 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorLighting(this IServiceCollection services)
     {
         services.TryAddScoped<ILevelLighting, LevelLightingService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the announcer of applied settings (<see cref="ISettingsAnnouncer"/>, one for the program).
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the lighting of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
+    /// <see cref="AddTombEditorLighting"/>.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorSettingsAnnouncer(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ISettingsAnnouncer, SettingsAnnouncer>();
 
         return services;
     }

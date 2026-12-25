@@ -486,14 +486,7 @@ namespace TombEditor
 
         public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
-            RaiseEvent(new ConfigurationChangedEvent
-            {
-                UpdateKeyboardShortcuts = updateKeyboardShortcuts,
-                UpdateLayout = updateLayout,
-                UpdateToolbarLayout = updateToolbarLayout
-            });
-
-            FollowLightPreviewQuality();
+            SynchronizationContext.Send(_ => _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts, updateLayout, updateToolbarLayout), null);
         }
 
         // Select a room and (optonally) center the camera
@@ -543,13 +536,7 @@ namespace TombEditor
             SelectedObject = objectInstance;
         }
 
-        public class LevelCompilationCompletedEvent : IEditorEvent
-        {
-            public int BoxCount { get; internal set; }
-            public int OverlapCount { get; internal set; }
-            public int TextureCount { get; internal set; }
-            public String InfoString { get;internal set; }
-        }
+        public class LevelCompilationCompletedEvent : IEditorEvent { }
 
         // The requests to the main window that stop and start the drawing of the 3D view (see Editor.Forwarding.cs).
         public class SuspendRenderingEvent : IEditorEvent { }
@@ -572,6 +559,7 @@ namespace TombEditor
         private readonly ICameraRequests _camera;
         private readonly IShellCommands _shell;
         private readonly ISectorColoring _coloring;
+        private readonly ISettingsAnnouncer _settingsAnnouncer;
 
         public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
             : this(synchronizationContext, settings, level, EditorServices.From(CreateOwnServices(settings)))
@@ -593,11 +581,12 @@ namespace TombEditor
             _camera = services.Camera;
             _shell = services.Shell;
             _coloring = services.Coloring;
+            _settingsAnnouncer = services.SettingsAnnouncer;
             RegisterServiceMessages();
             Settings = settings;
 
             // The editor starts with its settings applied: the mode service selects the tool that they keep.
-            _messenger.SendThroughSession(new SettingsAppliedMessage(UpdateKeyboardShortcuts: true, UpdateLayout: false, UpdateToolbarLayout: false), _sessions.Current);
+            _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts: true);
             Level = level;
 
             // Make border wall grids, as in dxtre3d

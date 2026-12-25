@@ -64,18 +64,11 @@ public partial class Editor
     }
 
     /// <summary>
-    /// Raises an event on the hub of the legacy events (<see cref="IEditorEvents.Raise"/>), on the thread of the editor. An event that the services hear as a message (a change
-    /// of the configuration, a compile) is sent as that message first.
+    /// Raises an event on the hub of the legacy events (<see cref="IEditorEvents.Raise"/>), on the thread of the editor.
     /// </summary>
     /// <param name="eventObj">The event.</param>
     public void RaiseEvent(IEditorEvent eventObj)
-    {
-        SynchronizationContext.Send(_ =>
-        {
-            SendMessageOf(eventObj);
-            _events.Raise(eventObj);
-        }, null);
-    }
+        => SynchronizationContext.Send(_ => _events.Raise(eventObj), null);
 
     /// <summary>Gets or sets the sectors that the pointer highlights, as <see cref="ISelectionService.HighlightedSectors"/> of the current level session holds them.</summary>
     public SectorSelection HighlightedSectors
@@ -434,13 +427,16 @@ public partial class Editor
         SynchronizationContext.Send(_ => Lighting.Relight(given), null);
     }
 
-    // The configuration may have changed the quality of the light preview, which the lighting of the session follows (on the thread of the editor).
-    private void FollowLightPreviewQuality()
-        => SynchronizationContext.Send(_ => _lighting?.FollowPreviewQuality(), null);
-
     /// <summary>Gets the statistics of the level of the current session (<see cref="ILevelStatistics.Current"/>), or <see cref="LevelStatistics.Empty"/> before the first level.</summary>
     public LevelStatistics Stats
         => _statistics?.Current ?? LevelStatistics.Empty;
+
+    /// <summary>
+    /// Announces that the level was compiled (<see cref="LevelCompiledMessage"/>), on the thread of the editor: the statistics of the level keep what the compile made.
+    /// </summary>
+    /// <param name="counts">What the compile made that counts against the limits of the engines.</param>
+    public void CompilationCompleted(CompiledLevelCounts counts)
+        => SynchronizationContext.Send(_ => _messenger.SendThroughSession(new LevelCompiledMessage(counts), _sessions.Current), null);
 
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor
@@ -533,6 +529,15 @@ public partial class Editor
             => editor.RaiseEvent(new HideSelectionEvent { HideSelection = message.Current }));
 
         _messenger.Register<Editor, CameraResetMessage>(this, static (editor, message) => editor.RaiseEvent(new ResetCameraEvent { NewCamera = message.NewCamera, Room = message.Room }));
+
+        _messenger.Register<Editor, SettingsAppliedMessage>(this, static (editor, message) => editor.RaiseEvent(new ConfigurationChangedEvent
+        {
+            UpdateKeyboardShortcuts = message.UpdateKeyboardShortcuts,
+            UpdateLayout = message.UpdateLayout,
+            UpdateToolbarLayout = message.UpdateToolbarLayout
+        }));
+
+        _messenger.Register<Editor, LevelCompiledMessage>(this, static (editor, _) => editor.RaiseEvent(new LevelCompilationCompletedEvent()));
 
         _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new SectorColoringManager.ChangeSectorColoringInfoEvent()));
 
@@ -630,29 +635,6 @@ public partial class Editor
 
         // The history of the new level is empty, as the clear of the history of the old level left it.
         RaiseUndoStackEvent(_undo.CreateStackMessage());
-    }
-
-    // The legacy events that services hear as messages, sent before the hub delivers the event, so those services follow before the subscribers of the event hear it: applied
-    // settings (the mode service selects the tool that they keep, the statistics count again, as the statistics bar may have been turned on) and a compile (the statistics take
-    // what it made). These messages are never raised as legacy events, so nothing comes back as an echo.
-    private void SendMessageOf(IEditorEvent eventObj)
-    {
-        switch (eventObj)
-        {
-            case ConfigurationChangedEvent configuration:
-                _messenger.SendThroughSession(
-                    new SettingsAppliedMessage(configuration.UpdateKeyboardShortcuts, configuration.UpdateLayout, configuration.UpdateToolbarLayout),
-                    _sessions.Current);
-
-                break;
-
-            case LevelCompilationCompletedEvent compiled:
-                _messenger.SendThroughSession(
-                    new LevelCompiledMessage(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount)),
-                    _sessions.Current);
-
-                break;
-        }
     }
 
     private void RaiseUndoStackEvent(UndoStackChangedMessage stack)
