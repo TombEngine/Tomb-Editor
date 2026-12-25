@@ -23,24 +23,6 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <!--  Dotted texture of the side grip strip (shown with NodeEditor_ShowGrips)  -->
-        <DrawingBrush
-            x:Key="GripStripBrush"
-            TileMode="Tile"
-            Viewport="0,0,4,4"
-            ViewportUnits="Absolute">
-            <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="{DynamicResource Brush_Border}">
-                    <GeometryDrawing.Geometry>
-                        <GeometryGroup>
-                            <RectangleGeometry Rect="3,0,1,1" />
-                            <RectangleGeometry Rect="1,2,1,1" />
-                        </GeometryGroup>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
-
         <!--  Backward-diagonal hatch drawn over locked nodes  -->
         <DrawingBrush
             x:Key="LockedHatchBrush"
@@ -61,7 +43,7 @@
 
         <!--  Link grip bar of a node  -->
         <Style x:Key="GripBarStyle" TargetType="Rectangle">
-            <Setter Property="Fill" Value="{StaticResource GripStripBrush}" />
+            <Setter Property="Fill" Value="{StaticResource FloatingGripBrush}" />
             <Setter Property="Cursor" Value="Cross" />
             <Setter Property="Height" Value="6" />
             <Style.Triggers>
@@ -415,12 +397,10 @@
                                             </Thumb>
 
                                             <!--  Side grip strip  -->
-                                            <Border
-                                                Width="8"
-                                                Margin="3,3,0,3"
+                                            <Thumb
                                                 HorizontalAlignment="Left"
-                                                Background="{StaticResource GripStripBrush}"
                                                 IsHitTestVisible="False"
+                                                Style="{StaticResource FloatingGripStyle}"
                                                 Visibility="{Binding ShowGrips, Converter={StaticResource BoolToVis}}" />
 
                                             <!--  The function the node runs (its primary content) + its arguments  -->

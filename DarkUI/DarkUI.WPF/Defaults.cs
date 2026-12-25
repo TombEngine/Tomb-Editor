@@ -167,6 +167,7 @@ public static class Defaults
 	public static readonly Thickness ToolBar_GripperMargin = new(ToolBar_GripperMarginWidth);
 	public static readonly Rect ToolBar_GripperPatternViewbox = new(0, 0, 4, 4);
 	public static readonly Rect ToolBar_GripperPatternViewport = new(0, 0, 4, 4);
+	public static readonly double FloatingGripSize = 8;
 	public static readonly double ToolBar_OverflowButtonSize = 14;
 	public static readonly double ToolBar_MaxOverflowPopupWidth = 200;
 	public static readonly double ToolBar_DropDownButtonArrowWidth = 6;

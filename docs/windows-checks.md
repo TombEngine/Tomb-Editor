@@ -1820,4 +1820,11 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 12. A pool with a hall above it, both with a flip room in the same group: the pool is dry, its flip room is water, the hall and its flip room
     have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
     the water. A second pool that is water first and dry after the flip: its reflection goes away.
-13. All test projects once, as in step 3 of "How to run the checks".
+13. The tool palette and the object brush toolbox over the 3D view. They stay when you open the level settings or a dialog, click into an
+    undocked panel, or work in another program. An undocked panel, a dialog and the window of another program that lie over them cover them;
+    they never lie on top of a window that is in front of the editor, also right after they appeared there. Minimize, restore and maximize the
+    main window, switch with Alt+Tab, and move it to the second monitor: they go with it and leave no trace on the taskbar. While another
+    program is in front, a click on a tool brings the editor to the front and chooses the tool; while a dialog is open, it does nothing. Drag
+    them by the grip. With the option "Show side grips for
+    nodes" on, the grip of a node looks the same, in the dark and in a light theme.
+14. All test projects once, as in step 3 of "How to run the checks".
