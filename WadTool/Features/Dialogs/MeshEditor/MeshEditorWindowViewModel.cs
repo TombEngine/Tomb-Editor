@@ -256,50 +256,36 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        if (panel.EditingMode == MeshEditingMode.Sphere)
+        {
+            Sphere.Read();
+            return;
+        }
+
+        if (newIndex == -1 && panel.EditingMode != MeshEditingMode.None)
+            return;
+
         switch (panel.EditingMode)
         {
-            case MeshEditingMode.VertexRemap:
-                if (newIndex == -1)
-                    return;
-
-                break;
-
             case MeshEditingMode.VertexEffects:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditEffects(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexWeights:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditWeight(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditColor(panel, newIndex);
                 break;
 
             case MeshEditingMode.FaceAttributes:
-                if (newIndex == -1)
-                    return;
-
                 FaceAttributes.Edit(panel, newIndex);
-                break;
-
-            case MeshEditingMode.Sphere:
-                Sphere.Read();
                 break;
         }
 
         // The part of the mode has told the viewport what it changed, so the mesh is not built again for every painted vertex.
-        if (panel.EditingMode != MeshEditingMode.Sphere)
-            UpdateFields(panel);
+        UpdateFields(panel);
     }
 
     // ---- UI sync ----
