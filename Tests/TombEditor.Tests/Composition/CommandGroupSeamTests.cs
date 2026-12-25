@@ -8,8 +8,11 @@ using TombEditor.Commands;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
 using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
+using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -29,6 +32,20 @@ namespace TombEditor.Tests.Composition;
 public class CommandGroupSeamTests
 {
     private static readonly string[] s_standInIds = ["standin.echo", "standin.refuse", "standin.invalid", "standin.fail"];
+
+    [TestMethod]
+    public void TheContainerOfTheCommandsHoldsTheOpenLevelOfTheEditor_AlsoAfterAnotherOneWasOpened()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        using var rig = GroupHostRig.Create(editor);
+        var document = rig.Services.GetRequiredService<ICurrent<ILevelDocument>>();
+
+        Assert.AreSame(editor.Service<ILevelDocument>(), document.Value);
+
+        editor.Level = Level.CreateSimpleLevel();
+
+        Assert.AreSame(editor.Level, document.Value.Level);
+    }
 
     [TestMethod]
     public void AGroupDeclaresItsInteractiveIdsItself_SoTheCatalogHoldsEachIdOnce_WithTheDescriptorOfItsEntry()

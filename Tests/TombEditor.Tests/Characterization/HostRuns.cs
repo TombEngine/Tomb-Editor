@@ -4,6 +4,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
@@ -39,6 +40,7 @@ internal static class HostRuns
 
         // A command that opens or saves a level never writes the recent files of the user.
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
+        services.AddStateOf(editor);
         services.AddTombEditor(() => editor);
         configure?.Invoke(services);
 

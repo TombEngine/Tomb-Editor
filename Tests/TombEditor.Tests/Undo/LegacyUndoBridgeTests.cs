@@ -4,6 +4,7 @@ using System.Reflection;
 using TombEditor.Composition;
 using TombEditor.Rooms;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -911,6 +912,7 @@ public class LegacyUndoBridgeTests
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+        services.AddStateOf(editor);
         services.AddTombEditor(() => editor);
 
         var provider = services.BuildServiceProvider();

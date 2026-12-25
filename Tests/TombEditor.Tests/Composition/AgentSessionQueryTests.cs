@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.AgentSession;
 using TombEditor.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -157,6 +158,7 @@ public class AgentSessionQueryTests
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+            services.AddStateOf(editor);
             services.AddTombEditor(() => editor);
 
             var rig = new Rig(services.BuildServiceProvider());

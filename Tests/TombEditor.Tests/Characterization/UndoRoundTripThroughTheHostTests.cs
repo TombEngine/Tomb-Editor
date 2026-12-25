@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
 
@@ -78,6 +79,7 @@ public partial class UndoRoundTripThroughTheHostTests
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+            services.AddStateOf(editor);
             services.AddTombEditor(() => editor);
 
             using var provider = services.BuildServiceProvider();
@@ -105,6 +107,7 @@ public partial class UndoRoundTripThroughTheHostTests
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+        services.AddStateOf(editor);
         services.AddTombEditor(() => editor);
 
         using var provider = services.BuildServiceProvider();

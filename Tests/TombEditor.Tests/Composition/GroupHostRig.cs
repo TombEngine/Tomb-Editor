@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
 using TombLib.WPF;
@@ -55,6 +56,7 @@ internal sealed class GroupHostRig : IDisposable
 
         // A command that opens or saves a level never writes the recent files of the user.
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
+        services.AddStateOf(editor);
         services.AddTombEditor(() => editor, paletteRecentsFile: recents);
         configure?.Invoke(services);
 

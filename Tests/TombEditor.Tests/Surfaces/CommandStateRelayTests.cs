@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Rendering;
 using TombLib.Workbench.Commands;
 
@@ -141,6 +142,7 @@ public class CommandStateRelayTests
             var services = new ServiceCollection();
 
             services.AddSingleton<IClipboardQuery>(new SurfaceRig.FakeClipboard());
+            services.AddStateOf(Editor);
             services.AddTombEditor(() => Editor);
 
             _provider = services.BuildServiceProvider();

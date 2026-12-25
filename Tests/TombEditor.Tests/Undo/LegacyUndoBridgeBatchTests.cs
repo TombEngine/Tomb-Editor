@@ -5,6 +5,7 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -241,6 +242,7 @@ public class LegacyUndoBridgeBatchTests
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+            services.AddStateOf(editor);
             services.AddTombEditor(() => editor);
 
             return new Rig(services.BuildServiceProvider());

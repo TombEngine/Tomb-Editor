@@ -181,6 +181,7 @@ public partial class InteractiveCommandHostTests
 
         // No owner, as the runner of the goldens gives: the commands that ask the user only when they have an owner stay silent.
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+        services.AddStateOf(editor);
         services.AddTombEditor(() => editor);
 
         using var provider = services.BuildServiceProvider();
