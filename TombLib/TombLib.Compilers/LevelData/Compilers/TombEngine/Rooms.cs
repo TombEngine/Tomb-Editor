@@ -127,81 +127,119 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private TombEngineRoom BuildRoom(Room room)
         {
+            WarnOfRoomSize(room);
+            WarnOfRoomPosition(room);
+
+            TombEngineRoom newRoom = CreateRoom(room);
+            SetRoomFlags(room, newRoom);
+            SetRoomType(room, newRoom);
+
+            RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
+            SetLightEffect(lighting, newRoom);
+
+            TombEngineRoomMesh mesh = BuildMesh(room);
+            TombEngineVertexEffects.Assign(room, lighting, mesh.Vertices);
+
+            newRoom.Vertices = mesh.Vertices;
+            newRoom.Polygons = mesh.Polygons;
+
+            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
+            ConvertSectors(room, newRoom);
+            ConvertStatics(room, newRoom);
+            ConvertLights(room, newRoom);
+            AddVertexForLights(room, newRoom);
+
+            return newRoom;
+        }
+
+        private void WarnOfRoomSize(Room room)
+        {
             int maxDimensions = _limits[Limit.RoomDimensions];
+
             if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
+            {
                 _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
                     " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
+            }
+        }
 
+        private void WarnOfRoomPosition(Room room)
+        {
             if (room.Position.X <= -1 || room.Position.Z <= -1)
                 _progressReporter.ReportWarn("Room '" + room + "' is out of map bounds. Collision and AI errors may occur. Move room back into the map if it's reachable.");
+        }
 
-            var newRoom = new TombEngineRoom
-            {
-                OriginalRoom = room,
-                Lights = new List<TombEngineRoomLight>(),
-                StaticMeshes = new List<TombEngineRoomStaticMesh>(),
-                Portals = new List<TombEnginePortal>(),
-                Info = CompiledRoomHeader.InfoOf(room),
-                NumXSectors = checked((ushort)room.NumXSectors),
-                NumZSectors = checked((ushort)room.NumZSectors),
-                AlternateRoom = room.Alternated && room.AlternateRoom != null ? _roomRemapping[room.AlternateRoom] : -1,
-                AlternateGroup = room.Alternated ? room.AlternateGroup : -1,
-                Flipped = room.Alternated,
-                FlippedRoom = room.AlternateRoom,
-                BaseRoom = room.AlternateBaseRoom,
-                AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
-                ReverbInfo = room.Properties.Reverberation,
-                Flags = 0
-            };
+        private TombEngineRoom CreateRoom(Room room) => new()
+        {
+            OriginalRoom = room,
+            Lights = new List<TombEngineRoomLight>(),
+            StaticMeshes = new List<TombEngineRoomStaticMesh>(),
+            Portals = new List<TombEnginePortal>(),
+            Info = CompiledRoomHeader.InfoOf(room),
+            NumXSectors = checked((ushort)room.NumXSectors),
+            NumZSectors = checked((ushort)room.NumZSectors),
+            AlternateRoom = room.Alternated && room.AlternateRoom != null ? _roomRemapping[room.AlternateRoom] : -1,
+            AlternateGroup = room.Alternated ? room.AlternateGroup : -1,
+            Flipped = room.Alternated,
+            FlippedRoom = room.AlternateRoom,
+            BaseRoom = room.AlternateBaseRoom,
+            AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
+            ReverbInfo = room.Properties.Reverberation,
+            AmbientLight = NormalizeColorRange(room.Properties.AmbientLight),
+            Flags = 0
+        };
 
-            // Store ambient intensity
-            newRoom.AmbientLight = NormalizeColorRange(room.Properties.AmbientLight);
+        private static void SetRoomFlags(Room room, TombEngineRoom newRoom)
+        {
+            RoomProperties properties = room.Properties;
 
-            // Room flags
-            if (room.Properties.FlagHorizon)
+            if (properties.FlagHorizon)
                 newRoom.Flags |= 0x0008;
-            if (room.Properties.FlagOutside)
+
+            if (properties.FlagOutside)
                 newRoom.Flags |= 0x0020;
 
-            // Not-near-horizon flag (set automatically)
-            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => PortalNeighbors.RoomBehind(p).Properties.FlagHorizon))
+            // The room does not lie beside the horizon.
+            if (!properties.FlagHorizon && !room.PortalsCache.Any(p => PortalNeighbors.RoomBehind(p).Properties.FlagHorizon))
                 newRoom.Flags |= 0x0040;
 
-            if (room.Properties.FlagDamage)
+            if (properties.FlagDamage)
                 newRoom.Flags |= 0x0800;
-            if (room.Properties.FlagCold)
-                newRoom.Flags |= 0x1000;
-            if (room.Properties.FlagNoLensflare)
-                newRoom.Flags |= 0x0080;
-            if (room.Properties.FlagNoCaustics)
-                newRoom.Flags |= 0x0200;
 
-            // Room type
+            if (properties.FlagCold)
+                newRoom.Flags |= 0x1000;
+
+            if (properties.FlagNoLensflare)
+                newRoom.Flags |= 0x0080;
+
+            if (properties.FlagNoCaustics)
+                newRoom.Flags |= 0x0200;
+        }
+
+        private static void SetRoomType(Room room, TombEngineRoom newRoom)
+        {
             switch (room.Properties.Type)
             {
                 case RoomType.Water:
                     newRoom.Flags |= 0x0001;
                     break;
+
                 case RoomType.Quicksand:
                     newRoom.Flags |= 0x0004;
                     break;
             }
+        }
 
-            RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
-            RoomLightEffect lightEffect = lighting.Effect;
-
-            // Light effect
+        private static void SetLightEffect(RoomLighting lighting, TombEngineRoom newRoom)
+        {
             newRoom.WaterScheme = lighting.WaterScheme;
 
-            switch (lightEffect)
-            {
-                case RoomLightEffect.GlowAndMovement:
-                case RoomLightEffect.Glow:
-                case RoomLightEffect.Mist:
-                    newRoom.Flags |= 0x0100;
-                    break;
-            }
+            if (lighting.Effect is RoomLightEffect.GlowAndMovement or RoomLightEffect.Glow or RoomLightEffect.Mist)
+                newRoom.Flags |= 0x0100;
+        }
 
+        private TombEngineRoomMesh BuildMesh(Room room)
+        {
             var mesh = new TombEngineRoomMesh(room, _roomTextures, _progressReporter);
             mesh.AddOwnFaces();
 
@@ -209,50 +247,44 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 mesh.AddMergedStatics();
 
             mesh.AddImportedGeometry(_smoothedFaces);
+            return mesh;
+        }
 
-            newRoom.Vertices = mesh.Vertices;
-            newRoom.Polygons = mesh.Polygons;
-
-            TombEngineVertexEffects.Assign(room, lighting, newRoom.Vertices);
-
-            // Build portals
-            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
-            ConvertSectors(room, newRoom);
-
-            foreach (var instance in room.Objects.OfType<StaticInstance>())
+        private void ConvertStatics(Room room, TombEngineRoom newRoom)
+        {
+            foreach (StaticInstance instance in room.Objects.OfType<StaticInstance>())
             {
-                var sm = _level.Settings?.WadTryGetStatic(instance.WadObjectId);
+                if (_level.Settings.WadTryGetStatic(instance.WadObjectId) is null)
+                    continue;
 
-                if (sm != null)
-                    newRoom.StaticMeshes.Add(new TombEngineRoomStaticMesh
-                    {
-                        X = (int)Math.Round(newRoom.Info.X + instance.Position.X),
-                        Y = (int)-Math.Round(room.WorldPos.Y + instance.Position.Y),
-                        Z = (int)Math.Round(newRoom.Info.Z + instance.Position.Z),
-                        Yaw = ToTrAngle(instance.RotationY),
-                        Scale = instance.Scale,
-                        ObjectID = checked((ushort)instance.WadObjectId.TypeId),
-                        Flags = (ushort)(0x0007), // FIXME: later let user choose if solid (0x0007) or soft (0x0005)!
-                        Color = new Vector4(NormalizeColorRange(instance.Color), 1.0f),
-                        HitPoints = 0,
-                        LuaName = instance.LuaName ?? string.Empty
-                    });
-            }
-
-            ConvertLights(room, newRoom);
-
-            // The engine skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
-            // It lies in the middle of a sector, where it meets no vertex of another room.
-            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
-            {
-                newRoom.Vertices.Add(new TombEngineVertex
+                newRoom.StaticMeshes.Add(new TombEngineRoomStaticMesh
                 {
-                    Position = new Vector3(Level.SectorSizeUnit * 1.5f, -room.WorldPos.Y, Level.SectorSizeUnit * 1.5f),
-                    Color = newRoom.AmbientLight
+                    X = (int)Math.Round(newRoom.Info.X + instance.Position.X),
+                    Y = (int)-Math.Round(room.WorldPos.Y + instance.Position.Y),
+                    Z = (int)Math.Round(newRoom.Info.Z + instance.Position.Z),
+                    Yaw = ToTrAngle(instance.RotationY),
+                    Scale = instance.Scale,
+                    ObjectID = checked((ushort)instance.WadObjectId.TypeId),
+                    Flags = 0x0007, // FIXME: later let user choose if solid (0x0007) or soft (0x0005)!
+                    Color = new Vector4(NormalizeColorRange(instance.Color), 1.0f),
+                    HitPoints = 0,
+                    LuaName = instance.LuaName ?? string.Empty
                 });
             }
+        }
 
-            return newRoom;
+        // The engine skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+        // It lies in the middle of a sector, where it meets no vertex of another room.
+        private static void AddVertexForLights(Room room, TombEngineRoom newRoom)
+        {
+            if (newRoom.Vertices.Count > 0 || newRoom.Lights.Count == 0)
+                return;
+
+            newRoom.Vertices.Add(new TombEngineVertex
+            {
+                Position = new Vector3(Level.SectorSizeUnit * 1.5f, -room.WorldPos.Y, Level.SectorSizeUnit * 1.5f),
+                Color = newRoom.AmbientLight
+            });
         }
 
         private void ConvertLights(Room room, TombEngineRoom newRoom)
