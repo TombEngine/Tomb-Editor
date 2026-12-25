@@ -2114,10 +2114,19 @@ namespace TombLib.LevelData.IO
             {
                 if (restoreArgumentNames)
                 {
-                    // Restore argument names for old chunk version.
+                    // The old chunk version has no names, only the order of the function.
                     var function = ScriptingUtils.NodeFunctions.First(f => f.Signature == node.Function);
-                    for (int i = 0; i < node.Arguments.Count; i++)
+                    int knownCount = Math.Min(node.Arguments.Count, function.Arguments.Count);
+
+                    for (int i = 0; i < knownCount; i++)
                         node.Arguments[i] = new TriggerNodeArgument() { Name = function.Arguments[i].Name, Value = node.Arguments[i].Value };
+
+                    if (node.Arguments.Count != function.Arguments.Count)
+                    {
+                        logger.Warn("Node '" + node.Name + "' was saved without argument names and '" + node.Function + "' has another number of arguments now. Check its values.");
+                        node.Arguments.RemoveRange(knownCount, node.Arguments.Count - knownCount);
+                        node.FixArguments(function);
+                    }
                 }
                 else
                 {

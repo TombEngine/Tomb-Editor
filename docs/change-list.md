@@ -274,6 +274,7 @@ A level compiles as before, with these exceptions:
 | new warning (TRNG) | Settings of animated textures exist for 40 sets; a level with more said nothing | A warning with the number of sets. Sets that no face shows lose their settings first |
 | new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
 | fix (Tomb Engine) | When a newer catalog of nodes had lost or renamed an argument of a node, and not the last one, the node showed and built the values of the arguments after it at wrong places, and the next save kept that | Each value stays with the name of its argument. A level that was saved with values at wrong places already has to be put right by hand |
+| fix (Tomb Engine) | An event set of an old level was lost when a node had fewer arguments in the present catalog than in the file, which has no names of arguments | The set opens. The values keep their order, those too many are left out and new ones get their default |
 
 An old level can show these warnings for the first time. The level itself is the same as before.
 

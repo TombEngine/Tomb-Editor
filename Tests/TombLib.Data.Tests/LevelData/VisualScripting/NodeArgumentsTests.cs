@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
@@ -40,6 +41,35 @@ public class NodeArgumentsTests
 
         CollectionAssert.AreEqual(saved, again);
     }
+
+    [TestMethod]
+    [DataRow("a,b", "a=1,b=2", DisplayName = "The same number")]
+    [DataRow("a", "a=1", DisplayName = "Fewer arguments")]
+    [DataRow("a,b,c", "a=1,b=2,c=default c", DisplayName = "More arguments")]
+    public void ValuesWithoutNames_KeepTheOrderOfTheFunction(string catalog, string expected)
+    {
+        byte[] saved = Save(new TriggerNodeAction { Function = Signature, Name = NameThatIsReplaced });
+        ReplaceNameByOldArguments(saved, "1", "2");
+
+        Assert.AreEqual(expected, WithFunction(catalog, () => Text(Load(saved))));
+    }
+
+    // An old file has a chunk with the bare value for each argument. Two of them with one character each are as long as the chunk of this name.
+    private const string NameThatIsReplaced = "twelve chars";
+
+    private static void ReplaceNameByOldArguments(byte[] file, params string[] values)
+    {
+        byte[] name = Chunk("TeNodeName", NameThatIsReplaced);
+        byte[] arguments = [.. values.SelectMany(static value => Chunk("TeNodeArg", value))];
+        int start = file.AsSpan().IndexOf(name);
+
+        Assert.IsTrue(start >= 0, "The name of the node is in the file.");
+        Assert.AreEqual(name.Length, arguments.Length);
+        arguments.CopyTo(file, start);
+    }
+
+    private static byte[] Chunk(string id, string value)
+        => [(byte)id.Length, .. Encoding.ASCII.GetBytes(id), (byte)value.Length, .. Encoding.UTF8.GetBytes(value)];
 
     private static TriggerNodeAction Node(params string[] arguments)
     {
