@@ -59,6 +59,7 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A wad with such a number changed the game version of the level when it was loaded | The game version stays |
 | fix | A default texture, a color of the palette, a favorite of the content browser and the name that "Copy Lua name to clipboard" gives an object were lost when you closed the level without another change, because nothing asked to save | Each of them marks the level as changed. The new Lua name can be undone |
 | fix | Converting a TRNG project to Tomb Engine left out three corrections that a TR4 project gets: Lara bumped into the fire rope and ANIMATING12 to ANIMATING16, which have no collision in the old engine, and the turn switch kept the box of its key frames | The objects are the same as from a TR4 project. A project that was converted before keeps the wrong boxes until it is converted again |
+| fix | Converting a project with several wads to Tomb Engine gave objects of two wads the same slot, if Tomb Engine has none for them (ANIMATING33 and up). The one of the first wad stood in the level for both | Each of them has a slot of its own. An object that several wads have keeps one slot in all of them |
 
 ### Rooms, objects and selection
 

@@ -9,14 +9,14 @@ log
   Moveable #470: -> [1234] Sprite sequence #1234
   Saving <folder>/wad0.wad2 to <folder>/wad0_TombEngine.wad2
   GUIDE -> [180] GUIDE
-  WARNING:     Slot GUIDE_MIP is not supported by TombEngine and it will be remapped to ANIMATING33
-  GUIDE_MIP -> [1232] ANIMATING33
-  WARNING:     Slot VON_CROY_MIP is not supported by TombEngine and it will be remapped to ANIMATING34
-  VON_CROY_MIP -> [1233] ANIMATING34
-  WARNING:     Slot SCALING_TRAPDOOR is not supported by TombEngine and it will be remapped to ANIMATING35
-  SCALING_TRAPDOOR -> [1234] ANIMATING35
+  WARNING:     Slot GUIDE_MIP is not supported by TombEngine and it will be remapped to ANIMATING34
+  GUIDE_MIP -> [1233] ANIMATING34
+  WARNING:     Slot VON_CROY_MIP is not supported by TombEngine and it will be remapped to ANIMATING36
+  VON_CROY_MIP -> [1235] ANIMATING36
+  WARNING:     Slot SCALING_TRAPDOOR is not supported by TombEngine and it will be remapped to ANIMATING37
+  SCALING_TRAPDOOR -> [1236] ANIMATING37
   Moveable #464: -> [1355] MISC_SPRITES
-  Moveable #470: -> [1235] Sprite sequence #1235
+  Moveable #470: -> [1234] Sprite sequence #1234
   Saving <folder>/wad1.wad2 to <folder>/wad1_TombEngine.wad2
    
   Project was converted successfully!
@@ -38,10 +38,10 @@ sprites 1234 Sprite sequence #1234: was 470
 
 wad 1: TombEngine, notes "Autoconverted from palace.prj2"
 moveable 180 GUIDE: was 37
-moveable 1232 ANIMATING33: was 38
-moveable 1233 ANIMATING34: was 40
-moveable 1234 ANIMATING35: was 129
-sprites 1235 Sprite sequence #1235: was 470
+moveable 1233 ANIMATING34: was 38
+moveable 1235 ANIMATING36: was 40
+moveable 1236 ANIMATING37: was 129
+sprites 1234 Sprite sequence #1234: was 470
 sprites 1355 MISC_SPRITES: was 464
 
 level: what changes (- before, + after)
@@ -67,5 +67,5 @@ level: what changes (- before, + after)
   + room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='quest_item4_1' LuaProperties={} Ocb=0 Position=(35.000,0.000,35.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#255
   + room[0] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='puzzle_item6_2' LuaProperties={} Ocb=0 Position=(37.000,0.000,37.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#180
   + room[0] obj[3] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1233_3' LuaProperties={} Ocb=0 Position=(38.000,0.000,38.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1233
-  + room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1233_4' LuaProperties={} Ocb=0 Position=(40.000,0.000,40.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1233
-  + room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1234_5' LuaProperties={} Ocb=0 Position=(129.000,0.000,129.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1234
+  + room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1235_4' LuaProperties={} Ocb=0 Position=(40.000,0.000,40.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1235
+  + room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #1236_5' LuaProperties={} Ocb=0 Position=(129.000,0.000,129.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1236

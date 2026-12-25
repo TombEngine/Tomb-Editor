@@ -369,10 +369,16 @@ namespace TombLib.LevelData.IO
                 // Now convert resources to new format
                 List<ReferencedWad> newWads = new List<ReferencedWad>();
                 Dictionary<uint, uint> remappedSlots = new Dictionary<uint, uint>();
+                Dictionary<uint, uint> remappedExtraSprites = new Dictionary<uint, uint>();
 
                 string newFileName;
                 string newPath;
                 bool addedTimex = false;
+
+                // Get base remap object which is ANIMATING33 (first animating which doesn't exist in any legacy engines).
+                // All wads of the level count on from it, so that two objects never get the same slot.
+                bool isMoveable;
+                uint remappedObjectIndex = TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, "ANIMATING33", out isMoveable).Value;
 
                 foreach (ReferencedWad wadRef in level.Settings.Wads)
                 {
@@ -383,10 +389,6 @@ namespace TombLib.LevelData.IO
                     if (wad.HasDamagedData)
                         progressReporter.ReportWarn("Parts of the wad '" + wad.FileName + "' are damaged and could not be read. They will be missing from the converted wad.");
 
-                    // Get base remap object which is ANIMATING33 (first animating which doesn't exist in any legacy engines)
-                    bool isMoveable;
-                    uint remappedObjectIndex = TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, "ANIMATING33", out isMoveable).Value;
-
                     // Copy all objects to new wad
                     foreach (KeyValuePair<WadMoveableId, WadMoveable> moveable in wad.Moveables)
                     {
@@ -396,10 +398,12 @@ namespace TombLib.LevelData.IO
 
                         if (tombEngineSlots.Count == 0)
                         {
-                            newSlot = remappedObjectIndex;
+                            // An object that several wads have keeps the slot that it got first, so that the first wad still goes before the others.
+                            if (!remappedSlots.TryGetValue(moveable.Key.TypeId, out newSlot))
+                                newSlot = remappedObjectIndex++;
+
                             string newIdName = TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, newSlot);
                             progressReporter.ReportWarn("    Slot " + oldId + " is not supported by TombEngine and it will be remapped to " + newIdName);
-                            remappedObjectIndex++;
                         }
                         else
                         {
@@ -482,8 +486,11 @@ namespace TombLib.LevelData.IO
 
                         if (!newId.HasValue)
                         {
-                            newSlot = remappedObjectIndex;
-                            remappedObjectIndex++;
+                            if (!remappedExtraSprites.TryGetValue(sequence.Key.TypeId, out newSlot))
+                            {
+                                newSlot = remappedObjectIndex++;
+                                remappedExtraSprites.Add(sequence.Key.TypeId, newSlot);
+                            }
                         }
                         else
                         {

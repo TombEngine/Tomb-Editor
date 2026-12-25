@@ -25,4 +25,19 @@ public class WadRulesTests
         Assert.IsNotNull(slot);
         Assert.AreEqual(name, TrCatalog.GetMoveableName(version, slot.Value));
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void TheObjectsWithACollisionInTheEngineAreThoseThatTheCatalogCallsSo(TRVersion.Game version)
+    {
+        WadRules rules = EngineSpec.Of(version).Wads;
+
+        Assert.AreEqual("FIREROPE ANIMATING12 ANIMATING13 ANIMATING14 ANIMATING15 ANIMATING16", NamesOf(rules.SlotsWithoutCollision));
+        Assert.AreEqual("TURN_SWITCH", NamesOf(rules.SlotsWithFixedWidth));
+
+        string NamesOf(IEnumerable<uint> slots)
+            => string.Join(' ', slots.Select(slot => TrCatalog.GetMoveableName(version, slot)));
+    }
 }

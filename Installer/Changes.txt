@@ -144,6 +144,7 @@ Tomb Editor - level compiler:
  * Fixed puzzle items and holes of TR1 and TR2 wads getting lost or mixed up when converting to TEN.
  * Fixed many objects, sprites and sounds of TR1 to TR5 getting lost or becoming other ones when converting to TEN.
  * Fixed wrong collision of the fire rope, turn switch and ANIMATING12 to ANIMATING16 when converting TRNG projects to TEN.
+ * Fixed objects of different wads getting the same ANIMATING slot when converting projects with several wads to TEN.
  * Fixed "Remove unused objects" removing objects that TR1, TR2 and TR3 make themselves, such as mutants from pods and keys in the inventory.
  * Fixed objects of classic engines running state changes or commands of another animation when some of their own do not fit the engine.
  * Fixed the warning about too long sounds measuring the file instead of the converted sound.

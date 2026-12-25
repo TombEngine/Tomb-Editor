@@ -16,12 +16,7 @@ namespace TombLib.Data.Tests.LevelData.IO;
 /// wad are small and made in code, so the goldens do not depend on the wad that ships with the editors.
 /// </summary>
 /// <remarks>
-/// Recorded as they are, although they are wrong:
-/// <list type="bullet">
-/// <item>In the project with two wads GUIDE_MIP of the first wad and VON_CROY_MIP of the second one get the same slot, so the second one cannot be seen. GUIDE_MIP itself and the font sprites, which
-/// both wads have, get two slots each.</item>
-/// <item>The wad with vehicles and the load and save items gets no stopwatch.</item>
-/// </list>
+/// Recorded as it is, although it is wrong: the wad with vehicles and the load and save items gets no stopwatch.
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
@@ -96,6 +91,7 @@ public class TombEngineConverterTests
         Golden.Verify(s_goldenFolder, "TombEngineConversion.TR4.OneWad", result.Replace($"GameVersion={version}\n", "GameVersion=TR4\n", StringComparison.Ordinal));
     }
 
+    // The extra objects of all wads have slots of their own, and one that both wads have has the same slot in both.
     [TestMethod]
     public void AProjectWithTwoWadsIsConvertedAsTheGoldenSays()
     {
