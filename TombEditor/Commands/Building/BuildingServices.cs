@@ -27,7 +27,7 @@ namespace TombEditor.Commands.Building;
 /// The cores of the building blocks (<see cref="IBuildingServices"/>): each one plans its block with the planners of <c>TombLib.LevelData.Building</c>, which
 /// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="AdjoiningRooms.Make"/>
 /// (<c>rooms.create-adjoining</c>), <see cref="RoomPortals.Create"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
-/// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="TriggerPlacing"/>. The command run
+/// step (as <c>geometry.flatten</c>), <see cref="ObjectServices.Place"/> (<c>objects.add</c>) and <see cref="TriggerPlacing"/>. The command run
 /// gathers their undo steps into one, named after the command.
 /// </summary>
 /// <remarks>
@@ -37,8 +37,8 @@ namespace TombEditor.Commands.Building;
 /// <param name="editor">Gives the editor whose level the blocks change.</param>
 /// <param name="sectors">Reads the sectors back, for the fingerprint of an area that a block reshaped.</param>
 /// <param name="rooms">Reads a room back, for the corridor room.</param>
-/// <param name="objects">Places objects with the checks of the editor and gives their addresses.</param>
-public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSectorServices> sectors, IRoomServices rooms, IObjectServices objects) : IBuildingServices
+/// <param name="objects">Places objects with the checks of the editor, for an agent.</param>
+public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSectorServices> sectors, IRoomServices rooms, ICurrent<AgentObjectServices> objects) : IBuildingServices
 {
     private Editor Current
         => editor.Current;
@@ -147,14 +147,14 @@ public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSector
         // Everything is checked; from here on the editor changes the level.
         var doorInstance = new MoveableInstance { WadObjectId = new WadMoveableId(doorId), RotationY = door.RotationY };
 
-        objects.Place(room, door.Sector, doorInstance);
+        objects.Value.Place(room, door.Sector, doorInstance);
 
         MoveableInstance? openerInstance = null;
 
         if (fixture is not null && openerId is { } id)
         {
             openerInstance = new MoveableInstance { WadObjectId = new WadMoveableId(id), RotationY = fixture.RotationY };
-            objects.Place(openerRoom, fixture.Sector, openerInstance);
+            objects.Value.Place(openerRoom, fixture.Sector, openerInstance);
         }
 
         List<TriggerInstance> triggers = Triggers(arguments, area, doorInstance, openerInstance);

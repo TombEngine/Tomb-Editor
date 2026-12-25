@@ -16,7 +16,7 @@ using Keys = TombLib.Input.EditorKey;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The bodies of the interactive commands that add objects: at the sectors that are selected, or where the user clicks next. Their entries in the command table are in
+/// The bodies of the interactive commands that add objects and place Lara: at the sectors that are selected, or where the user clicks next. Their entries in the command table are in
 /// <see cref="ObjectInteractiveCommands"/>.
 /// </summary>
 /// <param name="session">The session of the level.</param>
@@ -25,7 +25,8 @@ namespace TombEditor.Commands.Objects;
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="placing">Places objects.</param>
-/// <param name="objects">The cores of the objects.</param>
+/// <param name="objects">Makes objects, for the user.</param>
+/// <param name="clicks">Starts the placement of an object by a click.</param>
 internal sealed class ObjectPlacementCommands(
     LevelSession session,
     ISelectionService selection,
@@ -33,7 +34,8 @@ internal sealed class ObjectPlacementCommands(
     INotificationService notifications,
     EditorUndoManager history,
     ObjectPlacing placing,
-    ObjectServices objects)
+    UserObjectServices objects,
+    ObjectClickPlacement clicks)
 {
     /// <summary>
     /// Asks for a trigger over the selected sectors. It points at the bookmarked object when the command says so, when Shift is held or when no object with a position is selected, else at the selected one.
@@ -52,11 +54,11 @@ internal sealed class ObjectPlacementCommands(
     /// <summary>Starts the placement mode for a kind of object.</summary>
     /// <param name="kind">The kind.</param>
     public void BeginPlacement(AddableObjectKind kind)
-        => CommandRefusedException.ReportOn(notifications, () => objects.BeginPlacement(kind));
+        => CommandRefusedException.ReportOn(notifications, () => clicks.BeginPlacement(kind));
 
     /// <summary>Starts the placement mode for the item that is chosen in the item browser.</summary>
     public void BeginItemPlacement()
-        => CommandRefusedException.ReportOn(notifications, objects.BeginItemPlacement);
+        => CommandRefusedException.ReportOn(notifications, clicks.BeginItemPlacement);
 
     /// <summary>Places a box volume over the selected area, for TombEngine levels only, and lets the user edit it.</summary>
     /// <param name="editVolume">Lets the user edit the volume.</param>
@@ -88,4 +90,23 @@ internal sealed class ObjectPlacementCommands(
 
         CommandRefusedException.ReportOn(notifications, () => objects.AddGhostBlocks(room, selection.Sectors.Region));
     }
+
+    /// <summary>Moves Lara to the selected sectors.</summary>
+    public void MoveLara()
+    {
+        if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || selection.Room is not { } room)
+            return;
+
+        // Lara goes to the start corner of the selection when it is selected (for a shape, the lowest corner of its bounds), else to its first sector.
+        SectorSelection sectors = selection.Sectors;
+        VectorInt2 target = sectors.Region.Contains(sectors.Start) ? sectors.Start : sectors.Region.SectorsWidened().First();
+
+        MoveLara(room, target);
+    }
+
+    /// <summary>Moves Lara to a sector, or adds her to a level that has none.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    public void MoveLara(Room room, VectorInt2 sector)
+        => CommandRefusedException.ReportOn(notifications, () => objects.MoveLara(room, sector));
 }

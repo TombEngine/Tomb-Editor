@@ -9,6 +9,7 @@ using TombEditor.Composition;
 using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Services;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 
@@ -24,8 +25,8 @@ namespace TombEditor.Commands.Navigation;
 /// through <see cref="ISelection"/> and changes nothing.
 /// </remarks>
 /// <param name="editor">Gives the editor whose view moves.</param>
-/// <param name="objects">Resolves the address of an object.</param>
-public sealed class NavigationServices(EditorAccessor editor, IObjectServices objects) : INavigationServices
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
+public sealed class NavigationServices(EditorAccessor editor, ICurrent<ObjectLookup> lookup) : INavigationServices
 {
     /// <inheritdoc />
     public FocusResult Focus(FocusArguments arguments)
@@ -38,7 +39,7 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
             if (arguments.Room is not null || arguments.Area is not null)
                 throw new CommandInvalidArgumentsException("Give either object, or room with an optional area, not both: the object names its room.");
 
-            ObjectInstance instance = objects.Resolve(target);
+            ObjectInstance instance = lookup.Value.Resolve(target);
             Room objectRoom = instance.Room ?? throw new CommandInvalidArgumentsException("The object is not part of a room.");
 
             current.SelectRoom(objectRoom);

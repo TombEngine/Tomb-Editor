@@ -20,7 +20,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="session">The session of the level.</param>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
-internal sealed class ObjectLuaProperties(LevelSession session, ILevelDocument document, EditorUndoManager history)
+public sealed class ObjectLuaProperties(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     private LevelSettings Settings
         => session.Level.Settings;

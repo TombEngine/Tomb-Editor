@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Reflection;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Sessions;
 using TombEditor.Tests.Undo;
@@ -22,6 +23,7 @@ public sealed class UserAndAgentCoresTests
 
     private static readonly (Type User, Type Agent)[] s_pairs =
     [
+        (typeof(UserObjectServices), typeof(AgentObjectServices)),
         (typeof(UserSectorServices), typeof(AgentSectorServices))
     ];
 
@@ -86,6 +88,27 @@ public sealed class UserAndAgentCoresTests
             Assert.AreEqual(1, editor.Level.Rooms[0].Portals.Count());
 
             return editor.SelectedSectors == selected;
+        }
+    }
+
+    [TestMethod]
+    public void AnObjectOfTheUserIsSelected_AndOneOfTheAgentLeavesTheSelectionAlone()
+    {
+        Assert.IsTrue(IsSelected(static editor => editor.Service<UserObjectServices>()));
+        Assert.IsFalse(IsSelected(static editor => editor.Service<AgentObjectServices>()));
+
+        static bool IsSelected(Func<Editor, ObjectServices> getCores)
+        {
+            using Editor editor = UndoTestSupport.CreateEditor();
+            Room room = editor.Level.Rooms[0];
+
+            Assert.IsNull(editor.SelectedObject);
+
+            ObjectInstance added = getCores(editor).Add(room, new VectorInt2(2, 2), AddableObjectKind.Camera, null, null);
+
+            Assert.AreSame(added, room.Objects.Single());
+
+            return ReferenceEquals(editor.SelectedObject, added);
         }
     }
 

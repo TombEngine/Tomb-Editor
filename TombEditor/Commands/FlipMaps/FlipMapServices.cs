@@ -4,24 +4,25 @@ using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Rooms;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Commands.FlipMaps;
 
 /// <summary>
-/// The cores of the FlipMaps command group (see <see cref="IFlipMapServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the FlipMaps command group (see <see cref="IFlipMapServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="flipRooms">Makes and deletes flip rooms.</param>
+public sealed class FlipMapServices(LevelSession session, EditorUndoManager history, ILevelDocument document, FlipRooms flipRooms) : IFlipMapServices
 {
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public FlipMapListResult List(FlipMapListArguments arguments)
@@ -86,7 +87,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         if (level.Rooms.All(static slot => slot is not null))
             throw new CommandRefusedException("The level has no free room slot for the flip room; delete a room first.", PopupType.Warning);
 
-        Current.Service<FlipRooms>().Make(room, (short)arguments.Group);
+        flipRooms.Make(room, (short)arguments.Group);
 
         return new FlipRoomResult(Pair(level, room), true);
     }
@@ -105,7 +106,7 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
         int group = baseRoom.AlternateGroup;
         int triggers = DeletionNotice.CountForRooms(level, [flipRoom]);
 
-        Current.Service<FlipRooms>().Delete(baseRoom);
+        flipRooms.Delete(baseRoom);
 
         return new RemoveFlipRoomResult(RoomLookup.GetSlot(level, baseRoom), flipSlot, group, triggers);
     }
@@ -127,15 +128,13 @@ public sealed class FlipMapServices(EditorAccessor editor) : IFlipMapServices
             return new FlipRoomResult(Pair(level, baseRoom), false);
 
         // The room options panel changes the group of a pair in the same way.
-        Editor current = Current;
-
-        current.UndoManager.PushAlternateGroupChanged(room, opposite);
+        history.PushAlternateGroupChanged(room, opposite);
 
         room.AlternateGroup = (short)arguments.Group;
         opposite.AlternateGroup = (short)arguments.Group;
 
-        current.RoomPropertiesChange(room);
-        current.RoomPropertiesChange(opposite);
+        document.AnnounceRoomPropertiesChange(room);
+        document.AnnounceRoomPropertiesChange(opposite);
 
         return new FlipRoomResult(Pair(level, baseRoom), true);
     }

@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.ImportedGeometries;
@@ -17,7 +18,7 @@ namespace TombEditor.Commands.ImportedGeometries;
 public sealed class ImportedGeometryCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IImportedGeometryServices services,
+    ICurrent<IImportedGeometryServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
@@ -30,10 +31,10 @@ public sealed class ImportedGeometryCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<ImportedGeometryListArguments, ImportedGeometryListResult>(ImportedGeometryCommandIds.List, "ImportedGeometry.List", services.List);
-        yield return Core<LoadImportedGeometryArguments, LoadImportedGeometryResult>(ImportedGeometryCommandIds.Load, "ImportedGeometry.Load", services.Load);
-        yield return Core<RemoveImportedGeometryArguments, RemoveImportedGeometryResult>(ImportedGeometryCommandIds.Remove, "ImportedGeometry.Remove", services.Remove);
-        yield return Core<AddImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Add, "ImportedGeometry.Add", services.Add);
-        yield return Core<EditImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Edit, "ImportedGeometry.Edit", services.Edit);
+        yield return Query<ImportedGeometryListArguments, ImportedGeometryListResult>(ImportedGeometryCommandIds.List, "ImportedGeometry.List", arguments => services.Value.List(arguments));
+        yield return Core<LoadImportedGeometryArguments, LoadImportedGeometryResult>(ImportedGeometryCommandIds.Load, "ImportedGeometry.Load", arguments => services.Value.Load(arguments));
+        yield return Core<RemoveImportedGeometryArguments, RemoveImportedGeometryResult>(ImportedGeometryCommandIds.Remove, "ImportedGeometry.Remove", arguments => services.Value.Remove(arguments));
+        yield return Core<AddImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Add, "ImportedGeometry.Add", arguments => services.Value.Add(arguments));
+        yield return Core<EditImportedGeometryArguments, ImportedGeometryResult>(ImportedGeometryCommandIds.Edit, "ImportedGeometry.Edit", arguments => services.Value.Edit(arguments));
     }
 }

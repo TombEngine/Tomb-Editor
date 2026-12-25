@@ -516,7 +516,7 @@ public class ObjectsCommandTests
             hall.AddObject(rig.Editor.Level, other);
 
             ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })).ReadValue<ObjectResult>()!;
-            ObjectInstance named = ObjectServices.For(rig.Editor).Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
+            ObjectInstance named = rig.Editor.Service<ObjectLookup>().Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
 
             Assert.AreNotSame(other, named, "The trigger with the same area is not the piece.");
             Assert.IsNull(rig.Handles.SwitchTrigger.Room, "The trigger that was split is gone.");
@@ -557,7 +557,7 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            ObjectServices objects = ObjectServices.For(rig.Editor);
+            ObjectProperties objects = rig.Editor.Service<ObjectProperties>();
             PositionAndScriptBasedObjectInstance door = rig.Editor.Level.GetAllObjects().OfType<PositionAndScriptBasedObjectInstance>().Single(static item => item.LuaName == "door_main");
 
             objects.Rename(door, "door_side");
@@ -1187,7 +1187,7 @@ public class ObjectsCommandTests
 
     private static object Target(Editor editor, ObjectInstance instance)
     {
-        ObjectResult described = ObjectServices.For(editor).Describe(instance);
+        ObjectResult described = editor.Service<ObjectLookup>().Describe(instance);
 
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }

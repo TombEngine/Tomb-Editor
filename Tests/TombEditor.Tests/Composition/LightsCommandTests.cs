@@ -92,7 +92,7 @@ public class LightsCommandTests
             run.AssertCompleted();
 
             LightResult added = run.ReadValue<LightResult>()!;
-            var light = (LightInstance)ObjectServices.For(rig.Editor).Resolve(new ObjectTarget(0, added.Light.Object.Index, added.Light.Fingerprint));
+            var light = (LightInstance)rig.Editor.Service<ObjectLookup>().Resolve(new ObjectTarget(0, added.Light.Object.Index, added.Light.Fingerprint));
 
             Assert.AreEqual(LightType.Spot, light.Type);
             Assert.AreEqual(hall.GetFloorMidpointPosition(3, 2) + new Vector3(0.0f, 768.0f, 0.0f), light.Position);
@@ -300,7 +300,7 @@ public class LightsCommandTests
 
     private static object Target(Editor editor, ObjectInstance instance)
     {
-        ObjectResult described = ObjectServices.For(editor).Describe(instance);
+        ObjectResult described = editor.Service<ObjectLookup>().Describe(instance);
 
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }

@@ -43,7 +43,6 @@ using TombEditor.Viewport;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
-using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
@@ -224,7 +223,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<RoomsCommandContributor>();
 
         // Objects.
-        services.AddSingleton<IObjectServices, ObjectServices>();
         services.AddCommandGroup<ObjectsCommandContributor>();
 
         // Clipboard: Cut, Copy and Paste of the Edit menu, over the clipboard of the system.
@@ -292,7 +290,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<TexturingAssistantCommandContributor>();
 
         // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
-        services.AddSingleton<ILightServices, LightServices>();
         services.AddCommandGroup<LightsCommandContributor>();
 
         // Lighting assistant: the estimated light of rooms and the rooms that are too dark or flat.
@@ -302,23 +299,18 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<PlaceablesCommandContributor>();
 
         // Triggers: the trigger types and parameters that the game version offers, and the triggers that are added and changed.
-        services.AddSingleton<ITriggerServices, TriggerServices>();
         services.AddCommandGroup<TriggersCommandContributor>();
 
         // Volumes: the volumes and the event sets of a Tomb Engine level.
-        services.AddSingleton<IVolumeServices, VolumeServices>();
         services.AddCommandGroup<VolumesCommandContributor>();
 
         // Flip maps: the flip groups, their room pairs and the triggers that turn them on and off.
-        services.AddSingleton<IFlipMapServices, FlipMapServices>();
         services.AddCommandGroup<FlipMapsCommandContributor>();
 
         // Cameras: the cameras, the flyby cameras and their sequences, and the sinks.
-        services.AddSingleton<ICameraServices, CameraServices>();
         services.AddCommandGroup<CamerasCommandContributor>();
 
         // Imported geometry: the models of the level and the objects that place them.
-        services.AddSingleton<IImportedGeometryServices, ImportedGeometryServices>();
         services.AddCommandGroup<ImportedGeometryCommandContributor>();
 
         // Level setup: the game version, paths and options of the level, and its wads and sound catalogs.

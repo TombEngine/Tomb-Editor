@@ -24,7 +24,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="navigation">Selects rooms for the user.</param>
 /// <param name="search">Finds and shows objects.</param>
-/// <param name="objects">The cores of the objects.</param>
+/// <param name="clicks">Tells which item is chosen in the item browser.</param>
 internal sealed class ObjectSelectionCommands(
     LevelSession session,
     ISelectionService selection,
@@ -33,7 +33,7 @@ internal sealed class ObjectSelectionCommands(
     INotificationService notifications,
     RoomNavigation navigation,
     ObjectSearch search,
-    ObjectServices objects)
+    ObjectClickPlacement clicks)
 {
     /// <summary>Selects the sector of the lowest floor below the selected object.</summary>
     public void SelectFloorBelowSelected()
@@ -151,7 +151,7 @@ internal sealed class ObjectSelectionCommands(
     public void LocateItem()
         => CommandRefusedException.ReportOn(notifications, () =>
         {
-            ItemType item = objects.GetChosenItem();
+            ItemType item = clicks.GetChosenItem();
 
             if (!search.ShowNext(instance => instance is ItemInstance found && found.ItemType == item))
                 notifications.NotifyOrClear("No object of the selected item type found.", PopupType.Info);

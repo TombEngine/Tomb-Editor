@@ -122,7 +122,7 @@ public class TrianglesByAgentsTests
             room.AddObject(editor.Level, ghostBlock);
             editor.Level.Settings.OnlySquareSurfaces = true;
 
-            ObjectResult described = ObjectServices.For(editor).Describe(ghostBlock);
+            ObjectResult described = editor.Service<ObjectLookup>().Describe(ghostBlock);
             string target = $"{{\"target\": {{\"room\": 0, \"index\": {described.Object.Index}, \"fingerprint\": \"{described.Fingerprint}\"}}, ";
 
             Refused(editor, "one corner", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256}}", "The builder ticked the box");

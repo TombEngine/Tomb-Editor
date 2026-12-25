@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.FlipMaps;
@@ -17,7 +18,7 @@ namespace TombEditor.Commands.FlipMaps;
 public sealed class FlipMapsCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IFlipMapServices services,
+    ICurrent<IFlipMapServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
@@ -30,9 +31,9 @@ public sealed class FlipMapsCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<FlipMapListArguments, FlipMapListResult>(FlipMapsCommandIds.List, "FlipMaps.List", services.List);
-        yield return Core<AddFlipRoomArguments, FlipRoomResult>(FlipMapsCommandIds.AddRoom, "FlipMaps.AddRoom", services.AddRoom);
-        yield return Core<RemoveFlipRoomArguments, RemoveFlipRoomResult>(FlipMapsCommandIds.RemoveRoom, "FlipMaps.RemoveRoom", services.RemoveRoom);
-        yield return Core<SetFlipGroupArguments, FlipRoomResult>(FlipMapsCommandIds.SetGroup, "FlipMaps.SetGroup", services.SetGroup);
+        yield return Query<FlipMapListArguments, FlipMapListResult>(FlipMapsCommandIds.List, "FlipMaps.List", arguments => services.Value.List(arguments));
+        yield return Core<AddFlipRoomArguments, FlipRoomResult>(FlipMapsCommandIds.AddRoom, "FlipMaps.AddRoom", arguments => services.Value.AddRoom(arguments));
+        yield return Core<RemoveFlipRoomArguments, RemoveFlipRoomResult>(FlipMapsCommandIds.RemoveRoom, "FlipMaps.RemoveRoom", arguments => services.Value.RemoveRoom(arguments));
+        yield return Core<SetFlipGroupArguments, FlipRoomResult>(FlipMapsCommandIds.SetGroup, "FlipMaps.SetGroup", arguments => services.Value.SetGroup(arguments));
     }
 }

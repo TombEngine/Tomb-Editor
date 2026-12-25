@@ -33,7 +33,7 @@ public sealed class ObjectPlacementTests
             }
             else
             {
-                ObjectServices.For(editor).BeginPlacement(AddableObjectKind.FlybyCamera);
+                editor.Service<ObjectClickPlacement>().BeginPlacement(AddableObjectKind.FlybyCamera);
                 ObjectPlacement.Place(editor, (IEditorActionPlace)editor.Action, scenario.Room1, new VectorInt2(4, 4));
             }
 

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -35,10 +36,22 @@ namespace TombEditor.Commands.Objects;
 /// the placement of an imported geometry) and the box volume of the selected area, which opens the event set editor after it places the volume.
 /// </para>
 /// </remarks>
+/// <param name="runner">Runs the interactive commands.</param>
+/// <param name="states">Tells which commands are toggles and whether they are on.</param>
+/// <param name="lookup">Finds and describes the objects of the level that is open when a command runs, as the others work on that level.</param>
+/// <param name="objects">Makes objects, for an agent.</param>
+/// <param name="edits">Changes objects.</param>
+/// <param name="properties">Reads and changes the names and the values of objects.</param>
+/// <param name="split">Splits the objects of sectors.</param>
+/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
 public sealed class ObjectsCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IObjectServices objects,
+    ICurrent<ObjectLookup> lookup,
+    ICurrent<AgentObjectServices> objects,
+    ICurrent<ObjectEdits> edits,
+    ICurrent<ObjectProperties> properties,
+    ICurrent<SectorObjectSplit> split,
     ILocalizationService? text = null)
     : CommandGroupContributor(
         CommandGroupClaim.OfTypes(CommandType.Objects)
@@ -57,8 +70,8 @@ public sealed class ObjectsCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", arguments => objects.List(arguments.Room));
-        yield return Query<GetObjectArguments, ObjectDetailsResult>(ObjectsCommandIds.Get, "Objects.Get", arguments => objects.Get(objects.Resolve(arguments.Target)));
+        yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", arguments => lookup.Value.List(arguments.Room));
+        yield return Query<GetObjectArguments, ObjectDetailsResult>(ObjectsCommandIds.Get, "Objects.Get", arguments => lookup.Value.Get(lookup.Value.Resolve(arguments.Target)));
 
         yield return Core<RotateObjectArguments, ObjectResult>(ObjectsCommandIds.Rotate, "Objects.Rotate", Rotate);
         yield return Core<MoveObjectArguments, ObjectResult>(ObjectsCommandIds.Move, "Objects.Move", Move);
@@ -68,14 +81,14 @@ public sealed class ObjectsCommandContributor(
         yield return Core<AddGhostBlocksArguments, AddGhostBlocksResult>(ObjectsCommandIds.AddGhostBlocks, "Objects.AddGhostBlocks", AddGhostBlocks);
         yield return Core<MoveLaraArguments, ObjectResult>(ObjectsCommandIds.MoveLara, "Objects.MoveLara", MoveLara);
         yield return Core<AssignScriptIdArguments, ObjectResult>(ObjectsCommandIds.AssignScriptId, "Objects.AssignScriptId", AssignScriptId);
-        yield return Core(ObjectsCommandIds.GenerateLuaNames, "Objects.GenerateLuaNames", () => new GenerateLuaNamesResult(objects.GenerateLuaNames()));
+        yield return Core(ObjectsCommandIds.GenerateLuaNames, "Objects.GenerateLuaNames", () => new GenerateLuaNamesResult(properties.Value.GenerateLuaNames()));
         yield return Core<SplitSectorObjectArguments, ObjectResult>(ObjectsCommandIds.SplitSectorObject, "Objects.SplitSectorObject", SplitSectorObject);
-        yield return Core<DeleteObjectArguments, DeleteObjectResult>(ObjectsCommandIds.Delete, "Objects.Delete", arguments => objects.Delete(objects.Resolve(arguments.Target)));
+        yield return Core<DeleteObjectArguments, DeleteObjectResult>(ObjectsCommandIds.Delete, "Objects.Delete", arguments => edits.Value.Delete(lookup.Value.Resolve(arguments.Target)));
         yield return Core<ColorStaticMeshesArguments, ColorStaticMeshesResult>(ObjectsCommandIds.ColorStaticMeshes, "Objects.ColorStaticMeshes", ColorStaticMeshes);
         yield return Core<EditObjectArguments, ObjectEditResult>(ObjectsCommandIds.Edit, "Objects.Edit", Edit);
         yield return Core<DuplicateObjectArguments, DuplicateObjectResult>(ObjectsCommandIds.Duplicate, "Objects.Duplicate", Duplicate);
         yield return Core<ReplaceObjectsArguments, ReplaceObjectsResult>(ObjectsCommandIds.Replace, "Objects.Replace", Replace);
-        yield return Query<GetLuaPropertiesArguments, LuaPropertiesResult>(ObjectsCommandIds.GetLuaProperties, "Objects.GetLuaProperties", arguments => objects.GetLuaProperties(objects.Resolve(arguments.Target)));
+        yield return Query<GetLuaPropertiesArguments, LuaPropertiesResult>(ObjectsCommandIds.GetLuaProperties, "Objects.GetLuaProperties", arguments => properties.Value.GetLuaProperties(lookup.Value.Resolve(arguments.Target)));
         yield return Core<SetLuaPropertiesArguments, SetLuaPropertiesResult>(ObjectsCommandIds.SetLuaProperties, "Objects.SetLuaProperties", SetLuaProperties);
     }
 
@@ -84,11 +97,11 @@ public sealed class ObjectsCommandContributor(
         if (arguments.Degrees == 0.0f)
             throw new CommandInvalidArgumentsException("The angle is zero; give degrees.");
 
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
 
-        objects.Rotate(target, arguments.Axis, arguments.Degrees);
+        edits.Value.Rotate(target, arguments.Axis, arguments.Degrees);
 
-        return objects.Describe(target);
+        return lookup.Value.Describe(target);
     }
 
     private ObjectResult Move(MoveObjectArguments arguments)
@@ -96,100 +109,100 @@ public sealed class ObjectsCommandContributor(
         if (arguments.X == 0.0f && arguments.Y == 0.0f && arguments.Z == 0.0f)
             throw new CommandInvalidArgumentsException("The distance is zero; give x, y or z.");
 
-        PositionBasedObjectInstance target = RequirePositioned(objects.Resolve(arguments.Target));
+        PositionBasedObjectInstance target = RequirePositioned(lookup.Value.Resolve(arguments.Target));
 
-        objects.Move(target, new Vector3(arguments.X, arguments.Y, arguments.Z));
+        edits.Value.Move(target, new Vector3(arguments.X, arguments.Y, arguments.Z));
 
-        return objects.Describe(target);
+        return lookup.Value.Describe(target);
     }
 
     private ObjectResult MoveToRoom(MoveObjectToRoomArguments arguments)
     {
-        PositionBasedObjectInstance target = RequirePositioned(objects.Resolve(arguments.Target));
-        Room room = objects.ResolveRoom(arguments.Room);
+        PositionBasedObjectInstance target = RequirePositioned(lookup.Value.Resolve(arguments.Target));
+        Room room = lookup.Value.ResolveRoom(arguments.Room);
 
-        objects.MoveToRoom(target, room);
+        edits.Value.MoveToRoom(target, room);
 
-        return objects.Describe(target);
+        return lookup.Value.Describe(target);
     }
 
     private ObjectResult Rename(RenameObjectArguments arguments)
     {
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
 
-        objects.Rename(target, arguments.Name);
+        properties.Value.Rename(target, arguments.Name);
 
-        return objects.Describe(target);
+        return lookup.Value.Describe(target);
     }
 
     private ObjectResult Add(AddObjectArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
-        ObjectInstance? after = arguments.After is { } target ? objects.Resolve(target) : null;
+        Room room = lookup.Value.ResolveRoom(arguments.Room);
+        ObjectInstance? after = arguments.After is { } target ? lookup.Value.Resolve(target) : null;
 
-        return objects.Describe(objects.Add(room, new VectorInt2(arguments.X, arguments.Z), arguments.Kind, arguments.ItemId, after));
+        return lookup.Value.Describe(objects.Value.Add(room, new VectorInt2(arguments.X, arguments.Z), arguments.Kind, arguments.ItemId, after));
     }
 
     private AddGhostBlocksResult AddGhostBlocks(AddGhostBlocksArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.Value.ResolveRoom(arguments.Room);
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
-        int added = objects.AddGhostBlocks(room, area);
+        int added = objects.Value.AddGhostBlocks(room, area);
 
         return new AddGhostBlocksResult(arguments.Room, ObjectList.Fingerprint(ObjectList.Of(room)), added);
     }
 
     private ObjectResult MoveLara(MoveLaraArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.Value.ResolveRoom(arguments.Room);
 
         RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
-        return objects.Describe(objects.MoveLara(room, new VectorInt2(arguments.X, arguments.Z)));
+        return lookup.Value.Describe(objects.Value.MoveLara(room, new VectorInt2(arguments.X, arguments.Z)));
     }
 
     private ObjectResult AssignScriptId(AssignScriptIdArguments arguments)
     {
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
 
-        objects.AssignScriptId(target);
+        properties.Value.AssignScriptId(target);
 
-        return objects.Describe(target);
+        return lookup.Value.Describe(target);
     }
 
     private ObjectResult SplitSectorObject(SplitSectorObjectArguments arguments)
     {
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
 
         if (target is not SectorBasedObjectInstance sectored)
             throw new CommandRefusedException("Only a portal, a trigger or a ghost block can be split.", PopupType.Info);
 
-        return objects.Describe(objects.SplitSectorObject(sectored, arguments.Area));
+        return lookup.Value.Describe(split.Value.Split(sectored, arguments.Area));
     }
 
     private ColorStaticMeshesResult ColorStaticMeshes(ColorStaticMeshesArguments arguments)
     {
-        Room[] rooms = [.. arguments.Rooms.Distinct().Select(objects.ResolveRoom)];
+        Room[] rooms = [.. arguments.Rooms.Distinct().Select(slot => lookup.Value.ResolveRoom(slot))];
         Vector3? color = arguments.Color is { } value ? new Vector3(value.R, value.G, value.B) : null;
 
-        return new ColorStaticMeshesResult(objects.ColorStaticMeshes(rooms, color));
+        return new ColorStaticMeshesResult(edits.Value.ColorStaticMeshes(rooms, color));
     }
 
     private ObjectEditResult Edit(EditObjectArguments arguments)
     {
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
         TriangleGuard triangles = TriangleGuard.Of(target.Room.Level, arguments.AllowTriangles);
-        IReadOnlyList<string> changed = objects.Edit(target, arguments, triangles);
+        IReadOnlyList<string> changed = properties.Value.Edit(target, arguments, triangles);
 
-        return new ObjectEditResult(objects.Get(target), changed, target is GhostBlockInstance ghostBlock ? DiagonalStepNotes.Of(ghostBlock) : null, triangles.Made);
+        return new ObjectEditResult(lookup.Value.Get(target), changed, target is GhostBlockInstance ghostBlock ? DiagonalStepNotes.Of(ghostBlock) : null, triangles.Made);
     }
 
     private SetLuaPropertiesResult SetLuaProperties(SetLuaPropertiesArguments arguments)
     {
-        ObjectInstance target = objects.Resolve(arguments.Target);
-        IReadOnlyList<string> changed = objects.SetLuaProperties(target, arguments.Values);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
+        IReadOnlyList<string> changed = properties.Value.SetLuaProperties(target, arguments.Values);
 
-        return new SetLuaPropertiesResult(objects.GetLuaProperties(target), changed);
+        return new SetLuaPropertiesResult(properties.Value.GetLuaProperties(target), changed);
     }
 
     private DuplicateObjectResult Duplicate(DuplicateObjectArguments arguments)
@@ -200,7 +213,7 @@ public sealed class ObjectsCommandContributor(
         if (placements.Count > DuplicateObjectArguments.MaxPlacements)
             throw new CommandInvalidArgumentsException($"Give at most {DuplicateObjectArguments.MaxPlacements} placements in one call; this call gave {placements.Count}.");
 
-        ObjectInstance target = objects.Resolve(arguments.Target);
+        ObjectInstance target = lookup.Value.Resolve(arguments.Target);
 
         if (target is not PositionBasedObjectInstance source)
             throw new CommandRefusedException("Only an object with a position can be copied; a portal, a trigger or a ghost block cannot.", PopupType.Info);
@@ -209,16 +222,16 @@ public sealed class ObjectsCommandContributor(
 
         foreach (DuplicatePlacement placement in placements)
         {
-            Room room = objects.ResolveRoom(placement.Room);
+            Room room = lookup.Value.ResolveRoom(placement.Room);
 
             RoomSectors.EnsureInside(placement.Room, room, placement.X, placement.Z);
             resolved.Add(new ObjectCopyPlacement(room, new VectorInt2(placement.X, placement.Z), placement.Height));
         }
 
-        IReadOnlyList<PositionBasedObjectInstance> copies = objects.Duplicate(source, resolved);
+        IReadOnlyList<PositionBasedObjectInstance> copies = objects.Value.Duplicate(source, resolved);
 
         // The copies are described after the last is placed, so that every fingerprint is that of the final list of its room.
-        return new DuplicateObjectResult([.. copies.Select(objects.Describe)]);
+        return new DuplicateObjectResult([.. copies.Select(copy => lookup.Value.Describe(copy))]);
     }
 
     private ReplaceObjectsResult Replace(ReplaceObjectsArguments arguments)
@@ -229,12 +242,12 @@ public sealed class ObjectsCommandContributor(
         if (arguments.From == arguments.To)
             throw new CommandInvalidArgumentsException($"from and to are both {arguments.From}; give the id that takes its place.");
 
-        Room[]? rooms = arguments.Rooms is { } slots ? [.. slots.Distinct().Select(objects.ResolveRoom)] : null;
-        ObjectReplacement replacement = objects.ReplaceItems(arguments.Kind == ReplaceableItemKind.Static, (uint)arguments.From, (uint)arguments.To, rooms, arguments.Ocb);
+        Room[]? rooms = arguments.Rooms is { } slots ? [.. slots.Distinct().Select(slot => lookup.Value.ResolveRoom(slot))] : null;
+        ObjectReplacement replacement = edits.Value.ReplaceItems(arguments.Kind == ReplaceableItemKind.Static, (uint)arguments.From, (uint)arguments.To, rooms, arguments.Ocb);
 
         (IReadOnlyList<ObjectInstance> listed, int more) = AnswerPage.Take(replacement.Replaced, 0, ReplaceObjectsResult.MaxListedObjects, ReplaceObjectsResult.MaxListedObjects);
 
-        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. listed.Select(objects.Describe)], more);
+        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. listed.Select(instance => lookup.Value.Describe(instance))], more);
     }
 
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)

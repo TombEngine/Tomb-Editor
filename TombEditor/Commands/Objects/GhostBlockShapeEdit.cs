@@ -1,7 +1,6 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Documents;
@@ -18,7 +17,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="session">The session of the level.</param>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
-internal sealed class GhostBlockShapeEdit(LevelSession session, ILevelDocument document, EditorUndoManager history)
+public sealed class GhostBlockShapeEdit(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     /// <summary>The names of the arguments that this edit takes.</summary>
     public static IReadOnlyList<string> ArgumentNames { get; } = ["floorCorners", "ceilingCorners", "floorSplit", "ceilingSplit", "floorStepHalf", "ceilingStepHalf", "wallHalf"];
@@ -26,6 +25,7 @@ internal sealed class GhostBlockShapeEdit(LevelSession session, ILevelDocument d
     /// <summary>Changes what the arguments give.</summary>
     /// <param name="ghostBlock">The ghost block.</param>
     /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <param name="triangles">Refuses new triangles that the arguments do not allow.</param>
     /// <returns>The names of the values that changed; empty when nothing did, and then no undo step was made.</returns>
     /// <exception cref="CommandInvalidArgumentsException">
     /// A height is not whole clicks in an engine that needs them, a step half is given for a surface without a diagonal, or a wall half has no diagonal or two that differ.

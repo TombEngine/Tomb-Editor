@@ -17,13 +17,13 @@ namespace TombEditor.Commands.Objects;
 /// <param name="selection">The selection of the user.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
-/// <param name="objects">The cores of the objects.</param>
+/// <param name="objects">Makes objects, for the user.</param>
 internal sealed class ObjectPlacement(
     LevelSession session,
     ISelectionService selection,
     INotificationService notifications,
     EditorUndoManager history,
-    ObjectServices objects)
+    UserObjectServices objects)
 {
     /// <summary>
     /// Creates the object of a placement mode and puts it on a sector. Both are one undo step: the creation can change the level as well, such as a flyby camera that takes a number between

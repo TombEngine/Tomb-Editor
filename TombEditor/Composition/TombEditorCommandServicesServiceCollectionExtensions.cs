@@ -3,10 +3,15 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Commands;
+using TombEditor.Commands.Cameras;
 using TombEditor.Commands.EnemyPathfinding;
+using TombEditor.Commands.FlipMaps;
+using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LightingAssistant;
+using TombEditor.Commands.Lights;
+using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
@@ -14,6 +19,8 @@ using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.TextViews;
+using TombEditor.Commands.Triggers;
+using TombEditor.Commands.Volumes;
 using TombEditor.Sessions;
 
 namespace TombEditor.Composition;
@@ -45,8 +52,22 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
 
         // The edits that exist twice: the ones of the user select what they made, the ones of an agent leave the selection of the user alone. Each is registered as itself, never as
         // the interface or the class that both have, so a class gets the ones that it names.
+        services.TryAddScoped<AgentObjectServices>();
         services.TryAddScoped<AgentSectorServices>();
+        services.TryAddScoped<UserObjectServices>();
         services.TryAddScoped<UserSectorServices>();
+
+        // The objects of the rooms, and the models that some of them show.
+        services.TryAddScoped<ICameraServices, CameraServices>();
+        services.TryAddScoped<IFlipMapServices, FlipMapServices>();
+        services.TryAddScoped<IImportedGeometryServices, ImportedGeometryServices>();
+        services.TryAddScoped<ILightServices, LightServices>();
+        services.TryAddScoped<ITriggerServices, TriggerServices>();
+        services.TryAddScoped<IVolumeServices, VolumeServices>();
+        services.TryAddScoped<ObjectEdits>();
+        services.TryAddScoped<ObjectLookup>();
+        services.TryAddScoped<ObjectProperties>();
+        services.TryAddScoped<SectorObjectSplit>();
 
         // The settings of the level.
         services.TryAddScoped<IRulesServices, RulesServices>();

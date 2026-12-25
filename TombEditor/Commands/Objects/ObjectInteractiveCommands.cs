@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Objects;
 
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
-/// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
+/// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core (<see cref="ObjectEdits"/>, <see cref="ObjectServices"/> and the others) shows a
 /// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). The bodies of the commands that have no core (the dialogs, the
 /// clipboard) are here; those that select, find or stamp objects are in <see cref="ObjectSelectionCommands"/>, those that add them in <see cref="ObjectPlacementCommands"/> and those that delete them in
 /// <see cref="ObjectDeletionCommands"/>.
@@ -41,14 +41,18 @@ namespace TombEditor.Commands.Objects;
 /// <param name="session">The session of the level.</param>
 /// <param name="selection">The selection of the user.</param>
 /// <param name="notifications">Shows messages to the user.</param>
-/// <param name="objects">The cores of the objects.</param>
+/// <param name="edits">Changes objects.</param>
+/// <param name="properties">Names objects and gives them script ids.</param>
+/// <param name="split">Splits the objects of sectors.</param>
 /// <param name="colors">Colors objects.</param>
 /// <param name="transforms">Moves objects.</param>
 internal sealed class ObjectInteractiveCommands(
     LevelSession session,
     ISelectionService selection,
     INotificationService notifications,
-    ObjectServices objects,
+    ObjectEdits edits,
+    ObjectProperties properties,
+    SectorObjectSplit split,
     ObjectColors colors,
     ObjectTransforms transforms)
 {
@@ -111,7 +115,7 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("AddSphereVolume", "Add sphere volume", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.SphereVolume));
         table.Add("AddItem", "Add item", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginItemPlacement());
         table.Add("LocateItem", "Locate item", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.LocateItem());
-        table.Add("MoveLara", "Move Lara here", CommandType.Objects, static (objects, _) => objects.MoveLara());
+        table.Add("MoveLara", "Move Lara here", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.MoveLara());
         table.Add("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, static (objects, _) => objects.AssignScriptIdAndCopy());
         table.Add("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, static (objects, _) => objects.GenerateLuaNames());
         table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, static (objects, _) => objects.SplitSelectedOnSelection());
@@ -158,10 +162,10 @@ internal sealed class ObjectInteractiveCommands(
             return;
 
         // The old command pushed an undo step even when the object did not turn around that axis; it now does nothing.
-        if (!objects.CanRotate(selected, axis))
+        if (!edits.CanRotate(selected, axis))
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => objects.Rotate(selected, axis, degrees));
+        CommandRefusedException.ReportOn(notifications, () => edits.Rotate(selected, axis, degrees));
     }
 
     /// <summary>Moves the selected object, which stays silent for an object that has no position.</summary>
@@ -171,7 +175,7 @@ internal sealed class ObjectInteractiveCommands(
         if (selection.Object is not PositionBasedObjectInstance selected)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => objects.Move(selected, delta));
+        CommandRefusedException.ReportOn(notifications, () => edits.Move(selected, delta));
     }
 
     /// <summary>Asks for the Lua name of the selected object (<see cref="Rename(ObjectInstance?, IWindowOwner?)"/>).</summary>
@@ -200,7 +204,7 @@ internal sealed class ObjectInteractiveCommands(
         {
             if (named.CanSetLuaName(name))
             {
-                CommandRefusedException.ReportOn(notifications, () => objects.Rename(named, name));
+                CommandRefusedException.ReportOn(notifications, () => properties.Rename(named, name));
                 return;
             }
 
@@ -224,7 +228,7 @@ internal sealed class ObjectInteractiveCommands(
 
         SectorRegion region = selection.Sectors.Region;
 
-        CommandRefusedException.ReportOn(notifications, () => objects.SplitSectorObject(instance, RectangularRegion.Require(region, "Splitting a sector object")));
+        CommandRefusedException.ReportOn(notifications, () => split.Split(instance, RectangularRegion.Require(region, "Splitting a sector object")));
     }
 
     /// <summary>Moves the selected object to the selected room.</summary>
@@ -238,7 +242,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <param name="instance">The object.</param>
     /// <param name="room">The room.</param>
     public void MoveToRoom(PositionBasedObjectInstance instance, Room room)
-        => CommandRefusedException.ReportOn(notifications, () => objects.MoveToRoom(instance, room));
+        => CommandRefusedException.ReportOn(notifications, () => edits.MoveToRoom(instance, room));
 
     /// <summary>Moves an object to a sector, also of another room.</summary>
     /// <param name="instance">The object.</param>
@@ -254,7 +258,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <summary>Colors the static meshes of the selected rooms.</summary>
     /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
     public void ColorStaticMeshes(Vector3? color)
-        => objects.ColorStaticMeshes([.. selection.Rooms], color);
+        => edits.ColorStaticMeshes([.. selection.Rooms], color);
 
     /// <summary>Asks for a color and gives it to the static meshes of the selected rooms.</summary>
     public void PickColorOfStaticMeshes()
@@ -263,31 +267,12 @@ internal sealed class ObjectInteractiveCommands(
             ColorStaticMeshes(color);
     }
 
-    /// <summary>Moves Lara to the selected sectors.</summary>
-    public void MoveLara()
-    {
-        if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || selection.Room is not { } room)
-            return;
-
-        // Lara goes to the start corner of the selection when it is selected (for a shape, the lowest corner of its bounds), else to its first sector.
-        SectorSelection sectors = selection.Sectors;
-        VectorInt2 target = sectors.Region.Contains(sectors.Start) ? sectors.Start : sectors.Region.SectorsWidened().First();
-
-        MoveLara(room, target);
-    }
-
-    /// <summary>Moves Lara to a sector, or adds her to a level that has none.</summary>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public void MoveLara(Room room, VectorInt2 sector)
-        => CommandRefusedException.ReportOn(notifications, () => objects.MoveLara(room, sector));
-
     /// <summary>Gives the selected object a script id and copies it to the clipboard.</summary>
     public void AssignScriptIdAndCopy()
     {
         CommandRefusedException.ReportOn(notifications, () =>
         {
-            uint scriptId = objects.AssignScriptId(selection.Object);
+            uint scriptId = properties.AssignScriptId(selection.Object);
 
             Clipboard.SetText(scriptId.ToString());
             notifications.NotifyOrClear("Script ID for selected object is " + scriptId + ".\nCopied to clipboard.", PopupType.Info);
@@ -299,7 +284,7 @@ internal sealed class ObjectInteractiveCommands(
     {
         CommandRefusedException.ReportOn(notifications, () =>
         {
-            int count = objects.GenerateLuaNames();
+            int count = properties.GenerateLuaNames();
 
             if (count > 0)
                 notifications.NotifyOrClear("Generated Lua names for " + count + " unnamed objects in level.", PopupType.Info);
@@ -380,7 +365,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
     public static void MoveLara(Editor editor, Room room, VectorInt2 sector)
-        => For(editor).MoveLara(room, sector);
+        => editor.Service<ObjectPlacementCommands>().MoveLara(room, sector);
 
     /// <summary>Selects the sector of the lowest floor below an object, in the room that it belongs to.</summary>
     /// <param name="editor">The editor.</param>

@@ -358,7 +358,7 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         bool fullReplace = SelectedReplaceTypeIndex == (int)ObjectSearchType.Full;
 
         var rooms = SelectedRoomsOnly ? _editor.SelectedRooms : (IEnumerable<Room?>)_editor.Level.Rooms;
-        ObjectReplacement replacement = ObjectServices.For(_editor).Replace(rooms, replSrc, replDest, fullSearch, fullReplace);
+        ObjectReplacement replacement = ObjectEdits.For(_editor).Replace(rooms, replSrc, replDest, fullSearch, fullReplace);
         int replCount = replacement.Replaced.Count;
         int roomCount = replacement.Rooms;
 

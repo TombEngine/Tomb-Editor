@@ -123,7 +123,7 @@ public class NavigationCommandTests
             editor.SelectedObject = sink;
 
             SelectionResult single = ReadSelection(rig);
-            ObjectResult described = ObjectServices.For(editor).Describe(sink);
+            ObjectResult described = editor.Service<ObjectLookup>().Describe(sink);
 
             Assert.IsNotNull(single.Object);
             Assert.AreEqual(described.Object.Room, single.Object.Room);

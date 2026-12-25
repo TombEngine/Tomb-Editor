@@ -55,7 +55,7 @@ public abstract class SectorServices : ISectorServices
     public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
 
     private readonly LevelSession _session;
-    private readonly EditorUndoManager _undo;
+    private readonly EditorUndoManager _history;
     private readonly ILevelDocument _document;
     private readonly ISettings _settings;
     private readonly RoomRebuild _rebuild;
@@ -66,7 +66,7 @@ public abstract class SectorServices : ISectorServices
     /// Initializes a new instance of the <see cref="SectorServices"/> class.
     /// </summary>
     /// <param name="session">The level session whose level the cores change.</param>
-    /// <param name="undo">The undo history of the level.</param>
+    /// <param name="history">The undo history of the level.</param>
     /// <param name="document">Announces the changes of the level.</param>
     /// <param name="settings">Gives the options of the user.</param>
     /// <param name="rebuild">Rebuilds the geometry of rooms.</param>
@@ -74,10 +74,10 @@ public abstract class SectorServices : ISectorServices
     /// <param name="selectResults">
     /// Whether the cores reset the selection and the tool action of the user, as the commands of the menu and the keys do (the portal command does), or leave them alone, as those of an agent do.
     /// </param>
-    protected SectorServices(LevelSession session, EditorUndoManager undo, ILevelDocument document, ISettings settings, RoomRebuild rebuild, RoomPortals portals, bool selectResults)
+    protected SectorServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ISettings settings, RoomRebuild rebuild, RoomPortals portals, bool selectResults)
     {
         _session = session;
-        _undo = undo;
+        _history = history;
         _document = document;
         _settings = settings;
         _rebuild = rebuild;
@@ -389,7 +389,7 @@ public abstract class SectorServices : ISectorServices
         bool probeThroughPortals = _settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
-        if (_undo.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, _settings.Get(InterfaceSettings.SetAttributesAtOnce))).Count == 0)
+        if (_history.RecordGeometry(rooms, () => SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, _settings.Get(InterfaceSettings.SetAttributesAtOnce))).Count == 0)
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
@@ -509,7 +509,7 @@ public abstract class SectorServices : ISectorServices
 
         triangles.Watch(touched);
 
-        return _undo.RecordGeometry(touched, edit, triangles.Check);
+        return _history.RecordGeometry(touched, edit, triangles.Check);
     }
 
     // The commands of the menu and the keys make every shape; only an agent is held to the rule of the level.

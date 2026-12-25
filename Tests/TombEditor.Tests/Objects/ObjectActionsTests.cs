@@ -75,9 +75,9 @@ public sealed class ObjectActionsTests
             static s => s.Editor.Service<ObjectPlacing>().Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance(), select: false));
 
         log.Write("ghost blocks over an area with one and with walls", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
-            static s => { CommandRefusedException.ReportOn(s.Editor, () => ObjectServices.For(s.Editor).AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(1, 0, 2, 2)))); });
+            static s => { CommandRefusedException.ReportOn(s.Editor, () => s.Editor.Service<UserObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(1, 0, 2, 2)))); });
         log.Write("ghost blocks where all are", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
-            static s => { CommandRefusedException.ReportOn(s.Editor, () => ObjectServices.For(s.Editor).AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(2, 1, 2, 1)))); });
+            static s => { CommandRefusedException.ReportOn(s.Editor, () => s.Editor.Service<UserObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(2, 1, 2, 1)))); });
 
         log.Write("Lara into a level with one", static s => s.Room3.AddObject(s.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara }), static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));
         log.Write("Lara into a level without one", static s => { }, static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));

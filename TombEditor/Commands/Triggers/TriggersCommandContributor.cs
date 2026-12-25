@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Triggers;
@@ -17,7 +18,7 @@ namespace TombEditor.Commands.Triggers;
 public sealed class TriggersCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ITriggerServices services,
+    ICurrent<ITriggerServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
@@ -30,8 +31,8 @@ public sealed class TriggersCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<TriggerOptionsArguments, TriggerOptionsResult>(TriggersCommandIds.Options, "Triggers.Options", services.Options);
-        yield return Core<AddTriggerArguments, TriggerResult>(TriggersCommandIds.Add, "Triggers.Add", services.Add);
-        yield return Core<EditTriggerArguments, TriggerResult>(TriggersCommandIds.Edit, "Triggers.Edit", services.Edit);
+        yield return Query<TriggerOptionsArguments, TriggerOptionsResult>(TriggersCommandIds.Options, "Triggers.Options", arguments => services.Value.Options(arguments));
+        yield return Core<AddTriggerArguments, TriggerResult>(TriggersCommandIds.Add, "Triggers.Add", arguments => services.Value.Add(arguments));
+        yield return Core<EditTriggerArguments, TriggerResult>(TriggersCommandIds.Edit, "Triggers.Edit", arguments => services.Value.Edit(arguments));
     }
 }

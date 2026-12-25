@@ -749,7 +749,7 @@ public class LevelDataCommandTests
 
     // The fingerprint of the models of the level, which importedGeometry.remove checks.
     private static string ModelsFingerprint(Editor editor)
-        => new ImportedGeometryServices(new EditorAccessor(() => editor), ObjectServices.For(editor)).List(new ImportedGeometryListArguments()).Fingerprint;
+        => editor.Service<IImportedGeometryServices>().List(new ImportedGeometryListArguments()).Fingerprint;
 
     // Adds a wad or a catalog to the level of a run and gives the arguments of its removal: its index with the fingerprint of the settings.
     private static string WithFile(Editor editor, Func<LevelSettings, int> add)
@@ -774,7 +774,7 @@ public class LevelDataCommandTests
 
     private static object Target(Editor editor, ObjectInstance instance)
     {
-        ObjectResult described = ObjectServices.For(editor).Describe(instance);
+        ObjectResult described = editor.Service<ObjectLookup>().Describe(instance);
 
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }

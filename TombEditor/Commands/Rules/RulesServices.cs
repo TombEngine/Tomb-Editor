@@ -15,8 +15,8 @@ namespace TombEditor.Commands.Rules;
 /// The cores of the Rules group (see <see cref="IRulesServices"/>). The service belongs to one level session.
 /// </summary>
 /// <param name="session">The level session whose level the cores read and change.</param>
-/// <param name="undo">The undo history of the level, which takes the changes of its settings.</param>
-public sealed class RulesServices(LevelSession session, EditorUndoManager undo) : IRulesServices
+/// <param name="history">The undo history of the level, which takes the changes of its settings.</param>
+public sealed class RulesServices(LevelSession session, EditorUndoManager history) : IRulesServices
 {
     /// <inheritdoc />
     public RulesAnswer Get()
@@ -160,13 +160,13 @@ public sealed class RulesServices(LevelSession session, EditorUndoManager undo) 
     // Changes the level settings as one undo step.
     private void Replace(Action<LevelSettings> change)
     {
-        if (!undo.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
 
         LevelSettings replacement = session.Level.Settings.Clone();
 
         change(replacement);
-        undo.UpdateLevelSettingsWithUndo(replacement);
+        history.UpdateLevelSettingsWithUndo(replacement);
     }
 
     private static List<string> Differences(MovementProfile before, MovementProfile after)

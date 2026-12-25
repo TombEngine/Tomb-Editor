@@ -95,8 +95,8 @@ public sealed class SecondLevelTests
     [TestMethod]
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
-        // The cores of the rooms and of the objects hold the editor, which reads the open level at each use, so a surface can keep one that it made.
-        Type[] cores = [typeof(EditorSlot), typeof(ObjectServices), typeof(RoomServices)];
+        // The cores of the rooms hold the editor, which reads the open level at each use, so a surface can keep one that it made.
+        Type[] cores = [typeof(EditorSlot), typeof(RoomServices)];
 
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
             .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands()

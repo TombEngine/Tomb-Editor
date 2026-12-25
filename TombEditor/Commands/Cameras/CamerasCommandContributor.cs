@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Cameras;
@@ -18,7 +19,7 @@ namespace TombEditor.Commands.Cameras;
 public sealed class CamerasCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ICameraServices services,
+    ICurrent<ICameraServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
@@ -31,10 +32,10 @@ public sealed class CamerasCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<EditCameraArguments, CameraResult>(CamerasCommandIds.EditCamera, "Cameras.EditCamera", services.EditCamera);
-        yield return Query<FlybyListArguments, FlybyListResult>(CamerasCommandIds.ListFlybys, "Cameras.ListFlybys", services.ListFlybys);
-        yield return Core<AddFlybyArguments, FlybyResult>(CamerasCommandIds.AddFlyby, "Cameras.AddFlyby", services.AddFlyby);
-        yield return Core<EditFlybyArguments, FlybyResult>(CamerasCommandIds.EditFlyby, "Cameras.EditFlyby", services.EditFlyby);
-        yield return Core<EditSinkArguments, SinkResult>(CamerasCommandIds.EditSink, "Cameras.EditSink", services.EditSink);
+        yield return Core<EditCameraArguments, CameraResult>(CamerasCommandIds.EditCamera, "Cameras.EditCamera", arguments => services.Value.EditCamera(arguments));
+        yield return Query<FlybyListArguments, FlybyListResult>(CamerasCommandIds.ListFlybys, "Cameras.ListFlybys", arguments => services.Value.ListFlybys(arguments));
+        yield return Core<AddFlybyArguments, FlybyResult>(CamerasCommandIds.AddFlyby, "Cameras.AddFlyby", arguments => services.Value.AddFlyby(arguments));
+        yield return Core<EditFlybyArguments, FlybyResult>(CamerasCommandIds.EditFlyby, "Cameras.EditFlyby", arguments => services.Value.EditFlyby(arguments));
+        yield return Core<EditSinkArguments, SinkResult>(CamerasCommandIds.EditSink, "Cameras.EditSink", arguments => services.Value.EditSink(arguments));
     }
 }

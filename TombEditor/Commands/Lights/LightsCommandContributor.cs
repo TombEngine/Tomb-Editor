@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Lights;
@@ -18,7 +19,7 @@ namespace TombEditor.Commands.Lights;
 public sealed class LightsCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILightServices services,
+    ICurrent<ILightServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("EditAmbientLight"), runner, states, text)
 {
@@ -31,11 +32,11 @@ public sealed class LightsCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<AddLightArguments, LightResult>(LightsCommandIds.Add, "Lights.Add", services.Add);
-        yield return Core<MoveLightArguments, LightResult>(LightsCommandIds.Move, "Lights.Move", services.Move);
-        yield return Core<EditLightArguments, LightResult>(LightsCommandIds.Edit, "Lights.Edit", services.Edit);
-        yield return Core<SetRoomAmbientArguments, RoomAmbientResult>(LightsCommandIds.SetRoomAmbient, "Lights.SetRoomAmbient", services.SetRoomAmbient);
-        yield return Core<SetRoomSunArguments, RoomSunResult>(LightsCommandIds.SetRoomSun, "Lights.SetRoomSun", services.SetRoomSun);
-        yield return Core<RelightArguments, RelightResult>(LightsCommandIds.Relight, "Lights.Relight", services.Relight);
+        yield return Core<AddLightArguments, LightResult>(LightsCommandIds.Add, "Lights.Add", arguments => services.Value.Add(arguments));
+        yield return Core<MoveLightArguments, LightResult>(LightsCommandIds.Move, "Lights.Move", arguments => services.Value.Move(arguments));
+        yield return Core<EditLightArguments, LightResult>(LightsCommandIds.Edit, "Lights.Edit", arguments => services.Value.Edit(arguments));
+        yield return Core<SetRoomAmbientArguments, RoomAmbientResult>(LightsCommandIds.SetRoomAmbient, "Lights.SetRoomAmbient", arguments => services.Value.SetRoomAmbient(arguments));
+        yield return Core<SetRoomSunArguments, RoomSunResult>(LightsCommandIds.SetRoomSun, "Lights.SetRoomSun", arguments => services.Value.SetRoomSun(arguments));
+        yield return Core<RelightArguments, RelightResult>(LightsCommandIds.Relight, "Lights.Relight", arguments => services.Value.Relight(arguments));
     }
 }

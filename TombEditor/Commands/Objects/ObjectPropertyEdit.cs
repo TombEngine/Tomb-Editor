@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="roomRebuild">Builds the geometry of the room of a changed portal again.</param>
 /// <param name="ghostBlockShape">Changes the shape of a ghost block.</param>
-internal sealed class ObjectPropertyEdit(
+public sealed class ObjectPropertyEdit(
     LevelSession session,
     ILevelDocument document,
     EditorUndoManager history,

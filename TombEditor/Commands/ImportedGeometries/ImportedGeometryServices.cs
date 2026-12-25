@@ -6,8 +6,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
@@ -17,20 +18,28 @@ using TombLib.Utils;
 namespace TombEditor.Commands.ImportedGeometries;
 
 /// <summary>
-/// The cores of the ImportedGeometries command group (see <see cref="IImportedGeometryServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the ImportedGeometries command group (see <see cref="IImportedGeometryServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-/// <param name="objects">Finds the rooms and the objects that the arguments name, and places objects.</param>
-public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServices objects) : IImportedGeometryServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="lookup">Finds the rooms and the objects that the arguments name.</param>
+/// <param name="objects">Places objects with the checks of the editor, for an agent.</param>
+/// <param name="files">Adds the models to the settings of the level.</param>
+public sealed class ImportedGeometryServices(
+    LevelSession session,
+    EditorUndoManager history,
+    ILevelDocument document,
+    ObjectLookup lookup,
+    AgentObjectServices objects,
+    ImportedGeometryFiles files)
+    : IImportedGeometryServices
 {
     // The tint of an imported geometry goes up to 2, as the tint of a static mesh does.
     private const float MaxTint = 2.0f;
 
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public ImportedGeometryListResult List(ImportedGeometryListArguments arguments)
@@ -83,9 +92,9 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         if (geometry.LoadException is { } exception)
             throw new CommandRefusedException($"The model could not be loaded from '{path}': {exception.Message}", PopupType.Warning);
 
-        CommandResources.EnsureNoChangePending(Current);
+        CommandResources.EnsureNoChangePending(history);
 
-        Current.Service<ImportedGeometryFiles>().AddLoaded(geometry).Dispose();
+        files.AddLoaded(geometry).Dispose();
 
         ImportedModelInfo[] models = Models();
 
@@ -108,8 +117,8 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
 
         replacement.ImportedGeometries.RemoveAt(arguments.Index);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
         ImportedModelInfo removed = models[arguments.Index];
 
@@ -119,7 +128,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
     /// <inheritdoc />
     public ImportedGeometryResult Add(AddImportedGeometryArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.ResolveRoom(arguments.Room);
         ImportedGeometry model = FindModel(arguments.Model);
 
         RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
@@ -140,7 +149,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
         {
             // The step that placed the object removes it again on undo, wherever it stands.
             instance.Position += new Vector3(0.0f, arguments.Height, 0.0f);
-            Current.ObjectChange(instance, ObjectChangeType.Change);
+            document.AnnounceObjectChange(instance, ObjectChangeType.Change);
         }
 
         return Describe(instance, ["model", "scale", "rotation"]);
@@ -149,7 +158,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
     /// <inheritdoc />
     public ImportedGeometryResult Edit(EditImportedGeometryArguments arguments)
     {
-        ImportedGeometryInstance instance = objects.Resolve(arguments.Geometry) as ImportedGeometryInstance
+        ImportedGeometryInstance instance = lookup.Resolve(arguments.Geometry) as ImportedGeometryInstance
             ?? throw new CommandInvalidArgumentsException("The object is no imported geometry; objects.list with the kind importedGeometry gives their addresses.");
 
         ImportedGeometry? model = arguments.Model is { } reference ? FindModel(reference) : instance.Model;
@@ -184,9 +193,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
 
         if (changed.Count > 0)
         {
-            Editor current = Current;
-
-            current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, instance, ObjectStateCaptures.ImportedGeometry(instance)));
+            history.Push(new ObjectStateUndoInstance(history, instance, ObjectStateCaptures.ImportedGeometry(instance)));
 
             instance.Model = model;
             instance.Scale = scale;
@@ -196,7 +203,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
             instance.Hidden = hidden;
             instance.UseAlphaTestInsteadOfAlphaBlend = alphaTest;
 
-            current.ObjectChange(instance, ObjectChangeType.Change);
+            document.AnnounceObjectChange(instance, ObjectChangeType.Change);
         }
 
         return Describe(instance, changed);

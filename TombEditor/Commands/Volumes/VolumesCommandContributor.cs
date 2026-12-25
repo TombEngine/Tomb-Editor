@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Volumes;
@@ -18,7 +19,7 @@ namespace TombEditor.Commands.Volumes;
 public sealed class VolumesCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IVolumeServices services,
+    ICurrent<IVolumeServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None.Including("EditVolumeEventSets", "EditGlobalEventSets"), runner, states, text)
 {
@@ -31,10 +32,10 @@ public sealed class VolumesCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<AddVolumeArguments, VolumeResult>(VolumesCommandIds.Add, "Volumes.Add", services.Add);
-        yield return Core<EditVolumeArguments, VolumeResult>(VolumesCommandIds.Edit, "Volumes.Edit", services.Edit);
-        yield return Core<AddEventSetArguments, EventSetResult>(VolumesCommandIds.AddEventSet, "Volumes.AddEventSet", services.AddEventSet);
-        yield return Core<EditEventSetArguments, EventSetResult>(VolumesCommandIds.EditEventSet, "Volumes.EditEventSet", services.EditEventSet);
-        yield return Core<RemoveEventSetArguments, RemoveEventSetResult>(VolumesCommandIds.RemoveEventSet, "Volumes.RemoveEventSet", services.RemoveEventSet);
+        yield return Core<AddVolumeArguments, VolumeResult>(VolumesCommandIds.Add, "Volumes.Add", arguments => services.Value.Add(arguments));
+        yield return Core<EditVolumeArguments, VolumeResult>(VolumesCommandIds.Edit, "Volumes.Edit", arguments => services.Value.Edit(arguments));
+        yield return Core<AddEventSetArguments, EventSetResult>(VolumesCommandIds.AddEventSet, "Volumes.AddEventSet", arguments => services.Value.AddEventSet(arguments));
+        yield return Core<EditEventSetArguments, EventSetResult>(VolumesCommandIds.EditEventSet, "Volumes.EditEventSet", arguments => services.Value.EditEventSet(arguments));
+        yield return Core<RemoveEventSetArguments, RemoveEventSetResult>(VolumesCommandIds.RemoveEventSet, "Volumes.RemoveEventSet", arguments => services.Value.RemoveEventSet(arguments));
     }
 }
