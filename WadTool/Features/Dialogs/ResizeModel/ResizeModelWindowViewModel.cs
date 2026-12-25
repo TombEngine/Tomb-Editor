@@ -22,7 +22,7 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
     private readonly Vector3 _size;
 
     [ObservableProperty] private bool _keepProportions = true;
-    [ObservableProperty] private bool _resizesMovement = true;
+    [ObservableProperty] private bool _resizesMovement;
     [ObservableProperty] private string _sizeText = string.Empty;
     [ObservableProperty] private string _notes = string.Empty;
     [ObservableProperty] private string _problem = string.Empty;
@@ -42,6 +42,9 @@ public partial class ResizeModelWindowViewModel : DialogViewModel
         _text = localizationService.WithKeysFor(this);
         _size = WadModelResize.GetSize(wad, wadObject, Vector3.One);
         HasMovement = wadObject is WadMoveable { Animations.Count: > 0 };
+
+        // The moves of Lara fit the sectors of a level, whatever her size.
+        ResizesMovement = wadObject is not WadMoveable moveable || moveable.Id != WadMoveableId.Lara;
 
         ShowResult();
     }

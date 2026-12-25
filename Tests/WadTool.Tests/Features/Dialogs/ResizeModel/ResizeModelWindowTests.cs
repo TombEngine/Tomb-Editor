@@ -62,6 +62,23 @@ public sealed class ResizeModelWindowTests
         Assert.AreEqual((new Vector3(1.5f), false), resized.Single());
     }
 
+    [TestMethod]
+    public void TheMovementGrowsWithTheObject_ButNotThatOfLara()
+    {
+        Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
+
+        Assert.IsTrue(MovementAtTheStart(new WadMoveableId(WadFixture.RichMoveableId)));
+        Assert.IsFalse(MovementAtTheStart(WadMoveableId.Lara));
+
+        static bool MovementAtTheStart(WadMoveableId id)
+        {
+            var wad = WadFixture.Create();
+            var moveable = new WadMoveable(id);
+
+            return new ResizeModelWindowViewModel(wad, moveable, (_, _) => { }, new LocalizationService()).ResizesMovement;
+        }
+    }
+
     private static (ResizeModelWindowViewModel Window, List<(Vector3 Factors, bool Movement)> Resized) CreateWindow(IWadObjectId id)
     {
         Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));

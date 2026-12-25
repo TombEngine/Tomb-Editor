@@ -80,7 +80,7 @@
         "Depth": "Depth (Z):",
         "KeepProportions": "Keep proportions",
         "Movement": "Resize the movement of the animations",
-        "MovementTooltip": "Speeds, jumps and position changes follow the new size, so that the feet do not slide.\nTurn it off when the object must move as far as before, like Lara, whose moves fit the sectors of a level.",
+        "MovementTooltip": "Speeds, jumps and position changes follow the new size, so that the feet do not slide.\nLeave it off for Lara, whose moves fit the sectors of a level, and for whatever else must move as far as before.",
         "Size": "Size: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
         "Resize": "Resize"
     },
