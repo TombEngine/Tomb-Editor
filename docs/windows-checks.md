@@ -1820,4 +1820,5 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
 12. A pool with a hall above it, both with a flip room in the same group: the pool is dry, its flip room is water, the hall and its flip room
     have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
     the water. A second pool that is water first and dry after the flip: its reflection goes away.
-13. All test projects once, as in step 3 of "How to run the checks".
+13. Four rooms with the light effect "Glow" and the strengths 1 to 4, in TR4 or TRNG: strength 4 shimmers as widely as strength 3 and is the brightest.
+14. All test projects once, as in step 3 of "How to run the checks".

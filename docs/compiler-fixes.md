@@ -315,6 +315,22 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: single wall sectors of flip rooms, where the flip room above or behind is open and its
   base room is not, or the other way round. No golden changes.
 
+## The strongest glow is the strongest
+
+- Issue: [TombEngine/Tomb-Editor#777](https://github.com/TombEngine/Tomb-Editor/issues/777).
+- Engines: TR3, TR4, TR5 and TRNG. TombEngine reads the scheme of a room but does not use it.
+- Cause: the water scheme of a room is a row of a table (`init_water_table`, `gamemain.cpp` of TR4, `init.cpp` of TR3).
+  Rows 2, 3 and 4 shimmer by 64, 96 and 127, and the strengths 1 to 3 of glow and mist use them. Strength 4 took the
+  next row, 5, which is the first one of the movement and shimmers by 31. Row 1 has the brightness -3 in an unsigned
+  byte, so the engines add 253 and draw white. Glow left it out, but a room of strength 1 above water of strength 0
+  got it (0 * 4 + 1).
+- Fix: strength 4 writes row 8. It shimmers by 127 like row 4, and its brightness is 16 in place of 8. No row shimmers
+  wider. Its sign is the other way round, which is half a turn later in the same wave; each row has its own random start
+  for every vertex, so two rows never ran together. The movement of the row only acts on vertices with the flag for
+  movement. The scheme 1 becomes 2.
+- What changes in existing levels: rooms with glow or mist of strength 4 that do not lie above water, and rooms of
+  strength 1 above water of strength 0. No golden changes.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

@@ -170,6 +170,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   because what the engines expect of the count was not proven.
 - **Faults of the texture packers** that change level files when they are fixed: the same texture file twice in a level, and two smaller ones
   ([texture-packing.md](texture-packing.md), "Known faults").
+- **The effect strength of a dry room above water mixes with that of the water** (`RoomLighting.WaterSchemeOf`, water * 4 + room). It is
+  right for the strengths 1 to 4 of both. With the room at strength 0 the row belongs to the next weaker water, and water of strength 1 then
+  gets row 4, which has no waves. What strength 0 should mean there was never said, so it stays.
 - **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
   two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
 - **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
