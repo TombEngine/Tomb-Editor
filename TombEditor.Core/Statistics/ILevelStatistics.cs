@@ -23,7 +23,10 @@ public interface ILevelStatistics
     /// <param name="room">The room whose geometry, textures or properties changed.</param>
     void RecountRoom(Room room);
 
-    /// <summary>Takes what a compile of the level made and counts the whole level again.</summary>
+    /// <summary>
+    /// Takes what a compile of the level made, counts the whole level again and announces the compile (<see cref="LevelCompiledMessage"/>), on the UI thread: a compile may run on a
+    /// thread of its own.
+    /// </summary>
     /// <param name="counts">What the compile made.</param>
     void CompilationCompleted(CompiledLevelCounts counts);
 }

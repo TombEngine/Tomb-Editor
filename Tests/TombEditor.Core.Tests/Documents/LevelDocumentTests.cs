@@ -64,13 +64,18 @@ public sealed class LevelDocumentTests
         rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(service, rig.Host.Current!, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
         rig.Messenger.Register<object, RoomListChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
 
+        rig.Messenger.Register<object, LevelFileNameChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+        rig.Document.AnnounceFileName();
+
+        Assert.IsFalse(rig.Document.HasUnsavedChanges, "The name of the file is no part of the level.");
+
         rig.Document.AnnounceRoomListChange();
 
-        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id }, threads);
+        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id, uiThread.Id }, threads);
 
         uiThread.Invoke(rig.Document.AnnounceRoomListChange);
 
-        Assert.AreEqual(4, threads.Count);
+        Assert.AreEqual(5, threads.Count);
     }
 
     [TestMethod]

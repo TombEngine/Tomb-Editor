@@ -56,7 +56,7 @@ namespace TombEditor
 
         public void StepHeightChange(int previous, int current)
         {
-            SynchronizationContext.Send(_ => _messenger.Send(new StepHeightChangedMessage(previous, current)), null);
+            _settingsAnnouncer.AnnounceStepHeight(previous, current);
         }
 
         public class HighlightedSplitChangedEvent : IEditorEvent
@@ -78,18 +78,7 @@ namespace TombEditor
         }
 
         public IWadObject GetFirstWadObject()
-        {
-            if (ChosenItems == null || ChosenItems.Count == 0)
-                return null;
-
-            foreach (var obj in ChosenItems)
-            {
-                if (obj is WadMoveable || obj is WadStatic)
-                    return obj;
-            }
-
-            return null;
-        }
+            => _picks?.GetFirstWadObject();
 
         public class ModeChangedEvent : IEditorEvent
         {
@@ -108,7 +97,7 @@ namespace TombEditor
         public class ObjectBrushSettingsChangedEvent : IEditorEvent { }
         public void ObjectBrushSettingsChange()
         {
-            SynchronizationContext.Send(_ => _messenger.Send(new ObjectBrushSettingsChangedMessage()), null);
+            _settingsAnnouncer.AnnounceObjectBrush();
         }
 
         public class SelectedRoomsChangedEvent : IEditorEvent
@@ -287,7 +276,7 @@ namespace TombEditor
         public class LevelFileNameChangedEvent : IEditorEvent { }
         public void LevelFileNameChange()
         {
-            SynchronizationContext.Send(_ => _messenger.Send(new LevelFileNameChangedMessage()), null);
+            _document?.AnnounceFileName();
         }
 
         // This is invoked when the amount of rooms is changed. (Rooms have been added or removed)
@@ -374,7 +363,7 @@ namespace TombEditor
         }
         public void SelectedLevelTextureChanged(LevelTexture texture)
         {
-            SynchronizationContext.Send(_ => _messenger.Send(new LevelTextureShownMessage(texture)), null);
+            _picks?.AnnounceShownTexture(texture);
         }
 
         // A message for the user, raised from the notifications (see Editor.Forwarding.cs); an empty message removes the one that is shown.
@@ -421,7 +410,7 @@ namespace TombEditor
 
         public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
-            SynchronizationContext.Send(_ => _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts, updateLayout, updateToolbarLayout), null);
+            _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts, updateLayout, updateToolbarLayout);
         }
 
         // Select a room and (optonally) center the camera

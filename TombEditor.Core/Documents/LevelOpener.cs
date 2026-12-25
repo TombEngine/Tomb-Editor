@@ -61,7 +61,7 @@ public sealed class LevelOpener(ILevelSessionHost sessions, IModeService modes, 
         document.Announce(new LoadedSoundCatalogsChangedMessage(WatchFiles: false));
         document.Announce(new LoadedTexturesChangedMessage(TextureToSelect: null, WatchFiles: false));
         document.Announce(new LoadedImportedGeometriesChangedMessage(WatchFiles: false));
-        messenger.Send(new LevelFileNameChangedMessage());
+        document.AnnounceFileName();
     }
 
     // A level needs a room to select. The room takes the default ambient light of the level that was open, or of the new level when none was.

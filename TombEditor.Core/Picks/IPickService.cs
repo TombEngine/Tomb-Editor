@@ -13,7 +13,7 @@ namespace TombEditor.Picks;
 /// <remarks>
 /// A change is committed first and then announced on the messenger of the editor (<see cref="SelectedTextureChangedMessage"/>, <see cref="ChosenItemsChangedMessage"/>,
 /// <see cref="BookmarkChangedMessage"/>, <see cref="PaletteColorChangedMessage"/>, <see cref="FlybySequenceChangedMessage"/>), once per change and never for a value equal to the one before. The values can be read on any
-/// thread; the changes are made on the UI thread. Whether the bookmarked object is still in the level is the caller's check. Once its session ends, the service keeps its last
+/// thread; the changes are made on the UI thread. Once its session ends, the service keeps its last
 /// values and ignores every change.
 /// </remarks>
 public interface IPickService
@@ -24,7 +24,7 @@ public interface IPickService
     /// <summary>Gets the wad objects and imported geometries that the user chose in the browsers; the list is empty when none is chosen.</summary>
     IReadOnlyList<IWadObject> ChosenItems { get; }
 
-    /// <summary>Gets the bookmarked object, or <see langword="null"/> for none. It may have left the level since it was bookmarked.</summary>
+    /// <summary>Gets the bookmarked object, or <see langword="null"/> for none. An object that left the level since it was bookmarked reads as none.</summary>
     ObjectInstance? Bookmark { get; }
 
     /// <summary>Gets the color that the user last used from the palette, which a new light takes.</summary>
@@ -52,6 +52,10 @@ public interface IPickService
     /// <summary>Records the flyby sequence that the flyby timeline shows.</summary>
     /// <param name="sequence">The number of the sequence, or <see langword="null"/> for none.</param>
     void SelectFlybySequence(ushort? sequence);
+
+    /// <summary>Announces the texture of the level that the texture panel shows now (<see cref="LevelTextureShownMessage"/>), from which the palette can take its colors.</summary>
+    /// <param name="texture">The texture, or <see langword="null"/> when the panel shows none.</param>
+    void AnnounceShownTexture(LevelTexture? texture);
 
     /// <summary>Takes an object that was removed from the level out of the picks: a bookmark on it is removed.</summary>
     /// <param name="removed">The object that was removed.</param>

@@ -344,7 +344,7 @@ public sealed class EditorForwardingTests
         sink.Room.RemoveObject(rig.Editor.Level, sink);
 
         Assert.IsNull(rig.Editor.BookmarkedObject);
-        Assert.AreSame(sink, rig.Picks.Bookmark, "The service keeps what was bookmarked; the editor checks it against the level.");
+        Assert.IsNull(rig.Picks.Bookmark);
     }
 
     [TestMethod]

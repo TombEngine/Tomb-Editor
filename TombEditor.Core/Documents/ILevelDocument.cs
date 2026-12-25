@@ -45,6 +45,12 @@ public interface ILevelDocument
     void Announce<TChange>(TChange change) where TChange : class, ILevelChange;
 
     /// <summary>
+    /// Announces that what the program shows about the file of the level is read again (<see cref="LevelFileNameChangedMessage"/>). It is no change of the level, so it does not mark
+    /// the level as changed.
+    /// </summary>
+    void AnnounceFileName();
+
+    /// <summary>
     /// Applies new settings to the level. It sends <see cref="LevelSettingsAppliedMessage"/> with what the new settings changed, then announces each changed part by itself: the
     /// objects that lost their model, the imported geometry, the textures, the wads, the sound catalogs, the animated textures, the merged statics, the file name and the game
     /// version. Another quality of the lights updates the lighting of the rooms when the light preview is of high quality. Then the level is marked as changed, and

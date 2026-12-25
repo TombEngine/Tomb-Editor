@@ -117,6 +117,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
         if (instance is { Room: null })
             throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
 
+        if (instance is { Room: { } room } && Array.IndexOf(_level.Rooms, room) == -1)
+            throw new ArgumentException("The object to be selected is not part of the level.", nameof(instance));
+
         PickObject(instance, s_noObjects);
     }
 

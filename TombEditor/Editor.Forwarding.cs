@@ -152,13 +152,7 @@ public partial class Editor
     public ObjectInstance SelectedObject
     {
         get => _selection?.Object;
-        set
-        {
-            if (value is { Room: { } room } && Array.IndexOf(Level.Rooms, room) == -1)
-                throw new ArgumentException("The object to be selected is not part of the level.", nameof(value));
-
-            Selection.SelectObject(value);
-        }
+        set => Selection.SelectObject(value);
     }
 
     /// <summary>Gets or sets the action that the user performs (<see cref="IModeService.Action"/>), or <see langword="null"/> for none.</summary>
@@ -193,20 +187,11 @@ public partial class Editor
     }
 
     /// <summary>
-    /// Gets or sets the bookmarked object (<see cref="IPickService.Bookmark"/> of the current level session). An object that is no longer in a room of the level reads as
-    /// <see langword="null"/>.
+    /// Gets or sets the bookmarked object (<see cref="IPickService.Bookmark"/> of the current level session).
     /// </summary>
     public ObjectInstance BookmarkedObject
     {
-        get
-        {
-            ObjectInstance bookmark = _picks?.Bookmark;
-
-            if (bookmark is null || Level is null || !Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Contains(bookmark))
-                return null;
-
-            return bookmark;
-        }
+        get => _picks?.Bookmark;
         set => Picks.SetBookmark(value);
     }
 
@@ -448,11 +433,11 @@ public partial class Editor
         => _statistics?.Current ?? LevelStatistics.Empty;
 
     /// <summary>
-    /// Announces that the level was compiled (<see cref="LevelCompiledMessage"/>), on the thread of the editor: the statistics of the level keep what the compile made.
+    /// Hands what a compile of the level made to the statistics of the level of the current session (<see cref="ILevelStatistics.CompilationCompleted"/>), which announce it.
     /// </summary>
     /// <param name="counts">What the compile made that counts against the limits of the engines.</param>
     public void CompilationCompleted(CompiledLevelCounts counts)
-        => SynchronizationContext.Send(_ => _messenger.SendThroughSession(new LevelCompiledMessage(counts), _sessions.Current), null);
+        => _statistics?.CompilationCompleted(counts);
 
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor

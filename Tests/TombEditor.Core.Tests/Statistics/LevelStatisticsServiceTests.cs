@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Collections.Concurrent;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
@@ -10,6 +11,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Statistics;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
 using TombLib.Workbench.Settings;
@@ -178,7 +180,7 @@ public sealed class LevelStatisticsServiceTests
     }
 
     [TestMethod]
-    public void AppliedSettingsCountTheLevelAgain_AndACompileOfTheLevelIsKeptWithTheStatistics()
+    public void AppliedSettingsCountTheLevelAgain()
     {
         using var rig = new Rig(showStatistics: false);
         Level level = Level.CreateSimpleLevel();
@@ -189,11 +191,26 @@ public sealed class LevelStatisticsServiceTests
         rig.PumpUntil(() => rig.Announced.Count == 1);
 
         Assert.AreEqual(1, statistics.Current.RoomCount, "Settings that show the statistics bar count the level.");
+    }
 
-        rig.Messenger.SendThroughSession(new LevelCompiledMessage(s_compiled), rig.Host.Current);
-        rig.PumpUntil(() => rig.Announced.Count == 2);
+    [TestMethod]
+    public void ACompileOnAThreadOfItsOwnIsAnnouncedOnTheUiThread_BeforeTheCompilerGoesOn_AndNotAfterTheSessionEnded()
+    {
+        using var uiThread = new UiThread();
+        using var rig = new Rig(showStatistics: false, uiThread);
+        ILevelStatistics statistics = rig.Open(Level.CreateSimpleLevel());
+        var threads = new List<int>();
 
-        Assert.AreEqual(s_compiled, statistics.Current.Compiled);
+        rig.Messenger.Register<List<int>, LevelCompiledMessage>(threads, static (log, message) => log.Add(message.Counts == s_compiled ? Environment.CurrentManagedThreadId : 0));
+
+        statistics.CompilationCompleted(s_compiled);
+
+        CollectionAssert.AreEqual(new[] { uiThread.Id }, threads);
+
+        _ = rig.Open(Level.CreateSimpleLevel());
+        statistics.CompilationCompleted(s_compiled);
+
+        Assert.AreEqual(1, threads.Count);
     }
 
     [TestMethod]
@@ -285,13 +302,17 @@ public sealed class LevelStatisticsServiceTests
         private readonly QueuedSynchronizationContext _context = new();
         private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
-        public Rig(bool showStatistics = true)
+        public Rig(bool showStatistics = true, IUiDispatcher? dispatcher = null)
         {
             ShowStatistics(showStatistics);
 
             var services = new ServiceCollection();
 
             services.AddSingleton(_settingsHost.Settings);
+
+            if (dispatcher is not null)
+                services.AddSingleton(dispatcher);
+
             _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
                 .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorStatistics()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

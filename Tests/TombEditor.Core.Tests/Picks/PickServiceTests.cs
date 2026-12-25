@@ -24,7 +24,7 @@ public sealed class PickServiceTests
     {
         using var rig = new Rig();
         List<object> messages = rig.RecordAll();
-        var sink = new SinkInstance();
+        SinkInstance sink = rig.AddSink();
         IWadObject[] items = [new WadMoveable(new WadMoveableId(1)), new WadStatic(new WadStaticId(2))];
 
         rig.Picks.SelectTexture(s_texture);
@@ -68,7 +68,7 @@ public sealed class PickServiceTests
     public void ABookmarkedObjectThatIsRemovedLosesItsBookmark_AndOtherRemovalsKeepIt()
     {
         using var rig = new Rig();
-        var bookmarked = new SinkInstance();
+        SinkInstance bookmarked = rig.AddSink();
         List<BookmarkChangedMessage> changes = rig.Record<BookmarkChangedMessage>();
 
         rig.Picks.SetBookmark(bookmarked);
@@ -80,6 +80,65 @@ public sealed class PickServiceTests
 
         Assert.IsNull(rig.Picks.Bookmark);
         CollectionAssert.AreEqual(new[] { new BookmarkChangedMessage(null, bookmarked), new BookmarkChangedMessage(bookmarked, null) }, changes);
+    }
+
+    [TestMethod]
+    public void ABookmarkedObjectThatLeftTheLevelWithoutANoticeReadsAsNone()
+    {
+        using var rig = new Rig();
+        SinkInstance removed = rig.AddSink();
+        SinkInstance inRemovedRoom = rig.AddSink();
+        Level level = rig.Host.Current!.Level;
+
+        rig.Picks.SetBookmark(removed);
+        removed.Room.RemoveObject(level, removed);
+
+        Assert.IsNull(rig.Picks.Bookmark);
+
+        rig.Picks.SetBookmark(inRemovedRoom);
+
+        Assert.AreSame(inRemovedRoom, rig.Picks.Bookmark);
+
+        level.Rooms[0] = null;
+
+        Assert.IsNull(rig.Picks.Bookmark);
+    }
+
+    [TestMethod]
+    public void TheFirstWadObjectIsTheFirstMoveableOrStaticOfTheChosenItems()
+    {
+        using var rig = new Rig();
+        var mesh = new WadStatic(new WadStaticId(4));
+
+        Assert.IsNull(rig.Picks.GetFirstWadObject());
+
+        rig.Picks.ChooseItems([new ImportedGeometry()]);
+
+        Assert.IsNull(rig.Picks.GetFirstWadObject());
+
+        rig.Picks.ChooseItems([new ImportedGeometry(), mesh, new WadMoveable(new WadMoveableId(3))]);
+
+        Assert.AreSame(mesh, rig.Picks.GetFirstWadObject());
+    }
+
+    [TestMethod]
+    public void TheTextureThatThePanelShowsIsAnnouncedOnly_AndNotAfterTheSessionEnded()
+    {
+        using var rig = new Rig();
+        var texture = new LevelTexture();
+        List<LevelTextureShownMessage> shown = rig.Record<LevelTextureShownMessage>();
+        IPickService ended = rig.Picks;
+
+        ended.AnnounceShownTexture(texture);
+        ended.AnnounceShownTexture(null);
+
+        CollectionAssert.AreEqual(new[] { new LevelTextureShownMessage(texture), new LevelTextureShownMessage(null) }, shown);
+        Assert.AreEqual(TextureArea.None, ended.Texture);
+
+        _ = rig.Host.Open(Level.CreateSimpleLevel());
+        ended.AnnounceShownTexture(texture);
+
+        Assert.AreEqual(2, shown.Count);
     }
 
     [TestMethod]
@@ -126,6 +185,17 @@ public sealed class PickServiceTests
         public ILevelSessionHost Host { get; }
 
         public IPickService Picks { get; }
+
+        // Adds an object to the only room of the level.
+        public SinkInstance AddSink()
+        {
+            var sink = new SinkInstance();
+            Level level = Host.Current!.Level;
+
+            level.Rooms[0]!.AddObject(level, sink);
+
+            return sink;
+        }
 
         public List<TMessage> Record<TMessage>() where TMessage : class
         {

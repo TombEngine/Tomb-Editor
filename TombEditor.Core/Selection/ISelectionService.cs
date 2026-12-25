@@ -69,8 +69,8 @@ public interface ISelectionService
     /// Selects an object, or none. A spatial object (<see cref="ISpatial"/>) makes <see cref="LastKind"/> <see cref="LastSelectionType.SpatialObject"/>, also when it is already
     /// selected, because selecting it again after sectors makes it the target of the next raise. The sectors stay selected.
     /// </summary>
-    /// <param name="instance">The object, which is inside a room, or <see langword="null"/> for none.</param>
-    /// <exception cref="System.ArgumentException">The object is not inside a room.</exception>
+    /// <param name="instance">The object, which is inside a room of the level, or <see langword="null"/> for none.</param>
+    /// <exception cref="System.ArgumentException">The object is not inside a room of the level.</exception>
     void SelectObject(ObjectInstance? instance);
 
     /// <summary>

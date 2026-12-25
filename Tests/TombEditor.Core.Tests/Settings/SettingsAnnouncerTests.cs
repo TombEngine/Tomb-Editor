@@ -1,9 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Composition;
 using TombEditor.Modes;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Settings;
@@ -41,6 +43,36 @@ public sealed class SettingsAnnouncerTests
     }
 
     [TestMethod]
+    public void EveryAnnouncementIsMadeOnTheUiThread_AndTheStepHeightAndTheObjectBrushApplyNoSettings()
+    {
+        using var uiThread = new UiThread();
+        using TombEditorSettingsHost settingsHost = TombEditorSettingsHost.CreateInMemory();
+        using ServiceProvider services = CreateServices(settingsHost, uiThread);
+        var messenger = services.GetRequiredService<IMessenger>();
+        var announcer = services.GetRequiredService<ISettingsAnnouncer>();
+        var view = new object();
+        var heard = new List<object>();
+        var threads = new HashSet<int>();
+
+        void Hear(object message)
+        {
+            heard.Add(message);
+            _ = threads.Add(Environment.CurrentManagedThreadId);
+        }
+
+        messenger.Register<object, SettingsAppliedMessage>(view, (_, message) => Hear(message));
+        messenger.Register<object, StepHeightChangedMessage>(view, (_, message) => Hear(message));
+        messenger.Register<object, ObjectBrushSettingsChangedMessage>(view, (_, message) => Hear(message));
+
+        announcer.AnnounceStepHeight(64, 128);
+        announcer.AnnounceObjectBrush();
+        announcer.AnnounceApplied();
+
+        CollectionAssert.AreEqual(new object[] { new StepHeightChangedMessage(64, 128), new ObjectBrushSettingsChangedMessage(), new SettingsAppliedMessage(false, false, false) }, heard);
+        CollectionAssert.AreEqual(new[] { uiThread.Id }, threads.ToArray());
+    }
+
+    [TestMethod]
     public void BeforeTheFirstLevel_TheViewsStillHearTheSettings()
     {
         using TombEditorSettingsHost settingsHost = TombEditorSettingsHost.CreateInMemory();
@@ -53,9 +85,14 @@ public sealed class SettingsAnnouncerTests
         CollectionAssert.AreEqual(new[] { new SettingsAppliedMessage(UpdateKeyboardShortcuts: true, UpdateLayout: false, UpdateToolbarLayout: false) }, view);
     }
 
-    private static ServiceProvider CreateServices(TombEditorSettingsHost settingsHost)
+    private static ServiceProvider CreateServices(TombEditorSettingsHost settingsHost, IUiDispatcher? dispatcher = null)
     {
-        return new ServiceCollection().AddSingleton(settingsHost.Settings).AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
+        var services = new ServiceCollection();
+
+        if (dispatcher is not null)
+            services.AddSingleton(dispatcher);
+
+        return services.AddSingleton(settingsHost.Settings).AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
             .AddTombEditorLighting().AddTombEditorSettingsAnnouncer()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

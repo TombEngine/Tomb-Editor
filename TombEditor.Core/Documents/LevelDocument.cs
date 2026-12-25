@@ -87,6 +87,13 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     }
 
     /// <inheritdoc/>
+    public void AnnounceFileName()
+    {
+        if (!_isDisposed)
+            _dispatcher.RunOnUiThread(() => _messenger.Send(new LevelFileNameChangedMessage()));
+    }
+
+    /// <inheritdoc/>
     public void UpdateLevelSettings(LevelSettings newSettings)
     {
         if (_isDisposed)
@@ -140,7 +147,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
             Announce(new MergedStaticsChangedMessage());
 
         if (changes.LevelFile)
-            _messenger.Send(new LevelFileNameChangedMessage());
+            AnnounceFileName();
 
         if (changes.GameVersion)
             Announce(new GameVersionChangedMessage());
