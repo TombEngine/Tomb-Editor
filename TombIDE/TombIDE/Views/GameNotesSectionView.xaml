@@ -19,9 +19,10 @@
 			Content="{Binding Notice}"
 			Focusable="False"
 			IsTabStop="False" />
-		<!--  The heading of the section says what the notes are for. A long text scrolls in the box, so the sections below stay near.  -->
+		<!--  The heading of the section says what the notes are for. The box grows with the text, and a longer text scrolls in it, so that the box and its heading fit in a window of the usual height.  -->
 		<workbench:AgentNotesBox
-			MaxHeight="420"
+			MinHeight="280"
+			MaxHeight="560"
 			Document="{Binding Document}"
 			EditorFontFamily="{Binding Session.EditorFont.Family}"
 			EditorFontSize="{Binding Session.EditorFont.Size}"

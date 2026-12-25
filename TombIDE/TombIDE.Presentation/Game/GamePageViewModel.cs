@@ -17,7 +17,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Game page: one scrolling page with five sections, Project, Notes for agents, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
+/// The Game page: one scrolling page with five sections, Project, Launcher icon, Splash screen, In-game images and Notes for agents, and a jump bar that marks the section in
 /// view and shows the number of problems of each. It replaces the Utilities of the old IDE. The sections and the slots come from the engine's data; nothing here knows which engine it is.
 /// </summary>
 /// <remarks>
@@ -52,11 +52,11 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		Busy = new GameBusyState();
 		Shape = new ScreenShapeSelection(services.Settings);
 		Project = new ProjectSectionViewModel(session, services, Busy);
-		Notes = new AgentNotesSectionViewModel(session, services);
 		Icon = new LauncherIconSectionViewModel(session, services, Busy);
 		Splash = new SplashSectionViewModel(session, services, Busy, Shape);
 		Images = new ImageSlotsSectionViewModel(session, services, Busy, Shape);
-		Sections = [Project, Notes, Icon, Splash, Images];
+		Notes = new AgentNotesSectionViewModel(session, services);
+		Sections = [Project, Icon, Splash, Images, Notes];
 
 		foreach (GameSectionViewModel section in Sections)
 		{
@@ -101,9 +101,6 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	/// <summary>Gets the Project section.</summary>
 	public ProjectSectionViewModel Project { get; }
 
-	/// <summary>Gets the Notes for agents section.</summary>
-	public AgentNotesSectionViewModel Notes { get; }
-
 	/// <summary>Gets the Launcher icon section.</summary>
 	public LauncherIconSectionViewModel Icon { get; }
 
@@ -112,6 +109,9 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 	/// <summary>Gets the In-game images section.</summary>
 	public ImageSlotsSectionViewModel Images { get; }
+
+	/// <summary>Gets the Notes for agents section.</summary>
+	public AgentNotesSectionViewModel Notes { get; }
 
 	/// <summary>Gets the sections, in the order of the page.</summary>
 	public IReadOnlyList<GameSectionViewModel> Sections { get; }

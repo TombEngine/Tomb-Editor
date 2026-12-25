@@ -135,7 +135,7 @@ the two comes last (`DeferredStudioMount`).
   the step after the files is the engine quirk (Tomb Engine regenerates its API stubs).
 - **Publish.** `PublishService` writes a release archive of the files the engine's `ReleaseLayout` names, with the launcher and README at its root; the `.tide`
   folder never ships and nothing outside `Engine` is reached. The zip is written beside its final place and moved when complete.
-- **Game page.** One scrolling page with five sections (Project, Notes for AI agents, Launcher icon, Splash screen, In-game images) and a jump bar that counts the problems of each.
+- **Game page.** One scrolling page with five sections (Project, Launcher icon, Splash screen, In-game images, Notes for agents) and a jump bar that counts the problems of each.
   The notes are the file `AGENTS.md` beside the project file, saved a moment after a change (`AgentNotesSectionViewModel`). Before the page is left and before the project
   closes the page settles what is in no file yet (`ShellPageViewModel.RequestLeaveAsync`), always before the studio asks about its documents; the launch of the game and a
   release write what they can (`RegisterPendingWork`) and ask nothing. The box has the font of the script editors, which the studio hands on (`ISessionStudio.EditorFont`). The image slots come from engine data. The page cannot be left while it writes
