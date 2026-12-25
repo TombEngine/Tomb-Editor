@@ -83,6 +83,11 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (scripted.Length > 0)
             yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null, PlayabilityText.Scripted(scripted, game).Message, null);
 
+        DoorReach[] assumed = [.. report.Doors.Where(static door => door.IsAssumed)];
+
+        if (assumed.Length > 0)
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null, PlayabilityText.Assumed(assumed, game).Message, null);
+
         if (report.Exhausted)
         {
             yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null,

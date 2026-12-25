@@ -22,13 +22,17 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// block, which the check does not follow, so it is taken to fire when Lara reaches it. The code bits of a sector are those of the trigger that sets it up, too.
 /// </para>
 /// <para>
+/// What a TRNG action, flip effect or timer field does with a door or an item that it names is not known here. It is taken to open the door and to show the item, whatever the code bits
+/// are, and the report says so of the door. The game runs them on the sector of an anti trigger as well, since only the triggers of objects look at the type of the sector.
+/// </para>
+/// <para>
 /// The check plays the level that the compiler writes: a trigger that the engine of the level does not have is left out, and an object that no loaded wad has is not in the game, so it is
 /// never reached, opened or used, shuts no doorway, and no trigger that waits for it fires.
 /// </para>
 /// <para>
 /// The check reads the level with every flip map off, as the spatial queries do: rooms that are flip rooms, and their triggers and objects, are not followed. Monkey swings, ropes,
 /// poles, pushable blocks, bridges and other moveables that change where Lara can go are not followed either, nor are volumes, event sets and scripts that open doors; but a door that no
-/// trigger names and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
+/// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
 /// </remarks>
@@ -183,7 +187,7 @@ public sealed class PlayabilityAnalysis
         if (spot.Place is not { } place || !ReachedBy(place, step))
             return false;
 
-        if (!OpensThings(spot) || (spot.Device is { } device && IsMissing(device)))
+        if (!(OpensThings(spot) || ActsOnThings(spot)) || (spot.Device is { } device && IsMissing(device)))
             return false;
 
         if (spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
@@ -194,6 +198,10 @@ public sealed class PlayabilityAnalysis
 
     private static bool OpensThings(Spot spot)
         => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
+
+    // A sector that opens nothing by its type, but whose TRNG triggers run all the same. A dummy runs nothing.
+    private static bool ActsOnThings(Spot spot)
+        => spot.Type != TriggerType.Dummy && spot.Actions.Any(static action => action.NamedMoveables().Any(target => action.NamingOf(target) == TriggerNaming.ActsOn));
 
     private bool IsMissing(MoveableInstance moveable)
         => MissingObjects.IsMissing(moveable, _level.Settings);
@@ -206,46 +214,75 @@ public sealed class PlayabilityAnalysis
         return _held.GetValueOrDefault(item with { Role = QuestRole.Piece, Piece = 1 }) > 0 && _held.GetValueOrDefault(item with { Role = QuestRole.Piece, Piece = 2 }) > 0;
     }
 
-    // Applies the actions of a sector that fired: it sets the code bits of the doors it names and shows the items it names. Answers whether a door opened.
+    // Applies the actions of a sector that fired: it sets the code bits of the doors it names, shows the items it names, and opens the doors that its TRNG triggers name. Answers whether
+    // a door opened. What is known of a door goes first, so a door that its code bits open is not told as one that the check only assumes to be open.
     private bool Fire(Spot spot, int step)
     {
         bool opened = false;
 
-        foreach (TriggerInstance action in spot.Actions)
+        if (OpensThings(spot))
         {
-            if (action.TargetType != TriggerTargetType.Object || action.Target is not MoveableInstance target)
-                continue;
-
-            if (_items.TryGetValue(target, out ItemState? item))
-                item.Visible = true;
-
-            if (!_doors.TryGetValue(target, out DoorState? door) || door.Missing || door.OpenedAt is not null)
-                continue;
-
-            door.Bits |= (byte)(spot.Setup.CodeBits & AllCodeBits);
-
-            if (door.Bits != AllCodeBits)
-                continue;
-
-            door.OpenedAt = step + 1;
-            opened = true;
-
-            foreach (RoomCell waiting in door.Waiting)
+            foreach (DoorState door in Named(spot, TriggerNaming.Triggers))
             {
-                if (!_reached.TryAdd(waiting, step + 1))
-                    continue;
+                door.Bits |= (byte)(spot.Setup.CodeBits & AllCodeBits);
 
-                _queue.Enqueue(waiting);
-
-                if (_reached.Count >= _maxPlaces)
-                {
-                    _exhausted = true;
-                    break;
-                }
+                if (door.Bits == AllCodeBits)
+                    opened |= Open(door, step);
             }
         }
 
+        foreach (DoorState door in Named(spot, TriggerNaming.ActsOn))
+        {
+            door.IsAssumed |= door.OpenedAt is null;
+            opened |= Open(door, step);
+        }
+
         return opened;
+    }
+
+    // The doors of the game that the actions of a sector name in one way; the items that they name so are shown.
+    private List<DoorState> Named(Spot spot, TriggerNaming naming)
+    {
+        var doors = new List<DoorState>();
+
+        foreach (TriggerInstance action in spot.Actions)
+        {
+            foreach (MoveableInstance target in action.NamedMoveables().Where(target => action.NamingOf(target) == naming))
+            {
+                if (_items.TryGetValue(target, out ItemState? item))
+                    item.Visible = true;
+
+                if (_doors.TryGetValue(target, out DoorState? door) && !door.Missing)
+                    doors.Add(door);
+            }
+        }
+
+        return doors;
+    }
+
+    // Opens a door for the next step, which lets in the places that waited at it. Answers whether it was shut.
+    private bool Open(DoorState door, int step)
+    {
+        if (door.OpenedAt is not null)
+            return false;
+
+        door.OpenedAt = step + 1;
+
+        foreach (RoomCell waiting in door.Waiting)
+        {
+            if (!_reached.TryAdd(waiting, step + 1))
+                continue;
+
+            _queue.Enqueue(waiting);
+
+            if (_reached.Count >= _maxPlaces)
+            {
+                _exhausted = true;
+                break;
+            }
+        }
+
+        return true;
     }
 
     // The shut door that a step of Lara runs into, or none: the sector she moves into is shut, or for a move across the side of her sector every way to the place crosses a shut
@@ -520,10 +557,10 @@ public sealed class PlayabilityAnalysis
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.Missing, null);
 
         if (door.OpenedAt is not null)
-            return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null, door.ScriptedIn);
+            return new DoorReach(door.Door, door.Role, door.StartsOpen, openers, door.OpenedAt, PlayProblem.None, null, door.ScriptedIn, door.IsAssumed);
 
         if (openers.Count == 0)
-            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null);
+            return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null, Mentions: [.. TriggersNaming(door.Door, static (_, _) => true)]);
 
         if (_exhausted)
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NotJudged, null);
@@ -547,18 +584,31 @@ public sealed class PlayabilityAnalysis
         return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.TriggerNotReached, null);
     }
 
-    // The triggers that name an object and can open it, each with the sectors where it fires; anti triggers and dummies close or do nothing, so they are left out.
+    // The triggers that name an object and can open it, each with the sectors where it fires; anti triggers and dummies close or do nothing, so they are left out, and a condition only
+    // tests what it names.
     private IEnumerable<OpenerReach> OpenersNaming(MoveableInstance target)
+    {
+        return TriggersNaming(target, static (naming, spot) => naming switch
+        {
+            TriggerNaming.Triggers => OpensThings(spot),
+            TriggerNaming.ActsOn => ActsOnThings(spot),
+            _ => false
+        });
+    }
+
+    private IEnumerable<OpenerReach> TriggersNaming(MoveableInstance target, Func<TriggerNaming, Spot, bool> acts)
     {
         foreach ((TriggerInstance trigger, List<Spot> spots) in _spotsOfTrigger)
         {
-            if (trigger.TargetType != TriggerTargetType.Object || !ReferenceEquals(trigger.Target, target))
+            TriggerNaming naming = trigger.NamingOf(target);
+
+            if (naming == TriggerNaming.None)
                 continue;
 
-            Spot[] acting = [.. spots.Where(spot => OpensThings(spot) && spot.Actions.Contains(trigger))];
+            Spot[] acting = [.. spots.Where(spot => spot.Actions.Contains(trigger) && acts(naming, spot))];
 
             if (acting.Length > 0)
-                yield return Opener(trigger, acting);
+                yield return Opener(trigger, acting) with { IsAssumed = naming == TriggerNaming.ActsOn };
         }
     }
 
@@ -701,7 +751,10 @@ public sealed class PlayabilityAnalysis
 
         public int? OpenedAt { get; set; }
 
-        // What names the door, when no trigger does.
+        // Whether only a TRNG trigger opened it, of which the check does not know what it does.
+        public bool IsAssumed { get; set; }
+
+        // What names the door, when no trigger opens it.
         public string? ScriptedIn { get; set; }
 
         public List<RoomCell> Waiting { get; } = [];
