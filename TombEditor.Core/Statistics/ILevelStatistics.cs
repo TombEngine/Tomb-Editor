@@ -3,8 +3,7 @@ using TombLib.LevelData;
 namespace TombEditor.Statistics;
 
 /// <summary>
-/// The statistics of the level of one level session (<see cref="LevelStatistics"/>), counted on a thread of the pool from what the level holds when a count is asked
-/// for, and announced by <see cref="LevelStatisticsChangedMessage"/>.
+/// The statistics of the level of one level session (<see cref="LevelStatistics"/>), counted from what the level holds when the count starts, and announced by <see cref="LevelStatisticsChangedMessage"/>.
 /// </summary>
 /// <remarks>
 /// Nothing is counted while the statistics bar is hidden (<c>LayoutState.ShowStats</c>); the next request after it is shown counts again. A request made while a
