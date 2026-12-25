@@ -277,6 +277,17 @@ engines it affects and what changes in an existing level when it is compiled aga
   vertices at the opening are locked now, and floor corners beside it are not; in Shading, the portal between hall and
   pool has no opening, so 9 vertices of each room lose the flag for no movement in TR2 and TR3.
 
+## A room without faces keeps its lights
+
+- Issue: [TombEngine/Tomb-Editor#799](https://github.com/TombEngine/Tomb-Editor/issues/799).
+- Engines: TR4, TRNG and TombEngine. TR5, TR3 and TRX read the lights of a room whatever its vertices are.
+- Cause: a room whose faces are all invisible was written with no vertex. TR4 sets the number of its lights to 0 then
+  (`ProcessRoomData`), and TombEngine goes on to the next room before it reads them (`RendererCompatibility.cpp`).
+- Fix: a room that has lights but no vertex gets one vertex that no face uses, in every engine. A vertex without a face
+  is nothing new for the engines: every room sprite of the first games has one. TR4 gives it an empty normal, TombEngine
+  has no bucket that names it.
+- What changes in existing levels: only rooms without any drawn face, with at least one light that reaches moveables.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

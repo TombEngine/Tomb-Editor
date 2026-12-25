@@ -817,6 +817,21 @@ namespace TombLib.LevelData.Compilers
 
             ConvertLights(room, newRoom);
 
+            // TR4 skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+            // It lies in the middle of a sector, where it meets no vertex of another room.
+            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
+            {
+                const short MiddleOfSector = (short)(Level.SectorSizeUnit * 1.5f);
+                var (lighting1, lighting2) = PackLightColor(room.Properties.AmbientLight, _level.Settings);
+
+                newRoom.Vertices.Add(new tr_room_vertex
+                {
+                    Position = new tr_vertex(MiddleOfSector, (short)-room.WorldPos.Y, MiddleOfSector),
+                    Lighting1 = lighting1,
+                    Lighting2 = lighting2
+                });
+            }
+
             // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
             if (!_fileEngine.Textures.HasDoubleSidedFaces)
             {

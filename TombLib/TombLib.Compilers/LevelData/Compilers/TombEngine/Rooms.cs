@@ -692,6 +692,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ConvertLights(room, newRoom);
 
+            // The engine skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+            // It lies in the middle of a sector, where it meets no vertex of another room.
+            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
+            {
+                newRoom.Vertices.Add(new TombEngineVertex
+                {
+                    Position = new Vector3(Level.SectorSizeUnit * 1.5f, -room.WorldPos.Y, Level.SectorSizeUnit * 1.5f),
+                    Color = newRoom.AmbientLight
+                });
+            }
+
             return newRoom;
         }
 
