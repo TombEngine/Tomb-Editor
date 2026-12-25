@@ -2394,7 +2394,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `objects[].to.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `from` | string or null | no |  | The wad to copy from: source (the default) or destination, which copies an object of the destination wad into another slot of it. |
 | `replace` | boolean | no | `false` | Whether a copy may replace the object that is in its slot of the destination wad. Without it an occupied slot refuses the command and nothing is copied. |
-| `useReferenceLara` | boolean | no | `false` | When Lara (moveable 0) of an older game is copied into a TombEngine wad: whether she is replaced by the Lara of the reference TombEngine wad that comes with WadTool, because the old Lara is not compatible. Without it she is copied as she is. |
+| `useReferenceLara` | boolean | no | `false` | When Lara (moveable 0) of an older game is copied into a TombEngine wad: whether she is replaced by the Lara of the reference TombEngine wad that comes with WadTool, because the old Lara is not compatible. Without it she is copied with her own meshes and animations. |
 
 **Answer**
 
@@ -2415,7 +2415,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `replaced[].name` | string | The name of the slot in the game version of the wad. |
 | `replaced[].mesh` | string or null | The name of the mesh of a static; left out when there is none. |
 | `texturesConsolidated` | boolean | Whether the textures of the copies were packed into shared texture pages, which the user's options ask for after a copy. |
-| `warnings` | array of string | Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none. |
+| `warnings` | array of string | Warnings of the copy, for example that Lara of an older game was copied with her own meshes and animations into a TombEngine wad, where she does not work; empty when there are none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.remove`

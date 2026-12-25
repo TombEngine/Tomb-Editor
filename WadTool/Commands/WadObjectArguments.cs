@@ -37,7 +37,7 @@ public sealed record CopyObjectsArguments(
     [property: Description("The objects to copy into the destination wad, each with the slot it goes to.")] IReadOnlyList<CopyObjectItem> Objects,
     [property: Description("The wad to copy from: source (the default) or destination, which copies an object of the destination wad into another slot of it.")] string? From = null,
     [property: Description("Whether a copy may replace the object that is in its slot of the destination wad. Without it an occupied slot refuses the command and nothing is copied.")] bool Replace = false,
-    [property: Description("When Lara (moveable 0) of an older game is copied into a TombEngine wad: whether she is replaced by the Lara of the reference TombEngine wad that comes with WadTool, because the old Lara is not compatible. Without it she is copied as she is.")] bool UseReferenceLara = false);
+    [property: Description("When Lara (moveable 0) of an older game is copied into a TombEngine wad: whether she is replaced by the Lara of the reference TombEngine wad that comes with WadTool, because the old Lara is not compatible. Without it she is copied with her own meshes and animations.")] bool UseReferenceLara = false);
 
 /// <summary>One object that <c>object.copy</c> copied.</summary>
 /// <param name="From">The object that was copied.</param>
@@ -55,7 +55,7 @@ public sealed record CopyObjectsResult(
     [property: Description("The objects that were copied, each with the slot that it went to.")] IReadOnlyList<CopiedObject> Copied,
     [property: Description("The objects of the destination wad that a copy replaced; empty when no slot was occupied.")] IReadOnlyList<WadObjectSummary> Replaced,
     [property: Description("Whether the textures of the copies were packed into shared texture pages, which the user's options ask for after a copy.")] bool TexturesConsolidated,
-    [property: Description("Warnings of the copy, for example that Lara of an older game was copied as she is into a TombEngine wad, where she does not work; empty when there are none.")] IReadOnlyList<string> Warnings) : WadEditAnswer;
+    [property: Description("Warnings of the copy, for example that Lara of an older game was copied with her own meshes and animations into a TombEngine wad, where she does not work; empty when there are none.")] IReadOnlyList<string> Warnings) : WadEditAnswer;
 
 /// <summary>A Lua property of an object: its name and its value in the Lua text form.</summary>
 /// <param name="Name">The internal name of the property.</param>

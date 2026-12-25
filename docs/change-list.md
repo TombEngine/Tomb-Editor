@@ -447,6 +447,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | A 3D file in which only some of the meshes or materials have colors at their vertices closed the import with an error | It is imported, without the colors |
 | fix | A moveable of a Tomb Engine wad that was copied into a wad of TR1 to TR5 kept its number, which belongs to another object there: only Lara and a few others arrived in the right slot (#933) | It goes to the slot that the older game has for it. When there are several, you choose among them, and when there is none, a message names the object and you choose any slot. The copy that lets you choose the slot still offers every slot |
 | fix | The footprints of a converted animation (a wad, a project or a single object of TR3 to TR5 that goes to Tomb Engine) were all left feet, because Tomb Engine has an effect of its own for the right foot (#933) | The right foot is converted to flip effect 33. A wad that was converted before gets the right foot when its level is compiled, where the command still has the condition "right foot". An object that is copied from Tomb Engine into an older game gets its feet and its sound numbers back |
+| fix | Lara of an older game that was copied into a Tomb Engine wad without the reference Lara kept the sound numbers and the footprints of the old game (#933) | They are converted like those of every other object. Her meshes and animations stay hers |
 
 ## TombIDE
 

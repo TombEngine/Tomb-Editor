@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -594,6 +595,24 @@ public sealed class WadToolShellFileAndCopyTests
 
         Assert.AreEqual("PlaySound 38 0, FlipEffect 32 " + (int)WadFootstepFlipeffectCondition.RightFoot, DescribeCommands(destination));
         Assert.AreEqual("PlaySound 875 0, FlipEffect 33 0", DescribeCommands(source));
+    }
+
+    [TestMethod]
+    public void LaraOfAnOlderGame_GetsTheSoundsAndTheFeetOfTombEngine_AndKeepsHerMeshes()
+    {
+        var source = new Wad2 { GameVersion = TRVersion.Game.TR3 };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var condition = (short)WadFootstepFlipeffectCondition.RightFoot;
+
+        source.Add(WadMoveableId.Lara, WithCommands(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter2 = 38 }, new WadAnimCommand { Type = WadAnimCommandType.FlipEffect, Parameter2 = 32, Parameter3 = condition }));
+        CopyLara(source, destination, useReferenceLara: false);
+
+        Assert.AreEqual("PlaySound 875 0, FlipEffect 33 0", DescribeCommands(destination));
+        Assert.AreEqual("PlaySound 38 0, FlipEffect 32 " + condition, DescribeCommands(source));
+        CollectionAssert.AreEqual(CornersOf(source), CornersOf(destination));
+
+        static Vector3[] CornersOf(Wad2 wad)
+            => [.. wad.Moveables[WadMoveableId.Lara].Meshes.SelectMany(static mesh => mesh.VertexPositions)];
     }
 
     private static void CopyLara(Wad2 source, Wad2 destination, bool useReferenceLara)

@@ -1846,3 +1846,4 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     game is offered.
 21. Convert a TR4 wad with an enemy or a Lara animation that leaves footprints on sand to Tomb Engine, compile a level with it and walk over sand: the
     prints are left and right in turn. In the animation editor the right foot is flip effect 33 and has no condition.
+22. Copy Lara of a TR3 wad into a new Tomb Engine wad and answer No to the reference Lara. Her animations play the same sounds as in the TR3 wad.

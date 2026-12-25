@@ -33,7 +33,8 @@ internal sealed record CopyPlan(IReadOnlyList<CopyPlanItem> Items, IReadOnlyList
 /// </summary>
 /// <remarks>
 /// The conversion is the one of the window: a moveable of an older game that goes into a wad of the newer engine takes its compatible slot and is converted with the reference wad, and Lara
-/// is either copied as she is or replaced by the Lara of the reference wad. A moveable of the newer engine that goes into a wad of an older game takes the slot that the older game has for it.
+/// is either copied with her own meshes and animations or replaced by the Lara of the reference wad. A moveable of the newer engine that goes into a wad of an older game
+/// takes the slot that the older game has for it.
 /// </remarks>
 internal static class WadObjectCopy
 {
@@ -114,22 +115,12 @@ internal static class WadObjectCopy
         {
             var wadObject = objects[i];
 
-            // Moveables of an older game need the conversion of the newer engine; the slot of Lara is copied as she is unless the reference Lara replaces her.
+            // Moveables of an older game need the conversion of the newer engine, also Lara unless the reference Lara replaces her.
             if (plan.ReferenceWad is { } referenceWad && wadObject is WadMoveable legacy)
             {
-                var moveable = legacy.Clone();
-
-                if (moveable.Id.TypeId == WadMoveableId.Lara.TypeId)
-                {
-                    if (useReferenceLara)
-                        moveable = referenceWad.Moveables[WadMoveableId.Lara].Clone();
-                }
-                else
-                {
-                    moveable.ConvertMoveable(source.GameVersion, referenceWad);
-                }
-
-                wadObject = moveable;
+                wadObject = useReferenceLara && legacy.Id == WadMoveableId.Lara
+                    ? referenceWad.Moveables[WadMoveableId.Lara]
+                    : legacy.Clone().ConvertMoveable(source.GameVersion, referenceWad);
             }
             else if (leavesTombEngine && wadObject is WadMoveable moveable)
             {

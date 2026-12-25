@@ -288,7 +288,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
             ? "Run the copy again with useReferenceLara to take the Lara of the reference wad instead."
             : "The reference wad of TombEngine has no Lara to replace her with.";
 
-        return ["Lara of the older game was copied as she is; TombEngine cannot use her without changes. " + reason];
+        return ["Lara of the older game was copied with her own meshes and animations; TombEngine cannot use her without changes. " + reason];
     }
 
     private ObjectDetails SetLuaProperties(SetLuaPropertiesArguments arguments)
