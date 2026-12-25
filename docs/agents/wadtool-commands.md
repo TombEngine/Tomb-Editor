@@ -2365,7 +2365,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `objects[].id` | object | yes |  | The object to copy, in the wad that from names. |
 | `objects[].id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots needs it. |
+| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots or with none needs it. |
 | `objects[].to.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].to.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `from` | string or null | no |  | The wad to copy from: source (the default) or destination, which copies an object of the destination wad into another slot of it. |

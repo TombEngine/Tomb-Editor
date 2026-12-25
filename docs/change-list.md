@@ -336,6 +336,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | Kind | Before | Now |
 | --- | --- | --- |
 | fix | Animations and states with a missing or wrong name: Lara in Tomb Engine, the husky of TR5, the diver of TR3 | They have the names of the engine |
+| behaves differently | An object of an older game that Tomb Engine does not have, copied alone into a Tomb Engine wad, went without a question to the slot with the same number, which belongs to another object there | A message names the object, and you choose its slot. Cancel copies nothing |
 | fix (Tomb Engine) | In a wad with the giant mutant, the double of Lara could be shown with body parts of the mutant | It is shown with its own body |
 | behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
 | new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |

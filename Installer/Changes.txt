@@ -194,6 +194,7 @@ WadTool:
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
+ * Changed copying a single object that TombEngine does not have into a TEN wad, which now asks for a slot instead of taking that of another object.
  * Changed the Y fields of the static editor, so that Y min is the lowest value. Boxes stored upside down are shown and can be put in order.
  * Improved the mesh editor: the texture area can be made wider.
  * Improved the texture import of the mesh editor to select and name a texture that the wad has already.

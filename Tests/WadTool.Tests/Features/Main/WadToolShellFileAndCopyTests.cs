@@ -469,6 +469,67 @@ public sealed class WadToolShellFileAndCopyTests
         StringAssert.Contains(dialogs.Told[0], second.ToString(source.GameVersion));
     }
 
+    [TestMethod]
+    public void AnObjectWithoutACounterpart_AsksForItsSlot_AndNamesTheObject()
+    {
+        var dialogs = new TestWadToolDialogs();
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        Wad2 source = SourceWithAnObjectWithoutACounterpart(out WadMoveableId wolf, out WadMoveableId magnums);
+
+        var chosen = new WadMoveableId(1200);
+
+        dialogs.SlotAnswers.Enqueue(chosen);
+
+        var requests = CopyQuestions.AskSlots(source, destination, [wolf, magnums], alwaysChooseId: false, dialogs);
+
+        Assert.IsNotNull(requests);
+        Assert.AreEqual(new CopyRequest(magnums, chosen), requests[1]);
+        CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.TellSlotUnavailable), nameof(IWadObjectPrompts.PickSlot) }, dialogs.Requests, "Only the second object is asked for.");
+        StringAssert.StartsWith(dialogs.Told[0], magnums.ToString(source.GameVersion) + " has no counterpart");
+
+        // Without an answer nothing is copied, and an object that goes to a slot of the user anyway is not explained.
+        Assert.IsNull(CopyQuestions.AskSlots(source, destination, [wolf, magnums], alwaysChooseId: false, dialogs));
+
+        dialogs.Requests.Clear();
+        dialogs.SlotAnswers.Enqueue(chosen);
+
+        Assert.IsNotNull(CopyQuestions.AskSlots(source, destination, [magnums], alwaysChooseId: true, dialogs));
+        CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.PickSlot) }, dialogs.Requests);
+    }
+
+    [TestMethod]
+    public void AnObjectWithoutACounterpart_IsRefusedWithoutASlot_AndCopiedIntoTheSlotOfTheCaller()
+    {
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        Wad2 source = SourceWithAnObjectWithoutACounterpart(out WadMoveableId wolf, out WadMoveableId magnums);
+
+        CopyPlan Plan(Wad2 to, WadMoveableId? slot)
+            => WadObjectCopy.Plan(source, to, [new CopyRequest(wolf, null), new CopyRequest(magnums, slot)], replace: false, useReferenceLara: false, string.Empty);
+
+        var refused = Assert.ThrowsException<ArgumentException>(() => Plan(destination, null));
+
+        StringAssert.StartsWith(refused.Message, magnums.ToString(source.GameVersion) + " has no counterpart");
+        Assert.AreEqual(new WadMoveableId(1200), Plan(destination, new WadMoveableId(1200)).Items[1].To);
+        Assert.AreEqual(magnums, Plan(new Wad2 { GameVersion = TRVersion.Game.TR1 }, null).Items[1].To, "Between wads of the older games the object keeps its slot.");
+    }
+
+    // A wolf, which the newer engine has too, and the animations of the magnums, which it does not have.
+    private static Wad2 SourceWithAnObjectWithoutACounterpart(out WadMoveableId wolf, out WadMoveableId magnums)
+    {
+        var source = new Wad2 { GameVersion = TRVersion.Game.TR1 };
+
+        wolf = new WadMoveableId(7);
+        magnums = new WadMoveableId(3);
+
+        foreach (var id in new[] { wolf, magnums })
+            source.Moveables.Add(id, WadFixture.BareMoveable(id.TypeId, WadFixture.GradientTexture(16, 16)));
+
+        Assert.AreEqual(1, TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, wolf.TypeId).Count);
+        Assert.AreEqual(0, TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, magnums.TypeId).Count);
+
+        return source;
+    }
+
     private static void WriteByAnother(string path)
     {
         var wad = Wad2Loader.LoadFromFile(path, withSounds: false);

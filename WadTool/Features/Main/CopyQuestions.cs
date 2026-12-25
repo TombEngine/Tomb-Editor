@@ -28,7 +28,8 @@ internal static class CopyQuestions
     /// chose to replace; no two requests share a slot.
     /// </returns>
     /// <remarks>
-    /// A moveable of an older game that goes into a wad of the newer engine takes its first compatible slot there; when it has several, the user chooses among them. An object whose
+    /// A moveable of an older game that goes into a wad of the newer engine takes its first compatible slot there; when it has several, the user chooses among them. When it has none,
+    /// the slot with its number belongs to another object there, so the user is told so and chooses a slot. An object whose
     /// slot is taken in the destination asks whether to replace it (Yes), to choose another slot (No) or to stop (Cancel). An object whose slot an earlier object of the copy takes
     /// cannot replace that object, so it asks for another slot right away. When the slot window gives a slot that an earlier object of the copy took, the user is told so and the
     /// window opens again. A moveable whose compatible slots the earlier objects of the copy took all has no slot to go to: the user is told so and that object is left out.
@@ -44,6 +45,7 @@ internal static class CopyQuestions
         // Figure out the new ids if there are any id collisions
         var newIds = ids.ToArray();
         var allowedMoveableSlots = new Dictionary<int, HashSet<uint>>();
+        var withoutCompatibleSlot = new HashSet<int>();
 
         // If destination is TombEngine, try to remap object IDs
         if (EngineSpec.OfOrUnknown(destination.GameVersion).RemapsSlotsOf(source.GameVersion))
@@ -56,7 +58,10 @@ internal static class CopyQuestions
                 var compatibleSlots = TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, moveableId.TypeId);
 
                 if (compatibleSlots.Count == 0)
+                {
+                    withoutCompatibleSlot.Add(i);
                     continue;
+                }
 
                 var allowedSlots = new HashSet<uint>(compatibleSlots);
 
@@ -70,13 +75,14 @@ internal static class CopyQuestions
             if (!source.Contains(ids[i]))
                 continue;
 
-            bool mustChooseCompatibleMoveableSlot = newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out var filteredSlots) && filteredSlots.Count > 1;
+            bool hasNoCompatibleSlot = withoutCompatibleSlot.Contains(i);
+            bool mustChooseSlot = hasNoCompatibleSlot || (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out var filteredSlots) && filteredSlots.Count > 1);
             bool takenByCopy = IsTakenByCopy(newIds[i]);
 
-            if (alwaysChooseId || mustChooseCompatibleMoveableSlot || takenByCopy || IsTaken(newIds[i]))
+            if (alwaysChooseId || mustChooseSlot || takenByCopy || IsTaken(newIds[i]))
             {
                 // Ask for the new slot: whether to replace the occupied one first, unless the user picks a slot anyway.
-                var answer = alwaysChooseId || mustChooseCompatibleMoveableSlot || takenByCopy
+                var answer = alwaysChooseId || mustChooseSlot || takenByCopy
                     ? MessageBoxOutcome.No
                     : prompts.AskReplaceOccupiedSlot("The id " + newIds[i].ToString(destination.GameVersion) + " is already occupied in the destination wad.\n" +
                                                      "Do you want to replace it (Yes) or to select another Id (No)?");
@@ -94,6 +100,13 @@ internal static class CopyQuestions
                         prompts.TellSlotUnavailable("Every slot that " + ids[i].ToString(source.GameVersion) + " can take in the destination wad is taken by another object of this copy, " +
                                                     "so it is not copied.");
                         continue;
+                    }
+
+                    // The slot window does not name the object that it asks for.
+                    if (hasNoCompatibleSlot && !alwaysChooseId)
+                    {
+                        prompts.TellSlotUnavailable(ids[i].ToString(source.GameVersion) + " has no counterpart in Tomb Engine. Choose the slot that it goes to, " +
+                                                    "or cancel to copy nothing.");
                     }
 
                     IWadObjectId? chosenId;
