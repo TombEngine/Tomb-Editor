@@ -22,12 +22,6 @@ internal static class InteractiveChecks
         return false;
     }
 
-    /// <summary>Checks that sectors of the current room are selected.</summary>
-    /// <param name="editor">The editor whose selection is read.</param>
-    /// <returns><see langword="true"/> when they are; otherwise the user was asked to select some.</returns>
-    public static bool AreSectorsSelected(Editor editor)
-        => AreSectorsSelected(editor.Service<ISelectionService>(), editor.Service<INotificationService>());
-
     /// <summary>Checks that the game version of the level has a feature.</summary>
     /// <param name="editor">The editor that shows the message.</param>
     /// <param name="isSupported">Whether the game has the feature.</param>

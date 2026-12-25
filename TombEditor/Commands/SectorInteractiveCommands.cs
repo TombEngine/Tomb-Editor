@@ -8,7 +8,7 @@ namespace TombEditor.Commands;
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Sectors"/>, which the Sectors group claims (<see cref="SectorsCommandContributor"/>): their entries in the command table
 /// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). Every caller of an interactive id runs the body of its entry, so every path runs the same code.
+/// command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, System.Action)"/>). Every caller of an interactive id runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <param name="arguments">Runs a core on the selected sectors.</param>
 /// <param name="ghostBlocks">The diagonals of ghost blocks, which the diagonal commands change when one is the last selection.</param>

@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Modes;
 using TombEditor.Commands.Navigation;
@@ -26,20 +27,30 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorInteractiveCommands(this IServiceCollection services)
     {
         // The cores of the agent as the commands of the user run them: they also select what they made. The agent has its own, which leave the selection alone.
+        services.AddScopedWithEditor(ObjectServices.For);
         services.AddScopedWithEditor(static editor => new RoomServices(new EditorAccessor(() => editor), selectResults: true));
         services.AddScopedWithEditor(SectorServices.For);
 
         services.TryAddScoped<SectorSelectionArguments>();
 
+        services.TryAddScoped<ClipboardInteractiveCommands>();
+        services.TryAddScoped<FlybyCameraEditing>();
         services.TryAddScoped<GeneralInteractiveCommands>();
         services.TryAddScoped<GeometryInteractiveCommands>();
         services.TryAddScoped<GhostBlockDiagonalCommands>();
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();
+        services.TryAddScoped<ObjectDeletionCommands>();
+        services.TryAddScoped<ObjectInteractiveCommands>();
+        services.TryAddScoped<ObjectPlacement>();
+        services.TryAddScoped<ObjectPlacementCommands>();
+        services.TryAddScoped<ObjectSelectionCommands>();
+        services.TryAddScoped<ObjectWindowEditing>();
         services.TryAddScoped<PortalInteractiveCommands>();
         services.TryAddScoped<RoomFileInteractiveCommands>();
         services.TryAddScoped<RoomInteractiveCommands>();
         services.TryAddScoped<RoomStructureCommands>();
+        services.TryAddScoped<SectorClipboard>();
         services.TryAddScoped<SectorInteractiveCommands>();
         services.TryAddScoped<SettingsInteractiveCommands>();
         services.TryAddScoped<TexturingInteractiveCommands>();

@@ -66,7 +66,7 @@ public sealed class ObjectInteractiveCommandsTests
                 },
                 DispatcherPriority.ApplicationIdle);
 
-            ObjectDeletionCommands.DeleteAllLights(new CommandArgs(owner.GetWin32Window(), editor));
+            editor.Service<ObjectDeletionCommands>().DeleteAllLights(owner.GetWin32Window());
         }
         finally
         {
