@@ -49,7 +49,11 @@ public sealed class ImportedGeometryBrowserViewTests
                     editor.LoadedWadsChange(false);
                 }
 
+                int activations = 0;
+
+                rig.Window.importedGeometryBrowserView.ActivationRequested += (_, _) => activations++;
                 editor.LoadedImportedGeometriesChange(false);
+                Assert.AreEqual(0, activations, "Loading a model does not bring the panel to the front, also when its model is chosen.");
 
                 CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs { Editor = editor });
                 var placed = (ImportedGeometryInstance)((EditorActionPlace)editor.Action).CreateInstance(editor.Level, editor.SelectedRoom);
