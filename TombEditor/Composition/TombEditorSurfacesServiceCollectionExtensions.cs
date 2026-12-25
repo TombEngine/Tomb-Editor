@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -26,7 +27,11 @@ public static class TombEditorSurfacesServiceCollectionExtensions
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
         services.AddSingleton<InteractiveCommandStates>();
         services.AddSingleton(static provider => new HostCommands(provider.GetRequiredService<CommandHost>()));
-        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<InteractiveCommandStates>(), provider.GetService<IUiDispatcher>()));
+        services.AddSingleton(static provider => new CommandStateRelay(
+            provider.GetRequiredService<CommandHost>(),
+            provider.GetRequiredService<InteractiveCommandStates>(),
+            provider.GetRequiredService<IMessenger>(),
+            provider.GetService<IUiDispatcher>()));
         services.AddSingleton<EditorSurfaceBindings>();
 
         return services;

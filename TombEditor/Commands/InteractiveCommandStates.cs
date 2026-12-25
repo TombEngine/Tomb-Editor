@@ -268,6 +268,9 @@ public sealed class InteractiveCommandStates
 
         Add(RuleKind.Checked, static editor => editor.SelectedRoom?.AlternateBaseRoom is not null, s_roomEvents, "ToggleFlipMap");
 
+        // The end of a flight has no editor event of its own: CommandStateRelay hears it from the viewport.
+        Add(RuleKind.Checked, static editor => editor.FlyMode, [typeof(Editor.InitEvent)], "ToggleFlyMode");
+
         Type[] panelEvents = [typeof(Editor.ToolWindowToggleEvent), typeof(Editor.ConfigurationChangedEvent), typeof(Editor.SwitchLayoutEvent), typeof(Editor.InitEvent)];
 
         foreach (string command in s_panelCommands)

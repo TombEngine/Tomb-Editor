@@ -60,7 +60,7 @@ internal static class ToolbarButtonRegistry
 
         // Camera
         new("CenterCamera", "ResetCamera"),
-        new("ToggleFlyMode", "ToggleFlyMode"),
+        new("ToggleFlyMode", "ToggleFlyMode", ToolbarButtonKind.Toggle),
 
         // Draw flags
         new("DrawPortals", "DrawPortals", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowPortals),
