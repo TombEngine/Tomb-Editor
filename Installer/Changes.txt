@@ -235,6 +235,7 @@ WadTool:
  * Fixed footprints of the right foot becoming left ones when animations are converted from TR3-5 to TEN.
  * Fixed sound numbers and footprints of animations not being converted when an object is copied from a TEN wad into a wad of TR1 to TR5.
  * Fixed sound numbers and footprints of Lara not being converted when she is copied into a TEN wad.
+ * Fixed warnings about texture coordinates for every face of a 3D model whose texture is larger than 256 pixels.
  * Fixed links to external wad textures getting lost when the files are moved or missing.
  * Fixed new static objects getting a slot that is already used.
  * Changed failed saves to be told in a message box instead of a popup that disappears.

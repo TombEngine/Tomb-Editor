@@ -11,13 +11,13 @@ namespace TombLib.Wad;
 
 /// <summary>A mesh of a wad that is put together from the meshes of a 3D file.</summary>
 /// <param name="name">The name of the mesh.</param>
-/// <param name="mapsWholeTexture">Whether each face gets the whole picture as the area that its texture belongs to.</param>
+/// <param name="maxSharedTextureSize">The width and height up to which a picture as a whole is the area that the textures of its faces belong to, or 0 for none. The faces of a larger one keep areas of their own.</param>
 /// <param name="placeholderTexture">The texture for faces without one.</param>
 /// <remarks>
 /// Assimp splits a vertex when its faces show other parts of the picture, and has no option against it. A wad has the texture on the face, so vertices that are equal in all that a wad stores become one
 /// again: the first of them.
 /// </remarks>
-internal sealed class ImportedWadMesh(string name, bool mapsWholeTexture, TextureArea placeholderTexture)
+internal sealed class ImportedWadMesh(string name, int maxSharedTextureSize, TextureArea placeholderTexture)
 {
     // About the smallest strength that fits into a byte (1 / 255). Smoothing in 3D programs leaves weaker ones.
     private const float SmallestStrength = 0.004f;
@@ -97,9 +97,7 @@ internal sealed class ImportedWadMesh(string name, bool mapsWholeTexture, Textur
         if (material.Texture is { } texture)
         {
             area = new TextureArea { Texture = texture };
-
-            if (mapsWholeTexture)
-                area.SetParentArea();
+            area.SetParentArea(maxSharedTextureSize);
 
             area.TexCoord0 = coordinates[polygon.Indices[0]];
             area.TexCoord1 = coordinates[polygon.Indices[1]];

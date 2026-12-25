@@ -179,7 +179,7 @@ public sealed class ModelImportTests
         => BaseGeometryImporter.CreateForFile(path, settings, static texture => new WadTexture(ImageC.FromFile(texture))).ImportFromFile(path);
 
     private static List<WadMesh> ReadMeshes(string path, IOGeometrySettings settings, bool mergeIntoOne)
-        => mergeIntoOne ? [WadMeshImporter.ImportMerged(path, settings, TextureArea.None)!] : WadMeshImporter.ImportEach(path, settings, TextureArea.None)!;
+        => mergeIntoOne ? [WadMeshImporter.ImportMerged(path, settings, TextureArea.None, int.MaxValue)!] : WadMeshImporter.ImportEach(path, settings, TextureArea.None, int.MaxValue)!;
 
     private static IEnumerable<IOPolygon> ReadPolygons(IOMesh mesh)
         => mesh.Submeshes.Values.SelectMany(static submesh => submesh.Polygons);

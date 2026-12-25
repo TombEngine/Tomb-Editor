@@ -20,19 +20,21 @@ public static class WadMeshImporter
     /// <param name="fileName">The path of the file, whose extension chooses the importer.</param>
     /// <param name="settings">What is turned, scaled and kept.</param>
     /// <param name="placeholderTexture">The texture for faces without one.</param>
+    /// <param name="uvMappedPageSize">The width and height of the largest picture that the faces of a UV-mapped mesh can share in the engine of the wad.</param>
     /// <returns>The mesh, or <see langword="null"/> if the file could not be read or has no mesh.</returns>
-    public static WadMesh? ImportMerged(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture)
-        => Import(fileName, settings, true, placeholderTexture)?.FirstOrDefault();
+    public static WadMesh? ImportMerged(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture, int uvMappedPageSize)
+        => Import(fileName, settings, true, placeholderTexture, uvMappedPageSize)?.FirstOrDefault();
 
     /// <summary>Reads each object of a file as a mesh, also when it has several materials.</summary>
     /// <param name="fileName">The path of the file, whose extension chooses the importer.</param>
     /// <param name="settings">What is turned, scaled and kept.</param>
     /// <param name="placeholderTexture">The texture for faces without one.</param>
+    /// <param name="uvMappedPageSize">The width and height of the largest picture that the faces of a UV-mapped mesh can share in the engine of the wad.</param>
     /// <returns>The meshes in the order of the importer, or <see langword="null"/> if the file could not be read.</returns>
-    public static List<WadMesh>? ImportEach(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture)
-        => Import(fileName, settings, false, placeholderTexture);
+    public static List<WadMesh>? ImportEach(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture, int uvMappedPageSize)
+        => Import(fileName, settings, false, placeholderTexture, uvMappedPageSize);
 
-    private static List<WadMesh>? Import(string fileName, IOGeometrySettings settings, bool mergeIntoOne, TextureArea placeholderTexture)
+    private static List<WadMesh>? Import(string fileName, IOGeometrySettings settings, bool mergeIntoOne, TextureArea placeholderTexture, int uvMappedPageSize)
     {
         if (placeholderTexture.TextureIsUnavailable)
             placeholderTexture = WadMesh.EmptyTextureArea;
@@ -50,7 +52,7 @@ public static class WadMeshImporter
 
         WadMesh CreateMesh(IOMesh first, IEnumerable<IOMesh> sources, int number)
         {
-            var mesh = new ImportedWadMesh(string.IsNullOrEmpty(first.Name) ? "ImportedMesh" + number : first.Name, settings.MappedUV, placeholderTexture);
+            var mesh = new ImportedWadMesh(string.IsNullOrEmpty(first.Name) ? "ImportedMesh" + number : first.Name, settings.MappedUV ? uvMappedPageSize : 0, placeholderTexture);
 
             foreach (IOMesh source in sources)
                 mesh.Add(source);

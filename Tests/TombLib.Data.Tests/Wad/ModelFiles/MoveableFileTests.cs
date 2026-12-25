@@ -106,7 +106,7 @@ public sealed class MoveableFileTests
         Assert.AreEqual("chain_0.png", Path.GetFileName(written.Textures[0]));
 
         var settings = IOSettingsPresets.GeometryImportSettingsPresets[0].Settings with { FlipUV_V = true, PremultiplyUV = true, WrapUV = true };
-        var read = WadMeshImporter.ImportEach(path, settings, default);
+        var read = WadMeshImporter.ImportEach(path, settings, default, int.MaxValue);
 
         Assert.IsNotNull(read);
 
@@ -137,7 +137,7 @@ public sealed class MoveableFileTests
         MoveableFile.Write(path, "Chain", moveable, [], s_originalScale);
 
         var names = MoveableSceneBuilder.GetBoneNames(moveable.Bones).Where((_, i) => moveable.Bones[i].Mesh.Polys.Count > 0).ToList();
-        var read = WadMeshImporter.ImportEach(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default);
+        var read = WadMeshImporter.ImportEach(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default, int.MaxValue);
 
         Assert.IsNotNull(read);
         Assert.AreEqual(names.Count, read.Count, string.Join(" | ", read.Select(static mesh => mesh.Name)));
@@ -164,7 +164,7 @@ public sealed class MoveableFileTests
         if (extension == "x3d")
             return;
 
-        var read = WadMeshImporter.ImportMerged(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default);
+        var read = WadMeshImporter.ImportMerged(path, IOSettingsPresets.GeometryImportSettingsPresets[1].Settings, default, int.MaxValue);
         var transforms = MoveableSceneBuilder.GetTransforms(moveable, moveable.Animations[0].KeyFrames[0]);
 
         Assert.IsNotNull(read);

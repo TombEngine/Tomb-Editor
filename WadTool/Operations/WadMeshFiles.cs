@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.GeometryIO;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -130,7 +131,7 @@ internal static class WadMeshFiles
     /// <param name="settings">The settings.</param>
     /// <returns>The mesh, or <see langword="null"/> when the file has no mesh that could be read.</returns>
     public static WadMesh? Read(Wad2 wad, string fileName, IOGeometrySettings settings)
-        => WadMeshImporter.ImportMerged(fileName, settings, wad.MeshTexInfosUnique.FirstOrDefault());
+        => WadMeshImporter.ImportMerged(fileName, settings, wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(wad.GameVersion).Wads.UvMappedPageSize);
 
     /// <summary>Writes a mesh to a 3D file, with its textures next to it.</summary>
     /// <param name="mesh">The mesh.</param>
