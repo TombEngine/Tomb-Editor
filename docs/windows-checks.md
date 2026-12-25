@@ -1789,7 +1789,7 @@ Each level in a folder of its own, one room or two and Lara. Say which program p
 14. Look at the notes boxes and at the 3D view of a selected ghost block with a diagonal: are the handles easy to hit, and is it clear which
     half moves?
 
-## Run 13: the window faults of run 12
+## Run 13: the fixes after run 12 and the new windows
 
 What a test under Wine cannot show. [change-list.md](change-list.md) says what each fix does.
 
@@ -1809,3 +1809,12 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
    default answer. After the first window is closed it does not ask. The same start without `--new-window` gives the file to the first window.
 7. The same through agents: `levels.openInTombEditor` with `newWindow` for two levels, and an agent session of its own in each window. Both
    work at the same time, and `level.open` refuses the level of the other window.
+8. Turn and mirror a room that has a ghost block with a diagonal step and one with a diagonal wall, all four turns. The diagonals go with the
+   room, one undo brings everything back, and the room keeps its name and its flip map.
+9. The notes box in the level settings and on the Game page of TombIDE: Shift+Tab leaves it backwards. Type, then leave the page and press
+   Escape in the question: the text is still there.
+10. "Import TRLE level..." with a real `.prj` file, if there is one, beside which a `.prj2` file of the same name lies. The first Save asks: No
+    opens "Save as", Cancel changes nothing, Yes replaces the file.
+11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
+    it is refused because of the typing, the tab and the text stay.
+12. All test projects once, as at the end of "How to run the checks".
