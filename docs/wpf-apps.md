@@ -48,7 +48,10 @@ end of the menu bar, which shows the current key of the command. The key is the 
 of each command, recently used first, and nothing else of the command host. It follows the rules of the main menu: a command the
 menu hides is not listed and one the menu dims is dimmed. It opens with `>` typed, and a text with no prefix lists the commands
 too, because Tomb Editor has no files mode; `?` lists the modes. The other palette modes of the workbench (files, symbols, line)
-are not offered there. When the key is pressed in a floating dock window, the main window comes forward and the palette opens over it.
+are not offered there. When the key is pressed in a floating dock window, the main window comes forward and the palette opens over it. The Enter that runs a command ends with the
+palette: the 3D view, which keeps the Windows focus under it, takes the character message of a key out of the queue before it hands the
+key on (`RenderingPanel`), and `EnterOnce` drops the repeats of a held Enter, or either would press the default button of the dialog that
+the command opened. The quick pick of TombIDE uses `EnterOnce` too.
 
 ## Rendering views
 
