@@ -124,10 +124,10 @@ public partial class AgentNotesBox : UserControl
     // The box is one stop of the Tab key, as every other text box of the windows is.
     private void OnSurfaceKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Tab || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
+        if (e.Key != Key.Tab || e.KeyboardDevice.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift))
             return;
 
-        FocusNavigationDirection direction = Keyboard.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
+        FocusNavigationDirection direction = e.KeyboardDevice.Modifiers == ModifierKeys.Shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
 
         e.Handled = Surface.TextArea.MoveFocus(new TraversalRequest(direction));
     }

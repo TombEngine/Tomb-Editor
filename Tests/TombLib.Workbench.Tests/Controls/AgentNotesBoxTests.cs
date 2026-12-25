@@ -2,7 +2,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
+using TestSupport;
 using TombLib.AgentNotes;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Controls;
@@ -126,6 +128,52 @@ public class AgentNotesBoxTests
             Assert.IsTrue(box.Editor.IsReadOnly);
         });
     }
+
+    [TestMethod]
+    public void TabAndShiftTabLeaveTheBox()
+        => WpfTestHost.Run(() =>
+        {
+            var document = new AgentNotesDocument(AgentNotesOwner.Level, _level);
+            var before = new TextBox();
+            var box = new AgentNotesBox { Document = document, Height = 200 };
+            var after = new TextBox();
+            var window = new Window { Content = new StackPanel { Children = { before, box, after } }, Width = 500, Height = 400, Left = -2000, Top = 0, ShowInTaskbar = false };
+
+            window.Show();
+            window.Activate();
+            WpfTestHost.Flush();
+
+            try
+            {
+                Assert.IsTrue(before.Focus());
+                Assert.IsTrue(before.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+                Assert.AreSame(box.Editor.TextArea, Keyboard.FocusedElement, "Tab goes into the text.");
+
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab));
+                Assert.AreSame(after, Keyboard.FocusedElement);
+
+                Assert.IsTrue(after.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
+                Assert.AreSame(box.Editor.TextArea, Keyboard.FocusedElement, "Shift+Tab goes into the text.");
+
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab, ModifierKeys.Shift));
+                Assert.AreSame(before, Keyboard.FocusedElement);
+
+                // While the box asks about the file, its two buttons are the stops before the text.
+                document.Text = "Mine.";
+                File.WriteAllText(_notes, "From the agent.");
+                WpfTestHost.WaitUntil(() => Part<InfoBar>(box, "OutsideChangeBar").IsVisible, "the question");
+
+                Assert.IsTrue(box.Editor.TextArea.Focus());
+                Assert.IsTrue(SyntheticKeyEvents.Press(box.Editor.TextArea, Key.Tab, ModifierKeys.Shift));
+                Assert.AreSame(Part<Button>(box, "LoadFileButton"), Keyboard.FocusedElement);
+                Assert.AreEqual("Mine.", document.Text, "Tab writes nothing into the text.");
+            }
+            finally
+            {
+                window.Close();
+                WpfTestHost.Flush();
+            }
+        });
 
     private static T Part<T>(AgentNotesBox box, string name)
         where T : FrameworkElement

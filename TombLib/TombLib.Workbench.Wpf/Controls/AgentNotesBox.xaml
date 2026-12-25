@@ -97,6 +97,7 @@
                 </Style>
             </controls:ControlChrome.Style>
             <Grid>
+                <!--  The text area in the editor has the focus and is the tab stop. The editor gives the focus back to it, so as a stop of its own it would catch Shift+Tab.  -->
                 <avalon:TextEditor
                     x:Name="Surface"
                     Padding="8,6"
@@ -109,6 +110,7 @@
                     Foreground="{DynamicResource Brush_Input_Text}"
                     HorizontalScrollBarVisibility="Disabled"
                     IsReadOnly="True"
+                    IsTabStop="False"
                     PreviewKeyDown="OnSurfaceKeyDown"
                     PreviewMouseWheel="OnSurfaceMouseWheel"
                     ShowLineNumbers="False"
