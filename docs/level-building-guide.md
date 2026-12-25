@@ -346,9 +346,9 @@ room alone. Never treat such a sector as one block:
   `water`. The surface is the ceiling portal between the water room and the room above it: `rooms.create-adjoining`
   with side `down` makes the pool under an area of the floor, joined by that portal; `build.connect-rooms` joins a
   room that already sits under another.
-- **Swimming**: Lara swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX `game/lara/const.h`;
-  TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. Under water she needs {{swimHeight}}
-  of room.
+- **Swimming**: Lara who wades in swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX
+  `game/lara/const.h`; TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. When she falls in, 474
+  units are enough in TRX, TR4 and TRNG (TRX `game/lara/control.c`). Under water she needs {{swimHeight}} of room.
 - **Wading**: shallower water she wades, from 1 click deep (TR3 and later, `M_WADE_DEPTH` in TRX
   `game/lara/control.c`; 1.5 clicks in TR2, TR1X, TR2X and TombEngine, `WADE_WATER_DEPTH`). TR1 has
   no wading. A player of TRX can switch it off (`enable_wading`).
@@ -398,8 +398,14 @@ not needed for it: a trigger does it in every engine.
   flip room has them open. Only the faces of a portal (`opacity` in `objects.edit`) are set for each version.
 - **Groups.** Rooms of one group flip together (`flipMaps.set-group`), so a change across several rooms needs one
   group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
+  TR1X, TR2X and TR3X do the same until `trxUseAlternateGroups` of the level settings is on; then groups 0 to 9 flip on
+  their own.
 - **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
-  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`.
+  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`. An
+  antitrigger flips nothing back.
+- **A trigger of the type `pickup` needs 64 in the OCB of the item** in TR4, TRNG and TombEngine, for a flip map and for
+  everything else: without it the item is gone before the trigger can see that Lara took it (`PickupTrigger`,
+  TombEngine `Game/control/trigger.cpp`). Add 64 to the OCB that the item has, so a pedestal's 3 becomes 67.
 - **The usual way is an instant flip that a camera shows.** The mouth is closed, and then it is open: nothing moves in
   between, and players know it from the original games. Put a second trigger on the same sectors, with `targetType`
   `camera`, a camera that sees the place and a `timer` of a few seconds, and a third with `targetType` `target` for
@@ -443,13 +449,17 @@ such as a pane of glass over a pool, use one of these:
   a model shows the pane. The pool has one ceiling portal for both versions: it does not hold her from below.
 - **A trapdoor**, for one that is seen to open: the model in a trapdoor slot, set off by a trigger. The engine gives
   it a floor while it is closed and takes the floor away when it opens. An animation of its own can slide it aside.
+- **A bridge**, for a floor that stays. In TR4 and TRNG it holds Lara only where a trigger on the sector names it: put a
+  `dummy` trigger with the bridge as its target on every sector that it covers, on the solid floor below it, in the
+  lowest room when rooms lie above each other. TRX and TombEngine need no trigger for it.
 - **A ghost block** makes a floor that is not drawn, for example under a model, and it can stand in one version only.
   Not over a floor portal: one version with a ghost block there closes the portal in both.
 
-**An item on a table, a fountain or a pedestal needs an OCB.** With OCB 0 TombEngine puts a pickup on the floor of the
-sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be seen. OCB 3 and
-4 keep its height and let Lara take it from a pedestal, from a high and from a low one (`InitializePickup`,
-`Game/pickup/pickup.cpp`).
+**An item on a table, a fountain or a pedestal.** In TombEngine it needs an OCB: with OCB 0 the engine puts a pickup on
+the floor of the sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be
+seen. OCB 3 and 4 keep its height and let Lara take it from a pedestal, from a high and from a low one
+(`InitializePickup`, `Game/pickup/pickup.cpp`). TR4, TRNG and TRX do not move it. In TR4 and TRNG, OCB 3 and 4 only
+choose how she takes it.
 
 **One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
 again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
