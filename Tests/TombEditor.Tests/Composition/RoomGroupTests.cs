@@ -8,12 +8,11 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Services;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
@@ -25,7 +24,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the command table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
+    // The commands whose bodies in the command table are one call of the wrappers; the others call a method that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",
@@ -599,10 +598,10 @@ public class RoomGroupTests
             var wrappers = RoomInteractiveCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
-            EditorActions.SplitRoom(null);
+            wrappers.Split(null);
             wrappers.CreateAdjoining(RoomSide.Up);
-            EditorActions.CreateAdjoiningRoom(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight);
-            EditorActions.DuplicateRoom((IWindowOwner?)null);
+            CommandRefusedException.ReportOn(editor, () => new AdjoiningRooms(editor).Make(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight));
+            wrappers.Duplicate();
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));

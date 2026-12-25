@@ -3,6 +3,7 @@ using TombEditor.Controls;
 using TombEditor.Features.Dialogs.BumpMaps;
 using TombEditor.Features.Dialogs.FootStepSounds;
 using TombEditor.Features.DockableViews.TexturePanel;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Texturing;
@@ -75,7 +76,7 @@ public partial class EngineAnswersTests
 
                 bench.Handles.Island.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, area);
 
-                return EditorActions.FindTextures(TextureSearchType.Broken, TextureArea.None, false, 1000, out _).Any(found => found.Key == bench.Handles.Island);
+                return TextureSearch.Find([bench.Handles.Island], bench.LevelSettings, TextureSearchType.Broken, TextureArea.None, 1000, out _).Count > 0;
             });
         }
 

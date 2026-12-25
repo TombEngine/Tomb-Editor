@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Features.Dialogs;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -473,6 +474,12 @@ public partial class FlybyTimelineViewModel
         if (zoomToFit)
             RequestZoomToFit();
     }
+
+    /// <summary>
+    /// Opens the window of the given camera.
+    /// </summary>
+    public void EditCamera(FlybyCameraInstance camera)
+        => ObjectWindows.Edit(_editor, camera, DialogOwner);
 
     /// <summary>
     /// Moves the playhead to the given camera's current timecode.

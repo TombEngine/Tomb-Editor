@@ -1,0 +1,93 @@
+== add a model: OK
+  dialog 'Import settings' -> OK
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  UndoStackChanged
+  returns True preset 'Normal scale to TR scale'
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\a.obj' loaded
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== place a model: OK
+  dialog 'Import settings' -> OK
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  ObjectChanged Add ImportedGeometryInstance in Room 0
+  SelectedObjectChanged ImportedGeometryInstance
+  UndoStackChanged
+  returns True preset 'Normal scale to TR scale', placed: <2560, 0, 3584> <folder>\a.obj
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\a.obj' loaded
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== add a model: Cancel
+  dialog 'Import settings' -> Cancel
+  returns False preset ''
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== place a model: Cancel
+  dialog 'Import settings' -> Cancel
+  returns False preset '', placed: 
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== add a model: X
+  dialog 'Import settings' -> X
+  returns False preset ''
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== place a model: X
+  dialog 'Import settings' -> X
+  returns False preset '', placed: 
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file a.mtl made
+  file a.obj made
+  file a.png made
+== add a damaged model
+  dialog 'Import settings' -> OK
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  UndoStackChanged
+  returns AssimpException
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\a.obj' AssimpException
+  file a.obj made
+== place a missing model
+  returns False preset '', placed: 
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== place a model of the level
+  HasUnsavedChangesChanged
+  ObjectChanged Add ImportedGeometryInstance in Room 0
+  SelectedObjectChanged ImportedGeometryInstance
+  UndoStackChanged
+  returns True preset '', placed: <2560, 0, 3584> <folder>\a.obj
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\a.obj' loaded
+== place a model of a level with a file
+  dialog 'Import settings' -> OK
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  ObjectChanged Add ImportedGeometryInstance in Room 0
+  SelectedObjectChanged ImportedGeometryInstance
+  UndoStackChanged
+  returns True preset 'Normal scale to TR scale', placed: <2560, 0, 3584> $(LevelDirectory)\a.obj
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '$(LevelDirectory)\a.obj' loaded
+  ImportedGeometry '$(LevelDirectory)\a.obj' loaded

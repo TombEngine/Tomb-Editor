@@ -6,6 +6,7 @@ using Nickelony.Toolkit.Dialogs;
 using TestSupport;
 using TombEditor.Features.Dialogs.ImportedGeometryEditor;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.LevelResources;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -194,7 +195,7 @@ public class ImportedGeometryListTests
             settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Model", Path = "missing.obj" });
             settings.ImportedGeometries.Add(geometry);
 
-            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry)];
+            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, new ResourceReplacement(rig.Editor))];
             var messages = new AnsweringMessageService(yes);
 
             new ImportedGeometryListEditor(settings, rows, rig.Editor, new Mock<IDialogService>().Object, messages).Delete(rows.ToList());

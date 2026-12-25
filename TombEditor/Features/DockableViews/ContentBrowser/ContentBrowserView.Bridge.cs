@@ -8,6 +8,8 @@ using System.Linq;
 using System.Numerics;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -142,12 +144,12 @@ public partial class ContentBrowserView
 
         if (item.WadObject is ImportedGeometry geo)
         {
-            EditorActions.FindImportedGeometry(geo);
+            ObjectInteractiveCommands.LocateImportedGeometry(_bridgeEditor, geo);
         }
         else if (item.WadObject is WadMoveable or WadStatic)
         {
             _bridgeEditor.ChosenItems = new[] { item.WadObject };
-            EditorActions.FindItem();
+            ObjectInteractiveCommands.LocateItem(_bridgeEditor);
         }
 
         ScrollToItem(item);
@@ -175,11 +177,11 @@ public partial class ContentBrowserView
             && _bridgeEditor?.Level?.Settings is { } settings
             && settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null) is { } failed)
         {
-            EditorActions.ReloadResource(WPFUtils.GetWindowOwner(), settings, failed);
+            new ResourceReplacement(_bridgeEditor).Ask(WPFUtils.GetWindowOwner(), settings, failed);
             return;
         }
 
-        EditorActions.AddWad(WPFUtils.GetWindowOwner(), null);
+        new LevelWadFiles(_bridgeEditor).Add(WPFUtils.GetWindowOwner());
     }
 
     private void BridgeOnFavoriteToggled(object? sender, AssetItemViewModel item)
@@ -201,10 +203,10 @@ public partial class ContentBrowserView
             .ToList();
 
         if (wadFiles.Count > 0)
-            EditorActions.AddWad(owner, wadFiles);
+            new LevelWadFiles(_bridgeEditor).Add(owner, wadFiles);
 
         foreach (var file in files.Where(f => BaseGeometryImporter.FileExtensions.Matches(f)))
-            EditorActions.AddImportedGeometry(owner, settings.MakeRelative(file, VariableType.LevelDirectory));
+            new ImportedGeometryFiles(_bridgeEditor).Add(owner, settings.MakeRelative(file, VariableType.LevelDirectory));
     }
 
     private void BridgeOnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

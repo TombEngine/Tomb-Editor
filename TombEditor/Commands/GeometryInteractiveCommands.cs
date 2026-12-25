@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Objects;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -35,9 +36,10 @@ internal static class GeometryInteractiveCommands
     /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
     /// <param name="table">The command table.</param>
-    public static void AddTo(InteractiveCommandTable table)
+    /// <param name="choosePortalDestination">Asks which of several rooms a portal leads to, with the window of a feature slice.</param>
+    public static void AddTo(InteractiveCommandTable table, Func<Editor, IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
     {
-        table.Add("AddPortal", "Add portal", CommandType.Geometry, AddPortal);
+        table.Add("AddPortal", "Add portal", CommandType.Geometry, args => AddPortal(args, SectorServices.For(args.Editor), (candidates, window) => choosePortalDestination(args.Editor, candidates, window)));
         table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, false, false));
         table.Add("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 4, false, false));
         table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -1, false, false));
@@ -248,14 +250,6 @@ internal static class GeometryInteractiveCommands
     }
 
     /// <summary>
-    /// Adds a portal over the selected sectors, and asks the user which room it leads to when more than one room can be connected. The question is the room chooser of
-    /// <see cref="EditorActions.ChoosePortalDestination"/>, which keeps the dialog out of the command layer.
-    /// </summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void AddPortal(CommandArgs args)
-        => AddPortal(args, SectorServices.For(args.Editor), EditorActions.ChoosePortalDestination);
-
-    /// <summary>
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,
     /// and runs the core with the chosen room as the destination, so the refusals and the toasts are the ones of the core.
     /// </summary>
@@ -264,7 +258,7 @@ internal static class GeometryInteractiveCommands
     /// <param name="choosePortalDestination">Asks which of several rooms the portal leads to and returns the room, or <see langword="null"/> when the user cancels; a test gives an answer.</param>
     internal static void AddPortal(CommandArgs args, ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return;
 
         Editor editor = args.Editor;
@@ -380,7 +374,7 @@ internal static class GeometryInteractiveCommands
     {
         if (editor.SelectedObject is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA)
         {
-            EditorActions.MoveObjectRelative(instance, new Vector3(0, amount, 0), new Vector3(), true);
+            new ObjectTransforms(editor).MoveBy(instance, new Vector3(0, amount, 0));
         }
         else if (editor.SelectedObject is GhostBlockInstance)
         {

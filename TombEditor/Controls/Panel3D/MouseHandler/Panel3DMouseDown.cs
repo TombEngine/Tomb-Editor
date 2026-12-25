@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -128,14 +129,14 @@ namespace TombEditor.Controls.Panel3D
                             if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                             {
                                 if (_editor.Tool.Tool == EditorToolType.Smooth)
-                                    EditorActions.SmoothSector(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference);
+                                    _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: true);
                                 else if (_editor.Tool.Tool < EditorToolType.Flatten)
                                 {
                                     int increment =
                                         (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                         ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                    SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
+                                    _sectors.EditGeometry(_editor.SelectedRoom,
                                         new RectangleInt2(pos, pos),
                                         ArrowType.EntireFace,
                                         belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
@@ -147,23 +148,15 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
+                            PortalDirection direction = newSectorPicking.IsVerticalPlane
+                                ? PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection()))
+                                : newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling;
+
+                            int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4;
                             Room? newRoom = null;
 
-                            if (newSectorPicking.IsVerticalPlane)
-                            {
-                                newRoom = EditorActions.CreateAdjoiningRoom(_editor.SelectedRoom,
-                                    _editor.SelectedSectors,
-                                    PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection())), false,
-                                    1, !ModifierKeys.HasFlag(Keys.Control));
-                            }
-                            else
-                            {
-                                newRoom = EditorActions.CreateAdjoiningRoom(_editor.SelectedRoom,
-                                    _editor.SelectedSectors,
-                                    newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling, false,
-                                    ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4, !ModifierKeys.HasFlag(Keys.Control),
-                                    ModifierKeys.HasFlag(Keys.Alt));
-                            }
+                            CommandRefusedException.ReportOn(_editor, () => newRoom = new AdjoiningRooms(_editor).Make(_editor.SelectedRoom, _editor.SelectedSectors, direction, false, depth,
+                                !ModifierKeys.HasFlag(Keys.Control), !newSectorPicking.IsVerticalPlane && ModifierKeys.HasFlag(Keys.Alt)));
 
                             if (newRoom != null)
                             {
@@ -191,19 +184,19 @@ namespace TombEditor.Controls.Panel3D
                         {
                             if (ModifierKeys == Keys.Shift)
                             {
-                                EditorActions.RotateTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                new FaceTextureClicks(_editor).Rotate(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                             else if (ModifierKeys == Keys.Control)
                             {
-                                EditorActions.MirrorTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                new FaceTextureClicks(_editor).Mirror(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
                         }
 
                         if (ModifierKeys.HasFlag(Keys.Alt))
                         {
-                            EditorActions.PickTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                            new FaceTextureClicks(_editor).Pick(_editor.SelectedRoom, pos, newSectorPicking.Face);
                         }
                         else if (_editor.Tool.Tool == EditorToolType.GridPaint && !_editor.HighlightedSectors.Empty)
                         {
@@ -275,7 +268,7 @@ namespace TombEditor.Controls.Panel3D
 
                 // Auto-bookmark any object
                 if (_editor.Settings.Get(ViewportSettings.AutoBookmarkSelectedObject) && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
-                    EditorActions.BookmarkObject(obj);
+                    ObjectInteractiveCommands.Bookmark(_editor, obj);
 
                 if (ModifierKeys.HasFlag(Keys.Alt)) // Pick item or imported geo without selection
                 {
@@ -301,7 +294,7 @@ namespace TombEditor.Controls.Panel3D
                 }
                 else if (_editor.SelectedObject != obj) // User is attempting to multi-select
                 {
-                    EditorActions.MultiSelect(obj);
+                    ObjectInteractiveCommands.ToggleSelection(_editor, obj);
                 }
 
                 if (obj is ItemInstance || obj is CameraInstance || obj is SinkInstance)

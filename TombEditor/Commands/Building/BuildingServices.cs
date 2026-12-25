@@ -7,11 +7,12 @@ using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
+using TombEditor.Rooms;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Portals;
-using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Building;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
@@ -23,9 +24,9 @@ namespace TombEditor.Commands.Building;
 
 /// <summary>
 /// The cores of the building blocks (<see cref="IBuildingServices"/>): each one plans its block with the planners of <c>TombLib.LevelData.Building</c>, which
-/// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="EditorActions.CreateAdjoiningRoomOrRefuse"/>
-/// (<c>rooms.create-adjoining</c>), <see cref="EditorActions.CreatePortal"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
-/// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="EditorActions.AddTriggers"/>. The command run
+/// check everything before a change, and then runs the editor operations that the low-level commands run: <see cref="AdjoiningRooms.Make"/>
+/// (<c>rooms.create-adjoining</c>), <see cref="RoomPortals.Create"/> (<c>geometry.add-portal</c>), the floor heights of an area with a geometry undo
+/// step (as <c>geometry.flatten</c>), <see cref="IObjectServices.Place"/> (<c>objects.add</c>) and <see cref="TriggerPlacing"/>. The command run
 /// gathers their undo steps into one, named after the command.
 /// </summary>
 /// <remarks>
@@ -61,15 +62,15 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
-        Room corridor = EditorActions.CreateAdjoiningRoomOrRefuse(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, switchRoom: false);
+        Room corridor = new AdjoiningRooms(Current).Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
             throw new InvalidOperationException("The corridor room was not made where the plan put it.");
 
         Current.UndoManager.PushGeometryChanged(corridor);
         plan.ShapeCorridor(corridor);
-        EditorActions.SmartBuildGeometry(corridor, corridor.LocalArea);
-        EditorActions.CreatePortal(corridor, plan.FarStrip, toward, to, resetSelection: false);
+        new RoomRebuild(Current).RebuildArea(corridor, corridor.LocalArea);
+        new RoomPortals(Current).Create(corridor, plan.FarStrip, toward, to, resetSelection: false);
 
         var book = new ObjectAddressBook(Level);
 
@@ -113,7 +114,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
                 PopupType.Warning);
         }
 
-        EditorActions.CreatePortal(from, plan.Area, plan.Direction, to, resetSelection: false);
+        new RoomPortals(Current).Create(from, plan.Area, plan.Direction, to, resetSelection: false);
 
         PortalInstance portal = PortalAt(from, plan.Area.Start, plan.Direction);
         PortalInstance opposite = portal.FindOppositePortal(from) ?? throw new InvalidOperationException("The new portal has no other side.");
@@ -157,7 +158,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
 
         List<TriggerInstance> triggers = Triggers(arguments, area, doorInstance, openerInstance);
 
-        EditorActions.AddTriggers(openerRoom, area, triggers);
+        new TriggerPlacing(Current).Place(openerRoom, area, triggers);
 
         var book = new ObjectAddressBook(Level);
 
@@ -298,7 +299,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
     {
         Current.UndoManager.PushGeometryChanged(room);
         plan.ApplyTo(room);
-        EditorActions.SmartBuildGeometry(room, plan.Area);
+        new RoomRebuild(Current).RebuildArea(room, plan.Area);
 
         if (plan.AddedFlags != SectorFlags.None)
             Current.RoomSectorPropertiesChange(room);

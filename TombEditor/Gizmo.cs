@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Objects;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
@@ -15,6 +16,7 @@ namespace TombEditor
     public class Gizmo : BaseGizmo
     {
         private readonly Editor _editor;
+        private readonly ObjectTransforms _transforms;
         private readonly Func<Panel3DSettings> _view;
 
         // What the drag changes, as it was at the press; null once the drag has pushed it.
@@ -23,6 +25,7 @@ namespace TombEditor
         internal Gizmo(Editor editor, Func<Panel3DSettings> view)
         {
             _editor = editor;
+            _transforms = new ObjectTransforms(editor);
             _view = view;
         }
 
@@ -51,9 +54,16 @@ namespace TombEditor
 
         protected override void GizmoMove(Vector3 newPos)
         {
-            if (_editor.SelectedObject is PositionBasedObjectInstance)
-                EditorActions.MoveObject(_editor.SelectedObject as PositionBasedObjectInstance,
-                                     newPos - _editor.SelectedObject.Room.WorldPos, KeyboardState.ModifierKeys);
+            if (_editor.SelectedObject is not PositionBasedObjectInstance instance)
+                return;
+
+            Keys modifiers = KeyboardState.ModifierKeys;
+
+            Vector3 precision = modifiers.HasFlag(Keys.Control) ? Vector3.Zero
+                : modifiers.HasFlag(Keys.Shift) ? new Vector3(64.0f)
+                : new Vector3(512.0f, 128.0f, 512.0f);
+
+            _transforms.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
         }
 
         private float RotationQuanization(bool smoothByDefault = true)
@@ -105,68 +115,44 @@ namespace TombEditor
                                                    _editor.SelectedObject is VolumeInstance);
 
         protected override void GizmoRotateY(float newAngle)
-        {
-            EditorActions.RotateObject(_editor.SelectedObject, RotationAxis.Y, (float)(newAngle * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), false, true);
-        }
+            => TurnTo(RotationAxis.Y, newAngle);
 
         protected override void GizmoRotateX(float newAngle)
-        {
-            EditorActions.RotateObject(_editor.SelectedObject, RotationAxis.X, -(float)(newAngle * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), false, true);
-        }
+            => TurnTo(RotationAxis.X, -newAngle);
 
         protected override void GizmoRotateZ(float newAngle)
-        {
-            EditorActions.RotateObject(_editor.SelectedObject, RotationAxis.Roll, (float)(newAngle * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), false, true);
-        }
+            => TurnTo(RotationAxis.Roll, newAngle);
+
+        private void TurnTo(RotationAxis axis, float radians)
+            => _transforms.TurnTo(_editor.SelectedObject, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
 
         protected override void GizmoScaleX(float scale)
-        {
-            if (_editor.SelectedObject is IScaleable)
-            {
-                EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
-            }
-            else if (_editor.SelectedObject is ISizeable sizeable)
-            {
-                EditorActions.ResizeObject(sizeable, new Vector3(scale, sizeable.Size.Y, sizeable.Size.Z), SizeQuantization());
-            }
-            else if (_editor.SelectedObject is ObjectGroup grp)
-            {
-                foreach (IScaleable obj in grp.Where(o => o is IScaleable))
-                    EditorActions.ScaleObject(obj, scale, ScaleQuantization());
-            }
-        }
+            => ScaleTo(scale, static (size, edge) => size with { X = edge });
 
         protected override void GizmoScaleY(float scale)
-        {
-            if (_editor.SelectedObject is IScaleable)
-            {
-                EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
-            }
-            else if (_editor.SelectedObject is ISizeable sizeable)
-            {
-                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, scale, sizeable.Size.Z), SizeQuantization());
-            }
-            else if (_editor.SelectedObject is ObjectGroup grp)
-            {
-                foreach (IScaleable obj in grp.Where(o => o is IScaleable))
-                    EditorActions.ScaleObject(obj, scale, ScaleQuantization());
-            }
-        }
+            => ScaleTo(scale, static (size, edge) => size with { Y = edge });
 
         protected override void GizmoScaleZ(float scale)
+            => ScaleTo(scale, static (size, edge) => size with { Z = edge });
+
+        // An object with a scale gets the same one along all axes; one with a size changes along the dragged axis alone.
+        private void ScaleTo(float scale, Func<Vector3, float, Vector3> setEdge)
         {
-            if (_editor.SelectedObject is IScaleable)
+            switch (_editor.SelectedObject)
             {
-                EditorActions.ScaleObject(_editor.SelectedObject as IScaleable, scale, ScaleQuantization());
-            }
-            else if (_editor.SelectedObject is ISizeable sizeable)
-            {
-                EditorActions.ResizeObject(sizeable, new Vector3(sizeable.Size.X, sizeable.Size.Y, scale), SizeQuantization());
-            }
-            else if (_editor.SelectedObject is ObjectGroup grp)
-            {
-                foreach (IScaleable obj in grp.Where(o => o is IScaleable))
-                    EditorActions.ScaleObject(obj, scale, ScaleQuantization());
+                case IScaleable scaleable:
+                    _transforms.ScaleTo(scaleable, scale, ScaleQuantization());
+                    break;
+
+                case ISizeable sizeable:
+                    _transforms.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
+                    break;
+
+                case ObjectGroup group:
+                    foreach (IScaleable member in group.OfType<IScaleable>())
+                        _transforms.ScaleTo(member, scale, ScaleQuantization());
+
+                    break;
             }
         }
 

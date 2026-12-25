@@ -11,7 +11,6 @@ using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Triggers;
-using TombLib.NG;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF.CustomControls;
@@ -163,7 +162,7 @@ public class NewTriggerTypeTests
 
             ShownType = null;
             ReadLater();
-            EditorActions.AddTrigger(room, s_area, null, selected);
+            TriggerDialog.Add(_editor, room, s_area, selected, null);
             Added = string.Join("; ", room.Sectors[s_area.X0, s_area.Y0].Triggers.Where(trigger => !before.Contains(trigger)).Select(static trigger => $"{trigger.TriggerType} on {trigger.Target}"));
         }
 

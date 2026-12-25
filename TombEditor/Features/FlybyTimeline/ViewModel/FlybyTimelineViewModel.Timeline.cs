@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombEditor.Features.FlybyTimeline.UI;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -77,7 +78,7 @@ public partial class FlybyTimelineViewModel
         if (_editor.Level is null || !worldPosition.IsFinite())
             return;
 
-        var room = _editor.GetRoomAtPosition(worldPosition);
+        var room = RoomAtPosition.Find(_editor.Level, worldPosition, _editor.SelectedRoom);
 
         if (room is null || room == _editor.SelectedRoom)
             return;

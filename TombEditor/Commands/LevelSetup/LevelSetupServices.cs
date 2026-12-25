@@ -253,7 +253,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
             foreach (string path in paths)
             {
-                // The catalog that belongs to a wad lies next to it (EditorActions.AddWad): the sfx of a wad, the xml of a wad2.
+                // The catalog that belongs to a wad lies next to it (LevelWadFiles.Add): the sfx of a wad, the xml of a wad2.
                 string? companion = Path.GetExtension(path).ToLowerInvariant() switch
                 {
                     ".wad" => Path.ChangeExtension(path, ".sfx"),
@@ -281,12 +281,12 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         LevelSettings replacement = settings.Clone();
 
-        // The Add wad command puts the new wads and their catalogs first (EditorActions.AddWadsToLevel).
+        // The Add wad command puts the new wads and their catalogs first (LevelWadFiles.AddLoaded).
         replacement.Wads.InsertRange(0, wads);
         replacement.SoundCatalogs.InsertRange(0, catalogs);
 
         foreach (ReferencedSoundCatalog catalog in catalogs)
-            SelectAll(replacement, catalog);
+            UsedSounds.AddOfCatalog(replacement, catalog);
 
         TRVersion.Game before = settings.GameVersion;
 
@@ -337,7 +337,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         replacement.SoundCatalogs.Add(catalog);
 
         if (arguments.SelectAllSounds)
-            SelectAll(replacement, catalog);
+            UsedSounds.AddOfCatalog(replacement, catalog);
 
         CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
@@ -495,7 +495,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     }
 
     // The Add wad command switches the game version when every wad has one version that differs from the level's, and takes TRNG for TR4 wads when TRNG is the default of new projects
-    // (EditorActions.AutoswitchGameVersion). The command tells about mixed versions in its answer instead of a message.
+    // (LevelWadFiles.MatchGameVersion). The command tells about mixed versions in its answer instead of a message.
     private void SwitchEngine(LevelSettings replacement, List<string> notes)
     {
         Wad2[] wads = [.. replacement.Wads.Select(static wad => wad.Wad).OfType<Wad2>()];
@@ -522,15 +522,6 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         replacement.GameVersion = incoming;
         replacement.ConvertLevelExtension();
         notes.Add($"The game version changed to {incoming} to match the wads.");
-    }
-
-    private static void SelectAll(LevelSettings settings, ReferencedSoundCatalog catalog)
-    {
-        if (catalog.Sounds is null)
-            return;
-
-        foreach (int id in catalog.Sounds.SoundInfos.Select(static sound => sound.Id).Where(id => !settings.SelectedSounds.Contains(id)))
-            settings.SelectedSounds.Add(id);
     }
 
     private static bool ChangeSampleFolders(LevelSettings replacement, IReadOnlyList<string> add, IReadOnlyList<string> remove, List<string> notes)

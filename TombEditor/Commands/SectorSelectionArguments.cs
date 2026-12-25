@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using TombEditor.Selection;
-using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -35,7 +33,7 @@ internal static class SectorSelectionArguments
     /// <returns>The slot, the bounds and the cells, or <see langword="null"/> when there is no selection that a core takes.</returns>
     public static SelectedSectors? Read(CommandArgs args, ISectorServices services)
     {
-        if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
+        if (!InteractiveChecks.AreSectorsSelected(args.Editor))
             return null;
 
         SectorSelection selection = args.Editor.SelectedSectors;

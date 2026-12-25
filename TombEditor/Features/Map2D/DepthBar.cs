@@ -7,7 +7,8 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombEditor.Settings;
+using TombEditor.Commands;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -59,6 +60,7 @@ namespace TombEditor.Features.Map2D
         private const float _minDepthDifferenceBetweenIndependentlyMergedSequences = 12.0f;
 
         private readonly Editor _editor;
+        private readonly RoomMoves _roomMoves;
 
         private float _selectedLimit0 { get; set; }
         private float _selectedLimit1 { get; set; }
@@ -118,6 +120,7 @@ namespace TombEditor.Features.Map2D
         public DepthBar(Editor editor)
         {
             _editor = editor;
+            _roomMoves = new RoomMoves(editor);
         }
 
         public Rect GetBarArea(Size parentControlSize)
@@ -292,7 +295,7 @@ namespace TombEditor.Features.Map2D
 
                         bool wasLocked = roomsToMove.Any(static room => room.Properties.Locked);
 
-                        if (EditorActions.CheckForLockedRooms(WPFUtils.GetWindowOwner(), roomsToMove, AskToUnlock))
+                        if (new LockedRooms(_editor).StopMove(roomsToMove, AskToUnlock ?? (static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question))))
                         {
                             _roomsToMove = null;
                             _selectionMode = SelectionMode.None;
@@ -366,7 +369,7 @@ namespace TombEditor.Features.Map2D
                     if (delta != 0)
                     {
                         _overallDelta += delta;
-                        EditorActions.MoveRooms(new VectorInt3(0, Clicks.ToWorld(delta), 0), _roomsToMove, true);
+                        _roomMoves.Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
                     }
                     break;
             }

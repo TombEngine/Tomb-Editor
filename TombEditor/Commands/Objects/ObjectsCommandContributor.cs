@@ -11,7 +11,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
-using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Objects;
@@ -23,7 +22,7 @@ namespace TombEditor.Commands.Objects;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The interactive ids are Interactive wrappers over the current selection (<see cref="ObjectInteractiveCommands"/>, which calls a core or the static helpers of <see cref="EditorActions"/>); they
+/// The interactive ids are Interactive wrappers over the current selection (<see cref="ObjectInteractiveCommands"/>, which calls a core or a service of the objects); they
 /// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and two Queries, <c>objects.list</c> and <c>objects.get</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
 /// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>

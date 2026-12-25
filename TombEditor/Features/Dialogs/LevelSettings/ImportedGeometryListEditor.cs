@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -67,7 +68,7 @@ public sealed class ImportedGeometryListEditor(
         settings.ImportedGeometries.AddRange(importInfos.Select(entry => entry.Key));
 
         foreach (var entry in importInfos)
-            rows.Add(new ImportedGeometryRow(settings, entry.Key));
+            rows.Add(new ImportedGeometryRow(settings, entry.Key, new ResourceReplacement(editor)));
 
         return rows[^1];
     }

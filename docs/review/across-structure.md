@@ -66,7 +66,7 @@ Read only: nothing was built or run. "Proven" means proven from the source, and 
 - Model to follow: `WadToolCommandContributor`, `SoundToolCommandContributor`: the contributor declares the descriptor directly. Do it group by group; the ids stay (saved shortcuts and tool bars). Risk medium. Effort L.
 
 **10. Two paths to the same change, one for the user and one for agents** - structure - minor - proven for lights - after
-- `EditorActions.PlaceLight` (`EditorActions.cs:1287`) and `LightServices.Add` both make a light. A rule that is added to one is missing in the other.
+- `LightInteractiveCommands.BeginPlacement` (then `EditorActions.PlaceLight`) and `LightServices.Add` both make a light. A rule that is added to one is missing in the other.
 - Suggestion: when a command group is touched, let `EditorActions` call the service. Risk low to medium. Effort L in all, S for each action.
 
 **11. Two JSON settings stores that are almost the same file** - inconsistent - none - proven - after

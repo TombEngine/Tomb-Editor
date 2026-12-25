@@ -1,0 +1,107 @@
+using System.Linq;
+using System.Numerics;
+using TombEditor.Rooms;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+
+namespace TombEditor.Tests.Rooms;
+
+[TestClass]
+public sealed class RoomMergeTests
+{
+    private const int Size = 6;
+
+    private readonly Level _level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+    [TestMethod]
+    public void TheFirstRoomIsKept_UnlessAnotherHasAFlipRoom()
+    {
+        Room first = AddRoom(0, 0);
+        Room second = AddRoom(1, Size - 2);
+
+        Assert.AreSame(first, new RoomMerge([first, second]).Kept);
+
+        Room flip = AddRoom(2, Size - 2);
+
+        second.AlternateRoom = flip;
+        flip.AlternateBaseRoom = second;
+
+        var merge = new RoomMerge([first, flip]);
+
+        Assert.AreSame(second, merge.Kept);
+        CollectionAssert.AreEqual(new[] { first, second }, merge.Rooms.ToArray());
+    }
+
+    [TestMethod]
+    public void RoomsThatShareABorderWallDoNotOverlap()
+    {
+        var merge = new RoomMerge([AddRoom(0, 0), AddRoom(1, Size - 2)]);
+
+        Assert.IsFalse(merge.Overlaps);
+        Assert.AreEqual(new VectorInt2((2 * Size) - 2, Size), merge.Size);
+        Assert.IsTrue(new RoomMerge([AddRoom(0, 0), AddRoom(1, Size - 3)]).Overlaps);
+    }
+
+    [TestMethod]
+    public void TheKeptRoomGetsTheSectorsTheObjectsAndTheTriggersOfTheOther()
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2, 512);
+        Room other = AddRoom(2, 40);
+        var camera = new CameraInstance { Position = new Vector3(1536.0f, 0.0f, 2560.0f) };
+        var trigger = new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.FlipEffect, Timer = merged };
+
+        merged.Sectors[2, 3].Floor.SetHeight(256);
+        merged.Sectors[Size - 1, 3].SetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZn, -512);
+        merged.AddObject(_level, camera);
+        other.AddObject(_level, trigger);
+        kept.AddObject(_level, new PortalInstance(new RectangleInt2(Size - 1, 1, Size - 1, Size - 2), PortalDirection.WallPositiveX, merged));
+
+        var merge = new RoomMerge([kept, merged]);
+        var changed = merge.Run(_level);
+
+        Assert.AreEqual(new VectorInt2((2 * Size) - 2, Size), kept.SectorSize);
+        Assert.AreEqual(kept.SectorSize, merge.Size);
+        Assert.AreEqual(0, kept.Portals.Count(), "The portal between the rooms is gone.");
+        Assert.IsTrue(changed.Contains(kept));
+        Assert.AreEqual(256 + 512, kept.Sectors[Size - 2 + 2, 3].Floor.Max, "A floor keeps its height in the level.");
+        Assert.AreEqual(0, kept.Sectors[2, 3].Floor.Max);
+        Assert.AreEqual(0, kept.Sectors[(2 * Size) - 3, 3].GetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZn), "The split of the border wall came along, 512 higher.");
+        Assert.AreSame(kept, camera.Room);
+        Assert.AreEqual(new Vector3(1536.0f + (1024.0f * (Size - 2)), 512.0f, 2560.0f), camera.Position);
+        CollectionAssert.AreEqual(new[] { other }, merge.PointTriggersAtKeptRoom(_level).ToArray());
+        Assert.AreSame(kept, trigger.Timer);
+    }
+
+    [TestMethod]
+    public void AFloorPortalBetweenMergedRoomsGoes_AndSoDoesTheOneOfTheFlipRoom()
+    {
+        Room upper = AddRoom(0, 0, 3072);
+        Room lower = AddRoom(1, 0);
+        Room flip = AddRoom(2, 0);
+
+        lower.AlternateRoom = flip;
+        lower.AlternateGroup = 1;
+        flip.AlternateBaseRoom = lower;
+        flip.AlternateGroup = 1;
+        upper.AddObject(_level, new PortalInstance(new RectangleInt2(2, 2, 3, 3), PortalDirection.Floor, lower));
+
+        Assert.AreEqual(1, upper.Portals.Count());
+        Assert.AreEqual(1, flip.Portals.Count(), "The flip room has a portal of its own, to the base room of the pair.");
+
+        new RoomMerge([upper, flip]).Run(_level);
+
+        Assert.AreEqual(0, lower.Portals.Count(), "The kept room would lead to itself.");
+        Assert.AreEqual(0, flip.Portals.Count(), "The flip room would lead to the merged room.");
+    }
+
+    private Room AddRoom(int slot, int x, int y = 0)
+    {
+        var room = new Room(_level, Size, Size, Vector3.One, $"Room {slot}") { Position = new VectorInt3(x, y, 0) };
+
+        _level.Rooms[slot] = room;
+
+        return room;
+    }
+}

@@ -13,6 +13,14 @@ using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
+using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.ChooseRoom;
+using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Features.Dialogs.QuickItemGroup;
+using TombEditor.Features.Dialogs.ReplaceObject;
+using TombEditor.Features.Dialogs.ResizeRoom;
+using TombEditor.Features.Dialogs.SelectRoomByTags;
+using TombEditor.Features.Dialogs.Trigger;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -104,10 +112,17 @@ namespace TombEditor
 
             ViewInteractiveCommands.AddTo(table);
 
-            // The Objects family declares its entries itself; the transform opens a window of a feature slice and gets its body from here.
-            ObjectInteractiveCommands.AddTo(table, editObjectTransform: EditObjectTransform);
+            // The Objects family declares its entries itself; what opens a window of a feature slice comes from here.
+            ObjectInteractiveCommands.AddTo(
+                table,
+                askForTrigger: (args, area, target) => TriggerDialog.Add(args.Editor, args.Editor.SelectedRoom, area, target, args.Window),
+                editObject: ObjectWindows.EditSelected,
+                editVolume: (args, volume) => EventSetEditorTool.Open(args.Editor, global: false, args.Window, volume),
+                makeItemGroup: QuickItemGroupDialog.Make,
+                editObjectTransform: EditObjectTransform);
 
-            GeometryInteractiveCommands.AddTo(table);
+            // The Geometry family declares its entries itself; the choice of the room that a portal leads to opens a window of a feature slice and comes from here.
+            GeometryInteractiveCommands.AddTo(table, choosePortalDestination: PortalDestinationDialog.Choose);
 
             // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
             TexturingInteractiveCommands.AddTo(
@@ -115,19 +130,23 @@ namespace TombEditor
                 remapTexture: args => DialogHost.Show(new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor), args.Window),
                 searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
 
-            // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
+            // The Rooms family declares its entries itself; the ones that open a window of a feature slice get their bodies from here.
             RoomInteractiveCommands.AddTo(
                 table,
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
-                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow));
+                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow),
+                cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window),
+                selectRoomsByTags: args => RoomTagsDialog.Select(args.Editor, args.Window));
 
             LevelFileInteractiveCommands.AddTo(table);
 
-            // The Edit family declares its entries itself; the search opens a window of a feature slice and gets its body from here.
+            // The Edit family declares its entries itself; the searches open windows of feature slices and get their bodies from here.
             EditInteractiveCommands.AddTo(
                 table,
-                search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow));
+                search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow),
+                editEventSets: (args, global) => EventSetEditorTool.Open(args.Editor, global, args.Window),
+                replaceObjects: args => DialogHost.Current.ShowOrActivateTool(() => new ReplaceObjectWindowViewModel(args.Editor), args.Window));
 
             WindowInteractiveCommands.AddTo(table);
 

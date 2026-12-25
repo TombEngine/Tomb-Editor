@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -56,7 +57,7 @@ public class SectorPasteUndoTests
         List<Room> announced = [];
         editor.EditorEventRaised += obj => announced.AddRange(obj is Editor.RoomGeometryChangedEvent change ? [change.Room] : []);
 
-        EditorActions.TryPasteSectors(new SectorsClipboardData(room, new RectangleInt2(source, source)), UndoTestSupport.Owner);
+        ClipboardInteractiveCommands.PasteSectors(editor, new SectorsClipboardData(room, new RectangleInt2(source, source)));
 
         Assert.AreEqual(4 * Step, room.Sectors[target.X, target.Y].Floor.Max, "The sector was pasted.");
 

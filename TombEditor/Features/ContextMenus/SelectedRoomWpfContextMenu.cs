@@ -3,6 +3,7 @@
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
 using System.Windows.Controls;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.Services;
 using TombLib.Utils;
@@ -17,12 +18,12 @@ internal static class SelectedRoomWpfContextMenu
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Export rooms...", "General/Export",
-            () => EditorActions.ExportRooms(editor.SelectedRooms, owner)));
+            () => RoomFileInteractiveCommands.Export(editor, editor.SelectedRooms, owner)));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Delete rooms", "General/trash",
-            () => EditorActions.DeleteRooms(editor.SelectedRooms, owner)));
+            () => RoomInteractiveCommands.Delete(editor, editor.SelectedRooms, owner)));
 
         menu.Items.Add(Item("Copy rooms", "General/copy",
             () => ClipboardHelper.Copy(new RoomClipboardData(editor, position))));
@@ -41,15 +42,15 @@ internal static class SelectedRoomWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Rotate rooms clockwise", null,
-            () => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = -1 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { QuadrantRotation = -1 }, owner)));
         menu.Items.Add(Item("Rotate rooms counterclockwise", null,
-            () => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = 1 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { QuadrantRotation = 1 }, owner)));
         menu.Items.Add(Item("Mirror rooms on X axis", null,
-            () => EditorActions.TransformRooms(new RectTransformation { MirrorX = true }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { MirrorX = true }, owner)));
         menu.Items.Add(Item("Mirror rooms on Z axis", null,
-            () => EditorActions.TransformRooms(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, owner)));
+            () => RoomInteractiveCommands.Transform(editor, new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, owner)));
         menu.Items.Add(Item("Merge rooms horizontally", null,
-            () => EditorActions.MergeRoomsHorizontally(editor.SelectedRooms, owner)));
+            () => RoomInteractiveCommands.Merge(editor, editor.SelectedRooms, owner)));
 
         Open(menu, screenPoint);
         return menu;

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombEditor.Lighting;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -109,7 +110,7 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
         foreach (var instance in restored)
         {
-            EditorActions.RebuildLightsForObject(instance);
+            Parent.Lighting.UpdateRooms(LitRooms.Of(instance));
             Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
         }
 

@@ -13,7 +13,7 @@ session (`WadTool.Core`), and the editors run in editor sessions. Sections 1 and
 was written; what is left is the "later" row of section 4.5.
 
 Related: [editor-state.md](editor-state.md) (Tomb Editor's level session, services and messenger rules),
-[god-files.md](god-files.md) (the three layers that replace `EditorActions.cs`; its section 9 points here),
+[god-files.md](god-files.md) (the same three layers in Tomb Editor; its section 5 points here),
 [tombide.md](tombide.md) (project sessions), [agents.md](agents.md) (the rules of agent commands),
 [tomblib.md](tomblib.md) (where pure wad logic goes).
 
@@ -113,7 +113,7 @@ calls), the animation, mesh, skeleton and static editor view models (16), `Progr
 So `WadActions` is the interactive half of each operation, written a second time instead of asking its questions
 and calling the core. The interactive copy (`CopyObject`, 235 lines) and the plan of `object.copy`
 (`WadObjectCopy.Plan`) implement the same slot rules twice; `LoadWad` and `WadFileService.Open` load and install a
-wad twice. This is the three-layer split of god-files.md section 4 with the middle layer already built.
+wad twice. This is the three-layer split of god-files.md section 2 with the middle layer already built.
 
 ### 1.3 Commands, operations and the shell
 

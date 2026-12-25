@@ -1,0 +1,124 @@
+== the selected room, after another room
+  HasUnsavedChangesChanged
+  RoomPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 0
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  SelectedRoomChanged Room 3
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Room 3
+  UndoStackChanged
+  Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 3] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+  #1 removed
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <2048, 0, 2048> id 9
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+== the selected room and the one before
+  HasUnsavedChangesChanged
+  RoomPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 0
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  SelectedRoomChanged Room 0
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Room 0
+  UndoStackChanged
+  Message Info: The delete also removed 2 triggers in other rooms that pointed at them.
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 0] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+  #1 removed
+  #2 removed
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+== a room that is not selected
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4212
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 removed
+== in the lighting mode
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 removed
+== without the notice of the triggers
+  HasUnsavedChangesChanged
+  RoomPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 0
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  SelectedRoomChanged Room 0
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Room 0
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 0] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+  #1 removed
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <2048, 0, 2048> id 9
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+== next to a flipped room
+  RoomPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 0
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  SelectedRoomChanged Room 0
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Room 0
+  UndoStackChanged
+  Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 0] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+  #1 removed
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip 'Room 2 (Flipped)' base '' group 1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <2048, 0, 2048> id 9
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+  #4 changed 'Room 2 (Flipped)' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base 'Room 2' group 1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+== a flipped room, given twice
+  RoomPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 0
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  SelectedRoomChanged Room 0
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Room 0
+  UndoStackChanged
+  Message Info: The delete also removed 2 triggers in other rooms that pointed at them.
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 0] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+  #1 removed
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <2048, 0, 2048> id 9
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+  #4 removed
+== all rooms
+  Message Error: You must have at least one room in your level.
+  selected rooms [Room 1] object nothing sectors none action none
+== no room
+  selected rooms [Room 1] object nothing sectors none action none

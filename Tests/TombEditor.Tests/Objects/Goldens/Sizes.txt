@@ -1,0 +1,88 @@
+== scale 1.7 in steps of 0
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 1.7 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale 1.7 in steps of 1.5
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 1.5 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale 3.1 in steps of 2
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 4 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale 0.001 in steps of 0
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 0.016 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== scale 500 in steps of 0
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      ImportedGeometryInstance <4000, 100, 4000> y20 x10 r30 scale 128 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== size <1000, 1300, 700> in steps of 512
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1024, 1536, 512>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== size <1000.4, 0, -700> in steps of 0
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1000, 32, 32>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== size <100, 200, 300> in steps of 128
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <128, 256, 256>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 

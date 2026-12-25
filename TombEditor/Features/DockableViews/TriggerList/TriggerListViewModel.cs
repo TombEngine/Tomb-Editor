@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
+using TombEditor.Features.Dialogs;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -178,7 +180,7 @@ public partial class TriggerListViewModel : ObservableObject
     private void EditSelected()
     {
         if (SelectedItem?.Trigger is { } trigger)
-            EditorActions.EditObject(trigger, WPFUtils.GetWindowOwner());
+            ObjectWindows.Edit(_editor, trigger, WPFUtils.GetWindowOwner());
     }
 
     private void DeleteSelected()
@@ -189,7 +191,7 @@ public partial class TriggerListViewModel : ObservableObject
         var triggers = SelectedItems.Count > 0 ? SelectedItems.Select(item => item.Trigger) : [SelectedItem?.Trigger];
         var toRemove = triggers.OfType<ObjectInstance>().ToList();
         if (toRemove.Count > 0)
-            EditorActions.DeleteObjects(toRemove, WPFUtils.GetWindowOwner());
+            ObjectDeletionCommands.Delete(_editor, toRemove, WPFUtils.GetWindowOwner());
     }
 
     /// <summary>Re-evaluates the delete command after the list selection changed.</summary>

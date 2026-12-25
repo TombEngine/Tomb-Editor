@@ -12,6 +12,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.LevelResources;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.WPF;
@@ -98,7 +100,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
 
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
-                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry));
+                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, new ResourceReplacement(_editor)));
 
             _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, _editor, ServiceLocator.ResolveService(dialogService), _messageService);
 
@@ -150,7 +152,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
         // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
         [RelayCommand]
-        private void PickColor() => EditorActions.EditColor(Owner, _instance, pickedColor => Color = pickedColor.ToWPFColor(), recordUndo: false);
+        private void PickColor() => new ObjectColors(_editor).Pick(_instance, pickedColor => Color = pickedColor.ToWPFColor(), recordUndo: false);
 
         [RelayCommand]
         private void EditMaterials()
@@ -197,7 +199,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         public override void OnClosed()
         {
             if (DialogResult is not true && _instance.Color != _oldColor)
-                EditorActions.ApplyObjectColor(_instance, _oldColor);
+                new ObjectColors(_editor).Apply(_instance, _oldColor);
         }
 
         private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

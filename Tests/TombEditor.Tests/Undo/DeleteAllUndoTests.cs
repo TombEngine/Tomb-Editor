@@ -2,9 +2,8 @@ using Moq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Lights;
 using TombEditor.Tests.RoomStructureUndo;
-using TombLib;
-using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
 
@@ -18,7 +17,7 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.DeleteInOneStep(scenario.Editor, [.. scenario.Room1.Objects]));
+        scenario.AssertRoundTrip(() => ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, [.. scenario.Room1.Objects]));
     }
 
     [TestMethod]
@@ -26,7 +25,7 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.DeleteInOneStep(scenario.Editor, scenario.Room1.Triggers));
+        scenario.AssertRoundTrip(() => ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, scenario.Room1.Triggers));
     }
 
     [TestMethod]
@@ -34,7 +33,7 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        ObjectInteractiveCommands.DeleteInOneStep(scenario.Editor, []);
+        ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, []);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
@@ -67,7 +66,7 @@ public sealed class DeleteAllUndoTests
 
         scenario.Editor.SelectedObject = scenario.Light;
 
-        EditorActions.EditLightColor(UndoTestSupport.Owner);
+        new LightEdits(scenario.Editor).PickColor(scenario.Light);
 
         Assert.AreEqual(isPicked ? color * 2.0f : before, scenario.Light.Color);
         Assert.AreEqual(isPicked, scenario.Editor.UndoManager.UndoPossible);

@@ -2,6 +2,8 @@
 
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows.Controls;
+using TombEditor.Commands.Objects;
+using TombEditor.Objects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -17,22 +19,22 @@ internal static class SectorWpfContextMenu
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Paste object", "General/paste",
-            () => EditorActions.PasteObject(targetSector, targetRoom),
+            () => ObjectPlacement.Paste(editor, targetRoom, targetSector),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
         menu.Items.Add(Item("Select objects", null,
-            () => EditorActions.SelectObjectsInArea(owner, editor.SelectedSectors)));
+            () => ObjectInteractiveCommands.SelectInArea(editor, editor.SelectedSectors)));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Move Lara", null,
-            () => EditorActions.MoveLara(owner, targetRoom, targetSector)));
+            () => ObjectInteractiveCommands.MoveLara(editor, targetRoom, targetSector)));
 
         menu.Items.Add(Item("Move Object", "General/target",
             () =>
             {
                 if (editor.SelectedObject is PositionBasedObjectInstance obj)
-                    EditorActions.MoveObject(obj, targetRoom, targetSector);
+                    new ObjectTransforms(editor).MoveToSector(obj, targetRoom, targetSector);
             },
             enabled: editor.SelectedObject is PositionBasedObjectInstance
                      && editor.SelectedObject is not ObjectGroup));
@@ -40,35 +42,35 @@ internal static class SectorWpfContextMenu
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Add camera", "Objects/Camera",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new CameraInstance())));
+            () => ObjectPlacement.Place(editor, new CameraInstance(), targetRoom, targetSector)));
 
         if (editor.Level.Settings.Engine.Objects.HasRoomSprites)
             menu.Items.Add(Item("Add room sprite", "Objects/Sprite",
-                () => EditorActions.PlaceObject(targetRoom, targetSector, new SpriteInstance())));
+                () => ObjectPlacement.Place(editor, new SpriteInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(FlybyCameraItem(editor, targetRoom, targetSector));
 
         menu.Items.Add(Item("Add sink", "Objects/tornado",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new SinkInstance())));
+            () => ObjectPlacement.Place(editor, new SinkInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add sound source", "Objects/speaker",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new SoundSourceInstance())));
+            () => ObjectPlacement.Place(editor, new SoundSourceInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add ghost block", "Objects/geometry-override",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new GhostBlockInstance())));
+            () => ObjectPlacement.Place(editor, new GhostBlockInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add imported geometry", "Objects/custom-geometry",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new ImportedGeometryInstance())));
+            () => ObjectPlacement.Place(editor, new ImportedGeometryInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add memo", "Objects/Memo",
-            () => EditorActions.PlaceObject(targetRoom, targetSector, new MemoInstance())));
+            () => ObjectPlacement.Place(editor, new MemoInstance(), targetRoom, targetSector)));
 
         if (editor.Level.Settings.Engine.Objects.HasVolumes)
         {
             menu.Items.Add(Item("Add box volume", "Objects/volume-box",
-                () => EditorActions.PlaceObject(targetRoom, targetSector, new BoxVolumeInstance())));
+                () => ObjectPlacement.Place(editor, new BoxVolumeInstance(), targetRoom, targetSector)));
             menu.Items.Add(Item("Add sphere volume", "Objects/volume-sphere",
-                () => EditorActions.PlaceObject(targetRoom, targetSector, new SphereVolumeInstance())));
+                () => ObjectPlacement.Place(editor, new SphereVolumeInstance(), targetRoom, targetSector)));
         }
 
         Open(menu, screenPoint);

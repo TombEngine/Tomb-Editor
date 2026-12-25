@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Lighting;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
@@ -143,10 +144,10 @@ public partial class TransformWindowViewModel : DialogViewModel
 
         if (_editor.ShouldRelight)
         {
-            EditorActions.RebuildLightsForObject(_instance);
+            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
             _lightingUpdatePending = false;
         }
-        else if (EditorActions.GetLightingRoomsForObject(_instance).Any())
+        else if (LitRooms.Of(_instance).Any())
         {
             _lightingUpdatePending = true;
         }
@@ -200,7 +201,7 @@ public partial class TransformWindowViewModel : DialogViewModel
         if (!HasTransformChangedFromBackup())
             _lightingUpdatePending = false;
         else if (_lightingUpdatePending)
-            EditorActions.RebuildLightsForObject(_instance);
+            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
 
         _lightingUpdatePending = false;
 
@@ -247,7 +248,7 @@ public partial class TransformWindowViewModel : DialogViewModel
             rotYXR.Roll = _backupRotation.Z;
 
         if (changed && _editor.ShouldRelight)
-            EditorActions.RebuildLightsForObject(_instance);
+            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
 
         _lightingUpdatePending = false;
         _dataRestored = true;

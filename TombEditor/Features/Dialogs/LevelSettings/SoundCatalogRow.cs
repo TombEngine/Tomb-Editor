@@ -5,6 +5,7 @@ using NLog;
 using System;
 using System.Diagnostics;
 using System.IO;
+using TombEditor.LevelResources;
 using TombLib.LevelData;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
@@ -21,7 +22,8 @@ public partial class SoundCatalogRow : ReloadableRow
 
     public ReferencedSoundCatalog Catalog { get; private set; }
 
-    public SoundCatalogRow(LevelSettingsData settings, ReferencedSoundCatalog catalog, Action? changed = null, Action<ReferencedSoundCatalog>? includeAll = null)
+    public SoundCatalogRow(LevelSettingsData settings, ReferencedSoundCatalog catalog, ResourceReplacement replacement, Action? changed = null, Action<ReferencedSoundCatalog>? includeAll = null)
+        : base(replacement)
     {
         _settings = settings;
         _changed = changed;

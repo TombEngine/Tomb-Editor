@@ -1,0 +1,16 @@
+== Point in TR4
+  ActionChanged
+  returns repeats False, Point <1.0039216, 0.5019608, 0.2509804>
+  selected rooms [Room 1] object nothing sectors none action EditorActionPlace
+== FogBulb in TR4
+  ActionChanged
+  returns repeats False, FogBulb <1, 1, 1>
+  selected rooms [Room 1] object nothing sectors none action EditorActionPlace
+== Point in TombEngine
+  ActionChanged
+  returns repeats False, Point <1.0039216, 0.5019608, 0.2509804>
+  selected rooms [Room 1] object nothing sectors none action EditorActionPlace
+== FogBulb in TombEngine
+  ActionChanged
+  returns repeats False, FogBulb <1.0039216, 0.5019608, 0.2509804>
+  selected rooms [Room 1] object nothing sectors none action EditorActionPlace

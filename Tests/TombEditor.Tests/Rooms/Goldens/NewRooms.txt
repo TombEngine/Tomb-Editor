@@ -1,0 +1,141 @@
+== new room
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 5
+  ResetCamera
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 5] object nothing sectors none action none
+  #5 made 'Room 5' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4320
+== new room that is not selected, without a grid
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #4 made 'Room 4' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4320
+== new room of another size, with a grid
+  HasUnsavedChangesChanged
+  RoomListChanged
+  SelectedRoomChanged Room 4
+  ResetCamera
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 4] object nothing sectors none action none
+  #4 made 'Room 4' at <0, 0, 0> size <7, 7> heights 0..3072 sectors 9daaedd4 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 660
+== grid of the walls
+  selected rooms [Room 1] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors f55b0845 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4680
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+== rename
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomPropertiesChanged Hall
+  RoomListChanged
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Hall' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 changed 'Hall' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+== rename to the same name
+  selected rooms [Room 1] object nothing sectors none action none
+== copy of 'Hall'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall] object nothing sectors none action none
+  #4 made 'Hall (copy)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copy)'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy 2)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copy)] object nothing sectors none action none
+  #4 made 'Hall (copy 2)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copy 2)'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy 3)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copy 2)] object nothing sectors none action none
+  #4 made 'Hall (copy 3)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copy 9) of'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy 10)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copy 9) of] object nothing sectors none action none
+  #4 made 'Hall (copy 10)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copy x)'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy 2)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copy x)] object nothing sectors none action none
+  #4 made 'Hall (copy 2)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copy'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copy] object nothing sectors none action none
+  #4 made 'Hall (copy)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy of 'Hall (copying)'
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Hall (copy 2)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Hall (copying)] object nothing sectors none action none
+  #4 made 'Hall (copy 2)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy in the lighting mode
+  HasUnsavedChangesChanged
+  RoomListChanged
+  UndoStackChanged
+  returns Room 1 (copy)
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #4 made 'Room 1 (copy)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+      CameraInstance <3072, 0, 3072> id 0
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== copy in a full level
+  refused Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none
+== room for two in a level with one free slot
+  refused Error: Maximum amount of rooms reached. Can't create new room.
+  selected rooms [Room 1] object nothing sectors none action none

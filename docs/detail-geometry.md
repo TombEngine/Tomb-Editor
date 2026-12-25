@@ -62,7 +62,7 @@ Brushes, splits, animated textures on cut faces and painting are continued in
 - PRJ2 (`IO/Prj2Writer.cs:450-522`): each sector is a `TeS` chunk with small byte-id sub-chunks: properties (0),
   floor (7), ceiling (8), extra splits (9, 10) and per-face textures (16, 17, 18, keyed by the face number as LEB128).
   The loader skips unknown chunks and sets `Level.Settings.HasUnknownData`, and the editor warns before saving such a
-  file (`EditorActions.cs:5522`). The loader casts face numbers with no check
+  file (`LevelFileServices`). The loader casts face numbers with no check
   (`(SectorFace)LEB128.ReadLong`, `Prj2Loader.cs:988`).
 - Free meshes in rooms: the classic and TEN compilers always merge `ImportedGeometryInstance` into the room polygons
   (TEN: `Compilers/TombEngine/Rooms.cs:558-700`). They offer lighting models (vertex colours, room lights, tint), sharp
@@ -218,7 +218,7 @@ What to do instead:
   `TextureArea` and its `VertexRangeLookup` entry. The range now covers all sub-triangles of that base triangle, a
   multiple of 3 that is neither 3 nor 6. Selection, texturing by sector and `TriangleSectorInfo` keep working.
 - Add `FaceShape.Detail`, returned by `Room.GetFaceShape` when the sector surface has detail. Its consumers need an
-  explicit branch: about 27 call sites in 7 files (`EditorActions.cs`, `Room.cs`, `Sector.cs`, `Level.cs`,
+  explicit branch: about 27 call sites in 7 files (the edits of the editor, `Room.cs`, `Sector.cs`, `Level.cs`,
   `RoomGeometryExporter.cs`, `Compilers/Rooms.cs`, `Compilers/TombEngine/Rooms.cs`), plus
   `RoomGeometry.UpdateFaceTexture`.
 - `readonly record struct DetailFaceIdentity(SectorFaceIdentity Base, byte Column, byte Row, byte Triangle)` names one

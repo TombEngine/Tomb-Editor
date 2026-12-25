@@ -19,14 +19,15 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
+using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Viewport;
-using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Utils;
+using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
@@ -141,12 +142,21 @@ namespace TombEditor.Controls.Panel3D
 
         // Overall state
         private readonly Editor _editor;
+
+        // The edits that the mouse makes, held by the view so that a drag makes none of them again.
+        private readonly SectorServices _sectors;
+        private readonly SectorGestures _sectorGestures;
+        private readonly RoomRebuild _roomRebuild;
+        private readonly RoomMoves _roomMoves;
+
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
         // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
         // attachment through which the camera requests of the editor reach this view.
         private readonly IViewportService _viewport;
         private readonly ISectorColoring _coloring;
+        // Opens the window of an object, which belongs to a feature slice.
+        private readonly Action<ObjectInstance, IWindowOwner> _editObject;
         private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
@@ -206,17 +216,22 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests)
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, Action<ObjectInstance, IWindowOwner> editObject)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
             _sessions = sessions;
             _viewport = viewport;
             _coloring = coloring;
+            _editObject = editObject;
 
             if (Editor.Instance is not null)
             {
                 _editor = Editor.Instance;
+                _sectors = SectorServices.For(_editor);
+                _sectorGestures = new SectorGestures(_editor);
+                _roomRebuild = new RoomRebuild(_editor);
+                _roomMoves = new RoomMoves(_editor);
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
                 RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;

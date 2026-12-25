@@ -3,7 +3,7 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
-using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Selection;
 using TombLib;
@@ -30,13 +30,13 @@ namespace TombEditor.Controls.Panel3D
                     if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        SectorServices.For(_editor).FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
+                        _sectors.FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
                         return;
                     }
                     else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
-                        EditorActions.RotateSectors(_editor.SelectedRoom, zone, belongsToFloor);
+                        _sectorGestures.Turn(_editor.SelectedRoom, zone, belongsToFloor);
                         return;
                     }
                     else if (_editor.Tool.Tool == EditorToolType.Selection ||
@@ -59,7 +59,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Handle multiple object selection
             if (_editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged && ModifierKeys.HasFlag(Keys.Control))
-                EditorActions.SelectObjectsInArea(this, _editor.HighlightedSectors, false);
+                ObjectInteractiveCommands.SelectInArea(_editor, _editor.HighlightedSectors, false);
         }
 
         private void OnMouseButtonUpRight(Point location)

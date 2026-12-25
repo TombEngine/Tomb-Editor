@@ -11,9 +11,8 @@
   4. **Palette texture tracked twice, one copy never read** - TE/Features/DockableViews/PalettePanel/PaletteViewModel.cs:26, 46-53, 59 (`_lastTexturePalette`, `GetLastTexturePalette`); the live copy is PaletteView.xaml.cs.
      Drop the VM copy, keep its `UpdateControlState()` call. ~8 lines and one false second owner. Risk none. Small.
   5. **Unused undo pushes** - TE/Undo.cs:762 (`PushAdjoiningRoomCreated`), 770 (`PushGhostBlockDeleted`), 938 (`PushObjectDeleted`).
-     Delete the three. `AddAdjoiningRoomUndoInstance` (Undo.cs:98) is then built only by Tests/TombEditor.Tests/Undo/TriggerReferenceUndoTests.cs:391; removing it too means editing that test and UndoStepChanges.cs:130, LegacyUndoTexts.cs:93. Risk none for the methods. Small.
-  6. **Never-raised event** - TE/Editor.cs:470 `LayoutSwitchedEvent`; only listed in Commands/InteractiveCommandStates.cs:271.
-     Delete both. Risk none: nothing constructs it. Small.
+     Delete the three. `AddAdjoiningRoomUndoInstance` (Undo.cs:98) is then built only by Tests/TombEditor.Tests/Undo/TriggerReferenceUndoTests.cs:391; removing it too means editing that test and UndoStepChanges.cs:130, LegacyUndoTexts.cs:93. Risk none for the methods. Small. Done for the rooms: `PushAdjoiningRoomCreated`, `PushRoomCreated` and both undo classes are gone.
+  6. (Done: the event that was never raised is gone.)
   7. **Other dead members** - TEC/Rendering/RenderScene.cs:213 (`TexturingMode`), TEC/Navigation/LookCamera.cs:37 (`DefaultFieldOfViewDegrees`), TE/Controls/Panel3D/Panel3DPicking.cs:27 (`BelongsToCeiling`), EventSetEditor/NodeGraphModels.cs:98 (`HasArguments`), ArgumentDataProvider.cs:82 (`IsListType`), TE/KeyboardLayout.cs:26,32 (two constants), TE/TombLauncher.cs:147 (`SW_HIDE`).
      Delete. ~10 lines. Risk none: each name occurs only at its declaration. Small.
   8. **Portal side names written three times** - TE/Commands/Blueprints/BlueprintServices.cs:239; TombLib/TombLib.Data/LevelData/Analysis/Checks/PortalCheck.cs:140; same folder's ../TextViews/PortalLetters.cs:98 (`DescribeSide`, already public).

@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
@@ -395,7 +396,7 @@ public partial class TexturePanelViewModel : ObservableObject
     private void BrowseSelected()
     {
         if (SelectedTexture is { } tex && _editor.Level?.Settings is { } settings)
-            EditorActions.ReloadResource(WPFUtils.GetWindowOwner(), settings, tex);
+            new ResourceReplacement(_editor).Ask(WPFUtils.GetWindowOwner(), settings, tex);
     }
 
     private void OpenTextureSounds()

@@ -2,11 +2,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.DockableViews.ObjectList;
@@ -34,7 +34,7 @@ public class ObjectListViewTests
             Assert.AreSame(scenario.Light, ((ObjectEntry)list.SelectedItems[0]!).Instance);
             Assert.AreEqual(1, list.SelectedItems.Count);
 
-            EditorActions.MultiSelect(scenario.Camera);
+            ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
 
             Assert.AreEqual(2, list.SelectedItems.Count);
             Assert.AreEqual(2, ((ObjectGroup)scenario.Editor.SelectedObject).Count());

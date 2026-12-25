@@ -7,15 +7,13 @@ using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
+using TombEditor.Rooms;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Rendering;
-using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Commands;
@@ -56,7 +54,7 @@ public class SurfaceParityTests
         ("the portal made solid", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.SolidFaces)),
         ("the portal made traversable", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.TraversableFaces)),
         ("the portal made a mirror", static rig => ChangePortal(rig, portal => portal.Effect = PortalEffectType.ClassicMirror)),
-        ("the portal made solid by its action", static _ => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, UndoTestSupport.Owner)),
+        ("the portal made solid by its action", static rig => PortalInteractiveCommands.SetOpacity(rig.Editor, PortalOpacity.SolidFaces)),
         ("the portal change undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the object selection cleared", static rig => rig.Editor.SelectedObject = null),
         ("the 2D map", static rig => rig.Editor.Mode = EditorMode.Map2D),
@@ -70,11 +68,11 @@ public class SurfaceParityTests
         ("a flip room created", static rig =>
         {
             rig.Editor.SelectedRooms = [rig.Handles.Annex];
-            EditorActions.AlternateRoomEnable(rig.Handles.Annex, 7);
+            new FlipRooms(rig.Editor).Make(rig.Handles.Annex, 7);
         }),
         ("the flip room creation undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the flip room creation redone", static rig => rig.Editor.UndoManager.Redo()),
-        ("the flip room removed", static rig => EditorActions.AlternateRoomDisable(rig.Handles.Annex)),
+        ("the flip room removed", static rig => new FlipRooms(rig.Editor).Delete(rig.Handles.Annex)),
         ("objects on the clipboard", static rig => SetClipboard(rig, objects: true)),
         ("sectors on the clipboard", static rig => SetClipboard(rig, sectors: true)),
         ("rooms on the clipboard", static rig => SetClipboard(rig, rooms: true)),

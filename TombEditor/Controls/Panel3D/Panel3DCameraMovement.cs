@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
@@ -97,7 +98,7 @@ namespace TombEditor.Controls.Panel3D
             Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, View.FlyModeMoveSpeed,
                 ModifierKeys, IsKeyPressed));
 
-            var room = _editor.GetRoomAtPosition(Camera.GetPosition());
+            var room = RoomAtPosition.Find(_editor.Level, Camera.GetPosition(), _editor.SelectedRoom);
 
             if (room != null)
                 _editor.SelectedRoom = room;

@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -244,7 +245,7 @@ public class PaletteGrid : FrameworkElement
         editor.ToggleHiddenSelection(true);
 
         if (selectedObject is IColorable instance)
-            EditorActions.ApplyObjectColor(instance, SelectedColor.ToFloat3Color() * 2.0f);
+            new ObjectColors(editor).Apply(instance, SelectedColor.ToFloat3Color() * 2.0f);
     }
 
     private void PickColorFromDialog(bool onlyFromPalette = true)

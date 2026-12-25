@@ -3,6 +3,8 @@
 Eleven reviewers read the suite in December 2026: nine an area each, two across all of it. Four quick scouts looked for duplicates and
 dead code before them. This page sorts what they found. The reports beside it hold the details; a reference such as *wadtool 8* is
 finding 8 of `wadtool.md`. Their line numbers belong to commit `393577b4e`.
+`TombEditor/EditorActions.cs`, which many of them name, is gone since; [god-files.md](../god-files.md), section 3, says where each of its
+methods is.
 
 [all-findings.md](all-findings.md) lists every finding with its state.
 

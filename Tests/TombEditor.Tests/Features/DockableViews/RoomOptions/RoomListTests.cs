@@ -1,6 +1,7 @@
 using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Rooms;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -31,7 +32,7 @@ public class RoomListTests
 
             Assert.IsTrue(rooms > deleted, "The fixture has other rooms.");
 
-            EditorActions.DeleteRooms([first]);
+            new RoomDeletion(rig.Editor).Delete([first]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0], "The slot stays empty.");
@@ -64,7 +65,7 @@ public class RoomListTests
                     selections.Add(rig.Editor.SelectedRoom);
             };
 
-            EditorActions.DeleteRooms([added]);
+            new RoomDeletion(rig.Editor).Delete([added]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[slot]);
@@ -123,7 +124,7 @@ public class RoomListTests
             SearchableComboBox list = ConnectedList(rig);
             Level level = rig.Editor.Level;
 
-            EditorActions.DeleteRooms([level.Rooms[0]!]);
+            new RoomDeletion(rig.Editor).Delete([level.Rooms[0]!]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0]);
@@ -170,7 +171,7 @@ public class RoomListTests
                 model.SelectedRoom = model.Rooms[0];
         };
 
-        EditorActions.DeleteRooms([level.Rooms[0]!]);
+        new RoomDeletion(editor).Delete([level.Rooms[0]!]);
 
         Assert.IsNull(level.Rooms[0], "The slot stays empty.");
         Assert.AreSame(second, editor.SelectedRoom);

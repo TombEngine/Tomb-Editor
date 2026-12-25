@@ -1,5 +1,6 @@
 using System.Reflection;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Rooms;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -106,7 +107,7 @@ public class RoomOptionsUndoTests
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
-        EditorActions.AlternateRoomEnable(baseRoom, 1);
+        new FlipRooms(editor).Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 
@@ -148,7 +149,7 @@ public class RoomOptionsUndoTests
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
         var baseRoom = editor.SelectedRoom;
 
-        EditorActions.AlternateRoomEnable(baseRoom, 1);
+        new FlipRooms(editor).Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 

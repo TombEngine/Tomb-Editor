@@ -1,0 +1,47 @@
+== first object
+  SelectedObjectChanged CameraInstance
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== first object while a trigger is selected
+  SelectedObjectChanged CameraInstance
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== second object
+  SelectedObjectChanged ObjectGroup
+  selected rooms [Room 1] object ObjectGroup(LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> CameraInstance <3072, 0, 3072> id 7) sectors none action none
+== third object
+  SelectedObjectChanged ObjectGroup
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> CameraInstance <2048, 0, 2048> id 9) sectors none action none
+== member of a group of two
+  SelectedObjectChanged LightInstance
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== selected object again
+  SelectedObjectChanged nothing
+  selected rooms [Room 1] object nothing sectors none action none
+== trigger
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== group
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== objects of the selected sectors, which are not selected
+  SelectedObjectChanged CameraInstance
+  SelectedObjectChanged ObjectGroup
+  SelectedSectorsChanged
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>) sectors none action none
+== no object in the sectors, which are not selected
+  Message Info: Defined area has no objects. None were selected.
+  selected rooms [Room 1] object nothing sectors <14, 14> to <15, 15> action none
+== objects of the selected sectors, which stay selected
+  SelectedObjectChanged CameraInstance
+  SelectedObjectChanged ObjectGroup
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>) sectors <3, 3> to <9, 9> action none
+== no object in the sectors, which stay selected
+  Message Info: Defined area has no objects. None were selected.
+  selected rooms [Room 1] object nothing sectors <14, 14> to <15, 15> action none
+== objects beside the selected one
+  SelectedObjectChanged ObjectGroup
+  SelectedSectorsChanged
+  selected rooms [Room 1] object ObjectGroup(LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> CameraInstance <3072, 0, 3072> id 7) sectors none action none
+== no object beside the selected one
+  SelectedSectorsChanged
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== objects of no sectors
+  Message Error: Please define a valid group of sectors.
+  selected rooms [Room 1] object nothing sectors none action none

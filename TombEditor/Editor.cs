@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using System.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
@@ -13,6 +12,7 @@ using TombEditor.Events;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -28,8 +28,6 @@ using TombLib.Workbench.Settings;
 
 namespace TombEditor
 {
-    public interface IEditorPropertyChangedEvent : IEditorEvent { }
-
     public interface IEditorCameraEvent : IEditorEvent { }
 
     public interface IEditorRoomEvent : IEditorEvent
@@ -44,7 +42,7 @@ namespace TombEditor
         // On the positive side, this allows us to catch any state changes from all known and unknown components
         // therefore being very flexible to future components and improveing state safety by guaranteed updates.
 
-        public class LevelChangedEvent : IEditorPropertyChangedEvent
+        public class LevelChangedEvent : IEditorEvent
         {
             public Level Previous { get; internal set; }
             public Level Current { get; internal set; }
@@ -62,13 +60,13 @@ namespace TombEditor
             public int Current { get; internal set; }
         }
 
-        public class ActionChangedEvent : IEditorPropertyChangedEvent
+        public class ActionChangedEvent : IEditorEvent
         {
             public IEditorAction Previous { get; internal set; }
             public IEditorAction Current { get; internal set; }
         }
 
-        public class ChosenItemsChangedEvent : IEditorPropertyChangedEvent
+        public class ChosenItemsChangedEvent : IEditorEvent
         {
             public IReadOnlyList<IWadObject> Previous { get; internal set; }
             public IReadOnlyList<IWadObject> Current { get; internal set; }
@@ -88,13 +86,13 @@ namespace TombEditor
             return null;
         }
 
-        public class ModeChangedEvent : IEditorPropertyChangedEvent
+        public class ModeChangedEvent : IEditorEvent
         {
             public EditorMode Previous { get; internal set; }
             public EditorMode Current { get; internal set; }
         }
 
-        public class ToolChangedEvent : IEditorPropertyChangedEvent
+        public class ToolChangedEvent : IEditorEvent
         {
             public EditorTool Previous { get; internal set; }
             public EditorTool Current { get; internal set; }
@@ -108,7 +106,7 @@ namespace TombEditor
             RaiseEvent(new ObjectBrushSettingsChangedEvent());
         }
 
-        public class SelectedRoomsChangedEvent : IEditorPropertyChangedEvent
+        public class SelectedRoomsChangedEvent : IEditorEvent
         {
             public IReadOnlyList<Room> Previous { get; internal set; }
             public IReadOnlyList<Room> Current { get; internal set; }
@@ -134,29 +132,29 @@ namespace TombEditor
             return SelectedRoom != null && roomEvent.Room == SelectedRoom;
         }
 
-        public class SelectedObjectChangedEvent : IEditorPropertyChangedEvent
+        public class SelectedObjectChangedEvent : IEditorEvent
         {
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        public class SelectedSectorsChangedEvent : IEditorPropertyChangedEvent
+        public class SelectedSectorsChangedEvent : IEditorEvent
         {
             public SectorSelection Previous { get; internal set; }
             public SectorSelection Current { get; internal set; }
         }
 
-        public class HighlightedSectorChangedEvent : IEditorPropertyChangedEvent
+        public class HighlightedSectorChangedEvent : IEditorEvent
         {
             public SectorSelection Previous { get; internal set; }
             public SectorSelection Current { get; internal set; }
         }
 
-        public class SelectedTexturesChangedEvent : IEditorPropertyChangedEvent
+        public class SelectedTexturesChangedEvent : IEditorEvent
         {
             public TextureArea Previous { get; internal set; }
             public TextureArea Current { get; internal set; }
         }
-        public class ConfigurationChangedEvent : IEditorPropertyChangedEvent
+        public class ConfigurationChangedEvent : IEditorEvent
         {
             public bool UpdateLayout { get; internal set; } = false;
             public bool UpdateKeyboardShortcuts { get; internal set; } = false;
@@ -166,12 +164,12 @@ namespace TombEditor
         /// <summary>Gets the settings of the program, for the callers that reach them through the editor; new code takes <see cref="ISettings"/> by injection.</summary>
         public ISettings Settings { get; }
 
-        public class BookmarkedObjectChanged : IEditorPropertyChangedEvent
+        public class BookmarkedObjectChanged : IEditorEvent
         {
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        public class HasUnsavedChangesChangedEvent : IEditorPropertyChangedEvent
+        public class HasUnsavedChangesChangedEvent : IEditorEvent
         {
             public bool Previous { get; internal set; }
             public bool Current { get; internal set; }
@@ -296,10 +294,6 @@ namespace TombEditor
         public class RoomLightingChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
-        }
-        public void RoomLightingChange(Room room)
-        {
-            RaiseEvent(new RoomLightingChangedEvent { Room = room });
         }
 
         // This is invoked when room pos is changed.
@@ -470,7 +464,6 @@ namespace TombEditor
             public string Name { get; internal set; }
         }
 
-        public class LayoutSwitchedEvent : IEditorEvent { }
         public class SwitchLayoutEvent : IEditorEvent
         {
             public int LayoutIndex { get; internal set; }
@@ -542,29 +535,6 @@ namespace TombEditor
                 ResetCamera(true);
         }
 
-        public Room GetRoomAtPosition(Vector3 pos)
-        {
-            Room selectedRoom = SelectedRoom;
-
-            foreach (var room in Level.Rooms)
-            {
-                if (room is null)
-                    continue;
-
-                BoundingBox b = room.WorldBoundingBox;
-                bool sameAlternate = selectedRoom is null || selectedRoom.IsAlternate == room.IsAlternate;
-
-                if (pos.X >= b.Minimum.X && pos.Y >= b.Minimum.Y && pos.Z >= b.Minimum.Z &&
-                    pos.X <= b.Maximum.X && pos.Y <= b.Maximum.Y && pos.Z <= b.Maximum.Z &&
-                    sameAlternate)
-                {
-                    return room;
-                }
-            }
-
-            return null;
-        }
-
         // Show an object by going to the room it, selecting it and centering the camera appropriately.
         public void ShowObject(ObjectInstance objectInstance)
         {
@@ -632,7 +602,7 @@ namespace TombEditor
 
             // Make border wall grids, as in dxtre3d
             if (settings.Get(GeneralSettings.GridNewRoom))
-                EditorActions.GridWallsOfNewRoom(level.Rooms[0], level.Rooms[0].LocalArea);
+                new NewRooms(this).GridWalls(level.Rooms[0], level.Rooms[0].LocalArea);
         }
 
         public void Dispose()

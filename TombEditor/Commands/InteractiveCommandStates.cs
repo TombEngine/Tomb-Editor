@@ -268,7 +268,7 @@ public sealed class InteractiveCommandStates
 
         Add(RuleKind.Checked, static editor => editor.SelectedRoom?.AlternateBaseRoom is not null, s_roomEvents, "ToggleFlipMap");
 
-        Type[] panelEvents = [typeof(Editor.ToolWindowToggleEvent), typeof(Editor.ConfigurationChangedEvent), typeof(Editor.LayoutSwitchedEvent), typeof(Editor.SwitchLayoutEvent), typeof(Editor.InitEvent)];
+        Type[] panelEvents = [typeof(Editor.ToolWindowToggleEvent), typeof(Editor.ConfigurationChangedEvent), typeof(Editor.SwitchLayoutEvent), typeof(Editor.InitEvent)];
 
         foreach (string command in s_panelCommands)
         {

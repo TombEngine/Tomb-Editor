@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -99,10 +100,11 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
     {
         TextureArea canonical = _editor.SelectedTexture.GetCanonicalTexture(_editor.SelectedTexture.TextureIsTriangle);
 
-        List<KeyValuePair<Room, VectorInt2>> hits = EditorActions.FindTextures(
+        IReadOnlyList<(Room Room, VectorInt2 Sector)> hits = TextureSearch.Find(
+            OnlySelectedRooms ? _editor.SelectedRooms : _editor.Level.ExistingRooms,
+            _editor.Level.Settings,
             SelectedSearchType.Type,
             canonical,
-            OnlySelectedRooms,
             MaxEntries,
             out bool tooMany);
 
@@ -110,8 +112,8 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
         try
         {
             Results.Clear();
-            foreach (var entry in hits)
-                Results.Add(new FindTextureResult(entry.Key, entry.Value));
+            foreach ((Room room, VectorInt2 sector) in hits)
+                Results.Add(new FindTextureResult(room, sector));
             SelectedResult = null;
         }
         finally

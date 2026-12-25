@@ -1,4 +1,5 @@
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Rooms;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
@@ -17,7 +18,7 @@ public class FlipMapListTests
         editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
 
         Room room = editor.SelectedRoom;
-        EditorActions.AlternateRoomEnable(room, 12);
+        new FlipRooms(editor).Make(room, 12);
 
         var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
 

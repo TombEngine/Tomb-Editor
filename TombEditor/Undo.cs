@@ -11,6 +11,8 @@ using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Objects;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Services;
 using TombEditor.Sessions;
@@ -79,49 +81,11 @@ namespace TombEditor
         {
             SectorObject = obj;
             Valid = () => SectorObject != null && SectorObject.Room != null && Room != null && SectorObject.Room == Room && Room.ExistsInLevel;
-            UndoAction = () => EditorActions.DeleteObjectWithoutUpdate(SectorObject);
+            UndoAction = () => Parent.RemoveObject(SectorObject);
 
             // The redo puts a trigger back at its place in the trigger lists of its sectors, which are recorded before the undo deletes it.
             if (obj is TriggerInstance trigger)
                 RedoInstance = () => ObjectsDeletionUndoInstance.Capture(Parent, trigger);
-        }
-    }
-
-    public class AddRoomUndoInstance : EditorUndoRedoInstance
-    {
-        public AddRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
-        {
-            // The undo deletes the room without a record, which also deletes the triggers that point at the room (as their target, timer or extra).
-            // Such a trigger can only come from an edit that has no undo step, and it would be lost for good.
-            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0 && !IsPointedAtFromOutside(parent.Level, Room);
-            UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
-        }
-
-        internal static bool IsPointedAtFromOutside(Level level, Room room)
-            => level.FindTriggersPointingAt([], [room]).Any(trigger => trigger.Room != room);
-    }
-
-    public class AddAdjoiningRoomUndoInstance : EditorUndoRedoInstance
-    {
-        private Room? ParentRoom;
-
-        public AddAdjoiningRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
-        {
-            ParentRoom = room.Portals.Count() == 1 ? room.Portals.First().AdjoiningRoom : null;
-
-            Valid = () => Room != null && ParentRoom != null &&
-                         Room.ExistsInLevel && ParentRoom.ExistsInLevel &&
-                         Room.Portals.Count(p => p.AdjoiningRoom == ParentRoom) == 1 && Room.AnyObjects.Count(obj => (obj is PortalInstance)) == 1 &&
-                         Room.AnyObjects.Count(obj => !(obj is PortalInstance)) == 0 &&
-                         !AddRoomUndoInstance.IsPointedAtFromOutside(parent.Level, Room);
-
-            UndoAction = () =>
-            {
-                if (ParentRoom is not null && Parent.Selection.Room != ParentRoom)
-                    Parent.Selection.SelectRooms([ParentRoom]);
-
-                EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
-            };
         }
     }
 
@@ -140,7 +104,7 @@ namespace TombEditor
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
                                            Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
-            UndoAction = () => EditorActions.MoveRooms(Delta, Rooms, true);
+            UndoAction = () => new RoomMoves(Parent.Changes, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
 
@@ -184,14 +148,14 @@ namespace TombEditor
                     if (Parent.Selection.Object is ObjectGroup group && group.Contains(UndoObject))
                         Parent.Selection.SelectObject(null);
 
-                    EditorActions.DeleteObjectWithoutUpdate(UndoObject);
+                    Parent.RemoveObject(UndoObject);
                 }
                 else
                 {
                     // Back into the room at its old index, with the triggers that were deleted with it.
                     _deletion?.Restore(Parent.Level, Parent.Changes);
                     Parent.Selection.SelectObject(UndoObject);
-                    EditorActions.RebuildLightsForObject(UndoObject);
+                    Parent.Lighting.UpdateRooms(LitRooms.Of(UndoObject));
                     Parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }
             };
@@ -436,12 +400,9 @@ namespace TombEditor
             UndoAction = () =>
             {
                 if (Created)
-                    EditorActions.DeleteObjectWithoutUpdate(UndoObject);
+                    Parent.RemoveObject(UndoObject);
                 else
-                {
-                    var backupPos = obj.SectorPosition; // Preserve original position and reassign it after placement
-                    EditorActions.PlaceGhostBlockWithoutUpdate(Room, obj.SectorPosition, UndoObject);
-                }
+                    new GhostBlockPlacing(Parent.Changes, Parent.Selection.SelectObject).TryPlace(Room, obj.SectorPosition, UndoObject);
             };
 
             RedoInstance = () =>
@@ -773,6 +734,14 @@ namespace TombEditor
         internal void ResumeRendering()
             => _shell.ResumeRendering(Changes);
 
+        /// <summary>Builds the geometry of a room again, with its lighting in the lighting mode.</summary>
+        internal void RebuildRoom(Room room)
+            => room.Rebuild(ShouldRelight, Settings.Get(ViewportSettings.HighQualityLightPreview));
+
+        /// <summary>Takes an object out of its room, with the triggers that point at it.</summary>
+        internal void RemoveObject(ObjectInstance instance)
+            => new ObjectRemoval(Changes, Lighting.UpdateRoom, RebuildRoom).Remove(instance);
+
         internal void BeginLightingBatch()
         {
             _lightingBatchRooms = [];
@@ -813,8 +782,6 @@ namespace TombEditor
             Lighting.UpdateRooms(rooms.OfType<Room>());
         }
 
-        public void PushRoomCreated(Room room) => Push(new AddRoomUndoInstance(this, room));
-        public void PushAdjoiningRoomCreated(Room room) => Push(new AddAdjoiningRoomUndoInstance(this, room));
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
         public void PushSectorObjectCreated(SectorBasedObjectInstance obj) => Push(new AddSectorBasedObjectUndoInstance(this, obj));
         public void PushSectorObjectCreated(List<SectorBasedObjectInstance> objs) => Push(objs.Select(obj => (new AddSectorBasedObjectUndoInstance(this, obj)) as UndoRedoInstance).ToList());

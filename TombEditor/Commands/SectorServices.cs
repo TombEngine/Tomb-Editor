@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Services;
 using TombEditor.Settings;
@@ -31,9 +32,8 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
-/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="EditorActions.SmartBuildGeometry"/>, and a portal is made by
-/// <see cref="EditorActions.CreatePortal"/>; both still reach the editor through <see cref="Editor.Instance"/> (their honest limit: they are static), so the editor of the accessor must be that
-/// instance in production, as it is in every test of the editor.
+/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is made by
+/// <see cref="RoomPortals"/>.
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
@@ -200,7 +200,7 @@ public sealed class SectorServices : ISectorServices
         int stepHeight = GetStepHeight(arguments.StepHeight, arguments.VisualOffset);
 
         if (UndoManager.RecordGeometry(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds), () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight)))
-            EditorActions.SmartBuildGeometry(room, region.Bounds);
+            new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -328,7 +328,7 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(PortalNoCandidatesMessage, PopupType.Error);
 
-        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
+        new RoomPortals(_editor.Current).Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -436,9 +436,11 @@ public sealed class SectorServices : ISectorServices
     public void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false,
         bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
+        var rebuild = new RoomRebuild(_editor.Current);
+
         if (disableUndo)
         {
-            Apply(EditorActions.SmartBuildGeometry);
+            Apply(rebuild.RebuildArea);
             return;
         }
 
@@ -448,12 +450,12 @@ public sealed class SectorServices : ISectorServices
         if (UndoManager.RecordGeometry(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area)))))
         {
             foreach ((Room changed, RectangleInt2 area) in changedAreas)
-                EditorActions.SmartBuildGeometry(changed, area);
+                rebuild.RebuildArea(changed, area);
         }
 
-        void Apply(Action<Room, RectangleInt2> rebuild)
+        void Apply(Action<Room, RectangleInt2> areaChanged)
             => SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace,
-                raiseConnectedHalves, rebuild);
+                raiseConnectedHalves, areaChanged);
     }
 
     /// <summary>
@@ -472,7 +474,7 @@ public sealed class SectorServices : ISectorServices
         if (!UndoManager.RecordGeometry([room], edit))
             return false;
 
-        EditorActions.SmartBuildGeometry(room, region.Bounds);
+        new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
         return true;
     }
 
@@ -590,7 +592,7 @@ public sealed class SectorServices : ISectorServices
             changed.Add(new SectorHalfArgument(position.X, position.Y, split.GetApex()));
         }
 
-        EditorActions.SmartBuildGeometry(room, region.Bounds);
+        new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
         return changed;
     }
 

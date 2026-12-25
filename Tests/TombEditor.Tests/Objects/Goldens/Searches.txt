@@ -1,0 +1,37 @@
+== item, none chosen
+  Message Error: Select an item first.
+  selected rooms [Room 1] object nothing sectors none action none
+== item that is nowhere
+  Message Info: No object of the selected item type found.
+  selected rooms [Room 1] object nothing sectors none action none
+== item three times
+  SelectedRoomChanged Room 0
+  ResetCamera
+  SelectedObjectChanged StaticInstance
+  SelectedRoomChanged Room 2
+  ResetCamera
+  SelectedObjectChanged StaticInstance
+  SelectedRoomChanged Room 0
+  ResetCamera
+  SelectedObjectChanged StaticInstance
+  selected rooms [Room 0] object StaticInstance <0, 0, 0> y1 scale 1 color <1, 1, 1> sectors none action none
+== no imported geometry
+  selected rooms [Room 1] object nothing sectors none action none
+== imported geometry that is nowhere
+  Message Info: No such imported geometry found.
+  selected rooms [Room 1] object nothing sectors none action none
+== imported geometry
+  SelectedRoomChanged Room 2
+  ResetCamera
+  SelectedObjectChanged ImportedGeometryInstance
+  selected rooms [Room 2] object ImportedGeometryInstance <0, 0, 0> y0 x0 r0 scale 1 color <1, 1, 1> sectors none action none
+== floor below a camera
+  SelectedRoomChanged Room 2
+  SelectedSectorsChanged
+  selected rooms [Room 2] object nothing sectors <2, 2> to <2, 2> action none
+== floor below a camera outside of its room
+  Message Error: Current object position is out of room bounds.
+  selected rooms [Room 1] object nothing sectors none action none
+== statistics
+  returns moveables 5:1 9:1 of 2, statics 5:2 of 2
+  selected rooms [Room 1] object nothing sectors none action none

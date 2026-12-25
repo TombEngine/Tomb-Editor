@@ -1,6 +1,8 @@
 using System.Numerics;
 using System.Windows;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Undo;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -83,7 +85,7 @@ public class ClipboardDataTests
 
         var pasted = (TriggerInstance)clipboard.MergeGetSingleObject(editor);
 
-        EditorActions.AddTrigger(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), pasted);
+        new TriggerPlacing(editor).Place(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), [pasted]);
 
         Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
         Assert.IsNull(pasted.Target);
@@ -184,7 +186,7 @@ public class ClipboardDataTests
     {
         ObjectInstance instance = clipboard.MergeGetSingleObject(editor);
 
-        EditorActions.PlaceObject(room, new VectorInt2(4, 4), instance);
+        ObjectPlacement.Place(editor, instance, room, new VectorInt2(4, 4));
 
         return instance;
     }

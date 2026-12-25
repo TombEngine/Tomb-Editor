@@ -1,5 +1,6 @@
+using TombEditor.Commands.Objects;
+using TombEditor.Rooms;
 using TombLib;
-using TombLib.LevelData;
 
 namespace TombEditor.Tests.RoomStructureUndo;
 
@@ -19,7 +20,7 @@ public class RedoOfRemovedObjectsTests
 
         Assert.AreEqual(2, removedPortals.Count);
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([scenario.Room1], null));
+        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([scenario.Room1]));
 
         // The state after the last redo: room 1 is gone with everything in it and every trigger that pointed at its camera.
         Assert.IsNull(scenario.Level.Rooms[1]);
@@ -43,7 +44,7 @@ public class RedoOfRemovedObjectsTests
         scenario.Editor.SelectedObject = trigger;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(trigger));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, trigger));
 
         Assert.IsNull(trigger.Room, "The old trigger was replaced by pieces and is part of no room.");
         CollectionAssert.DoesNotContain(scenario.Room1.Triggers.ToList(), trigger);
@@ -60,7 +61,7 @@ public class RedoOfRemovedObjectsTests
         scenario.Editor.SelectedObject = portal;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) };
 
-        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(portal));
+        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, portal));
 
         Assert.IsNull(portal.Room);
         Assert.IsNull(oppositePortal.Room);

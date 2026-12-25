@@ -1,6 +1,12 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
+using TombEditor.Commands.Objects;
+using TombEditor.Objects;
+using TombEditor.Rooms;
 using TombEditor.SectorEditing;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -31,7 +37,7 @@ internal static class ClipboardInteractiveCommands
         if (args.Editor.Mode == EditorMode.Map2D)
         {
             if (args.Editor.SelectedObject == null)
-                EditorActions.DeleteRooms(args.Editor.SelectedRooms);
+                new RoomDeletion(args.Editor).Delete(args.Editor.SelectedRooms);
         }
         else
         {
@@ -45,10 +51,10 @@ internal static class ClipboardInteractiveCommands
                 SectorShapeEdits.SetSurface(room, region, false);
                 SectorShapeEdits.SetSurface(room, region, true);
                 SurfaceHeightEdits.Flatten(room, region, null, true, true);
-                EditorActions.SmartBuildGeometry(room, region.Bounds);
+                new RoomRebuild(args.Editor).RebuildArea(room, region.Bounds);
             }
             else if (args.Editor.SelectedObject != null)
-                EditorActions.DeleteObject(args.Editor.SelectedObject);
+                new ObjectDeletion(args.Editor).Delete([args.Editor.SelectedObject]);
         }
     }
 
@@ -74,12 +80,12 @@ internal static class ClipboardInteractiveCommands
                 else
                 {
                     var obj = data.MergeGetSingleObject(args.Editor, mergeSettings: false);
-                    if (obj is TriggerInstance)
+                    if (obj is TriggerInstance trigger)
                     {
                         if (args.Editor.SelectedSectors == SectorSelection.None)
                             args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
                         else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
-                            EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
+                            new TriggerPlacing(args.Editor).Place(args.Editor.SelectedRoom, area, [trigger]);
                     }
                     else if (obj is ISpatial)
                         args.Editor.Action = new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(args.Editor));
@@ -96,7 +102,7 @@ internal static class ClipboardInteractiveCommands
                 if (data == null)
                     args.Editor.SendMessage("Clipboard contains no sector data.", PopupType.Error);
                 else
-                    EditorActions.TryPasteSectors(data, args.Window);
+                    PasteSectors(args.Editor, data);
             }
         }
         else
@@ -125,9 +131,77 @@ internal static class ClipboardInteractiveCommands
         }
 
         if (args.Editor.SelectedObject != null)
-            return EditorActions.TryCopyObject(args.Editor.SelectedObject, args.Window);
+            return TryCopyObject(args.Editor, args.Editor.SelectedObject);
 
-        return args.Editor.SelectedSectors.Valid && EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
+        return args.Editor.SelectedSectors.Valid && TryCopySectors(args.Editor);
+    }
+
+    /// <summary>
+    /// Copies the selected object, or tells the user why it cannot be copied. When nothing is selected, the given object is selected and bookmarked first, for a menu that opens over an object.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object that the user means.</param>
+    /// <returns><see langword="true"/> when the clipboard holds an object; only then may a cut delete it.</returns>
+    public static bool TryCopyObject(Editor editor, ObjectInstance instance)
+    {
+        if (instance is not ICopyable)
+        {
+            editor.SendMessage("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
+            return false;
+        }
+
+        // An imported geometry without a model cannot be written to the clipboard, also not inside of a group.
+        IEnumerable<ObjectInstance> copied = instance is ObjectGroup group ? group : [instance];
+
+        if (copied.Any(static copy => copy is ImportedGeometryInstance { Model: null }))
+        {
+            editor.SendMessage("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
+            return false;
+        }
+
+        if (editor.SelectedObject is null)
+        {
+            editor.SelectedObject = instance;
+            ObjectInteractiveCommands.Bookmark(editor, instance);
+        }
+
+        ClipboardHelper.Copy(new ObjectClipboardData(editor));
+
+        return true;
+    }
+
+    private static bool TryCopySectors(Editor editor)
+    {
+        if (!RectangularRegion.TryRequire(editor, editor.SelectedSectors.Region, "Copying sectors", out RectangleInt2 area))
+            return false;
+
+        ClipboardHelper.Copy(new SectorsClipboardData(editor.SelectedRoom, area));
+
+        return true;
+    }
+
+    /// <summary>
+    /// Pastes sectors from the first selected sector on, as one undo step. One selected sector, or none, takes them all; several take only what lies within the selection. Nothing happens when no
+    /// sector is left within the border walls.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="data">The copied sectors.</param>
+    internal static void PasteSectors(Editor editor, SectorsClipboardData data)
+    {
+        Room room = editor.SelectedRoom;
+        SectorSelection selection = editor.SelectedSectors;
+
+        if (SectorPaste.GetArea(room, selection.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
+            return;
+
+        editor.UndoManager.PushGeometryChanged(room);
+        SectorPaste.Apply(editor.Level, room, area, selection.Empty || selection.Single ? null : selection.Region, data.GetSectors());
+        new RoomRebuild(editor).RebuildArea(room, area);
+
+        foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))
+            editor.RoomGeometryChange(neighbor);
+
+        editor.RoomSectorPropertiesChange(room);
     }
 
     // No group holds ghost blocks, so the selected object is only the first of several and a copy would leave the others behind.

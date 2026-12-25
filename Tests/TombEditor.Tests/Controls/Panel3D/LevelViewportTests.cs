@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
@@ -1193,7 +1194,7 @@ public sealed class LevelViewportTests
                     if (undo)
                         new GeometryUndoInstance(editor.UndoManager, room).UndoAction();
                     else
-                        EditorActions.SmartBuildGeometry(room, room.LocalArea);
+                        new RoomRebuild(editor).RebuildArea(room, room.LocalArea);
                 });
 
                 Assert.AreSame(failure, error);
@@ -1226,7 +1227,8 @@ public sealed class LevelViewportTests
         rig.Provider.GetRequiredService<ILevelSessionHost>(),
         rig.Provider.GetRequiredService<IViewportService>(),
         rig.Provider.GetRequiredService<ISectorColoring>(),
-        rig.Provider.GetRequiredService<CameraRequests>())
+        rig.Provider.GetRequiredService<CameraRequests>(),
+        static (_, _) => { })
     {
         public void Fail(Exception exception)
             => ReportRenderingError(exception);
@@ -1244,7 +1246,8 @@ public sealed class LevelViewportTests
                 rig.Provider.GetRequiredService<ILevelSessionHost>(),
                 rig.Provider.GetRequiredService<IViewportService>(),
                 rig.Provider.GetRequiredService<ISectorColoring>(),
-                rig.Provider.GetRequiredService<CameraRequests>());
+                rig.Provider.GetRequiredService<CameraRequests>(),
+                static (_, _) => { });
             panel.InitializeRendering();
 
             var window = new Window

@@ -1,0 +1,98 @@
+== turned, with the portals to the outside removed
+  SelectedRoomChanged Unnamed
+  ResetCamera
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  UndoStackChanged
+  returns [Unnamed]
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Unnamed] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4428
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #1 changed 'Unnamed' at <18, 0, -1> size <20, 20> heights 0..3072 sectors 8c85551c flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 10146
+      CameraInstance <3072, 0, 17408> id 7
+      LightInstance <5120, 512, 15360> y90 x0 color <1, 1, 1>
+      Trigger <8, 8> to <10, 11> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4266
+      CameraInstance <2048, 0, 2048> id 9
+== turned, refused for the portals to the outside
+  selected rooms [Room 1] object nothing sectors none action none
+== mirrored with the neighbors, in the lighting mode
+  SelectedRoomChanged Unnamed, Unnamed, Unnamed
+  ResetCamera
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  UndoStackChanged
+  returns [Unnamed, Unnamed, Unnamed]
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Unnamed, Unnamed, Unnamed] object nothing sectors none action none
+  #0 changed 'Unnamed' at <34, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Unnamed' None None
+      Trigger <14, 5> to <14, 5> Trigger Camera CameraInstance 
+  #1 changed 'Unnamed' at <16, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <17408, 0, 3072> id 7
+      LightInstance <15360, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Unnamed' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Unnamed' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 changed 'Unnamed' at <-1, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <18432, 0, 2048> id 9
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Unnamed' None None
+== without a selection of the new rooms
+  SelectedRoomsChanged Room 0, Unnamed
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  UndoStackChanged
+  returns [Unnamed]
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 0, Unnamed] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #1 changed 'Unnamed' at <18, 0, -1> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 17408> id 7
+      LightInstance <5120, 512, 15360> y90 x0 color <1, 1, 1>
+      Trigger <8, 8> to <10, 11> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <2048, 0, 2048> id 9
+== of a room that is not selected, without a selection
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  UndoStackChanged
+  returns [Unnamed]
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #3 changed 'Unnamed' at <0, 0, 38> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      Trigger <3, 16> to <3, 16> Trigger Camera CameraInstance 
+== of a flipped room that a trigger points at
+  SelectedRoomChanged Unnamed, Unnamed
+  ResetCamera
+  RoomListChanged
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  RoomGeometryChanged Unnamed
+  RoomSectorPropertiesChanged Unnamed
+  RoomSectorPropertiesChanged Room 0
+  UndoStackChanged
+  returns [Unnamed, Unnamed]
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Unnamed, Unnamed] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+      Trigger <6, 6> to <6, 6> Trigger FlipMap Room Unnamed
+  #3 changed 'Unnamed' at <0, 0, 38> size <20, 20> heights 0..3072 sectors 043aa645 flip 'Unnamed' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      Trigger <3, 16> to <3, 16> Trigger Camera CameraInstance 
+  #4 changed 'Unnamed' at <0, 0, 38> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base 'Unnamed' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      Trigger <3, 16> to <3, 16> Trigger Camera CameraInstance 

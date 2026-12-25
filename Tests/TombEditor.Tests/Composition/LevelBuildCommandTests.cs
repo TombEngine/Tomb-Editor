@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Features.Dialogs.Operation;
+using TombEditor.LevelBuild;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
@@ -294,7 +295,7 @@ public class LevelBuildCommandTests
                 settings.GameExecutableFilePath = legacy;
                 settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
 
-                _ = EditorActions.BuildLevel(true, null);
+                _ = new LevelBuildDialogs(editor, null).Build(true);
 
                 Assert.AreEqual(1, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
                 Assert.AreEqual(upgraded, ExecutableOf(editor));

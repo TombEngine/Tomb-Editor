@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.MessageBox;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
@@ -30,7 +31,7 @@ public class SilentRoomPropertyWriterUndoTests
         first.Properties.Locked = true;
         second.Properties.Locked = true;
 
-        EditorActions.UnlockRooms([first, second, open]);
+        new LockedRooms(editor).Unlock([first, second, open]);
 
         Assert.IsFalse(first.Properties.Locked);
         Assert.IsFalse(second.Properties.Locked);
@@ -84,7 +85,7 @@ public class SilentRoomPropertyWriterUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        EditorActions.UnlockRooms([editor.SelectedRoom]);
+        new LockedRooms(editor).Unlock([editor.SelectedRoom]);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -377,7 +378,7 @@ public class EraserBrushUndoTests
         var events = new EditorEventLog();
 
         editor.EditorEventRaised += events.Add;
-        EditorActions.DeleteObject(target, null);
+        new ObjectDeletion(editor).Delete([target]);
 
         var sectorEvents = events.OfType<Editor.RoomSectorPropertiesChangedEvent>().ToList();
 

@@ -27,7 +27,7 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 - Keyboard/menu geometry: GeometryInteractiveCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
   SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs -> the edits of
   TombEditor.Core/SectorEditing (SectorRegionRaise, SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid),
-  which were these methods of EditorActions when this was written:
+  which were these methods of the retired `EditorActions.cs` when this was written:
   EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit 691/704, SetDiagonal* 2788/2864/2940,
   RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093, ToggleForceFloorSolid 3149,
   SharpRandom 3416, AverageSectors 3431, GridWalls 3452/3531, FlattenRoomArea 3858 (height = room min/max, not
@@ -67,7 +67,7 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 ObjectBrush/Actions.cs:40,147 (constraint rect), TriggerList/TriggerListViewModel.cs:119-122, context menu
 choice Panel3DMouseUp.cs:119-121, StatusBarViewModel.cs:107-125 (min/max height + "Size = w x h"),
 InteractiveCommandStates.cs:190-197 (`Valid`), setters NavigationServices.cs:58, FindTexturesWindowViewModel.cs:144,
-MaterialObjectWpfContextMenu.cs:181, EditorActions 5433. Status bar should show bounds plus "N sectors".
+MaterialObjectWpfContextMenu.cs:181, `SelectFloorBelowObject`. Status bar should show bounds plus "N sectors".
 
 **E. Rendering**
 - 3D: Panel3DLevel.cs:35-37 passes `Area`, highlight `Area`, `Arrow` -> RenderScene.cs:37-39 -> LevelRenderer.cs:
@@ -84,12 +84,12 @@ Modifier inventory in 4.1.
 **G. Agent commands**: every sector command takes `SectorRect Area` (Commands/SectorRect.cs; SectorCommandArguments.cs
 120-234; Flatten/Reset accept null = room minus border; GetSectorsArguments 240). SectorServices.Resolve 412-417
 turns it into RectangleInt2. The legacy wrappers build these records from the editor selection, so **keyboard Q/A
-also goes through `SectorRect`** - the mask must travel in the arguments (3.4), not only in EditorActions.
+also goes through `SectorRect`** - the mask must travel in the arguments (3.4), not only in the classes that edit.
 
 ## 2. Data model
 
 ### 2.1 Types
-New immutable value in TombLib (TombLib/LevelData/SectorRegion.cs) so Room, EditorActions and services can use it:
+New immutable value in TombLib (TombLib/LevelData/SectorRegion.cs) so Room and the services can use it:
 
 ```
 SectorRegion            // immutable, equality by content, cached hash
@@ -171,7 +171,7 @@ widening) or `TryGetRectangle` (rectangle-only). Per group:
 
 ### 3.1 Make silent bounding-box edits impossible
 Delete `Area` (and its setter); add get-only `Bounds`. All ~60 `.Area` sites fail to compile and are revisited
-using the table in section 1. Change the per-sector EditorActions/ObjectServices parameters from `RectangleInt2` to
+using the table in section 1. Change the per-sector parameters of the services from `RectangleInt2` to
 `SectorRegion`: existing rectangle callers still compile (implicit conversion), but a caller holding a selection must
 pass `Region`, because there is no conversion back. Rectangle-only methods keep `RectangleInt2`, so the caller must
 write `TryGetRectangle` (refuse) or `.Bounds` (explicit, greppable). Unit tests assert that every per-sector action
@@ -399,7 +399,7 @@ Last runs here: TombLib.Tests (net10.0) 457 pass / 99 fail pre-existing; TombEdi
 
 ## 7. Phases and effort (one developer)
 1. Foundation, no behaviour change (1-1.5 d): SectorRegion + tests, Region on SectorSelection, remove `Area`, re-point every
-   site (section 1) with rectangle-identical behaviour, region-typed EditorActions, `Cells` on agent arguments.
+   site (section 1) with rectangle-identical behaviour, region-typed services, `Cells` on agent arguments.
 2. Masks (3-4 d): 2D grid gestures and rendering, 3D Ctrl+Shift gestures + exact-modifier fixes, per-sector and shape tools on
    cells/predicate, refusals, status bar, 3D shader mask (needs Windows/Vulkan check of the .spv build and visuals).
 3. Halves (2-3 d): SectorPart, `FromFace`, setting + click/drag rule + widen command, Q/A via `diagonalStep`, half

@@ -21,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
                 if (ModifierKeys == Keys.None)
                 {
                     var pickedObject = ((PickingResultObject)newPicking).ObjectInstance;
-                    EditorActions.EditObject(pickedObject, this);
+                    _editObject(pickedObject, this);
                 }
             }
             else if (newPicking is PickingResultSector)

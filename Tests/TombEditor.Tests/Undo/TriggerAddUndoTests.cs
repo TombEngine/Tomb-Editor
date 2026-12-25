@@ -1,4 +1,5 @@
 using TombEditor.Tests.RoomStructureUndo;
+using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 
@@ -21,7 +22,7 @@ public class TriggerAddUndoTests
         var second = new TriggerInstance(area) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(5) };
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => EditorActions.AddTriggers(scenario.Room1, area, [first, second]));
+        scenario.AssertRoundTrip(() => new TriggerPlacing(scenario.Editor).Place(scenario.Room1, area, [first, second]));
 
         CollectionAssert.AreEqual(new[] { scenario.TriggerInRoom1, first, second }, scenario.Room1.Sectors[8, 9].Triggers, "The redo keeps the order of the triggers of a sector.");
         Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible);

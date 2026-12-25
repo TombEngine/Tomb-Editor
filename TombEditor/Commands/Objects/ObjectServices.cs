@@ -7,11 +7,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Commands.Objects;
 
@@ -43,7 +46,7 @@ public sealed class ObjectServices : IObjectServices
         => Current.Level;
 
     /// <summary>
-    /// Creates the service for an editor that the caller has at hand: the interactive command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
+    /// Creates the service for an editor that the caller has at hand: the interactive command bodies, which run without the container.
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The service.</returns>
@@ -145,12 +148,12 @@ public sealed class ObjectServices : IObjectServices
         if (!CanRotate(target, axis))
             throw new CommandRefusedException($"The object cannot be rotated around the {axis} axis.", PopupType.Warning);
 
-        EditorActions.RotateObject(target, ToLegacy(axis), degrees);
+        new ObjectTransforms(Current).TurnBy(target, ToLegacy(axis), degrees, KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
     }
 
     /// <inheritdoc />
     public void Move(PositionBasedObjectInstance target, Vector3 delta)
-        => EditorActions.MoveObjectRelative(target, delta, new Vector3(), true);
+        => new ObjectTransforms(Current).MoveBy(target, delta);
 
     /// <inheritdoc />
     public void MoveToRoom(PositionBasedObjectInstance target, Room? room)
@@ -285,11 +288,11 @@ public sealed class ObjectServices : IObjectServices
 
         if (instance is ObjectGroup group)
         {
-            EditorActions.PlaceObjectGroupContents(room, sector, group, _selectResults);
+            new ObjectPlacing(editor).PlaceGroup(room, sector, group, _selectResults);
         }
         else if (instance is PositionBasedObjectInstance positioned)
         {
-            EditorActions.PlaceObjectWithoutUpdate(room, sector, positioned, select: _selectResults);
+            new ObjectPlacing(editor).Place(room, sector, positioned, select: _selectResults);
             editor.UndoManager.PushObjectCreated(positioned);
         }
         else if (instance is GhostBlockInstance ghost)
@@ -297,7 +300,7 @@ public sealed class ObjectServices : IObjectServices
             if (room.GetSector(sector).IsFullWall)
                 throw new CommandRefusedException("A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.", PopupType.Info);
 
-            if (!EditorActions.PlaceGhostBlockWithoutUpdate(room, sector, ghost, _selectResults))
+            if (!new GhostBlockPlacing(editor, instance => editor.SelectedObject = instance).TryPlace(room, sector, ghost, _selectResults))
                 throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
 
             editor.UndoManager.PushGhostBlockCreated(ghost);
@@ -356,7 +359,7 @@ public sealed class ObjectServices : IObjectServices
                 existing.RemoveObject(editor.Level, instance);
                 editor.ObjectChange(lara, ObjectChangeType.Remove, existing);
 
-                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara, select: _selectResults || wasSelected);
+                new ObjectPlacing(editor).Place(room, sector, lara, select: _selectResults || wasSelected);
 
                 return lara;
             }
@@ -493,8 +496,8 @@ public sealed class ObjectServices : IObjectServices
         int slot = Array.IndexOf(Level.Rooms, room);
         int removedTriggers = DeletionNotice.CountForObjects(Level, [target]);
 
-        // No owner: nothing is asked. The count of the triggers is the answer, not a toast.
-        EditorActions.DeleteObjects([target], null, true, false);
+        // The count of the triggers is the answer, not a toast.
+        new ObjectDeletion(Current).Delete([target], announceTriggers: false);
 
         return new DeleteObjectResult(slot, ObjectList.Fingerprint(ObjectList.Of(room)), removedTriggers);
     }

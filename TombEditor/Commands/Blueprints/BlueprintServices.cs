@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -201,7 +202,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
 
         int free = Array.FindIndex(rooms, static other => other is null);
 
-        return free >= 0 ? free : throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
+        return free >= 0 ? free : throw new CommandRefusedException(FreeRoomSlots.FullLevelMessage, PopupType.Error);
     }
 
     // The room on the other side of a new portal: the one room that the editor would connect there, or the one that the arguments chose.

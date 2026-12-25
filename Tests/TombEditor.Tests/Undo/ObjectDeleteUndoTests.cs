@@ -1,8 +1,8 @@
 using System.Numerics;
+using TombEditor.Objects;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Undo;
@@ -23,7 +23,7 @@ public class ObjectDeleteUndoTests
 
         Assert.AreEqual(0, scenario.Room1.Objects.ToList().IndexOf(camera));
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(camera, null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([camera]));
 
         // After the last redo the camera and its three triggers are gone; one more undo brings everything back.
         Assert.IsNull(camera.Room);
@@ -58,7 +58,7 @@ public class ObjectDeleteUndoTests
 
         CollectionAssert.AreEqual(new[] { first, scenario.TriggerInRoom1, last }, scenario.Room1.Sectors[9, 9].Triggers);
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(scenario.Camera, null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([scenario.Camera]));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -79,7 +79,7 @@ public class ObjectDeleteUndoTests
         // The room holds camera, light, extra, other. Delete the second and the first object in reverse order.
         CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light, extra, other }, scenario.Room1.Objects.ToList());
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([extra, scenario.Camera], null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([extra, scenario.Camera]));
 
         scenario.Editor.UndoManager.Undo();
 
@@ -104,7 +104,7 @@ public class ObjectDeleteUndoTests
 
         var trigger = scenario.TriggerInRoom1;
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(trigger, null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([trigger]));
 
         Assert.IsNull(trigger.Room);
 
@@ -119,7 +119,7 @@ public class ObjectDeleteUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.TriggerInRoom1, scenario.Camera], null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([scenario.TriggerInRoom1, scenario.Camera]));
     }
 
     [TestMethod]
@@ -128,7 +128,7 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
 
         // The object first: deleting it removes the trigger, so the trigger is gone before the delete loop reaches it.
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.Camera, scenario.TriggerInRoom1], null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([scenario.Camera, scenario.TriggerInRoom1]));
 
         Assert.IsNull(scenario.TriggerInRoom1.Room);
 
@@ -148,7 +148,7 @@ public class ObjectDeleteUndoTests
         camera.LuaName = "shared";
         scenario.Room2.AddObject(scenario.Level, twin);
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(camera, null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([camera]));
     }
 
     [TestMethod]
@@ -159,7 +159,7 @@ public class ObjectDeleteUndoTests
 
         scenario.Camera.LuaName = "x";
         scenario.FarCamera.LuaName = "x";
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.Camera, scenario.FarCamera], null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([scenario.Camera, scenario.FarCamera]));
 
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
@@ -193,7 +193,7 @@ public class ObjectDeleteUndoTests
 
         Assert.IsNotNull(deletion);
 
-        EditorActions.DeleteObjects([cameras[2], cameras[0]], null, undo: false);
+        new ObjectDeletion(scenario.Editor).Delete([cameras[2], cameras[0]], recordUndo: false);
         scenario.Editor.UndoManager.Push(deletion);
 
         scenario.Editor.UndoManager.Undo();
@@ -234,7 +234,7 @@ public class ObjectDeleteUndoTests
 
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.DeleteObject(camera, null);
+        new ObjectDeletion(scenario.Editor).Delete([camera]);
         scenario.Editor.UndoManager.Undo();
 
         // An edit that skips the undo stack adds a trigger for the restored camera.
@@ -258,7 +258,7 @@ public class ObjectDeleteUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(scenario.Camera, null));
+        scenario.AssertRoundTrip(() => new ObjectDeletion(scenario.Editor).Delete([scenario.Camera]));
 
         Assert.IsNull(scenario.Camera.Room);
     }
@@ -269,7 +269,7 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var (first, second) = AddStatics(scenario);
 
-        EditorActions.DeleteObject(first, null);
+        new ObjectDeletion(scenario.Editor).Delete([first]);
         scenario.Editor.UndoManager.Undo();
         scenario.Editor.SelectedObject = new ObjectGroup([first, second]);
 
@@ -285,7 +285,7 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var (first, _) = AddStatics(scenario);
 
-        EditorActions.DeleteObject(first, null);
+        new ObjectDeletion(scenario.Editor).Delete([first]);
         scenario.Editor.UndoManager.Undo();
         scenario.Editor.SelectedObject = new ObjectGroup([first]);
 
@@ -302,7 +302,7 @@ public class ObjectDeleteUndoTests
         var events = new EditorEventLog();
 
         scenario.Editor.Mode = EditorMode.Lighting;
-        EditorActions.DeleteObject(scenario.Light, null);
+        new ObjectDeletion(scenario.Editor).Delete([scenario.Light]);
         scenario.Editor.UndoManager.Undo();
         scenario.Editor.SelectedObject = new ObjectGroup([scenario.Light, second]);
         scenario.Editor.EditorEventRaised += events.Add;
@@ -335,7 +335,7 @@ public class ObjectDeleteUndoTests
 
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.DeleteObject(camera, null);
+        new ObjectDeletion(scenario.Editor).Delete([camera]);
 
         var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
 
@@ -360,7 +360,7 @@ public class ObjectDeleteUndoTests
         camera.LuaName = "cam_one";
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.DeleteObject(camera, null);
+        new ObjectDeletion(scenario.Editor).Delete([camera]);
 
         var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "cam_one" };
 
@@ -381,7 +381,7 @@ public class ObjectDeleteUndoTests
 
         scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
-        EditorActions.DeleteObject(scenario.Camera, null);
+        new ObjectDeletion(scenario.Editor).Delete([scenario.Camera]);
         scenario.Level.DeleteRoom(scenario.Room3);
 
         scenario.Editor.UndoManager.Undo();

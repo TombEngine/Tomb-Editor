@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -72,13 +73,13 @@ public partial class MoveableWindowViewModel : DialogViewModel
     private void ResetTint()
     {
         DisplayColor = Colors.Gray;
-        EditorActions.ApplyObjectColor(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
+        new ObjectColors(_editor).Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => EditorActions.EditColor(null, _moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => new ObjectColors(_editor).Pick(_moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 
     [RelayCommand]
     private void Confirm()
@@ -114,7 +115,7 @@ public partial class MoveableWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _moveable.Color != _originalColor)
-            EditorActions.ApplyObjectColor(_moveable, _originalColor);
+            new ObjectColors(_editor).Apply(_moveable, _originalColor);
     }
 
     private static Vector3 ColorToVector3(Color color)

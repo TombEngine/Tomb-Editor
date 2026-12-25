@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -17,12 +18,11 @@ using TombLib.Wad.Catalog;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the interactive
-/// command called (or the body that moved here), so both paths push the same undo instances and raise the same events.
+/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the service that the interactive
+/// command calls (<c>TombEditor/Rooms</c>), so both paths push the same undo instances and raise the same events.
 /// </summary>
 /// <remarks>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs. The <see cref="EditorActions"/> methods still reach the editor through <see cref="Editor.Instance"/>
-/// (their honest limit: they are static), so the editor of the accessor must be that instance in production, as it is in every test of the editor.
+/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs.
 /// </remarks>
 public sealed class RoomServices : IRoomServices
 {
@@ -114,9 +114,9 @@ public sealed class RoomServices : IRoomServices
         }
 
         if (slot < 0)
-            throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
+            throw new CommandRefusedException(FreeRoomSlots.FullLevelMessage, PopupType.Error);
 
-        EditorActions.MakeNewRoom(slot, _selectResults);
+        new NewRooms(_editor.Current).Make(slot, _selectResults);
 
         return new RoomResult(slot);
     }
@@ -134,7 +134,7 @@ public sealed class RoomServices : IRoomServices
         int[] slots = [.. versions.Select(GetSlot).Order()];
         int triggers = DeletionNotice.CountForRooms(Level, versions);
 
-        EditorActions.DeleteRooms(rooms, null, announceTriggers: false);
+        new RoomDeletion(_editor.Current).Delete(rooms, announceTriggers: false);
 
         return new DeleteRoomsResult(slots, triggers);
     }
@@ -142,7 +142,7 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Duplicate(RoomArguments arguments)
     {
-        Room copy = EditorActions.DuplicateRoom(RoomLookup.Get(Level, arguments.Room));
+        Room copy = new NewRooms(_editor.Current).Copy(RoomLookup.Get(Level, arguments.Room));
 
         if (_selectResults)
             _editor.Current.SelectedRoom = copy;
@@ -187,7 +187,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         _editor.Current.UndoManager.PushRoomsMoved(all, delta);
-        EditorActions.MoveRooms(delta, all, true);
+        new RoomMoves(_editor.Current).Move(all, delta);
 
         return new RoomsResult(GetSlots(all));
     }
@@ -207,7 +207,7 @@ public sealed class RoomServices : IRoomServices
             _ => throw new CommandInvalidArgumentsException($"The transformation {arguments.Transformation} is not known.")
         };
 
-        IReadOnlyList<Room>? transformed = EditorActions.TransformRooms(
+        IReadOnlyList<Room>? transformed = new RoomTransforms(_editor.Current).Transform(
             rooms,
             transformation,
             portals =>
@@ -239,7 +239,7 @@ public sealed class RoomServices : IRoomServices
         if (rooms.Select(static room => room.AlternateBaseRoom ?? room).Distinct().Count() < 2)
             throw new CommandRefusedException("Select at least 2 rooms to merge them.", PopupType.Info);
 
-        Room merged = EditorActions.MergeRoomsHorizontally(
+        Room merged = new RoomMerging(_editor.Current).Merge(
                 rooms,
                 priority => ConfirmOverlap(arguments, priority),
                 (size, maxSize) => ConfirmOversize(arguments, size, maxSize))
@@ -253,7 +253,7 @@ public sealed class RoomServices : IRoomServices
     {
         Room room = RoomLookup.Get(Level, arguments.Room);
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
-        Room split = EditorActions.SplitRoom(room, area);
+        Room split = new RoomSplitting(_editor.Current).Split(room, area);
 
         return new SplitRoomResult(GetSlot(split), split.AlternateOpposite is { } flip ? GetSlot(flip) : null);
     }
@@ -267,14 +267,14 @@ public sealed class RoomServices : IRoomServices
         if (area.Width < 2 || area.Height < 2)
             throw new CommandInvalidArgumentsException("The area must be at least 3 by 3 sectors, with the border wall sectors, to leave a room.");
 
-        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        if (!arguments.RemoveOutside && RoomResize.RemovesPortalsOrTriggers(room, area))
         {
             throw new CommandRefusedException(
                 "If you crop this room, all portals and triggers outside the new area will be deleted. Pass removeOutside to go on.",
                 PopupType.Warning);
         }
 
-        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
 
         return new RoomResult(arguments.Room);
     }
@@ -297,14 +297,14 @@ public sealed class RoomServices : IRoomServices
 
         RectangleInt2 area = RoomResize.NewArea(room.SectorSize, sides);
 
-        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        if (!arguments.RemoveOutside && RoomResize.RemovesPortalsOrTriggers(room, area))
         {
             throw new CommandRefusedException(
                 "If you shrink this room, all portals on its sides and triggers outside the new area will be deleted. Pass removeOutside to go on.",
                 PopupType.Warning);
         }
 
-        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+        new RoomCropping(_editor.Current).Crop(room, area, arguments.UseFloor);
 
         return new RoomResizeResult(arguments.Room, room.NumXSectors, room.NumZSectors, sides.West, sides.South, RoomResize.IsOversized(area, recommended));
     }
@@ -367,7 +367,7 @@ public sealed class RoomServices : IRoomServices
             ? new SectorSelection { Region = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
-        return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
+        return new RoomResult(GetSlot(new AdjoiningRooms(_editor.Current).Make(room, selection, direction, true, depth, _selectResults)));
     }
 
     /// <inheritdoc />
@@ -530,7 +530,7 @@ public sealed class RoomServices : IRoomServices
         if (arguments.Name is null)
             throw new CommandInvalidArgumentsException("The name of the room is missing.");
 
-        EditorActions.RenameRoom(RoomLookup.Get(Level, arguments.Room), arguments.Name);
+        new RoomNames(_editor.Current).Rename(RoomLookup.Get(Level, arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
     }
@@ -548,16 +548,16 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomsResult SelectWhere(SelectRoomsWhereArguments arguments)
     {
-        IReadOnlyList<Room> matches = arguments.Kind switch
+        Func<Room, bool> isOfKind = arguments.Kind switch
         {
-            RoomSelectionKind.Sky => EditorActions.SelectSkyRooms(),
-            RoomSelectionKind.Water => EditorActions.SelectWaterRooms(),
-            RoomSelectionKind.Outside => EditorActions.SelectOutsideRooms(),
-            RoomSelectionKind.Quicksand => EditorActions.SelectQuicksandRooms(),
+            RoomSelectionKind.Sky => static room => room.Properties.FlagHorizon,
+            RoomSelectionKind.Water => static room => room.Properties.Type == RoomType.Water,
+            RoomSelectionKind.Outside => static room => room.Properties.FlagOutside,
+            RoomSelectionKind.Quicksand => static room => room.Properties.Type == RoomType.Quicksand,
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };
 
-        return new RoomsResult(GetSlots(matches));
+        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(isOfKind)));
     }
 
     /// <inheritdoc />
@@ -567,9 +567,9 @@ public sealed class RoomServices : IRoomServices
             throw new CommandInvalidArgumentsException("Pass at least one tag, and no empty tag.");
 
         // A tag that is named twice is one tag, or a room could never have all of them.
-        IReadOnlyList<Room> matches = EditorActions.SelectRoomsByTags([.. arguments.Tags.Distinct(StringComparer.Ordinal)], arguments.All);
+        string[] tags = [.. arguments.Tags.Distinct(StringComparer.Ordinal)];
 
-        return new RoomsResult(GetSlots(matches));
+        return new RoomsResult(GetSlots(new MatchingRooms(_editor.Current).Select(room => RoomTags.Match(room.Properties.Tags, tags, arguments.All))));
     }
 
     /// <inheritdoc />

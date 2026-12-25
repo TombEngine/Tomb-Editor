@@ -2,11 +2,16 @@
 
 using Clipboard = System.Windows.Clipboard;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
-using System;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
+using TombEditor.Commands.Objects;
+using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.ReplaceObject;
+using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.ContextMenus;
 
@@ -33,12 +38,12 @@ internal static class MaterialObjectWpfContextMenu
 
             if (targetObject is IHasLuaName luaTarget && luaTarget.SupportsLuaName())
                 menu.Items.Add(Item("Rename object", "General/edit",
-                    () => EditorActions.RenameObject(targetObject, owner)));
+                    () => ObjectInteractiveCommands.Rename(editor, targetObject, owner)));
         }
 
         if (targetObject is not (LightInstance or GhostBlockInstance))
             menu.Items.Add(Item("Edit object", "General/edit",
-                () => EditorActions.EditObject(targetObject, owner)));
+                () => ObjectWindows.Edit(editor, targetObject, owner)));
 
         if (targetObject is FlybyCameraInstance flyby)
             menu.Items.Add(Item("Preview flyby sequence", "Objects/movie_projector",
@@ -48,17 +53,17 @@ internal static class MaterialObjectWpfContextMenu
             menu.Items.Add(Item("Preview camera", "Objects/movie_projector",
                 () => editor.ToggleCameraPreview(true, cam)));
 
-        menu.Items.Add(Item("Copy",   "General/copy_link",     () => EditorActions.TryCopyObject(targetObject, owner)));
-        menu.Items.Add(Item("Clone",  "Actions/rubber_stamp",  () => EditorActions.TryStampObject(targetObject, owner)));
-        menu.Items.Add(Item("Delete", "Toolbox/Eraser",        () => EditorActions.DeleteObject(targetObject, owner)));
-        menu.Items.Add(Item("Bookmark object", null,           () => EditorActions.BookmarkObject(targetObject)));
+        menu.Items.Add(Item("Copy",   "General/copy_link",     () => ClipboardInteractiveCommands.TryCopyObject(editor, targetObject)));
+        menu.Items.Add(Item("Clone",  "Actions/rubber_stamp",  () => ObjectInteractiveCommands.Stamp(editor, targetObject)));
+        menu.Items.Add(Item("Delete", "Toolbox/Eraser",        () => ObjectDeletionCommands.Delete(editor, [targetObject], owner)));
+        menu.Items.Add(Item("Bookmark object", null,           () => ObjectInteractiveCommands.Bookmark(editor, targetObject)));
 
         if (targetObject is IReplaceable)
             menu.Items.Add(Item("Replace object...", null,
                 () =>
                 {
                     editor.SelectedObject = targetObject;
-                    EditorActions.ReplaceObject(owner, true);
+                    DialogHost.Current.ShowOrActivateTool(() => new ReplaceObjectWindowViewModel(editor, fromContext: true), owner);
                 }));
 
         AppendSeparatorIfNeeded(menu);
@@ -107,11 +112,11 @@ internal static class MaterialObjectWpfContextMenu
             AppendSeparatorIfNeeded(menu);
 
             menu.Items.Add(Item("Select floor below current object", null,
-                () => EditorActions.SelectFloorBelowObject(pos)));
+                () => ObjectInteractiveCommands.SelectFloorBelow(editor, pos)));
 
             if (targetObject.Room != editor.SelectedRoom)
                 menu.Items.Add(Item("Move object to current room", null,
-                    () => EditorActions.MoveObjectToOtherRoom(pos, editor.SelectedRoom)));
+                    () => ObjectInteractiveCommands.MoveToRoom(editor, pos, editor.SelectedRoom)));
 
             menu.Items.Add(Item("Edit object transform", null,
                 () => HostedCommands.GetCommand("EditObjectTransform", editor).Execute(null)));
@@ -140,19 +145,19 @@ internal static class MaterialObjectWpfContextMenu
             && (targetObject is IRotateableY || targetObject is IRotateableYX || targetObject is IRotateableYXRoll))
         {
             menu.Items.Add(Item("Reset rotation (all axes)", "Actions/center_direction",
-                () => EditorActions.ResetObjectRotation(posR)));
+                () => new ObjectTransforms(editor).ResetRotation(posR)));
 
             if (targetObject is IRotateableY ry && ry.RotationY != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Y axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.Y)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Y)));
 
             if (targetObject is IRotateableYX ryx && ryx.RotationX != 0.0f)
                 menu.Items.Add(Item("Reset rotation (X axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.X)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.X)));
 
             if (targetObject is IRotateableYXRoll ryxr && ryxr.Roll != 0.0f)
                 menu.Items.Add(Item("Reset rotation (Roll axis)", null,
-                    () => EditorActions.ResetObjectRotation(posR, RotationAxis.Roll)));
+                    () => new ObjectTransforms(editor).ResetRotation(posR, RotationAxis.Roll)));
         }
 
         // ----- Scale reset --------------------------------------------
@@ -162,7 +167,7 @@ internal static class MaterialObjectWpfContextMenu
         if (targetObject is PositionBasedObjectInstance posS && scaled)
         {
             menu.Items.Add(Item("Reset scale", null,
-                () => EditorActions.ResetObjectScale(posS)));
+                () => new ObjectTransforms(editor).ResetScale(posS)));
         }
 
         // ----- Triggers pointing at this object -----------------------

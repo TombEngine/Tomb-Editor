@@ -7,7 +7,7 @@ Remove it when it is done, and add one instead of leaving a note elsewhere.
 
 Not repeated here:
 
-- the planned refactors: [god-files.md](god-files.md) (`EditorActions.cs`), [editor-state.md](editor-state.md)
+- the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [detail-geometry.md](detail-geometry.md), [freeform-geometry.md](freeform-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
@@ -111,6 +111,58 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   wait for the notice of a changed configuration do not follow it.
 - **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. Old behavior; a fix
   changes the lighting of existing levels.
+- **Turned and mirrored rooms lose their name and their flip group.** `Level.TransformRooms` copies neither to the new rooms, so they are
+  called "Unnamed" and the flip group is -1. See `Tests/TombEditor.Tests/Rooms/Goldens/TransformedRooms.txt`.
+- **A merge of rooms can cut a trigger or a floor portal that lies over a border wall.** `RoomMerge.IsSectorOfRoom` compares the position of
+  the wall in its room with the areas of the other rooms in the level. So it depends on the position of the rooms whether the part over
+  the wall stays.
+- **The crop asks about portals and triggers although none goes**, for every room with a portal in a wall whose wall stays
+  (`RoomResize.RemovesPortalsOrTriggers`; the command `rooms.crop` then wants `removeOutside`).
+- **The agent command that rotates a group depends on the keyboard of the user.** `ObjectServices.Rotate` reads whether Alt is held, which turns
+  the objects around the middle of the group; that is meant for the key commands alone.
+- **The rotate tool records the undo of the selected room**, not of the room whose sectors turn (`SectorGestures.Turn`). The click of the 3D
+  view turns sectors of the selected room only, so nobody sees it until another caller names another room. The turn and the mirror of the
+  texture of a face do the same (`FaceTextureClicks.Replace`).
+- **Scaling and resizing an object announce the selected object** instead of the one that changed (`ObjectTransforms.ScaleTo` and `ResizeTo`).
+  It is the same object for the gizmo and the keys.
+- **The color window of a light edits the selected light**, whichever light was asked for (`ObjectWindows.Edit`). By the code, Alt and a
+  double click on a light in the 3D view while another one is selected shows it. Not tried in the program.
+- **"Copy" of the menu over an object copies the selected object**, not the one under the mouse, when another object is selected
+  (`ClipboardInteractiveCommands.TryCopyObject`, `ObjectClipboardData`). To see it: select a camera, right-click a light, choose Copy and
+  paste.
+- **"Add wad" finds the sound catalog beside a wad only while the level has no file** (`LevelWadFiles.Add`). The files of a saved level get
+  paths such as `$(LevelDirectory)\a.wad2`, and the catalog is looked for at that text and not at the full path. The level settings window
+  does the same (`ReferencedWadLoader.Load`). To see it: save the level, add a wad that has an .xml or .sfx beside it, and look at the
+  sound catalogs in the level settings.
+- **A wad that is skipped leaves its sound catalog** (`LevelWadFiles.Add`). To see it: add a damaged wad with a catalog beside it together
+  with a good wad to a level without a file, and answer "Ignore".
+- **A model that a saved level has already is loaded a second time when its file is dropped again** (`ImportedGeometryFiles.Place`), because
+  the path of the model, which starts with `$(LevelDirectory)`, is made relative once more and matches nothing. To see it: save the level,
+  drop the same .obj into the 3D view twice, and look at the imported geometries in the level settings.
+- **"Remove all wads" of a level without wads asks about "ALL 0 wad files"**, and Yes marks the level as changed without an undo step
+  (`LevelWadFiles.RemoveAll`).
+- **A new file for a resource in the level settings window marks the level as changed at once**, also when the window is canceled after it
+  (`ResourceReplacement.Replace` tells the editor about a copy of the settings).
+- **A flip effect that plays a sound but names none stops the detection of the sounds with an exception** (`UsedSounds.AddOfTriggers`),
+  and so Build level of a level without selected sounds. To see it: a trigger with the flip effect 168 of a TRNG level and an empty timer.
+  Not tried in the program.
+- **A recent level whose file is gone stays in the list, and the message "Project file not found!" never comes.** The progress window
+  catches the error and shows it itself, so the code after it that removes the entry is never reached (`LevelFileDialogs.Open`). To see
+  it: delete a level that is in the recent files and open it from the list.
+- **The progress window says "Wad successfully loaded" for a wad that is missing**, and the same for the other files of a level
+  (`Prj2Loader`): the line is written when the reference is read, before the file is. The level opens and nothing in the window tells
+  that a file is missing.
+- **"Build level and play" turns the fast mode of the level settings off**, also when an agent had turned it on (`levelSettings.edit`), and
+  also when the build is refused (`LevelBuildDialogs.BuildAndPlay`). `level.play` puts the old value back. The mode is not saved with the
+  level.
+- **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
+  "Room 5 (split from Hall)" (`RoomSplitting.Split`).
+- **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
+  over a floor of the next one (`RoomMerge.AddSectors`).
+- **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
+  gone. It takes an edit without an undo step to get there, such as the trigger window (`ObjectWindows.Edit`): make a room, let an
+  old trigger point at it in that window, press Ctrl+Z. `RoomStructureSnapshot.CanRestore` could refuse, as the undo of a new room did
+  before it had a redo.
 - **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers
   it; why the message is lost is not known.
 
@@ -220,10 +272,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   the slice. The keyboard layout dialog reads the service locator.
 - `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.
 - The settings behind the 3D view toggles are listed twice: `ViewInteractiveCommands` and `ToolbarButtonRegistry`.
-- `room.Rebuild(ShouldRelight, ...)` is written about 40 times; one method on the lighting service would do.
+- `room.Rebuild(ShouldRelight, ...)` is still written in many places; `TombEditor/Rooms/RoomRebuild` does it.
 - `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
   `LevelAutoSave.cs` lies at the root of the project.
-- The guard on new uses of `EditorActions` counts its own lines and methods, not its callers.
 - The status and statistics bars take the `Editor`. `Editor.TakeSession` starts the services of a session; that is work
   of the session host. Nothing checks in Debug that the state services are called on the UI thread.
 - `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
