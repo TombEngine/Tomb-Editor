@@ -78,7 +78,16 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// <param name="current">The editor.</param>
     /// <param name="statistics">The numbers that the compiler gave.</param>
     public static void RaiseCompleted(Editor current, CompilerStatistics statistics)
-        => current.CompilationCompleted(new CompiledLevelCounts(statistics.BoxCount, statistics.OverlapCount, statistics.ObjectTextureCount));
+        => current.CompilationCompleted(CountsOf(statistics));
+
+    /// <summary>Tells the statistics of the level that a compile succeeded, with its numbers.</summary>
+    /// <param name="level">The statistics of the level.</param>
+    /// <param name="numbers">The numbers that the compiler gave.</param>
+    public static void RaiseCompleted(ILevelStatistics level, CompilerStatistics numbers)
+        => level.CompilationCompleted(CountsOf(numbers));
+
+    private static CompiledLevelCounts CountsOf(CompilerStatistics numbers)
+        => new(numbers.BoxCount, numbers.OverlapCount, numbers.ObjectTextureCount);
 
     /// <inheritdoc />
     public CompileLevelResult Compile(CompileLevelArguments arguments, CancellationToken cancellationToken)
@@ -211,14 +220,25 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// <returns>What was filled in, one line each.</returns>
     /// <exception cref="CommandRefusedException">A resource of the level is still being reloaded.</exception>
     internal static string[] Prepare(Editor current)
+        => Prepare(current.Level, current.UndoManager);
+
+    /// <summary>
+    /// Fills in what the level needs to be compiled and does not have, as an undo step of the run, for Build level of the menu and for an agent: the settings are filled in on a copy,
+    /// which replaces them only when something was filled in.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="history">The undo history of the level.</param>
+    /// <returns>What was filled in, one line each.</returns>
+    /// <exception cref="CommandRefusedException">A resource of the level is still being reloaded.</exception>
+    internal static string[] Prepare(Level level, EditorUndoManager history)
     {
-        LevelSettings filled = current.Level.Settings.Clone();
-        string[] prepared = [.. BuildPreparation.FillIn(filled, current.Level)];
+        LevelSettings filled = level.Settings.Clone();
+        string[] prepared = [.. BuildPreparation.FillIn(filled, level)];
 
         if (prepared.Length > 0)
         {
-            CommandResources.EnsureNoChangePending(current);
-            current.UpdateLevelSettingsWithUndo(filled);
+            CommandResources.EnsureNoChangePending(history);
+            history.UpdateLevelSettingsWithUndo(filled);
         }
 
         return prepared;

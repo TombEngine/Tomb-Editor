@@ -24,12 +24,10 @@ internal static class LevelFileInteractiveCommands
         table.Add("SaveLevelAs", "Save level as...", CommandType.File, args => Files(args).Save(true));
         table.Add("ImportPrj", "Import TRLE level...", CommandType.File, args => Files(args).Import());
         table.Add("ConvertLevelToTombEngine", "Convert level to TombEngine...", CommandType.File, args => Files(args).ConvertToTombEngine());
-        table.Add("BuildLevel", "Build level", CommandType.File, args => Building(args).Build(false));
-        table.Add("BuildAndPlay", "Build level and play", CommandType.File, args => Building(args).BuildAndPlay(false));
-        table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, args => Building(args).BuildAndPlay(true));
+        table.Add("BuildLevel", "Build level", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.Build(false, args.Window));
+        table.Add("BuildAndPlay", "Build level and play", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(false, args.Window));
+        table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(true, args.Window));
     }
 
     private static LevelFileDialogs Files(CommandArgs args) => new(args.Editor, args.Window);
-
-    private static LevelBuildDialogs Building(CommandArgs args) => new(args.Editor, args.Window);
 }
