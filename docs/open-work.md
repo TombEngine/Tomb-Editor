@@ -322,6 +322,23 @@ references](agents) list; the entries below are wider than one command.
   imported geometry not at all. An import setting of a geometry cannot be changed after the import.
 - `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
 - `view.look` draws no labels, light meshes, bounding boxes or slope tints, and shows no flyby camera.
+- **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
+  a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
+  (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
+  are missing in both. The formula could follow the engine; the rest needs a picture from the game (see
+  [feature-proposals.md](feature-proposals.md)).
+- **Checks that are missing** in `level.check`, found by eye in a level that an agent built:
+  - Steps below a quarter of a click between two floors that meet at the other corner, which draw a thin strip of wall texture (small;
+    the most reliable of these).
+  - Holes in models: edges that only one face uses. Grass, signs and curtains have them on purpose, so the check needs the volume that
+    `WalkThroughStatics` measures, or it finds hundreds.
+  - Objects that reach through a wall into another room, or into each other (large). Furniture against a wall and trees through a ceiling are
+    ordinary, so a limit is hard to find.
+  - Openings with nothing behind them: an invisible face in a room without the horizon. Rooms whose walls are imported geometry have
+    invisible faces everywhere.
+- `rooms.resize` past a wall portal leaves the portal inside the room, as the window does, and the check of the portals says nothing.
+- `level.playability` finds the doors of a script by their names in quotes in the script of the level. Names that a script puts together, and the
+  modules that it requires, are not read.
 - Answer fields without a description: about 60 in the [reference](agents/tombeditor-commands.md) of Tomb Editor and about 140
   in that of the [Scripting Studio](agents/tombide-commands.md), most of them of the `editor.*` commands of CodeKit.
 - From [agent-bridge-report.md](agent-bridge-report.md), 7 and 8: `sectors.set-diagonal` takes no corner, `rooms.delete` takes

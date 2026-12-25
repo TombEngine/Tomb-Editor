@@ -237,6 +237,10 @@ From the open issues and from what is missing next to the ideas above.
   straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
   selected sector needs no change of the engine. Large value for every test of a level. Medium. It does not have to wait for
   the refactor.
+- **A picture from the game for agents:** start the compiled level, put the camera at a place and answer the picture. An agent did this with a
+  script of its own in a copy of the game, because no picture of the editor shows the light, the fog and the sky as the player sees them.
+  It needs a place to start from (the item above), a small script that sets the camera, and a way for the game to write a picture and end.
+  Medium; the last part is a question for Tomb Engine.
 
 ## Recommended order
 
