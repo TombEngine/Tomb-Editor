@@ -63,6 +63,7 @@ is here; changes that only an agent sees are summed up at the end.
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| fix | "Add portal" offered a room also where its corner lies behind the selected wall, for example the second of two rooms side by side. The portal then opened the corner | Only rooms with a wall behind all selected sectors are offered |
 | fix | While a drop-down list had the focus, for example the sequence list of the flyby timeline, Ctrl+Z, Ctrl+Y, Ctrl+S and some other keys with Ctrl did nothing | They run their commands. Lists in which you can type keep them, as text boxes do |
 | fix | A copy of a moveable or a static shared its Lua properties with the original until the level was loaded again: a change of one changed the other. So did the objects of a copied room | Each copy has its own |
 | fix | Raising or lowering an area with a diagonal wall in it: when the room became taller, the solid half of the wall stayed, and the wall was cut in two at the old height (#723) | The whole wall moves with the floor or ceiling, as a square wall does |

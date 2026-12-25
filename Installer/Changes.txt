@@ -99,6 +99,7 @@ Tomb Editor - fixes:
  * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.
  * Fixed copied, stamped and grouped moveables and statics sharing their Lua properties with the original until the level is saved and loaded.
  * Fixed Ctrl+Z, Ctrl+Y, Ctrl+S and other shortcuts with Ctrl doing nothing while a drop-down list of the main window has the focus.
+ * Fixed "Add portal" offering a room whose corner lies behind the selected wall, which opened that corner.
  * Fixed Average, Random and Flatten pushing floors through ceilings, and the flatten brush removing ceiling splits.
  * Fixed levels that could not be saved when an object or event set has a very long name.
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
