@@ -302,13 +302,6 @@ public class AnimationTrackBar : FrameworkElement
     }
     public void Highlight() => Highlight(Minimum, Maximum);
 
-    public void SelectCurrentValue()
-    {
-        _selectionStart = Value;
-        _selectionEnd = Value;
-        SelectionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
     private bool IsSelectingRange(MouseEventArgs e) =>
         e.MiddleButton == MouseButtonState.Pressed ||
         (e.LeftButton == MouseButtonState.Pressed && Keyboard.Modifiers == ModifierKeys.Shift);

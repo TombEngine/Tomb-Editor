@@ -10,13 +10,6 @@ using TombLib.Wad.Tr4Wad;
 
 namespace TombLib.Wad
 {
-    public class SamplePathInfo
-    {
-        public string Name { get; set; }
-        public string FullPath { get; set; } = null;
-        public bool Found { get { return (!string.IsNullOrEmpty(FullPath)) && File.Exists(FullPath); } }
-    }
-
     public class WadSounds
     {
         public List<WadSoundInfo> SoundInfos { get; set; }

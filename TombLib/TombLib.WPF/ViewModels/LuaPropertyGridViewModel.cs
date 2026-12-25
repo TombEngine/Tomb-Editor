@@ -179,16 +179,6 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Returns a new container with all modified values.
-    /// </summary>
-    public LuaPropertyContainer ToContainer()
-    {
-        var container = new LuaPropertyContainer();
-        SaveTo(container);
-        return container;
-    }
-
-    /// <summary>
     /// Resets all properties to their default values.
     /// </summary>
     [RelayCommand]

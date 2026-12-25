@@ -172,7 +172,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   ([texture-packing.md](texture-packing.md), "Known faults").
 - **Two textures with the same hash code count as one** (`TexturePacking/TexInfoLookupRules.cs` and its two rules). It takes
   two paths with an equal hash code, which is very unlikely; the same file twice is the case that happens.
-- **`TombEngine/Rooms.cs` prints numbers to the console** (`Console.WriteLine(animInfo.Item1)`) for faces with an animated texture.
 - **Two batch builds of Tomb Engine levels at the same time in one game folder** disturb each other: one of them ended with "Could not find file
   ...\NodeCatalogs\Creatures.lua", because each build replaces the script files of the folder. Seen once.
 - **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same

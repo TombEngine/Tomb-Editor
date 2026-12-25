@@ -211,7 +211,7 @@ public class GhostBlockCollisionGoldenTests
             int lastFunction = -1;
 
             compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, words, ref lastFunction, room, position, game);
-            int height = compiler.GetBalancedRealHeight(shape, oppositeExtreme, isCeiling);
+            int height = compiler.GetBalancedRealHeight(shape, isCeiling);
             return string.Join(" ", words.Select(word => word.ToString("x4")).Prepend(Invariant.I(height)));
         }
     }
