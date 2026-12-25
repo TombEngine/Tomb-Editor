@@ -6,6 +6,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.LevelFiles;
+using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -529,7 +530,7 @@ public class LevelFileCommandTests
     }
 
     private static CommandRunResult Run(Editor editor, RecordedRecentLevelFiles recent, string id, string json)
-        => HostRuns.Run(editor, id, json, services => services.AddSingleton<IRecentLevelFiles>(recent), asAgent: true);
+        => HostRuns.Run(editor, id, json, services => services.AddSingleton<ILevelFileServices>(ActivatorUtilities.CreateInstance<LevelFileServices>(editor.Service<LevelSession>().Services, recent)), asAgent: true);
 
     private static LevelFileResult Completed(CommandRunResult run)
     {

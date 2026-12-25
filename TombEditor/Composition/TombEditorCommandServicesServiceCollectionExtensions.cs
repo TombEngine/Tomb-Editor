@@ -10,6 +10,7 @@ using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
@@ -28,6 +29,7 @@ using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
 using TombEditor.Sessions;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
 
@@ -37,7 +39,7 @@ namespace TombEditor.Composition;
 public static class TombEditorCommandServicesServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the cores of the commands, each one per level session. The command groups live as long as the program: they take a handle on a core
+    /// Registers the cores of the commands, each one per level session but for those of the level files, which replace the level. The command groups live as long as the program: they take a handle on a core
     /// (<see cref="ICurrent{T}"/>) and ask the open session for it when a command runs, so no command keeps the core of a level that closed.
     /// </summary>
     /// <param name="services">The service collection, with the services of a level session.</param>
@@ -87,6 +89,11 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         // The textures and the settings of the level.
         services.TryAddScoped<ILevelSetupServices, LevelSetupServices>();
         services.TryAddScoped<ITexturingServices, TexturingServices>();
+
+        // The level files: one for the program, because its methods replace the level. A caller that must not write the list of the user registers recent files of its own first.
+        services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));
+        services.TryAddSingleton<LevelFileServices>();
+        services.TryAddSingleton<ILevelFileServices>(static provider => provider.GetRequiredService<LevelFileServices>());
 
         // The compile and the checks. The compiles are counted, and the log of the last one is kept, for the program and not for one level.
         services.TryAddSingleton<CompileHistory>();

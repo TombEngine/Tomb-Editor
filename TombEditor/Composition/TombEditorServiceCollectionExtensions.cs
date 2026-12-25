@@ -43,7 +43,6 @@ using TombEditor.Viewport;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
-using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
 
@@ -208,8 +207,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// A group declares the commands of the table that it claims, so every entry of the table is in the catalog once, through its group. <see cref="AddTombEditor"/> registers the groups with
-    /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands. The
-    /// recent files of the user (<see cref="IRecentLevelFiles"/>), which reach past the level, are registered only when the caller has not registered its own.
+    /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands.
     /// </remarks>
     public static IServiceCollection AddTombEditorCommandGroups(this IServiceCollection services)
     {
@@ -241,9 +239,7 @@ public static class TombEditorServiceCollectionExtensions
         // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way, under their interactive ids.
         services.AddCommandGroup<ModesCommandContributor>();
 
-        // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.
-        services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));
-        services.AddSingleton<ILevelFileServices, LevelFileServices>();
+        // Level files: new, open and save of the level without a dialog.
         services.AddCommandGroup<LevelFilesCommandContributor>();
 
         // Level build: the compile of the level without a window, its log, the level checks, and the compile that starts the game.

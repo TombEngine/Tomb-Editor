@@ -7,9 +7,10 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.LevelFiles;
 using TombEditor.Rooms;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -22,11 +23,23 @@ namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
 /// The cores of the Level files group (<see cref="ILevelFileServices"/>), and the steps that New, Open, Import and Save of the menu run after their dialogs (<see cref="CreateLevel"/>,
-/// <see cref="Install"/>, <see cref="InstallImported"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service holds no state: it reads the editor when a method runs.
+/// <see cref="Install"/>, <see cref="InstallImported"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service lives as long as the program, because its methods
+/// replace the level: it holds no state and asks the open session at each use.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the methods replace and save.</param>
+/// <param name="opener">Opens a level in place of the one that is open.</param>
+/// <param name="sessions">Gives the level that is open.</param>
+/// <param name="settings">Gives the options of the user.</param>
+/// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>
+/// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
-public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles recent) : ILevelFileServices
+public sealed class LevelFileServices(
+    ILevelOpener opener,
+    ILevelSessionHost sessions,
+    ISettings settings,
+    ICurrent<ILevelDocument> document,
+    ICurrent<NewRooms> newRooms,
+    IRecentLevelFiles recent)
+    : ILevelFileServices
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
@@ -69,16 +82,16 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private Editor Current
-        => editor.Current;
+    private Level Level
+        => (sessions.Current ?? throw new InvalidOperationException("No level is open.")).Level;
 
     /// <summary>
-    /// Creates the service for an editor that the caller has at hand: the interactive command bodies and the dialogs of the user, which run without the container.
+    /// Gets the service for an editor that the caller has at hand: the dialogs of the user, which still take the editor.
     /// </summary>
     /// <param name="editor">The editor.</param>
-    /// <returns>The service, over the recent files of the settings of the editor.</returns>
+    /// <returns>The service.</returns>
     public static LevelFileServices For(Editor editor)
-        => new(new EditorAccessor(() => editor), new RecentLevelFiles(editor.Settings));
+        => editor.Service<LevelFileServices>();
 
     /// <summary>
     /// Tells why a level that was read from a file cannot be opened in this version of the editor.
@@ -100,7 +113,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     public void CreateNew(TRVersion.Game? gameVersion, bool discardUnsavedChanges)
     {
         RequireCanReplaceLevel(discardUnsavedChanges);
-        CreateLevel(gameVersion ?? Current.Settings.Get(GeneralSettings.DefaultGameVersion));
+        CreateLevel(gameVersion ?? settings.Get(GeneralSettings.DefaultGameVersion));
     }
 
     /// <inheritdoc />
@@ -108,7 +121,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     {
         string fullPath = AgentFilePaths.RequireExistingFile(path, FileDescription, Extension);
 
-        if (OpenLevelMark.IsOpenInAnotherWindow(fullPath, Current.Level.Settings.LevelFilePath))
+        if (OpenLevelMark.IsOpenInAnotherWindow(fullPath, Level.Settings.LevelFilePath))
             throw new CommandRefusedException("The level \"" + fullPath + "\"" + OpenElsewhereMessage, PopupType.Warning);
 
         RequireCanReplaceLevel(discardUnsavedChanges);
@@ -140,7 +153,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     {
         RequireSavable();
 
-        string? ownFile = Current.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+        string? ownFile = Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
         string target;
 
         if (string.IsNullOrWhiteSpace(path))
@@ -167,14 +180,12 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <param name="gameVersion">The game version of the new level.</param>
     public void CreateLevel(TRVersion.Game gameVersion)
     {
-        Editor current = Current;
-
-        current.Level = Level.CreateSimpleLevel(gameVersion);
+        opener.Open(Level.CreateSimpleLevel(gameVersion));
         GC.Collect(); // Clean up memory
 
         // Make border wall grids, as in dxtre3d
-        if (current.Settings.Get(GeneralSettings.GridNewRoom))
-            current.Service<NewRooms>().GridWalls(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea);
+        if (settings.Get(GeneralSettings.GridNewRoom))
+            newRooms.Value.GridWalls(Level.Rooms[0], Level.Rooms[0].LocalArea);
     }
 
     /// <summary>
@@ -186,14 +197,12 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
-        Editor current = Current;
-
         BuildLighting(level);
         recent.Add(path);
 
-        current.Level = level;
+        opener.Open(level);
         GC.Collect(); // Clean up memory
-        current.HasUnsavedChanges = false;
+        document.Value.MarkSaved();
 
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
@@ -209,7 +218,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     {
         BuildLighting(level);
 
-        Current.Level = level;
+        opener.Open(level);
         GC.Collect(); // Clean up memory
     }
 
@@ -219,7 +228,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <exception cref="CommandRefusedException">The level is read-only.</exception>
     public void RequireSavable()
     {
-        if (Current.Level.Settings.HasUnknownData)
+        if (Level.Settings.HasUnknownData)
             throw new CommandRefusedException(ReadOnlyMessage, PopupType.Warning);
     }
 
@@ -229,7 +238,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <param name="path">The file that the level names as its own, or <see langword="null"/> for a level without a file.</param>
     /// <returns>Whether saving the level would replace the file of another level.</returns>
     public bool IsFileOfAnotherLevel([NotNullWhen(true)] string? path)
-        => Current.Level.KnownFile is null && File.Exists(path);
+        => Level.KnownFile is null && File.Exists(path);
 
     /// <summary>
     /// Writes the level to a file. A file other than the file of the level becomes its file and joins the recent files; the level has no unsaved changes afterwards. This is the step of
@@ -241,8 +250,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     {
         RequireSavable();
 
-        Editor current = Current;
-        Level level = current.Level;
+        Level level = Level;
 
         bool isOtherFile = level.Settings.LevelFilePath != path;
 
@@ -265,15 +273,15 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         if (isOtherFile)
         {
             recent.Add(path);
-            current.LevelFileNameChange();
+            document.Value.AnnounceFileName();
         }
 
-        current.HasUnsavedChanges = false;
+        document.Value.MarkSaved();
     }
 
     private void BuildLighting(Level level)
     {
-        bool isHighQuality = Current.Settings.Get(ViewportSettings.HighQualityLightPreview);
+        bool isHighQuality = settings.Get(ViewportSettings.HighQualityLightPreview);
 
         foreach (Room room in level.ExistingRooms)
             room.RebuildLighting(isHighQuality);
@@ -282,15 +290,13 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     // The rule of the question of New, Open and Import of the menu: unsaved changes would be lost, except in a read-only level, which cannot be saved anyway.
     private void RequireCanReplaceLevel(bool discardUnsavedChanges)
     {
-        Editor current = Current;
-
-        if (!discardUnsavedChanges && current.HasUnsavedChanges && !current.Level.Settings.HasUnknownData)
+        if (!discardUnsavedChanges && document.Value.HasUnsavedChanges && !Level.Settings.HasUnknownData)
             throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
     }
 
     private void RequireUnchanged(string file)
     {
-        if (DiskFileStamp.IsChanged(file, Current.Level.KnownFile))
+        if (DiskFileStamp.IsChanged(file, Level.KnownFile))
             throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
     }
 
@@ -301,8 +307,6 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
     private Level LoadOld(string fullPath, ImportWarnings warnings)
     {
-        ISettings settings = Current.Settings;
-
         return Read(fullPath, () => PrjLoader.LoadFromPrj(
             fullPath, string.Empty, settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), warnings, CancellationToken.None));
     }

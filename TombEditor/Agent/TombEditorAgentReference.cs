@@ -57,9 +57,8 @@ public static class TombEditorAgentReference
         services.AddWorkbenchCommands();
         services.AddCommandGroup<TombEditorUndoContributor>();
 
-        // The command groups, as AddTombEditor registers them, over a service that refuses every call where a command would reach past the level: the recent files
-        // of the user.
-        services.AddSingleton(DescribeOnlyService.For<IRecentLevelFiles>());
+        // The command groups, as AddTombEditor registers them, over a service that refuses every call where a command reaches past the open level.
+        services.AddSingleton(DescribeOnlyService.For<ILevelFileServices>());
 
         // The journal of the steps of an agent, which edit.session-summary reads; the agent registrations keep it in the editor, and here it stays empty.
         services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
