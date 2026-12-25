@@ -386,7 +386,15 @@ references](agents) list; the entries below are wider than one command.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).
-- An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
+- An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into. `ApplyAxesTransforms`
+  scales the normals as well.
+- Left in the conversion to TombEngine, all read in the code: an object that no wad has keeps its TR4 number, which is another object there;
+  the binocular and target graphics become ANIMATING slots; the new files replace files of the same name without a question, and two wads
+  with the same file name in different folders write the same file; a missing wad and a cancelled conversion end in a raw error message;
+  the log speaks of "ANIMATING above 16" where the slots start at 33.
+- Left in the import and export of models: two materials of the same name share one picture; joining a mesh that has colors or bone weights with
+  one that has none ends in an error; a Metasequoia file without materials does too; the movement of an imported animation ignores
+  the scale of the import; pictures of the same name overwrite each other's pages in "Export rooms".
 
 ## WadTool
 

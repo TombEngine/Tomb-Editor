@@ -64,9 +64,11 @@ public static class TombEngineConverter
             var slots = new TombEngineSlotMap();
 
             ConvertWads(level, source, new TombEngineWadConversion(level.Settings.GameVersion, referenceWad, slots, progressReporter, cancelToken), progressReporter);
+
+            // The new Lua names of the objects come from the names of their slots in the new engine.
+            level.Settings.GameVersion = TRVersion.Game.TombEngine;
             new TombEngineObjectConversion(level, slots, progressReporter, cancelToken).Convert();
 
-            level.Settings.GameVersion = TRVersion.Game.TombEngine;
             level.Settings.ConvertLevelExtension();
 
             string newPath = PathBeside(source, source, ".prj2");
