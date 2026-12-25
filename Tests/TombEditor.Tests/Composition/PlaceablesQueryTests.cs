@@ -96,6 +96,28 @@ public class PlaceablesQueryTests
     }
 
     [TestMethod]
+    public void ASizeIsComparedWithTheHeadroomOfTheLevel()
+    {
+        var staticId = new WadStaticId(9);
+
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        {
+            editor.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 500 };
+            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 250.0f, 100.0f)]);
+
+            var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
+            editor.SelectedRoom.AddObject(editor.Level, instance);
+
+            var book = new ObjectAddressBook(editor.Level);
+
+            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+        });
+
+        Assert.AreEqual(new MeasuredSize(200, 250, 100, 0.5f), offered.Objects.Single().Size);
+        Assert.AreEqual(new MeasuredSize(400, 500, 200, 1.0f), placed.Size);
+    }
+
+    [TestMethod]
     public void AStaticMeshIsNamedByItsMesh_AndAPlacedObjectNamesItsWadWhenThereAreSeveral()
     {
         var staticId = new WadStaticId(9);
@@ -172,7 +194,7 @@ public class PlaceablesQueryTests
             wad.Moveables.Add(id, new WadMoveable(id));
         }
 
-        wad.Statics.Add(new WadStaticId(9), new WadStatic(new WadStaticId(9)));
+        wad.Statics.Add(new WadStaticId(9), new WadStatic(new WadStaticId(9)) { Mesh = new WadMesh() });
 
         return wad;
     }

@@ -21,14 +21,16 @@ public sealed class WalkThroughStatics
     // The engines take a box of this size or a smaller one as no box.
     private const float EmptyBoxSize = 8.0f;
 
-    // Below this she steps over it or stands in it up to her ankles, above it she walks under it.
+    // Below this she steps over it or stands in it up to her ankles.
     private const float LowestObstacle = 128.0f;
-    private const float HighestObstacle = 762.0f;
 
     // The places of a long edge that are looked at, besides its first end.
     private const int StepsOfAnEdge = 8;
 
     private readonly LevelSpace _space;
+
+    // The headroom of the level: from this height on she walks under it.
+    private readonly float _highestObstacle;
 
     // Which world sectors have a room: most of a hill around the level is over none, and the other places are quick to pass over.
     private readonly Dictionary<VectorInt2, bool> _hasRoom = [];
@@ -36,7 +38,10 @@ public sealed class WalkThroughStatics
     /// <summary>Initializes a new instance of the <see cref="WalkThroughStatics"/> class.</summary>
     /// <param name="level">The level, which the object reads as it is when a question is asked.</param>
     public WalkThroughStatics(Level level)
-        => _space = new LevelSpace(level);
+    {
+        _space = new LevelSpace(level);
+        _highestObstacle = MovementProfile.Of(level.Settings).Headroom;
+    }
 
     /// <summary>Tells whether anything collides with a static mesh.</summary>
     /// <param name="wadStatic">The static mesh.</param>
@@ -75,12 +80,15 @@ public sealed class WalkThroughStatics
             {
                 Vector3 point = Vector3.Lerp(start, end, (float)i / steps);
 
-                if (HasRoom(point) && _space.Probe(point) is { Place: PointPlace.Open, Span: { } span } && point.Y - span.Floor is >= LowestObstacle and < HighestObstacle)
+                if (HasRoom(point) && _space.Probe(point) is { Place: PointPlace.Open, Span: { } span } && IsInHerWay(point.Y - span.Floor))
                     return true;
             }
 
             return false;
         }
+
+        bool IsInHerWay(float height)
+            => height >= LowestObstacle && height < _highestObstacle;
     }
 
     private bool HasRoom(Vector3 point)

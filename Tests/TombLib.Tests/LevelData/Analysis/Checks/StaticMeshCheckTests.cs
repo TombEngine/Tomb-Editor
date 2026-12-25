@@ -71,6 +71,18 @@ public class StaticMeshCheckTests
         Assert.AreEqual(string.Empty, string.Join(' ', new StaticMeshCheck().Run(builder.Build()).Select(static finding => finding.Message)));
     }
 
+    [TestMethod]
+    public void WhatHangsAboveHerHead_IsInTheWayOfALargerLara()
+    {
+        LevelBuilder builder = Level(out RoomBuilder room, Body(2, "lamp", new Vector3(-400, 800, -400), new Vector3(400, 1200, 400)));
+
+        Place(room, 2, 3, 3);
+        Assert.AreEqual(0, new StaticMeshCheck().Run(builder.Build()).Count());
+
+        builder.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 1000 };
+        Assert.AreEqual(1, new StaticMeshCheck().Run(builder.Build()).Count());
+    }
+
     // A box with its six faces and without a collision box.
     private static WadStatic Body(uint id, string name, Vector3 low, Vector3 high)
     {

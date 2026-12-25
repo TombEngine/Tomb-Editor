@@ -1462,7 +1462,7 @@ Changes some of the movement limits of Lara for this level, and whether she can 
 | `stepHeight` | integer or null | no |  | The highest step Lara walks up or down, in world units (256 per click), from 1 to 8192. Engine default 384. |
 | `climbHeight` | integer or null | no |  | The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks). |
 | `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and while crawl is off for the level. |
-| `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. |
+| `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. It is also the height of Lara that the sizes of objects are compared with. |
 | `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400. |
 | `safeDropHeight` | integer or null | no |  | The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks). |
 | `waterExitHeight` | integer or null | no |  | The highest floor above the water surface that Lara climbs out onto, in world units, from 0 to 8192. Engine default 511. |
@@ -3662,7 +3662,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4459,7 +4459,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.size.x` | number | The size along x, in world units. |
 | `object.size.y` | number | The height, in world units. |
 | `object.size.z` | number | The size along z, in world units. |
-| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `object.item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `object.item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `object.item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4847,7 +4847,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `objects[].size.x` | number | The size along x, in world units. |
 | `objects[].size.y` | number | The height, in world units. |
 | `objects[].size.z` | number | The size along z, in world units. |
-| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `objects[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
 | `total` | integer | The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad. |
 | `offset` | integer | The position of the first object of this page among the matches, from 0. |
@@ -7945,7 +7945,7 @@ Lists the imported geometry models of the level: index, name, path, import scale
 | `models[].size.x` | number | The size along x, in world units. |
 | `models[].size.y` | number | The height, in world units. |
 | `models[].size.z` | number | The size along z, in world units. |
-| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `offset` | integer | The number of models skipped before the page. |
@@ -7984,7 +7984,7 @@ Loads a model file into the level without a dialog, with an import preset (the f
 | `model.size.x` | number | The size along x, in world units. |
 | `model.size.y` | number | The height, in world units. |
 | `model.size.z` | number | The size along z, in world units. |
-| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `fingerprint` | string | The fingerprint of importedGeometry.list after the load. |
 
 ### `importedGeometry.remove`
@@ -8017,7 +8017,7 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `removed.size.x` | number | The size along x, in world units. |
 | `removed.size.y` | number | The height, in world units. |
 | `removed.size.z` | number | The size along z, in world units. |
-| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `objectsWithoutModel` | integer | The number of imported geometry objects in the rooms that placed the model. They stay in their rooms without a model and are not compiled; give them another model with importedGeometry.edit or delete them with objects.delete. |
 | `list` | object | The first page of importedGeometry.list after the removal: the later models moved down one index, and its fingerprint is new. |
 | `list.models` | array of object | The models of the page, in the order of their indexes. |

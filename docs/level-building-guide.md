@@ -89,6 +89,13 @@ metres with the scale 420.
 `placeables.list`, `objects.get`, `importedGeometry.list` and the import commands of WadTool answer the size of an
 object, with its height as a multiple of Lara: a table above 0.5 or a door below 1.1 does not fit her.
 
+Tomb Editor takes the headroom of this level, {{headroom}}, as the height of Lara. Where it is not 762 the level has a
+smaller or larger Lara, and the sizes of the table change with it. WadTool knows no level and always compares with 762.
+
+Build large scenery, such as a skyline, a hill or a sky dome, from several smaller models side by side, each with its
+origin in its middle, and not as one huge model. The game leaves out the pieces that are not in view, and a piece that
+reaches more than 32767 units from its origin can vanish while it is in view.
+
 ## Movement limits of this level
 
 | Limit | This level | Engine value and source |
