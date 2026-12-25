@@ -9,7 +9,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// <c>rules.guide</c> hands over the notes that the user wrote for AI agents: those of the level and those of the project that its game directory belongs to, each with the path of its file.
+/// <c>rules.guide</c> hands over the notes that the user wrote for agents: those of the level and those of the project that its game directory belongs to, each with the path of its file.
 /// </summary>
 [TestClass]
 [DoNotParallelize]

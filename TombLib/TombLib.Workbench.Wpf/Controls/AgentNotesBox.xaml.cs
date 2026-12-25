@@ -13,7 +13,7 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Workbench.Wpf.Controls;
 
 /// <summary>
-/// The box in which a user writes the notes for AI agents: a plain text editor with word wrap, the examples in the empty box, and the questions about a file that something else changed.
+/// The box in which a user writes the notes for agents: a plain text editor with word wrap, the examples in the empty box, and the questions about a file that something else changed.
 /// </summary>
 /// <remarks>
 /// The box shows an <see cref="AgentNotesDocument"/> and follows its file while it is on the screen. It never saves: the owner decides when the notes are written.
@@ -173,8 +173,8 @@ public partial class AgentNotesBox : UserControl
             s_debounce,
             s_logger,
             () => Dispatcher.BeginInvoke(DispatcherPriority.Normal, OnFileChanged),
-            "The notes for AI agents {File} are not watched, so an outside change shows when the page is opened again.",
-            "The watcher of the notes for AI agents {File} lost events.",
+            "The notes for agents {File} are not watched, so an outside change shows when the page is opened again.",
+            "The watcher of the notes for agents {File} lost events.",
             static e => string.Equals(e.Name, AgentNotesFile.FileName, StringComparison.OrdinalIgnoreCase));
 
         _watcher.Start();

@@ -552,7 +552,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         public PlayerMovementViewModel PlayerMovement { get; }
 
-        /// <summary>Gets the notes of the level for AI agents.</summary>
+        /// <summary>Gets the notes of the level for agents.</summary>
         public LevelNotesViewModel Notes { get; }
 
         /// <summary>Gets whether the engine has triangles, so that the builder can decide whether agents may make them. Without them agents never do unless they are told to.</summary>

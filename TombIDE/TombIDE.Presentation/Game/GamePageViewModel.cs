@@ -17,7 +17,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Game page: one scrolling page with five sections, Project, Notes for AI agents, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
+/// The Game page: one scrolling page with five sections, Project, Notes for agents, Launcher icon, Splash screen and In-game images, and a jump bar that marks the section in
 /// view and shows the number of problems of each. It replaces the Utilities of the old IDE. The sections and the slots come from the engine's data; nothing here knows which engine it is.
 /// </summary>
 /// <remarks>
@@ -95,7 +95,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	/// <summary>Gets the Project section.</summary>
 	public ProjectSectionViewModel Project { get; }
 
-	/// <summary>Gets the Notes for AI agents section.</summary>
+	/// <summary>Gets the Notes for agents section.</summary>
 	public AgentNotesSectionViewModel Notes { get; }
 
 	/// <summary>Gets the Launcher icon section.</summary>
@@ -328,7 +328,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			_ = FlushQuietlyAsync(Splash.FlushAsync, "splash screen");
 
 		if (Notes.HasPendingSave)
-			_ = FlushQuietlyAsync(Notes.FlushAsync, "notes for AI agents");
+			_ = FlushQuietlyAsync(Notes.FlushAsync, "notes for agents");
 	}
 
 	private async Task FlushQuietlyAsync(Func<Task> flush, string subject)

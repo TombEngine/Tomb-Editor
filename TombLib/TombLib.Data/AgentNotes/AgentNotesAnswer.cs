@@ -6,7 +6,7 @@ using System.ComponentModel;
 namespace TombLib.AgentNotes;
 
 /// <summary>
-/// The notes that the user wrote for AI agents, as Tomb Editor and TombIDE hand them over: those of a level and those of its project, with what they mean.
+/// The notes that the user wrote for agents, as Tomb Editor and TombIDE hand them over: those of a level and those of its project, with what they mean.
 /// </summary>
 /// <param name="Meaning">What the notes are and are not, for the agent.</param>
 /// <param name="Level">The notes of the level, or <see langword="null"/>.</param>

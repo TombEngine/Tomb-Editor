@@ -5,7 +5,7 @@ using TombLib.AgentNotes;
 namespace TombLib.Data.Tests.AgentNotes;
 
 /// <summary>
-/// Where the notes for AI agents are, which project a level belongs to, and what of the notes an answer to an agent holds.
+/// Where the notes for agents are, which project a level belongs to, and what of the notes an answer to an agent holds.
 /// </summary>
 [TestClass]
 public class AgentNotesFileTests

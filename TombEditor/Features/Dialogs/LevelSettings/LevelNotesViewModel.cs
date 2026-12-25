@@ -8,7 +8,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Features.Dialogs.LevelSettings;
 
 /// <summary>
-/// The notes of a level for AI agents, on the page "AI agents" of the level settings. They are a file of their own and no part of the level, so undo does not take them back; the window
+/// The notes of a level for agents, on the page "Agents" of the level settings. They are a file of their own and no part of the level, so undo does not take them back; the window
 /// writes them when the user applies the settings, and drops them when the user cancels.
 /// </summary>
 public sealed class LevelNotesViewModel

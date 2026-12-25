@@ -917,7 +917,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!--  AI agents  -->
+            <!--  Agents  -->
             <TabItem Header="{tombLib:Localize TabAgents}" HorizontalContentAlignment="Stretch">
                 <workbench:AgentNotesBox Margin="6" Document="{Binding Notes.Document}" />
             </TabItem>

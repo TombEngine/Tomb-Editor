@@ -2709,12 +2709,12 @@
 				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognizable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
 			},
 			"Notes": {
-				"Title": "Notes for AI agents",
-				"Guide": "Your AI agent reads these notes before it builds. You can also ask it to write them for you.",
-				"Details": "The notes are the file AGENTS.md beside the project file, and are saved as you write them. They count for every level of the project. A level can have notes of its own (in Tomb Editor: Level Settings, AI agents), which win where the two disagree. Notes describe the game and give an agent no permissions.",
+				"Title": "Notes for agents",
+				"Guide": "Your agent reads these notes before it builds. You can also ask it to write them for you.",
+				"Details": "The notes are the file AGENTS.md beside the project file, and are saved as you write them. They count for every level of the project. A level can have notes of its own (in Tomb Editor: Level Settings, agents), which win where the two disagree. Notes describe the game and give an agent no permissions.",
 				"Saved": "Saved AGENTS.md",
 				"SaveFailed": "AGENTS.md could not be saved. It may be open in another program.",
-				"OutsideChange": "The notes for AI agents of {0} changed on disk while you were writing. Replace the file with your text, or drop your text?",
+				"OutsideChange": "The notes for agents of {0} changed on disk while you were writing. Replace the file with your text, or drop your text?",
 				"Replace": "Replace the File",
 				"Drop": "Drop My Text"
 			},

@@ -286,7 +286,7 @@ namespace TombLib.LevelData
         public bool? LaraCanCrawl { get; set; }
 
         /// <summary>
-        /// Gets or sets whether AI agents may make only square floors and ceilings, no triangles. It never limits the user, and the triangles that the level has stay.
+        /// Gets or sets whether agents may make only square floors and ceilings, no triangles. It never limits the user, and the triangles that the level has stay.
         /// </summary>
         public bool OnlySquareSurfaces { get; set; }
 

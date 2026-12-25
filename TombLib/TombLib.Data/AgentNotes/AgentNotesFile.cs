@@ -8,11 +8,11 @@ using System.Text;
 namespace TombLib.AgentNotes;
 
 /// <summary>
-/// The file with the notes of a builder for AI agents: a Markdown file beside the level file, for one level, and a file of the same name beside the project file, for the whole project.
+/// The file with the notes of a builder for agents: a Markdown file beside the level file, for one level, and a file of the same name beside the project file, for the whole project.
 /// </summary>
 public static class AgentNotesFile
 {
-    /// <summary>The name of the file, which many AI agents read by themselves in the folder that they work in.</summary>
+    /// <summary>The name of the file, which many agents read by themselves in the folder that they work in.</summary>
     public const string FileName = "AGENTS.md";
 
     /// <summary>The number of characters that an answer to an agent holds at most.</summary>

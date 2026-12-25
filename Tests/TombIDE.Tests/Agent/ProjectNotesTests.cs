@@ -7,7 +7,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Tests.Agent;
 
 /// <summary>
-/// The answer about a project hands over the notes that the user wrote for AI agents, with the path of their file.
+/// The answer about a project hands over the notes that the user wrote for agents, with the path of their file.
 /// </summary>
 [TestClass]
 public class ProjectNotesTests

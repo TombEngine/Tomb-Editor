@@ -290,8 +290,8 @@
         "NotSaved": "The switch of {0} was not saved, so the agents stay as they were: {1}"
     },
     "AgentNotes": {
-        "Name": "Notes for AI agents",
-        "Intro": "Your AI agent reads these notes before it builds. You can also ask it to write them for you.",
+        "Name": "Notes for agents",
+        "Intro": "Your agent reads these notes before it builds. You can also ask it to write them for you.",
         "Examples": "For example:\n- A flooded temple. Torches stand where the way goes on.\n- Rooms are small and dark. No long corridors.\n- The player must never need the sprint jump.\n- Lara must see where she lands before every jump.",
         "NeverSaved": "Save the level first. Its notes are kept in a file beside it.",
         "SharedWithLevels": "Every level in this folder uses these notes.",

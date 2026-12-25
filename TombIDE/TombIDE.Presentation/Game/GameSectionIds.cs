@@ -8,7 +8,7 @@ public static class GameSectionIds
 	/// <summary>The project: its name, the launcher and the locations.</summary>
 	public const string Project = "project";
 
-	/// <summary>The notes of the user for AI agents, in the file beside the project file.</summary>
+	/// <summary>The notes of the user for agents, in the file beside the project file.</summary>
 	public const string Notes = "notes";
 
 	/// <summary>The icon of the launcher.</summary>

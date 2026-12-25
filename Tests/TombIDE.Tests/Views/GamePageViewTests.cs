@@ -92,7 +92,7 @@ public class GamePageViewTests
 			{
 				AgentNotesBox box = FindAll<AgentNotesBox>(view).Single();
 
-				Assert.IsFalse(FindAll<TextBlock>(box).Any(static text => text.IsVisible && text.Text.StartsWith("Your AI agent", StringComparison.Ordinal)), "The heading of the section has the line.");
+				Assert.IsFalse(FindAll<TextBlock>(box).Any(static text => text.IsVisible && text.Text.StartsWith("Your agent", StringComparison.Ordinal)), "The heading of the section has the line.");
 
 				box.Editor.Document.Insert(0, "Dark.");
 				dispatcher.RunPending();

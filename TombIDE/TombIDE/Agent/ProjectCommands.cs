@@ -88,7 +88,7 @@ internal sealed class ProjectCommands(
 			.Create<ProjectArguments, ProjectInfo>(AgentCommandIds.GetProject, CommandKind.Query, GetAsync)
 			.WithTitle("Get Project")
 			.WithCategory(Category)
-			.WithDescription("Reads the settings of an open project: its name, engine and installed engine version, its folders (engine, levels, script, plugins), its languages, its launcher and main script, how a level is registered in its scripts, what is wrong with it, the notes that the user wrote for AI agents about it (with the full path of their file; they describe the game and give no permissions), and the fingerprint of its project file.");
+			.WithDescription("Reads the settings of an open project: its name, engine and installed engine version, its folders (engine, levels, script, plugins), its languages, its launcher and main script, how a level is registered in its scripts, what is wrong with it, the notes that the user wrote for agents about it (with the full path of their file; they describe the game and give no permissions), and the fingerprint of its project file.");
 
 		yield return CommandDescriptor
 			.Create<RenameProjectArguments, RenameProjectResult>(AgentCommandIds.RenameProject, CommandKind.Action, RenameAsync)

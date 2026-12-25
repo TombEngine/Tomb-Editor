@@ -6,7 +6,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.GamePage;
 
 /// <summary>
-/// The notes for AI agents on the Game page: when the file beside the project file is written, and the question when something else changed it.
+/// The notes for agents on the Game page: when the file beside the project file is written, and the question when something else changed it.
 /// </summary>
 [TestClass]
 public class AgentNotesSectionTests

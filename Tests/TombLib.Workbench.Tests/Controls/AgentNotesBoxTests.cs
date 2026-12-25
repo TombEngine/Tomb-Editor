@@ -10,7 +10,7 @@ using TombLib.Workbench.Wpf.Controls;
 namespace TombLib.Workbench.Tests.Controls;
 
 /// <summary>
-/// The box of the notes for AI agents: what an empty box says, and how it follows the file on the disk.
+/// The box of the notes for agents: what an empty box says, and how it follows the file on the disk.
 /// </summary>
 [TestClass]
 public class AgentNotesBoxTests
@@ -42,7 +42,7 @@ public class AgentNotesBoxTests
             Assert.IsFalse(box.Editor.IsReadOnly);
             Assert.IsTrue(box.Editor.WordWrap);
             Assert.IsFalse(box.Editor.ShowLineNumbers);
-            Assert.AreEqual("Your AI agent reads these notes before it builds. You can also ask it to write them for you.", Part<TextBlock>(box, "Intro").Text);
+            Assert.AreEqual("Your agent reads these notes before it builds. You can also ask it to write them for you.", Part<TextBlock>(box, "Intro").Text);
 
             box.Editor.Document.Insert(0, "Water is deadly.");
             WpfTestHost.Flush();

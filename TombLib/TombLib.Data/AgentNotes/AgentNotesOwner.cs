@@ -2,7 +2,7 @@
 
 namespace TombLib.AgentNotes;
 
-/// <summary>What the notes for AI agents are about.</summary>
+/// <summary>What the notes for agents are about.</summary>
 public enum AgentNotesOwner
 {
     /// <summary>One level: the file is beside the level file.</summary>

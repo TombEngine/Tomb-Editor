@@ -5,7 +5,7 @@ using System.ComponentModel;
 namespace TombLib.AgentNotes;
 
 /// <summary>
-/// The notes that a builder wrote for AI agents, as an answer to an agent holds them.
+/// The notes that a builder wrote for agents, as an answer to an agent holds them.
 /// </summary>
 /// <param name="File">The full path of the file.</param>
 /// <param name="Exists">Whether there is such a file.</param>

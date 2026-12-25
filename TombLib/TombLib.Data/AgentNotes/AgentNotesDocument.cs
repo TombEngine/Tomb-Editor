@@ -10,7 +10,7 @@ using TombLib.Utils;
 namespace TombLib.AgentNotes;
 
 /// <summary>
-/// The notes for AI agents while a user edits them: the text of the box, what the file held when it was read last, and what happened to the file since.
+/// The notes for agents while a user edits them: the text of the box, what the file held when it was read last, and what happened to the file since.
 /// </summary>
 /// <remarks>
 /// <para>

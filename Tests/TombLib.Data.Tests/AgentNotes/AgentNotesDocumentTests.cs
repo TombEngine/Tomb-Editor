@@ -4,7 +4,7 @@ using TombLib.AgentNotes;
 namespace TombLib.Data.Tests.AgentNotes;
 
 /// <summary>
-/// The notes for AI agents while a user edits them: when the file is made, and what happens when something else writes it.
+/// The notes for agents while a user edits them: when the file is made, and what happens when something else writes it.
 /// </summary>
 [TestClass]
 public class AgentNotesDocumentTests

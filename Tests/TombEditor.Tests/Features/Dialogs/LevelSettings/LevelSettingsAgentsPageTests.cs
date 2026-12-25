@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
 /// <summary>
-/// The page "AI agents" of the level settings: the notes are written with OK and Apply, dropped with Cancel, and never replace what something else wrote without a question.
+/// The page "Agents" of the level settings: the notes are written with OK and Apply, dropped with Cancel, and never replace what something else wrote without a question.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -115,7 +115,7 @@ public class LevelSettingsAgentsPageTests
         Assert.AreEqual(replace, notes.TrySave());
         Assert.AreEqual(replace ? "Mine." : "From the agent.", File.ReadAllText(_notes));
         Assert.AreEqual("Mine.", notes.Document.Text);
-        messages.Verify(static service => service.ShowConfirmation(It.Is<string>(text => text.StartsWith("The notes for AI agents changed on disk")), "Notes for AI agents", (bool?)false, true), Times.Once);
+        messages.Verify(static service => service.ShowConfirmation(It.Is<string>(text => text.StartsWith("The notes for agents changed on disk")), "Notes for agents", (bool?)false, true), Times.Once);
     }
 
     [TestMethod]
@@ -136,7 +136,7 @@ public class LevelSettingsAgentsPageTests
 
             Assert.AreEqual(goOn, notes.TrySave());
             Assert.AreEqual("Old.", File.ReadAllText(_notes));
-            messages.Verify(static service => service.ShowConfirmation(It.Is<string>(text => text.Contains("could not be saved")), "Notes for AI agents", (bool?)false, false), Times.Once);
+            messages.Verify(static service => service.ShowConfirmation(It.Is<string>(text => text.Contains("could not be saved")), "Notes for agents", (bool?)false, false), Times.Once);
         }
         finally
         {

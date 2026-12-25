@@ -10,7 +10,7 @@ using TombLib.AgentNotes;
 namespace TombIDE.Presentation.Game;
 
 /// <summary>
-/// The Notes for AI agents section of the Game page: what the user tells an agent about the whole project, in a file beside the project file. The text is written a moment after the last change,
+/// The Notes for agents section of the Game page: what the user tells an agent about the whole project, in a file beside the project file. The text is written a moment after the last change,
 /// as the settings of the splash screen are, and before the game starts, the page is left or the project closes.
 /// </summary>
 /// <remarks>
@@ -137,7 +137,7 @@ public sealed class AgentNotesSectionViewModel : GameSectionViewModel
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			s_logger.Warn(exception, "The notes for AI agents of {0} could not be written.", _session.Name);
+			s_logger.Warn(exception, "The notes for agents of {0} could not be written.", _session.Name);
 
 			Notice = new NoticeViewModel(NoticeSeverity.Error, _services.Text["TombIDE.Shell.Game.Notes.SaveFailed"]) { AutomationId = "NotesNotice" };
 		}
