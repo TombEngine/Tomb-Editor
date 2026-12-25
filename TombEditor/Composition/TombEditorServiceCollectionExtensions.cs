@@ -278,7 +278,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<PathfindingCommandContributor>();
 
         // Blueprints: a room built or reshaped from the grids of a text map.
-        services.AddSingleton<IBlueprintServices, BlueprintServices>();
         services.AddCommandGroup<BlueprintCommandContributor>();
 
         // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
@@ -315,7 +314,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<LevelSetupCommandContributor>();
 
         // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
-        services.AddSingleton<IBuildingServices, BuildingServices>();
         services.AddCommandGroup<BuildingCommandContributor>();
 
         // Agent session: what agents changed in this session, step by step, from the journal that the agent registrations keep.

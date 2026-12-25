@@ -3,6 +3,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
+using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
@@ -65,6 +67,12 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddScoped<RoomPropertyServices>();
         services.TryAddScoped<RoomSelectionServices>();
         services.TryAddScoped<RoomShapeServices>();
+
+        // The blocks that a level is built of.
+        services.TryAddScoped<IBlueprintServices, BlueprintServices>();
+        services.TryAddScoped<DoorBuilding>();
+        services.TryAddScoped<FloorBuilding>();
+        services.TryAddScoped<RoomConnecting>();
 
         // The objects of the rooms, and the models that some of them show.
         services.TryAddScoped<ICameraServices, CameraServices>();

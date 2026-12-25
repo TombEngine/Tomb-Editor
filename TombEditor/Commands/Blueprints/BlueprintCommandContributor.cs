@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Blueprints;
@@ -17,7 +18,7 @@ namespace TombEditor.Commands.Blueprints;
 public sealed class BlueprintCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IBlueprintServices services,
+    ICurrent<IBlueprintServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
@@ -30,6 +31,6 @@ public sealed class BlueprintCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<BuildRoomArguments, BuildRoomResult>(BlueprintCommandIds.Build, "Blueprints.Build", services.Build);
+        yield return Core<BuildRoomArguments, BuildRoomResult>(BlueprintCommandIds.Build, "Blueprints.Build", arguments => services.Value.Build(arguments));
     }
 }
