@@ -34,7 +34,7 @@ wad.validate: the problems of the wad                   | a         | b         
     c = unknownSlot
 
 == Slots, and copies between wads ==                                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-slot window: the number of moveables to choose from in an empty wad                           | 140       | 209       | 285       | 516       | 457       | 140       | 209       | 285       | 516       | 516       | 997
+slot window: the number of moveables to choose from in an empty wad                           | 140       | 210       | 285       | 516       | 457       | 140       | 210       | 285       | 516       | 516       | 997
 slot window: the first of the moveables                                                       | (0) Lara  | (0) Lara  | (0) Lara  | (0) LARA  | (0) Lara  | (0) Lara  | (0) Lara  | (0) Lara  | (0) LARA  | (0) LARA  | (0) LARA
 slot window: the number of statics to choose from in an empty wad                             | 0         | 0         | 0         | 160       | 0         | 0         | 0         | 0         | 160       | 160       | 10
 slot window: the first of the statics                                                         | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
@@ -55,10 +55,10 @@ object.copy, to a wad of TR4: the number of moveables that need a slot from the 
 object.copy, to a wad of TR4: the number of moveables that get another slot                   | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
 object.copy, to a wad of TR4: the reference wad is used                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 object.copy of the moveable 35, to a wad of TR4                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
-copy window, to a wad of TombEngine: the number of moveables that it asks a slot for          | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-copy window, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
-object.copy, to a wad of TombEngine: the number of moveables that need a slot from the caller | 0         | 3         | 4         | 0         | 0         | 0         | 3         | 4         | 0         | 0         | 0
-object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 121       | 181       | 199       | 435       | 367       | 121       | 181       | 199       | 435       | 435       | 0
+copy window, to a wad of TombEngine: the number of moveables that it asks a slot for          | 0         | 3         | 5         | 0         | 0         | 0         | 3         | 5         | 0         | 0         | 0
+copy window, to a wad of TombEngine: the number of moveables that get another slot            | 124       | 187       | 216       | 439       | 373       | 124       | 187       | 216       | 439       | 439       | 0
+object.copy, to a wad of TombEngine: the number of moveables that need a slot from the caller | 0         | 3         | 5         | 0         | 0         | 0         | 3         | 5         | 0         | 0         | 0
+object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 124       | 187       | 216       | 439       | 373       | 124       | 187       | 216       | 439       | 439       | 0
 object.copy, to a wad of TombEngine: the reference wad is used                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 object.copy of the moveable 35, to a wad of TombEngine                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 

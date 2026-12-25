@@ -275,6 +275,24 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
+        /// <summary>Finds the object that a level saved under a former name. The catalog keeps the former names of a slot, but the list has only the name that the engine uses now.</summary>
+        private ArgumentListItem? FindRenamedObject(string value)
+        {
+            const string prefix = LuaSyntax.ObjectIDPrefix + LuaSyntax.Splitter;
+
+            if (_layout.Type != ArgumentType.WadSlots || !value.StartsWith(prefix, StringComparison.Ordinal))
+                return null;
+
+            uint? id = TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, value[prefix.Length..], out bool isMoveable);
+
+            if (id is null || !isMoveable)
+                return null;
+
+            string currentValue = prefix + TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, id.Value);
+
+            return Items.FirstOrDefault(item => item.Value == currentValue);
+        }
+
         private void SelectByValue(string value)
         {
             // What is dropped may be newer than the list, or have got another name since.
@@ -392,7 +410,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                     case ArgumentEditorKind.List:
                         {
-                            var item = Items.FirstOrDefault(i => i.Value == source);
+                            var item = Items.FirstOrDefault(i => i.Value == source) ?? FindRenamedObject(source);
                             if (item == null)
                             {
                                 float index;

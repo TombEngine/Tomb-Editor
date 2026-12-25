@@ -6,6 +6,7 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.Dialogs.EventSetEditor;
 
@@ -68,6 +69,29 @@ public class NodeArgumentListTests
             argument.HandleDrop(added);
 
             Assert.AreEqual("\"brand_new_static\"", StaticOf(viewModel).Value);
+        });
+
+    [TestMethod]
+    [DataRow("CLASSIC_ROLLINGBALL", "CLASSIC_ROLLING_BALL")]
+    [DataRow("CLASSIC_ROLLING_BALL", "CLASSIC_ROLLING_BALL")]
+    [DataRow("INVENTORY_POLAROID", "INVENTORY_PHOTO")]
+    public void AnObjectThatWasSavedUnderAFormerName_StaysTheSameObject(string savedName, string name)
+        => Run((rig, _) =>
+        {
+            const string prefix = "TEN.Objects.ObjID.";
+            var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+            // The first object of the list is another one.
+            foreach (uint id in new uint[] { 0, 433, 1004 })
+                wad.Moveables.Add(new WadMoveableId(id), new WadMoveable(new WadMoveableId(id)));
+
+            rig.Editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+            List<TriggerNodeArgument> arguments = [new TriggerNodeArgument { Name = "slot", Value = prefix + savedName }];
+            var argument = new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.WadSlots }, new ArgumentDataProvider(rig.Editor, []));
+
+            Assert.AreEqual(name, argument.SelectedItem?.Display);
+            Assert.AreEqual(prefix + name, arguments[0].Value);
         });
 
     private static StaticInstance AddStatic(SurfaceRig rig, string name)

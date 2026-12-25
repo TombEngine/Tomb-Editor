@@ -1216,4 +1216,7 @@
 			<sound id="1192" name="TEN_PUSHABLES_STOP_CONCRETE" ten="1192" />
 			<sound id="1193" name="TEN_PUSHABLES_COLLIDE_CONCRETE" ten="1193" />
 			<sound id="1194" name="TEN_STEAM_EMITTER_LOOP" ten="1194" />
+			<sound id="1195" name="TEN_MOVING_LASER_LOOP" ten="1195" />
+			<sound id="1200" name="TR2_ROLLING_BARREL_ROLL" ten="1200" />
+			<sound id="1201" name="TR2_ROLLING_BARREL_STOP" ten="1201" />
 </sounds>
