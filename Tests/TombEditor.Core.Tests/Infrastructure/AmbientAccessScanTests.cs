@@ -102,6 +102,56 @@ public sealed class AmbientAccessScanTests
     }
 
     [TestMethod]
+    [DataRow("class C { object M(IServiceProvider p) => p.GetRequiredService<IOther>(); }", "line 1: GetRequiredService<IOther>")]
+    [DataRow("class C { object M(IServiceProvider? p) => p?.GetService<IOther>(); }", "line 1: GetService<IOther>")]
+    [DataRow("class C { object M(IServiceProvider p) => p.GetRequiredService(typeof(IOther)); }", "line 1: GetRequiredService")]
+    [DataRow("class C { object M() => GetRequiredService<IOther>(); }", "line 1: GetRequiredService<IOther>")]
+    public void ACallOfANamedMethodIsFoundAndNamed(string source, string expected)
+    {
+        CollectionAssert.AreEqual(new[] { expected }, AmbientAccessScan.FindCalls(source, "GetRequiredService", "GetService").ToArray(), source);
+    }
+
+    [TestMethod]
+    [DataRow("class C { object M(IServiceProvider p) => p.GetServices<IOther>(); }")]
+    [DataRow("// p.GetService<IOther>()\nclass C { string S = \"p.GetService<IOther>()\"; }")]
+    [DataRow("class C { object GetService() => null; }")]
+    public void AnotherMethodOrADeclarationIsNotACallOfTheNamedMethod(string source)
+    {
+        Assert.AreEqual(0, AmbientAccessScan.FindCalls(source, "GetRequiredService", "GetService").Count, source);
+    }
+
+    [TestMethod]
+    [DataRow("TombEditor/Program.cs", "TombEditor")]
+    [DataRow("TombEditor/Rooms/RoomMoves.cs", "TombEditor/Rooms")]
+    [DataRow("TombEditor/Features/Map2D/Panel2DMap.cs", "TombEditor/Features")]
+    public void TheCeilingOfASourceIsTheOneOfItsTopFolder(string path, string expected)
+    {
+        Assert.AreEqual(expected, AmbientAccessScan.FolderOf(path));
+    }
+
+    [TestMethod]
+    public void TheCountOfAFolderMustEqualItsCeiling()
+    {
+        // Every source has one finding or none, so the counts are the numbers of the files that name the marker.
+        var rule = new AmbientAccessRule("Marker", "sources", "", static source => source.Contains("class LevelSessionHost ") || source.Contains("class LevelSessionHost:") ? ["line 1"] : []);
+        int count = ProjectSources.SourcesOf(EditorProjects.Core).Sum(file => rule.Find(file.Source).Count);
+
+        Assert.IsTrue(count > 0);
+
+        AmbientAccessScan.AssertAtFolderCeilings(EditorProjects.Core, rule, new Dictionary<string, int> { ["TombEditor.Core/Sessions: Marker"] = count }, "Ratchet");
+
+        Dictionary<string, int>[] wrong =
+        [
+            [],
+            new() { ["TombEditor.Core/Sessions: Marker"] = count + 1 },
+            new() { ["TombEditor.Core/Sessions: Marker"] = count, ["TombEditor.Core/Picks: Marker"] = 1 },
+        ];
+
+        foreach (Dictionary<string, int> ceilings in wrong)
+            Assert.ThrowsException<AssertFailedException>(() => AmbientAccessScan.AssertAtFolderCeilings(EditorProjects.Core, rule, ceilings, "Ratchet"));
+    }
+
+    [TestMethod]
     public void TheStaticMemberIsTheOneThatIsNamed()
     {
         const string Source = "class C { void M() { var a = DialogHost.Current; var b = DialogHost.Show(null); var c = Editor.Current; } }";

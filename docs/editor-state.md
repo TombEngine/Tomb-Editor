@@ -40,9 +40,10 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
   and at exit the program disposes the editor, then the root (`ServiceProviderExit.DisposeAtExit` of TombLib.Workbench,
   which TombIDE uses too). `EditorAccessor` hands services the editor lazily; the root's remarks say the editor is
   deliberately not registered.
-- Ratchets: `Tests/TombEditor.Core.Tests/Architecture/AmbientAccessRatchetTests.cs` counts, per project, the uses of
-  `Editor.Instance`, the mentions of `EditorAccessor`, the uses of the service locator and the mutable static members of
-  TombEditor and TombEditor.Core. A count must equal its ceiling: a change that adds one fails, and a change that
+- Ratchets: `Tests/TombEditor.Core.Tests/Architecture/AmbientAccessRatchetTests.cs` counts, per top folder, the uses of
+  `Editor.Instance`, the mentions of `EditorAccessor`, the uses of the service locator, the services that are looked up in
+  a container outside of `Composition` and the mutable static members of TombEditor and TombEditor.Core. A count must
+  equal its ceiling: a change that adds one fails, and a change that
   removes some lowers the ceiling in the same commit (the failure names the new value).
 - Command groups (SectorServices, RoomServices, NavigationServices, LevelFileServices, ...) take `EditorAccessor` and
   read `_editor.Current.X` per call (SectorServices.cs:38-55). The classes of the areas (`Rooms/`, `Objects/`, ...) take the
