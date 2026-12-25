@@ -1,12 +1,9 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Modes;
@@ -20,16 +17,14 @@ namespace TombEditor.Commands.Modes;
 /// quit, the palette panel, the in-place searches and the command palette to the Shell group (<see cref="ShellCommandContributor.GeneralCommandIds"/>), and the undo and the redo to the undo
 /// contributor (<see cref="TombEditorUndoContributor.InteractiveCommandIds"/>).
 /// </remarks>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class ModesCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(s_claim, editor, states, text, getWindowOwner)
+    ILocalizationService? text = null)
+    : CommandGroupContributor(s_claim, runner, states, text)
 {
     private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.General)
         .Excluding([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds, .. TombEditorUndoContributor.InteractiveCommandIds]);

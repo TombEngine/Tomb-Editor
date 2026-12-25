@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.Commands;
 using TombEditor.Commands.LevelGuide;
-using TombEditor.Composition;
 using TombLib.AgentGuides;
 
 namespace TombEditor.Tests.Commands.LevelGuide;
@@ -11,8 +10,8 @@ namespace TombEditor.Tests.Commands.LevelGuide;
 [TestClass]
 public sealed class DesignGuidesTests
 {
-    // The answers depend on no level, so there is no editor to give.
-    private static readonly LevelGuideServices s_services = new(new EditorAccessor(static () => throw new InvalidOperationException("A design guide needs no level.")));
+    // The answers depend on no level, so there is no session to give.
+    private static readonly LevelGuideServices s_services = new(null!);
 
     [TestMethod]
     public void TheListSaysWhenAGuideIsMeant_AndHandsOverNoText()

@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
@@ -14,16 +14,16 @@ namespace TombEditor.Commands.TextViews;
 
 /// <summary>
 /// The Queries that draw a room as text (<see cref="ITextViewServices"/>): thin commands over <see cref="RoomTextMap"/> and <see cref="RoomTextSection"/>, which check the
-/// arguments and add the addresses of the objects. The service holds no state: it reads the editor of the accessor when a query runs.
+/// arguments and add the addresses of the objects. The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class TextViewServices(EditorAccessor editor) : ITextViewServices
+/// <param name="session">The level session whose level the queries read.</param>
+public sealed class TextViewServices(LevelSession session) : ITextViewServices
 {
     /// <summary>The most objects that a map lists.</summary>
     public const int MaxListedObjects = 100;
 
     private Level Level
-        => editor.Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public RoomMapResult Map(RoomMapArguments arguments)

@@ -1,10 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
@@ -32,13 +29,12 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomsCommandContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
+    /// <param name="runner">Runs the interactive commands.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="services">The cores of the room commands.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
-    public RoomsCommandContributor(EditorAccessor editor, InteractiveCommandStates states, IRoomServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : base(s_claim, editor, states, text, getWindowOwner)
+    public RoomsCommandContributor(InteractiveCommandRunner runner, InteractiveCommandStates states, IRoomServices services, ILocalizationService? text = null)
+        : base(s_claim, runner, states, text)
         => _services = services;
 
     /// <inheritdoc />

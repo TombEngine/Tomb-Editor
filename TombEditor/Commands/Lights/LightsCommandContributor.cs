@@ -1,10 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Lights;
@@ -14,18 +11,16 @@ namespace TombEditor.Commands.Lights;
 /// under their interactive ids (Interactive wrappers), the interactive commands of the type <see cref="CommandType.Lighting"/> (the Add light commands of the menu, which start the placement of a light under
 /// the mouse, <see cref="LightInteractiveCommands"/>) and the command that edits the ambient light of the selected room with the color picker (<c>EditAmbientLight</c>, typed <see cref="CommandType.Rooms"/>).
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LightsCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
     ILightServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("EditAmbientLight"), editor, states, text, getWindowOwner)
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("EditAmbientLight"), runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "lights";

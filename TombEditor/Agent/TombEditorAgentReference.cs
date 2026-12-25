@@ -24,7 +24,7 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// The catalog holds the command groups of <see cref="TombEditorServiceCollectionExtensions.AddTombEditorCommandGroups"/> and the history, which declare every command that
 /// <see cref="TombEditorAgentRules"/> lists; the interactive commands of the menus, the keys and the palette are left out, because an agent never reaches them. No command of
-/// it runs: the editor is missing, and the services that only a run reads refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks
+/// it runs: the editor is missing, no level is open, and the services that only a run reads refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks
 /// fails <see cref="Create"/>.
 /// </remarks>
 public static class TombEditorAgentReference
@@ -44,7 +44,7 @@ public static class TombEditorAgentReference
             .RequireEvery([.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly]);
     }
 
-    // The container of the catalog: the command host, the history and the command groups with their services, over an editor that does not exist.
+    // The container of the catalog: the command host, the history and the command groups with their services, over an editor that does not exist and a session host that never opens a level.
     private static ServiceCollection CreateServices()
     {
         var services = new ServiceCollection();
@@ -53,6 +53,9 @@ public static class TombEditorAgentReference
         services.AddSingleton(new EditorAccessor(static () => null));
         services.AddSingleton(DescribeOnlyService.For<IClipboardQuery>());
         services.AddSingleton<InteractiveCommandStates>();
+        services.AddSingleton<InteractiveCommandRunner>();
+        services.AddTombEditorMessenger();
+        services.AddLevelSessionServices();
         services.AddWorkbenchCommands();
         services.AddCommandGroup<TombEditorUndoContributor>();
 

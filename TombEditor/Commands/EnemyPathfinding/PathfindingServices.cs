@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Spatial;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
@@ -19,8 +19,8 @@ namespace TombEditor.Commands.EnemyPathfinding;
 /// <see cref="EnemyReach"/>, which check the arguments and give rooms by their slots. The pathfinding data is kept by a <see cref="PathfindingPreviewCache"/> until
 /// the level changes, so the queries of one look at a level run the generator once.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingServices
+/// <param name="session">The level session whose level the queries read.</param>
+public sealed class PathfindingServices(LevelSession session) : IPathfindingServices
 {
     /// <summary>The most zones of a kind that the summary lists.</summary>
     public const int MaxListedZones = 10;
@@ -44,7 +44,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     /// <inheritdoc />
     public PathfindingSummaryResult Summary(PathfindingSummaryArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         PathfindingPreview preview = _cache.Get(level);
         IReadOnlyList<EnemyZone> kinds = KindsOf(preview, arguments.Kinds);
         var slots = new RoomSlots(level);
@@ -72,7 +72,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     /// <inheritdoc />
     public PathfindingMapResult Map(PathfindingMapArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         Room room = RoomLookup.Get(level, arguments.Room);
         bool flipped = FlipStateOf(level, room, arguments.Room, arguments.Flipped);
         Room readRoom = PathfindingPreview.RoomIn(room, flipped);
@@ -103,7 +103,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     /// <inheritdoc />
     public PathfindingSectorResult Sector(PathfindingSectorArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         Room room = RoomLookup.Get(level, arguments.Room);
         bool flipped = FlipStateOf(level, room, arguments.Room, arguments.Flipped);
         Room readRoom = PathfindingPreview.RoomIn(room, flipped);
@@ -155,7 +155,7 @@ public sealed class PathfindingServices(EditorAccessor editor) : IPathfindingSer
     /// <inheritdoc />
     public PathfindingReachResult Reach(PathfindingReachArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         bool flipped = arguments.Flipped;
         EnemyPlace from = PlaceOf(level, arguments.From, flipped, "from");
         EnemyPlace to;

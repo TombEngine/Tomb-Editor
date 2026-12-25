@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LightingAssistant;
@@ -13,18 +11,16 @@ namespace TombEditor.Commands.LightingAssistant;
 /// The lighting assistant command group: the Queries <c>lights.levels</c> and <c>lights.check</c>, which estimate the light of rooms and report the rooms that are too dark or flat
 /// (<see cref="ILightingAssistantServices"/>). They sit in the Lights category of the palette. The group claims no interactive command.
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The queries.</param>
+/// <param name="services">The queries, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LightingAssistantCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILightingAssistantServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ICurrent<ILightingAssistantServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "lighting-assistant";
@@ -35,7 +31,7 @@ public sealed class LightingAssistantCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<RoomLightLevelsArguments, RoomLightLevelsResult>(LightingAssistantCommandIds.Levels, "LightingAssistant.Levels", services.Levels);
-        yield return Query<LightingCheckArguments, LightingCheckResult>(LightingAssistantCommandIds.Check, "LightingAssistant.Check", services.Check);
+        yield return Query<RoomLightLevelsArguments, RoomLightLevelsResult>(LightingAssistantCommandIds.Levels, "LightingAssistant.Levels", arguments => services.Value.Levels(arguments));
+        yield return Query<LightingCheckArguments, LightingCheckResult>(LightingAssistantCommandIds.Check, "LightingAssistant.Check", arguments => services.Value.Check(arguments));
     }
 }

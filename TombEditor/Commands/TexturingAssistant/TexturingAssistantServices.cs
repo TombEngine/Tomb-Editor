@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Texturing;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Texturing;
@@ -16,12 +16,12 @@ using static System.FormattableString;
 namespace TombEditor.Commands.TexturingAssistant;
 
 /// <summary>
-/// The Queries of the texturing assistant (<see cref="ITexturingAssistantServices"/>). The service reads the editor of the accessor when a query runs; it keeps only the tile analyses
+/// The Queries of the texturing assistant (<see cref="ITexturingAssistantServices"/>). The service belongs to one level session; it keeps only the tile analyses
 /// of the texture pages (<see cref="TileAnalysisCache"/>), so a page is analyzed once until it is reloaded.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
+/// <param name="session">The level session whose level the queries read.</param>
 /// <param name="levelInfo">Gives <c>textures.list</c>, whose fingerprint the tile analysis repeats.</param>
-public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfoServices levelInfo) : ITexturingAssistantServices
+public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoServices levelInfo) : ITexturingAssistantServices
 {
     /// <summary>The number of tiles that <c>textures.tiles</c> answers when the arguments do not say.</summary>
     public const int DefaultTiles = 16;
@@ -50,7 +50,7 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
     private readonly TileAnalysisCache _tiles = new();
 
     private Level Level
-        => editor.Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public TextureTilesResult Tiles(TextureTilesArguments arguments)

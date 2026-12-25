@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -12,15 +12,15 @@ using TombLib.Wad;
 namespace TombEditor.Commands.Placeables;
 
 /// <summary>
-/// The Queries of the Placeables group (<see cref="IPlaceablesServices"/>). The service holds no state: it reads the wads of the level of the accessor when a query runs.
+/// The Queries of the Placeables group (<see cref="IPlaceablesServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServices
+/// <param name="session">The level session whose level the queries read.</param>
+public sealed class PlaceablesServices(LevelSession session) : IPlaceablesServices
 {
     /// <inheritdoc />
     public PlaceableListResult List(PlaceableListArguments arguments)
     {
-        LevelSettings settings = editor.Current.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
         int laraHeight = MovementProfile.Of(settings).Headroom;
         IReadOnlyList<Placeable> offered = PlaceableObjects.Of(settings);
         Placeable[] matches = [.. offered.Where(placeable => Matches(placeable, arguments))];

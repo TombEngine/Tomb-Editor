@@ -76,7 +76,8 @@ public static class TombEditorServiceCollectionExtensions
     /// <para>
     /// The editor is never registered, and neither are the narrow interfaces that it implements (<c>TombEditor.Services</c>): a service that the container makes from a
     /// factory belongs to the container, which would dispose the editor with itself, and a contributor that took a view could not be resolved before the editor exists.
-    /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
+    /// A contributor takes a handle on the services of the open level (<see cref="ICurrent{T}"/>), which it asks when a command runs, and the
+    /// <see cref="InteractiveCommandRunner"/> for the commands of the menus, which still take the editor.
     /// </para>
     /// <para>
     /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
@@ -156,6 +157,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorObjects()
             .AddTombEditorTexturing()
             .AddTombEditorLevelResources()
+            .AddTombEditorCommandServices()
             .AddTombEditorInteractiveCommands();
     }
 
@@ -200,7 +202,8 @@ public static class TombEditorServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the command groups that moved to the suite architecture, each with the services that its commands run on.
+    /// Registers the command groups that moved to the suite architecture. The services that their commands run on belong to a level session
+    /// (<see cref="TombEditorCommandServicesServiceCollectionExtensions.AddTombEditorCommandServices"/>), and a group asks the open session for them when a command runs.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -229,7 +232,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<ClipboardCommandContributor>();
 
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
-        services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
         // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent. A
@@ -259,31 +261,24 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<LevelBuildCommandContributor>();
 
         // Playability: the level played through from Lara's start, what she reaches and what stays shut.
-        services.AddSingleton<IPlayabilityServices, PlayabilityServices>();
         services.AddCommandGroup<PlayabilityCommandContributor>();
 
         // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
-        services.AddSingleton<ISpatialServices, SpatialServices>();
         services.AddCommandGroup<SpatialCommandContributor>();
 
         // Rules: the movement limits of Lara and the limits of the engine that the level is built against, and the edits of the movement limits.
-        services.AddSingleton<IRulesServices, RulesServices>();
         services.AddCommandGroup<RulesCommandContributor>();
 
         // Level guide: the guide for agents on building spaces that Lara can use and on lighting them, with the movement limits of the level filled in.
-        services.AddSingleton<ILevelGuideServices, LevelGuideServices>();
         services.AddCommandGroup<LevelGuideCommandContributor>();
 
         // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
-        services.AddSingleton<ISeamServices, SeamServices>();
         services.AddCommandGroup<SeamCommandContributor>();
 
         // Text views: the queries that draw a room as text, a top-down map and a side section.
-        services.AddSingleton<ITextViewServices, TextViewServices>();
         services.AddCommandGroup<TextViewCommandContributor>();
 
         // Pathfinding: the queries that read the enemy pathfinding data of the level without a compile, kept until the level changes.
-        services.AddSingleton<IPathfindingServices, PathfindingServices>();
         services.AddCommandGroup<PathfindingCommandContributor>();
 
         // Blueprints: a room built or reshaped from the grids of a text map.
@@ -295,7 +290,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<TexturingCommandContributor>();
 
         // Texturing assistant: the tile analysis of texture pages and the consistency check of the texturing of rooms, which reports and suggests and changes nothing.
-        services.AddSingleton<ITexturingAssistantServices, TexturingAssistantServices>();
         services.AddCommandGroup<TexturingAssistantCommandContributor>();
 
         // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
@@ -303,11 +297,9 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<LightsCommandContributor>();
 
         // Lighting assistant: the estimated light of rooms and the rooms that are too dark or flat.
-        services.AddSingleton<ILightingAssistantServices, LightingAssistantServices>();
         services.AddCommandGroup<LightingAssistantCommandContributor>();
 
         // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
-        services.AddSingleton<IPlaceablesServices, PlaceablesServices>();
         services.AddCommandGroup<PlaceablesCommandContributor>();
 
         // Triggers: the trigger types and parameters that the game version offers, and the triggers that are added and changed.

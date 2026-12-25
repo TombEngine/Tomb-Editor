@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
@@ -98,11 +99,12 @@ public sealed class SecondLevelTests
         Type[] cores = [typeof(EditorSlot), typeof(ObjectServices), typeof(RoomServices), typeof(SectorServices)];
 
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
-            .AddTombEditorLevelResources().AddTombEditorInteractiveCommands()
-            .Select(static service => service.ServiceType)
+            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands()
+            .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
+            .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType }.OfType<Type>())
             .Where(type => !cores.Contains(type))];
 
-        Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)), "The registrations are read.");
+        Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(ILevelInfoServices)) && edits.Contains(typeof(LevelInfoServices)), "The registrations are read.");
 
         string[] keepers = [.. typeof(Editor).Assembly.GetTypes()
             .Where(type => !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))

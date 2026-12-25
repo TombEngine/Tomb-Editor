@@ -1,10 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.ImportedGeometries;
@@ -13,18 +10,16 @@ namespace TombEditor.Commands.ImportedGeometries;
 /// The ImportedGeometries command group: the Query <c>importedGeometry.list</c> and the Actions <c>importedGeometry.load</c>, <c>importedGeometry.remove</c>, <c>importedGeometry.add</c> and
 /// <c>importedGeometry.edit</c> (<see cref="IImportedGeometryServices"/>). The group claims no interactive command: the commands of the menu browse for a file and open the import window.
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class ImportedGeometryCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
     IImportedGeometryServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "imported-geometry";

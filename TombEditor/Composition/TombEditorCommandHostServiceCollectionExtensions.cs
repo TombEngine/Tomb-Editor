@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
@@ -26,7 +27,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// <summary>
     /// Registers the focus probe of the key bindings, the WPF services of the workbench, the command host, the undo commands and the reporter of the commands that fail.
     /// </summary>
-    /// <param name="services">The service collection, with the editor accessor.</param>
+    /// <param name="services">The service collection, with the editor accessor and the level session host.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -45,6 +46,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
+        services.TryAddSingleton<InteractiveCommandRunner>();
         services.AddCommandGroup<TombEditorUndoContributor>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 

@@ -9,6 +9,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Objects;
+using TombEditor.Sessions;
 using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -21,7 +22,7 @@ namespace TombEditor.Commands.Volumes;
 /// <param name="editor">Gives the editor.</param>
 /// <param name="objects">Finds the rooms and the objects that the arguments name.</param>
 /// <param name="levelInfo">Reads the event sets back for the answers.</param>
-public sealed class VolumeServices(EditorAccessor editor, IObjectServices objects, ILevelInfoServices levelInfo) : IVolumeServices
+public sealed class VolumeServices(EditorAccessor editor, IObjectServices objects, ICurrent<ILevelInfoServices> levelInfo) : IVolumeServices
 {
     // The limits of the size of a box volume: BoxVolumeInstance.Size clamps each axis to them.
     private const float MinBoxSize = 32.0f;
@@ -302,7 +303,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         current.UndoManager.PushEventSetsChanged(before);
         current.EventSetsChange();
 
-        EventSetListResult sets = levelInfo.ListEventSets();
+        EventSetListResult sets = levelInfo.Value.ListEventSets();
 
         return new RemoveEventSetResult(arguments.Kind, removed, volumes.Count, TriggersNaming(arguments.Kind, set.Name ?? string.Empty), sets.Fingerprint);
     }
@@ -473,14 +474,14 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
 
     private EventSetInfo InfoOf(EventSetKind kind, int index)
     {
-        EventSetListResult sets = levelInfo.ListEventSets();
+        EventSetListResult sets = levelInfo.Value.ListEventSets();
 
         return (kind == EventSetKind.Volume ? sets.VolumeEventSets : sets.GlobalEventSets)[index];
     }
 
     private EventSetResult Answer(EventSetKind kind, int index, IReadOnlyList<string> changed, IReadOnlyList<TriggerEntry> stale)
     {
-        EventSetListResult sets = levelInfo.ListEventSets();
+        EventSetListResult sets = levelInfo.Value.ListEventSets();
         EventSetInfo info = (kind == EventSetKind.Volume ? sets.VolumeEventSets : sets.GlobalEventSets)[index];
 
         return new EventSetResult(kind, info, changed, stale, sets.Fingerprint);

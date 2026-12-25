@@ -1,15 +1,12 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.LevelSetup;
-using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
 
@@ -39,19 +36,17 @@ namespace TombEditor.Commands.Objects;
 /// </para>
 /// </remarks>
 public sealed class ObjectsCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
     IObjectServices objects,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
+    ILocalizationService? text = null)
     : CommandGroupContributor(
         CommandGroupClaim.OfTypes(CommandType.Objects)
             .Including("Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects")
             .Excluding([.. LevelSetupCommandContributor.InteractiveCommandIds]),
-        editor,
+        runner,
         states,
-        text,
-        getWindowOwner)
+        text)
 {
     /// <inheritdoc />
     public override string Contributor => "objects";

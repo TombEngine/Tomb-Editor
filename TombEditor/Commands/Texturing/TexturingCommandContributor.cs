@@ -1,10 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Texturing;
@@ -26,18 +23,16 @@ namespace TombEditor.Commands.Texturing;
 /// toggle of the classic portal mirror does; the Sectors group claims them beside that toggle (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>).
 /// </para>
 /// </remarks>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class TexturingCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
     ITexturingServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(s_claim, editor, states, text, getWindowOwner)
+    ILocalizationService? text = null)
+    : CommandGroupContributor(s_claim, runner, states, text)
 {
     private const string MediaType = "image/png";
 

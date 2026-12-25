@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Spatial;
@@ -13,18 +11,16 @@ namespace TombEditor.Commands.Spatial;
 /// The Space command group: the Queries that read the level as space for Lara (<see cref="ISpatialServices"/>). The group claims no interactive command: none of
 /// the menu commands asks these questions.
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The queries.</param>
+/// <param name="services">The queries, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class SpatialCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ISpatialServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ICurrent<ISpatialServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "space";
@@ -35,11 +31,11 @@ public sealed class SpatialCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<WorldPoint, PointAnswer>(SpatialCommandIds.At, "Spatial.At", services.At);
-        yield return Query<SectorAddress, SectorAnswer>(SpatialCommandIds.Sector, "Spatial.Sector", services.Sector);
-        yield return Query<ConnectionArguments, ConnectionAnswer>(SpatialCommandIds.Connection, "Spatial.Connection", services.Connection);
-        yield return Query<RouteArguments, RouteAnswer>(SpatialCommandIds.Route, "Spatial.Route", services.Route);
-        yield return Query<JumpArguments, JumpAnswer>(SpatialCommandIds.Jump, "Spatial.Jump", services.Jump);
-        yield return Query<SightArguments, SightAnswer>(SpatialCommandIds.LineOfSight, "Spatial.LineOfSight", services.LineOfSight);
+        yield return Query<WorldPoint, PointAnswer>(SpatialCommandIds.At, "Spatial.At", arguments => services.Value.At(arguments));
+        yield return Query<SectorAddress, SectorAnswer>(SpatialCommandIds.Sector, "Spatial.Sector", arguments => services.Value.Sector(arguments));
+        yield return Query<ConnectionArguments, ConnectionAnswer>(SpatialCommandIds.Connection, "Spatial.Connection", arguments => services.Value.Connection(arguments));
+        yield return Query<RouteArguments, RouteAnswer>(SpatialCommandIds.Route, "Spatial.Route", arguments => services.Value.Route(arguments));
+        yield return Query<JumpArguments, JumpAnswer>(SpatialCommandIds.Jump, "Spatial.Jump", arguments => services.Value.Jump(arguments));
+        yield return Query<SightArguments, SightAnswer>(SpatialCommandIds.LineOfSight, "Spatial.LineOfSight", arguments => services.Value.LineOfSight(arguments));
     }
 }

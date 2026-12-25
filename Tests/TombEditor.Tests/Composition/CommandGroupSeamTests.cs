@@ -217,16 +217,16 @@ public class CommandGroupSeamTests
     public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
     {
         var states = new InteractiveCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
-        var editor = new EditorAccessor(static () => null);
+        var runner = new InteractiveCommandRunner(new EditorAccessor(static () => null));
 
-        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), editor, states));
-        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), editor, states));
+        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), runner, states));
+        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), runner, states));
 
         StringAssert.Contains(included.Message, "NoSuchCommand");
         StringAssert.Contains(excluded.Message, "drawportals");
 
         // A claim that is right does not throw (the test fails with the exception otherwise).
-        _ = new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals"), editor, states);
+        _ = new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals"), runner, states);
     }
 
     [TestMethod]
@@ -389,8 +389,8 @@ public class CommandGroupSeamTests
     public sealed record StandInResult(int Value);
 
     /// <summary>A group of the test: it claims the commands of the Shell group, in its place, and has four cores.</summary>
-    public sealed class StandInGroup(EditorAccessor editor, InteractiveCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), editor, states, text, getWindowOwner)
+    public sealed class StandInGroup(InteractiveCommandRunner runner, InteractiveCommandStates states, ILocalizationService? text = null)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), runner, states, text)
     {
         /// <inheritdoc/>
         public override string Contributor => "standin";
@@ -412,12 +412,11 @@ public class CommandGroupSeamTests
     /// A group of the test that claims by type and by name, in place of the View and Shell groups: the commands of their types except one of the type View, and the commands of the type General
     /// that the two groups claim by name.
     /// </summary>
-    public sealed class AcrossTypesGroup(EditorAccessor editor, InteractiveCommandStates states)
+    public sealed class AcrossTypesGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
         : CommandGroupContributor(
             CommandGroupClaim.OfTypes(CommandType.View, CommandType.Windows, CommandType.Settings).Including([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds]).Excluding("DrawPortals"),
-            editor,
+            runner,
             states,
-            null,
             null)
     {
         /// <inheritdoc/>
@@ -432,8 +431,8 @@ public class CommandGroupSeamTests
     }
 
     /// <summary>A group of the test that claims a command that <see cref="StandInGroup"/> claims too.</summary>
-    public sealed class RivalGroup(EditorAccessor editor, InteractiveCommandStates states)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), editor, states, null, null)
+    public sealed class RivalGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), runner, states, null)
     {
         /// <inheritdoc/>
         public override string Contributor => "rival";
@@ -447,8 +446,8 @@ public class CommandGroupSeamTests
     }
 
     /// <summary>A group of the test whose claim the test chooses.</summary>
-    public sealed class BadClaimGroup(CommandGroupClaim claim, EditorAccessor editor, InteractiveCommandStates states)
-        : CommandGroupContributor(claim, editor, states, null, null)
+    public sealed class BadClaimGroup(CommandGroupClaim claim, InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(claim, runner, states, null)
     {
         /// <inheritdoc/>
         public override string Contributor => "bad";

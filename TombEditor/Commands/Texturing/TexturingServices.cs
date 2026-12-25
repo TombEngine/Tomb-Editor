@@ -8,6 +8,7 @@ using System.Linq;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Composition;
 using TombEditor.Texturing;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -36,7 +37,7 @@ namespace TombEditor.Commands.Texturing;
 /// </remarks>
 /// <param name="editor">Gives the editor.</param>
 /// <param name="levelInfo">Gives <c>textures.list</c>, whose fingerprint and entries the answers repeat.</param>
-public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices levelInfo) : ITexturingServices
+public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfoServices> levelInfo) : ITexturingServices
 {
     /// <summary>The most faces that an answer lists.</summary>
     public const int MaxListedFaces = 64;
@@ -93,7 +94,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             picture.Height,
             TexturePreviewImages.IsBlank(texture.Image, pixels),
             name,
-            levelInfo.ListTextures().Fingerprint);
+            levelInfo.Value.ListTextures().Fingerprint);
 
         return new TexturePicture<TexturePreviewResult>(result, name, ToPng(picture));
     }
@@ -133,7 +134,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             sheet.Rows,
             [.. sheet.Tiles.Select(static tile => new SheetTileInfo(tile.Index, tile.Column, tile.Row, ToRect(tile.Pixels), tile.Blank))],
             name,
-            levelInfo.ListTextures().Fingerprint);
+            levelInfo.Value.ListTextures().Fingerprint);
 
         return new TexturePicture<TextureSheetResult>(result, name, ToPng(sheet.Image));
     }
@@ -276,7 +277,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             Current.LoadedTexturesChange();
         }
 
-        TextureListResult list = levelInfo.ListTextures();
+        TextureListResult list = levelInfo.Value.ListTextures();
 
         return new LoadTexturesResult([.. loaded.Select(texture => list.Textures[settings.Textures.IndexOf(texture)])], list.Fingerprint);
     }
@@ -294,7 +295,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         CommandResources.EnsureNoChangePending(Current);
         Current.Service<LevelTextureFiles>().Remove(texture);
 
-        return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
+        return new RemoveTextureResult(name, faces, frames, levelInfo.Value.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -364,7 +365,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         TextureRect? answered = destination is null ? null : new TextureRect(destinationArea.X0, destinationArea.Y0, destinationArea.X1, destinationArea.Y1);
 
-        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.ListTextures().Fingerprint);
+        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.Value.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -389,7 +390,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
-        TextureListResult list = levelInfo.ListTextures();
+        TextureListResult list = levelInfo.Value.ListTextures();
 
         return new AnimatedSetResult(list.AnimatedSets[^1], list.Fingerprint);
     }
@@ -423,7 +424,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
-        TextureListResult list = levelInfo.ListTextures();
+        TextureListResult list = levelInfo.Value.ListTextures();
 
         return new AnimatedSetResult(list.AnimatedSets[index], list.Fingerprint);
     }
@@ -435,7 +436,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         LevelSettings settings = Level.Settings;
         int index = CheckSet(settings, arguments.Set);
-        AnimatedSetInfo removed = levelInfo.ListTextures().AnimatedSets[index];
+        AnimatedSetInfo removed = levelInfo.Value.ListTextures().AnimatedSets[index];
         LevelSettings replacement = settings.Clone();
 
         replacement.AnimatedTextureSets.RemoveAt(index);
@@ -443,7 +444,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         CommandResources.EnsureNoChangePending(Current);
         Current.UpdateLevelSettingsWithUndo(replacement);
 
-        return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
+        return new RemoveAnimatedSetResult(removed, levelInfo.Value.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -478,7 +479,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             settings.Engine.Textures.HasFootStepSounds ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
             bumpLevels,
             bumpFile,
-            levelInfo.ListTextures().Fingerprint);
+            levelInfo.Value.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -523,7 +524,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             Current.TextureSoundsChange();
         }
 
-        return new SetFootstepResult(index, ToRect(pixels), arguments.Sound, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
+        return new SetFootstepResult(index, ToRect(pixels), arguments.Sound, CountOf(tiles), changed, levelInfo.Value.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -560,7 +561,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             Current.BumpmapsChange();
         }
 
-        return new SetBumpResult(index, ToRect(pixels), arguments.Level, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
+        return new SetBumpResult(index, ToRect(pixels), arguments.Level, CountOf(tiles), changed, levelInfo.Value.ListTextures().Fingerprint);
     }
 
     // The windows snap their selection to squares of 64 pixels; an area off that grid is refused rather than widened, so the answer never covers more than was asked.
@@ -768,7 +769,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private void CheckFingerprint(string fingerprint)
     {
-        if (!string.Equals(fingerprint, levelInfo.ListTextures().Fingerprint, StringComparison.Ordinal))
+        if (!string.Equals(fingerprint, levelInfo.Value.ListTextures().Fingerprint, StringComparison.Ordinal))
             throw new CommandRefusedException("The level textures or the animated sets changed; list them again with textures.list.", PopupType.Warning);
     }
 
