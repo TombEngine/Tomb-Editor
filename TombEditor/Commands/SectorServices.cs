@@ -141,7 +141,7 @@ public sealed class SectorServices : ISectorServices
             region = WithHalves(region, halves, arguments, room);
 
         if (!arguments.Smooth && !SectorArrowEdit.NamesAnyCorner(room, region, arguments.Arrow, arguments.Part, arguments.OppositeDiagonal))
-            throw new CommandRefusedException(NothingToMoveMessage(arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
+            throw new CommandRefusedException(NothingToMoveMessage(region, arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
 
         TriangleGuard triangles = Triangles(arguments.AllowTriangles);
 
@@ -633,9 +633,9 @@ public sealed class SectorServices : ISectorServices
         return changed;
     }
 
-    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move. The keys for the diagonal
-    // step are the oppositeDiagonal argument of the core.
-    private static string NothingToMoveMessage(SectorVerticalPart part, bool oppositeDiagonal)
+    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move, or the steps of an area
+    // keep their shape. The keys for the diagonal step are the oppositeDiagonal argument of the core.
+    private static string NothingToMoveMessage(SectorRegion region, SectorVerticalPart part, bool oppositeDiagonal)
     {
         bool floor = part == SectorVerticalPart.QA;
 
@@ -645,6 +645,9 @@ public sealed class SectorServices : ISectorServices
                 ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
                 : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
         }
+
+        if (SectorArrowEdit.KeepsSteps(region))
+            return "Diagonal steps keep their shape while several sectors are moved by an edge or a corner. Select one step, or one of its halves, to shape it.";
 
         return floor
             ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."

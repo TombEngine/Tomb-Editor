@@ -54,6 +54,8 @@ public static class HalfMarkers
         if (arrow == ArrowType.EntireFace)
             yield break;
 
+        bool keepsSteps = SectorArrowEdit.KeepsSteps(region);
+
         foreach (SectorCell cell in region.Resolve(room).Cells)
         {
             if (cell.Position.X < 0 || cell.Position.Y < 0 || cell.Position.X >= room.NumXSectors || cell.Position.Y >= room.NumZSectors)
@@ -79,7 +81,10 @@ public static class HalfMarkers
                     if (half == SurfaceHalf.Main && sector.Type == SectorType.Wall)
                         continue;
 
-                    SectorCorners moved = SectorArrowEdit.MovedCorners(arrow, heights.DiagonalSplit, half);
+                    bool isKept = keepsSteps && keys == HalfMarkerKeys.Raise && sector.Type != SectorType.Wall;
+                    SectorCorners moved = isKept
+                        ? SectorArrowEdit.MovedCornersOfKeptStep(arrow, heights.DiagonalSplit)
+                        : SectorArrowEdit.MovedCorners(arrow, heights.DiagonalSplit, half);
 
                     for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
                     {

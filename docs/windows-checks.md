@@ -1827,4 +1827,6 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     program is in front, a click on a tool brings the editor to the front and chooses the tool; while a dialog is open, it does nothing. Drag
     them by the grip. With the option "Show side grips for
     nodes" on, the grip of a node looks the same, in the dark and in a light theme.
-14. All test projects once, as in step 3 of "How to run the checks".
+14. Select an area with a flat diagonal step in it, click it until an edge arrow shows, and press Q and A, then drag it. The step stays flat and
+    shows a cross on its raised half. Select only the step: the same keys move its corners. Undo brings back every height.
+15. All test projects once, as in step 3 of "How to run the checks".

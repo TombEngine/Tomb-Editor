@@ -34,6 +34,7 @@ public sealed class SplitArrowRenderingTests
     private const int QuadRow = 2;
     private static readonly VectorInt2 s_bentQuad = new(1, QuadRow);
     private static readonly VectorInt2 s_flatQuad = new(3, QuadRow);
+    private static readonly VectorInt2 s_halfSelected = new(8, StepRow);
 
     [TestMethod]
     [TestCategory("LevelRendering")]
@@ -47,13 +48,16 @@ public sealed class SplitArrowRenderingTests
         BuildSplitSectors(room);
 
         var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 1, 0, 1), ColorFloor = new Vector4(0.5f, 0.5f, 0.5f, 1) });
-        var selection = new SectorRegion(new RectangleInt2(FirstSector, FirstSector, FirstSector + SectorsAcross - 1, FirstSector + SectorsAcross - 1));
+
+        // An area of whole sectors keeps the shape of its steps; one with a selected half does not.
+        var area = new SectorRegion(new RectangleInt2(FirstSector, FirstSector, FirstSector + SectorsAcross - 1, FirstSector + SectorsAcross - 1));
+        SectorRegion areaWithHalf = area.WithPart(s_halfSelected, SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA));
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
 
-        byte[] Draw(bool ceiling, ArrowType arrow, SplitArrowFit fit)
+        byte[] Draw(bool ceiling, ArrowType arrow, SplitArrowFit fit, bool keepsSteps)
         {
             renderer.SplitArrowFit = fit;
             float centre = (FirstSector + SectorsAcross / 2.0f) * Level.SectorSizeUnit;
@@ -63,7 +67,7 @@ public sealed class SplitArrowRenderingTests
             var projection = Matrix4x4.CreateLookAtLeftHanded(eye, target, Vector3.UnitZ) *
                 Matrix4x4.CreateOrthographicLeftHanded(SectorsAcross * Level.SectorSizeUnit, SectorsAcross * Level.SectorSizeUnit, 1, 8192);
             var scene = new RenderScene(level, camera, new System.Drawing.Size(ImageSize, ImageSize), projection, room,
-                selection, SectorSelection.None.Bounds, arrow, colors, false, false, false, false, false, false, false,
+                keepsSteps ? area : areaWithHalf, SectorSelection.None.Bounds, arrow, colors, false, false, false, false, false, false, false,
                 false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
             byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
 
@@ -75,19 +79,22 @@ public sealed class SplitArrowRenderingTests
         {
             foreach (ArrowType arrow in Enum.GetValues<ArrowType>())
             {
-                byte[] triangle = Draw(ceiling, arrow, SplitArrowFit.Triangle);
-                byte[] unstretched = Draw(ceiling, arrow, SplitArrowFit.Unstretched);
+                byte[] triangle = Draw(ceiling, arrow, SplitArrowFit.Triangle, keepsSteps: false);
+                byte[] unstretched = Draw(ceiling, arrow, SplitArrowFit.Unstretched, keepsSteps: false);
+                byte[] kept = Draw(ceiling, arrow, SplitArrowFit.Unstretched, keepsSteps: true);
                 string surfaceName = ceiling ? "ceiling" : "floor";
 
                 WritePicture(triangle, $"split-arrows-{surfaceName}-triangle-{arrow}.png");
                 WritePicture(unstretched, $"split-arrows-{surfaceName}-unstretched-{arrow}.png");
+                WritePicture(kept, $"split-arrows-{surfaceName}-kept-{arrow}.png");
 
                 foreach (DiagonalSplit split in Splits())
                 {
                     foreach (bool isWall in new[] { false, true })
                     {
-                        AssertHalvesShowTheirArrows(triangle, arrow, split, isWall, inSquare: false, $"{surfaceName} {arrow}, whole half");
-                        AssertHalvesShowTheirArrows(unstretched, arrow, split, isWall, inSquare: true, $"{surfaceName} {arrow}, unstretched");
+                        AssertHalvesShowTheirArrows(triangle, arrow, split, isWall, inSquare: false, keepsStep: false, $"{surfaceName} {arrow}, whole half");
+                        AssertHalvesShowTheirArrows(unstretched, arrow, split, isWall, inSquare: true, keepsStep: false, $"{surfaceName} {arrow}, unstretched");
+                        AssertHalvesShowTheirArrows(kept, arrow, split, isWall, inSquare: true, keepsStep: !isWall, $"{surfaceName} {arrow}, steps that keep their shape");
                     }
                 }
 
@@ -119,6 +126,8 @@ public sealed class SplitArrowRenderingTests
             wall.Ceiling.DiagonalSplit = split;
         }
 
+        room.Sectors[s_halfSelected.X, s_halfSelected.Y].Floor.DiagonalSplit = DiagonalSplit.XnZp;
+
         Sector bent = room.Sectors[s_bentQuad.X, s_bentQuad.Y];
         bent.Floor.XnZp += 256;
         bent.Ceiling.XnZp -= 256;
@@ -133,7 +142,7 @@ public sealed class SplitArrowRenderingTests
 
     // A half shows a picture exactly when the rule gives it one, and with the unstretched fit only inside the square the rule places it in. The solid half of a diagonal wall is not
     // drawn.
-    private static void AssertHalvesShowTheirArrows(byte[] pixels, ArrowType arrow, DiagonalSplit split, bool isWall, bool inSquare, string label)
+    private static void AssertHalvesShowTheirArrows(byte[] pixels, ArrowType arrow, DiagonalSplit split, bool isWall, bool inSquare, bool keepsStep, string label)
     {
         var sector = new VectorInt2(SplitColumn(split), isWall ? WallRow : StepRow);
 
@@ -142,8 +151,8 @@ public sealed class SplitArrowRenderingTests
             if (isWall && half == SurfaceHalf.Main)
                 continue;
 
-            SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
-            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
+            SectorTexture picture = SplitArrowPictures.Get(arrow, split, half, keepsStep);
+            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half, keepsStep);
             SectorEdge corner = split.GetOwnCorner(half);
             Vector2 cornerUv = SplitArrowPictures.CornerPosition(corner);
             Vector2 otherCornerUv = Vector2.One - cornerUv;
