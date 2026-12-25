@@ -16,14 +16,14 @@ internal sealed class RoomStructureScenario : IDisposable
 {
     private const short RoomSize = Room.DefaultRoomDimensions;
 
-    public RoomStructureScenario(TRVersion.Game game = TRVersion.Game.TRNG)
+    public RoomStructureScenario(TRVersion.Game game = TRVersion.Game.TRNG, SynchronizationContext? context = null)
     {
         // The merge operation asks the engine catalog for the maximum room size and shows a dialog if it is unknown.
         CatalogSetup.EnsureLoaded();
 
         var level = Level.CreateSimpleLevel(game);
         Level = level;
-        Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), level);
+        Editor = new Editor(context ?? new ImmediateSynchronizationContext(), TestSettings.Create(), level);
 
         Room0 = level.Rooms[0];
         Room1 = AddRoom(1, RoomSize - 2);

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.LevelResources;
 using TombEditor.Tests.RoomStructureUndo;
@@ -54,6 +55,35 @@ public sealed class RoomGeometryFilesTests
         CollectionAssert.AreEqual(new[] { PopupType.Info, PopupType.Error }, messages.Select(static message => message.Type).ToArray(),
             string.Join('\n', messages.Select(static message => message.Message)));
     }
+
+    [TestMethod]
+    public void AnExportOnAThreadOfItsOwn_TellsTheUserOnTheUiThread()
+        => StaUiThread.Run(() =>
+        {
+            using var scenario = new RoomStructureScenario(context: new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+            var heard = new List<(PopupType Type, int Thread)>();
+
+            scenario.Editor.EditorEventRaised += raised =>
+            {
+                if (raised is Editor.MessageEvent message)
+                    heard.Add((message.Type, Environment.CurrentManagedThreadId));
+            };
+
+            try
+            {
+                string path = Path.Combine(folder.FullName, "room.obj");
+
+                TextureFloor(scenario, folder.FullName);
+                StaUiThread.Wait(Task.Factory.StartNew(() => Export(scenario, path), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default), TimeSpan.FromSeconds(30));
+            }
+            finally
+            {
+                folder.Delete(recursive: true);
+            }
+
+            Assert.AreEqual((PopupType.Info, Environment.CurrentManagedThreadId), heard.Single(), "The message is shown before the thread of the export goes on.");
+        });
 
     [TestMethod]
     public void AnImportOfRooms_LeavesUnsavedChangesAndIsOneUndoStep()
