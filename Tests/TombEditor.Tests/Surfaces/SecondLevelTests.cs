@@ -95,14 +95,14 @@ public sealed class SecondLevelTests
     [TestMethod]
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
-        // The cores that the agent shares hold the editor, which reads the open level at each use, so a surface can keep one that it made.
-        Type[] cores = [typeof(EditorSlot), typeof(ObjectServices), typeof(RoomServices), typeof(SectorServices)];
+        // The cores of the rooms and of the objects hold the editor, which reads the open level at each use, so a surface can keep one that it made.
+        Type[] cores = [typeof(EditorSlot), typeof(ObjectServices), typeof(RoomServices)];
 
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
             .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands()
             .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
-            .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType }.OfType<Type>())
-            .Where(type => !cores.Contains(type))];
+            .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType, service.ImplementationType?.BaseType }.OfType<Type>())
+            .Where(type => type != typeof(object) && !cores.Contains(type))];
 
         Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(ILevelInfoServices)) && edits.Contains(typeof(LevelInfoServices)), "The registrations are read.");
 

@@ -417,7 +417,7 @@ public class SectorGroupTests
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
                 GeometryInteractiveCommands.AddPortal(
                     new CommandArgs { Editor = editor, Window = null },
-                    new SectorServices(new EditorAccessor(() => editor)),
+                    editor.Service<AgentSectorServices>(),
                     (candidates, window) =>
                     {
                         offered = candidates.Contains(twin) && candidates.Contains(editor.Level.Rooms[FixtureLevel.UpperSlot]);

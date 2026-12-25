@@ -8,6 +8,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Composition;
 using TombEditor.Rooms;
+using TombEditor.Sessions;
 using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
@@ -37,7 +38,7 @@ namespace TombEditor.Commands.Building;
 /// <param name="sectors">Reads the sectors back, for the fingerprint of an area that a block reshaped.</param>
 /// <param name="rooms">Reads a room back, for the corridor room.</param>
 /// <param name="objects">Places objects with the checks of the editor and gives their addresses.</param>
-public sealed class BuildingServices(EditorAccessor editor, ISectorServices sectors, IRoomServices rooms, IObjectServices objects) : IBuildingServices
+public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSectorServices> sectors, IRoomServices rooms, IObjectServices objects) : IBuildingServices
 {
     private Editor Current
         => editor.Current;
@@ -403,7 +404,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
     }
 
     private string FingerprintOf(int slot, SectorRect area)
-        => sectors.Get(new GetSectorsArguments(slot, area)).Fingerprint;
+        => sectors.Value.Get(new GetSectorsArguments(slot, area)).Fingerprint;
 
     // A room for the commands that join rooms: a flip room is refused, because the portals of its base room reach it by themselves.
     private Room BaseRoom(int slot)

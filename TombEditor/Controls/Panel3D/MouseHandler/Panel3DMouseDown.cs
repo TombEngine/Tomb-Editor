@@ -136,7 +136,7 @@ namespace TombEditor.Controls.Panel3D
                                         (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                         ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                    _sectors.EditGeometry(_editor.SelectedRoom,
+                                    SectorEdits.EditGeometry(_editor.SelectedRoom,
                                         new RectangleInt2(pos, pos),
                                         ArrowType.EntireFace,
                                         belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,

@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Commands;
 using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
@@ -11,8 +12,8 @@ using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
-using TombEditor.Commands.TextViews;
 using TombEditor.Commands.TexturingAssistant;
+using TombEditor.Commands.TextViews;
 using TombEditor.Sessions;
 
 namespace TombEditor.Composition;
@@ -41,6 +42,11 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddScoped<ISpatialServices, SpatialServices>();
         services.TryAddScoped<ITextViewServices, TextViewServices>();
         services.TryAddScoped<ITexturingAssistantServices, TexturingAssistantServices>();
+
+        // The edits that exist twice: the ones of the user select what they made, the ones of an agent leave the selection of the user alone. Each is registered as itself, never as
+        // the interface or the class that both have, so a class gets the ones that it names.
+        services.TryAddScoped<AgentSectorServices>();
+        services.TryAddScoped<UserSectorServices>();
 
         // The settings of the level.
         services.TryAddScoped<IRulesServices, RulesServices>();

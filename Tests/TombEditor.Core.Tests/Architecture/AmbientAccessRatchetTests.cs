@@ -31,15 +31,15 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Agent: EditorAccessor"] = 5,
         ["TombEditor/Agent: Service lookup"] = 6,
 
-        ["TombEditor/Commands: EditorAccessor"] = 27,
-        ["TombEditor/Commands: Editor.Service"] = 65,
+        ["TombEditor/Commands: EditorAccessor"] = 24,
+        ["TombEditor/Commands: Editor.Service"] = 61,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 11,
         ["TombEditor/Commands: Mutable static state"] = 3,
 
         ["TombEditor/Composition: Editor.Instance"] = 1,
         ["TombEditor/Composition: EditorAccessor"] = 5,
-        ["TombEditor/Composition: EditorSlot"] = 5,
+        ["TombEditor/Composition: EditorSlot"] = 4,
 
         ["TombEditor/Controls: Editor.Instance"] = 3,
         ["TombEditor/Controls: Editor.Service"] = 23,

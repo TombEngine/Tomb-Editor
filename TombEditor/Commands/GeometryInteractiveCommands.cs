@@ -45,7 +45,7 @@ internal sealed class GeometryInteractiveCommands(
     ILevelDocument document,
     EditorUndoManager history,
     INotificationService notifications,
-    SectorServices sectors,
+    UserSectorServices sectors,
     SectorSelectionArguments arguments,
     ObjectTransforms transforms)
 {

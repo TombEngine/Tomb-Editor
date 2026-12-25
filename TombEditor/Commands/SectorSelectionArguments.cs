@@ -15,7 +15,7 @@ namespace TombEditor.Commands;
 /// <param name="selection">The selection of the user.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="services">The cores of the sectors.</param>
-internal sealed class SectorSelectionArguments(ISelectionService selection, INotificationService notifications, SectorServices services)
+internal sealed class SectorSelectionArguments(ISelectionService selection, INotificationService notifications, UserSectorServices services)
 {
     /// <summary>
     /// Runs a core on the selected room and sectors and shows its refusal as a toast; with no selection that a core takes, it shows the toast that asks for one and runs nothing.

@@ -31,7 +31,7 @@ namespace TombEditor.Controls.Panel3D
                     if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        _sectors.FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
+                        SectorEdits.FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
                         return;
                     }
                     else if (ModifierKeys == Keys.Shift && zone.Contains(pos))

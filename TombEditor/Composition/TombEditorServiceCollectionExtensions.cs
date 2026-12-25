@@ -216,7 +216,6 @@ public static class TombEditorServiceCollectionExtensions
     public static IServiceCollection AddTombEditorCommandGroups(this IServiceCollection services)
     {
         // Geometry and Sectors.
-        services.AddSingleton<ISectorServices, SectorServices>();
         services.AddCommandGroup<GeometryCommandContributor>();
         services.AddCommandGroup<SectorsCommandContributor>();
 
