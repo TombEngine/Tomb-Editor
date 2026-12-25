@@ -36,4 +36,31 @@ public class ReplaceObjectWindowTests
                 Assert.AreNotEqual(before, viewModel.SourceText);
             }
         });
+
+    [TestMethod]
+    public void ASwapWithOneObject_AsksForTheOtherOne_AndNamesTheValuesOfTheNewSource()
+        => StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            using var scope = new DialogServiceScope();
+            using var viewModel = new ReplaceObjectWindowViewModel(rig.Editor);
+            string prompt = viewModel.SourceText;
+
+            viewModel.ToggleItem(rig.Handles.Door, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
+
+            string door = viewModel.SourceText;
+            string[] choices = [.. viewModel.SearchTypes];
+
+            viewModel.SwapSourceDestCommand.Execute(null);
+
+            Assert.AreEqual(door, viewModel.DestText);
+            Assert.AreEqual(prompt, viewModel.SourceText);
+            Assert.AreNotEqual(door, prompt);
+
+            viewModel.SwapSourceDestCommand.Execute(null);
+
+            Assert.AreEqual(door, viewModel.SourceText);
+            Assert.AreEqual(string.Empty, viewModel.DestText);
+            CollectionAssert.AreEqual(choices, viewModel.SearchTypes);
+        });
 }

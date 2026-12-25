@@ -344,6 +344,10 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         var tmp = _source;
         SetSource(_dest);
         SetDest(tmp);
+
+        // The side that has no object now asks for one, and the choices below name the values of the new source.
+        if (_source is null || _dest is null)
+            RepopulateUI(resetLabels: true);
     }
 
     [RelayCommand]

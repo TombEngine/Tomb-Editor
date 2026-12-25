@@ -218,6 +218,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | "Remap animated textures too" in the texture remap window could not be undone | Undo brings the rooms and the animated textures back together, and the text of the box no longer warns |
 | fix | "Build level" added missing sound catalogs, sounds and sample paths to the level settings without an undo step and without marking the level as changed | It is one undo step, and closing asks to save |
 | fix | A new or copied event set could get the name of another one, for example the second copy of a set. Nodes and the engine then found only the first of them, and a new name for one moved the nodes of both | Each gets a name of its own: a new set the next free number, a copy "(copy)", "(copy 2)" and so on, as rooms do. Levels that have two sets of one name already open as before |
+| fix | "Replace object": a swap with only one object chosen left the old text in the emptied field and the old choices of what to compare | The emptied field asks for an object, and the choices are those of the object that is now the source |
 
 ### Small sizes
 
