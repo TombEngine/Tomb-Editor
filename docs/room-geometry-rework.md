@@ -149,7 +149,7 @@ The callers move along. No empty forwarding methods stay behind.
 | Sculpted floors, ceilings and walls | offsets beside the division | none, the same part of the builder |
 | Stitching of neighbors | the last step of `Drawn`. It also looks at the faces of other rooms at a portal | in that part |
 | Paint | masks beside the division, mixed by the compiler | none |
-| Closing seams per room | a step after the light, only when compiling; it can come before the rework and then moves here | none |
+| Closing seams | a step after the light, only when compiling; it can come before the rework and then moves here | none |
 | Brushes, with splits and loop cuts | an object in the room with a face list of its own | a second kind of `FaceId` |
 | Diagonal ghost blocks (done) | collision of the sector, not the faces | none |
 | Crossing halves (done) | two more numbers in `SectorFace`, at the end | `CrossingStepWalls`, called by the builder |
