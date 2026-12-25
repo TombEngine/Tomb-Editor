@@ -1,15 +1,18 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
 /// <summary>
-/// Gives the vertices that two rooms share at a portal one color, so the light does not jump where the rooms meet. Each vertex of a room in the box
+/// Gives the vertices that rooms share at a portal one color, so the light does not jump where the rooms meet. Each vertex of a room in the box
 /// of a portal (grown by one unit on its upper side, which reaches the geometry of the rooms whose portal lies one unit into the wall or above the
-/// ceiling) is marked as on the portal; where it coincides with a vertex of the room beyond, the two colors are blended by the rules of the compiler.
+/// ceiling) is marked as on the portal; where it coincides with a vertex of the room beyond, the two meet. Vertices that meet, directly or by way of
+/// other rooms, form a group, and the colors of a group are blended by the rules of the compiler. Rooms that only touch at a place without a portal
+/// between them are in different groups there and keep their own light.
 /// Rooms set to not interpolate are left alone, solid portals only match in rooms set to interpolate, and a water room and a dry room match only when
 /// one of them is set to interpolate. Flipped rooms are matched after the base rooms: a flipped room takes the color its base room gave a vertex shared
 /// with a room that is not flipped, instead of blending again.
@@ -17,8 +20,12 @@ namespace TombLib.LevelData.Compilers.Lighting;
 /// <typeparam name="TColor">The vertex color of the compiler.</typeparam>
 internal sealed class PortalShadeMatcher<TColor> where TColor : struct
 {
+    // The number of the state in which no room is flipped; the other states have the number of their flip map, which can be -1 in a broken level.
+    private const int BaseState = int.MinValue;
+
     private readonly ShadeColorRules<TColor> _rules;
-    private readonly Dictionary<ShadeMatchSignature, TColor> _colors = new();
+    private readonly Dictionary<ShadeMatchRoom<TColor>, int> _firstVertices = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<int, FlipState> _states = new();
 
     public PortalShadeMatcher(ShadeColorRules<TColor> rules)
         => _rules = rules;
@@ -28,29 +35,57 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
     /// <param name="cancellationToken">Stops the matching between two rooms.</param>
     public void Match(IReadOnlyList<ShadeMatchRoom<TColor>> rooms, CancellationToken cancellationToken = default)
     {
-        for (int flipped = 0; flipped <= 1; flipped++)
+        int vertexCount = 0;
+
+        foreach (ShadeMatchRoom<TColor> room in rooms)
         {
-            foreach (ShadeMatchRoom<TColor> room in rooms)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                Match(rooms, room, flipped == 1);
-            }
+            _firstVertices.Add(room, vertexCount);
+            vertexCount += room.Positions.Length;
         }
+
+        var baseState = new FlipState(new JoinedVertices(vertexCount));
+
+        MatchState(rooms, BaseState, baseState, baseState, cancellationToken);
+
+        foreach (int flipMap in rooms.Where(IsFlipped).Select(room => room.AlternateGroup).Distinct())
+            MatchState(rooms, flipMap, new FlipState(new JoinedVertices(baseState.Vertices)), baseState, cancellationToken);
     }
 
     /// <summary>Gets the color the matching gave a vertex of a room, if it gave one.</summary>
     public bool TryGetColor(ShadeMatchRoom<TColor> room, int vertex, out TColor color)
-        => _colors.TryGetValue(SignatureOf(room, room.Positions[vertex]), out color);
-
-    // The alternate group and the water flag are part of the signature, so a matched color goes only to the rooms of the same flip state and medium.
-    private static ShadeMatchSignature SignatureOf(ShadeMatchRoom<TColor> room, Vector3 position) => new()
     {
-        IsWater = room.IsWater,
-        AlternateGroup = room.AlternateKind == AlternateKind.AlternateRoom ? room.AlternateGroup : -1,
-        Position = new VectorInt3((int)position.X + room.X, (int)position.Y, (int)position.Z + room.Z)
-    };
+        FlipState state = _states[IsFlipped(room) ? room.AlternateGroup : BaseState];
+        return state.Colors.TryGetValue(ColorKeyOf(state, room, vertex, room.IsWater), out color);
+    }
 
-    private void Match(IReadOnlyList<ShadeMatchRoom<TColor>> rooms, ShadeMatchRoom<TColor> room, bool flipped)
+    private static bool IsFlipped(ShadeMatchRoom<TColor> room)
+        => room.AlternateKind == AlternateKind.AlternateRoom;
+
+    // A group that reaches through a water surface has a color for its water rooms and one for its dry rooms.
+    private (int Group, bool IsWater) ColorKeyOf(FlipState state, ShadeMatchRoom<TColor> room, int vertex, bool isWater)
+        => (state.Vertices.GroupOf(_firstVertices[room] + vertex), isWater);
+
+    // Matches the rooms that are in the game in one state only: all that are not flipped, or the flipped rooms of one flip map.
+    private void MatchState(IReadOnlyList<ShadeMatchRoom<TColor>> rooms, int flipMap, FlipState state, FlipState baseState, CancellationToken cancellationToken)
+    {
+        _states.Add(flipMap, state);
+
+        var meetings = new List<Meeting>();
+
+        foreach (ShadeMatchRoom<TColor> room in rooms.Where(room => (IsFlipped(room) ? room.AlternateGroup : BaseState) == flipMap))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            FindMeetings(rooms, room, meetings);
+        }
+
+        foreach (Meeting meeting in meetings)
+            state.Vertices.Join(_firstVertices[meeting.Room] + meeting.Vertex, _firstVertices[meeting.OtherRoom] + meeting.OtherVertex);
+
+        foreach (Meeting meeting in meetings)
+            BlendColors(meeting, state, baseState);
+    }
+
+    private static void FindMeetings(IReadOnlyList<ShadeMatchRoom<TColor>> rooms, ShadeMatchRoom<TColor> room, List<Meeting> meetings)
     {
         if (room.InterpolationMode == RoomLightInterpolationMode.NoInterpolate)
             return;
@@ -65,21 +100,17 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
             // Winroomedit swapped every flipped room with its counterpart; here each portal decides. Without flipping, normal rooms and base rooms
             // match each other. Flipped, a flipped room matches flipped rooms of its own alternate group, normal rooms and base rooms; a base room
             // beyond the portal stands for its flipped room when that is of the same group.
-            if (!flipped)
-            {
-                if (room.AlternateKind == AlternateKind.AlternateRoom || otherRoom.AlternateKind == AlternateKind.AlternateRoom)
-                    continue;
-            }
-            else
+            if (IsFlipped(room))
             {
                 if (otherRoom.AlternateKind == AlternateKind.BaseRoom && rooms[otherRoom.AlternateRoom].AlternateGroup == room.AlternateGroup)
                     otherRoom = rooms[otherRoom.AlternateRoom];
 
-                if (room.AlternateKind != AlternateKind.AlternateRoom ||
-                    (otherRoom.AlternateKind == AlternateKind.AlternateRoom && room.AlternateGroup != otherRoom.AlternateGroup))
-                {
+                if (IsFlipped(otherRoom) && room.AlternateGroup != otherRoom.AlternateGroup)
                     continue;
-                }
+            }
+            else if (IsFlipped(otherRoom))
+            {
+                continue;
             }
 
             if (otherRoom.InterpolationMode == RoomLightInterpolationMode.NoInterpolate)
@@ -95,11 +126,11 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
                 continue;
             }
 
-            MatchVertices(room, otherRoom, portal, flipped);
+            FindMeetings(room, otherRoom, portal, meetings);
         }
     }
 
-    private void MatchVertices(ShadeMatchRoom<TColor> room, ShadeMatchRoom<TColor> otherRoom, ShadeMatchPortal portal, bool flipped)
+    private static void FindMeetings(ShadeMatchRoom<TColor> room, ShadeMatchRoom<TColor> otherRoom, ShadeMatchPortal portal, List<Meeting> meetings)
     {
         IReadOnlyList<VectorInt3> corners = portal.Corners;
 
@@ -139,45 +170,50 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
                 continue;
 
             room.OnPortal[i] = true;
-            ShadeMatchSignature signature = SignatureOf(room, position);
 
             for (int j = 0; j < otherRoom.Positions.Length; j++)
             {
-                bool isPresentInLookup = _colors.TryGetValue(signature, out TColor reference);
-
-                if (!isPresentInLookup)
-                    reference = room.Colors[i];
-
                 Vector3 otherPosition = otherRoom.Positions[j];
 
                 bool coincides = room.X + position.X == otherRoom.X + otherPosition.X &&
                                  position.Y == otherPosition.Y &&
                                  room.Z + position.Z == otherRoom.Z + otherPosition.Z;
 
-                if (!coincides)
-                    continue;
-
-                TColor newColor;
-
-                // A flipped room does not blend with a room that is not flipped: it takes the color its base room has there, so the vertex does not
-                // end half way between two transitions.
-                if (flipped && otherRoom.AlternateKind != AlternateKind.AlternateRoom)
-                {
-                    var baseSignature = new ShadeMatchSignature { IsWater = signature.IsWater, AlternateGroup = -1, Position = signature.Position };
-
-                    if (!_colors.TryGetValue(baseSignature, out newColor))
-                        newColor = otherRoom.Colors[j];
-                }
-                else
-                {
-                    newColor = _rules.Blend(otherRoom.Colors[j], reference);
-                }
-
-                if (!isPresentInLookup)
-                    _colors.TryAdd(signature, newColor);
-                else
-                    _colors[signature] = newColor;
+                if (coincides)
+                    meetings.Add(new Meeting(room, i, otherRoom, j));
             }
         }
+    }
+
+    private void BlendColors(Meeting meeting, FlipState state, FlipState baseState)
+    {
+        (ShadeMatchRoom<TColor> room, int vertex, ShadeMatchRoom<TColor> otherRoom, int otherVertex) = meeting;
+        TColor otherColor = otherRoom.Colors[otherVertex];
+
+        (int Group, bool IsWater) key = ColorKeyOf(state, room, vertex, room.IsWater);
+
+        // A flipped room does not blend with a room that is not flipped: it takes the color its base room has there, so the vertex does not
+        // end half way between two transitions.
+        if (IsFlipped(room) && !IsFlipped(otherRoom))
+        {
+            state.Colors[key] = baseState.Colors.TryGetValue(ColorKeyOf(baseState, otherRoom, otherVertex, room.IsWater), out TColor baseColor) ? baseColor : otherColor;
+            return;
+        }
+
+        if (!state.Colors.TryGetValue(key, out TColor reference))
+            reference = room.Colors[vertex];
+
+        state.Colors[key] = _rules.Blend(otherColor, reference);
+    }
+
+    /// <summary>A vertex of a room that coincides with a vertex of the room beyond one of its portals.</summary>
+    private readonly record struct Meeting(ShadeMatchRoom<TColor> Room, int Vertex, ShadeMatchRoom<TColor> OtherRoom, int OtherVertex);
+
+    /// <summary>The groups of vertices that meet while one flip map is on, or none, and the colors that the groups got.</summary>
+    private sealed class FlipState(JoinedVertices vertices)
+    {
+        public JoinedVertices Vertices { get; } = vertices;
+
+        public Dictionary<(int Group, bool IsWater), TColor> Colors { get; } = new();
     }
 }

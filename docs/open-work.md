@@ -383,7 +383,6 @@ references](agents) list; the entries below are wider than one command.
   `ResourcesC.font` with its resource `font.bin`, the sprite font of the old renderer, outside of the tests. Removing it
   changes the golden `Embedded.txt` and its test (`ImageDecodingGoldenTests`), and `InputAndCoreMigrationTests`.
 - `ChunkWriter` with `Compression.Zlib` writes an empty block. Nothing uses it.
-- `ShadeMatchSignature` lies in `Structs.cs`; `PortalShadeMatcher` in `Lighting/` is its only user.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.

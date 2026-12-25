@@ -242,6 +242,22 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: only flip rooms with a portal to a room whose flip room has another type, light effect
   or strength.
 
+## Rooms that only touch keep their own light at a portal
+
+- Issue: [TombEngine/Tomb-Editor#728](https://github.com/TombEngine/Tomb-Editor/issues/728).
+- Engines: all. The colors of the vertices are in the level file.
+- Cause: the compilers give the vertices that rooms share at a portal one color. They kept these colors by the place of
+  the vertex in the level, so all rooms with a portal corner at one place shared a color, also rooms that no portal
+  joins. A dark pair of rooms beside a bright pair got the light of the bright one at the common corner (in TR4 the
+  brightness 4 became 23).
+- Fix: `PortalShadeMatcher` first collects which vertices meet through a portal and joins them into groups
+  (`JoinedVertices`); each group has a color of its own. Rooms that meet by way of another room are one group. Every
+  flip map has groups of its own on top of those of the base state.
+- What stays: how two colors are blended. The meetings are blended one after the other, so the shared color
+  depends on the order of the rooms and is not the exact mean.
+- What changes in existing levels: the color of vertices at portal corners where rooms meet that no portal joins there,
+  also those of flip rooms. No golden changes.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
