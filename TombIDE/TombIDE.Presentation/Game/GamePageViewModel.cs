@@ -74,7 +74,13 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 
 		// A change of the splash settings or of the notes waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
 		session.RegisterPendingWork(Splash.FlushAsync);
-		session.RegisterPendingWork(Notes.FlushAsync);
+		session.RegisterPendingWork(() =>
+		{
+			Notes.SaveNow();
+
+			return Task.CompletedTask;
+		});
+
 		session.PropertyChanged += OnSessionPropertyChanged;
 
 		Loaded = LoadAsync();
@@ -328,7 +334,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			_ = FlushQuietlyAsync(Splash.FlushAsync, "splash screen");
 
 		if (Notes.HasPendingSave)
-			_ = FlushQuietlyAsync(Notes.FlushAsync, "notes for agents");
+			_ = FlushQuietlyAsync(() => RequestLeaveAsync(isClosing: false), "notes for agents");
 	}
 
 	private async Task FlushQuietlyAsync(Func<Task> flush, string subject)
@@ -341,6 +347,21 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 		{
 			s_logger.Error(exception, "The changes of the {0} of {1} could not be saved when the page was left.", subject, Session.Name);
 		}
+	}
+
+	/// <inheritdoc/>
+	public override bool HasUnsavedWork => Notes.HasPendingSave;
+
+	/// <inheritdoc/>
+	public override async Task<bool> RequestLeaveAsync(bool isClosing)
+	{
+		if (await Notes.RequestLeaveAsync(isClosing))
+			return true;
+
+		// The question can come while the session is still on its way to another page.
+		_services.Dispatcher.Post(() => _ = Reveal(new GameScrollRequest(GameSectionIds.Notes)));
+
+		return false;
 	}
 
 	/// <inheritdoc/>

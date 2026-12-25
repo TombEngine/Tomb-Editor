@@ -480,6 +480,8 @@ Without a connected agent nothing here can be noticed.
 
 The notes of a level are written with OK or Apply and dropped with Cancel, and undo does not take them back. TombIDE
 saves them while you write. When something else changes the file while you are writing, you are asked which text stays.
+TombIDE asks once more before you leave the page or close the project; Cancel, Escape and the X go back to the notes with
+both texts as they were. When the notes cannot be saved, the project does not close without asking.
 
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
 triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are

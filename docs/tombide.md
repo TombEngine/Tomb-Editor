@@ -136,8 +136,10 @@ the two comes last (`DeferredStudioMount`).
 - **Publish.** `PublishService` writes a release archive of the files the engine's `ReleaseLayout` names, with the launcher and README at its root; the `.tide`
   folder never ships and nothing outside `Engine` is reached. The zip is written beside its final place and moved when complete.
 - **Game page.** One scrolling page with five sections (Project, Notes for AI agents, Launcher icon, Splash screen, In-game images) and a jump bar that counts the problems of each.
-  The notes are the file `AGENTS.md` beside the project file, saved a moment after a change (`AgentNotesSectionViewModel`). The image slots come from engine
-  data. The page cannot be left while it writes something, reads project files again when shown, and steps through problems with F8.
+  The notes are the file `AGENTS.md` beside the project file, saved a moment after a change (`AgentNotesSectionViewModel`). Before the page is left and before the project
+  closes the page settles what is in no file yet (`ShellPageViewModel.RequestLeaveAsync`), always before the studio asks about its documents; the launch of the game and a
+  release write what they can (`RegisterPendingWork`) and ask nothing. The image slots come from engine data. The page cannot be left while it writes
+  something, reads project files again when shown, and steps through problems with F8.
 - **Agent bridge of the shell.** A second agent bridge (`tombide-projects`, relayed by `TombIDE.exe --mcp-relay projects`) serves the commands of the
   projects, levels, plugins, builds and game (`TombIDE/Agent`) over the command host of the shell, with or without an open project. It is a tool of its own in
   the agent settings of the suite (`AgentTools.TombIdeProjects`, read through the store that `StudioContainers.AgentSettings` shares), with its own switch,

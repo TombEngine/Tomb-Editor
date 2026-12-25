@@ -36,6 +36,18 @@ public interface IShellPrompts
 	Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText);
 
 	/// <summary>
+	/// Asks the user to choose between two things that cannot be undone. The box has three buttons, and the one that does neither is the default and the answer of Escape and of the X, so that nothing
+	/// is lost without a choice.
+	/// </summary>
+	/// <param name="title">The title of the box.</param>
+	/// <param name="message">What the choice is about.</param>
+	/// <param name="firstText">The text of the button of the first choice.</param>
+	/// <param name="secondText">The text of the button of the second choice.</param>
+	/// <param name="cancelText">The text of the button that does neither.</param>
+	/// <returns><see langword="true"/> for the first choice and <see langword="false"/> for the second; <see langword="null"/> when the user chose neither or closed the box.</returns>
+	Task<bool?> ChooseAsync(string title, string message, string firstText, string secondText, string cancelText);
+
+	/// <summary>
 	/// Shows the About window that the editors share, with the banner of TombIDE, and waits until the user closes it.
 	/// </summary>
 	void ShowAbout();

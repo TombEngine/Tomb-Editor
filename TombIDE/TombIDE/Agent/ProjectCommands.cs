@@ -330,6 +330,12 @@ internal sealed class ProjectCommands(
 		if (session.HasUnsavedWork)
 			throw new CommandUnavailableException($"The project '{session.Name}' has unsaved documents in its Scripting Studio. The user saves or discards them, then the project can be closed.");
 
+		// The notes that wait a moment are written; the ones that are left are a question to the user.
+		await session.FlushPendingWorkAsync().ConfigureAwait(true);
+
+		if (session.HasUnsavedPageWork)
+			throw new CommandUnavailableException($"The project '{session.Name}' has notes on its Game page that are not in their file: something else changed the file, or it cannot be written. The user settles that there, then the project can be closed.");
+
 		string file = session.ProjectFile;
 
 		if (!await shell.CloseSessionAsync(session).ConfigureAwait(true))

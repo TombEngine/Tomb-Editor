@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using TombIDE.Presentation.Shell.Notices;
 
 namespace TombIDE.Presentation.Shell.Pages;
@@ -31,6 +32,19 @@ public abstract class ShellPageViewModel : ObservableObject, IDisposable
 	/// it until the operation ends or is canceled, so that the operation is never left without its page or started a second time from a new one.
 	/// </summary>
 	public virtual bool CanLeave => true;
+
+	/// <summary>
+	/// Gets a value indicating whether the page holds something of the user that is in no file yet, so that a program that ends without asking would lose it.
+	/// </summary>
+	public virtual bool HasUnsavedWork => false;
+
+	/// <summary>
+	/// Settles what the page holds of the user before the project closes, or before something takes the user to another page to ask there. The page saves what it can, and asks about the rest.
+	/// </summary>
+	/// <param name="isClosing"><see langword="true"/> when the project closes, so that what the page still holds afterwards is lost.</param>
+	/// <returns><see langword="true"/> to go on; <see langword="false"/> when the user wants to stay on the page, which then is in front of its project and holds everything as it was.</returns>
+	public virtual Task<bool> RequestLeaveAsync(bool isClosing)
+		=> Task.FromResult(true);
 
 	/// <summary>
 	/// Lets go of what the page registered outside itself (the messages of the session). The session calls it once for each page: when it ends, for the pages that its factory kept, and when it

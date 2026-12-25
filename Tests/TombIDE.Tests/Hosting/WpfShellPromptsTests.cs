@@ -44,6 +44,21 @@ public class WpfShellPromptsTests
 		Assert.AreEqual(ModalButtonRoles.Default | ModalButtonRoles.Cancel, messages.ChoiceRoles[1]);
 	}
 
+	[TestMethod]
+	[DataRow(0, true)]
+	[DataRow(1, false)]
+	[DataRow(2, null)]
+	public async Task AChoiceHasAThirdButtonThatDoesNeitherAndIsTheAnswerOfEscape(int button, bool? expected)
+	{
+		var messages = new RecordingMessages { ChosenButton = button };
+		var prompts = new WpfShellPrompts(messages);
+
+		Assert.AreEqual(expected, await prompts.ChooseAsync("Notes", "Which text stays?", "Replace the File", "Drop My Text", "Cancel"));
+
+		CollectionAssert.AreEqual(new[] { "Replace the File", "Drop My Text", "Cancel" }, messages.Choices);
+		CollectionAssert.AreEqual(new[] { ModalButtonRoles.None, ModalButtonRoles.None, ModalButtonRoles.Default | ModalButtonRoles.Cancel }, messages.ChoiceRoles);
+	}
+
 	private sealed class RecordingMessages : IMessageBoxService
 	{
 		public List<(string Message, string? Caption, MessageBoxButtons Buttons, MessageBoxIcon Icon)> Shown { get; } = [];
