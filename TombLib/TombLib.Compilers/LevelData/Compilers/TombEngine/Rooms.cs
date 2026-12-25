@@ -190,8 +190,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
             RoomLightEffect lightEffect = lighting.Effect;
-            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
-            List<PortalInstance> waterPortals = lighting.WaterPortals;
 
             // Light effect
             newRoom.WaterScheme = lighting.WaterScheme;
@@ -580,92 +578,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 // Now we need to build final normals, tangents, bitangents
             }
 
-            // Assign vertex effects
-
-            List<PortalSurface> portalSurfaces = [.. room.PortalsCache.Select(portal => new PortalSurface(portal))];
-
-            for (int i = 0; i < newRoom.Vertices.Count; ++i)
-            {
-                var trVertex = newRoom.Vertices[i];
-                bool allowGlow = true;
-
-                var xv = (int)(trVertex.Position.X / Level.SectorSizeUnit);
-                var zv = (int)(trVertex.Position.Z / Level.SectorSizeUnit);
-
-                // Check for vertex out of room bounds
-                if (xv <= 0 || zv <= 0 || xv >= room.NumXSectors || zv >= room.NumZSectors)
-                    continue;
-
-                var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
-
-                foreach (PortalSurface surface in portalSurfaces)
-                {
-                    PortalInstance portal = surface.Portal;
-                    Room roomBehind = surface.RoomBehind;
-                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
-
-                    PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
-                    bool isTraversablePortal = corner.IsTraversable;
-
-                    // Preemptively disable movement for all portal faces
-                    if (surface.Contains(pos))
-                        trVertex.Locked = true;
-
-                    // A bit complex but working code for water surface movement.
-                    // Works better than winroomedit as it takes adjacent portals into account.
-                    if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(pos))
-                    {
-                        // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
-                        if (corner.IsOpenSurface)
-                        {
-                            trVertex.Locked = false;
-                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
-                        }
-                    }
-
-                    if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
-                    {
-                        // Assign mist, if set, for vertices inside portal
-                        if (surface.ContainsInside(pos))
-                        {
-                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
-                            break;
-                        }
-                    }
-                    else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
-                        ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
-                    {
-                        // Assign reflection, if set, for all enclosed portal faces
-                        if (surface.Contains(pos))
-                        {
-                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
-                            break;
-                        }
-                    }
-
-                    if (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement)
-                    {
-                        if (surface.Contains(pos))
-                        {
-                            // Disable glow for portal faces, if room light interp mode is not sharp-cut
-                            if (interpMode != RoomLightInterpolationMode.NoInterpolate)
-                                allowGlow = false;
-
-                            // Disable effect if adjoining room effect strength is different
-                            if ((otherRoomLightEffect == RoomLightEffect.Glow || otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
-                                roomBehind.Properties.LightEffectStrength != room.Properties.LightEffectStrength)
-                                allowGlow = false;
-                        }
-                    }
-                }
-
-                if (lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement)
-                    trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
-                if (allowGlow && (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement))
-                    trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
-
-                newRoom.Vertices[i] = trVertex;
-            }
+            TombEngineVertexEffects.Assign(room, lighting, newRoom.Vertices);
 
             // Build portals
             ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
