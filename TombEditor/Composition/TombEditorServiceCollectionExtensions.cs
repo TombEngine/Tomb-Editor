@@ -282,7 +282,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<BlueprintCommandContributor>();
 
         // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
-        services.AddSingleton<ITexturingServices, TexturingServices>();
         services.AddCommandGroup<TexturingCommandContributor>();
 
         // Texturing assistant: the tile analysis of texture pages and the consistency check of the texturing of rooms, which reports and suggests and changes nothing.
@@ -313,7 +312,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<ImportedGeometryCommandContributor>();
 
         // Level setup: the game version, paths and options of the level, and its wads and sound catalogs.
-        services.AddSingleton<ILevelSetupServices, LevelSetupServices>();
         services.AddCommandGroup<LevelSetupCommandContributor>();
 
         // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.

@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Texturing;
@@ -30,7 +31,7 @@ namespace TombEditor.Commands.Texturing;
 public sealed class TexturingCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ITexturingServices services,
+    ICurrent<ITexturingServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(s_claim, runner, states, text)
 {
@@ -47,22 +48,22 @@ public sealed class TexturingCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<TexturePreviewArguments, TexturePreviewResult>(TexturingCommandIds.Preview, "Texturing.Preview", (arguments, context) => Attach(services.Preview(arguments), context));
-        yield return Query<TextureSheetArguments, TextureSheetResult>(TexturingCommandIds.Sheet, "Texturing.Sheet", (arguments, context) => Attach(services.Sheet(arguments), context));
-        yield return Query<GetTileMapsArguments, TileMapsResult>(TexturingCommandIds.GetTileMaps, "Texturing.GetTileMaps", services.GetTileMaps);
+        yield return Query<TexturePreviewArguments, TexturePreviewResult>(TexturingCommandIds.Preview, "Texturing.Preview", (arguments, context) => Attach(services.Value.Preview(arguments), context));
+        yield return Query<TextureSheetArguments, TextureSheetResult>(TexturingCommandIds.Sheet, "Texturing.Sheet", (arguments, context) => Attach(services.Value.Sheet(arguments), context));
+        yield return Query<GetTileMapsArguments, TileMapsResult>(TexturingCommandIds.GetTileMaps, "Texturing.GetTileMaps", arguments => services.Value.GetTileMaps(arguments));
 
-        yield return Core<ApplyTextureArguments, TexturingResult>(TexturingCommandIds.Apply, "Texturing.Apply", services.Apply);
-        yield return Core<ApplyFaceTexturesArguments, TexturingResult>(TexturingCommandIds.ApplyFaces, "Texturing.ApplyFaces", services.ApplyFaces);
-        yield return Core<ClearTexturesArguments, TexturingResult>(TexturingCommandIds.Clear, "Texturing.Clear", services.Clear);
-        yield return Core<CopyRoomTexturingArguments, CopyTexturingResult>(TexturingCommandIds.CopyRoom, "Texturing.CopyRoom", services.CopyRoom);
-        yield return Core<LoadTexturesArguments, LoadTexturesResult>(TexturingCommandIds.Load, "Texturing.Load", services.Load);
-        yield return Core<RemoveTextureArguments, RemoveTextureResult>(TexturingCommandIds.Remove, "Texturing.Remove", services.Remove);
-        yield return Core<ReplaceTextureArguments, ReplaceTextureResult>(TexturingCommandIds.Replace, "Texturing.Replace", services.Replace);
-        yield return Core<SetFootstepArguments, SetFootstepResult>(TexturingCommandIds.SetFootstep, "Texturing.SetFootstep", services.SetFootstep);
-        yield return Core<SetBumpArguments, SetBumpResult>(TexturingCommandIds.SetBump, "Texturing.SetBump", services.SetBump);
-        yield return Core<AddAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.AddAnimatedSet, "Texturing.AddAnimatedSet", services.AddAnimatedSet);
-        yield return Core<EditAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.EditAnimatedSet, "Texturing.EditAnimatedSet", services.EditAnimatedSet);
-        yield return Core<RemoveAnimatedSetArguments, RemoveAnimatedSetResult>(TexturingCommandIds.RemoveAnimatedSet, "Texturing.RemoveAnimatedSet", services.RemoveAnimatedSet);
+        yield return Core<ApplyTextureArguments, TexturingResult>(TexturingCommandIds.Apply, "Texturing.Apply", arguments => services.Value.Apply(arguments));
+        yield return Core<ApplyFaceTexturesArguments, TexturingResult>(TexturingCommandIds.ApplyFaces, "Texturing.ApplyFaces", arguments => services.Value.ApplyFaces(arguments));
+        yield return Core<ClearTexturesArguments, TexturingResult>(TexturingCommandIds.Clear, "Texturing.Clear", arguments => services.Value.Clear(arguments));
+        yield return Core<CopyRoomTexturingArguments, CopyTexturingResult>(TexturingCommandIds.CopyRoom, "Texturing.CopyRoom", arguments => services.Value.CopyRoom(arguments));
+        yield return Core<LoadTexturesArguments, LoadTexturesResult>(TexturingCommandIds.Load, "Texturing.Load", arguments => services.Value.Load(arguments));
+        yield return Core<RemoveTextureArguments, RemoveTextureResult>(TexturingCommandIds.Remove, "Texturing.Remove", arguments => services.Value.Remove(arguments));
+        yield return Core<ReplaceTextureArguments, ReplaceTextureResult>(TexturingCommandIds.Replace, "Texturing.Replace", arguments => services.Value.Replace(arguments));
+        yield return Core<SetFootstepArguments, SetFootstepResult>(TexturingCommandIds.SetFootstep, "Texturing.SetFootstep", arguments => services.Value.SetFootstep(arguments));
+        yield return Core<SetBumpArguments, SetBumpResult>(TexturingCommandIds.SetBump, "Texturing.SetBump", arguments => services.Value.SetBump(arguments));
+        yield return Core<AddAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.AddAnimatedSet, "Texturing.AddAnimatedSet", arguments => services.Value.AddAnimatedSet(arguments));
+        yield return Core<EditAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.EditAnimatedSet, "Texturing.EditAnimatedSet", arguments => services.Value.EditAnimatedSet(arguments));
+        yield return Core<RemoveAnimatedSetArguments, RemoveAnimatedSetResult>(TexturingCommandIds.RemoveAnimatedSet, "Texturing.RemoveAnimatedSet", arguments => services.Value.RemoveAnimatedSet(arguments));
     }
 
     private static TResult Attach<TResult>(TexturePicture<TResult> picture, CommandContext context)

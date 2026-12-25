@@ -9,6 +9,7 @@ using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
@@ -17,6 +18,7 @@ using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Seams;
 using TombEditor.Commands.Spatial;
+using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Triggers;
@@ -71,6 +73,10 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddScoped<ILightServices, LightServices>();
         services.TryAddScoped<ITriggerServices, TriggerServices>();
         services.TryAddScoped<IVolumeServices, VolumeServices>();
+
+        // The textures and the settings of the level.
+        services.TryAddScoped<ILevelSetupServices, LevelSetupServices>();
+        services.TryAddScoped<ITexturingServices, TexturingServices>();
         services.TryAddScoped<ObjectEdits>();
         services.TryAddScoped<ObjectLookup>();
         services.TryAddScoped<ObjectProperties>();

@@ -7,9 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
-using TombEditor.Documents;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
@@ -19,15 +18,26 @@ using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.LevelSetup;
 
 /// <summary>
-/// The cores of the LevelSetup command group (see <see cref="ILevelSetupServices"/>). The service holds no state: it reads the editor of the accessor when a method runs. Every edit builds a copy of
-/// the settings and applies it with <see cref="Editor.UpdateLevelSettingsWithUndo"/>, as the level settings window does, so the change is one undo step.
+/// The cores of the LevelSetup command group (see <see cref="ILevelSetupServices"/>). The service belongs to one level session. Every edit builds a copy of the
+/// settings and applies it with <see cref="EditorUndoManager.UpdateLevelSettingsWithUndo"/>, as the level settings window does, so the change is one undo step.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="userSettings">Gives the options of the user.</param>
+/// <param name="resources">Adds and removes the wads and the sound catalogs of the level.</param>
+/// <param name="textures">Reloads the textures of the level.</param>
+public sealed class LevelSetupServices(
+    LevelSession session,
+    EditorUndoManager history,
+    ISettings userSettings,
+    WadAndCatalogFiles resources,
+    LevelTextureFiles textures)
+    : ILevelSetupServices
 {
     private const int MaxLoadedFiles = 16;
 
@@ -37,11 +47,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     // The error of a reloaded file without a path.
     private const string NoPathError = "The file has no path, so nothing was read; a texture without a path shows the unloaded placeholder.";
 
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public LevelSettingsResult Get()
@@ -219,8 +226,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         if (changed.Count > 0)
         {
-            CommandResources.EnsureNoChangePending(Current);
-            Current.UpdateLevelSettingsWithUndo(replacement);
+            CommandResources.EnsureNoChangePending(history);
+            history.UpdateLevelSettingsWithUndo(replacement);
         }
 
         return new EditLevelSettingsResult(Get(), changed, notes);
@@ -294,8 +301,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (arguments.SwitchEngine)
             SwitchEngine(replacement, notes);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(before, notes);
     }
@@ -314,8 +321,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         replacement.Wads.RemoveAt(arguments.Index);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, []);
     }
@@ -340,8 +347,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (arguments.SelectAllSounds)
             UsedSounds.AddOfCatalog(replacement, catalog);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, []);
     }
@@ -360,8 +367,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         replacement.SoundCatalogs.RemoveAt(arguments.Index);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
         return Resources(settings.GameVersion, ["The selected sounds stay selected; a sound that no catalog holds any more is left out by the compiler."]);
     }
@@ -409,22 +416,21 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
                 throw new CommandInvalidArgumentsException($"The kind {kind} is not known; give wads, soundCatalogs or textures.");
         }
 
-        CommandResources.EnsureNoChangePending(Current);
+        CommandResources.EnsureNoChangePending(history);
 
         HashSet<ReloadedResource> kinds = [.. arguments.Kinds];
-        var objectFiles = Current.Service<WadAndCatalogFiles>();
 
         // The reload commands of the menus, without their dialogs: a file that cannot be read keeps its load error, which the answer lists.
         DiskFileStamp?[] loadedWads = [.. Level.Settings.Wads.Select(static wad => wad.Wad?.KnownFile)];
 
         if (kinds.Contains(ReloadedResource.Wads))
-            objectFiles.ReloadWads(null);
+            resources.ReloadWads(null);
 
         if (kinds.Contains(ReloadedResource.SoundCatalogs))
-            objectFiles.ReloadSoundCatalogs(null);
+            resources.ReloadSoundCatalogs(null);
 
         if (kinds.Contains(ReloadedResource.Textures))
-            Current.Service<LevelTextureFiles>().ReloadAll();
+            textures.ReloadAll();
 
         LevelSettings settings = Level.Settings;
         var failed = new List<ReloadFailure>();
@@ -527,8 +533,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             return;
 
         // A TR4 wad cannot be told apart from a wad of an NG engine, so the default NG engine of the editor wins over TR4.
-        if (incoming == TRVersion.Game.TR4 && Current.Settings.Get(GeneralSettings.DefaultGameVersion).IsNG())
-            incoming = Current.Settings.Get(GeneralSettings.DefaultGameVersion);
+        if (incoming == TRVersion.Game.TR4 && userSettings.Get(GeneralSettings.DefaultGameVersion).IsNG())
+            incoming = userSettings.Get(GeneralSettings.DefaultGameVersion);
 
         replacement.GameVersion = incoming;
         replacement.ConvertLevelExtension();

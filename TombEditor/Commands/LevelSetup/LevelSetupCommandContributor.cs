@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelSetup;
@@ -18,7 +19,7 @@ namespace TombEditor.Commands.LevelSetup;
 public sealed class LevelSetupCommandContributor(
     InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILevelSetupServices services,
+    ICurrent<ILevelSetupServices> services,
     ILocalizationService? text = null)
     : CommandGroupContributor(CommandGroupClaim.None.Including([.. InteractiveCommandIds]), runner, states, text)
 {
@@ -34,13 +35,13 @@ public sealed class LevelSetupCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<LevelSettingsResult>(LevelSetupCommandIds.Get, "LevelSetup.Get", services.Get);
-        yield return Core<EditLevelSettingsArguments, EditLevelSettingsResult>(LevelSetupCommandIds.Edit, "LevelSetup.Edit", services.Edit);
-        yield return Core<AddWadsArguments, LevelResourcesResult>(LevelSetupCommandIds.AddWads, "LevelSetup.AddWads", services.AddWads);
-        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveWad, "LevelSetup.RemoveWad", services.RemoveWad);
-        yield return Core<AddSoundCatalogArguments, LevelResourcesResult>(LevelSetupCommandIds.AddSoundCatalog, "LevelSetup.AddSoundCatalog", services.AddSoundCatalog);
-        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveSoundCatalog, "LevelSetup.RemoveSoundCatalog", services.RemoveSoundCatalog);
-        yield return Query<SoundListArguments, SoundListResult>(LevelSetupCommandIds.ListSounds, "LevelSetup.ListSounds", services.ListSounds);
-        yield return Core<ReloadResourcesArguments, ReloadResourcesResult>(LevelSetupCommandIds.ReloadResources, "LevelSetup.ReloadResources", services.ReloadResources);
+        yield return Query<LevelSettingsResult>(LevelSetupCommandIds.Get, "LevelSetup.Get", () => services.Value.Get());
+        yield return Core<EditLevelSettingsArguments, EditLevelSettingsResult>(LevelSetupCommandIds.Edit, "LevelSetup.Edit", arguments => services.Value.Edit(arguments));
+        yield return Core<AddWadsArguments, LevelResourcesResult>(LevelSetupCommandIds.AddWads, "LevelSetup.AddWads", arguments => services.Value.AddWads(arguments));
+        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveWad, "LevelSetup.RemoveWad", arguments => services.Value.RemoveWad(arguments));
+        yield return Core<AddSoundCatalogArguments, LevelResourcesResult>(LevelSetupCommandIds.AddSoundCatalog, "LevelSetup.AddSoundCatalog", arguments => services.Value.AddSoundCatalog(arguments));
+        yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveSoundCatalog, "LevelSetup.RemoveSoundCatalog", arguments => services.Value.RemoveSoundCatalog(arguments));
+        yield return Query<SoundListArguments, SoundListResult>(LevelSetupCommandIds.ListSounds, "LevelSetup.ListSounds", arguments => services.Value.ListSounds(arguments));
+        yield return Core<ReloadResourcesArguments, ReloadResourcesResult>(LevelSetupCommandIds.ReloadResources, "LevelSetup.ReloadResources", arguments => services.Value.ReloadResources(arguments));
     }
 }

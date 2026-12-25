@@ -395,7 +395,7 @@ public class LevelDataCommandTests
             rig.Editor.Level.Settings.Wads.Clear();
 
             // Asked of the service, because the answer of the command cannot hold the number of the wad.
-            LevelResourcesResult wads = new LevelSetupServices(new EditorAccessor(() => rig.Editor)).AddWads(new AddWadsArguments([NewerWadFile]));
+            LevelResourcesResult wads = rig.Editor.Service<ILevelSetupServices>().AddWads(new AddWadsArguments([NewerWadFile]));
 
             Assert.IsTrue(wads.Wads[0].Loaded, wads.Wads[0].Error);
             Assert.IsFalse(wads.EngineChanged);
@@ -755,7 +755,7 @@ public class LevelDataCommandTests
     private static string WithFile(Editor editor, Func<LevelSettings, int> add)
     {
         int index = add(editor.Level.Settings);
-        string fingerprint = new LevelSetupServices(new EditorAccessor(() => editor)).Get().Fingerprint;
+        string fingerprint = editor.Service<ILevelSetupServices>().Get().Fingerprint;
 
         return Json(new { index, fingerprint });
     }

@@ -6,9 +6,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombEditor.Commands.LevelInfo;
-using TombEditor.Composition;
-using TombEditor.Texturing;
+using TombEditor.Documents;
+using TombEditor.Modes;
 using TombEditor.Sessions;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -18,11 +19,12 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Texturing;
 
 /// <summary>
-/// The cores of the Texturing group (<see cref="ITexturingServices"/>). The service holds no state: it reads the editor of the accessor when a core runs.
+/// The cores of the Texturing group (<see cref="ITexturingServices"/>). The service belongs to one level session.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,9 +37,24 @@ namespace TombEditor.Commands.Texturing;
 /// that lists the animated sets of the replaced settings closes, as it does after an undo of the settings.
 /// </para>
 /// </remarks>
-/// <param name="editor">Gives the editor.</param>
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="modes">The mode, the tool and the action of the editor.</param>
+/// <param name="userSettings">Gives the options of the user.</param>
 /// <param name="levelInfo">Gives <c>textures.list</c>, whose fingerprint and entries the answers repeat.</param>
-public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfoServices> levelInfo) : ITexturingServices
+/// <param name="faceTexturing">Textures faces.</param>
+/// <param name="textures">Adds, removes and replaces the textures of the level.</param>
+public sealed class TexturingServices(
+    LevelSession session,
+    EditorUndoManager history,
+    ILevelDocument document,
+    IModeService modes,
+    ISettings userSettings,
+    ILevelInfoServices levelInfo,
+    FaceTexturing faceTexturing,
+    LevelTextureFiles textures)
+    : ITexturingServices
 {
     /// <summary>The most faces that an answer lists.</summary>
     public const int MaxListedFaces = 64;
@@ -56,14 +73,8 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
     private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
 
-    private Editor Current
-        => editor.Current;
-
-    private FaceTexturing Faces
-        => Current.Service<FaceTexturing>();
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public TexturePicture<TexturePreviewResult> Preview(TexturePreviewArguments arguments)
@@ -94,7 +105,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
             picture.Height,
             TexturePreviewImages.IsBlank(texture.Image, pixels),
             name,
-            levelInfo.Value.ListTextures().Fingerprint);
+            levelInfo.ListTextures().Fingerprint);
 
         return new TexturePicture<TexturePreviewResult>(result, name, ToPng(picture));
     }
@@ -134,7 +145,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
             sheet.Rows,
             [.. sheet.Tiles.Select(static tile => new SheetTileInfo(tile.Index, tile.Column, tile.Row, ToRect(tile.Pixels), tile.Blank))],
             name,
-            levelInfo.Value.ListTextures().Fingerprint);
+            levelInfo.ListTextures().Fingerprint);
 
         return new TexturePicture<TextureSheetResult>(result, name, ToPng(sheet.Image));
     }
@@ -171,7 +182,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
             var selection = new SectorSelection { Region = area };
 
             foreach (Direction direction in s_wallDirections)
-                Faces.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
+                faceTexturing.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
         });
 
         return WithAlikeTriangles(result, room, surfaces);
@@ -230,9 +241,9 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         if (changes)
         {
-            Current.UndoManager.PushGeometryChanged(target);
+            history.PushGeometryChanged(target);
             RoomTextureCopy.Apply(target, plan);
-            Current.RoomTextureChange(target);
+            document.AnnounceRoomTextureChange(target);
         }
 
         FaceTextureSnapshot after = FaceTextureSnapshot.Capture(target, targetArea);
@@ -269,15 +280,15 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
         if (failures.Length > 0)
             throw new CommandRefusedException("No texture was loaded, because these files could not be read: " + string.Join("; ", failures), PopupType.Warning);
 
-        CommandResources.EnsureNoChangePending(Current);
+        CommandResources.EnsureNoChangePending(history);
 
-        using (Current.BeginResourceChange(changed => changed.Textures.AddRange(loaded)))
+        using (history.BeginResourceChange(changed => changed.Textures.AddRange(loaded)))
         {
             settings.Textures.AddRange(loaded);
-            Current.LoadedTexturesChange();
+            document.AnnounceLoadedTexturesChange();
         }
 
-        TextureListResult list = levelInfo.Value.ListTextures();
+        TextureListResult list = levelInfo.ListTextures();
 
         return new LoadTexturesResult([.. loaded.Select(texture => list.Textures[settings.Textures.IndexOf(texture)])], list.Fingerprint);
     }
@@ -292,17 +303,16 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
         int faces = Level.ExistingRooms.Sum(room => room.Sectors.Cast<Sector>().Sum(sector => sector.GetFaceTextures().Values.Count(area => area.Texture == texture)));
         int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.Service<LevelTextureFiles>().Remove(texture);
+        CommandResources.EnsureNoChangePending(history);
+        textures.Remove(texture);
 
-        return new RemoveTextureResult(name, faces, frames, levelInfo.Value.ListTextures().Fingerprint);
+        return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
     public ReplaceTextureResult Replace(ReplaceTextureArguments arguments)
     {
-        Editor current = Current;
-        Level level = current.Level;
+        Level level = Level;
         LevelSettings settings = level.Settings;
         TextureRegion from = arguments.From ?? throw new CommandInvalidArgumentsException("Give from: the area of a texture to replace.");
         LevelTexture source = TextureLookup.GetLoaded(settings, from.Texture);
@@ -336,10 +346,10 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
         int frameCount = arguments.AnimatedSets ? settings.AnimatedTextureSets.Sum(set => set.Frames.Count(remap.Matches)) : 0;
 
         if (changedRooms.Length > 0 || frameCount > 0)
-            CommandResources.EnsureNoChangePending(current);
+            CommandResources.EnsureNoChangePending(history);
 
         // The rooms are captured before they change; the moved frames of the animated sets are part of the same undo step.
-        UndoRedoInstance[] geometry = [.. changedRooms.Select(entry => (UndoRedoInstance)new GeometryUndoInstance(current.UndoManager, entry.Room))];
+        UndoRedoInstance[] geometry = [.. changedRooms.Select(entry => (UndoRedoInstance)new GeometryUndoInstance(history, entry.Room))];
         var counts = new List<RoomFaceCount>(changedRooms.Length);
 
         foreach ((int slot, Room room) in changedRooms)
@@ -350,22 +360,22 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
             LevelSettings replacement = settings.Clone();
 
             remap.ApplyTo(replacement.AnimatedTextureSets);
-            current.UpdateLevelSettingsWithUndo(replacement, geometry);
+            history.UpdateLevelSettingsWithUndo(replacement, geometry);
         }
         else if (geometry.Length > 0)
         {
-            current.UndoManager.Push([.. geometry]);
+            history.Push([.. geometry]);
         }
 
         foreach ((_, Room room) in changedRooms)
         {
-            room.Rebuild(current.ShouldRelight, current.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            current.RoomTextureChange(room);
+            room.Rebuild(modes.ShouldRelight(), userSettings.Get(Settings.ViewportSettings.HighQualityLightPreview));
+            document.AnnounceRoomTextureChange(room);
         }
 
         TextureRect? answered = destination is null ? null : new TextureRect(destinationArea.X0, destinationArea.Y0, destinationArea.X1, destinationArea.Y1);
 
-        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.Value.ListTextures().Fingerprint);
+        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -387,10 +397,10 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
         LevelSettings replacement = settings.Clone();
         replacement.AnimatedTextureSets.Add(set);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
-        TextureListResult list = levelInfo.Value.ListTextures();
+        TextureListResult list = levelInfo.ListTextures();
 
         return new AnimatedSetResult(list.AnimatedSets[^1], list.Fingerprint);
     }
@@ -421,10 +431,10 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         SetSpeeds(set, arguments.Fps, arguments.UvRotate, arguments.TenUvRotateDirection, arguments.TenUvRotateSpeed);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
-        TextureListResult list = levelInfo.Value.ListTextures();
+        TextureListResult list = levelInfo.ListTextures();
 
         return new AnimatedSetResult(list.AnimatedSets[index], list.Fingerprint);
     }
@@ -436,15 +446,15 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         LevelSettings settings = Level.Settings;
         int index = CheckSet(settings, arguments.Set);
-        AnimatedSetInfo removed = levelInfo.Value.ListTextures().AnimatedSets[index];
+        AnimatedSetInfo removed = levelInfo.ListTextures().AnimatedSets[index];
         LevelSettings replacement = settings.Clone();
 
         replacement.AnimatedTextureSets.RemoveAt(index);
 
-        CommandResources.EnsureNoChangePending(Current);
-        Current.UpdateLevelSettingsWithUndo(replacement);
+        CommandResources.EnsureNoChangePending(history);
+        history.UpdateLevelSettingsWithUndo(replacement);
 
-        return new RemoveAnimatedSetResult(removed, levelInfo.Value.ListTextures().Fingerprint);
+        return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -479,7 +489,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
             settings.Engine.Textures.HasFootStepSounds ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
             bumpLevels,
             bumpFile,
-            levelInfo.Value.ListTextures().Fingerprint);
+            levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -519,12 +529,12 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         if (changed > 0)
         {
-            CommandResources.EnsureNoChangePending(Current);
-            Current.UpdateLevelSettingsWithUndo(replacement);
-            Current.TextureSoundsChange();
+            CommandResources.EnsureNoChangePending(history);
+            history.UpdateLevelSettingsWithUndo(replacement);
+            document.AnnounceTextureSoundsChange();
         }
 
-        return new SetFootstepResult(index, ToRect(pixels), arguments.Sound, CountOf(tiles), changed, levelInfo.Value.ListTextures().Fingerprint);
+        return new SetFootstepResult(index, ToRect(pixels), arguments.Sound, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -556,12 +566,12 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         if (changed > 0)
         {
-            CommandResources.EnsureNoChangePending(Current);
-            Current.UpdateLevelSettingsWithUndo(replacement);
-            Current.BumpmapsChange();
+            CommandResources.EnsureNoChangePending(history);
+            history.UpdateLevelSettingsWithUndo(replacement);
+            document.AnnounceBumpmapsChange();
         }
 
-        return new SetBumpResult(index, ToRect(pixels), arguments.Level, CountOf(tiles), changed, levelInfo.Value.ListTextures().Fingerprint);
+        return new SetBumpResult(index, ToRect(pixels), arguments.Level, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
     }
 
     // The windows snap their selection to squares of 64 pixels; an area off that grid is refused rather than widened, so the answer never covers more than was asked.
@@ -614,7 +624,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
                 if (face.Face.IsCeiling())
                     faceTexture.Mirror();
 
-                Faces.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
+                faceTexturing.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
             }
         });
     }
@@ -627,9 +637,9 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
         if (matched > 0)
         {
-            Faces.PushTextureUndo(room, texture);
+            faceTexturing.PushTextureUndo(room, texture);
             apply();
-            Current.RoomTextureChange(room);
+            document.AnnounceRoomTextureChange(room);
         }
 
         FaceTextureSnapshot after = FaceTextureSnapshot.Capture(room, area);
@@ -675,7 +685,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
         if (ceiling)
             spread.Mirror();
 
-        Faces.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
+        faceTexturing.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
     }
 
     // The wall faces that the Group tool stretches a texture over on one side of an area: every wall face of a wall sector, and the middle face of a floor sector.
@@ -769,7 +779,7 @@ public sealed class TexturingServices(EditorAccessor editor, ICurrent<ILevelInfo
 
     private void CheckFingerprint(string fingerprint)
     {
-        if (!string.Equals(fingerprint, levelInfo.Value.ListTextures().Fingerprint, StringComparison.Ordinal))
+        if (!string.Equals(fingerprint, levelInfo.ListTextures().Fingerprint, StringComparison.Ordinal))
             throw new CommandRefusedException("The level textures or the animated sets changed; list them again with textures.list.", PopupType.Warning);
     }
 
