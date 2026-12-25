@@ -631,7 +631,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     {
                         poly.AnimatedSequence = animInfo.Item1;
                         poly.AnimatedFrame = animInfo.Item2;
-                        Console.WriteLine(animInfo.Item1);
                     }
                 }
 
@@ -639,31 +638,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 var texture = textures[poly.TextureId];
 
-                if (poly.Shape == TombEnginePolygonShape.Quad)
+                for (int n = 0; n < poly.Indices.Count; n++)
                 {
-                    for (int n = 0; n < 4; n++)
-                    {
-                        poly.TextureCoordinates.Add(texture.TexCoordFloat[n]);
-                        poly.Normals.Add(Vector3.Zero);
-                        poly.Tangents.Add(Vector3.Zero);
-                        poly.Binormals.Add(Vector3.Zero);
-                    }
-
-                    bucket.Polygons.Add(poly);
-
+                    poly.TextureCoordinates.Add(texture.TexCoordFloat[n]);
+                    poly.Normals.Add(Vector3.Zero);
+                    poly.Tangents.Add(Vector3.Zero);
+                    poly.Binormals.Add(Vector3.Zero);
                 }
-                else
-                {
-                    for (int n = 0; n < 3; n++)
-                    {
-                        poly.TextureCoordinates.Add(texture.TexCoordFloat[n]);
-                        poly.Normals.Add(Vector3.Zero);
-                        poly.Tangents.Add(Vector3.Zero);
-                        poly.Binormals.Add(Vector3.Zero);
-                    }
 
-                    bucket.Polygons.Add(poly);
-                }
+                bucket.Polygons.Add(poly);
             }
 
             room.Buckets = buckets.Values.ToList();
