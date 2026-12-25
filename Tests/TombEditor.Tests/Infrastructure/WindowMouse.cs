@@ -116,15 +116,16 @@ internal static class WindowMouse
 
     /// <summary>Does something while the pointer of the system is at a place, and moves it back.</summary>
     /// <param name="screen">The place, in pixels of the screen.</param>
-    /// <param name="action">What to do.</param>
-    public static void WhileAt(Point screen, Action action)
+    /// <param name="action">What to do. It gets the place where the pointer really is, because the system can leave it where it was.</param>
+    public static void WhileAt(Point screen, Action<Point> action)
     {
         GetCursorPos(out ScreenPoint previous);
         SetCursorPos((int)screen.X, (int)screen.Y);
+        GetCursorPos(out ScreenPoint actual);
 
         try
         {
-            action();
+            action(new Point(actual.X, actual.Y));
         }
         finally
         {

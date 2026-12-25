@@ -25,11 +25,13 @@ public class WpfContextMenuHelperTests
 
             using (new ShownView(view))
             {
-                Point pointer = view.PointToScreen(new Point(200.0, 150.0));
+                Point asked = view.PointToScreen(new Point(200.0, 150.0));
+                Point pointer = default;
                 var menu = new ContextMenu { Items = { new MenuItem { Header = "Paste" } } };
 
-                WindowMouse.WhileAt(pointer, () =>
+                WindowMouse.WhileAt(asked, actual =>
                 {
+                    pointer = actual;
                     WpfContextMenuHelper.Open(menu, view);
                     ShownView.Pump();
                 });
@@ -43,8 +45,10 @@ public class WpfContextMenuHelperTests
                     var source = (HwndSource)PresentationSource.FromVisual(menu);
                     Point corner = source.RootVisual.PointToScreen(default);
 
-                    Assert.AreEqual(pointer.X, corner.X, 2.0);
-                    Assert.AreEqual(pointer.Y, corner.Y, 2.0);
+                    string places = $"The pointer was sent to {asked} and is at {pointer}, the menu opened at {corner}.";
+
+                    Assert.AreEqual(pointer.X, corner.X, 2.0, places);
+                    Assert.AreEqual(pointer.Y, corner.Y, 2.0, places);
                 }
                 finally
                 {
