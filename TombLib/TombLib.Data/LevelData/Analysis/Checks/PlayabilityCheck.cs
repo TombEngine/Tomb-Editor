@@ -13,9 +13,9 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <remarks>
 /// <para>
 /// Errors: a door or hole that stays shut or unused, holes that take more of an item than the level has, and finish triggers that she reaches none of. Warnings: a door that no trigger
-/// opens and a hole that no key trigger names (a script or a volume can still open them in Tomb Engine), one warning for all doors that a script names, keys, puzzle items and secrets she does not get, and rooms that portals join to
-/// her room but that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). Pickups that she does not get are listed by the playability
-/// query of the editor, not here.
+/// opens and a hole that no key trigger names (a script or a volume can still open them in Tomb Engine), one for all doors that only a script or an event set names, keys, puzzle items and
+/// secrets she does not get, and rooms that portals join to her room but that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). Pickups
+/// that she does not get are listed by the playability query of the editor, not here.
 /// </para>
 /// <para>
 /// Lara's moves follow the movement setting of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
@@ -39,7 +39,8 @@ public sealed class PlayabilityCheck : ILevelCheck
     public string Description
         => "Playability: from Lara's start, by her moves (walking, climbing, jumping, swimming, by the movement setting of the level), whether every door that a trigger opens and every "
             + "key hole and puzzle hole has its switch, trigger, key or puzzle item within her reach before it, whether she reaches a trigger that finishes the level, and whether she gets every key, "
-            + "puzzle item and secret and gets into every room that portals join to hers. A door that no trigger names but the level script or an event set does counts as open. Monkey swings, ropes, poles, pushable blocks and flip maps are not followed. Without a placed Lara it finds nothing.";
+            + "puzzle item and secret and gets into every room that portals join to hers. A door that no trigger names but the level script or an event set does counts as open. "
+            + "Monkey swings, ropes, poles, pushable blocks and flip maps are not followed. Without a placed Lara it finds nothing.";
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
