@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.Wad;
 using WadTool.Sessions;
 
@@ -49,5 +50,28 @@ public sealed class WadModelService(WadContentService content, Configuration con
         var settings = WadMeshFiles.GetExportSettings(preset, configuration.GeometryIO_LastUsedGeometryExportPresetName);
 
         return WadModelFiles.Prepare(content.RequireWad(area), moveable, animations, fullPath, settings)();
+    }
+
+    /// <summary>Resizes a moveable or a static of the destination wad as one step of the history.</summary>
+    /// <param name="id">The object.</param>
+    /// <param name="factors">The factors along X, Y and Z.</param>
+    /// <param name="movement">Whether the speeds, the jumps and the moves of the animations get the factors too.</param>
+    /// <returns>Whether something changed, the size of the object in world units after it, and what the user should know.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">The object is missing or a sprite sequence, or a factor is not valid for it.</exception>
+    internal (bool Changed, Vector3 Size, IReadOnlyList<string> Notes) Resize(IWadObjectId id, Vector3 factors, bool movement)
+    {
+        var wad = content.RequireWad(WadArea.Destination);
+        var wadObject = content.RequireObject(WadArea.Destination, id);
+        var replacement = WadModelResize.Resize(wad, wadObject, factors, movement);
+
+        if (replacement is null)
+            return (false, WadModelResize.GetSize(wad, wadObject, factors), []);
+
+        var notes = WadModelResize.Describe(wad, wadObject, factors);
+
+        content.Commit("StepResizeModel", wad, replacement);
+
+        return (true, WadModelResize.GetSize(wad, replacement, Vector3.One), notes);
     }
 }

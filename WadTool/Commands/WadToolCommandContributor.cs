@@ -202,6 +202,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             KeyScope.Editor);
 
         yield return new(Interactive(WadToolCommandIds.ObjectExportModel, "ObjectExportModel", "CategoryObject", _shell.ExportModel, NeedsMoveable), KeyScope.Editor);
+        yield return new(Interactive(WadToolCommandIds.ObjectResizeModel, "ObjectResizeModel", "CategoryObject", _shell.ResizeModel, NeedsDestinationModel), KeyScope.Editor);
 
         yield return new(Interactive(WadToolCommandIds.ObjectChangeSlot, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
 
@@ -408,6 +409,9 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     private string? NeedsMoveable()
         => _workspace.MainSelection?.Id is WadMoveableId ? null : Text("NoMoveableSelected");
+
+    private string? NeedsDestinationModel()
+        => _workspace.MainSelection is { WadArea: WadArea.Destination, Id: WadMoveableId or WadStaticId } ? null : Text("NoDestinationModelSelected");
 
     private string? NeedsDestinationSelection()
         => WadTreeSelection.ObjectsOf(_workspace, WadArea.Destination).Count > 0 ? null : Text("NoDestinationSelection");

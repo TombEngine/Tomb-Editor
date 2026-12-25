@@ -133,6 +133,11 @@
                         <Image Source="{tomb:Icon General/Export}" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Command="{Binding Commands[object.resizeModel], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.ResizeModel}">
+                    <MenuItem.Icon>
+                        <Image Source="{tomb:Icon Misc/resize}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="{tombLib:Localize ~WadTool.Main.Lighting}">
                     <MenuItem

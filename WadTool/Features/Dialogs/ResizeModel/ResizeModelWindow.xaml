@@ -1,0 +1,118 @@
+<dialogs:DialogView
+	x:Class="WadTool.Features.Dialogs.ResizeModel.ResizeModelWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.ResizeModel"
+	d:DataContext="{d:DesignInstance Type=vm:ResizeModelWindowViewModel}"
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVis" />
+		<Style BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="Minimum" Value="{x:Static vm:ResizeModelWindowViewModel.Minimum}" />
+			<Setter Property="Maximum" Value="{x:Static vm:ResizeModelWindowViewModel.Maximum}" />
+			<Setter Property="DecimalPlaces" Value="3" />
+			<Setter Property="Increment" Value="0.1" />
+		</Style>
+	</UserControl.Resources>
+
+	<spaced:SpacedGrid
+		Width="340"
+		Margin="{StaticResource Metric_MediumThickness}"
+		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+		ColumnDefinitions="Auto,*">
+		<TextBlock
+			Grid.ColumnSpan="2"
+			Text="{tombLib:Localize Hint}"
+			TextWrapping="Wrap" />
+
+		<Label
+			Grid.Row="1"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Width}"
+			Target="{Binding ElementName=factorX}" />
+		<controls:NumericUpDown
+			x:Name="factorX"
+			Grid.Row="1"
+			Grid.Column="1"
+			Value="{Binding X, Mode=TwoWay}" />
+
+		<Label
+			Grid.Row="2"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Height}"
+			Target="{Binding ElementName=factorY}" />
+		<controls:NumericUpDown
+			x:Name="factorY"
+			Grid.Row="2"
+			Grid.Column="1"
+			Value="{Binding Y, Mode=TwoWay}" />
+
+		<Label
+			Grid.Row="3"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Depth}"
+			Target="{Binding ElementName=factorZ}" />
+		<controls:NumericUpDown
+			x:Name="factorZ"
+			Grid.Row="3"
+			Grid.Column="1"
+			Value="{Binding Z, Mode=TwoWay}" />
+
+		<CheckBox
+			Grid.Row="4"
+			Grid.Column="1"
+			Content="{tombLib:Localize KeepProportions}"
+			IsChecked="{Binding KeepProportions, Mode=TwoWay}" />
+
+		<CheckBox
+			Grid.Row="5"
+			Grid.ColumnSpan="2"
+			Content="{tombLib:Localize Movement}"
+			IsChecked="{Binding ResizesMovement, Mode=TwoWay}"
+			ToolTip="{tombLib:Localize MovementTooltip}"
+			Visibility="{Binding HasMovement, Converter={StaticResource BoolToVis}}" />
+
+		<!--  The notes change with the factors; their place is kept so that the window does not jump.  -->
+		<StackPanel
+			Grid.Row="6"
+			Grid.ColumnSpan="2"
+			MinHeight="80">
+			<TextBlock Text="{Binding SizeText}" TextWrapping="Wrap" />
+			<TextBlock
+				Foreground="{DynamicResource Brush_Text_Warning}"
+				Text="{Binding Problem}"
+				TextWrapping="Wrap" />
+			<TextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
+		</StackPanel>
+
+		<spaced:SpacedStackPanel
+			Grid.Row="7"
+			Grid.ColumnSpan="2"
+			HorizontalAlignment="Right"
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<Button
+				Width="80"
+				Command="{Binding ConfirmCommand}"
+				Content="{tombLib:Localize Resize}"
+				IsDefault="True" />
+			<Button
+				Width="80"
+				Command="{Binding CancelCommand}"
+				Content="{tombLib:Localize ~Common.Cancel}"
+				IsCancel="True" />
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
+</dialogs:DialogView>

@@ -57,6 +57,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private StaticState? _lastState;
 
     // Transform
+    [ObservableProperty] private bool _keepProportions = true;
     [ObservableProperty] private double _positionX;
     [ObservableProperty] private double _positionY;
     [ObservableProperty] private double _positionZ;
@@ -174,7 +175,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             ShatterSoundId = _static.ShatterSoundID,
             Mesh = _static.Mesh,
             LightingType = _static.Mesh.LightingType,
-            Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, 1.0f) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
+            Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, Vector3.One) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
             Lights = [.. _static.Lights.Select(static light => (light, light.Position, light.Radius, light.Intensity))],
             Normals = StaticState.Copy(_static.Mesh.VertexNormals, _lastState?.Normals),
             Colors = StaticState.Copy(_static.Mesh.VertexColors, _lastState?.Colors),
@@ -586,6 +587,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     // ---- Draw options ----
 
+    partial void OnKeepProportionsChanged(bool value) => SetDrawFlag(() => _panel!.KeepProportions = value);
     partial void OnDrawGridChanged(bool value) => SetDrawFlag(() => _panel!.DrawGrid = value);
     partial void OnDrawGizmoChanged(bool value) => SetDrawFlag(() => _panel!.DrawGizmo = value);
     partial void OnDrawLightsChanged(bool value) => SetDrawFlag(() => _panel!.DrawLights = value);
@@ -617,23 +619,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Moves, turns and scales the mesh as the 3D view shows it.
     private void ApplyTransform()
     {
-        if (_panel?.GizmoTransform is { } transform && transform != Matrix4x4.Identity)
-        {
-            var mesh = _static.Mesh;
-            var rotation = _panel.NormalTransform;
-
-            for (int i = 0; i < mesh.VertexPositions.Count; i++)
-                mesh.VertexPositions[i] = Vector3.Transform(mesh.VertexPositions[i], transform);
-
-            for (int i = 0; i < mesh.VertexNormals.Count; i++)
-                mesh.VertexNormals[i] = Vector3.TransformNormal(mesh.VertexNormals[i], rotation);
-
-            if (mesh.VertexPositions.Count > 0)
-                mesh.BoundingBox = mesh.CalculateBoundingBox();
-
-            var sphere = mesh.BoundingSphere;
-            mesh.BoundingSphere = new BoundingSphere(Vector3.Transform(sphere.Center, transform), sphere.Radius * _panel.StaticScale);
-        }
+        _panel?.StaticTransform.Apply(_static.Mesh);
     }
 
     /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
@@ -763,7 +749,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        _panel.StaticScale = 1.0f;
+        _panel.StaticScale = Vector3.One;
         _panel.Invalidate();
         _history.Commit();
     }

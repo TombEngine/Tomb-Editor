@@ -124,4 +124,43 @@ public sealed class WadModelCommandTests : WadCommandTestBase
             CollectionAssert.AreEqual(before[i].KeyFrames.Select(static frame => frame.BoundingBox).ToArray(), after.KeyFrames.Select(static frame => frame.BoundingBox).ToArray());
         }
     }
+
+    [TestMethod]
+    public void OneFactorAndThreeEqualOnesGiveTheSameModelInOneStep()
+    {
+        string before = Dump();
+
+        var one = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 1.5f));
+        string withOne = Dump();
+        Assert.IsTrue(one.Changed && one.Height > 0.0f);
+        Assert.AreNotEqual(before, withOne);
+        AssertOneStep(before);
+
+        _ = Undo();
+        _ = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, X: 1.5f, Y: 1.5f, Z: 1.5f));
+        Assert.AreEqual(withOne, Dump());
+        AssertOneStep(before);
+    }
+
+    [TestMethod]
+    public void AnAxisThatIsLeftOutKeepsItsSize_AndFactorOneIsNoStep()
+    {
+        string before = Dump();
+        var box = new WadObjectIdArgument(WadObjectIdArgument.Static, 5);
+
+        var same = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(box, 1.0f));
+        Assert.IsFalse(same.Changed);
+        Assert.AreEqual(before, Dump());
+        Assert.AreEqual(0, Steps);
+
+        var taller = Get<ResizeModelResult>(WadToolCommandIds.ModelResize, new ResizeModelArguments(box, Y: 2.0f));
+        Assert.AreEqual((same.Width, same.Height * 2.0f, same.Depth), (taller.Width, taller.Height, taller.Depth));
+        AssertOneStep(before);
+
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(box));
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(box, 2.0f, X: 2.0f));
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(box, 0.0f));
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(s_lara, 100000.0f));
+        AssertFails(CommandRunOutcome.InvalidArguments, WadToolCommandIds.ModelResize, new ResizeModelArguments(new(WadObjectIdArgument.SpriteSequence, WadFixture.SpriteSequenceId), 2.0f));
+    }
 }

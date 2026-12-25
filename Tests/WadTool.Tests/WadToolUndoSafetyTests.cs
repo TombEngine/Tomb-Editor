@@ -78,6 +78,8 @@ public class WadToolUndoSafetyTests
         [WadToolCommandIds.StaticSetProperties] = ("Recorded", "replaces a static with a copy that has other properties"),
         [WadToolCommandIds.MeshImport] = ("Recorded", "replaces an object with a copy that has another mesh"),
         [WadToolCommandIds.ObjectExportModel] = ("Nothing", "writes a file and leaves the wad as it is"),
+        [WadToolCommandIds.ObjectResizeModel] = ("Recorded", "replaces an object with a copy of another size"),
+        [WadToolCommandIds.ModelResize] = ("Recorded", "replaces an object with a copy of another size"),
         [WadToolCommandIds.ModelExport] = ("Nothing", "writes a file and leaves the wad as it is"),
         [WadToolCommandIds.MeshExport] = ("Nothing", "writes a file and leaves the wad as it is"),
         [WadToolCommandIds.TextureReplace] = ("Recorded", "changes the polygons of meshes in place"),

@@ -36,4 +36,7 @@ public interface IWadToolDialogs
 
     /// <summary>Asks how and where to write the selected moveable to a 3D file, and writes it.</summary>
     void ExportModel();
+
+    /// <summary>Asks for the factors of the selected moveable or static of the destination, and resizes it.</summary>
+    void ResizeModel();
 }

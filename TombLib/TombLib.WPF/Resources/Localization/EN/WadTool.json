@@ -72,6 +72,18 @@
         "MsgExported": "Exported the model to {0}.",
         "MsgExportedWithAnimations": "Exported the model with {1} animations to {0}."
     },
+    "ResizeModel": {
+        "Title": "Resize object",
+        "Hint": "2 is twice as large, 0.5 is half as large.",
+        "Width": "Width (X):",
+        "Height": "Height (Y):",
+        "Depth": "Depth (Z):",
+        "KeepProportions": "Keep proportions",
+        "Movement": "Resize the movement of the animations",
+        "MovementTooltip": "Speeds, jumps and position changes follow the new size, so that the feet do not slide.\nTurn it off when the object must move as far as before, like Lara, whose moves fit the sectors of a level.",
+        "Size": "Size: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
+        "Resize": "Resize"
+    },
     "BlendCurveEditor": {
         "Title": "Blend curve",
         "Preset": "Preset:",
@@ -369,6 +381,7 @@
         "NewSpriteSequence": "New sprite sequence",
         "Selection": "_Selection",
         "ExportModel": "Export 3D model...",
+        "ResizeModel": "Resize...",
         "Lighting": "Lighting",
         "ConvertToStatic": "Convert to static",
         "ConvertToDynamic": "Convert to dynamic",
@@ -512,6 +525,8 @@
         "Translation": "Translation",
         "Rotation": "Rotation",
         "Scale": "Scale",
+        "KeepProportions": "Keep proportions",
+        "KeepProportionsTooltip": "Turn it off to scale the static along one axis with the handle of that axis.",
         "VisibilityBox": "Visibility box",
         "Clear": "Clear",
         "Calculate": "Calculate",

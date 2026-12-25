@@ -34,3 +34,31 @@ public sealed record ExportModelResult(
     [property: Description("The number of animations in the file.")] int Animations,
     [property: Description("The full paths of the texture files that were written next to it.")] IReadOnlyList<string> Textures,
     [property: Description("What the file does not have, in words, to tell the user.")] IReadOnlyList<string> Notes);
+
+/// <summary>The arguments of <c>model.resize</c>.</summary>
+/// <param name="Id">The moveable or the static.</param>
+/// <param name="Factor">The factor along all axes.</param>
+/// <param name="X">The factor of the width.</param>
+/// <param name="Y">The factor of the height.</param>
+/// <param name="Z">The factor of the depth.</param>
+/// <param name="Movement">Whether the movement of the animations gets the factors too.</param>
+public sealed record ResizeModelArguments(
+    [property: Description("The moveable or the static of the destination wad.")] WadObjectIdArgument Id,
+    [property: Description("One factor for all axes, above 0: 2 makes the object twice as large, 0.5 half as large. Give this or x, y and z.")] float? Factor = null,
+    [property: Description("The factor along X, the width; 1 when it is left out.")] float? X = null,
+    [property: Description("The factor along Y, the height; 1 when it is left out.")] float? Y = null,
+    [property: Description("The factor along Z, the depth; 1 when it is left out.")] float? Z = null,
+    [property: Description("Whether the speeds, the jump distances and the position changes of the animations get the factors too, so that the feet do not slide. Turn it off when the object must move as far as before, such as Lara, whose moves fit the sectors of a level.")] bool Movement = true);
+
+/// <summary>What <c>model.resize</c> answers.</summary>
+/// <param name="Changed">Whether something changed.</param>
+/// <param name="Width">The size along X.</param>
+/// <param name="Height">The size along Y.</param>
+/// <param name="Depth">The size along Z.</param>
+/// <param name="Notes">What to tell the user.</param>
+public sealed record ResizeModelResult(
+    [property: Description("Whether something changed; false when every factor is 1, and then there is no undo step.")] bool Changed,
+    [property: Description("The size along X in world units (1024 are a sector), a moveable in its first key frame.")] float Width,
+    [property: Description("The size along Y in world units.")] float Height,
+    [property: Description("The size along Z in world units.")] float Depth,
+    [property: Description("What the result needs or shows, in words, to tell the user.")] IReadOnlyList<string> Notes) : WadEditAnswer;

@@ -84,6 +84,15 @@
                         <controls:NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding PositionY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding PositionZ, Mode=TwoWay}" />
                         <TextBlock Grid.Row="2" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Reset}" />
+                        <CheckBox
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Grid.ColumnSpan="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Content="{tombLib:Localize ~WadTool.StaticEditor.KeepProportions}"
+                            IsChecked="{Binding KeepProportions, Mode=TwoWay}"
+                            ToolTip="{tombLib:Localize ~WadTool.StaticEditor.KeepProportionsTooltip}" />
                         <Button Grid.Row="3" Command="{Binding ResetTranslationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Translation}" />
                         <Button Grid.Row="3" Grid.Column="1" Command="{Binding ResetRotationCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Rotation}" />
                         <Button Grid.Row="3" Grid.Column="2" Command="{Binding ResetScaleCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.Scale}" />

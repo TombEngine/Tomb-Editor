@@ -19,6 +19,7 @@ using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.ModelEditing;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using WpfWindow = System.Windows.Window;
@@ -147,14 +148,18 @@ public class PanelRenderingStaticEditor : RenderingPanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Vector3 StaticRotation { get; set; } = Vector3.Zero;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public float StaticScale { get; set; } = 1.0f;
+    public Vector3 StaticScale { get; set; } = Vector3.One;
+
+    /// <summary>Gets or sets a value indicating whether a scale handle changes all three factors by the same ratio.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool KeepProportions { get; set; } = true;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public StaticEditorAction Action { get; set; }
 
-    // Uniform scale changes distances to the lights but only rotation changes normal directions.
-    internal Matrix4x4 NormalTransform => Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z);
-    public Matrix4x4 GizmoTransform => Matrix4x4.CreateScale(StaticScale) * NormalTransform * Matrix4x4.CreateTranslation(StaticPosition);
+    /// <summary>Gets what the gizmo did to the static so far, which its mesh gets when the editor saves it.</summary>
+    internal MeshTransform StaticTransform => new(StaticScale, StaticRotation, StaticPosition);
+    public Matrix4x4 GizmoTransform => StaticTransform.Vertices;
 
     // The game version of the wad of the static, which decides how the vertex colours are lit
     private TRVersion.Game? _gameVersion;
@@ -252,7 +257,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         }
 
         if (DrawNormals)
-            AddNormals(viewport.Lines, Static.Mesh, world);
+            AddNormals(viewport.Lines, Static.Mesh, StaticTransform);
 
         viewport.AddLabel(TextLabel.Screen(GetTransformText(), new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
@@ -260,8 +265,11 @@ public class PanelRenderingStaticEditor : RenderingPanel
             DrawGizmo ? _gizmo : null, DrawLights && SelectedLight is not null ? _gizmoLight : null);
     }
 
-    private static void AddNormals(LinePrimitiveRenderer lines, WadMesh mesh, Matrix4x4 world)
+    private static void AddNormals(LinePrimitiveRenderer lines, WadMesh mesh, MeshTransform transform)
     {
+        var world = transform.Vertices;
+        var normals = transform.Normals;
+        float length = 32.0f * ScaleFactors.GetMean(transform.Scale);
         int count = Math.Min(mesh.VertexNormals.Count, mesh.VertexPositions.Count);
 
         for (int i = 0; i < count; i++)
@@ -272,14 +280,16 @@ public class PanelRenderingStaticEditor : RenderingPanel
                 continue;
 
             var start = Vector3.Transform(mesh.VertexPositions[i], world);
-            var direction = Vector3.TransformNormal(Vector3.Normalize(normal), world);
-            lines.AddLine(start, start + direction * 32.0f, uint.MaxValue, uint.MaxValue);
+            var direction = Vector3.Normalize(Vector3.TransformNormal(normal, normals));
+            lines.AddLine(start, start + direction * length, uint.MaxValue, uint.MaxValue);
         }
     }
 
     private string GetTransformText()
     {
-        return $"Position: {StaticPosition}\nRotation: {StaticRotation * (float)(180 / Math.PI)}\nScale: {StaticScale}";
+        string scale = ScaleFactors.IsUniform(StaticScale) ? $"{StaticScale.X}" : $"{StaticScale}";
+
+        return $"Position: {StaticPosition}\nRotation: {StaticRotation * (float)(180 / Math.PI)}\nScale: {scale}";
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -496,7 +506,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     public void UpdateLights()
     {
-        StaticLighting.Apply(Static, GizmoTransform, NormalTransform);
+        StaticLighting.Apply(Static, GizmoTransform, StaticTransform.Normals);
 
         _lightingDirty = true;
         LightsChanged?.Invoke(this, EventArgs.Empty);

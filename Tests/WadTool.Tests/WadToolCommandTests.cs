@@ -44,6 +44,7 @@ public class WadToolCommandTests
         (WadToolCommandIds.ObjectEditSkeleton, CommandKind.Interactive, "ObjectEditSkeleton", true),
         (WadToolCommandIds.ObjectEditProperties, CommandKind.Interactive, "ObjectEditProperties", true),
         (WadToolCommandIds.ObjectExportModel, CommandKind.Interactive, "ObjectExportModel", true),
+        (WadToolCommandIds.ObjectResizeModel, CommandKind.Interactive, "ObjectResizeModel", true),
         (WadToolCommandIds.ObjectChangeSlot, CommandKind.Interactive, "ObjectChangeSlot", true),
         (WadToolCommandIds.ObjectDelete, CommandKind.Interactive, "ObjectDelete", true),
         (WadToolCommandIds.ObjectCopyFromSource, CommandKind.Interactive, "ObjectCopyFromSource", true),
@@ -78,6 +79,7 @@ public class WadToolCommandTests
         (WadToolCommandIds.MeshImport, CommandKind.Action, "MeshImport", false),
         (WadToolCommandIds.MeshExport, CommandKind.Action, "MeshExport", false),
         (WadToolCommandIds.ModelExport, CommandKind.Action, "ModelExport", false),
+        (WadToolCommandIds.ModelResize, CommandKind.Action, "ModelResize", false),
         (WadToolCommandIds.TextureReplace, CommandKind.Action, "TextureReplace", false),
         (WadToolCommandIds.TextureExport, CommandKind.Action, "TextureExport", false),
         (WadToolCommandIds.AnimationAdd, CommandKind.Action, "AnimationAdd", false),
@@ -179,11 +181,11 @@ public class WadToolCommandTests
             // (the steps, the barriers and the refusals, which the history tests read through the history), and the refusals of the agent bridge.
             string[] textsOfOtherParts =
             [
-                "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection",
+                "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationModelSelected", "NoDestinationSelection",
                 "EditUndoNext", "EditRedoNext", "UndoAgentRun", "MenuEdit",
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "StepSetLuaProperties", "StepSetStaticProperties", "StepImportStatic", "StepImportMesh", "StepReplaceTexture",
-                "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation", "StepImportAnimations",
+                "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation", "StepResizeModel", "StepImportAnimations",
                 "StepSetKeyFrames", "StepInsertKeyFrames", "StepDeleteKeyFrames", "StepInterpolateKeyFrames", "StepResampleAnimation",
                 "StepMirrorAnimation", "StepReverseAnimation", "StepSplitAnimation", "StepFixAnimations", "StepSetBoundingBoxes",
                 "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites", "StepAlignSprites",

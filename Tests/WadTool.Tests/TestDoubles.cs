@@ -189,6 +189,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void ExportModel()
         => Count(nameof(ExportModel));
 
+    public void ResizeModel()
+        => Count(nameof(ResizeModel));
+
     private void Count(string request)
     {
         Calls++;

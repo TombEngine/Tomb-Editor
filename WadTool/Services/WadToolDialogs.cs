@@ -13,7 +13,9 @@ using TombLib.WPF.Features.About;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Features.Dialogs.Options;
+using WadTool.Features.Dialogs.ResizeModel;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Sessions;
 using WadTool.Settings;
 
@@ -30,6 +32,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly AgentBridgeUserRequest _agentRequest;
     private readonly IMessageService _messages;
     private readonly INotificationService _notifications;
+    private readonly WadModelService _models;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
@@ -43,6 +46,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
     /// <param name="notifications">The notifications of the main window, which tell the result of an export.</param>
+    /// <param name="models">Resizes the models.</param>
     public WadToolDialogs(
         IWadWorkspace workspace,
         IMessenger messenger,
@@ -51,8 +55,10 @@ public sealed class WadToolDialogs : IWadToolDialogs
         Func<AgentToolController> agents,
         AgentBridgeUserRequest agentRequest,
         IMessageService messages,
-        INotificationService notifications)
+        INotificationService notifications,
+        WadModelService models)
     {
+        _models = models;
         _notifications = notifications;
         _messages = messages;
         _agents = agents;
@@ -109,5 +115,12 @@ public sealed class WadToolDialogs : IWadToolDialogs
     {
         if (_workspace.MainSelection is { Id: WadMoveableId id } selection && _workspace.Get(selection.WadArea)?.Wad is { } wad && wad.Moveables.TryGetValue(id, out var moveable))
             ModelFilePrompts.Export(wad, moveable, [], _settings.Configuration, _notifications, Owner);
+    }
+
+    /// <inheritdoc />
+    public void ResizeModel()
+    {
+        if (_workspace.MainSelection is { WadArea: WadArea.Destination, Id: var id } && _workspace.Destination?.Wad is { } wad && wad.TryGet(id) is { } wadObject)
+            DialogHost.Show(new ResizeModelWindowViewModel(wad, wadObject, (factors, movement) => _models.Resize(id, factors, movement), new LocalizationService()), Owner);
     }
 }

@@ -347,6 +347,10 @@ public sealed class WadToolShell : IDisposable
     public void ExportModel()
         => _dialogs.ExportModel();
 
+    /// <summary>Asks for the factors of the selected moveable or static of the destination, and resizes it.</summary>
+    public void ResizeModel()
+        => _dialogs.ResizeModel();
+
     /// <summary>Opens the dialog of the options; an editor opened later reads the depth of its undo stack from them.</summary>
     public void ShowOptions()
         => _dialogs.ShowOptions();

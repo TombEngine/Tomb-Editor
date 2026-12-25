@@ -15,7 +15,7 @@ public static class StaticLighting
     /// </summary>
     /// <param name="wadStatic">The static, whose mesh changes in place.</param>
     /// <param name="world">Where the static stands to its lights, or <see langword="null"/> when it is not moved.</param>
-    /// <param name="normals">How the normals turn with the static, or <see langword="null"/> when it is not turned.</param>
+    /// <param name="normals">How the normals turn and tilt with the static, or <see langword="null"/> when it is not turned.</param>
     public static void Apply(WadStatic wadStatic, Matrix4x4? world = null, Matrix4x4? normals = null)
     {
         var mesh = wadStatic.Mesh;
@@ -31,7 +31,7 @@ public static class StaticLighting
 
             if (normal.LengthSquared() > 0.0f)
             {
-                normal = Vector3.TransformNormal(Vector3.Normalize(normal), normals ?? Matrix4x4.Identity);
+                normal = Vector3.Normalize(Vector3.TransformNormal(normal, normals ?? Matrix4x4.Identity));
 
                 foreach (var light in wadStatic.Lights)
                     shade += GetShade(light, position, normal);

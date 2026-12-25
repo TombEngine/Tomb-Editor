@@ -45,6 +45,7 @@ public sealed class StaticEditorUndoTests
                 () => Drag(editor, panel, static panel => panel.SelectedLight!.Position += Vector3.UnitY),
                 () => Drag(editor, panel, static panel => panel.StaticRotation += Vector3.UnitX),
                 () => Drag(editor, panel, static panel => panel.StaticScale *= 1.5f),
+                () => Drag(editor, panel, static panel => panel.StaticScale *= new Vector3(1.0f, 2.0f, 1.0f)),
                 () => Delete(editor),
                 () => editor.LightingTypeIndex = 0,
                 () => editor.LightingTypeIndex = 1,

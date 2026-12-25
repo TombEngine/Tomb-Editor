@@ -124,6 +124,7 @@
         "WadTool/Features/Dialogs/NewWad2/NewWad2Window.xaml",
         "WadTool/Features/Dialogs/Options/OptionsWindow.xaml",
         "WadTool/Features/Dialogs/ReplaceAnimCommands/ReplaceAnimCommandsWindow.xaml",
+        "WadTool/Features/Dialogs/ResizeModel/ResizeModelWindow.xaml",
         "WadTool/Features/Dialogs/SelectSlot/SelectSlotWindow.xaml",
         "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
         "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml",

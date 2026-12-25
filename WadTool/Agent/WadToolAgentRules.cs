@@ -68,6 +68,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.MeshImport,
         WadToolCommandIds.MeshExport,
         WadToolCommandIds.ModelExport,
+        WadToolCommandIds.ModelResize,
         WadToolCommandIds.MeshSetFaces,
         WadToolCommandIds.MeshSetVertices,
         WadToolCommandIds.MeshSetProperties,

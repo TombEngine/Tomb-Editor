@@ -184,6 +184,7 @@ public partial class MainWindow : Window, IWadToolWindow
         menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
         menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
         menu.Items.Add(NewContextMenuItem("Export 3D model...", "General/Export", WadToolCommandIds.ObjectExportModel));
+        menu.Items.Add(NewContextMenuItem("Resize...", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
         menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
         menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
@@ -196,6 +197,7 @@ public partial class MainWindow : Window, IWadToolWindow
         menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", WadToolCommandIds.ObjectEdit));
         menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
         menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("Resize...", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
         menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
         menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
