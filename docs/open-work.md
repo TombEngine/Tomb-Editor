@@ -10,6 +10,8 @@ Not repeated here:
 - the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`, `RoomGeometry` and the features on top of them);
+- code that is hard to read, worst first, with the faults found in it and what to clean up: [code-cleanup.md](code-cleanup.md), which waits for
+  a decision of the maintainer;
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
