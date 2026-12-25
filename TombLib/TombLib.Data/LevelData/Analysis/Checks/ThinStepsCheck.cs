@@ -1,0 +1,81 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+
+namespace TombLib.LevelData.Analysis.Checks;
+
+/// <summary>
+/// Checks for steps between two floors that are lower than a quarter of a click at one corner and nothing at the other: the floors were meant to meet, and the game shows a thin wedge of wall texture between them.
+/// </summary>
+/// <remarks>
+/// Such a step comes from a corner that was moved by a few units, or from two slopes that end at slightly different heights. A low step that is as high at both corners is one that somebody built, so it passes.
+/// Engines whose collision knows whole clicks only are left to <see cref="WholeClicksCheck"/>, which finds every such height.
+/// </remarks>
+public sealed class ThinStepsCheck : ILevelCheck
+{
+    /// <summary>The id of the check.</summary>
+    public const string CheckId = "thinSteps";
+
+    private const float LowestStep = Level.FullClickHeight / 4.0f;
+
+    /// <inheritdoc />
+    public string Id => CheckId;
+
+    /// <inheritdoc />
+    public string Description
+        => "Thin steps: two floors that meet at one corner of their edge and miss each other by less than a quarter of a click (64 units) at the other, so a thin strip of wall texture shows between them. One finding per room.";
+
+    /// <inheritdoc />
+    public IEnumerable<LevelFinding> Run(Level level)
+    {
+        // A height between the clicks is a finding of its own in these engines.
+        if (level.Settings.Engine.Sectors.HeightGrain != 1)
+            return [];
+
+        return level.ExistingRooms.Where(static room => !room.Properties.Hidden).Select(Check).OfType<LevelFinding>();
+    }
+
+    private static LevelFinding? Check(Room room)
+    {
+        VectorInt2[] sectors = [.. room.RoomGeometry.VertexRangeLookup.Where(entry => IsThinStep(room, entry.Key, entry.Value)).Select(static entry => entry.Key.Position).Distinct()];
+
+        if (sectors.Length == 0)
+            return null;
+
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0],
+            $"Two floors miss each other by less than a quarter of a click at one corner, so a thin strip of wall texture shows. The higher floor is that of {PlacedObjects.Sectors(sectors)}.",
+            "Give the corners of the two floors the same height there.");
+    }
+
+    // The step between two floors is the lowest wall face of the higher sector. It is a triangle where the floors meet at one corner.
+    private static bool IsThinStep(Room room, SectorFaceIdentity face, VertexRange vertices)
+    {
+        VectorInt2? beside = face.Face switch
+        {
+            SectorFace.Wall_PositiveX_QA => new VectorInt2(1, 0),
+            SectorFace.Wall_NegativeX_QA => new VectorInt2(-1, 0),
+            SectorFace.Wall_PositiveZ_QA => new VectorInt2(0, 1),
+            SectorFace.Wall_NegativeZ_QA => new VectorInt2(0, -1),
+            _ => null
+        };
+
+        if (beside is not { } offset || vertices.Count != 3)
+            return false;
+
+        VectorInt2 other = face.Position + offset;
+
+        if (room.CoordinateInvalid(other) || room.Sectors[face.Position.X, face.Position.Y].IsAnyWall || room.Sectors[other.X, other.Y].IsAnyWall
+            || room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face).Texture is TextureInvisible)
+            return false;
+
+        float[] heights = [.. Enumerable.Range(vertices.Start, vertices.Count).Select(index => room.RoomGeometry.VertexPositions[index].Y)];
+
+        return heights.Max() - heights.Min() < LowestStep;
+    }
+}

@@ -29,6 +29,7 @@ public static class LevelChecks
         new TriggerCheck(),
         new WholeClicksCheck(),
         new DiagonalStepsCheck(),
+        new ThinStepsCheck(),
         new PoolEdgeCheck(),
         new FlipRoomsCheck(),
         new UntexturedCheck(),
