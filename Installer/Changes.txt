@@ -100,6 +100,7 @@ Tomb Editor - fixes:
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
+ * Fixed "Replace object" not replacing the OCB or the scale when the object itself stays the same.
  * Fixed the question of "Delete lights in selected rooms", which spoke of all lights in the level.
  * Fixed "Unlock and continue?" not moving the locked room afterwards.
  * Fixed Shift+Up and Shift+Down also rotating the selected object while you select rows in the object list, trigger list or content browser.

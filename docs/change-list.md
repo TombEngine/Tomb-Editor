@@ -159,6 +159,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
 | fix | Undo of the color of a room sprite left the new color | The old color comes back, and redo brings the new one |
 | fix | Undo after "Replace object" with a sound source ended with an error and left the new sound | The old sound comes back |
+| fix | "Replace object" with "Object ID and OCB" (or "Model and Scale") did nothing when the new object was of the same kind and only the OCB or the scale was different | The OCB or the scale is replaced |
 
 ### Dialogs and event sets
 
