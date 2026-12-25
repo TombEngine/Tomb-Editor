@@ -2,10 +2,12 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 
@@ -22,7 +24,8 @@ internal sealed class DocumentsRig : IDisposable
         var services = new ServiceCollection();
 
         services.AddSingleton(Settings);
-        _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorDocuments()
+        _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+            .AddTombEditorLighting().AddTombEditorDocuments()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Host = _services.GetRequiredService<ILevelSessionHost>();
         Opener = _services.GetRequiredService<ILevelOpener>();
@@ -56,7 +59,7 @@ internal sealed class DocumentsRig : IDisposable
         return messages;
     }
 
-    // Records the messages of the document, the opener and the action, in the order in which they are sent.
+    // Records the messages that the document and the opener send, the one of the action and those of the services that they ask, in the order in which they are sent.
     public List<object> RecordAll()
     {
         var messages = new List<object>();
@@ -66,6 +69,19 @@ internal sealed class DocumentsRig : IDisposable
         Register<LevelSettingsReplacedMessage>(messages);
         Register<LevelOpenedMessage>(messages);
         Register<ActionChangedMessage>(messages);
+        Register<RoomSelectionChangedMessage>(messages);
+        Register<CameraResetMessage>(messages);
+        Register<RoomsRelitMessage>(messages);
+        Register<LevelFileNameChangedMessage>(messages);
+        Register<RoomListChangedMessage>(messages);
+        Register<ObjectChangedMessage>(messages);
+        Register<LoadedImportedGeometriesChangedMessage>(messages);
+        Register<LoadedTexturesChangedMessage>(messages);
+        Register<LoadedWadsChangedMessage>(messages);
+        Register<LoadedSoundCatalogsChangedMessage>(messages);
+        Register<AnimatedTexturesChangedMessage>(messages);
+        Register<MergedStaticsChangedMessage>(messages);
+        Register<GameVersionChangedMessage>(messages);
 
         return messages;
     }

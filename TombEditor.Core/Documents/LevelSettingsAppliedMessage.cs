@@ -5,8 +5,8 @@ namespace TombEditor.Documents;
 
 /// <summary>
 /// Sent on the messenger of the editor right after new settings were applied to the level of the current level session (<see cref="ILevelDocument.UpdateLevelSettings"/>),
-/// before the level is marked as changed and before <see cref="LevelSettingsReplacedMessage"/>. It tells what the new settings changed, so that the views that show those
-/// parts follow them.
+/// before the changed parts are announced one by one, such as <see cref="LoadedWadsChangedMessage"/>, and before <see cref="LevelSettingsReplacedMessage"/>. The services of the
+/// session that follow the settings as a whole hear it on the channel of the session.
 /// </summary>
 /// <param name="Previous">The settings that the level had before.</param>
 /// <param name="Current">The settings that the level has now.</param>

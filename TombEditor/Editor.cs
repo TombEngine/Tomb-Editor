@@ -310,7 +310,7 @@ namespace TombEditor
         public class LevelFileNameChangedEvent : IEditorEvent { }
         public void LevelFileNameChange()
         {
-            RaiseEvent(new LevelFileNameChangedEvent());
+            SynchronizationContext.Send(_ => _messenger.Send(new LevelFileNameChangedMessage()), null);
         }
 
         // This is invoked when the amount of rooms is changed. (Rooms have been added or removed)

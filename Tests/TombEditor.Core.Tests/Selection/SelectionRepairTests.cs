@@ -102,7 +102,7 @@ public sealed class SelectionRepairTests
 
             services.AddSingleton(_settingsHost.Settings);
             _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorDocuments().AddTombEditorSelectionRepair()
+                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorSelectionRepair()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             _attachment = _services.GetRequiredService<CameraRequests>().Attach(View);
 

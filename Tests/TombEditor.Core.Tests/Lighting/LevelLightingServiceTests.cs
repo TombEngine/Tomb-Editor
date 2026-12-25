@@ -13,7 +13,7 @@ namespace TombEditor.Tests.Lighting;
 
 /// <summary>
 /// The lighting of the rooms of a level session: a change is lit at once in the lighting mode and marked as outdated in the other modes, a relight lights whatever the mode,
-/// entering the lighting mode lights what waits for it, a change of the preview quality updates every room, each lit room is announced once and in its order, and a
+/// a switch to the lighting mode lights what waits for it before the views hear of the switch, a change of the preview quality updates every room, each lit room is announced once and in its order, and a
 /// lighting whose session ended does nothing.
 /// </summary>
 [TestClass]
@@ -48,6 +48,7 @@ public sealed class LevelLightingServiceTests
         Room other = rig.AddLitRoom();
 
         rig.Modes.SwitchMode(EditorMode.Lighting);
+        rig.Announced.Clear();
         room.InvalidateLighting();
         other.InvalidateLighting();
         rig.Lighting.UpdateRooms([other, room, other]);
@@ -85,21 +86,26 @@ public sealed class LevelLightingServiceTests
     }
 
     [TestMethod]
-    public void EnteringTheLightingModeLightsOnlyTheRoomsThatWaitForIt()
+    public void ASwitchToTheLightingModeLightsOnlyTheRoomsThatWaitForIt_BeforeTheViewsHearOfTheSwitch()
     {
         using var rig = new Rig();
         Room room = rig.Level.Rooms[0];
         Room pending = rig.AddLitRoom();
+        var view = new object();
+        var pendingWhenAViewHeardTheSwitch = new List<bool>();
 
         room.RebuildLighting(highQualityLighting: false);
         pending.InvalidateLighting();
-        rig.Lighting.RelightPending();
+        rig.Messenger.Register<object, ModeChangedMessage>(view, (_, _) => pendingWhenAViewHeardTheSwitch.Add(pending.PendingRelight));
+        rig.Modes.SwitchMode(EditorMode.FaceEdit);
+        rig.Modes.SwitchMode(EditorMode.Lighting);
 
-        Assert.IsFalse(pending.PendingRelight);
+        CollectionAssert.AreEqual(new[] { true, false }, pendingWhenAViewHeardTheSwitch, "Another mode lights nothing.");
         Assert.AreEqual(1, rig.Announced.Count);
         CollectionAssert.AreEqual(new[] { pending }, rig.Announced[0].Rooms.ToArray());
 
-        rig.Lighting.RelightPending();
+        rig.Modes.SwitchMode(EditorMode.Geometry);
+        rig.Modes.SwitchMode(EditorMode.Lighting);
 
         Assert.AreEqual(1, rig.Announced.Count, "Nothing waits any more.");
     }
@@ -124,7 +130,6 @@ public sealed class LevelLightingServiceTests
         Assert.AreEqual(0, rig.Announced.Count);
 
         rig.Modes.SwitchMode(EditorMode.Lighting);
-        rig.Lighting.RelightPending();
         rig.Lighting.FollowPreviewQuality();
 
         Assert.AreEqual(1, rig.Announced.Count, "The quality was followed already.");
@@ -151,7 +156,8 @@ public sealed class LevelLightingServiceTests
         ended.UpdateRoom(room);
         ended.UpdateRooms([room]);
         ended.Relight([room]);
-        ended.RelightPending();
+        rig.Modes.SwitchMode(EditorMode.Geometry);
+        rig.Modes.SwitchMode(EditorMode.Lighting);
 
         Assert.IsTrue(room.PendingRelight);
         Assert.AreEqual(0, rig.Announced.Count);
@@ -175,11 +181,15 @@ public sealed class LevelLightingServiceTests
             Modes = _services.GetRequiredService<IModeService>();
             _services.GetRequiredService<IMessenger>().Register<List<RoomsRelitMessage>, RoomsRelitMessage>(Announced, static (log, message) => log.Add(message));
             _ = Host.Open(Level.CreateSimpleLevel());
+            _ = Lighting;
         }
 
         public ILevelSessionHost Host { get; }
 
         public IModeService Modes { get; }
+
+        public IMessenger Messenger
+            => _services.GetRequiredService<IMessenger>();
 
         public List<RoomsRelitMessage> Announced { get; } = [];
 

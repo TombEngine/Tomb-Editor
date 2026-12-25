@@ -291,8 +291,8 @@ public sealed class LevelStatisticsServiceTests
             var services = new ServiceCollection();
 
             services.AddSingleton(_settingsHost.Settings);
-            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorDocuments()
-                .AddTombEditorStatistics()
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorStatistics()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             _services.GetRequiredService<IMessenger>().Register<Rig, LevelStatisticsChangedMessage>(this, static (rig, message) =>

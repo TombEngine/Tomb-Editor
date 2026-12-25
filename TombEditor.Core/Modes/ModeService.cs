@@ -75,7 +75,7 @@ public sealed class ModeService : IModeService, IDisposable
         RestoreTool(mode);
         EndSectorHighlight();
 
-        _messenger.Send(new ModeChangedMessage(previous.Mode, mode));
+        _messenger.SendThroughSession(new ModeChangedMessage(previous.Mode, mode), _sessions.Current);
     }
 
     /// <inheritdoc/>

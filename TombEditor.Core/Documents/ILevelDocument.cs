@@ -44,8 +44,10 @@ public interface ILevelDocument
     void Announce<TChange>(TChange change) where TChange : class, ILevelChange;
 
     /// <summary>
-    /// Applies new settings to the level. It sends <see cref="LevelSettingsAppliedMessage"/> with what the new settings changed, then marks the level as changed, then sends
-    /// <see cref="LevelSettingsReplacedMessage"/> when the level has another settings object now.
+    /// Applies new settings to the level. It sends <see cref="LevelSettingsAppliedMessage"/> with what the new settings changed, then announces each changed part by itself: the
+    /// objects that lost their model, the imported geometry, the textures, the wads, the sound catalogs, the animated textures, the merged statics, the file name and the game
+    /// version. Another quality of the lights updates the lighting of the rooms when the light preview is of high quality. Then the level is marked as changed, and
+    /// <see cref="LevelSettingsReplacedMessage"/> comes last, when the level has another settings object now.
     /// </summary>
     /// <param name="newSettings">The settings; the level takes over the entries of its lists that the new settings share with the old ones.</param>
     void UpdateLevelSettings(LevelSettings newSettings);

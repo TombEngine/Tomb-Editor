@@ -948,34 +948,6 @@ public sealed class EditorForwardingTests
     }
 
     [TestMethod]
-    public void AReloadedFileOfTheLevelRaisesTheLegacyEventOfItsList_AndAReloadOfImportedGeometryAsksTheWatcherToFollowTheFilesAgain()
-    {
-        using var rig = new Rig();
-        var messenger = rig.Services.GetRequiredService<IMessenger>();
-        var watchFiles = new List<bool>();
-
-        messenger.Register<List<bool>, LoadedTexturesChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
-        messenger.Register<List<bool>, LoadedWadsChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
-        messenger.Register<List<bool>, LoadedSoundCatalogsChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
-        messenger.Register<List<bool>, LoadedImportedGeometriesChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
-        rig.Events.Clear();
-        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Texture));
-        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Wad));
-        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.SoundCatalog));
-        messenger.Send(new LevelFileReloadedMessage(LevelFileKind.ImportedGeometry));
-
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LoadedWadsChangedEvent),
-                typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent)
-            },
-            rig.EventTypes());
-        CollectionAssert.AreEqual(new[] { false, false, false, true }, watchFiles);
-        Assert.IsTrue(rig.Editor.HasUnsavedChanges, "A reloaded file is a change of the level.");
-    }
-
-    [TestMethod]
     public void AnUndoPausesThe3DViewThroughTheShell_AfterTheLegacyEvent()
     {
         using var rig = new Rig();

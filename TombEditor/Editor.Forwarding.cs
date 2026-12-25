@@ -483,17 +483,17 @@ public partial class Editor
     {
         _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message) => editor.TakeSession(message.Current));
 
-        _messenger.Register<Editor, LevelOpenedMessage>(this, static (editor, message) => editor.RaiseLevelOpenedEvents(message));
+        // Raised at once, not through the synchronization context.
+        _messenger.Register<Editor, LevelOpenedMessage>(this, static (editor, message)
+            => editor._events.Raise(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level }));
+
+        _messenger.Register<Editor, LevelFileNameChangedMessage>(this, static (editor, _) => editor.RaiseEvent(new LevelFileNameChangedEvent()));
 
         _messenger.Register<Editor, UnsavedChangesChangedMessage>(this, static (editor, message)
             => editor.RaiseEvent(new HasUnsavedChangesChangedEvent { Previous = message.Previous, Current = message.Current }));
 
-        _messenger.Register<Editor, LevelSettingsAppliedMessage>(this, static (editor, message) => editor.RaiseLevelSettingsAppliedEvents(message));
-
         _messenger.Register<Editor, LevelSettingsReplacedMessage>(this, static (editor, message)
             => editor.RaiseEvent(new LevelSettingsReplacedEvent { Previous = message.Previous, Current = message.Current }));
-
-        _messenger.Register<Editor, LevelFileReloadedMessage>(this, static (editor, message) => editor.RaiseLevelFileReloadedEvent(message.Kind));
 
         RegisterChangeMessages();
 
@@ -517,7 +517,8 @@ public partial class Editor
         _messenger.Register<Editor, BookmarkChangedMessage>(this, static (editor, message)
             => editor.RaiseEvent(new BookmarkedObjectChanged { Previous = message.Previous, Current = message.Current }));
 
-        _messenger.Register<Editor, ModeChangedMessage>(this, static (editor, message) => editor.RaiseModeEvent(message.Previous, message.Current));
+        _messenger.Register<Editor, ModeChangedMessage>(this, static (editor, message)
+            => editor.RaiseEvent(new ModeChangedEvent { Previous = message.Previous, Current = message.Current }));
 
         _messenger.Register<Editor, ToolChangedMessage>(this, static (editor, message)
             => editor.RaiseEvent(new ToolChangedEvent { Previous = message.Previous, Current = message.Current }));
@@ -631,81 +632,6 @@ public partial class Editor
         RaiseUndoStackEvent(_undo.CreateStackMessage());
     }
 
-    // Raises the legacy events of a new level in their order: the level (raised at once, not through the synchronization context), the selected room, the room list, the camera
-    // that frames the new room, the resource lists and the file name. Views rebuild their room lists on the event of the level, before they hear of the selected room. The room
-    // list and the resource lists are announced as changes through the document of the new level, which the opener marks as saved after them.
-    private void RaiseLevelOpenedEvents(LevelOpenedMessage message)
-    {
-        _events.Raise(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level });
-        RaiseRoomSelectionEvent(message.PreviousRooms, SelectedRooms);
-        RoomListChange();
-        ResetCamera(true);
-        LoadedWadsChange(false);
-        LoadedSoundsCatalogsChange(false);
-        LoadedTexturesChange(null, false);
-        LoadedImportedGeometriesChange(false);
-        LevelFileNameChange();
-    }
-
-    // Announces what an apply of level settings changed, in its order: the objects that the apply changed, then the resource lists, the animated textures, the merged statics
-    // (through the level document, as changes of the level), the file name and the game version. A change of the light quality relights the rooms when the light preview is
-    // of high quality.
-    private void RaiseLevelSettingsAppliedEvents(LevelSettingsAppliedMessage message)
-    {
-        LevelSettingsChanges changes = message.Changes;
-
-        foreach (ObjectInstance instance in message.ChangedObjects)
-            ObjectChange(instance, ObjectChangeType.Change);
-
-        if (changes.ImportedGeometries)
-            LoadedImportedGeometriesChange(false);
-
-        if (changes.Textures)
-            LoadedTexturesChange(null, false);
-
-        if (changes.Wads)
-            LoadedWadsChange(false);
-
-        if (changes.SoundCatalogs)
-            LoadedSoundsCatalogsChange(false);
-
-        if (changes.AnimatedTextures)
-            AnimatedTexturesChange();
-
-        if (changes.MergedStatics)
-            MergedStaticsChange();
-
-        if (changes.LevelFile)
-            LevelFileNameChange();
-
-        if (changes.GameVersion)
-            GameVersionChange();
-
-        if (changes.LightQuality && Settings.Get(ViewportSettings.HighQualityLightPreview) && Level is { } level)
-            UpdateRoomsLighting(level.ExistingRooms);
-    }
-
-    // Announces the change of the list of a reloaded file of the level. A reload of imported geometry also makes the watcher follow the files of the level again, as its textures
-    // may differ.
-    private void RaiseLevelFileReloadedEvent(LevelFileKind kind)
-    {
-        switch (kind)
-        {
-            case LevelFileKind.Texture:
-                LoadedTexturesChange(null, false);
-                break;
-            case LevelFileKind.Wad:
-                LoadedWadsChange(false);
-                break;
-            case LevelFileKind.SoundCatalog:
-                LoadedSoundsCatalogsChange(false);
-                break;
-            case LevelFileKind.ImportedGeometry:
-                LoadedImportedGeometriesChange(true);
-                break;
-        }
-    }
-
     // The legacy events that services hear as messages, sent before the hub delivers the event, so those services follow before the subscribers of the event hear it: applied
     // settings (the mode service selects the tool that they keep, the statistics count again, as the statistics bar may have been turned on) and a compile (the statistics take
     // what it made). These messages are never raised as legacy events, so nothing comes back as an echo.
@@ -749,16 +675,6 @@ public partial class Editor
             RaiseEvent(new SelectedRoomChangedEvent(legacyPrevious, current));
         else
             RaiseEvent(new SelectedRoomsChangedEvent { Previous = legacyPrevious, Current = current });
-    }
-
-    // Raises the legacy event of a switch of the mode. A switch to the lighting mode first relights the rooms whose lighting waits for it (the lighting of the session announces
-    // them, and their legacy events are raised then), as the views that hear the switch draw the light.
-    private void RaiseModeEvent(EditorMode previous, EditorMode current)
-    {
-        if (current == EditorMode.Lighting)
-            _lighting?.RelightPending();
-
-        RaiseEvent(new ModeChangedEvent { Previous = previous, Current = current });
     }
 
     // Raises the legacy event of a change of the lighting for each room that the lighting of the session lit, in its order.
