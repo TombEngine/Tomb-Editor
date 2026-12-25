@@ -859,8 +859,8 @@ namespace TombLib.LevelData.Compilers
 
             foreach (var light in room.Objects.OfType<LightInstance>())
             {
-                // The first engines light their moveables by fewer types. Effect lights go on: no engine gets them, but they count for the limit below.
-                if (light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
+                // No engine gets an effect light, and the first engines light their moveables by fewer types.
+                if (light.Type == LightType.Effect || light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
                     continue;
 
                 if (!light.Enabled || !light.IsDynamicallyUsed)
@@ -888,7 +888,7 @@ namespace TombLib.LevelData.Compilers
                 else
                 {
                     color = PackColorTo24Bit(light.Color);
-                    intensity = (ushort)Math.Max(0, Math.Min(ushort.MaxValue, Math.Abs(light.Intensity) * 8191.0f));
+                    intensity = (ushort)Math.Min(_format.MaxLightIntensity, Math.Abs(light.Intensity) * 8191.0f);
                 }
 
                 if (intensity == 0 || color.Red == 0 && color.Green == 0 && color.Blue == 0)
@@ -944,8 +944,6 @@ namespace TombLib.LevelData.Compilers
                         newLight.Out = light.OuterRange * Level.SectorSizeUnit;
                         newLight.Length = light.Intensity; // Store float intensity as length
                         break;
-                    case LightType.Effect:
-                        continue;
                     default:
                         throw new Exception("Unknown light type '" + light.Type + "' encountered.");
                 }

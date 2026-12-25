@@ -270,6 +270,8 @@ A level compiles as before, with these exceptions:
 | fix (TR3, TR4, TR5, TRNG) | A room of effect strength 1 above water of effect strength 0 was drawn white at the shimmering vertices | It shimmers like a glow of strength 1 |
 | fix (Tomb Engine) | The lens flare of the sun was not drawn while the camera was in a room without the horizon, also beside a room with it | It is drawn there too, when nothing hides the sun |
 | fix (Tomb Engine) | Vertices of a merged static with a glow of their own did not move with a room or a water surface, and those with a movement of their own took that of the room | The static keeps its own glow and movement, and the room gives what it does not have |
+| fix (TR1, TR2, TR4, TRNG) | The engines read the intensity of a light as a number that turns negative above 4. In TR4 a light of 5 lit Lara and the objects like one of 3, and one of 8 not at all | Every intensity above 4 counts as 4 there |
+| fix | The warning about too many dynamic lights in a room counted effect lights with the dynamic option, which are not in the level | It counts the lights that the level gets |
 | fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
 | fix (Tomb Engine) | An imported model lost its hard edges, unless "Force sharp edges" made all of its edges hard. With vertex colors, a smooth curve also got a hard edge wherever two colors met | Edges are hard or smooth as in the file of the model. Such a model looks different after the next build, and has more vertices |
 | fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |

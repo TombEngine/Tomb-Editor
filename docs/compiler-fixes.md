@@ -353,6 +353,18 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: merged statics whose vertices have a glow or a movement of their own, in rooms with the
   effects "Movement" or "Glow and movement", in quicksand and at water surfaces. No golden changes.
 
+## Strong lights stay strong
+
+- Issue: none (found by reading the code).
+- Engines: TR1, TR2, TR4 and TRNG, also with TRX. TR3 has 32 bits for the intensity, TR5 keeps it apart.
+- Cause: the intensity of a light is written as intensity * 8191 in an unsigned word, and the engines read a signed one
+  (`Intensity` in `types.h` of TR4, `M_ReadShade` in `rooms.c` of TRX). Above 4 it turns negative. TR4 takes the absolute
+  value (`ProcessRoomData`, `drawroom.cpp`), so 5 became 3 and 8 became 0.
+- Fix: `ClassicFileFormat.MaxLightIntensity` ends the value at 32767, which is 4, where the engine reads a signed word.
+- What changes in existing levels: lights with an intensity above 4, and only the light on moveables. The light on the
+  faces of the rooms is computed by the compiler and stays.
+- Beside it: the warning about too many dynamic lights no longer counts effect lights, which no level file has.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
