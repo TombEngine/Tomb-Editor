@@ -378,7 +378,7 @@ namespace TombEditor
                 else if (UndoObject is SinkInstance)
                     ((SinkInstance)UndoObject).Strength = (short)_properties[0];
                 else if (UndoObject is SoundSourceInstance)
-                    ((SoundSourceInstance)UndoObject).SoundId = (short)_properties[0];
+                    ((SoundSourceInstance)UndoObject).SoundId = (int)_properties[0];
 
                 parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
