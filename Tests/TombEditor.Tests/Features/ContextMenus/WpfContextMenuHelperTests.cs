@@ -25,14 +25,19 @@ public class WpfContextMenuHelperTests
 
             using (new ShownView(view))
             {
-                Point pointer = view.PointToScreen(new Point(200.0, 150.0));
+                var clicked = new Point(200.0, 150.0);
+                Point pointer = view.PointToScreen(clicked);
                 var menu = new ContextMenu { Items = { new MenuItem { Header = "Paste" } } };
 
-                WindowMouse.WhileAt(pointer, () =>
+                // WPF opens the menu where the mouse was at its last input, so the menu opens in a click, as the menus of the editor do. A pointer that is only moved leaves WPF at the old place.
+                view.MouseRightButtonUp += (_, _) =>
                 {
                     WpfContextMenuHelper.Open(menu, view);
                     ShownView.Pump();
-                });
+                };
+
+                WindowMouse.Click(view, new Point(484.0, 333.0));
+                WindowMouse.Click(view, clicked, right: true);
 
                 try
                 {
@@ -43,8 +48,10 @@ public class WpfContextMenuHelperTests
                     var source = (HwndSource)PresentationSource.FromVisual(menu);
                     Point corner = source.RootVisual.PointToScreen(default);
 
-                    Assert.AreEqual(pointer.X, corner.X, 2.0);
-                    Assert.AreEqual(pointer.Y, corner.Y, 2.0);
+                    string places = $"The click was at {pointer}, the menu opened at {corner}.";
+
+                    Assert.AreEqual(pointer.X, corner.X, 2.0, places);
+                    Assert.AreEqual(pointer.Y, corner.Y, 2.0, places);
                 }
                 finally
                 {

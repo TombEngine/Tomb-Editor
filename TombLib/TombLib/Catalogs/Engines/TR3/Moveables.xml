@@ -61,7 +61,7 @@
     <moveable id="64" name="Gun turret" essential="false" ten="TWIN_AUTO_GUN"/>
     <moveable id="65" name="Civvy" essential="false" ten="CIVVY" /> 
     <moveable id="66" name="Tripwire" essential="false" ten="LASER_BEAM" />
-    <moveable id="67" name="Electrified wire" essential="false" ten="ELECTRIC_FENCE" /> 
+    <moveable id="67" name="Electrified wire" essential="false" ten="LASER_BEAM" /> 
     <moveable id="68" name="Killer tripwire" essential="false" ten="LASER_BEAM"/> 
     <moveable id="69" name="Cobra / Rattlesnake" essential="false" ten="COBRA" />
     <moveable id="70" name="Temple statue" essential="false" ten="SHIVA"/>
@@ -100,7 +100,7 @@
     <moveable id="116" name="Spiky moveable vertical wall / Tunnel borer" essential="false" ten="SPIKY_CEILING,TUNNEL_BORER"/>
     <moveable id="117" name="Valve wheel / Pulley" essential="false" ten="SWITCH_TYPE1"/>
     <moveable id="118" name="Switch / Pullable book" essential="false" ten="SWITCH_TYPE2"/>
-    <moveable id="119" name="Underwater propeller / Diver sitting on block / Underwater rotating knives / Meteorite" essential="false" ten="TURNING_CEILING_BLADE" /> 
+    <moveable id="119" name="Underwater propeller / Diver sitting on block / Underwater rotating knives / Meteorite" essential="false" ten="LARGE_FAN" /> 
     <moveable id="120" name="Fan" essential="false" ten="FAN"/>
     <moveable id="121" name="Heavy stamper / Grinding drum / Underwater rotating knives" essential="false" ten="TURNING_WALL_BLADE"/>
     <moveable id="122" name="Temple statue (original petrified state)" ten="SHIVA_STATUE"/>
@@ -248,11 +248,11 @@
     <moveable id="313" name="Smoke" essential="false" />
     <moveable id="314" name="Movable Boom" essential="false" />
     <moveable id="315" name="Lara true appearance" hidden="true" ten="LARA_SKIN"/>
-    <moveable id="317" name="Unknown visible #317" />
+    <moveable id="317" name="Lava emitter" />
     <moveable id="318" name="Alarm light" essential="false" ten="STROBE_LIGHT" /> 
     <moveable id="319" name="Light" essential="false" ten="ELECTRICAL_LIGHT" /> 
     <moveable id="321" name="Light #2" essential="false" ten="PULSE_LIGHT" /> 
-    <moveable id="322" name="Pulsating Light" essential="false" ten="PULSE_LIGHT" />
+    <moveable id="322" name="Pulsating Light" essential="false" ten="BLINKING_LIGHT" />
     <moveable id="324" name="Red Light" essential="false" ten="COLOR_LIGHT" /> 
     <moveable id="325" name="Green Light" essential="false" ten="COLOR_LIGHT" />
     <moveable id="326" name="Blue Light" essential="false" ten="COLOR_LIGHT" /> 
@@ -260,7 +260,7 @@
     <moveable id="328" name="Light #4" essential="false" ten="COLOR_LIGHT" /> 
     <moveable id="330" name="Flame emitter" essential="false"   ten="FLAME_EMITTER"  />
     <moveable id="331" name="Flame emitter 2" essential="false" ten="FLAME_EMITTER2" />
-    <moveable id="332" name="Flame emitter 3" essential="false" ten="FLAME_EMIITER3" />
+    <moveable id="332" name="Flame emitter 3" essential="false" ten="FLAME_EMITTER3" />
     <moveable id="333" name="Flame emitter 4" essential="false" />
     <moveable id="334" name="Smoke #2" essential="false" ten="SMOKE_EMITTER_WHITE" />
     <moveable id="335" name="Smoke #3" essential="false" ten="SMOKE_EMITTER_BLACK" />
@@ -283,6 +283,6 @@
     <moveable id="365" name="Earthquake" essential="false" ten="EARTHQUAKE" />
     <moveable id="366" name="Yellow shell casing" hidden="true" ten="GUNSHELL" />
     <moveable id="367" name="Red shell casing" hidden="true" ten="SHOTGUNSHELL" />
-    <moveable id="370" name="Tinnos light shaft" essential="false" ten="WATERFALL1" />
+    <moveable id="370" name="Tinnos light shaft" essential="false" ten="ANIMATING3" />
     <moveable id="373" name="Electrical switch box" essential="false" ten="FUSEBOX_SWITCH" /> 
 </moveables>

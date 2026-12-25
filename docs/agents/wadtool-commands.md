@@ -256,7 +256,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -654,7 +654,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2347,7 +2347,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2365,7 +2365,7 @@ Copies objects of the source wad (or of the destination wad itself) into the des
 | `objects[].id` | object | yes |  | The object to copy, in the wad that from names. |
 | `objects[].id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots needs it. |
+| `objects[].to` | object or null | no |  | The slot in the destination wad, of the same kind. Without it the object keeps its slot, or a moveable of an older game that goes into a TombEngine wad takes its compatible slot; a moveable with several compatible slots or with none needs it. |
 | `objects[].to.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `objects[].to.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `from` | string or null | no |  | The wad to copy from: source (the default) or destination, which copies an object of the destination wad into another slot of it. |
@@ -2559,7 +2559,7 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2677,7 +2677,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2813,7 +2813,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -2937,7 +2937,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3062,7 +3062,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3192,7 +3192,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3311,7 +3311,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
@@ -3431,7 +3431,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `warning` | string or null | What the game gets wrong because the object reaches more than 32767 units from its origin; left out when it does not. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 

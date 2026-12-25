@@ -28,7 +28,8 @@ public static class StudioAgentDefinition
 		+ "Change a document with editor.proposeChange when the user should review the change first, or write at once with editor.applyChange, files.write, files.create and "
 		+ "files.rename: each write is one undo step of the studio, so the user can take it back. files.delete sends a file to the recycle bin, which is no undo step. After a write, call script.check and fix what it reports; build.start runs the "
 		+ "compiler of an engine that has one. Before writing a TombEngine level script, look the API up with api.search, api.list and api.read: they serve the Lua API of the "
-		+ "engine version of the project. The levels, the engine, the plugins and the game of the project are commands of the other server of TombIDE, the project manager. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit "
+		+ "engine version of the project. Write any script that the level or the user calls for, but do not rebuild in Lua what the engine already does, such as picking up items, keys and their holes, switches and doors: "
+		+ "those work through the slot of the object and a trigger in the level. The levels, the engine, the plugins and the game of the project are commands of the other server of TombIDE, the project manager. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit "
 		+ "may first ask the user, who can refuse it.";
 
 	/// <summary>

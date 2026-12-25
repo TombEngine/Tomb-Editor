@@ -64,6 +64,19 @@ public class LevelEditorCommandsTests
 	}
 
 	[TestMethod]
+	public async Task ALevelOpensInAWindowOfItsOwn_WhenTheAgentAsksForOne()
+	{
+		_ = await _parts.OpenAsync("Verdant Temple");
+		_switch = AgentSwitchState.Off;
+
+		_ = await _runner.ReadAsync<OpenInTombEditorResult>(AgentCommandIds.OpenLevelInTombEditor, new OpenInTombEditorArguments("Moss Garden"));
+		_ = await _runner.ReadAsync<OpenInTombEditorResult>(AgentCommandIds.OpenLevelInTombEditor, new OpenInTombEditorArguments("Moss Garden", NewWindow: true));
+
+		CollectionAssert.DoesNotContain(_parts.Starter.Programs[0].Arguments, "--new-window");
+		CollectionAssert.Contains(_parts.Starter.Programs[1].Arguments, "--new-window");
+	}
+
+	[TestMethod]
 	public async Task WithTheAgentsOfTheEditorOff_TheLevelOpensForTheUserOnly()
 	{
 		_ = await _parts.OpenAsync("Verdant Temple");

@@ -43,7 +43,7 @@
     <moveable id="40" name="Guard laser_mip" ten="GUARD_LASER_MIP" hidden="true" />
     <moveable id="41" name="Doberman" ten="DOBERMAN" />
     <moveable id="42" name="Doberman_mip" ten="DOBERMAN_MIP" hidden="true" />
-    <moveable id="43" name="Crow" />
+    <moveable id="43" name="Crow" ten="CROW" />
     <moveable id="44" name="Crow_mip" ten="CROW_MIP" hidden="true" />
     <moveable id="45" name="Larson" y_adjust="0.1" ten="LARSON" />
     <moveable id="46" name="Larson_mip" ten="LARSON_MIP" hidden="true" />
@@ -71,7 +71,7 @@
     <moveable id="68" name="Cyborg_mip" ten="CYBORG_MIP" hidden="true" />
     <moveable id="69" name="VCI worker" ten="SCIENTIST" />
     <moveable id="70" name="VCI worker_mip" hidden="true" />
-    <moveable id="71" name="Lighthing Guide" />
+    <moveable id="71" name="Lighthing Guide" ten="WILLOWISP" />
     <moveable id="72" name="Lighthing Guide_mip" hidden="true" />
     <moveable id="73" name="Invisible ghost" ten="INVISIBLE_GHOST" />
     <moveable id="74" name="Invisible ghost_mip" hidden="true" />
@@ -116,7 +116,7 @@
     <moveable id="113" name="Scaling trapdoor" ten="SCALING_TRAPDOOR" />
     <moveable id="114" name="Rolling ball" ten="ROLLINGBALL" />
     <moveable id="115" name="Rolling barrel" ten="ROLLINGBARREL" />
-    <moveable id="116" name="Spiky floor" ten="SPIKEY_FLOOR" />
+    <moveable id="116" name="Spiky floor" ten="SPIKY_FLOOR" />
     <moveable id="117" name="Spikes" ten="TEETH_SPIKES" />
     <moveable id="118" name="Ram" ten="ROME_HAMMER" />
     <moveable id="119" name="Rome hammer" ten="HAMMER" />
@@ -413,7 +413,7 @@
     <moveable id="410" name="Waterfall 1" ten="WATERFALL1" />
     <moveable id="411" name="Waterfall 2" ten="WATERFALL2" />
     <moveable id="412" name="Waterfall 3" ten="WATERFALL3" />
-    <moveable id="413" name="Fish tank" ten="WATERFALL4" />
+    <moveable id="413" name="Fish tank" ten="FISHTANK" />
     <moveable id="414" name="Waterfall 5" ten="WATERFALLSS1" />
     <moveable id="415" name="Waterfall 6" ten="WATERFALLSS2" />
     <moveable id="416" name="Animating 1" ten="ANIMATING1" />

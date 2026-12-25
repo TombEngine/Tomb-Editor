@@ -59,17 +59,21 @@ internal static class ObjectDetailsReader
 
     /// <summary>Measures an object as it stands in its room, with its scale and before its rotation.</summary>
     /// <param name="instance">The object.</param>
-    /// <param name="settings">The settings of the level, whose wads hold the meshes.</param>
+    /// <param name="settings">The settings of the level, whose wads hold the meshes and whose headroom is the height of Lara.</param>
     /// <returns>The size, or <see langword="null"/> for an object without one.</returns>
     public static MeasuredSize? SizeOf(ObjectInstance instance, LevelSettings settings)
-        => instance switch
+    {
+        int laraHeight = MovementProfile.Of(settings).Headroom;
+
+        return instance switch
         {
-            ISizeable sizeable => MeasuredSize.Of(sizeable.Size),
-            StaticInstance staticMesh => MeasuredSize.OfMeshes(settings.WadTryGetStatic(staticMesh.WadObjectId), staticMesh.Scale),
-            MoveableInstance moveable => MeasuredSize.OfMeshes(settings.WadTryGetMoveable(moveable.WadObjectId)),
-            ImportedGeometryInstance { Model: { } model } geometry => MeasuredSize.OfModel(model, geometry.Scale),
+            ISizeable sizeable => MeasuredSize.Of(sizeable.Size, laraHeight),
+            StaticInstance staticMesh => MeasuredSize.OfMeshes(settings.WadTryGetStatic(staticMesh.WadObjectId), staticMesh.Scale, laraHeight),
+            MoveableInstance moveable => MeasuredSize.OfMeshes(settings.WadTryGetMoveable(moveable.WadObjectId), laraHeight: laraHeight),
+            ImportedGeometryInstance { Model: { } model } geometry => MeasuredSize.OfModel(model, geometry.Scale, laraHeight),
             _ => null
         };
+    }
 
     /// <summary>Reads the settings of a light.</summary>
     /// <param name="light">The light.</param>

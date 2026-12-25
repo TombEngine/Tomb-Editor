@@ -20,9 +20,11 @@ internal enum LevelEditorAccess
 /// <summary>The arguments of <c>levels.openInTombEditor</c>.</summary>
 /// <param name="Level">The level.</param>
 /// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+/// <param name="NewWindow">Whether the level opens in a window of its own.</param>
 internal sealed record OpenInTombEditorArguments(
 	[property: Description(LevelCommands.LevelArgument)] string Level,
-	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null,
+	[property: Description("Opens the level in a window of its own, so that the level of an editor that runs already stays open. Give it to work on several levels at once.")] bool NewWindow = false);
 
 /// <summary>The answer of <c>levels.openInTombEditor</c>.</summary>
 /// <param name="File">The file that the level opens.</param>
@@ -34,7 +36,7 @@ internal sealed record OpenInTombEditorArguments(
 internal sealed record OpenInTombEditorResult(
 	[property: Description("The full path of the .prj2 file that the level opens.")] string File,
 	[property: Description("Whether an editor that agents can reach had the file open already; nothing was started then.")] bool AlreadyOpen,
-	[property: Description("Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless its settings allow several windows.")] bool Started,
+	[property: Description("Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless newWindow is given or its settings allow several windows.")] bool Started,
 	[property: Description("Whether the bridge of that editor can be used: Ready (see instance), AgentsOff (the agents of Tomb Editor are turned off, which only the user changes) or NotReady (no editor had the level open in time).")] LevelEditorAccess Access,
 	[property: Description("The id of the running editor with the level, for select_instance of the tombeditor server, or nothing when access is not Ready.")] string? Instance,
 	[property: Description("What to do next, in words.")] string NextStep);

@@ -45,7 +45,7 @@ internal sealed class LevelEditorCommands(ShellViewModel shell, LevelEditorLaunc
 			.Create<OpenInTombEditorArguments, OpenInTombEditorResult>(AgentCommandIds.OpenLevelInTombEditor, CommandKind.Action, OpenAsync)
 			.WithTitle("Open Level in Tomb Editor")
 			.WithCategory("Levels")
-			.WithDescription("Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.");
+			.WithDescription("Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work; newWindow opens the level in a window of its own instead. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.");
 	}
 
 	private async Task<OpenInTombEditorResult> OpenAsync(OpenInTombEditorArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -70,7 +70,7 @@ internal sealed class LevelEditorCommands(ShellViewModel shell, LevelEditorLaunc
 
 		try
 		{
-			_ = launcher.Start(start);
+			_ = launcher.Start(start, arguments.NewWindow);
 		}
 		catch (ProcessStartException exception)
 		{

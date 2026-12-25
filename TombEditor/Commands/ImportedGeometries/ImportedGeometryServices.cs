@@ -205,12 +205,13 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
     private ImportedModelInfo[] Models()
     {
         Level level = Level;
+        int laraHeight = MovementProfile.Of(level.Settings).Headroom;
         ImportedGeometryInstance[] placed = [.. level.ExistingRooms.SelectMany(static room => room.Objects.OfType<ImportedGeometryInstance>())];
 
-        return [.. level.Settings.ImportedGeometries.Select((model, index) => Describe(model, index, placed))];
+        return [.. level.Settings.ImportedGeometries.Select((model, index) => Describe(model, index, placed, laraHeight))];
     }
 
-    private static ImportedModelInfo Describe(ImportedGeometry model, int index, IReadOnlyList<ImportedGeometryInstance> placed)
+    private static ImportedModelInfo Describe(ImportedGeometry model, int index, IReadOnlyList<ImportedGeometryInstance> placed, int laraHeight)
         => new(
             index,
             model.Info.Name ?? string.Empty,
@@ -220,7 +221,7 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
             model.LoadException?.Message,
             model.LoadedModel?.TotalTriangles ?? 0,
             placed.Count(instance => ReferenceEquals(instance.Model, model)),
-            MeasuredSize.OfModel(model));
+            MeasuredSize.OfModel(model, laraHeight: laraHeight));
 
     private ImportedGeometryResult Describe(ImportedGeometryInstance instance, IReadOnlyList<string> changed)
     {

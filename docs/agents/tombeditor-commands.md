@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Before you place triggers, traps, puzzles or scripts, read rules.engine-guide: what the engine of this level can do, how each thing is set up and what surprises people (TombEngine, TRX and TRNG have one). When the user wants a level in the style of one of the games or a classic level, rules.design-guide lists the design guides there are, with when to use each; leave them alone otherwise. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new, level.open and level.import (for the .prj files of the original level editor) replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.open, level.import and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -25,6 +25,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.list`](#textureslist) | Query | runs | List textures |
 | [`level.new`](#levelnew) | Action | asks | New level |
 | [`level.open`](#levelopen) | Action | asks | Open level |
+| [`level.import`](#levelimport) | Action | asks | Import old level |
 | [`level.save`](#levelsave) | Action | asks | Save level |
 | [`level.compile`](#levelcompile) | Action | asks | Compile level |
 | [`level.compile-log`](#levelcompile-log) | Query | runs | Read the compile log |
@@ -42,6 +43,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rules.reset-movement`](#rulesreset-movement) | Action | runs | Reset movement limits |
 | [`rules.set-only-squares`](#rulesset-only-squares) | Action | runs | Set whether agents make triangles |
 | [`rules.guide`](#rulesguide) | Query | runs | Level-building guide |
+| [`rules.engine-guide`](#rulesengine-guide) | Query | runs | Engine guide |
+| [`rules.design-guide`](#rulesdesign-guide) | Query | runs | Design guide |
 | [`rooms.list`](#roomslist) | Query | runs | List rooms |
 | [`rooms.get`](#roomsget) | Query | runs | Read room |
 | [`rooms.add`](#roomsadd) | Action | runs | Add new room |
@@ -624,7 +627,7 @@ Replaces the level with a new level of one empty room, of the given game version
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ### `level.open`
 
@@ -679,7 +682,62 @@ Opens a Tomb Editor level file (.prj2) by its full path in place of the level, a
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
+
+### `level.import`
+
+**Import old level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Imports a level file of the original level editor (.prj) by its full path in place of the level, with the import settings of the options, without a dialog. Its texture, wad and sounds are looked for around the file; the warnings name each one that was not found, and the level opens without it. The imported level is not written yet: it belongs to a .prj2 file of the same name beside the old file, which level.save writes, so for many levels run level.import and then level.save for each. The old file is not changed. It ends the undo history of the old level and cannot be undone. It is refused while the level has unsaved changes, unless discardUnsavedChanges is given: ask the user first. Answers the imported level as level.summary does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the level file of the original level editor (.prj) to import. Its texture, wad and sounds are looked for around it. |
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the level that the import replaces. Without it the command is refused while the level has unsaved changes. Ask the user first: save the level with level.save, or give this only after the user agreed to lose the changes. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | object | The level after the command, as level.summary answers it; its paths give the level file. |
+| `level.engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the level is built for: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that this list calls TRNG) or tombEngine. It decides which objects, flags and commands the level supports. |
+| `level.unsavedChanges` | boolean | Whether the level has changes that are not saved. |
+| `level.rooms` | integer | The number of rooms, flip rooms included (rooms.list lists them). |
+| `level.maxRooms` | integer | The number of room slots of the level; a level cannot have more rooms. |
+| `level.flipGroups` | array of integer | The numbers of the flip groups that the flip rooms use, from the lowest. |
+| `level.laraRoom` | integer or null | The slot of the room that holds Lara, or null when the level has no Lara object. |
+| `level.objects` | array of object | The number of objects of each kind in all the rooms, by kind; a kind that the level lacks is left out. |
+| `level.objects[].kind` | string | The kind of object, as objects.list names it: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `level.objects[].count` | integer | The number of objects of the kind in all the rooms, flip rooms included. |
+| `level.paths` | object | The paths of the level and of its game, made absolute. |
+| `level.paths.level` | string or null | The level file (.prj2), or null when the level was never saved. |
+| `level.paths.gameDirectory` | string or null | The folder of the game. |
+| `level.paths.gameLevel` | string or null | The file that the compile writes. |
+| `level.paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
+| `level.paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
+| `level.paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
+| `level.wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
+| `level.wads[].index` | integer | The index of the file in its list, from 0. |
+| `level.wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
+| `level.wads[].loaded` | boolean | Whether the file is loaded. |
+| `level.wads[].error` | string or null | Why the file could not be loaded, or null. |
+| `level.moreWads` | integer | The number of wads after the 200 listed. |
+| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level, at most 200. |
+| `level.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
+| `level.textures` | integer | The number of level textures (textures.list lists them). |
+| `level.animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
+| `level.importedGeometries` | integer | The number of imported geometry models of the level. |
+| `level.volumeEventSets` | integer | The number of volume event sets (eventSets.list lists them). |
+| `level.globalEventSets` | integer | The number of global event sets (eventSets.list lists them). |
+| `level.defaultAmbientLight` | object | The ambient light that new rooms get, each component from 0 to 2 where 1 is normal brightness. |
+| `level.defaultAmbientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `level.defaultAmbientLight.g` | number | The green component, from 0; 1 is the full color. |
+| `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
+| `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
+| `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ### `level.save`
 
@@ -735,7 +793,7 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 | `level.defaultAmbientLight.b` | number | The blue component, from 0; 1 is the full color. |
 | `level.defaultLightQuality` | one of: default, low, medium, high | The light quality of the lights whose quality is default: low, medium or high. |
 | `level.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
-| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write; empty when there are none. |
+| `warnings` | array of string | Warnings of the command, for example a level of a newer version of Tomb Editor whose unknown data was dropped on load, which level.save refuses to write, or a file of an imported level that was not found; empty when there are none. |
 
 ## Level build
 
@@ -1462,7 +1520,7 @@ Changes some of the movement limits of Lara for this level, and whether she can 
 | `stepHeight` | integer or null | no |  | The highest step Lara walks up or down, in world units (256 per click), from 1 to 8192. Engine default 384. |
 | `climbHeight` | integer or null | no |  | The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks). |
 | `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and while crawl is off for the level. |
-| `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. |
+| `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. It is also the height of Lara that the sizes of objects are compared with. |
 | `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400. |
 | `safeDropHeight` | integer or null | no |  | The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks). |
 | `waterExitHeight` | integer or null | no |  | The highest floor above the water surface that Lara climbs out onto, in world units, from 0 to 8192. Engine default 511. |
@@ -1555,7 +1613,7 @@ Reads the guide for building a level that Lara can play, once per session before
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `section` | string or null | no |  | The id of one section to read on its own, as sections lists them (for example jumps, water or lighting); without it the whole guide. |
+| `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them (in rules.guide for example jumps, water or lighting); without it the whole guide. |
 
 **Answer**
 
@@ -1583,6 +1641,58 @@ Reads the guide for building a level that Lara can play, once per session before
 | `notes.project.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
 | `notes.project.problem` | string or null | Why the file could not be read, or nothing. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when the movement limits of the level, the game version or the notes change. |
+
+### `rules.engine-guide`
+
+**Engine guide**. Query: it reads and never asks.
+
+Reads the guide on what the engine of this level can do, once per session before you place triggers, traps, puzzles, cameras or scripts: the ways to make something happen, what Lara can do, objects with their settings (OCB, properties), flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for the original games hasGuide is false. The facts were read from the source of the engine; only the last section, Common practice, holds suggestions, and the wish of the user comes before them. Answers the guide in Markdown with its sections; pass section to read one again.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them (in rules.guide for example jumps, water or lighting); without it the whole guide. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the guide is for. |
+| `hasGuide` | boolean | Whether the engine has a guide: TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG have one. For the original games there is none; do not use the guide of another engine for them. |
+| `sections` | array of object | The sections of the guide, in their order; empty without a guide. |
+| `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
+| `sections[].title` | string | The title of the section. |
+| `section` | string or null | The id of the section answered, or null for the whole guide. |
+| `text` | string or null | The guide in Markdown, or null without one. It holds facts read from the source of the engine; only its last section, Common practice, holds suggestions, and the wish of the user comes before them. |
+
+### `rules.design-guide`
+
+**Design guide**. Query: it reads and never asks.
+
+Lists the guides on how the levels of a game are designed, or reads one: what fills a level, jumps and climbs, finding the way, rooms, keys and secrets, enemies, light and textures, with the numbers that are usual. Without guide it answers the list, each with when to use it. Read one only when the user wants a level in that style, or a classic level: the numbers show what is usual in that game, not what is right, and the wish of the user and the notes of the level come first. Answers the guide in Markdown with its sections; pass section to read one again.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `guide` | string or null | no |  | The id of the guide to read, as guides of the answer lists them, for example tomb-raider-4; without it the list only. |
+| `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them; without it the whole guide. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `guides` | array of object | The guides there are, each with when to use it. |
+| `guides[].id` | string | The id of the guide, to pass as guide to read it. |
+| `guides[].title` | string | The title of the guide. |
+| `guides[].use` | string | When to use the guide. |
+| `guide` | string or null | The id of the guide answered, or null when only the list was asked for. |
+| `sections` | array of object | The sections of the guide answered, in their order; empty without a guide. |
+| `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
+| `sections[].title` | string | The title of the section. |
+| `section` | string or null | The id of the section answered, or null for the whole guide. |
+| `text` | string or null | The guide in Markdown, or null without one. It holds loose suggestions: the wish of the user and the notes of the level come before them. |
 
 ## Rooms
 
@@ -3662,7 +3772,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `size.x` | number | The size along x, in world units. |
 | `size.y` | number | The height, in world units. |
 | `size.z` | number | The size along z, in world units. |
-| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4459,7 +4569,7 @@ Changes the values of the property window of an object: of a moveable its OCB (f
 | `object.size.x` | number | The size along x, in world units. |
 | `object.size.y` | number | The height, in world units. |
 | `object.size.z` | number | The size along z, in world units. |
-| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `object.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `object.item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
 | `object.item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
 | `object.item.itemName` | string | The name of that id in the catalog of the game version of the level. |
@@ -4847,7 +4957,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `objects[].size.x` | number | The size along x, in world units. |
 | `objects[].size.y` | number | The height, in world units. |
 | `objects[].size.z` | number | The size along z, in world units. |
-| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `objects[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
 | `total` | integer | The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad. |
 | `offset` | integer | The position of the first object of this page among the matches, from 0. |
@@ -7945,7 +8055,7 @@ Lists the imported geometry models of the level: index, name, path, import scale
 | `models[].size.x` | number | The size along x, in world units. |
 | `models[].size.y` | number | The height, in world units. |
 | `models[].size.z` | number | The size along z, in world units. |
-| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `models[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `presets` | array of string | The names of the import presets that importedGeometry.load takes. |
 | `total` | integer | The number of models that the filter keeps; without a filter, the number of models of the level. |
 | `offset` | integer | The number of models skipped before the page. |
@@ -7984,7 +8094,7 @@ Loads a model file into the level without a dialog, with an import preset (the f
 | `model.size.x` | number | The size along x, in world units. |
 | `model.size.y` | number | The height, in world units. |
 | `model.size.z` | number | The size along z, in world units. |
-| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `model.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `fingerprint` | string | The fingerprint of importedGeometry.list after the load. |
 
 ### `importedGeometry.remove`
@@ -8017,7 +8127,7 @@ Removes a model from the level by its index, checked with the fingerprint of imp
 | `removed.size.x` | number | The size along x, in world units. |
 | `removed.size.y` | number | The height, in world units. |
 | `removed.size.z` | number | The size along z, in world units. |
-| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. |
+| `removed.size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `objectsWithoutModel` | integer | The number of imported geometry objects in the rooms that placed the model. They stay in their rooms without a model and are not compiled; give them another model with importedGeometry.edit or delete them with objects.delete. |
 | `list` | object | The first page of importedGeometry.list after the removal: the later models moved down one index, and its fingerprint is new. |
 | `list.models` | array of object | The models of the page, in the order of their indexes. |

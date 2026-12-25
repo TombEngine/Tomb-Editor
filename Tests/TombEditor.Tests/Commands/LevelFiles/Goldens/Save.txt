@@ -24,3 +24,39 @@
   returns False
   level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
   recent files []
+== an imported level beside a level of its name: Yes
+  box 'Save level' [Yes, No*, Cancel] The file "<folder>\level.prj2" exists already, and this level was never saved to it.|Do you want to replace it? Choose No to save to another file. -> Yes
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== an imported level beside a level of its name: Cancel
+  box 'Save level' [Yes, No*, Cancel] The file "<folder>\level.prj2" exists already, and this level was never saved to it.|Do you want to replace it? Choose No to save to another file. -> Cancel
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== an imported level beside a level of its name: X
+  box 'Save level' [Yes, No*, Cancel] The file "<folder>\level.prj2" exists already, and this level was never saved to it.|Do you want to replace it? Choose No to save to another file. -> X
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== an imported level twice, which asks once
+  box 'Save level' [Yes, No*, Cancel] The file "<folder>\level.prj2" exists already, and this level was never saved to it.|Do you want to replace it? Choose No to save to another file. -> Yes
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== an imported level alone in its folder
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 made
+== closing an imported level beside a level of its name: Yes, then Cancel
+  box 'Exit' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  box 'Save level' [Yes, No*, Cancel] The file "<folder>\level.prj2" exists already, and this level was never saved to it.|Do you want to replace it? Choose No to save to another file. -> Cancel
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []

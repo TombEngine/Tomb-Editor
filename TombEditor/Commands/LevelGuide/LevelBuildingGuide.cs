@@ -3,10 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
+using TombLib.AgentGuides;
 using TombLib.LevelData;
 
 namespace TombEditor.Commands.LevelGuide;
@@ -22,114 +20,57 @@ namespace TombEditor.Commands.LevelGuide;
 /// a gap as sectors. <c>{{name:clicksUp}}</c> and <c>{{name:clicksDown}}</c> give a height in whole clicks, rounded up (the room to build for a least height) or
 /// down (the most to build for a highest one). The crawl height of a level without crawling reads as none.
 /// </para>
-/// <para>
-/// The sections are the second-level headings of the text (<c>## </c>), named by their title in lower case with dashes.
-/// </para>
 /// </remarks>
 public sealed class LevelBuildingGuide
 {
     /// <summary>The name of the guide in the resources of the program.</summary>
     public const string ResourceName = "TombEditor.Commands.LevelGuide.level-building-guide.md";
 
-    private const string SectionPrefix = "## ";
     private const int Click = Level.FullClickHeight;
 
     private static readonly Regex s_placeholder = new(@"\{\{(?<name>[A-Za-z]+)(?::(?<format>[A-Za-z]+))?\}\}", RegexOptions.CultureInvariant);
 
-    private static readonly Lazy<LevelBuildingGuide> s_embedded = new(LoadEmbedded);
+    private static readonly Lazy<LevelBuildingGuide> s_embedded = new(static () => new LevelBuildingGuide(GuideText.OfResource(typeof(LevelBuildingGuide).Assembly, ResourceName)));
 
-    private readonly string _text;
-    private readonly IReadOnlyList<(LevelGuideSection Section, int Start)> _spans;
+    private readonly GuideText _text;
 
     /// <summary>Makes a guide of a text.</summary>
     /// <param name="text">The text of the guide, in Markdown, with the placeholders of the limits.</param>
     public LevelBuildingGuide(string text)
-    {
-        _text = text.ReplaceLineEndings("\n");
-        _spans = [.. FindSections(_text)];
-        Sections = [.. _spans.Select(static span => span.Section)];
-    }
+        : this(new GuideText(text))
+    { }
+
+    private LevelBuildingGuide(GuideText text)
+        => _text = text;
 
     /// <summary>Gets the guide that the program carries.</summary>
     public static LevelBuildingGuide Embedded
         => s_embedded.Value;
 
     /// <summary>Gets the sections of the guide, in their order.</summary>
-    public IReadOnlyList<LevelGuideSection> Sections { get; }
+    public IReadOnlyList<GuideSection> Sections
+        => _text.Sections;
 
     /// <summary>Gets the text of the guide with the movement limits of a profile filled in.</summary>
     /// <param name="profile">The movement limits, as the level uses them (<see cref="MovementProfile.Of"/>).</param>
     /// <returns>The whole guide, in Markdown.</returns>
     /// <exception cref="FormatException">The text names a limit or a form of it that the guide does not know.</exception>
     public string Render(MovementProfile profile)
-        => Fill(_text, profile);
+        => Fill(_text.Whole, profile);
 
     /// <summary>Gets the text of one section with the movement limits of a profile filled in.</summary>
-    /// <param name="id">The id of the section (<see cref="LevelGuideSection.Id"/>).</param>
+    /// <param name="id">The id of the section (<see cref="GuideSection.Id"/>).</param>
     /// <param name="profile">The movement limits, as the level uses them.</param>
     /// <returns>The section with its heading, in Markdown, or <see langword="null"/> when the guide has no section of that id.</returns>
     /// <exception cref="FormatException">The text names a limit or a form of it that the guide does not know.</exception>
     public string? RenderSection(string id, MovementProfile profile)
-    {
-        for (int index = 0; index < _spans.Count; index++)
-        {
-            if (!string.Equals(_spans[index].Section.Id, id, StringComparison.Ordinal))
-                continue;
+        => _text.FindSection(id) is { } section ? Fill(section, profile) : null;
 
-            int start = _spans[index].Start;
-            int end = index + 1 < _spans.Count ? _spans[index + 1].Start : _text.Length;
-
-            return Fill(_text[start..end].TrimEnd() + "\n", profile);
-        }
-
-        return null;
-    }
-
-    private static LevelBuildingGuide LoadEmbedded()
-    {
-        using Stream stream = typeof(LevelBuildingGuide).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"The program carries no resource {ResourceName}.");
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-
-        return new LevelBuildingGuide(reader.ReadToEnd());
-    }
-
-    private static IEnumerable<(LevelGuideSection Section, int Start)> FindSections(string text)
-    {
-        int start = 0;
-
-        while (start < text.Length)
-        {
-            int end = text.IndexOf('\n', start);
-            int next = end < 0 ? text.Length : end + 1;
-            string line = text[start..(end < 0 ? text.Length : end)];
-
-            if (line.StartsWith(SectionPrefix, StringComparison.Ordinal))
-            {
-                string title = line[SectionPrefix.Length..].Trim();
-
-                yield return (new LevelGuideSection(IdOf(title), title), start);
-            }
-
-            start = next;
-        }
-    }
-
-    // "Ladders: climbable walls" becomes "ladders-climbable-walls".
-    private static string IdOf(string title)
-    {
-        var id = new StringBuilder();
-
-        foreach (char character in title.ToLowerInvariant())
-        {
-            if (char.IsAsciiLetterOrDigit(character))
-                id.Append(character);
-            else if (id.Length > 0 && id[^1] != '-')
-                id.Append('-');
-        }
-
-        return id.ToString().TrimEnd('-');
-    }
+    /// <summary>Says that the guide lacks a section, and which ones it has.</summary>
+    /// <param name="id">The id that was asked for.</param>
+    /// <returns>The message.</returns>
+    public string DescribeMissing(string id)
+        => _text.DescribeMissing(id);
 
     private static string Fill(string text, MovementProfile profile)
         => s_placeholder.Replace(text, match => ValueOf(match.Groups["name"].Value, match.Groups["format"].Success ? match.Groups["format"].Value : null, profile));

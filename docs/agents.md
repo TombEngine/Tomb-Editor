@@ -259,7 +259,14 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   the user (`TombLib.AgentNotes`): `AGENTS.md` beside the level and beside the project file, edited in the level
   settings and on the Game page of TombIDE, and written by no command. The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
-  [open-work.md](open-work.md#commands-and-mcp). It covers lighting craft too: most rooms get a subtle sun light for
+  [open-work.md](open-work.md#commands-and-mcp). Beside it stands one guide for each engine
+  ([engine-guides](engine-guides), `TombLib.AgentGuides`) on what the engine can do and how a level creator reaches it:
+  Tomb Editor serves the one of the open level as `rules.engine-guide`, TombIDE the one of a project as
+  `project.getEngineGuide`. They hold facts read from TombEngine 2.0.2, TRX (develop, 18 Dec 2026) and TRNG 1.3.1.0,
+  each checked by a second reader but not tried in a running game; only the last section of each, "Common practice",
+  holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
+  game are designed (one so far, for Tomb Raider 4); `rules.design-guide` lists them and hands one over, and an agent
+  reads one only when the user wants that style. The building guide covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from
   their lights). No engine limits sun lights per room (read in the TRX and TombEngine sources); the guide says to

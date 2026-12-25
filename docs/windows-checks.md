@@ -1804,3 +1804,8 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
    taken away under the UI thread at the end; Wine shows an exception there, not a hang.
 5. Work with a large level for some time. The log has no warning of `LevelStatisticsService`, and the statistics bar shows the numbers of the
    level after a quick row of undo and redo.
+6. Start Tomb Editor with a level. Start it again with the path of another level and `--new-window` behind it, with "Allow multiple instances"
+   off: a second window opens, and the first keeps its level. Open the level of the first window in the second one: it asks, with No as the
+   default answer. After the first window is closed it does not ask. The same start without `--new-window` gives the file to the first window.
+7. The same through agents: `levels.openInTombEditor` with `newWindow` for two levels, and an agent session of its own in each window. Both
+   work at the same time, and `level.open` refuses the level of the other window.

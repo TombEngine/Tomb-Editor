@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one and the notes that the user wrote for you about it: read them before you work on its levels. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one and the notes that the user wrote for you about it: read them before you work on its levels. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts or plan puzzles. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -20,6 +20,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`projects.listTemplates`](#projectslisttemplates) | Query | runs | List Project Templates |
 | [`projects.getImportPlan`](#projectsgetimportplan) | Query | runs | Get Import Plan |
 | [`project.get`](#projectget) | Query | runs | Get Project |
+| [`project.getEngineGuide`](#projectgetengineguide) | Query | runs | Get Engine Guide |
 | [`project.getEngineStatus`](#projectgetenginestatus) | Query | runs | Get Engine Status |
 | [`project.getPublishPlan`](#projectgetpublishplan) | Query | runs | Get Publish Plan |
 | [`levels.list`](#levelslist) | Query | runs | List Levels |
@@ -200,6 +201,31 @@ Reads the settings of an open project: its name, engine and installed engine ver
 | `notes.project.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
 | `notes.project.problem` | string or null | Why the file could not be read, or nothing. |
 | `fingerprint` | string | The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes, and not when the notes do. |
+
+### `project.getEngineGuide`
+
+**Get Engine Guide**. Query: it reads and never asks.
+
+Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+| `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them; without it the whole guide. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version that the guide is for. |
+| `hasGuide` | boolean | Whether the engine has a guide: TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG have one. For the original games there is none; do not use the guide of another engine for them. |
+| `sections` | array of object | The sections of the guide, in their order; empty without a guide. |
+| `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
+| `sections[].title` | string | The title of the section. |
+| `section` | string or null | The id of the section answered, or null for the whole guide. |
+| `text` | string or null | The guide in Markdown, or null without one. It holds facts read from the source of the engine; only its last section, Common practice, holds suggestions, and the wish of the user comes before them. |
 
 ### `projects.open`
 
@@ -977,7 +1003,7 @@ Deletes a level as Delete Level of the Level Manager does: it leaves the list of
 
 **Open Level in Tomb Editor**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
+Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work; newWindow opens the level in a window of its own instead. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
 
 **Arguments**
 
@@ -985,6 +1011,7 @@ Opens a level of a project in Tomb Editor, as Open Level of the Level Manager do
 |---|---|---|---|---|
 | `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+| `newWindow` | boolean | no | `false` | Opens the level in a window of its own, so that the level of an editor that runs already stays open. Give it to work on several levels at once. |
 
 **Answer**
 
@@ -992,7 +1019,7 @@ Opens a level of a project in Tomb Editor, as Open Level of the Level Manager do
 |---|---|---|
 | `file` | string | The full path of the .prj2 file that the level opens. |
 | `alreadyOpen` | boolean | Whether an editor that agents can reach had the file open already; nothing was started then. |
-| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless its settings allow several windows. |
+| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless newWindow is given or its settings allow several windows. |
 | `access` | one of: ready, agentsOff, notReady | Whether the bridge of that editor can be used: Ready (see instance), AgentsOff (the agents of Tomb Editor are turned off, which only the user changes) or NotReady (no editor had the level open in time). |
 | `instance` | string or null | The id of the running editor with the level, for select_instance of the tombeditor server, or nothing when access is not Ready. |
 | `nextStep` | string | What to do next, in words. |

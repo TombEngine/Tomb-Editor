@@ -3,6 +3,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.Wad;
 

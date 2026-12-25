@@ -11,13 +11,13 @@
     <moveable id="8" name="Bear" essential="false" ten="BEAR" />
     <moveable id="9" name="Bat" essential="false" ten="BAT" />
     <moveable id="10" name="Crocodile (on land)" ten="CROCODILE" />
-    <moveable id="11" name="Crocodile (in water)" ten="CROCODILE" />
+    <moveable id="11" name="Crocodile (in water)" />
     <moveable id="12" name="Lion (male)" essential="false" ten="LION" />
     <moveable id="13" name="Lion (female)" essential="false" ten="LION" />
-    <moveable id="14" name="Panther" essential="false" ten="LION" />
+    <moveable id="14" name="Panther" essential="false" />
     <moveable id="15" name="Gorilla" essential="false" ten="APE" />
     <moveable id="16" name="Giant Rat (on land)" ten="BIG_RAT" />
-    <moveable id="17" name="Giant Rat (in water)" ten="BIG_RAT" />
+    <moveable id="17" name="Giant Rat (in water)" />
     <moveable id="18" name="Tyrannosaur" essential="false" ten="TYRANNOSAUR" />
     <moveable id="19" name="Raptor" essential="false" ten="RAPTOR" />
     <moveable id="20" name="Winged mutant" ten="WINGED_MUMMY" />
@@ -53,7 +53,7 @@
     <moveable id="51" name="Movable cubical block (pushable)" essential="false" ten="PUSHABLE_OBJECT_CLIMBABLE4" />
     <moveable id="52" name="Movable tall block" essential="false" ten="ANIMATING100" />
     <moveable id="53" name="Falling ceiling" essential="false" ten="FALLING_CEILING" />
-    <moveable id="54" name="Falling ceiling 2" essential="false" ten="DAMOCLES_SWORD" />
+    <moveable id="54" name="Falling ceiling 2" essential="false" ten="FALLING_SANDBAG" />
     <moveable id="55" name="Above-water switch" essential="false" ten="SWITCH_TYPE10" />
     <moveable id="56" name="Underwater switch" essential="false" ten="WALL_SWITCH1" />
     <moveable id="57" name="Door" essential="false" ten="DOOR_TYPE1" />
@@ -75,10 +75,10 @@
     <moveable id="74" name="Cogs (animated)" essential="false" ten="ANIMATING101" />
     <moveable id="75" name="Cogs (animated)" essential="false" ten="ANIMATING102" />
     <moveable id="76" name="Cogs (animated)" essential="false" ten="ANIMATING103" />
-    <moveable id="77" name="Cutscene Object 1" essential="false" ten="ANIMATING_104" />
-    <moveable id="78" name="Cutscene Object 2" essential="false" ten="ANIMATING_105" />
-    <moveable id="79" name="Cutscene Object 3" essential="false" ten="ANIMATING_106" />
-    <moveable id="80" name="Cutscene Object 4" essential="false" ten="ANIMATING_107" />
+    <moveable id="77" name="Cutscene Object 1" essential="false" ten="ANIMATING108" />
+    <moveable id="78" name="Cutscene Object 2" essential="false" ten="ANIMATING109" />
+    <moveable id="79" name="Cutscene Object 3" essential="false" ten="ANIMATING110" />
+    <moveable id="80" name="Cutscene Object 4" essential="false" ten="ANIMATING111" />
     <moveable id="81" name="Passport (closed)" hidden="true" ten="PC_SAVE_INV_ITEM" />
     <moveable id="82" name="Natla's logo" essential="false" hidden="true" ten="ANIMATING80" />
     <moveable id="83" name="Save crystal" ten="ANIMATING81" />
@@ -120,7 +120,7 @@
     <moveable id="140" name="Lock 4" essential="false" ten="KEY_HOLE4" />
     <moveable id="145" name="Complete Scion" ten="KEY_ITEM1" />
     <moveable id="146" name="Complete Scion" ten="KEY_ITEM2" />
-    <moveable id="147" name="Scion Holder" essential="false" ten="ANIMATING103" />
+    <moveable id="147" name="Scion Holder" essential="false" ten="ANIMATING112" />
     <moveable id="148" name="Pickup 1" id2="141" ten="PICKUP_ITEM1" />
     <moveable id="149" name="Pickup 2" id2="142" ten="PICKUP_ITEM2" />
     <moveable id="150" name="Scion Piece" id2="143" id3="144" ten="KEY_ITEM_COMBO1" />
@@ -136,7 +136,7 @@
     <moveable id="179" name="Flame emitter" essential="false" ten="FLAME_EMITTER" />
     <moveable id="180" name="Flowing Atlantean lava" essential="false" />
     <moveable id="181" name="Mutant egg and holder (big)" essential="false" />
-    <moveable id="182" name="Motorboat" essential="false" ten="ANIMATING102" />
+    <moveable id="182" name="Motorboat" essential="false" ten="ANIMATING107" />
     <moveable id="183" name="Earthquake" essential="false" ten="EARTHQUAKE" />
     <moveable id="189" name="Lara's ponytail" hidden="true" ten="HAIR_PRIMARY" />
     <moveable id="207" name="Gunflare" hidden="true" ten="GUN_FLASH" />

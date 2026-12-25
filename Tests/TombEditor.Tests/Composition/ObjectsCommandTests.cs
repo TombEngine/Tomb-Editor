@@ -290,6 +290,7 @@ public class ObjectsCommandTests
                 (ObjectsCommandIds.Rotate, new { target = new { scriptId = 1 }, axis = "x", degrees = 5 }, "cannot be rotated"),
                 (ObjectsCommandIds.Move, new { target = Address(list, portalIndex, list.Fingerprint), x = 8 }, "no position"),
                 (ObjectsCommandIds.MoveToRoom, new { target = new { luaName = "door_main" }, room = 0 }, "Object is already in current room"),
+                (ObjectsCommandIds.MoveToRoom, new { target = new { luaName = "door_main" }, room = FixtureLevel.FlippedSlot }, "You can't add moveables to a flipped room."),
                 (ObjectsCommandIds.Rename, new { target = new { luaName = "door_main" }, name = "cam_one" }, "already used"),
                 (ObjectsCommandIds.Add, new { room = 0, x = 1, z = 1, kind = "sprite" }, "Room sprite is not supported in current game version."),
                 (ObjectsCommandIds.Add, new { room = FixtureLevel.FlippedSlot, x = 1, z = 1, kind = "moveable", itemId = 10 }, "You can't add moveables to a flipped room."),

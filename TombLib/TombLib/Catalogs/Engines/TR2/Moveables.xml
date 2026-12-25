@@ -26,8 +26,8 @@
     <moveable id="23" name="Dragon (back)" show_with="22" ten="DRAGON_BACK" />
     <moveable id="24" name="Gondola (Venetian boat)" essential="false" ten="ANIMATING100" />
     <moveable id="25" name="Shark" essential="false" ten="SHARK" />
-    <moveable id="26" name="Yellow moray eel" essential="false" ten="BARRACUDA" />
-    <moveable id="27" name="Black moray eel" essential="false" ten="BARRACUDA" />
+    <moveable id="26" name="Yellow moray eel" essential="false" />
+    <moveable id="27" name="Black moray eel" essential="false" />
     <moveable id="28" name="Barracuda / Whiskered Fish" essential="false" ten="BARRACUDA" />
     <moveable id="29" name="Scuba diver" essential="false" ten="SCUBA_DIVER" />
     <moveable id="30" name="Gun-wielding rig worker (khaki pants)" essential="false" ten="WORKER_SHOTGUN" />
@@ -91,9 +91,9 @@
     <moveable id="94" name="Underwater propeller" essential="false" ten="LARGE_FAN" />
     <moveable id="95" name="Air fan" essential="false" ten="FAN" />
     <moveable id="96" name="Swinging box / spiky ball" essential="false" ten="SWINGING_BOX,SWINGING_SPIKE_BAG" />
-    <moveable id="97" name="Cutscene Object 1" ten="ANIMATING101" />
-    <moveable id="98" name="Cutscene Object 2" ten="ANIMATING102" />
-    <moveable id="99" name="Cutscene Object 3" ten="ANIMATING103" />
+    <moveable id="97" name="Mesh swap 1" ten="MESHSWAP1" />
+    <moveable id="98" name="Mesh swap 2" ten="MESHSWAP2" />
+    <moveable id="99" name="Lara mesh swap" ten="MESHSWAP3" />
     <moveable id="100" name="Text box frame" ten="ANIMATING104" />
     <moveable id="101" name="Rolling storage drums" essential="false" ten="ROLLING_BARRELS" />
     <moveable id="102" name="Zipline handle" essential="false" ten="ZIPLINE_HANDLE" />
@@ -132,7 +132,7 @@
     <moveable id="152" name="Flare" ten="FLARE_ITEM" />
     <moveable id="153" name="Sunglasses" hidden="true" ten="INVENTORY_SUNGLASSES" />
     <moveable id="154" name="Portable CD player" hidden="true" ten="INVENTORY_HEADPHONES" />
-    <moveable id="155" name="Direction keys" hidden="true" />
+    <moveable id="155" name="Direction keys" hidden="true" ten="INVENTORY_KEYS" />
     <moveable id="157" name="Pistol" id2="135" ten="PISTOLS_ITEM" />
     <moveable id="158" name="Shotgun" id2="136" ten="SHOTGUN_ITEM"/>
     <moveable id="159" name="Auto-pistol" id2="137" ten="PISTOLS_ITEM"/>
@@ -178,7 +178,7 @@
     <moveable id="212" name="Alarm" essential="false" />
     <moveable id="213" name="Dripping water" essential="false"  />
     <moveable id="214" name="Tyrannosaur" essential="false" ten="TYRANNOSAUR" />
-    <moveable id="215" name="Singing birds" essential="false" ten="ANIMATING1" />
+    <moveable id="215" name="Singing birds" essential="false" ten="ANIMATING3" />
     <moveable id="216" name="Bartoli's Hideout clock" essential="false" ten="ANIMATING2" />
     <moveable id="217" name="Placeholder" essential="false" />
     <moveable id="218" name="Dragon bones (front)" show_with="219" ten="DRAGON_BONE_FRONT" />
@@ -187,9 +187,9 @@
     <moveable id="222" name="Aquatic Mine (Venice)" essential="false" ten="ANIMATING10" />
     <moveable id="223" name="Menu background" hidden="true" />
     <moveable id="225" name="Gong-hammering animation" use_body_from="0" hidden="true" />
-    <moveable id="226" name="Gong (Ice Palace)" essential="false" ten="ANIMATING1" />
-    <moveable id="227" name="Detonator box" essential="false" ten="ANIMATING1" />
-    <moveable id="228" name="Helicopter (Diving Area)" essential="false" ten="ANIMATING1" />
+    <moveable id="226" name="Gong (Ice Palace)" essential="false" ten="ANIMATING4" />
+    <moveable id="227" name="Detonator box" essential="false" ten="ANIMATING5" />
+    <moveable id="228" name="Helicopter (Diving Area)" essential="false" ten="ANIMATING6" />
     <moveable id="235" name="Flare burning?" hidden="true" />
     <moveable id="240" name="Gunflare" hidden="true" ten="GUN_FLASH" />
     <moveable id="241" name="Gunflare (spiky)" hidden="true" ten="GUN_FLASH2" />
@@ -207,7 +207,7 @@
     <moveable id="258" name="Alarm bell" essential="false"  />
     <moveable id="259" name="Helicopter" essential="false"  />
     <moveable id="260" name="The butler" essential="false" ten="WINSTON" />
-    <moveable id="262" name="Lara cutscene placement" ten="LARA_START_POS" />
-    <moveable id="263" name="Shotgun animation (Home Sweet Home)" use_body_from="0" hidden="true" ten="ANIMATING1" />
+    <moveable id="262" name="Final level counter / Lara cutscene placement" />
+    <moveable id="263" name="Shotgun animation (Home Sweet Home)" use_body_from="0" hidden="true" ten="ANIMATING7" />
     <moveable id="264" name="Earthquake" ten="EARTHQUAKE" />
 </moveables>

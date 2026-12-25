@@ -15,12 +15,12 @@ namespace TombLib.Graphics;
 /// <param name="X">The size along x.</param>
 /// <param name="Y">The height.</param>
 /// <param name="Z">The size along z.</param>
-/// <param name="LaraHeights">The height as a multiple of <see cref="LaraHeight"/>.</param>
+/// <param name="LaraHeights">The height as a multiple of the height of Lara.</param>
 public sealed record MeasuredSize(
     [property: Description("The size along x, in world units.")] float X,
     [property: Description("The height, in world units.")] float Y,
     [property: Description("The size along z, in world units.")] float Z,
-    [property: Description("The height as a multiple of Lara, who stands 762 units tall.")] float LaraHeights)
+    [property: Description("The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level.")] float LaraHeights)
 {
     /// <summary>How tall Lara stands, in world units: the headroom that she needs in the engines.</summary>
     public const int LaraHeight = 762;
@@ -32,35 +32,38 @@ public sealed record MeasuredSize(
 
     /// <summary>Describes a size.</summary>
     /// <param name="size">The size along the three axes, in world units; the sign of a side does not count.</param>
+    /// <param name="laraHeight">How tall Lara stands, in world units: the headroom of the level, or <see cref="LaraHeight"/> where no level is known.</param>
     /// <returns>The size, in whole units.</returns>
-    public static MeasuredSize Of(Vector3 size)
+    public static MeasuredSize Of(Vector3 size, int laraHeight = LaraHeight)
     {
         float height = MathF.Round(MathF.Abs(size.Y));
 
-        return new MeasuredSize(MathF.Round(MathF.Abs(size.X)), height, MathF.Round(MathF.Abs(size.Z)), MathF.Round(height / LaraHeight, 2));
+        return new MeasuredSize(MathF.Round(MathF.Abs(size.X)), height, MathF.Round(MathF.Abs(size.Z)), MathF.Round(height / laraHeight, 2));
     }
 
     /// <summary>Measures the meshes of an object: a static mesh as it is, and the bones of a moveable as they stand in its first key frame.</summary>
     /// <param name="wadObject">The object of a wad.</param>
     /// <param name="scale">The scale that the object is placed with.</param>
+    /// <param name="laraHeight">How tall Lara stands, in world units: the headroom of the level, or <see cref="LaraHeight"/> where no level is known.</param>
     /// <returns>The size, or <see langword="null"/> for an object of another kind and for one without a vertex.</returns>
-    public static MeasuredSize? OfMeshes(IWadObject? wadObject, float scale = 1.0f)
+    public static MeasuredSize? OfMeshes(IWadObject? wadObject, float scale = 1.0f, int laraHeight = LaraHeight)
         => wadObject switch
         {
-            WadStatic staticMesh when staticMesh.Mesh.VertexPositions.Count > 0 => Of(staticMesh.Mesh.CalculateBoundingBox().Size * scale),
-            WadMoveable moveable when moveable.Bones.Any(static bone => bone.Mesh.VertexPositions.Count > 0) => Of(Posed(moveable).Size * scale),
+            WadStatic staticMesh when staticMesh.Mesh.VertexPositions.Count > 0 => Of(staticMesh.Mesh.CalculateBoundingBox().Size * scale, laraHeight),
+            WadMoveable moveable when moveable.Bones.Any(static bone => bone.Mesh.VertexPositions.Count > 0) => Of(Posed(moveable).Size * scale, laraHeight),
             _ => null
         };
 
     /// <summary>Measures an imported model.</summary>
     /// <param name="model">The model.</param>
     /// <param name="scale">The scale that the model is placed with.</param>
+    /// <param name="laraHeight">How tall Lara stands, in world units: the headroom of the level, or <see cref="LaraHeight"/> where no level is known.</param>
     /// <returns>The size, or <see langword="null"/> for a model that did not load or has no vertex.</returns>
-    public static MeasuredSize? OfModel(ImportedGeometry model, float scale = 1.0f)
+    public static MeasuredSize? OfModel(ImportedGeometry model, float scale = 1.0f, int laraHeight = LaraHeight)
     {
         BoundingBox[] boxes = [.. (model.LoadedModel?.Meshes ?? []).Where(static mesh => mesh.Vertices.Count > 0).Select(static mesh => mesh.BoundingBox)];
 
-        return boxes.Length > 0 ? Of(boxes.Aggregate(static (all, box) => all.Union(box)).Size * scale) : null;
+        return boxes.Length > 0 ? Of(boxes.Aggregate(static (all, box) => all.Union(box)).Size * scale, laraHeight) : null;
     }
 
     private static BoundingBox Posed(WadMoveable moveable)

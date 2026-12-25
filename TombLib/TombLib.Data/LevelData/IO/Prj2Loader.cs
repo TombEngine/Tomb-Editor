@@ -2126,6 +2126,10 @@ namespace TombLib.LevelData.IO
                 }
             }
 
+            // An object that has got another name since would be unknown in the game.
+            for (int i = 0; i < node.Arguments.Count; i++)
+                node.Arguments[i] = node.Arguments[i] with { Value = NodeObjectNames.WithCurrentName(node.Arguments[i].Value) };
+
             node.Previous = previous;
             return node;
         }

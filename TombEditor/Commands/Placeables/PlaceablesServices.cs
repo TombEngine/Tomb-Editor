@@ -21,6 +21,7 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
     public PlaceableListResult List(PlaceableListArguments arguments)
     {
         LevelSettings settings = editor.Current.Level.Settings;
+        int laraHeight = MovementProfile.Of(settings).Headroom;
         IReadOnlyList<Placeable> offered = PlaceableObjects.Of(settings);
         Placeable[] matches = [.. offered.Where(placeable => Matches(placeable, arguments))];
 
@@ -36,7 +37,7 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             placeable.Wad,
             placeable.WadCount,
             placeable.Frames,
-            MeasuredSize.OfMeshes(ObjectOf(settings, placeable)),
+            MeasuredSize.OfMeshes(ObjectOf(settings, placeable), laraHeight: laraHeight),
             placeable.Mesh))];
 
         PlaceableCategoryCount[] categories = [.. offered.GroupBy(static placeable => placeable.Category).OrderBy(static group => group.Key)

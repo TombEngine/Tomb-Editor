@@ -10,6 +10,8 @@ Not repeated here:
 - the planned refactors: [god-files.md](god-files.md) (its section 4), [editor-state.md](editor-state.md)
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`, `RoomGeometry` and the features on top of them);
+- code that is hard to read, worst first, with the faults found in it and what to clean up: [code-cleanup.md](code-cleanup.md), which waits for
+  a decision of the maintainer;
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
 - the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
@@ -314,8 +316,8 @@ references](agents) list; the entries below are wider than one command.
 
 ### Tomb Editor
 
-- `level.open` and `level.compile` hold the UI thread until they end, since the loader and the compiler read the live
-  level; `level.open` cannot be cancelled.
+- `level.open`, `level.import` and `level.compile` hold the UI thread until they end, since the loaders and the compiler
+  read the live level; `level.open` and `level.import` cannot be cancelled.
 - `level.compile` answers warnings as text without room and sector, takes no output path, and `level.compile-log` does
   not know the compiles of the menu. What the compiler checks on its own is not in `level.check` (`LevelChecks`).
 - `sounds.list` answers the number of samples of a sound but not their names (small).
@@ -333,6 +335,8 @@ references](agents) list; the entries below are wider than one command.
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
   are missing in both. The formula could follow the engine; the rest needs a picture from the game (see
   [feature-proposals.md](feature-proposals.md)).
+- **The checks and routes read a level with every flip map off** (`space.*`, `level.playability`, `level.check`), so an
+  agent has to play a way that a flip map opens. An argument for the flip groups that are on would let them follow it.
 - **Checks that are missing** in `level.check`, found by eye in a level that an agent built:
   - Steps below a quarter of a click between two floors that meet at the other corner, which draw a thin strip of wall texture (small;
     the most reliable of these).

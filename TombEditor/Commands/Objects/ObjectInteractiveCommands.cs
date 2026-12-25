@@ -344,6 +344,18 @@ internal static class ObjectInteractiveCommands
     public static void MoveToRoom(Editor editor, PositionBasedObjectInstance instance, Room room)
         => CommandRefusedException.ReportOn(editor, () => ObjectServices.For(editor).MoveToRoom(instance, room));
 
+    /// <summary>Moves an object to a sector, also of another room.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="instance">The object.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    public static void MoveToSector(Editor editor, PositionBasedObjectInstance instance, Room room, VectorInt2 sector)
+        => CommandRefusedException.ReportOn(editor, () =>
+        {
+            FlipRoomObjects.Require(room, instance);
+            new ObjectTransforms(editor).MoveToSector(instance, room, sector);
+        });
+
     /// <summary>Colors the static meshes of the selected rooms.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>

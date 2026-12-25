@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using TombEditor.Agent;
 using TombEditor.Commands.LevelGuide;
+using TombLib.AgentGuides;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 
@@ -58,10 +59,26 @@ public class LevelBuildingGuideTests
 
     [TestMethod]
     public void EveryCommandTheGuideNamesIsOneAnAgentCanReach()
+        => AssertNamesReachableCommands(LevelBuildingGuide.Embedded.Render(MovementProfile.Default), 20);
+
+    [DataTestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TRNG)]
+    public void EveryCommandThatAnEngineGuideNamesIsOneAnAgentCanReach(TRVersion.Game game)
+        => AssertNamesReachableCommands(EngineGuide.Of(game)!.Whole, 2);
+
+    [TestMethod]
+    public void EveryCommandThatADesignGuideNamesIsOneAnAgentCanReach()
+    {
+        foreach (DesignGuideInfo guide in DesignGuides.List)
+            AssertNamesReachableCommands(DesignGuides.Find(guide.Id)!.Whole, 1);
+    }
+
+    private static void AssertNamesReachableCommands(string text, int least)
     {
         string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];
         HashSet<string> families = [.. reachable.Select(static id => id[..id.IndexOf('.')])];
-        string text = LevelBuildingGuide.Embedded.Render(MovementProfile.Default);
         int named = 0;
 
         foreach (Match match in s_commandName.Matches(text))
@@ -75,7 +92,7 @@ public class LevelBuildingGuideTests
             named++;
         }
 
-        Assert.IsTrue(named > 20, "The guide names the commands that build each part.");
+        Assert.IsTrue(named > least, "The guide names the commands that build each part.");
     }
 
     [TestMethod]
@@ -86,7 +103,7 @@ public class LevelBuildingGuideTests
         CollectionAssert.AllItemsAreUnique(guide.Sections.Select(static section => section.Id).ToList());
         CollectionAssert.IsSubsetOf(new[] { "jumps", "water", "lighting", "doors-and-their-triggers" }, guide.Sections.Select(static section => section.Id).ToList());
 
-        foreach (LevelGuideSection section in guide.Sections)
+        foreach (GuideSection section in guide.Sections)
         {
             string? text = guide.RenderSection(section.Id, MovementProfile.Default);
 

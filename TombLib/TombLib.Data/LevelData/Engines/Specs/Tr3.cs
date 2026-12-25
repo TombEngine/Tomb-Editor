@@ -15,6 +15,7 @@ internal static class Tr3
     {
         Version = TRVersion.Game.TR3,
         Name = "TR3",
+        AgentGuide = null,
 
         // The renderer of the original game turns the vertices of a room into a table of 1500 places. The catalog of the game says 65536.
         OwnLimits = new Dictionary<Limit, int> { [Limit.RoomVertexCount] = 1500 },

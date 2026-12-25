@@ -57,3 +57,31 @@
   returns False
   level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
   recent files []
+== a level that another window has open: Yes
+  box 'Open level' [Yes, No*] The level "<folder>\other.prj2" is already open in another window of Tomb Editor.|The window that saves last replaces what the other one saved. Do you want to open it here too? -> Yes
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+== a level that another window has open: No
+  box 'Open level' [Yes, No*] The level "<folder>\other.prj2" is already open in another window of Tomb Editor.|The window that saves last replaces what the other one saved. Do you want to open it here too? -> No
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a level that another window has open: X
+  box 'Open level' [Yes, No*] The level "<folder>\other.prj2" is already open in another window of Tomb Editor.|The window that saves last replaces what the other one saved. Do you want to open it here too? -> X
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []

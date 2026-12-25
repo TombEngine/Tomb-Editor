@@ -64,6 +64,7 @@ Tomb Editor - new features:
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
  * Added undo for pasted and imported rooms, animated textures, the palette, the default texture and the "Delete all" commands.
+ * Added a question before a level is opened that another window of Tomb Editor has open already.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
@@ -106,6 +107,7 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
@@ -114,6 +116,7 @@ Tomb Editor - fixes:
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
+ * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
@@ -194,6 +197,7 @@ WadTool:
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
+ * Changed copying a single object that TombEngine does not have into a TEN wad, which now asks for a slot instead of taking that of another object.
  * Changed the Y fields of the static editor, so that Y min is the lowest value. Boxes stored upside down are shown and can be put in order.
  * Improved the mesh editor: the texture area can be made wider.
  * Improved the texture import of the mesh editor to select and name a texture that the wad has already.

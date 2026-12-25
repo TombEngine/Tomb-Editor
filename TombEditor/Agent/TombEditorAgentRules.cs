@@ -39,7 +39,7 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>objects.get-lua-properties</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the guide on its engine <c>rules.engine-guide</c>, the guides on the design of levels <c>rules.design-guide</c>, the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c> and the sounds of the sound
 /// catalogs <c>sounds.list</c>, the level checks
@@ -50,7 +50,7 @@ namespace TombEditor.Agent;
 /// texture, editing an animated set and setting the footstep sounds and bump levels of texture squares are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
 /// <c>rules.reset-movement</c>, undo steps of the level settings too), whether agents make triangles in it (<c>rules.set-only-squares</c>, one too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
 /// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs (and <c>resources.reload</c>, which reads the wads, the sound
-/// catalogs or the level textures again from their files and makes no undo step), the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
+/// catalogs or the level textures again from their files and makes no undo step), the level files (<c>level.new</c>, <c>level.open</c>, <c>level.import</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, and <c>level.play</c>, which starts the game too; Auto asks about both).
 /// Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
@@ -63,7 +63,7 @@ namespace TombEditor.Agent;
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>, <c>rooms.resize</c>,
 /// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split, cropped or resized room, object or sectors), <c>rooms.transform</c> (a selected room that was
-/// transformed is replaced in the selection by its new room), and <c>rooms.build</c> (a selection of sectors in a room that it grew west or south moves with the sectors). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
+/// transformed is replaced in the selection by its new room), and <c>rooms.build</c> (a selection of sectors in a room that it grew west or south moves with the sectors). <c>level.new</c>, <c>level.open</c> and <c>level.import</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
 /// both facts; the commands of the history and the view have tests of their own.
 /// </para>
 /// <para>
@@ -117,6 +117,7 @@ public static class TombEditorAgentRules
         // Level files.
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
+        LevelFileCommandIds.Import,
         LevelFileCommandIds.Save,
 
         // Level build.
@@ -140,6 +141,8 @@ public static class TombEditorAgentRules
         RulesCommandIds.ResetMovement,
         RulesCommandIds.SetOnlySquares,
         LevelGuideCommandIds.Read,
+        LevelGuideCommandIds.ReadEngine,
+        LevelGuideCommandIds.ReadDesign,
 
         // Rooms.
         RoomCommandIds.List,
@@ -314,7 +317,7 @@ public static class TombEditorAgentRules
     /// which change no level data.
     /// </summary>
     /// <remarks>
-    /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
+    /// <c>level.new</c>, <c>level.open</c> and <c>level.import</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
     /// writes the files of the user, <c>level.compile</c> writes the game files, and <c>level.play</c> writes them and starts the game, which the agent cannot watch. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
     /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing; <c>resources.reload</c> reloads them too, from files that
     /// may have changed, and makes no undo step, since the content of a file before the reload is not part of the level. The compiles fill in what the level lacks (the default sound
@@ -326,6 +329,7 @@ public static class TombEditorAgentRules
     [
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
+        LevelFileCommandIds.Import,
         LevelFileCommandIds.Save,
         LevelSetupCommandIds.AddWads,
         LevelSetupCommandIds.RemoveWad,
@@ -348,6 +352,7 @@ public static class TombEditorAgentRules
     [
         LevelFileCommandIds.New,
         LevelFileCommandIds.Open,
+        LevelFileCommandIds.Import,
         LevelFileCommandIds.Save,
         LevelSetupCommandIds.ReloadResources,
         LevelBuildCommandIds.Compile,
