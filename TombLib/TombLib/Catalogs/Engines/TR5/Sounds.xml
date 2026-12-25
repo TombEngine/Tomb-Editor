@@ -187,7 +187,7 @@
     <sound id="184" name="SWORD_GOD_CHARGE" description="Sword god charge" ten="924" />
     <sound id="185" name="SWORD_GOD_LASER" description="Sword god laser" ten="959" />
     <sound id="186" name="SKELETON_APPEAR" hardcoded="true" description="Skeleton appear" ten="963" />
-    <sound id="187" name="CHEF_KNIFE_SWOOSH" description="Chef knife swoosh" ten="912" />
+    <sound id="187" name="CHEF_KNIFE_SWOOSH" description="Chef knife swoosh" ten="189" />
     <sound id="188" name="SKELETON_ATTACK" description="Skeleton attack" ten="964" />
     <sound id="189" name="GEN_SWORD_SWOOSH_NORM" description="Gen sword swoosh norm" ten="189"/>
     <sound id="190" name="CHEF_ATTACK_ARGHH" description="Chef attack arghh" ten="912" />
@@ -272,7 +272,7 @@
     <sound id="269" name="SMALL_STONE_SWITCH" description="Small stone switch" />
     <sound id="270" name="TV_WHITENOISE_LOOP" description="Tv whitenoise loop" ten="1105" />
     <sound id="271" name="LIFT_MOVE" hardcoded="true" description="Lift move" ten="1062" />
-    <sound id="272" name="ALARM" hardcoded="true" description="Alarm" />
+    <sound id="272" name="ALARM" hardcoded="true" description="Alarm" ten="802" />
     <sound id="273" name="GENERIC_SQKS_LOW" description="Generic sqks low" ten="1040" />
     <sound id="274" name="RICH_LOWER_BEAMX" description="Rich lower beamx" ten="1083" />
     <sound id="275" name="RICH_NRG_BEAM" description="Rich nrg beam" ten="1084" />
@@ -308,7 +308,7 @@
     <sound id="305" name="COMPUTER_BEEPIES" description="Computer beepies" ten="1000" />
     <sound id="306" name="MODEM_LOOP" description="Modem loop" ten="1071" />
     <sound id="307" name="AIRCON_LOOP" description="Aircon loop" ten="1142" />
-    <sound id="308" name="GEN_STONE_DOOR" description="Gen stone door" />
+    <sound id="308" name="GEN_STONE_DOOR" description="Gen stone door" ten="1035" />
     <sound id="309" name="LOW_RUMBLE" description="Low rumble"  ten="1140" />
     <sound id="310" name="SEARCHER" description="Searcher" ten="1086" />
     <sound id="311" name="STAIR_SNAP_01" description="Stair snap 01" ten="1098" />
@@ -361,8 +361,8 @@
     <sound id="358" name="D_PORTCULLIS_DOWN" description="D portcullis down" ten="1134" />
     <sound id="359" name="D_WOODEN_GATE_CREAK" description="D wooden gate creak" ten="1129" />
     <sound id="360" name="D_PADLOCK_BREAK" description="D padlock break" ten="1094" />
-    <sound id="361" name="D_BIG_THUD_GEN_2" hardcoded="true" description="D big thud gen 2" />
-    <sound id="362" name="D_BIG_THUD_GEN_1" description="D big thud gen 1" />
+    <sound id="361" name="D_BIG_THUD_GEN_2" hardcoded="true" description="D big thud gen 2" ten="255" />
+    <sound id="362" name="D_BIG_THUD_GEN_1" description="D big thud gen 1" ten="255" />
     <sound id="363" name="D_DOUBLE_BANG" description="D double bang" ten="84" />
     <sound id="364" name="D_DOUBLE_CREAK" description="D double creak" ten="85" /> 
     <sound id="365" name="D_CROWBAR_WOOD" description="D crowbar wood" /> 

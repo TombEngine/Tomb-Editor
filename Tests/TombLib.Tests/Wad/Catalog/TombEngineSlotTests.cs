@@ -18,7 +18,7 @@ public class TombEngineSlotTests
         "TR1 150 KEY_ITEM_COMBO1",
         "TR2 88 BELL",
         "TR4 161 TRIPWIRE",
-        "TR5 27 LARA_EXTRA_MESH3", "TR5 116 SPIKEY_FLOOR"
+        "TR5 27 LARA_EXTRA_MESH3"
     ];
 
     // The later object of a group replaces the earlier ones when a whole wad is converted.
@@ -113,8 +113,11 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR4, 395, "ELECTRICAL_LIGHT")]
     [DataRow(TRVersion.Game.TR4, 486, "ATTACK_SUB")]
     [DataRow(TRVersion.Game.TR4, 494, "")]
+    [DataRow(TRVersion.Game.TR5, 43, "CROW")]
+    [DataRow(TRVersion.Game.TR5, 71, "WILLOWISP")]
     [DataRow(TRVersion.Game.TR5, 95, "SPIDERS_EMITTER")]
     [DataRow(TRVersion.Game.TR5, 96, "")]
+    [DataRow(TRVersion.Game.TR5, 116, "SPIKY_FLOOR")]
     [DataRow(TRVersion.Game.TR5, 136, "")]
     [DataRow(TRVersion.Game.TR5, 149, "EXPLOSION")]
     [DataRow(TRVersion.Game.TR5, 276, "CEILING_SWITCH1")]
@@ -126,6 +129,7 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR5, 359, "PC_LOAD_INV_ITEM")]
     [DataRow(TRVersion.Game.TR5, 360, "PC_SAVE_INV_ITEM")]
     [DataRow(TRVersion.Game.TR5, 365, "SMOKE_EMITTER")]
+    [DataRow(TRVersion.Game.TR5, 413, "FISHTANK")]
     public void AnObjectLeadsToItsCounterpart(TRVersion.Game version, int id, string expected)
     {
         IReadOnlyList<uint> slots = TrCatalog.GetMoveableTombEngineSlots(version, (uint)id);
@@ -148,7 +152,7 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR1, "77>444, 81>79, 98>453, 99>454, 120>424, 134>451, 151>325, 155>462, 170>105, 199>1197, 200>1198, 201>1196, 202>1149, 204>1199")]
     [DataRow(TRVersion.Game.TR2, "12>378, 120>504, 196>609, 204>147, 205>56, 210>682, 227>1200, 228>1201, 263>630, 317>642, 318>643, 325>393, 329>664, 337>612, 352>106, 354>677")]
     [DataRow(TRVersion.Game.TR3, "38>875, 135>539, 151>806, 176>180, 177>179, 201>720, 204>368, 208>802, 209>736, 212>863, 217>673, 218>683, 220>876, 227>854, 229>865, 230>864, 271>751, 279>625, 280>624, 299>788, 300>737, 334>839, 335>833, 336>726")]
-    [DataRow(TRVersion.Game.TR5, "13>1137, 73>1015, 147>147, 158>929, 171>1100, 173>459, 177>179, 189>189, 246>947, 255>1043, 273>1040, 284>1041, 289>370, 293>371, 303>1054, 324>998, 335>343, 340>340, 341>1024, 342>342, 344>1021, 363>84, 364>85, 367>1023, 381>57")]
+    [DataRow(TRVersion.Game.TR5, "13>1137, 73>1015, 147>147, 158>929, 171>1100, 173>459, 177>179, 187>189, 189>189, 246>947, 255>1043, 272>802, 273>1040, 284>1041, 289>370, 293>371, 303>1054, 308>1035, 324>998, 335>343, 340>340, 341>1024, 342>342, 344>1021, 361>255, 362>255, 363>84, 364>85, 367>1023, 381>57")]
     public void ASoundLeadsToItsCounterpart(TRVersion.Game version, string expected)
     {
         foreach (string pair in expected.Split(", "))
