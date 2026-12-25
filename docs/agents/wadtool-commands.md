@@ -716,7 +716,7 @@ Writes a texture, the blend mode, the shine or the double-sided flag on faces of
 | `texture.quarterTurns` | integer | no | `0` | How many quarter turns the rectangle is turned on the face, as Rotate texture turns it; 0 by default. |
 | `texture.mirror` | boolean | no | `false` | Whether the rectangle is mirrored on the face, before it is turned. |
 | `doubleSided` | boolean or null | no |  | Whether the faces are drawn from both sides; without it each keeps its value. |
-| `blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend, null | no |  | The blend mode: normal and additive in the wads of the classic games, exclude, subtract, screen and lighten too in those of TR4 and TRNG, and all of them in those of Tomb Engine. A mode that the mesh editor does not offer for the wad is refused with the list of those it offers. Without it each face keeps its mode. |
+| `blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend, null | no |  | The blend mode: normal and additive in every wad, subtract, exclude, screen and lighten too in those of TR4, TRNG and Tomb Engine, alphaTest and distortion only in those of Tomb Engine. The others are refused. For a half-transparent texture take normal: the compiler blends by the alpha of the texture in Tomb Engine. Without it each face keeps its mode. |
 | `shine` | integer or null | no |  | The shine, from 0 (none) to 63; without it each face keeps its value. |
 | `fingerprint` | string or null | no |  | The fingerprint that mesh.getFaces answered. With it the command is refused when the mesh changed since, because the indices may name other faces. |
 
@@ -1573,7 +1573,7 @@ Replaces all animation commands of an animation of a moveable of the destination
 
 **Set values of key frames**. Action, recommended: Auto runs it without asking.
 
-Changes key frames of an animation of a moveable of the destination wad: the position of the root, the bounding box and the rotations of the bones that are named; what is not given stays, and the exact values with it. The number of key frames stays. Answers the animation, the new fingerprints and what may need a fix.
+Changes key frames of an animation of a moveable of the destination wad: the position of the root, the bounding box and the rotations of the bones that are named; what is not given stays, and the exact values with it. The number of key frames stays; animation.insertFrames and animation.deleteFrames change it. Answers the animation, the new fingerprints and what may need a fix.
 
 **Arguments**
 

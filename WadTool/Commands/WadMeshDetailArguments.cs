@@ -148,7 +148,7 @@ public sealed record SetFacesArguments(
     [property: Description("Whether every face of the mesh is changed.")] bool All = false,
     [property: Description("The texture that each of the faces gets; without it they keep theirs. A triangle shows the first three corners of the rectangle.")] FaceTexture? Texture = null,
     [property: Description("Whether the faces are drawn from both sides; without it each keeps its value.")] bool? DoubleSided = null,
-    [property: Description("The blend mode: normal and additive in the wads of the classic games, exclude, subtract, screen and lighten too in those of TR4 and TRNG, and all of them in those of Tomb Engine. A mode that the mesh editor does not offer for the wad is refused with the list of those it offers. Without it each face keeps its mode.")] BlendMode? BlendMode = null,
+    [property: Description("The blend mode: normal and additive in every wad, subtract, exclude, screen and lighten too in those of TR4, TRNG and Tomb Engine, alphaTest and distortion only in those of Tomb Engine. The others are refused. For a half-transparent texture take normal: the compiler blends by the alpha of the texture in Tomb Engine. Without it each face keeps its mode.")] BlendMode? BlendMode = null,
     [property: Description("The shine, from 0 (none) to 63; without it each face keeps its value.")] int? Shine = null,
     [property: Description("The fingerprint that mesh.getFaces answered. With it the command is refused when the mesh changed since, because the indices may name other faces.")] string? Fingerprint = null);
 
