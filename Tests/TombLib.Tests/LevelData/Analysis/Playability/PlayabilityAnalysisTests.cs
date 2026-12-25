@@ -108,6 +108,8 @@ public class PlayabilityAnalysisTests
     [DataRow("DoorsOfTheHall = { 'hall_door', 'other' }", true)]
     [DataRow("GetMoveableByName(\"hall_door\"):Enable()", true)]
     [DataRow("-- GetMoveableByName(\"hall_door\")", false, DisplayName = "In a comment")]
+    [DataRow("--[[ Old:\nGetMoveableByName(\"hall_door\")\n]]", false, DisplayName = "In a comment of several lines")]
+    [DataRow("--[[ Old\n]] GetMoveableByName(\"hall_door\")", true, DisplayName = "Behind a comment")]
     [DataRow("GetMoveableByName(\"hall_door_2\")", false, DisplayName = "Another name")]
     public void ADoorThatOnlyTheLevelScriptNamesIsTakenAsOpen_AndTheCheckSaysSoOnce(string script, bool opens)
     {

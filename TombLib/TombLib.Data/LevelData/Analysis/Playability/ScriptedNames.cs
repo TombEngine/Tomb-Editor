@@ -38,35 +38,35 @@ public sealed partial class ScriptedNames
     public string? PlaceOf(string? luaName)
         => string.IsNullOrEmpty(luaName) ? null : _places.GetValueOrDefault(luaName);
 
-    private void Add(IEnumerable<string> lines, string place)
+    private void Add(string text, string place)
     {
-        foreach (string line in lines)
-        {
-            foreach (Match match in QuotedText().Matches(line))
-                _places.TryAdd(match.Groups["name"].Value, place);
-        }
+        foreach (Match match in QuotedText().Matches(text))
+            _places.TryAdd(match.Groups["name"].Value, place);
     }
 
-    private static IEnumerable<string> ReadScript(string? path)
+    private static string ReadScript(string? path)
     {
         try
         {
-            return File.Exists(path) ? [.. File.ReadLines(path).Select(static line => line.Split("--")[0])] : [];
+            return File.Exists(path) ? Comment().Replace(File.ReadAllText(path), string.Empty) : string.Empty;
         }
         catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
         {
             // Without the script nothing is known about it, as for a level that has none.
-            return [];
+            return string.Empty;
         }
     }
 
-    private static IEnumerable<string> TextOf(EventSet set)
-        => set.Events.Values.SelectMany(static levelEvent => TriggerNode.LinearizeNodes(levelEvent.Nodes)
+    private static string TextOf(EventSet set)
+        => string.Join('\n', set.Events.Values.SelectMany(static levelEvent => TriggerNode.LinearizeNodes(levelEvent.Nodes)
             .SelectMany(static node => node.Arguments)
             .Select(static argument => argument.Value)
-            .Append(levelEvent.Argument))
-            .OfType<string>();
+            .Append(levelEvent.Argument)));
 
     [GeneratedRegex("""(?<quote>["'])(?<name>.*?)\k<quote>""")]
     private static partial Regex QuotedText();
+
+    // A block over several lines, or the rest of a line.
+    [GeneratedRegex(@"--\[(?<level>=*)\[.*?\]\k<level>\]|--[^\n]*", RegexOptions.Singleline)]
+    private static partial Regex Comment();
 }
