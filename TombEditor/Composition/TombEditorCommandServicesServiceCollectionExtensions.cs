@@ -53,9 +53,16 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         // The edits that exist twice: the ones of the user select what they made, the ones of an agent leave the selection of the user alone. Each is registered as itself, never as
         // the interface or the class that both have, so a class gets the ones that it names.
         services.TryAddScoped<AgentObjectServices>();
+        services.TryAddScoped<AgentRoomServices>();
         services.TryAddScoped<AgentSectorServices>();
         services.TryAddScoped<UserObjectServices>();
+        services.TryAddScoped<UserRoomServices>();
         services.TryAddScoped<UserSectorServices>();
+
+        // The rooms.
+        services.TryAddScoped<RoomPropertyServices>();
+        services.TryAddScoped<RoomSelectionServices>();
+        services.TryAddScoped<RoomShapeServices>();
 
         // The objects of the rooms, and the models that some of them show.
         services.TryAddScoped<ICameraServices, CameraServices>();

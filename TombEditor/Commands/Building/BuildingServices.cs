@@ -38,7 +38,7 @@ namespace TombEditor.Commands.Building;
 /// <param name="sectors">Reads the sectors back, for the fingerprint of an area that a block reshaped.</param>
 /// <param name="rooms">Reads a room back, for the corridor room.</param>
 /// <param name="objects">Places objects with the checks of the editor, for an agent.</param>
-public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSectorServices> sectors, IRoomServices rooms, ICurrent<AgentObjectServices> objects) : IBuildingServices
+public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSectorServices> sectors, ICurrent<RoomPropertyServices> rooms, ICurrent<AgentObjectServices> objects) : IBuildingServices
 {
     private Editor Current
         => editor.Current;
@@ -76,7 +76,7 @@ public sealed class BuildingServices(EditorAccessor editor, ICurrent<AgentSector
         var book = new ObjectAddressBook(Level);
 
         return new CorridorAnswer(
-            rooms.Get(new RoomArguments(RoomLookup.GetSlot(Level, corridor))),
+            rooms.Value.Get(new RoomArguments(RoomLookup.GetSlot(Level, corridor))),
             Headings.Of(plan.Along),
             plan.Length,
             plan.Width,

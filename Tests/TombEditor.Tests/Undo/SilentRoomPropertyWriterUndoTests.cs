@@ -65,7 +65,10 @@ public class SilentRoomPropertyWriterUndoTests
             editor.Service<INotificationService>(),
             editor.Service<ILevelDocument>(),
             editor.Service<LockedRooms>(),
-            new RoomServices(new EditorAccessor(() => editor)),
+            editor.Service<UserRoomServices>(),
+            editor.Service<RoomShapeServices>(),
+            editor.Service<RoomPropertyServices>(),
+            editor.Service<RoomSelectionServices>(),
             static _ => MessageBoxOutcome.Yes);
 
         commands.MoveSelected(new VectorInt3(1, 0, 0));

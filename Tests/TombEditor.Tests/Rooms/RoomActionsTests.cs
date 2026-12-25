@@ -443,7 +443,7 @@ public sealed class RoomActionsTests
     }
 
     private static IReadOnlyList<Room> SelectWhere(RoomStructureScenario scenario, RoomSelectionKind kind)
-        => [.. new RoomServices(new EditorAccessor(() => scenario.Editor)).SelectWhere(new SelectRoomsWhereArguments(kind)).Rooms.Select(slot => scenario.Level.Rooms[slot]!)];
+        => [.. scenario.Editor.Service<RoomSelectionServices>().SelectWhere(new SelectRoomsWhereArguments(kind)).Rooms.Select(slot => scenario.Level.Rooms[slot]!)];
 
     private static Room? Merge(RoomStructureScenario scenario, IReadOnlyCollection<Room> rooms)
         => scenario.Editor.Service<RoomMerging>().Merge(rooms, static _ => true, static (_, _) => true);

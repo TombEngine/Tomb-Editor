@@ -24,6 +24,7 @@ public sealed class UserAndAgentCoresTests
     private static readonly (Type User, Type Agent)[] s_pairs =
     [
         (typeof(UserObjectServices), typeof(AgentObjectServices)),
+        (typeof(UserRoomServices), typeof(AgentRoomServices)),
         (typeof(UserSectorServices), typeof(AgentSectorServices))
     ];
 
@@ -109,6 +110,36 @@ public sealed class UserAndAgentCoresTests
             Assert.AreSame(added, room.Objects.Single());
 
             return ReferenceEquals(editor.SelectedObject, added);
+        }
+    }
+
+    [TestMethod]
+    public void ARoomOfTheUserIsSelected_AndOneOfTheAgentLeavesTheSelectionAlone()
+    {
+        Func<RoomServices, RoomResult>[] makes =
+        [
+            static cores => cores.Add(new AddRoomArguments()),
+            static cores => cores.Duplicate(new RoomArguments(0)),
+            static cores => cores.CreateAdjoining(new CreateAdjoiningRoomArguments(0, RoomSide.Up))
+        ];
+
+        foreach (Func<RoomServices, RoomResult> make in makes)
+        {
+            Assert.IsTrue(IsSelected(static editor => editor.Service<UserRoomServices>(), make));
+            Assert.IsFalse(IsSelected(static editor => editor.Service<AgentRoomServices>(), make));
+        }
+
+        static bool IsSelected(Func<Editor, RoomServices> getCores, Func<RoomServices, RoomResult> make)
+        {
+            using Editor editor = UndoTestSupport.CreateEditor();
+            Room before = editor.SelectedRoom;
+
+            Room made = editor.Level.Rooms[make(getCores(editor)).Room]!;
+
+            Assert.AreNotSame(before, made);
+            Assert.IsTrue(editor.SelectedRoom == made || editor.SelectedRoom == before);
+
+            return editor.SelectedRoom == made;
         }
     }
 

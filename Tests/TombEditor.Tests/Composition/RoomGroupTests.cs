@@ -820,7 +820,10 @@ public class RoomGroupTests
                 editor.Service<INotificationService>(),
                 editor.Service<ILevelDocument>(),
                 editor.Service<LockedRooms>(),
-                new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
+                editor.Service<UserRoomServices>(),
+                editor.Service<RoomShapeServices>(),
+                editor.Service<RoomPropertyServices>(),
+                editor.Service<RoomSelectionServices>(),
                 question =>
                 {
                     questions++;

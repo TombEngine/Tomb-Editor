@@ -219,7 +219,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<SectorsCommandContributor>();
 
         // Rooms.
-        services.AddSingleton<IRoomServices, RoomServices>();
         services.AddCommandGroup<RoomsCommandContributor>();
 
         // Objects.
