@@ -62,7 +62,7 @@ public sealed class WadToolShellFileAndCopyTests
         var texture = WadFixture.GradientTexture(8, 8);
         var older = new Wad2 { GameVersion = TRVersion.Game.TR1, UserNotes = "Notes" };
 
-        // The lion, the lioness and the panther share the slot of the lion, so only the last one arrives.
+        // The lion and the lioness share the slot of the lion, so only the last one arrives. The panther has no slot.
         foreach (uint id in new uint[] { 12, 13, 14, 60000 })
             older.Moveables.Add(new WadMoveableId(id), WadFixture.BareMoveable(id, texture));
 
@@ -77,10 +77,10 @@ public sealed class WadToolShellFileAndCopyTests
 
         string question = dialogs.Told.Single();
 
-        foreach (uint lost in new uint[] { 12, 13, 60000 })
+        foreach (uint lost in new uint[] { 12, 14, 60000 })
             StringAssert.Contains(question, new WadMoveableId(lost).ToString(TRVersion.Game.TR1));
 
-        Assert.IsFalse(question.Contains(new WadMoveableId(14).ToString(TRVersion.Game.TR1), StringComparison.Ordinal), question);
+        Assert.IsFalse(question.Contains(new WadMoveableId(13).ToString(TRVersion.Game.TR1), StringComparison.Ordinal), question);
         StringAssert.Contains(question, "notes");
 
         dialogs.ConversionAnswer = true;
@@ -97,7 +97,7 @@ public sealed class WadToolShellFileAndCopyTests
         var dialogs = new TestWadToolDialogs();
         using var scope = new ToolScope(dialogs: dialogs);
         var older = new Wad2 { GameVersion = TRVersion.Game.TR1 };
-        older.Moveables.Add(new WadMoveableId(14), WadFixture.BareMoveable(14, WadFixture.GradientTexture(8, 8)));
+        older.Moveables.Add(new WadMoveableId(13), WadFixture.BareMoveable(13, WadFixture.GradientTexture(8, 8)));
         scope.Wads.Destination = older;
         WadDocumentState.Of(scope.Workspace.Destination!).MarkSaved();
 
@@ -112,7 +112,7 @@ public sealed class WadToolShellFileAndCopyTests
         var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Cancel };
         using var scope = new ToolScope(dialogs: dialogs);
         var older = new Wad2 { GameVersion = TRVersion.Game.TR1 };
-        older.Moveables.Add(new WadMoveableId(14), WadFixture.BareMoveable(14, WadFixture.GradientTexture(8, 8)));
+        older.Moveables.Add(new WadMoveableId(13), WadFixture.BareMoveable(13, WadFixture.GradientTexture(8, 8)));
         scope.Wads.Destination = older;
         WadDocumentState.Of(scope.Workspace.Destination!).MarkUnsaved();
 
@@ -449,8 +449,8 @@ public sealed class WadToolShellFileAndCopyTests
         var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
 
         // Two moveables of the older game that have the same single slot in the newer engine.
-        var first = new WadMoveableId(10);
-        var second = new WadMoveableId(11);
+        var first = new WadMoveableId(12);
+        var second = new WadMoveableId(13);
         var slots = TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, first.TypeId);
 
         Assert.AreEqual(1, slots.Count);

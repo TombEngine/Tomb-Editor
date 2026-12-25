@@ -71,7 +71,7 @@
     <sound id="74" name="RAPTOR_ATTACK" ten="402" />
     <sound id="75" name="RAPTOR_FEET" ten="403" />
     <sound id="76" name="MUMMY_GROWL" ten="443" />
-    <sound id="77" name="LARSON_FIRE" ten="1132" />
+    <sound id="77" name="LARSON_FIRE" ten="444" />
     <sound id="78" name="LARSON_RICOCHET" ten="445" />
     <sound id="79" name="WATERFALL_LOOP" ten="79" />
     <sound id="80" name="WATER_LOOP" ten="80" />
@@ -93,7 +93,7 @@
     <sound id="96" name="RAT_ATTACK" ten="421" />
     <sound id="97" name="RAT_DEATH" ten="422" />
     <sound id="98" name="THUNDER" ten="453" />
-    <sound id="99" name="EXPLOSION_TNT" ten="423" />
+    <sound id="99" name="EXPLOSION_TNT" ten="454" />
     <sound id="100" name="GORILLA_GRUNT" ten="414" />
     <sound id="101" name="GORILLA_GRUNTS" ten="415" />
     <sound id="102" name="CROC_DEATH" ten="418" />
@@ -161,7 +161,7 @@
     <sound id="167" name="CONVEYOR_BELT" ten="465" />
     <sound id="168" name="HUT_LOWERED" ten="466" />
     <sound id="169" name="HUT_HIT_GROUND" ten="467" />
-    <sound id="170" name="TNT" ten="170" />
+    <sound id="170" name="TNT" ten="105" />
     <sound id="171" name="ATLANTEAN_DEATH" ten="433" />
     <sound id="172" name="BRIDGE" ten="172" />
     <sound id="173" name="SECRET" ten="173" />

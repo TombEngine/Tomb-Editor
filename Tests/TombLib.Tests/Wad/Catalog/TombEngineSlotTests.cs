@@ -15,7 +15,7 @@ public class TombEngineSlotTests
     // Names that Tomb Engine does not have: there is no such object in it, or several could be meant.
     private static readonly string[] s_namesWithoutObject =
     [
-        "TR1 77 ANIMATING_104", "TR1 78 ANIMATING_105", "TR1 79 ANIMATING_106", "TR1 80 ANIMATING_107", "TR1 150 KEY_ITEM_COMBO1",
+        "TR1 150 KEY_ITEM_COMBO1",
         "TR2 88 BELL",
         "TR3 332 FLAME_EMIITER3",
         "TR4 161 TRIPWIRE",
@@ -25,12 +25,7 @@ public class TombEngineSlotTests
     // The later object of a group replaces the earlier ones when a whole wad is converted.
     private static readonly string[] s_sharedSlots =
     [
-        "TR1 10 11 CROCODILE",
-        "TR1 12 13 14 LION",
-        "TR1 16 17 BIG_RAT",
-        "TR1 43 54 DAMOCLES_SWORD",
-        "TR1 75 182 ANIMATING102",
-        "TR1 76 147 ANIMATING103",
+        "TR1 12 13 LION",
         "TR1 127 148 PICKUP_ITEM1",
         "TR1 133 145 KEY_ITEM1",
         "TR1 134 146 KEY_ITEM2",
@@ -53,10 +48,18 @@ public class TombEngineSlotTests
         => CatalogSetup.EnsureLoaded();
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 11, "")]
+    [DataRow(TRVersion.Game.TR1, 14, "")]
+    [DataRow(TRVersion.Game.TR1, 17, "")]
     [DataRow(TRVersion.Game.TR1, 52, "ANIMATING100")]
+    [DataRow(TRVersion.Game.TR1, 54, "FALLING_SANDBAG")]
     [DataRow(TRVersion.Game.TR1, 65, "TRAPDOOR1")]
     [DataRow(TRVersion.Game.TR1, 66, "TRAPDOOR2")]
+    [DataRow(TRVersion.Game.TR1, 77, "ANIMATING108")]
+    [DataRow(TRVersion.Game.TR1, 80, "ANIMATING111")]
+    [DataRow(TRVersion.Game.TR1, 147, "ANIMATING112")]
     [DataRow(TRVersion.Game.TR1, 179, "FLAME_EMITTER")]
+    [DataRow(TRVersion.Game.TR1, 182, "ANIMATING107")]
     [DataRow(TRVersion.Game.TR1, 189, "HAIR_PRIMARY")]
     [DataRow(TRVersion.Game.TR2, 91, "SNOWMOBILE_TRACKS")]
     [DataRow(TRVersion.Game.TR2, 95, "FAN")]
@@ -132,7 +135,7 @@ public class TombEngineSlotTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR1, "81>79, 98>453, 120>424, 134>451, 151>325, 155>462, 199>1197, 200>1198, 201>1196, 202>1149, 204>1199")]
+    [DataRow(TRVersion.Game.TR1, "77>444, 81>79, 98>453, 99>454, 120>424, 134>451, 151>325, 155>462, 170>105, 199>1197, 200>1198, 201>1196, 202>1149, 204>1199")]
     [DataRow(TRVersion.Game.TR2, "12>378, 196>609, 210>682, 227>1200, 228>1201, 317>642, 318>643, 329>664, 337>612, 352>106")]
     [DataRow(TRVersion.Game.TR3, "176>180, 177>179, 201>720, 208>802, 209>736, 212>863, 271>751, 279>625, 280>624, 299>788, 300>737")]
     [DataRow(TRVersion.Game.TR5, "13>1137, 73>1015, 147>147, 158>929, 171>1100, 173>459, 177>179, 189>189, 246>947, 255>1043, 273>1040, 284>1041, 289>370, 293>371, 303>1054, 324>998, 335>343, 340>340, 341>1024, 342>342, 344>1021, 363>84, 364>85, 367>1023, 381>57")]
