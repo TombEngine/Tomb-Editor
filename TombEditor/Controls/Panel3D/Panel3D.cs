@@ -34,7 +34,7 @@ using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D : RenderingPanel, ICameraRequests
+    public partial class Panel3D : RenderingPanel, ICameraRequests, IViewReader
     {
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -158,6 +158,7 @@ namespace TombEditor.Controls.Panel3D
         // Opens the window of an object, which belongs to a feature slice.
         private readonly Action<ObjectInstance, IWindowOwner> _editObject;
         private readonly IDisposable? _cameraAttachment;
+        private readonly IDisposable? _readerAttachment;
         private Vector3? _currentRoomLastPos;
 
         // Camera state
@@ -216,7 +217,7 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, Action<ObjectInstance, IWindowOwner> editObject)
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
@@ -236,6 +237,7 @@ namespace TombEditor.Controls.Panel3D
                 RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;
                 _cameraAttachment = cameraRequests.Attach(this);
+                _readerAttachment = viewReader.Attach(this);
 
                 _viewProjection = Matrix4x4.Identity;
 
@@ -263,6 +265,7 @@ namespace TombEditor.Controls.Panel3D
                     _editor.EditorEventRaised -= EditorEventRaised;
                     _view?.Dispose();
                     _cameraAttachment?.Dispose();
+                    _readerAttachment?.Dispose();
                 }
 
                 _levelRenderer?.Dispose();
@@ -303,6 +306,8 @@ namespace TombEditor.Controls.Panel3D
             {
                 Camera.FieldOfView = _editor.Settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180);
             }
+
+            FollowLevelRevision(obj);
 
             // Move camera position with room movements
             if (obj is Editor.RoomPositionChangedEvent && _editor.Mode == EditorMode.Map2D && _currentRoomLastPos.HasValue)
@@ -491,6 +496,9 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+
+            // The other buttons turn and move the camera.
+            RememberPointer(e.Location, pressed: e.Button == TombLib.Input.PointerButtons.Left);
             OnMouseButtonDown(e.Button, e.Location);
         }
 
@@ -509,12 +517,14 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            RememberPointer(e.Location, pressed: false);
             OnMouseMoved(e.Button, e.Location);
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            _pointerTrail.Leave(DisplayedView);
             ClearGizmoHover(_gizmo);
         }
 

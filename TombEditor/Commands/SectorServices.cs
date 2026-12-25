@@ -583,13 +583,26 @@ public sealed class SectorServices : ISectorServices
             if (texture == TextureArea.None)
                 continue;
 
-            bool invisible = texture.TextureIsInvisible;
-            int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
-
-            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face)));
+            faces.Add(Describe(room, x, z, face, texture, textures));
         }
 
         return faces;
+    }
+
+    /// <summary>Describes the texture of a face of a sector.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="x">The X of the sector.</param>
+    /// <param name="z">The Z of the sector.</param>
+    /// <param name="face">The face.</param>
+    /// <param name="texture">The texture of the face.</param>
+    /// <param name="textures">The level textures, in the order of their indexes.</param>
+    /// <returns>The description, as <c>sectors.get</c> answers it.</returns>
+    internal static FaceTexture Describe(Room room, int x, int z, SectorFace face, TextureArea texture, List<LevelTexture> textures)
+    {
+        bool invisible = texture.TextureIsInvisible;
+        int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
+
+        return new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face));
     }
 
     private static SectorVerticalPart ToPart(SectorLayer surface)
