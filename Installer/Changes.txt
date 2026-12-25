@@ -73,6 +73,7 @@ Tomb Editor - new features:
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
+ * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
  * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.

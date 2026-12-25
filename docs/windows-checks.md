@@ -1821,4 +1821,7 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
     the water. A second pool that is water first and dry after the flip: its reflection goes away.
 13. Four rooms with the light effect "Glow" and the strengths 1 to 4, in TR4 or TRNG: strength 4 shimmers as widely as strength 3 and is the brightest.
-14. All test projects once, as in step 3 of "How to run the checks".
+14. Face edit, a wall with three pieces: right-click the Grid Paint tool. "Count wall pieces as rows" lies under a line, without a tick. Turn it on, click
+    the upper piece with 2x2 and a texture of two rows, and drag along the wall: the rows meet at the same pieces everywhere, and one undo takes the
+    whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
+15. All test projects once, as in step 3 of "How to run the checks".
