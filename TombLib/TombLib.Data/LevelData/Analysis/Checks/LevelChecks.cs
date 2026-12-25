@@ -29,6 +29,7 @@ public static class LevelChecks
         new WholeClicksCheck(),
         new DiagonalStepsCheck(),
         new PoolEdgeCheck(),
+        new FlipRoomsCheck(),
         new UntexturedCheck(),
         new PlayabilityCheck(),
         new SeamLevelCheck()
