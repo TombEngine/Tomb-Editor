@@ -56,6 +56,20 @@ internal static class WadMeshFiles
     public static IOGeometrySettings GetAnimationSettings(string? name, string? lastUsed)
         => FindPreset(IOSettingsPresets.AnimationSettingsPresets, name, lastUsed, "animation").Settings;
 
+    /// <summary>Gets the animation preset that fits a file when the user or the agent chose none.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="lastUsed">The name of the preset that the user used last.</param>
+    /// <returns>
+    /// The last one, or for a glTF file one that follows the axes of the file: the format has one direction for up, for which the older presets read the rotations about the wrong axes.
+    /// </returns>
+    public static string? GetDefaultAnimationPreset(string path, string? lastUsed)
+    {
+        bool isGltf = Path.GetExtension(path).ToLowerInvariant() is ".gltf" or ".glb";
+        var fitting = IOSettingsPresets.AnimationSettingsPresets.Where(static preset => preset.Settings.RotationsFollowAxes).Select(static preset => preset.Name).ToList();
+
+        return isGltf && !fitting.Contains(lastUsed ?? string.Empty) ? fitting[0] : lastUsed;
+    }
+
     /// <summary>Checks that a 3D file can be imported.</summary>
     /// <param name="path">The file.</param>
     /// <returns>The full path.</returns>

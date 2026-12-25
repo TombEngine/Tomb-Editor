@@ -17,6 +17,7 @@ public static class WadToolDialogCatalog
             .Add<AnimationFixer.AnimationFixerWindowViewModel, AnimationFixer.AnimationFixerWindow>()
             .Add<AnimCommandsEditor.AnimCommandsEditorWindowViewModel, AnimCommandsEditor.AnimCommandsEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 397.0, MinHeight = 420.0 })
             .Add<BlendCurveEditor.BlendCurveEditorWindowViewModel, BlendCurveEditor.BlendCurveEditorWindow>()
+            .Add<ExportModel.ExportModelWindowViewModel, ExportModel.ExportModelWindow>()
             .Add<LuaProperties.LuaPropertiesWindowViewModel, LuaProperties.LuaPropertiesWindow>(new DialogOptions { CanResize = true, MinWidth = 500.0, MinHeight = 350.0 })
             .Add<MeshEditor.MeshEditorWindowViewModel, MeshEditor.MeshEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 1000.0, MinHeight = 640.0 })
             .Add<NewWad2.NewWad2WindowViewModel, NewWad2.NewWad2Window>()

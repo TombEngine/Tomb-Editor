@@ -13,6 +13,7 @@ using TombLib.WPF.Features.About;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Features.Dialogs.Options;
+using WadTool.Notifications;
 using WadTool.Sessions;
 using WadTool.Settings;
 
@@ -28,6 +29,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly Func<AgentToolController> _agents;
     private readonly AgentBridgeUserRequest _agentRequest;
     private readonly IMessageService _messages;
+    private readonly INotificationService _notifications;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
@@ -40,6 +42,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// </param>
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
+    /// <param name="notifications">The notifications of the main window, which tell the result of an export.</param>
     public WadToolDialogs(
         IWadWorkspace workspace,
         IMessenger messenger,
@@ -47,8 +50,10 @@ public sealed class WadToolDialogs : IWadToolDialogs
         WadToolWindowSlot slot,
         Func<AgentToolController> agents,
         AgentBridgeUserRequest agentRequest,
-        IMessageService messages)
+        IMessageService messages,
+        INotificationService notifications)
     {
+        _notifications = notifications;
         _messages = messages;
         _agents = agents;
         _agentRequest = agentRequest;
@@ -97,5 +102,12 @@ public sealed class WadToolDialogs : IWadToolDialogs
     {
         if (_workspace.Destination is { } destination)
             AnimatedTextureChanges.Edit(destination, _messenger, _settings.Configuration, [], _slot.Window?.Window);
+    }
+
+    /// <inheritdoc />
+    public void ExportModel()
+    {
+        if (_workspace.MainSelection is { Id: WadMoveableId id } selection && _workspace.Get(selection.WadArea)?.Wad is { } wad && wad.Moveables.TryGetValue(id, out var moveable))
+            ModelFilePrompts.Export(wad, moveable, [], _settings.Configuration, _notifications, Owner);
     }
 }

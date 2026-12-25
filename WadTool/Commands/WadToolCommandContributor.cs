@@ -201,6 +201,8 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             Interactive(WadToolCommandIds.ObjectEditProperties, "ObjectEditProperties", "CategoryObject", () => _shell.EditProperties(focusSelected: true), NeedsDestination),
             KeyScope.Editor);
 
+        yield return new(Interactive(WadToolCommandIds.ObjectExportModel, "ObjectExportModel", "CategoryObject", _shell.ExportModel, NeedsMoveable), KeyScope.Editor);
+
         yield return new(Interactive(WadToolCommandIds.ObjectChangeSlot, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
 
         // The key Delete and the button are this command: it asks for a confirmation, removes the selected objects and clears the selected object. The key works in the

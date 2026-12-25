@@ -18,7 +18,7 @@ namespace WadTool.Agent;
 /// </para>
 /// <para>
 /// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c>, <c>wad.open</c> and <c>wad.convertToTombEngine</c> refuse while the destination has unsaved changes unless the agent
-/// says to drop them, and <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The mode of WadTool decides which of them ask the
+/// says to drop them, and <c>wad.save</c>, <c>mesh.export</c>, <c>model.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The mode of WadTool decides which of them ask the
 /// user first; Auto asks about the commands that write files, replace the wad or change a setting (<see cref="WadToolAgentDefinition.OffByDefault"/>).
 /// </para>
 /// <para>
@@ -67,6 +67,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.SkeletonMoveBone,
         WadToolCommandIds.MeshImport,
         WadToolCommandIds.MeshExport,
+        WadToolCommandIds.ModelExport,
         WadToolCommandIds.MeshSetFaces,
         WadToolCommandIds.MeshSetVertices,
         WadToolCommandIds.MeshSetProperties,

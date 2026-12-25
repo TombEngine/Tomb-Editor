@@ -190,6 +190,7 @@ Tomb Editor - TombEngine and TRX:
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
 
 WadTool:
+ * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added undo and redo for actions on wads, for adding, pasting, splitting and deleting animations, and for the blend curve.
  * Added undo and redo to the skeleton, static and sprite sequence editors, and undo for the animated textures window.
  * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.

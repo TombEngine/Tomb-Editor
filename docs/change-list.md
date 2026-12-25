@@ -340,6 +340,9 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 
 | Kind | Before | Now |
 | --- | --- | --- |
+| new | Only single meshes could be written to a 3D file, and animations only as `.anim` files | "Export 3D model" in the Selection menu and the right-click menu writes a whole moveable with its bones, meshes, textures and animations to glTF (recommended), FBX or Collada, or without animations to OBJ, MQO or X3D. "Export 3D model with animations" in the animation editor writes the selected animations or all. The window names what a 3D file has no place for: state changes, commands and speeds, and the skin of Tomb Engine models |
+| new | Animations could be imported from FBX and Collada files | From glTF files too. The two presets "Model of WadTool" read back what WadTool exported, also with bones that are turned |
+| fix | A rotation of exactly 90 degrees downwards from a 3D file got a wrong roll | It is right |
 | fix | Animations and states with a missing or wrong name: Lara in Tomb Engine, the husky of TR5, the diver of TR3 | They have the names of the engine |
 | behaves differently | An object of an older game that Tomb Engine does not have, copied alone into a Tomb Engine wad, went without a question to the slot with the same number, which belongs to another object there | A message names the object, and you choose its slot. Cancel copies nothing |
 | fix (Tomb Engine) | In a wad with the giant mutant, the double of Lara could be shown with body parts of the mutant | It is shown with its own body |

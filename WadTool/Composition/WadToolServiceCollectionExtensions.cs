@@ -165,6 +165,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadContentService>();
         services.AddSingleton<WadAnimationService>();
         services.AddSingleton<WadMeshService>();
+        services.AddSingleton<WadModelService>();
 
         // One contributor serves the commands and the keys: two registrations would follow the messenger twice.
         services.AddSingleton<WadToolCommandContributor>();
@@ -173,6 +174,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
         services.AddSingleton<ICommandContributor, WadAnimationCommandContributor>();
         services.AddSingleton<ICommandContributor, WadMeshCommandContributor>();
+        services.AddSingleton<ICommandContributor, WadModelCommandContributor>();
         services.AddSingleton<ICommandContributor, WadLibraryCommandContributor>();
 
         return services;

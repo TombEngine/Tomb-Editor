@@ -1,0 +1,90 @@
+<dialogs:DialogView
+	x:Class="WadTool.Features.Dialogs.ExportModel.ExportModelWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.ExportModel"
+	d:DataContext="{d:DesignInstance Type=vm:ExportModelWindowViewModel}"
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d">
+
+	<spaced:SpacedGrid
+		Width="380"
+		Margin="{StaticResource Metric_MediumThickness}"
+		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+		ColumnDefinitions="Auto,*">
+		<Label
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Format}"
+			Target="{Binding ElementName=formatCombo}" />
+		<ComboBox
+			x:Name="formatCombo"
+			Grid.Column="1"
+			VerticalAlignment="Center"
+			DisplayMemberPath="Description"
+			ItemsSource="{Binding Formats}"
+			SelectedItem="{Binding SelectedFormat, Mode=TwoWay}"
+			ToolTip="{tombLib:Localize FormatTooltip}" />
+
+		<Label
+			Grid.Row="1"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Animations}"
+			Target="{Binding ElementName=animationsCombo}" />
+		<ComboBox
+			x:Name="animationsCombo"
+			Grid.Row="1"
+			Grid.Column="1"
+			VerticalAlignment="Center"
+			IsEnabled="{Binding CanChooseAnimations}"
+			ItemsSource="{Binding AnimationChoices}"
+			SelectedItem="{Binding SelectedAnimations, Mode=TwoWay}" />
+
+		<Label
+			Grid.Row="2"
+			VerticalAlignment="Center"
+			Content="{tombLib:Localize Scale}"
+			Target="{Binding ElementName=scaleCombo}" />
+		<ComboBox
+			x:Name="scaleCombo"
+			Grid.Row="2"
+			Grid.Column="1"
+			VerticalAlignment="Center"
+			DisplayMemberPath="Name"
+			ItemsSource="{Binding Scales}"
+			SelectedItem="{Binding SelectedScale, Mode=TwoWay}"
+			ToolTip="{tombLib:Localize ScaleTooltip}" />
+
+		<!--  The notes change with the choices; their place is kept so that the window does not jump.  -->
+		<TextBlock
+			Grid.Row="3"
+			Grid.ColumnSpan="2"
+			MinHeight="64"
+			Text="{Binding Notes}"
+			TextWrapping="Wrap" />
+
+		<spaced:SpacedStackPanel
+			Grid.Row="4"
+			Grid.ColumnSpan="2"
+			HorizontalAlignment="Right"
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<Button
+				Width="80"
+				Command="{Binding ConfirmCommand}"
+				Content="{tombLib:Localize Export}"
+				IsDefault="True" />
+			<Button
+				Width="80"
+				Command="{Binding CancelCommand}"
+				Content="{tombLib:Localize ~Common.Cancel}"
+				IsCancel="True" />
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
+</dialogs:DialogView>

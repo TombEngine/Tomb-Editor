@@ -186,6 +186,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void ShowAnimatedTextures()
         => Count(nameof(ShowAnimatedTextures));
 
+    public void ExportModel()
+        => Count(nameof(ExportModel));
+
     private void Count(string request)
     {
         Calls++;

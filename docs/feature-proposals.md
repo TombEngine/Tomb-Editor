@@ -72,8 +72,8 @@ the partial result with a full one after random edits; that test is the safety o
 (`Cube`, `Cube.001`) fail in the same way. Names with leading zeros work. Fix: an equal name first, and a looser match only
 when it is the only one.
 
-**What exists.** WadTool writes single meshes and its own `.anim` files. Whole models (#539) and animations in a format of
-a 3D program are missing.
+**What exists.** WadTool writes single meshes, its own `.anim` files, and whole models (#539) with their animations to glTF, FBX and
+Collada, or without animations to OBJ, MQO and X3D (`Wad/ModelFiles` in TombLib.Data). The skin of TombEngine models is missing.
 
 **Formats**, tested with the Assimp version that the suite already ships, with two bones and two animations:
 
@@ -84,15 +84,16 @@ a 3D program are missing.
 | Collada (`.dae`) | yes | no, Blender removed it |
 | 3DS | **no**, only the meshes | not tested |
 
-**Design.** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as tracks, 30 ticks
-per second. The existing exporters go through a temporary OBJ file and lose the skeleton. Offer glTF as the recommended format,
-then FBX, then Collada; 3DS for whole models without animations, with a note that says so. From the menu: the model, the
-selected animations or all of them; and the same for the agent commands.
+**Design (done).** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as tracks, 30 ticks
+per second. glTF is the recommended format, then FBX, then Collada. 3DS is left out, because it keeps neither the names nor the
+bones; OBJ, MQO and X3D take a model without animations. From the menu: the model, the selected animations or all of them; and
+the same for the agent command `model.export`.
 
 **What cannot be written:** state changes, animation commands and speeds have no place in these formats. The `.anim` files
 stay the format that keeps everything. The skin of TombEngine models (vertices weighted to bones) is a second step.
 
-**Tests:** export, import again, compare; and open the files in Blender. 3ds Max has to be tried by someone who has it.
+**Tests:** export, import again, compare; the glTF files were also checked with the validator of Khronos and read with three.js.
+Blender and 3ds Max have to be tried by someone who has them.
 
 ## 3. A panel with the problems of the level
 

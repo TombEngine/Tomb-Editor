@@ -44,7 +44,7 @@ internal static class WadAnimationFiles
         if (format == AnimationFileFormat.Model)
             WadMeshFiles.RequireAnsiPath(fullPath);
 
-        var settings = WadMeshFiles.GetAnimationSettings(preset, lastUsedPreset);
+        var settings = WadMeshFiles.GetAnimationSettings(preset, WadMeshFiles.GetDefaultAnimationPreset(fullPath, lastUsedPreset));
 
         try
         {

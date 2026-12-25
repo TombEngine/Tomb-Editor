@@ -32,9 +32,9 @@ public static class WadToolAgentDefinition
         + "animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a "
         + "list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the "
         + "shape that the two set commands take: read, change and send the whole list back. reference.sounds lists the sounds of the reference level (reference.open loads a level project), whose ids a playSound command takes; "
-        + "with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the "
+        + "with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .gltf, .fbx or .dae model, the .anim XML of the "
         + "animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick "
-        + "the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. "
+        + "the animation by its index or name there. animation.export writes .anim files, model.export writes a whole moveable with its bones, meshes and animations to a .gltf, .fbx or .dae file for a 3D program, and animation.importBatch reads a folder of numbered ones back. "
         + "Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a "
         + "framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, "
         + "animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, "
@@ -49,7 +49,7 @@ public static class WadToolAgentDefinition
     /// saves, exports or deletes a file belongs here.
     /// </summary>
     /// <remarks>
-    /// <c>wad.save</c>, <c>mesh.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c>, <c>wad.open</c> and
+    /// <c>wad.save</c>, <c>mesh.export</c>, <c>model.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c>, <c>wad.open</c> and
     /// <c>wad.convertToTombEngine</c> replace the destination wad and end its undo history; <c>reference.open</c> changes the project that the settings remember.
     /// </remarks>
     public static IReadOnlyList<string> CannotBeUndone { get; } =
@@ -60,6 +60,7 @@ public static class WadToolAgentDefinition
         WadToolCommandIds.WadConvertToTombEngine,
         WadToolCommandIds.ReferenceOpen,
         WadToolCommandIds.MeshExport,
+        WadToolCommandIds.ModelExport,
         WadToolCommandIds.TextureExport,
         WadToolCommandIds.AnimationExport
     ];

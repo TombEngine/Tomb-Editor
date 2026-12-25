@@ -25,6 +25,7 @@ public static class WadToolCommandIds
     public const string ObjectEdit = "object.edit";
     public const string ObjectEditSkeleton = "object.editSkeleton";
     public const string ObjectEditProperties = "object.editProperties";
+    public const string ObjectExportModel = "object.exportModel";
     public const string ObjectChangeSlot = "object.changeSlot";
     public const string ObjectDelete = "object.delete";
     public const string ObjectCopyFromSource = "object.copyFromSource";
@@ -62,6 +63,7 @@ public static class WadToolCommandIds
     public const string StaticSetProperties = "static.setProperties";
     public const string MeshImport = "mesh.import";
     public const string MeshExport = "mesh.export";
+    public const string ModelExport = "model.export";
     public const string TextureReplace = "texture.replace";
     public const string TextureExport = "texture.export";
 

@@ -46,6 +46,7 @@ public class WadToolUndoTests
         [WadToolCommandIds.WadConvertToTombEngine] = "replaces the destination, which ends the history",
         [WadToolCommandIds.WadSave] = "writes the file and marks the saved point",
         [WadToolCommandIds.MeshExport] = "writes a file, not the wad",
+        [WadToolCommandIds.ModelExport] = "writes a file, not the wad",
         [WadToolCommandIds.TextureExport] = "writes a file, not the wad",
         [WadToolCommandIds.AnimationExport] = "writes files, not the wad",
         ["edit.undo"] = "is the undo",

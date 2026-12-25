@@ -14,6 +14,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -147,6 +148,19 @@ public sealed partial class AnimationEditorFiles
 
         if (path is not null && !WadAnimationFiles.WriteXml(Editor.GetSavedAnimation(Editor.CurrentAnim), path))
             _context.ShowPopup(AnimationEditorContext.Localize("MsgExportXmlFailed"), PopupType.Error);
+    }
+
+    /// <summary>Writes the model with the selected or all animations, with the edits that are not saved yet, to a 3D file.</summary>
+    [RelayCommand]
+    private void ExportModel()
+    {
+        var saved = Editor.Animations.ToDictionary(static node => node, Editor.GetSavedAnimation);
+        var moveable = new WadMoveable(Editor.Moveable.Id) { Skin = Editor.Moveable.Skin };
+
+        moveable.Bones.AddRange(Editor.Moveable.Bones);
+        moveable.Animations.AddRange(Editor.Animations.Select(node => saved[node]));
+
+        ModelFilePrompts.Export(Editor.Wad, moveable, [.. _list.Selection.Shown.Select(node => saved[node])], _context.Configuration, _context.Notifications, _context.Owner);
     }
 
     [RelayCommand]

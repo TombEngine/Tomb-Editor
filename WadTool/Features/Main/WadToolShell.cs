@@ -343,6 +343,10 @@ public sealed class WadToolShell : IDisposable
     public void ShowAnimatedTextures()
         => _dialogs.ShowAnimatedTextures();
 
+    /// <summary>Asks how and where to write the selected moveable to a 3D file, and writes it.</summary>
+    public void ExportModel()
+        => _dialogs.ExportModel();
+
     /// <summary>Opens the dialog of the options; an editor opened later reads the depth of its undo stack from them.</summary>
     public void ShowOptions()
         => _dialogs.ShowOptions();

@@ -33,4 +33,7 @@ public interface IWadToolDialogs
 
     /// <summary>Shows the editor of the animated textures of the destination wad.</summary>
     void ShowAnimatedTextures();
+
+    /// <summary>Asks how and where to write the selected moveable to a 3D file, and writes it.</summary>
+    void ExportModel();
 }

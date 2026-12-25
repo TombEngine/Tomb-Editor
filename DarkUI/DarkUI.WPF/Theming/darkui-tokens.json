@@ -118,6 +118,7 @@
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
         "WadTool/Features/Dialogs/AnimationFixer/AnimationFixerWindow.xaml",
         "WadTool/Features/Dialogs/BlendCurveEditor/BlendCurveEditorWindow.xaml",
+        "WadTool/Features/Dialogs/ExportModel/ExportModelWindow.xaml",
         "WadTool/Features/Dialogs/LuaProperties/LuaPropertiesWindow.xaml",
         "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
         "WadTool/Features/Dialogs/NewWad2/NewWad2Window.xaml",

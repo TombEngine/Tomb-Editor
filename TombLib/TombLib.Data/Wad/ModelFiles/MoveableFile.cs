@@ -54,6 +54,12 @@ public static class MoveableFile
     public static bool HasAnimations(string path)
         => s_assimpFormats.ContainsKey(Path.GetExtension(path));
 
+    /// <summary>Gets a name for the file of a model, without the characters that the exporters or the file system cannot handle.</summary>
+    /// <param name="name">The name of the model.</param>
+    /// <returns>The name, without an extension.</returns>
+    public static string GetFileName(string name)
+        => MoveableSceneBuilder.ToPlainName(name, "Model");
+
     /// <summary>Writes a moveable, replacing the file.</summary>
     /// <param name="path">The file, whose extension chooses the format; its textures go next to it, with its name.</param>
     /// <param name="name">The name of the model in the file.</param>
@@ -73,7 +79,7 @@ public static class MoveableFile
             throw new InvalidDataException("The model has no bones.");
 
         // The textures belong to the file, so that models in one folder do not replace the textures of each other.
-        string textureName = MoveableSceneBuilder.ToPlainName(Path.GetFileNameWithoutExtension(path), "Model");
+        string textureName = GetFileName(Path.GetFileNameWithoutExtension(path));
 
         return HasAnimations(path)
             ? WriteScene(path, name, textureName, moveable, animations, settings)
@@ -87,7 +93,7 @@ public static class MoveableFile
         var model = WadMesh.PrepareForExport(path, settings, [.. moveable.Bones.Select(static bone => bone.Mesh ?? new WadMesh())], textureName, TexturePageSize);
         string format = s_assimpFormats[Path.GetExtension(path)];
         bool isCollada = format == ColladaFormat;
-        var scene = MoveableSceneBuilder.Build(MoveableSceneBuilder.ToPlainName(name, "Model"), moveable, written, model, settings, isCollada ? 1 : MoveableSceneBuilder.FramesPerSecond);
+        var scene = MoveableSceneBuilder.Build(GetFileName(name), moveable, written, model, settings, isCollada ? 1 : MoveableSceneBuilder.FramesPerSecond);
 
         using (var context = AssimpRuntime.CreateContext())
         {

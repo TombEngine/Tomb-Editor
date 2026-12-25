@@ -58,6 +58,20 @@
         "LegacyEngineWarningTitle": "Warning",
         "LegacyEngineWarningMessage": "Make sure you know what you are doing.\nThis action may break compatibility with legacy engines!"
     },
+    "ExportModel": {
+        "Title": "Export 3D model",
+        "Format": "Format:",
+        "FormatTooltip": "glTF is recommended: most 3D programs, Blender too, read it with the animations and textures.",
+        "Animations": "Animations:",
+        "AllAnimations": "All animations ({0})",
+        "SelectedAnimations": "Selected animations ({0})",
+        "NoAnimations": "No animations",
+        "Scale": "Scale:",
+        "ScaleTooltip": "At normal scale, one sector is one unit in the 3D program.\nImport the animations again with the preset of the same scale.",
+        "Export": "Export...",
+        "MsgExported": "Exported the model to {0}.",
+        "MsgExportedWithAnimations": "Exported the model with {1} animations to {0}."
+    },
     "BlendCurveEditor": {
         "Title": "Blend curve",
         "Preset": "Preset:",
@@ -229,6 +243,7 @@
         "Paste": "Paste",
         "Import": "Import...",
         "Export": "Export...",
+        "ExportModel": "Export 3D model with animations...",
         "Batch": "Batch",
         "ExportSelected": "Export selected...",
         "ExportAll": "Export all...",
@@ -351,6 +366,7 @@
         "NewStatic": "New static",
         "NewSpriteSequence": "New sprite sequence",
         "Selection": "_Selection",
+        "ExportModel": "Export 3D model...",
         "Lighting": "Lighting",
         "ConvertToStatic": "Convert to static",
         "ConvertToDynamic": "Convert to dynamic",

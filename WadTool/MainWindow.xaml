@@ -128,6 +128,12 @@
             </MenuItem>
 
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Selection}">
+                <MenuItem Command="{Binding Commands[object.exportModel], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.ExportModel}">
+                    <MenuItem.Icon>
+                        <Image Source="{tomb:Icon General/Export}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
                 <MenuItem Header="{tombLib:Localize ~WadTool.Main.Lighting}">
                     <MenuItem
                         x:Name="convertToStaticLightingMenu"

@@ -45,7 +45,7 @@ public class WadToolAgentBridgeTests
         WadToolCommandIds.FileNew, WadToolCommandIds.FileOpenDestination, WadToolCommandIds.FileOpenSource, WadToolCommandIds.FileSave, WadToolCommandIds.FileSaveAs,
         WadToolCommandIds.FileClearRecent, WadToolCommandIds.FileExit, WadToolCommandIds.ReferenceLoad, WadToolCommandIds.ReferenceUnload,
         WadToolCommandIds.ObjectNewMoveable, WadToolCommandIds.ObjectNewStatic, WadToolCommandIds.ObjectNewSpriteSequence, WadToolCommandIds.ObjectEdit, WadToolCommandIds.ObjectEditSkeleton,
-        WadToolCommandIds.ObjectEditProperties, WadToolCommandIds.ObjectChangeSlot, WadToolCommandIds.ObjectDelete, WadToolCommandIds.ObjectCopyFromSource,
+        WadToolCommandIds.ObjectEditProperties, WadToolCommandIds.ObjectExportModel, WadToolCommandIds.ObjectChangeSlot, WadToolCommandIds.ObjectDelete, WadToolCommandIds.ObjectCopyFromSource,
         WadToolCommandIds.ObjectCopyFromSourceToSlot, WadToolCommandIds.ToolsAnimatedTextures, WadToolCommandIds.ToolsMeshEditor, WadToolCommandIds.ToolsItemProperties,
         WadToolCommandIds.ToolsConvertToTombEngine, WadToolCommandIds.ToolsOptions, WadToolCommandIds.HelpAbout, UndoCommandSet.UndoCommandId, UndoCommandSet.RedoCommandId
     ];

@@ -59,7 +59,7 @@ internal static class AnimationFilePrompts
             var chosen = GeometrySettingsPrompt.Ask(
                 IOSettingsPresets.AnimationSettingsPresets,
                 new() { ProcessAnimations = true, ProcessGeometry = false },
-                configuration.GeometryIO_LastUsedAnimationPresetName,
+                WadMeshFiles.GetDefaultAnimationPreset(fileName, configuration.GeometryIO_LastUsedAnimationPresetName),
                 owner);
 
             if (chosen is null)
