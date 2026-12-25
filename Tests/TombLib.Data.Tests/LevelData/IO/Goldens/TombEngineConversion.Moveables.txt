@@ -1,0 +1,214 @@
+TR1 Lara shotgun animation, large: n=202 fnv=027f8c85c5bba972 Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+TR1 Movable cubical block (pushable), small: n=48 fnv=63d59e6695d0c218 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR1 Movable cubical block (pushable), large: n=202 fnv=f48a39c95f072f67 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR1 Movable cubical block (pushable), small: n=48 fnv=e53a469953a3d733 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR1 Movable cubical block (pushable), large: n=202 fnv=e8c8b835c457588a Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR1 Movable cubical block (pushable), small: n=48 fnv=eaf7c10c86dbb435 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR1 Movable cubical block (pushable), large: n=202 fnv=6dfed4c96a81691c Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR1 Movable cubical block (pushable), small: n=48 fnv=752d1dc728086156 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR1 Movable cubical block (pushable), large: n=202 fnv=8eb25d4f39709631 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR1 Above-water switch, small: n=48 fnv=966eb139c5531e58 Fixing switch state ID order for SWITCH_TYPE10
+TR1 Above-water switch, large: n=202 fnv=4e269a42710de98f Fixing switch state ID order for SWITCH_TYPE10
+TR1 Trapdoor (opens downward), small: n=48 fnv=2645d34982c3415d Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR1 Trapdoor (opens downward), large: n=202 fnv=cc32f87a596dfd40 Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR1 Trapdoor (opens downward), small: n=48 fnv=e3953f60ae31ad84 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR1 Trapdoor (opens downward), large: n=202 fnv=cb3d7bc978c00793 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR1 Bridge (flat), small: n=48 fnv=1c94f9038f920682 Adjusting bridge bounds for BRIDGE_FLAT
+TR1 Bridge (flat), large: n=202 fnv=fb3777c45bbf80a9 Adjusting bridge bounds for BRIDGE_FLAT
+TR1 Bridge (tilt = 1), small: n=48 fnv=5bf7fbebb1d1b8a1 Adjusting bridge bounds for BRIDGE_TILT1
+TR1 Bridge (tilt = 1), large: n=202 fnv=1b8b7980a721506c Adjusting bridge bounds for BRIDGE_TILT1
+TR1 Bridge (tilt = 2), small: n=48 fnv=2c8dc2f9b7c13377 Adjusting bridge bounds for BRIDGE_TILT2
+TR1 Bridge (tilt = 2), large: n=202 fnv=cd30b75b957bf486 Adjusting bridge bounds for BRIDGE_TILT2
+TR2 Lara shotgun animation, large: n=202 fnv=94c0c346d8fc7ad3 Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+TR2 Lara M16 animation, large: n=202 fnv=6d7a92bb0bf04bce Swapping back holster mesh #14 to mesh #7 for HK_ANIM
+TR2 Lara grenade-launcher animation, large: n=202 fnv=2f550edcbd77987f Swapping back holster mesh #14 to mesh #7 for GRENADE_ANIM
+TR2 Lara harpoon-gun animation, large: n=202 fnv=80ca29dc398b39cc Swapping back holster mesh #14 to mesh #7 for HARPOON_ANIM
+TR2 Movable cubical block (pushable), small: n=48 fnv=19e2895d368863db Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR2 Movable cubical block (pushable), large: n=202 fnv=72e211fe55ab7946 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR2 Movable cubical block (pushable), small: n=48 fnv=1c94f9038f920682 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR2 Movable cubical block (pushable), large: n=202 fnv=fb3777c45bbf80a9 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR2 Movable cubical block (pushable), small: n=48 fnv=5bf7fbebb1d1b8a1 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR2 Movable cubical block (pushable), large: n=202 fnv=1b8b7980a721506c Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR2 Movable cubical block (pushable), small: n=48 fnv=2c8dc2f9b7c13377 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR2 Movable cubical block (pushable), large: n=202 fnv=cd30b75b957bf486 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR2 Wheel knob, small: n=48 fnv=d4c52c3f617d5091 Fixing switch state ID order for SWITCH_TYPE1
+TR2 Wheel knob, large: n=202 fnv=54863054179acedc Fixing switch state ID order for SWITCH_TYPE1
+TR2 Above-water switch, small: n=48 fnv=bdedd1d0e083047e Fixing switch state ID order for SWITCH_TYPE2
+TR2 Above-water switch, large: n=202 fnv=f58ba102e2b9737d Fixing switch state ID order for SWITCH_TYPE2
+TR2 Above-water switch, small: n=48 fnv=66d0925923d2347e Fixing switch state ID order for SWITCH_TYPE3
+TR2 Above-water switch, large: n=202 fnv=3f728812d5791c59 Fixing switch state ID order for SWITCH_TYPE3
+TR2 Above-water/underwater switch, small: n=48 fnv=c6f526236109fef5 Fixing switch state ID order for SWITCH_TYPE4
+TR2 Above-water/underwater switch, large: n=202 fnv=0d9db8af2b0452d2 Fixing switch state ID order for SWITCH_TYPE4
+TR2 Trapdoor (opens downward), small: n=48 fnv=41b56bfeecfacbb8 Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR2 Trapdoor (opens downward), large: n=202 fnv=b68f797f4819067b Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR2 Trapdoor (opens downward), small: n=48 fnv=facbf604c8212841 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR2 Trapdoor (opens downward), large: n=202 fnv=3d91a47d929872ba Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR2 Trapdoor (opens downward), small: n=48 fnv=f6d3166c04012b4e Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR2 Trapdoor (opens downward), large: n=202 fnv=f8f919fc08c7f7dd Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR2 Bridge (flat), small: n=48 fnv=eb59a38e05696547 Adjusting bridge bounds for BRIDGE_FLAT
+TR2 Bridge (flat), large: n=202 fnv=8508ebfe83367f34 Adjusting bridge bounds for BRIDGE_FLAT
+TR2 Bridge (tilt = 1), small: n=48 fnv=7dddd8dbeed8e9bc Adjusting bridge bounds for BRIDGE_TILT1
+TR2 Bridge (tilt = 1), large: n=202 fnv=03ee084d363cfbf7 Adjusting bridge bounds for BRIDGE_TILT1
+TR2 Bridge (tilt = 2), small: n=48 fnv=75c74ed366c408c5 Adjusting bridge bounds for BRIDGE_TILT2
+TR2 Bridge (tilt = 2), large: n=202 fnv=d5e14d012057e286 Adjusting bridge bounds for BRIDGE_TILT2
+TR3 Lara shotgun animation, large: n=202 fnv=94c0c346d8fc7ad3 Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+TR3 Lara MP5 animation, large: n=202 fnv=6d7a92bb0bf04bce Swapping back holster mesh #14 to mesh #7 for HK_ANIM
+TR3 Lara rocket-launcher animation, large: n=202 fnv=2f550edcbd77987f Swapping back holster mesh #14 to mesh #7 for ROCKET_ANIM
+TR3 Lara grenade-launcher animation, large: n=202 fnv=80ca29dc398b39cc Swapping back holster mesh #14 to mesh #7 for GRENADE_ANIM
+TR3 Lara harpoon-gun animation, large: n=202 fnv=6cda7c04bb204c65 Swapping back holster mesh #14 to mesh #7 for HARPOON_ANIM
+TR3 Movable cubical block (pushable), small: n=48 fnv=6aac676763295410 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR3 Movable cubical block (pushable), large: n=202 fnv=867e723d8647312f Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE1
+TR3 Movable cubical block (pushable), small: n=48 fnv=9d60755cccf0d261 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR3 Movable cubical block (pushable), large: n=202 fnv=e854babe32b7adc8 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE2
+TR3 Movable cubical block (pushable), small: n=48 fnv=ce9cbb72cea71c9a Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR3 Movable cubical block (pushable), large: n=202 fnv=520d16f17c2ded4d Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE3
+TR3 Movable cubical block (pushable), small: n=48 fnv=f6d3b7d679cd687b Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR3 Movable cubical block (pushable), large: n=202 fnv=9182590fea7ea678 Adjusting bridge bounds for PUSHABLE_OBJECT_CLIMBABLE4
+TR3 Valve wheel / Pulley, small: n=48 fnv=27c0eaf33eceb905 Fixing switch state ID order for SWITCH_TYPE1
+TR3 Valve wheel / Pulley, large: n=202 fnv=7c17d8104c1e449a Fixing switch state ID order for SWITCH_TYPE1
+TR3 Switch / Pullable book, small: n=48 fnv=68ea19ffc161fe26 Fixing switch state ID order for SWITCH_TYPE2
+TR3 Switch / Pullable book, large: n=202 fnv=deae7caecf2c1a19 Fixing switch state ID order for SWITCH_TYPE2
+TR3 Above-water switch, small: n=48 fnv=c9db9d113ac52ecb Fixing switch state ID order for SWITCH_TYPE3
+TR3 Above-water switch, large: n=202 fnv=5ae8a2e11170e820 Fixing switch state ID order for SWITCH_TYPE3
+TR3 Above-water switch, small: n=48 fnv=c8f2570dff1bf5ca Fixing switch state ID order for SWITCH_TYPE4
+TR3 Above-water switch, large: n=202 fnv=4dfabdf6766ffc7d Fixing switch state ID order for SWITCH_TYPE4
+TR3 Trapdoor, small: n=48 fnv=13e5b88889226717 Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR3 Trapdoor, large: n=202 fnv=ccf9babce9a4e4b0 Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR3 Trapdoor, small: n=48 fnv=d07387e65f253627 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR3 Trapdoor, large: n=202 fnv=b53ce95e55ae7024 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR3 Trapdoor, small: n=48 fnv=a4c148df4833f5ba Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR3 Trapdoor, large: n=202 fnv=dd622db4c2ccaded Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR3 Bridge (flat), small: n=48 fnv=04662c13de16a6fd Adjusting bridge bounds for BRIDGE_FLAT
+TR3 Bridge (flat), large: n=202 fnv=51d4971e2cc54cd2 Adjusting bridge bounds for BRIDGE_FLAT
+TR3 Bridge (tilt = 1), small: n=48 fnv=4563a4b2eaa6edf8 Adjusting bridge bounds for BRIDGE_TILT1
+TR3 Bridge (tilt = 1), large: n=202 fnv=9b12a093f94f6183 Adjusting bridge bounds for BRIDGE_TILT1
+TR3 Bridge (tilt = 2), small: n=48 fnv=1ef3f16812aa87db Adjusting bridge bounds for BRIDGE_TILT2
+TR3 Bridge (tilt = 2), large: n=202 fnv=ad59e66e6b0173f0 Adjusting bridge bounds for BRIDGE_TILT2
+TR4 SHOTGUN_ANIM, large: n=202 fnv=94c0c346d8fc7ad3 Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+TR4 CROSSBOW_ANIM, large: n=202 fnv=3ccaa345c1757270 Swapping back holster mesh #14 to mesh #7 for CROSSBOW_ANIM
+TR4 GRENADE_GUN_ANIM, large: n=202 fnv=fae0fb368ebf9f09 Swapping back holster mesh #14 to mesh #7 for GRENADE_ANIM
+TR4 LARA_HOLSTERS, large: n=192 fnv=c1bed079d1d53d22 Copying holsters meshes for LARA_HOLSTERS
+TR4 LARA_HOLSTERS_PISTOLS, large: n=192 fnv=7e95bd6fda5051ab Copying holsters meshes for LARA_HOLSTERS_PISTOLS
+TR4 LARA_HOLSTERS_UZIS, large: n=192 fnv=4a5bef4d59fffd3c Copying holsters meshes for LARA_HOLSTERS_UZIS
+TR4 LARA_HOLSTERS_SIXSHOOTER, large: n=192 fnv=13b2c683d7bfad4d Copying holsters meshes for LARA_HOLSTERS_REVOLVER
+TR4 HAIR, small: n=48 fnv=53d01f7882d8a4c4 Adjusting mesh connections for HAIR_PRIMARY
+TR4 HAIR, large: n=202 fnv=b1defaf85e2a68ba Adjusting mesh connections for HAIR_PRIMARY
+TR4 FALLING_BLOCK, small: n=48 fnv=031943051c6a5fc3 Adjusting bridge object collision box FALLING_BLOCK
+TR4 FALLING_BLOCK, large: n=202 fnv=afe44999cda98c7a Adjusting bridge object collision box FALLING_BLOCK
+TR4 FALLING_BLOCK2, small: n=48 fnv=d00d29db0935878a Adjusting bridge object collision box FALLING_BLOCK2
+TR4 FALLING_BLOCK2, large: n=202 fnv=9e813ce177b7c663 Adjusting bridge object collision box FALLING_BLOCK2
+TR4 TRAPDOOR1, small: n=48 fnv=ed5322574a05cd4b Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR4 TRAPDOOR1, large: n=202 fnv=113d7342e323d2e4 Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR4 TRAPDOOR2, small: n=48 fnv=748be109caede14a Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR4 TRAPDOOR2, large: n=202 fnv=d6e8e483b5512cdd Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR4 TRAPDOOR3, small: n=48 fnv=72b6263b9a1e5c6d Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR4 TRAPDOOR3, large: n=202 fnv=675bb1ba94aae4fe Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR4 FLOOR_TRAPDOOR1, small: n=48 fnv=4c4371a8790c1d84 Adjusting bridge object collision box FLOOR_TRAPDOOR1; Adjusting bridge bounds for FLOOR_TRAPDOOR1
+TR4 FLOOR_TRAPDOOR1, large: n=202 fnv=0ed83362dee23eef Adjusting bridge object collision box FLOOR_TRAPDOOR1; Adjusting bridge bounds for FLOOR_TRAPDOOR1
+TR4 FLOOR_TRAPDOOR2, small: n=48 fnv=cb9415d8e8d47d57 Adjusting bridge object collision box FLOOR_TRAPDOOR2; Adjusting bridge bounds for FLOOR_TRAPDOOR2
+TR4 FLOOR_TRAPDOOR2, large: n=202 fnv=ef25020951c2f5b0 Adjusting bridge object collision box FLOOR_TRAPDOOR2; Adjusting bridge bounds for FLOOR_TRAPDOOR2
+TR4 CEILING_TRAPDOOR1, small: n=48 fnv=e819253b73b9c136 Adjusting bridge object collision box CEILING_TRAPDOOR1; Adjusting bridge bounds for CEILING_TRAPDOOR1
+TR4 CEILING_TRAPDOOR1, large: n=202 fnv=0f350f2e7a416b39 Adjusting bridge object collision box CEILING_TRAPDOOR1; Adjusting bridge bounds for CEILING_TRAPDOOR1
+TR4 CEILING_TRAPDOOR2, small: n=48 fnv=1ddd5f62c67ab009 Adjusting bridge object collision box CEILING_TRAPDOOR2; Adjusting bridge bounds for CEILING_TRAPDOOR2
+TR4 CEILING_TRAPDOOR2, large: n=202 fnv=125e9135b458433a Adjusting bridge object collision box CEILING_TRAPDOOR2; Adjusting bridge bounds for CEILING_TRAPDOOR2
+TR4 FIREROPE, small: n=48 fnv=ad97606525980f34 Removing collision for FIREROPE
+TR4 FIREROPE, large: n=202 fnv=603d1e94028f911e Removing collision for FIREROPE
+TR4 TWOBLOCK_PLATFORM, small: n=48 fnv=de73b3ca82570900 Adjusting bridge object collision box TWOBLOCK_PLATFORM; Adjusting bridge bounds for TWOBLOCK_PLATFORM
+TR4 TWOBLOCK_PLATFORM, large: n=202 fnv=a8369ac8ee14f353 Adjusting bridge object collision box TWOBLOCK_PLATFORM; Adjusting bridge bounds for TWOBLOCK_PLATFORM
+TR4 RAISING_BLOCK1, small: n=48 fnv=b15b205366515e89 Adjusting bridge bounds for RAISING_BLOCK1
+TR4 RAISING_BLOCK1, large: n=202 fnv=637fbd15761eb402 Adjusting bridge bounds for RAISING_BLOCK1
+TR4 RAISING_BLOCK2, small: n=48 fnv=88272c92696a5dd6 Adjusting bridge bounds for RAISING_BLOCK2
+TR4 RAISING_BLOCK2, large: n=202 fnv=1a385f72753e84f5 Adjusting bridge bounds for RAISING_BLOCK2
+TR4 EXPANDING_PLATFORM, small: n=48 fnv=0fc67ec85252da83 Adjusting mesh and pivot point for EXPANDING_PLATFORM
+TR4 EXPANDING_PLATFORM, large: n=202 fnv=4011e208c9b898f5 Adjusting mesh and pivot point for EXPANDING_PLATFORM
+TR4 SWITCH_TYPE1, small: n=48 fnv=cb81892db8cd0b05 Fixing switch state ID order for SWITCH_TYPE1
+TR4 SWITCH_TYPE1, large: n=202 fnv=2ef768f3be4ed262 Fixing switch state ID order for SWITCH_TYPE1
+TR4 SWITCH_TYPE2, small: n=48 fnv=d3fd25639a12a228 Fixing switch state ID order for SWITCH_TYPE2
+TR4 SWITCH_TYPE2, large: n=202 fnv=0e8ecf8e269299f7 Fixing switch state ID order for SWITCH_TYPE2
+TR4 SWITCH_TYPE3, small: n=48 fnv=7a481415feae252b Fixing switch state ID order for SWITCH_TYPE3
+TR4 SWITCH_TYPE3, large: n=202 fnv=b351f9144da56a94 Fixing switch state ID order for SWITCH_TYPE3
+TR4 SWITCH_TYPE4, small: n=48 fnv=5f67f3bac55fc486 Fixing switch state ID order for SWITCH_TYPE4
+TR4 SWITCH_TYPE4, large: n=202 fnv=020aab969f02e161 Fixing switch state ID order for SWITCH_TYPE4
+TR4 SWITCH_TYPE5, small: n=48 fnv=9a834a28c1791a74 Fixing switch state ID order for SWITCH_TYPE5
+TR4 SWITCH_TYPE5, large: n=202 fnv=4c4eccb3f8c645a7 Fixing switch state ID order for SWITCH_TYPE5
+TR4 SWITCH_TYPE6, small: n=48 fnv=03b1aefa6b59097d Fixing switch state ID order for SWITCH_TYPE6
+TR4 SWITCH_TYPE6, large: n=202 fnv=481297233bd98cc2 Fixing switch state ID order for SWITCH_TYPE6
+TR4 TURN_SWITCH, small: n=48 fnv=935f4f66808529e9 Modifying collision for TURN_SWITCH
+TR4 TURN_SWITCH, large: n=202 fnv=58ceafd984f754c6 Modifying collision for TURN_SWITCH
+TR4 BRIDGE_FLAT, small: n=48 fnv=b979454294dab0f2 Adjusting bridge bounds for BRIDGE_FLAT
+TR4 BRIDGE_FLAT, large: n=202 fnv=be6bc92f27010d79 Adjusting bridge bounds for BRIDGE_FLAT
+TR4 BRIDGE_TILT1, small: n=48 fnv=671c235f16556617 Adjusting bridge bounds for BRIDGE_TILT1
+TR4 BRIDGE_TILT1, large: n=202 fnv=d86f9bcd92554040 Adjusting bridge bounds for BRIDGE_TILT1
+TR4 BRIDGE_TILT2, small: n=48 fnv=93c274b0a2cc3ba8 Adjusting bridge bounds for BRIDGE_TILT2
+TR4 BRIDGE_TILT2, large: n=202 fnv=67aab676ead66d9b Adjusting bridge bounds for BRIDGE_TILT2
+TR4 ANIMATING12, small: n=48 fnv=3a7f3858e2a0272f Removing collision for ANIMATING12
+TR4 ANIMATING12, large: n=202 fnv=90696dc6eab511a1 Removing collision for ANIMATING12
+TR4 ANIMATING13, small: n=48 fnv=69a4254ae573c068 Removing collision for ANIMATING13
+TR4 ANIMATING13, large: n=202 fnv=dee26cb8656e06da Removing collision for ANIMATING13
+TR4 ANIMATING14, small: n=48 fnv=35c722b8511bde9a Removing collision for ANIMATING14
+TR4 ANIMATING14, large: n=202 fnv=d88f9a67b32d0f6c Removing collision for ANIMATING14
+TR4 ANIMATING15, small: n=48 fnv=64282d860827e82c Removing collision for ANIMATING15
+TR4 ANIMATING15, large: n=202 fnv=7858e5cff0a820fe Removing collision for ANIMATING15
+TR4 ANIMATING16, small: n=48 fnv=1fd26d8a2edcf47e Removing collision for ANIMATING16
+TR4 ANIMATING16, large: n=202 fnv=b3202e7e15576c70 Removing collision for ANIMATING16
+TR4 BRIDGE_TILT3, small: n=48 fnv=afca68d92ab29558 Adjusting bridge bounds for BRIDGE_TILT3
+TR4 BRIDGE_TILT3, large: n=202 fnv=9fb4a776affb4cf3 Adjusting bridge bounds for BRIDGE_TILT3
+TR4 BRIDGE_TILT4, small: n=48 fnv=39f0dfe122d6152f Adjusting bridge bounds for BRIDGE_TILT4
+TR4 BRIDGE_TILT4, large: n=202 fnv=6a730d57caaea2bc Adjusting bridge bounds for BRIDGE_TILT4
+TR4 BRIDGE_CUSTOM, small: n=48 fnv=f894ba6ff98f4d86 Adjusting bridge bounds for BRIDGE_CUSTOM
+TR4 BRIDGE_CUSTOM, large: n=202 fnv=89e5405dcf748305 Adjusting bridge bounds for BRIDGE_CUSTOM
+TR5 Shotgun animation, large: n=202 fnv=94c0c346d8fc7ad3 Swapping back holster mesh #14 to mesh #7 for SHOTGUN_ANIM
+TR5 Grappling gun animation, large: n=202 fnv=3ccaa345c1757270 Swapping back holster mesh #14 to mesh #7 for CROSSBOW_ANIM
+TR5 HK Gun animation, large: n=202 fnv=fae0fb368ebf9f09 Swapping back holster mesh #14 to mesh #7 for HK_ANIM
+TR5 Lara holsters, large: n=192 fnv=c1bed079d1d53d22 Copying holsters meshes for LARA_HOLSTERS
+TR5 Lara holsters pistols, large: n=192 fnv=7e95bd6fda5051ab Copying holsters meshes for LARA_HOLSTERS_PISTOLS
+TR5 Lara holsters uzis, large: n=192 fnv=4a5bef4d59fffd3c Copying holsters meshes for LARA_HOLSTERS_UZIS
+TR5 Lara holsters revolver, large: n=192 fnv=13b2c683d7bfad4d Copying holsters meshes for LARA_HOLSTERS_REVOLVER
+TR5 Lara's hair, small: n=48 fnv=53d01f7882d8a4c4 Adjusting mesh connections for HAIR_PRIMARY
+TR5 Lara's hair, large: n=202 fnv=b1defaf85e2a68ba Adjusting mesh connections for HAIR_PRIMARY
+TR5 Laser head, small: n=48 fnv=79432b24f63a8b3c Removing collision for LASERHEAD
+TR5 Laser head, large: n=202 fnv=18bc75c9f5044499 Removing collision for LASERHEAD
+TR5 Falling block 1, small: n=48 fnv=693719f92d6c8b7b Adjusting bridge object collision box FALLING_BLOCK
+TR5 Falling block 1, large: n=202 fnv=12a535ad4f3d0cba Adjusting bridge object collision box FALLING_BLOCK
+TR5 Falling block 2, small: n=48 fnv=9ca2ddc993914198 Adjusting bridge object collision box FALLING_BLOCK2
+TR5 Falling block 2, large: n=202 fnv=83f6929aa80a5d21 Adjusting bridge object collision box FALLING_BLOCK2
+TR5 Trapdoor 1, small: n=48 fnv=54f6f9bfbf62376d Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR5 Trapdoor 1, large: n=202 fnv=2aa4b5ec39a7faba Adjusting bridge object collision box TRAPDOOR1; Adjusting bridge bounds for TRAPDOOR1
+TR5 Trapdoor 2, small: n=48 fnv=2cfd2d744e42e150 Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR5 Trapdoor 2, large: n=202 fnv=8224ea1c56e2161b Adjusting bridge object collision box TRAPDOOR2; Adjusting bridge bounds for TRAPDOOR2
+TR5 Trapdoor 3, small: n=48 fnv=db08194bc043b283 Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR5 Trapdoor 3, large: n=202 fnv=c3089ae1a60faa10 Adjusting bridge object collision box TRAPDOOR3; Adjusting bridge bounds for TRAPDOOR3
+TR5 Floor trapdoor 1, small: n=48 fnv=456e547f509d81e6 Adjusting bridge object collision box FLOOR_TRAPDOOR1; Adjusting bridge bounds for FLOOR_TRAPDOOR1
+TR5 Floor trapdoor 1, large: n=202 fnv=0f489511a4da9659 Adjusting bridge object collision box FLOOR_TRAPDOOR1; Adjusting bridge bounds for FLOOR_TRAPDOOR1
+TR5 Floor trapdoor 2, small: n=48 fnv=7dbb406285d56484 Adjusting bridge object collision box FLOOR_TRAPDOOR2; Adjusting bridge bounds for FLOOR_TRAPDOOR2
+TR5 Floor trapdoor 2, large: n=202 fnv=fa2fcf077042541f Adjusting bridge object collision box FLOOR_TRAPDOOR2; Adjusting bridge bounds for FLOOR_TRAPDOOR2
+TR5 Ceiling trapdoor 1, small: n=48 fnv=2bbe958d615024ad Adjusting bridge object collision box CEILING_TRAPDOOR1; Adjusting bridge bounds for CEILING_TRAPDOOR1
+TR5 Ceiling trapdoor 1, large: n=202 fnv=2a29e74ea0cf10ee Adjusting bridge object collision box CEILING_TRAPDOOR1; Adjusting bridge bounds for CEILING_TRAPDOOR1
+TR5 Ceiling trapdoor 2, small: n=48 fnv=a42dbfa62c0702aa Adjusting bridge object collision box CEILING_TRAPDOOR2; Adjusting bridge bounds for CEILING_TRAPDOOR2
+TR5 Ceiling trapdoor 2, large: n=202 fnv=07f0888092572341 Adjusting bridge object collision box CEILING_TRAPDOOR2; Adjusting bridge bounds for CEILING_TRAPDOOR2
+TR5 Scaling trapdoor, small: n=48 fnv=915cd9113eb15ac3 Adjusting bridge object collision box SCALING_TRAPDOOR; Adjusting bridge bounds for SCALING_TRAPDOOR
+TR5 Scaling trapdoor, large: n=202 fnv=04ca80ae1bf0fbd8 Adjusting bridge object collision box SCALING_TRAPDOOR; Adjusting bridge bounds for SCALING_TRAPDOOR
+TR5 Two-block platform, small: n=48 fnv=76a50220133e69f1 Adjusting bridge object collision box TWOBLOCK_PLATFORM; Adjusting bridge bounds for TWOBLOCK_PLATFORM
+TR5 Two-block platform, large: n=202 fnv=d20e00419f0cdcce Adjusting bridge object collision box TWOBLOCK_PLATFORM; Adjusting bridge bounds for TWOBLOCK_PLATFORM
+TR5 Raising block, small: n=48 fnv=9ccebc2126a191a6 Adjusting bridge bounds for RAISING_BLOCK1
+TR5 Raising block, large: n=202 fnv=c16a866212416a9d Adjusting bridge bounds for RAISING_BLOCK1
+TR5 Raising block 2, small: n=48 fnv=74d1ed732fb60bb3 Adjusting bridge bounds for RAISING_BLOCK2
+TR5 Raising block 2, large: n=202 fnv=034dee93eabc3e14 Adjusting bridge bounds for RAISING_BLOCK2
+TR5 Switch type 1, small: n=48 fnv=a2e18d4af688d696 Fixing switch state ID order for SWITCH_TYPE1
+TR5 Switch type 1, large: n=202 fnv=a16c4567ccd8aa09 Fixing switch state ID order for SWITCH_TYPE1
+TR5 Switch type 2, small: n=48 fnv=1de823dd682fcc7f Fixing switch state ID order for SWITCH_TYPE2
+TR5 Switch type 2, large: n=202 fnv=037114ac33115c0c Fixing switch state ID order for SWITCH_TYPE2
+TR5 Switch type 3, small: n=48 fnv=efb665ab221bb718 Fixing switch state ID order for SWITCH_TYPE3
+TR5 Switch type 3, large: n=202 fnv=4f1f866277594bef Fixing switch state ID order for SWITCH_TYPE3
+TR5 Switch type 4, small: n=48 fnv=23a2bb23e66c6a09 Fixing switch state ID order for SWITCH_TYPE4
+TR5 Switch type 4, large: n=202 fnv=f5307217177ad9ea Fixing switch state ID order for SWITCH_TYPE4
+TR5 Switch type 5, small: n=48 fnv=db339187efc0fcf3 Fixing switch state ID order for SWITCH_TYPE5
+TR5 Switch type 5, large: n=202 fnv=40362b9c6438e47c Fixing switch state ID order for SWITCH_TYPE5
+TR5 Switch type 6, small: n=48 fnv=6734ef66db9dc24e Fixing switch state ID order for SWITCH_TYPE6
+TR5 Switch type 6, large: n=202 fnv=04fa710f145e51e9 Fixing switch state ID order for SWITCH_TYPE6
+TR5 Bridge 1 flat, small: n=48 fnv=91f44b933638a0a6 Adjusting bridge bounds for BRIDGE_FLAT
+TR5 Bridge 1 flat, large: n=202 fnv=a22c59ec038f6679 Adjusting bridge bounds for BRIDGE_FLAT
+TR5 Bridge 1 tilt 1, small: n=48 fnv=425d7160306ae359 Adjusting bridge bounds for BRIDGE_TILT1
+TR5 Bridge 1 tilt 1, large: n=202 fnv=fa9661fb36d8dbea Adjusting bridge bounds for BRIDGE_TILT1
+TR5 Bridge 1 tilt 2, small: n=48 fnv=5bff3d7f7a549527 Adjusting bridge bounds for BRIDGE_TILT2
+TR5 Bridge 1 tilt 2, large: n=202 fnv=eadd81f8898d0854 Adjusting bridge bounds for BRIDGE_TILT2

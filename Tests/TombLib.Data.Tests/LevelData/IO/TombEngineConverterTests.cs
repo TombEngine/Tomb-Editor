@@ -141,6 +141,55 @@ public class TombEngineConverterTests
         Assert.AreEqual(1, Directory.GetFiles(_folder).Length, "Nothing is written.");
     }
 
+    /// <summary>
+    /// The objects of all old games, which WadTool converts one by one: a small and a large object in each slot that TombEngine has a slot for. Only those that the conversion changes are listed, with what
+    /// it says and a checksum of the result.
+    /// </summary>
+    [TestMethod]
+    public void TheObjectsOfAllOldGamesAreConvertedAsTheGoldenSays()
+    {
+        WadTexture texture = WadFixture.GradientTexture(32, 32);
+        Wad2 reference = CreateReferenceWad();
+        var text = new StringBuilder();
+
+        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR1, TRVersion.Game.TR2, TRVersion.Game.TR3, TRVersion.Game.TR4, TRVersion.Game.TR5 })
+        {
+            foreach (uint slot in TrCatalog.GetAllMoveables(version).Keys)
+            {
+                AppendConversion(text, version, "small", WadFixture.SimpleMoveable(slot, texture, texture), reference);
+                AppendConversion(text, version, "large", BonesOnly(slot, 16, 9, texture), reference);
+            }
+        }
+
+        Golden.Verify(s_goldenFolder, "TombEngineConversion.Moveables", text.ToString());
+    }
+
+    private static void AppendConversion(StringBuilder text, TRVersion.Game version, string size, WadMoveable moveable, Wad2 reference)
+    {
+        // Two single frames, as a switch has them, and a box that is no power of two.
+        moveable.Animations.Add(WadFixture.Animation("First", 1, 0, 1, moveable.Bones.Count, 0, 0));
+        moveable.Animations.Add(WadFixture.Animation("Second", 1, 1, 1, moveable.Bones.Count, 0, 0));
+        moveable.Animations[1].StateChanges.Add(new WadStateChange { StateId = 1 });
+
+        string before = Dump(moveable);
+        var progress = new CollectingProgressReporter();
+
+        Assert.AreSame(moveable, moveable.ConvertMoveable(version, reference, progress), "The object itself is changed.");
+
+        string after = Dump(moveable);
+
+        if (progress.Log.Count > 0 || before != after)
+            text.Append($"{version} {TrCatalog.GetMoveableName(version, moveable.Id.TypeId)}, {size}: {TextChecksum.OfLines(after.Split('\n'))} {string.Join("; ", progress.Log.Select(static line => line.Trim()))}\n");
+
+        static string Dump(WadMoveable moveable)
+        {
+            var wad = new Wad2();
+            wad.Moveables.Add(moveable.Id, moveable);
+
+            return Golden.Normalize(WadTextDump.Dump(wad));
+        }
+    }
+
     /// <summary>The objects that a rule of the conversion changes, extra objects, an animated object with sounds, two statics and three sprite sequences.</summary>
     private static Wad2 CreateMainWad()
     {
