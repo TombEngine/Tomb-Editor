@@ -216,11 +216,9 @@ public sealed class FaceTexturing
                 SectorSurface surface = face == SectorFace.Floor ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (surface.DiagonalSplit != DiagonalSplit.XnZn &&
-                    surface.DiagonalSplit != DiagonalSplit.XpZp &&
-                    surface.SplitDirectionIsXEqualsZ)
+                if (room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface.SplitDirectionIsXEqualsZWithDiagonalSplit)
                 {
-                    if (surface.DiagonalSplit != DiagonalSplit.XnZp && surface.DiagonalSplit != DiagonalSplit.XpZn)
+                    if (surface.DiagonalSplit == DiagonalSplit.None)
                     {
                         Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
                         processedTexture.TexCoord1 = processedTexture.TexCoord3;
@@ -240,9 +238,7 @@ public sealed class FaceTexturing
                 SectorSurface surface2 = face == SectorFace.Floor_Triangle2 ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (surface2.DiagonalSplit == DiagonalSplit.XnZn ||
-                    surface2.DiagonalSplit == DiagonalSplit.XpZp ||
-                    !surface2.SplitDirectionIsXEqualsZ)
+                if (!(room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface2.SplitDirectionIsXEqualsZWithDiagonalSplit))
                 {
                     processedTexture.TexCoord2 = processedTexture.TexCoord1;
                     processedTexture.TexCoord1 = processedTexture.TexCoord0;
@@ -250,7 +246,7 @@ public sealed class FaceTexturing
                 }
                 else
                 {
-                    if (surface2.DiagonalSplit == DiagonalSplit.XnZp || surface2.DiagonalSplit == DiagonalSplit.XpZn)
+                    if (surface2.DiagonalSplit != DiagonalSplit.None)
                     {
                         Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
                         processedTexture.TexCoord1 = processedTexture.TexCoord3;
