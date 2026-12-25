@@ -1,9 +1,9 @@
-using TombEditor.Rooms;
+using TombEditor.Naming;
 
-namespace TombEditor.Tests.Rooms;
+namespace TombEditor.Tests.Naming;
 
 [TestClass]
-public sealed class RoomCopyNameTests
+public sealed class CopyNameTests
 {
     [TestMethod]
     [DataRow("Hall", "Hall (copy)")]
@@ -15,5 +15,5 @@ public sealed class RoomCopyNameTests
     [DataRow("Hall (copy", "Hall (copy)", DisplayName = "A suffix without its bracket starts over")]
     [DataRow("", " (copy)")]
     public void ACopyGetsTheNextNumber(string name, string copy)
-        => Assert.AreEqual(copy, RoomCopyName.Of(name));
+        => Assert.AreEqual(copy, CopyName.Of(name));
 }

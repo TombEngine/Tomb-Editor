@@ -1,14 +1,14 @@
 using System;
 
-namespace TombEditor.Rooms;
+namespace TombEditor.Naming;
 
-/// <summary>The name of the copy of a room: "Hall (copy)", and "Hall (copy 2)" for the copy of that copy instead of "Hall (copy) (copy)".</summary>
-public static class RoomCopyName
+/// <summary>The name of a copy: "Hall (copy)", and "Hall (copy 2)" for the copy of that copy instead of "Hall (copy) (copy)".</summary>
+public static class CopyName
 {
     private const string Suffix = " (copy";
 
     /// <summary>Gives the name of a copy.</summary>
-    /// <param name="name">The name of the room that is copied.</param>
+    /// <param name="name">The name of what is copied.</param>
     /// <returns>The name with the next number, or with "(copy)" when it is not the name of a copy.</returns>
     public static string Of(string name)
     {
