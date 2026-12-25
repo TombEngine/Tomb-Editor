@@ -27,4 +27,18 @@ public static class CopyName
 
         return $"{name[..start]}{Suffix} {number})";
     }
+
+    /// <summary>Gives the name of a copy that has to differ from other names.</summary>
+    /// <param name="name">The name of what is copied.</param>
+    /// <param name="isTaken">Whether something else has a name already.</param>
+    /// <returns>The first name of a copy that is free.</returns>
+    public static string Of(string name, Func<string, bool> isTaken)
+    {
+        string copy = Of(name);
+
+        while (isTaken(copy))
+            copy = Of(copy);
+
+        return copy;
+    }
 }

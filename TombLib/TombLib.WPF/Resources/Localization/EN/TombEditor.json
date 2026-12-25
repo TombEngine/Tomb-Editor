@@ -755,7 +755,6 @@
         "DeleteSetTooltip": "Delete selected event set or folder",
         "NewGlobalSetName": "New global event set {0}",
         "NewVolumeSetName": "New volume event set {0}",
-        "CopySuffix": " (copy)",
         "NewFolderTooltip": "Add new folder",
         "NewFolderTitle": "New folder",
         "NewFolderPrompt": "Enter folder name:",

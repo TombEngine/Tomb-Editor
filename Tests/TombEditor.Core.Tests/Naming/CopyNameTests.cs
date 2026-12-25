@@ -16,4 +16,12 @@ public sealed class CopyNameTests
     [DataRow("", " (copy)")]
     public void ACopyGetsTheNextNumber(string name, string copy)
         => Assert.AreEqual(copy, CopyName.Of(name));
+
+    [TestMethod]
+    [DataRow("Hall", "Hall (copy)", "")]
+    [DataRow("Hall", "Hall (copy 2)", "Hall (copy)")]
+    [DataRow("Hall", "Hall (copy 4)", "Hall (copy 3)|Hall (copy)|Hall (copy 2)")]
+    [DataRow("Hall (copy)", "Hall (copy 3)", "Hall|Hall (copy 2)")]
+    public void ACopyThatNeedsANameOfItsOwn_GetsTheNextFreeOne(string name, string copy, string taken)
+        => Assert.AreEqual(copy, CopyName.Of(name, taken.Split('|').Contains));
 }

@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using TombEditor.Naming;
 using TombEditor.Settings;
 using TombEditor.Triggers;
 using TombLib.LevelData;
@@ -653,7 +654,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     return;
                 }
 
-                if (_usedList.Any(s => s.Name == value))
+                if (IsNameTaken(value))
                 {
                     RejectName("NameExists");
                     return;
@@ -742,7 +743,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         [RelayCommand]
         private void NewSet()
         {
-            string name = _localizationService.Format(GlobalMode ? "NewGlobalSetName" : "NewVolumeSetName", _usedList.Count + 1);
+            string name = FreeNameForNewSet();
             string folder = TargetFolder();
             EventSet newSet = GlobalMode
                 ? new GlobalEventSet { Name = name, Folder = folder, LastUsedEvent = Event.GlobalEventTypes[_editor.Settings.Get(NodeEditorSettings.DefaultGlobalEventToEdit)] }
@@ -762,11 +763,24 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (SelectedSet == null)
                 return;
             var clone = SelectedSet.Clone();
-            clone.Name = SelectedSet.Name + _localizationService["CopySuffix"];
+            clone.Name = CopyName.Of(SelectedSet.Name, IsNameTaken);
             clone.Folder = SelectedSet.Folder;
             _usedList.Add(clone);
             BuildTree();
             SelectedSet = clone;
+        }
+
+        // The nodes and the engine find an event set by its name, so each one needs a name of its own.
+        private bool IsNameTaken(string name) => _usedList.Any(set => set.Name == name);
+
+        private string FreeNameForNewSet()
+        {
+            string key = GlobalMode ? "NewGlobalSetName" : "NewVolumeSetName";
+            int first = _usedList.Count + 1;
+
+            // The sets can take as many of the numbers as there are sets. A text without a number is never free twice.
+            return Enumerable.Range(first, first).Select(number => _localizationService.Format(key, number)).FirstOrDefault(name => !IsNameTaken(name))
+                ?? CopyName.Of(_localizationService.Format(key, first), IsNameTaken);
         }
 
         /// <summary>Allows deleting a selected folder row too, so the toolbar button covers both cases.</summary>
