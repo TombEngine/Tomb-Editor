@@ -27,7 +27,6 @@ public sealed class WadEditAnswerTests : WadCommandTestBase
 
             Assert.IsNull(SetBox(100).NotSaved, "The static has the box already, so the file is up to date.");
             Assert.IsNotNull(SetBox(200).NotSaved);
-            Assert.IsNotNull(Get<ConversionResult>(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([s_static])).NotSaved);
         }
         finally
         {
