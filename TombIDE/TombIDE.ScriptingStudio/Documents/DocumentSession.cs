@@ -870,6 +870,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		if (e.Kind == AttachedDocumentChangeKind.Edited)
 			KeepEditedPreviewTabs(e.Snapshot.DocumentUri);
 
+		// The close is raised inside the operation of the coordinator, so the tabs go after it.
+		if (e.Kind == AttachedDocumentChangeKind.Closed)
+			_dispatcher.Post(() => RemoveTabsWithoutDocument(e.Snapshot.DocumentUri));
+
 		if (e.Kind != AttachedDocumentChangeKind.Renamed || e.OldDocumentUri is not { } oldUri || IdentityPolicy.Comparer.Equals(oldUri, e.Snapshot.DocumentUri))
 			return;
 
@@ -880,6 +884,17 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		RebindLanguage(e.Snapshot.DocumentUri);
 
 		History.HandleDocumentRenamed(oldUri, e.Snapshot.DocumentUri);
+	}
+
+	// The undo of the creation of a file deletes the file and closes its document while its tab is open. Such a tab still takes typing, but nothing knows the text any more: it has no unsaved
+	// mark, it cannot be saved, and it would close without a question. A document that closed with its last tab has no tab here.
+	private void RemoveTabsWithoutDocument(DocumentUri documentUri)
+	{
+		if (_isDisposed || Store.TryGetSnapshot(documentUri, out _))
+			return;
+
+		foreach (EditorTab tab in Layout.FindTabs(documentUri).ToList())
+			Layout.Remove(tab);
 	}
 
 	private void KeepEditedPreviewTabs(DocumentUri documentUri)

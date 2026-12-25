@@ -429,6 +429,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | Start page: a search selected the first project that it found, so "Open Selected Project" opened another project than the one you had selected | A search selects nothing. While it hides the selected project the button is off. After the search the project is selected again |
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
 | fix | With two projects open, choosing a layout in the Scripting Studio of one could save its panels over your own layout that was in use in the other | Each project has its own active layout. A project that is opened for the first time still starts in the layout you chose last |
+| fix | When an agent had made a file and you undid that, the tab of the file stayed open. What you typed in it had no unsaved mark, could not be saved and was gone when the tab closed, without a question | The tab closes with its file |
 
 ## All tools
 
