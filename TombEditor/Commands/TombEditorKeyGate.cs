@@ -25,7 +25,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <list type="number">
 /// <item><description><b>Fly mode.</b> Every key but the key of <c>ToggleFlyMode</c> is dropped, and a key that holds Alt is consumed so that the menu bar does not open.</description></item>
-/// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the key of <c>PreviewCamera</c> is consumed.</description></item>
+/// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the keys of <c>PreviewCamera</c> and <c>ToggleFlyMode</c>, which end the preview too, is consumed.</description></item>
 /// <item><description><b>Reserved camera keys.</b> The plain arrow keys and PageUp and PageDown (<see cref="KeyboardInput.DirectionalCameraKeys"/>) are no hotkeys: the movement timer of the 3D view uses them.</description></item>
 /// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>) is no hotkey while the focus is in a text box, a password box or a combo box. A combo box without a text field has no use for a key that holds Ctrl, so such a key runs its command there. It is the only place of this rule: every command is Global, so the rule is applied to each key and never to a command.</description></item>
 /// <item><description><b>The flyby timeline.</b> Delete, Back, Space and Ctrl+A belong to the timeline control while it has the focus.</description></item>
@@ -89,7 +89,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
                 return KeyGateDecision.Handle;
             }
 
-            if (!IsKeyOf(PreviewCamera, e))
+            if (!IsKeyOf(PreviewCamera, e) && !IsKeyOf(ToggleFlyMode, e))
                 return KeyGateDecision.Handle;
         }
 
