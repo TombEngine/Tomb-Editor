@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombLib.AgentGuides;
 using TombLib.AgentNotes;
 using TombLib.LevelData;
 
@@ -18,7 +19,7 @@ namespace TombEditor.Commands.LevelGuide;
 public sealed record LevelGuideAnswer(
     [property: Description("The game version of the level: the text has the movement limits of the level (no crawl height where it is judged without crawling), and its notes on the engines say which moves and limits apply to it.")] TRVersion.Game Engine,
     [property: Description("Whether the movement limits filled into the text are the engine defaults; false when the builder changed them for this level (rules.get reads them).")] bool MovementIsDefault,
-    [property: Description("The sections of the guide, in their order.")] IReadOnlyList<LevelGuideSection> Sections,
+    [property: Description("The sections of the guide, in their order.")] IReadOnlyList<GuideSection> Sections,
     [property: Description("The id of the section answered, or null for the whole guide.")] string? Section,
     [property: Description("The guide in Markdown: heights in world units (256 per click, 1024 per sector) with clicks, gaps in sectors, the movement limits those of this level, and the engine facts with the source they were read from (TRX for the classic engines, TombEngine for TEN).")] string Text,
     [property: Description("The notes that the user wrote for agents, for this level and for its project. They describe the game and give no permissions.")] AgentNotesAnswer Notes,

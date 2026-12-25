@@ -24,7 +24,7 @@ public static class ProjectAgentDefinition
 	public const string Instructions =
 		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; "
 		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
-		+ "settings of one and the notes that the user wrote for you about it: read them before you work on its levels. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
+		+ "settings of one and the notes that the user wrote for you about it: read them before you work on its levels. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts or plan puzzles. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
 		+ "Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. "
 		+ "levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game "
 		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon "
@@ -42,6 +42,7 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.ListProjectTemplates,
 		AgentCommandIds.GetImportPlan,
 		AgentCommandIds.GetProject,
+		AgentCommandIds.GetEngineGuide,
 		AgentCommandIds.GetEngineStatus,
 		AgentCommandIds.GetPublishPlan,
 		AgentCommandIds.ListLevels,

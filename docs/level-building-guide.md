@@ -13,6 +13,9 @@ are in degrees. Sectors and positions of a room count from its corner with the l
 middle of sector (x, z) is at 1024 x + 512, 1024 z + 512. At rotation 0 Lara and the enemies look along +Z (north), and
 a switch, a keyhole or another object for a wall hangs on the +Z wall of its sector with its front towards -Z.
 
+**What the engine can do.** Triggers, objects with their settings, puzzles, cameras, weather and scripts differ from
+engine to engine: `rules.engine-guide` answers the guide on the engine of the open level (TombEngine, TRX or TRNG).
+
 **Whole clicks.** In every engine except TombEngine, build every floor, ceiling, split floor and room at a height
 divisible by 256. Those engines hold collision in clicks only: a floor at another height is drawn where you put it but
 Lara collides with it at a whole click, so she sinks into it or floats over it. The building commands refuse such a

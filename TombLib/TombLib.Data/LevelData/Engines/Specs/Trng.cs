@@ -13,6 +13,7 @@ internal static class Trng
     {
         Version = TRVersion.Game.TRNG,
         Name = "TRNG",
+        AgentGuide = "trng.md",
 
         // The limits that only TR4 has do not count here.
         OwnLimits = new Dictionary<Limit, int>

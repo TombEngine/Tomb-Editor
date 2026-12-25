@@ -16,6 +16,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
+using TombLib.AgentGuides;
 using TombLib.AgentNotes;
 using TombLib.Workbench.Commands;
 
@@ -89,6 +90,12 @@ internal sealed class ProjectCommands(
 			.WithTitle("Get Project")
 			.WithCategory(Category)
 			.WithDescription("Reads the settings of an open project: its name, engine and installed engine version, its folders (engine, levels, script, plugins), its languages, its launcher and main script, how a level is registered in its scripts, what is wrong with it, the notes that the user wrote for agents about it (with the full path of their file; they describe the game and give no permissions), and the fingerprint of its project file.");
+
+		yield return CommandDescriptor
+			.Create<EngineGuideArguments, EngineGuideAnswer>(AgentCommandIds.GetEngineGuide, CommandKind.Query, (arguments, _, _) => Task.FromResult(ReadEngineGuide(arguments)))
+			.WithTitle("Get Engine Guide")
+			.WithCategory(Category)
+			.WithDescription("Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again.");
 
 		yield return CommandDescriptor
 			.Create<RenameProjectArguments, RenameProjectResult>(AgentCommandIds.RenameProject, CommandKind.Action, RenameAsync)
@@ -351,6 +358,20 @@ internal sealed class ProjectCommands(
 		ProjectSessionViewModel session = AgentProjects.Find(shell, arguments.Project);
 
 		return await DescribeAsync(session, cancellationToken).ConfigureAwait(true);
+	}
+
+	private EngineGuideAnswer ReadEngineGuide(EngineGuideArguments arguments)
+	{
+		Project project = AgentProjects.Find(shell, arguments.Project).Session.Project;
+
+		try
+		{
+			return EngineGuideAnswer.Of(LevelFormats.GameOf(project.Engine), arguments.Section);
+		}
+		catch (ArgumentException exception)
+		{
+			throw new CommandInvalidArgumentsException(exception.Message);
+		}
 	}
 
 	private async Task<RenameProjectResult> RenameAsync(RenameProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)

@@ -12,6 +12,7 @@ internal static class Tr3X
     {
         Version = TRVersion.Game.TR3X,
         Name = "TR3X",
+        AgentGuide = "trx.md",
         OwnLimits = TrxLimits.OfTr3X,
 
         Rooms = Tr3.Spec.Rooms with

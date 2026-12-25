@@ -15,6 +15,7 @@ internal static class Tr4
     {
         Version = TRVersion.Game.TR4,
         Name = "TR4",
+        AgentGuide = null,
 
         OwnLimits = new Dictionary<Limit, int>
         {

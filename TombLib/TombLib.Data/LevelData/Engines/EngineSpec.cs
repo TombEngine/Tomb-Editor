@@ -23,6 +23,9 @@ public sealed record EngineSpec
     /// <summary>Gets the name of the engine in a text for the user.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets the file of <c>docs/engine-guides</c> that tells an agent what the engine can do, or <see langword="null"/> without one.</summary>
+    public required string? AgentGuide { get; init; }
+
     /// <summary>Gets what the rooms can have.</summary>
     public required RoomRules Rooms { get; init; }
 

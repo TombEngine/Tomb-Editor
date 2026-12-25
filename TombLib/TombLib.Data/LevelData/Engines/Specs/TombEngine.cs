@@ -16,6 +16,7 @@ internal static class TombEngine
     {
         Version = TRVersion.Game.TombEngine,
         Name = "Tomb Engine",
+        AgentGuide = "tombengine.md",
 
         // SOUND_MAX_SAMPLES in Sound/sound.h of the engine, which loads no sample above it.
         OwnLimits = new Dictionary<Limit, int>

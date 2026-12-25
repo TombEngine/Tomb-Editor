@@ -39,7 +39,7 @@ namespace TombEditor.Agent;
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
 /// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>objects.get-lua-properties</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the guide on its engine <c>rules.engine-guide</c>, the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c> and the sounds of the sound
 /// catalogs <c>sounds.list</c>, the level checks
@@ -141,6 +141,7 @@ public static class TombEditorAgentRules
         RulesCommandIds.ResetMovement,
         RulesCommandIds.SetOnlySquares,
         LevelGuideCommandIds.Read,
+        LevelGuideCommandIds.ReadEngine,
 
         // Rooms.
         RoomCommandIds.List,

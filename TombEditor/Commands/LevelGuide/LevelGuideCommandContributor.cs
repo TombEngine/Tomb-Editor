@@ -4,17 +4,18 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using TombEditor.Composition;
+using TombLib.AgentGuides;
 using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelGuide;
 
 /// <summary>
-/// The level guide command group: the Query <c>rules.guide</c>, which answers the guide for agents on building spaces that Lara can use and on lighting them
+/// The level guide command group: the Query <c>rules.engine-guide</c>, which answers what the engine of the level can do, and the Query <c>rules.guide</c>, which answers the guide for agents on building spaces that Lara can use and on lighting them
 /// (<see cref="ILevelGuideServices"/>). It sits in the Rules category of the palette, beside the movement limits that it fills in. The group claims no interactive command.
 /// </summary>
 /// <remarks>
-/// The guide is served as a command because the MCP layer of the bridge serves tools only; the text lives in <c>docs/level-building-guide.md</c>.
+/// The guides are served as commands because the MCP layer of the bridge serves tools only; the texts live in <c>docs/level-building-guide.md</c> and <c>docs/engine-guides</c>.
 /// </remarks>
 /// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -39,5 +40,6 @@ public sealed class LevelGuideCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<LevelGuideArguments, LevelGuideAnswer>(LevelGuideCommandIds.Read, "LevelGuide.Read", services.Read);
+        yield return Query<LevelGuideArguments, EngineGuideAnswer>(LevelGuideCommandIds.ReadEngine, "LevelGuide.ReadEngine", services.ReadEngine);
     }
 }

@@ -64,6 +64,7 @@ internal static class TombLibLayerMap
         ("LevelData/AnimatedTextureSet.cs", TargetLibrary.Wad),
         ("LevelData/Compilers/", TargetLibrary.Compilers),
 
+        ("AgentGuides/", TargetLibrary.LevelData),
         ("ResourcesC/", TargetLibrary.LevelData),
 
         ("Services/", TargetLibrary.TombLib),
