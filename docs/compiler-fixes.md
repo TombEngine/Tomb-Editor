@@ -302,6 +302,19 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: boxes, overlaps and zones of levels with flip rooms, where a flip room has another
   floor than its base room. No golden changes. The flip maps of all groups count as one state, as in the engines.
 
+## Walls of a flip room lead to the flip room above
+
+- Issue: none (found by reading the code).
+- Engines: TR1 to TR5, TRNG and TRX for a wall under a ceiling portal, TombEngine for the corner of a room.
+- Cause: a wall under a ceiling portal gets a door to the room above when the square above it is open, so that Lara can
+  climb on (`GetDoor` in `GetFloor` and `GetHeight`, `control.cpp` of TR4). The sector in the corner of a TombEngine room
+  gets the room behind the wall beside it (`SidePortalRoomNumber`). Both read the square in the base room of the
+  portal, also for a flip room. After the flip map the engines have the flip rooms there (`FlipMap`, `FlipRooms`).
+- Fix: `PortalNeighbors.RoomBehind` gives the room whose square is read. The number that is written stays the one of the
+  base room, which the engines keep when they flip.
+- What changes in existing levels: single wall sectors of flip rooms, where the flip room above or behind is open and its
+  base room is not, or the other way round. No golden changes.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),
