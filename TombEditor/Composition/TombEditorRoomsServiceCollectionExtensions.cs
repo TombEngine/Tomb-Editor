@@ -19,20 +19,20 @@ public static class TombEditorRoomsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorRooms(this IServiceCollection services)
     {
         services.TryAddScoped<AdjoiningRooms>();
+        services.TryAddScoped<FlipRooms>();
+        services.TryAddScoped<LockedRooms>();
+        services.TryAddScoped<MatchingRooms>();
         services.TryAddScoped<NewRooms>();
+        services.TryAddScoped<RoomCropping>();
         services.TryAddScoped<RoomDeletion>();
+        services.TryAddScoped<RoomMerging>();
         services.TryAddScoped<RoomMoves>();
+        services.TryAddScoped<RoomNames>();
         services.TryAddScoped<RoomPortals>();
         services.TryAddScoped<RoomRebuild>();
+        services.TryAddScoped<RoomSplitting>();
+        services.TryAddScoped<RoomTransforms>();
 
-        return services
-            .AddScopedWithEditor(static editor => new FlipRooms(editor))
-            .AddScopedWithEditor(static editor => new LockedRooms(editor))
-            .AddScopedWithEditor(static editor => new MatchingRooms(editor))
-            .AddScopedWithEditor(static editor => new RoomCropping(editor))
-            .AddScopedWithEditor(static editor => new RoomMerging(editor))
-            .AddScopedWithEditor(static editor => new RoomNames(editor))
-            .AddScopedWithEditor(static editor => new RoomSplitting(editor))
-            .AddScopedWithEditor(static editor => new RoomTransforms(editor));
+        return services;
     }
 }
