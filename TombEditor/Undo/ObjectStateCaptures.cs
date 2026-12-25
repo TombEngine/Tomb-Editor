@@ -90,6 +90,23 @@ public static class ObjectStateCaptures
             });
     }
 
+    /// <summary>Captures every value of a light but its position: color, type, ranges, angles, rotation and switches.</summary>
+    /// <param name="light">The light.</param>
+    /// <returns>The capture.</returns>
+    public static Func<ObjectState> Light(LightInstance light)
+    {
+        return () => ObjectState.Read(
+            () => (Look: (light.Color, light.Type, light.Quality, light.Intensity),
+                Shape: (light.InnerRange, light.OuterRange, light.InnerAngle, light.OuterAngle, light.RotationX, light.RotationY),
+                Switches: (light.Enabled, light.IsObstructedByRoomGeometry, light.IsDynamicallyUsed, light.IsStaticallyUsed, light.IsUsedForImportedGeometry, light.CastDynamicShadows)),
+            values =>
+            {
+                (light.Color, light.Type, light.Quality, light.Intensity) = values.Look;
+                (light.InnerRange, light.OuterRange, light.InnerAngle, light.OuterAngle, light.RotationX, light.RotationY) = values.Shape;
+                (light.Enabled, light.IsObstructedByRoomGeometry, light.IsDynamicallyUsed, light.IsStaticallyUsed, light.IsUsedForImportedGeometry, light.CastDynamicShadows) = values.Switches;
+            });
+    }
+
     /// <summary>Captures the size, the rotation, the event set and the switches of a volume.</summary>
     /// <param name="volume">The volume.</param>
     /// <returns>The capture.</returns>
@@ -130,26 +147,27 @@ public static class ObjectStateCaptures
             });
     }
 
-    /// <summary>Captures the OCB, the code bits, the flags and the tint of a moveable.</summary>
+    /// <summary>Captures the slot, the OCB, the code bits, the flags and the tint of a moveable.</summary>
     /// <param name="moveable">The moveable.</param>
     /// <returns>The capture.</returns>
     public static Func<ObjectState> Moveable(MoveableInstance moveable)
     {
         return () => ObjectState.Read(
-            () => (moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody, moveable.Color),
-            values => (moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody, moveable.Color) = values);
+            () => (moveable.WadObjectId, moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody, moveable.Color),
+            values => (moveable.WadObjectId, moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody, moveable.Color) = values);
     }
 
-    /// <summary>Captures the OCB, the tint and, where it is a value of its own, the scale of a static mesh.</summary>
+    /// <summary>Captures the slot, the OCB, the tint and, where it is a value of its own, the scale of a static mesh.</summary>
     /// <param name="staticMesh">The static mesh.</param>
     /// <returns>The capture.</returns>
     public static Func<ObjectState> Static(StaticInstance staticMesh)
     {
         // The scale can come from the OCB flags, so it is read and written back only where it is a value of its own.
         return () => ObjectState.Read(
-            () => (staticMesh.Ocb, staticMesh.Color, Scale: staticMesh.Room?.Level?.Settings.Engine.Objects.HasStaticScale == true ? staticMesh.Scale : default(float?)),
+            () => (staticMesh.WadObjectId, staticMesh.Ocb, staticMesh.Color, Scale: staticMesh.Room?.Level?.Settings.Engine.Objects.HasStaticScale == true ? staticMesh.Scale : default(float?)),
             values =>
             {
+                staticMesh.WadObjectId = values.WadObjectId;
                 staticMesh.Ocb = values.Ocb;
                 staticMesh.Color = values.Color;
 
