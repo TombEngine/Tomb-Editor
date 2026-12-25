@@ -116,7 +116,7 @@
     <sound id="117" name="ENEMY_HEELS" ten="499" />
     <sound id="118" name="ENEMY_FIRE_SILENCER" ten="488" />
     <sound id="119" name="ENEMY_AH_DYING" ten="479" />
-    <sound id="120" name="ENEMY_OOH_DYING" ten="484" />
+    <sound id="120" name="ENEMY_OOH_DYING" ten="504" />
     <sound id="121" name="ENEMY_THUMP" ten="505" />
     <sound id="122" name="SPIDER_MOVING" ten="511" />
     <sound id="123" name="LARA_MINI_LOAD" ten="123" />
@@ -195,8 +195,8 @@
     <sound id="201" name="CLATTER_1" ten="639" />
     <sound id="202" name="CLATTER_2" ten="640" />
     <sound id="203" name="CLATTER_3" ten="641" />
-    <sound id="204" name="DOOR_SLIDE" ten="204" />
-    <sound id="205" name="LARA_FLESH_WOUND" ten="205" />
+    <sound id="204" name="DOOR_SLIDE" ten="147" />
+    <sound id="205" name="LARA_FLESH_WOUND" ten="56" />
     <sound id="206" name="SAW_REVVING" ten="678" />
     <sound id="207" name="SAW_STOP" ten="672" />
     <sound id="208" name="DOOR_CHIME" ten="208" />
@@ -252,7 +252,7 @@
     <sound id="260" name="WARRIOR_BLADE_SWING1" ten="579" />
     <sound id="261" name="WARRIOR_BLADE_SWING2" ten="580" />
     <sound id="262" name="WARRIOR_GROWL" ten="583" />
-    <sound id="263" name="KNIFETHROWER_HICCUP" ten="601" />
+    <sound id="263" name="KNIFETHROWER_HICCUP" ten="630" />
     <sound id="264" name="WARROPR_BURP" ten="589" />
     <sound id="265" name="WARRIOR_GROWL1" ten="582" />
     <sound id="267" name="WARRIOR_WAKE" ten="588" />
@@ -304,7 +304,7 @@
     <sound id="322" name="BIG_SPIDER_FEET" ten="507" />
     <sound id="323" name="BIG_SPIDER_DEATH" ten="509" />
     <sound id="324" name="T_REX_ROAR" ten="324" />
-    <sound id="325" name="T_REX_FEET" ten="325" />
+    <sound id="325" name="T_REX_FEET" ten="393" />
     <sound id="326" name="T_REX_GROWL1" ten="326" />
     <sound id="327" name="T_REX_DEATH" ten="327" />
     <sound id="329" name="DRIPS_REVERB" ten="664" />
@@ -332,5 +332,5 @@
     <sound id="351" name="LAVA_BUBBLES" ten="351" />
     <sound id="352" name="EXPLOSION2" ten="106" />
     <sound id="353" name="BURGLARS" ten="655" />
-    <sound id="354" name="ZIPPER" ten="354" />
+    <sound id="354" name="ZIPPER" ten="677" />
 </sounds>

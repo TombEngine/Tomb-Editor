@@ -31,10 +31,8 @@ public class TombEngineSlotTests
         "TR1 134 146 KEY_ITEM2",
         "TR1 166 207 GUN_FLASH",
         "TR2 1 4 PISTOLS_ANIM",
-        "TR2 26 27 28 BARRACUDA",
         "TR2 32 33 MP_WITH_STICK",
         "TR2 55 57 CRUMBLING_FLOOR",
-        "TR2 71 215 226 227 228 263 ANIMATING1",
         "TR2 157 159 PISTOLS_ITEM",
         "TR2 164 166 PISTOLS_AMMO_ITEM",
         "TR3 56 61 MP_WITH_GUN",
@@ -61,15 +59,24 @@ public class TombEngineSlotTests
     [DataRow(TRVersion.Game.TR1, 179, "FLAME_EMITTER")]
     [DataRow(TRVersion.Game.TR1, 182, "ANIMATING107")]
     [DataRow(TRVersion.Game.TR1, 189, "HAIR_PRIMARY")]
+    [DataRow(TRVersion.Game.TR2, 26, "")]
+    [DataRow(TRVersion.Game.TR2, 27, "")]
     [DataRow(TRVersion.Game.TR2, 91, "SNOWMOBILE_TRACKS")]
     [DataRow(TRVersion.Game.TR2, 95, "FAN")]
+    [DataRow(TRVersion.Game.TR2, 97, "MESHSWAP1")]
+    [DataRow(TRVersion.Game.TR2, 98, "MESHSWAP2")]
+    [DataRow(TRVersion.Game.TR2, 99, "MESHSWAP3")]
+    [DataRow(TRVersion.Game.TR2, 155, "INVENTORY_KEYS")]
     [DataRow(TRVersion.Game.TR2, 164, "PISTOLS_AMMO_ITEM")]
     [DataRow(TRVersion.Game.TR2, 170, "GRENADE_AMMO1_ITEM")]
+    [DataRow(TRVersion.Game.TR2, 215, "ANIMATING3")]
+    [DataRow(TRVersion.Game.TR2, 226, "ANIMATING4")]
     [DataRow(TRVersion.Game.TR2, 240, "GUN_FLASH")]
     [DataRow(TRVersion.Game.TR2, 241, "GUN_FLASH2")]
     [DataRow(TRVersion.Game.TR2, 245, "SCUBA_HARPOON")]
     [DataRow(TRVersion.Game.TR2, 251, "EMBER_EMITTER")]
     [DataRow(TRVersion.Game.TR2, 253, "FLAME_EMITTER")]
+    [DataRow(TRVersion.Game.TR2, 262, "")]
     [DataRow(TRVersion.Game.TR2, 264, "EARTHQUAKE")]
     [DataRow(TRVersion.Game.TR3, 6, "HK_ANIM")]
     [DataRow(TRVersion.Game.TR3, 12, "")]
@@ -136,7 +143,7 @@ public class TombEngineSlotTests
 
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, "77>444, 81>79, 98>453, 99>454, 120>424, 134>451, 151>325, 155>462, 170>105, 199>1197, 200>1198, 201>1196, 202>1149, 204>1199")]
-    [DataRow(TRVersion.Game.TR2, "12>378, 196>609, 210>682, 227>1200, 228>1201, 317>642, 318>643, 329>664, 337>612, 352>106")]
+    [DataRow(TRVersion.Game.TR2, "12>378, 120>504, 196>609, 204>147, 205>56, 210>682, 227>1200, 228>1201, 263>630, 317>642, 318>643, 325>393, 329>664, 337>612, 352>106, 354>677")]
     [DataRow(TRVersion.Game.TR3, "176>180, 177>179, 201>720, 208>802, 209>736, 212>863, 271>751, 279>625, 280>624, 299>788, 300>737")]
     [DataRow(TRVersion.Game.TR5, "13>1137, 73>1015, 147>147, 158>929, 171>1100, 173>459, 177>179, 189>189, 246>947, 255>1043, 273>1040, 284>1041, 289>370, 293>371, 303>1054, 324>998, 335>343, 340>340, 341>1024, 342>342, 344>1021, 363>84, 364>85, 367>1023, 381>57")]
     public void ASoundLeadsToItsCounterpart(TRVersion.Game version, string expected)
@@ -152,7 +159,11 @@ public class TombEngineSlotTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 54, "Falling ceiling 2")]
     [DataRow(TRVersion.Game.TR2, 91, "Snowmobile tracks")]
+    [DataRow(TRVersion.Game.TR2, 97, "Mesh swap 1")]
+    [DataRow(TRVersion.Game.TR2, 98, "Mesh swap 2")]
+    [DataRow(TRVersion.Game.TR2, 99, "Lara mesh swap")]
     [DataRow(TRVersion.Game.TR2, 100, "Text box frame")]
+    [DataRow(TRVersion.Game.TR2, 262, "Final level counter / Lara cutscene placement")]
     [DataRow(TRVersion.Game.TR2, 264, "Earthquake")]
     [DataRow(TRVersion.Game.TR3, 12, "Vehicle extra")]
     [DataRow(TRVersion.Game.TR3, 19, "UPV")]
