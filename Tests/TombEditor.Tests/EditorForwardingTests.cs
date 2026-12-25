@@ -6,7 +6,6 @@ using TestSupport;
 using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
-using TombEditor.Events;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -44,20 +43,63 @@ public sealed class EditorForwardingTests
     private static readonly SectorSelection s_otherArea = new() { Start = new VectorInt2(3, 3), End = new VectorInt2(3, 4) };
 
     [TestMethod]
-    public void TheEventsOfTheEditorAreTheEventsOfTheHub_InBothDirections()
+    public void EverySubscriberHearsTheSameEvent_AlsoWhenTheFirstOneChangesTheSelectionMeanwhile()
     {
         using var rig = new Rig();
-        var hub = rig.Services.GetRequiredService<IEditorEvents>();
-        var heardOnHub = new List<IEditorEvent>();
+        var first = new List<IEditorEvent>();
+        var second = new List<IEditorEvent>();
         var init = new Editor.InitEvent();
-        var palette = new Editor.ResetPaletteEvent();
 
-        hub.Raised += heardOnHub.Add;
+        rig.Editor.EditorEventRaised += change =>
+        {
+            first.Add(change);
+
+            if (change is Editor.HighlightedSectorChangedEvent)
+                rig.Selection.SelectSectors(s_area);
+        };
+        rig.Editor.EditorEventRaised += second.Add;
+
+        rig.Selection.HighlightSectors(s_otherArea);
         rig.Editor.RaiseEvent(init);
-        hub.Raise(palette);
 
-        CollectionAssert.AreEqual(new IEditorEvent[] { init, palette }, heardOnHub);
-        CollectionAssert.AreEqual(new IEditorEvent[] { init, palette }, rig.Events.ToArray());
+        Assert.AreEqual(3, first.Count);
+        Assert.IsInstanceOfType(first[0], typeof(Editor.HighlightedSectorChangedEvent));
+        Assert.IsInstanceOfType(first[1], typeof(Editor.SelectedSectorsChangedEvent));
+        Assert.AreSame(init, first[2]);
+        Assert.AreSame(first[1], second[0], "The change that a subscriber makes reaches the others before the change that it heard.");
+        Assert.AreSame(first[0], second[1], "One change is one event, however many hear it.");
+        Assert.AreSame(init, second[2]);
+    }
+
+    [TestMethod]
+    public void AHandlerThatSubscribedTwiceHearsAChangeTwice_AndEachRemovalTakesOneAway_AlsoWhileItHears()
+    {
+        using var rig = new Rig();
+        int heard = 0;
+
+        void Hear(IEditorEvent change)
+        {
+            heard++;
+            rig.Editor.EditorEventRaised -= Hear;
+        }
+
+        rig.Editor.EditorEventRaised += Hear;
+        rig.Editor.EditorEventRaised += Hear;
+        rig.Editor.EditorEventRaised += Hear;
+
+        rig.Selection.SelectSectors(s_area);
+
+        Assert.AreEqual(3, heard, "The change was on its way to all three.");
+
+        rig.Selection.SelectSectors(s_otherArea);
+
+        Assert.AreEqual(3, heard);
+
+        rig.Editor.EditorEventRaised += Hear;
+        rig.Editor.Dispose();
+        rig.Selection.SelectSectors(s_area);
+
+        Assert.AreEqual(3, heard, "An editor that ended tells nobody anything.");
     }
 
     [TestMethod]

@@ -6,8 +6,8 @@ using TombLib.LevelData;
 namespace TombEditor.Services;
 
 /// <summary>
-/// The side of the editor that tells the views what changed: the methods that raise the editor events after a command changed the level. The subscribers hear the events on the
-/// hub of the legacy events (<c>IEditorEvents</c>).
+/// The side of the editor that tells the views what changed: the methods that raise the editor events after a command changed the level. The subscribers hear them on
+/// <see cref="Editor.EditorEventRaised"/>.
 /// </summary>
 public interface IEditorChanges
 {

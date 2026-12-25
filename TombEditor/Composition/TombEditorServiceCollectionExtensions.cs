@@ -130,7 +130,6 @@ public static class TombEditorServiceCollectionExtensions
     {
         return services
             .AddTombEditorMessenger()
-            .AddTombEditorEvents()
             .AddTombEditorNotifications()
             .AddLevelSessionServices()
             .AddTombEditorModes()
