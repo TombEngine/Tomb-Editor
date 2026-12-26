@@ -193,3 +193,128 @@ raised half is two clicks high.
   (`14-step-drag.png`).
 - Only the step selected: Q and A move the two corners of the edge, or the one corner, that the arrow shows.
 - Undo brings back every height.
+
+## 15. "This texture is misaligned, fix it": works
+
+A new helper agent, which knew nothing of the run or the level, got this one sentence over the agent connection of
+Tomb Editor, each time with the mouse rested somewhere else by a real pointer. The window in front was another
+program.
+
+| Where the mouse rested | What the agent did |
+| --- | --- |
+| turned floor tile; the middle of the view and the way of the mouse out of it were other tiles | right tile, only it (70 s) |
+| turned wall tile, with another turned floor tile in the middle of the view | right tile; named the other one too (25 s) |
+| turned wall tile after a flight in fly mode | right tile (88 s) |
+| floor of a pool, seen through the opening of the water | right tile (143 s) |
+| on a rock that stands before a turned wall tile | took the wall behind it and said so; the rock was unchanged (210 s) |
+| 2D map open | changed nothing, said that it sees no 3D view, and asked back |
+
+With the window minimized the command answers the same text as with the 2D map open; read by me, not by the helper.
+The picture that the agent gets shows the same as the 3D view, and the two marks stand at the right places
+(`15-picture-of-the-agent.png`). It moved nothing: 0 of 58,976 compared points of the view differ after it.
+`LevelViewportTests`: 48 of 48 with the Vulkan validation.
+
+Remarks of the helper, none of them a fault of the point:
+
+- `view.current` and `sectors.get` do not tell whether a texture is turned or mirrored. `textures.check` reports 0
+  turned and 0 misaligned tiles in a room with four turned ones, because it looks at the edges only.
+- After a preview that kept nothing, the answer still says `levelChanged: true`.
+- `edit.session-summary` lists the steps of another agent connection as "you made".
+- With an object under the mouse, `face` is the wall behind it while `faceBehind` is null.
+- The mark of the mouse can cover the number or the pattern of a small tile.
+- The refusal does not say whether the 2D map is open or the window is minimized.
+
+## 16. "Glow" in the strengths 1 to 4: works
+
+Seen in the game (TRNG), one room for each strength, 30 pictures of the same wall in 2.4 seconds. Brightness 0 to 255.
+
+| Strength | Mean brightness | From the darkest to the brightest picture |
+| --- | --- | --- |
+| 1 | 57 | 51 |
+| 2 | 84 | 93 |
+| 3 | 105 | 103 |
+| 4 | 134 | 105 |
+| 4, old build | 76 | 46 |
+
+Strength 4 shimmers as widely as 3 and is the brightest. The compiled levels of the strengths 1 to 3 are the same as
+those of the old build, byte by byte.
+
+## 17. Grid Paint and the pieces of a wall: works
+
+By mouse (`17-grid-paint.jpg`). A wall over nine sectors, three pieces each, at three different heights.
+
+- "Count wall pieces as rows" lies under a line and has no tick at first.
+- With the tick, a click on the upper piece and a drag along the wall give the rows 0/1, 4/5 and 0/1 to the upper, the
+  middle and the lower piece everywhere, also where the heights change (first picture).
+- One Ctrl+Z takes the whole drag back (second), and Ctrl+Y brings it again (third). The tick is still there after a
+  restart.
+- Off again, the two rows go over the whole wall (last picture).
+
+## 18. Fly mode: works, but the check mark in the menu cannot be seen
+
+By mouse and keyboard.
+
+- The button lights up when fly mode starts, by Shift+Z or by the button. It goes out with Shift+Z and with Escape.
+- During the preview of a camera, Shift+Z and the button both end the preview and start fly mode, and W moves the
+  camera. The same while a flyby sequence plays: the timeline stops and goes back to 0.
+- "Draw horizon" with a horizon that reaches 9,661 units from its origin: closed in six directions of the camera. The
+  old build shows the black hole (`18-horizon.jpg`, new above, old below).
+
+**Small fault: the check mark of "Toggle fly mode" can never be seen, and the button cannot end fly mode.** While it is
+on, the mouse is hidden and held in the 3D view, and Alt does not open the menu bar. A click on the place of the button
+or of the menu does nothing. When the View menu is opened without the mouse (through the accessibility interface), this
+ends fly mode, and the entry has no check mark. The change list promises both.
+
+## 19. Repairs that change a compiled level: all seven work
+
+Seen in the game, one small level for each repair. All were compiled with the new and the old build, and in every case
+the old build shows the old fault, so that the levels really test the repairs. "New" is on the left or above.
+
+| | Repair | Engine | New | Old |
+| --- | --- | --- | --- | --- |
+| a | pool with one lower square in the hall (row 279) | TRNG | the edge shimmers as without the square | no shimmer |
+| b | room with invisible faces, red light (row 280) | TRNG | red on Lara's back 23 | 11 |
+| b | the same | TombEngine | red on Lara's back 93 | 9 |
+| c | two dark rooms beside two bright ones (row 278) | TRNG | stay dark | one bright corner |
+| d | light of intensity 8 (row 287) | TRNG | Lara's back 55, with intensity 4 it is 52 | 45, unlit |
+| e | enemy through a portal into a flipped room (row 281) | TRNG | walks 9.6 sectors to Lara | stays |
+| e | the same | TombEngine | walks 9.6 sectors to Lara | not played |
+| e | enemy over a pit that the flip map filled | TRNG | comes over it | runs in circles before it |
+| e | the same | TombEngine | comes over it | not played |
+| f | lens flare of the sun (row 285) | TombEngine | shows | missing |
+| g | merged static with a glow of its own (row 286) | TombEngine | sways 16 pixels with the room | 1 |
+| g | merged static with a movement of its own | TombEngine | keeps its 27 to 30 pixels | 13 to 15, that of the room |
+
+Pictures: `19-a-pool.jpg` (from above: new, new without the lower square, old; on the right what changes over 24
+pictures), `19-b-invisible-room.jpg` (TombEngine), `19-b-d-lara.jpg` (TRNG, from the left: b new, b old, intensity 4 new,
+intensity 8 new, intensity 8 old), `19-c-dark-rooms.jpg`, `19-f-sun.jpg`, `19-g-merged-static.jpg` (from the left: plain,
+glow, movement).
+
+To know, about f: TombEngine 2.0.2 does not ask for the room of the camera. It looks for a room at a point between the
+camera and the sun, at most about 22 sectors away, and finds only rooms with "Wind" or water. So the repair shows in a
+room beside the horizon that has "Wind" on. A long room without "Wind" has no lens flare with the new build either.
+
+To know, about b: TombEngine refuses a level in which no face at all is visible ("Level has no textured room geometry")
+and goes back to the title. Tomb Editor compiles such a level without a message. The test level has a second room.
+
+## 20. Models of other programs: works with Blender, 3ds Max skipped
+
+Blender 4.5.18; 3ds Max is not installed. A figure of 15 bones with a walk of 21 frames as FBX and as Collada, its parts
+as single meshes, and a cube.
+
+- The importers of 2.0.2 and of this version read the same out of every file: vertices, normals, texture places,
+  weights and all angles.
+- By hand in WadTool 2.0.2 and in the new one: parts put into the skeleton editor, both animations imported, saved. The
+  two wads have the same bones, meshes and frames; the largest difference of an angle is 0.0000 degrees.
+- **A cube with hard edges keeps them in the game** (TombEngine, #1080): `20-cube.jpg`, right the hard cube, left the
+  same cube with smooth edges for comparison.
+
+Known or old, the same in 2.0.2:
+
+- With the preset "Normal scale to TR scale", the FBX of Blender comes in inside out. "3ds Max FBX" with the scale 1024
+  is right.
+- A Collada animation that starts at frame 1, as Blender does by itself, gets an empty first frame and one frame with
+  doubled angles. Started at frame 0 it is right.
+
+Better than 2.0.2: an FBX whose meshes have the same names as their bones came in without any movement there, and moves
+now.
