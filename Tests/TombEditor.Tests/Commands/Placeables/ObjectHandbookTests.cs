@@ -1,3 +1,4 @@
+using TestSupport;
 using TombEditor.Commands.Placeables;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
@@ -30,6 +31,10 @@ public class ObjectHandbookTests
         "PUSHABLE_OBJECT_CLIMBABLE1", "PUSHABLE_OBJECT_CLIMBABLE2", "PUSHABLE_OBJECT_CLIMBABLE3", "PUSHABLE_OBJECT_CLIMBABLE4", "PUSHABLE_OBJECT_CLIMBABLE5",
         "PUSHABLE_OBJECT_CLIMBABLE6", "PUSHABLE_OBJECT_CLIMBABLE7", "PUSHABLE_OBJECT_CLIMBABLE8", "PUSHABLE_OBJECT_CLIMBABLE9", "PUSHABLE_OBJECT_CLIMBABLE10"
     ];
+
+    [ClassInitialize]
+    public static void LoadCatalogs(TestContext context)
+        => CatalogSetup.EnsureLoaded();
 
     [TestMethod]
     public void EveryEngineReadsItsEntries_WithSlotsThatItHas()
