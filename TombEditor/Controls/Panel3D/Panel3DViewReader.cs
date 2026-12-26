@@ -12,6 +12,7 @@ using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Utils;
@@ -113,20 +114,20 @@ internal partial class Panel3D
         if (objects.Count == 0 && !hasSectors)
             return null;
 
-        return hasSectors && selection.Sectors.Region.Cells.Any(cell => IsSectorInView(view, selection.Room!, cell.X, cell.Z)) || objects.Any(instance => IsObjectInView(view, instance));
+        return hasSectors && selection.Sectors.Region.Cells.Any(cell => IsSectorInView(view, selection.Room!, cell.Position)) || objects.Any(instance => IsObjectInView(view, instance));
     }
 
     private static bool IsObjectInView(ViewSnapshot view, ObjectInstance instance) => instance switch
     {
         PositionBasedObjectInstance placed => view.Contains(placed.WorldPosition),
-        SectorBasedObjectInstance { Room: { } room } area => new SectorRegion(area.Area).Cells.Any(cell => IsSectorInView(view, room, cell.X, cell.Z)),
+        SectorBasedObjectInstance { Room: { } room } area => new SectorRegion(area.Area).Cells.Any(cell => IsSectorInView(view, room, cell.Position)),
         _ => false
     };
 
     // The middle and the corners of the floor and the ceiling.
-    private static bool IsSectorInView(ViewSnapshot view, Room room, int x, int z)
+    private static bool IsSectorInView(ViewSnapshot view, Room room, VectorInt2 position)
     {
-        if (room.GetSectorTry(new VectorInt2(x, z)) is not { } sector)
+        if (room.GetSectorTry(position) is not { } sector)
             return false;
 
         return IsSurfaceInView(sector.Floor) || IsSurfaceInView(sector.Ceiling);
@@ -136,7 +137,7 @@ internal partial class Panel3D
                 || IsPointInView(0.5f, (surface.XnZn + surface.XpZn + surface.XnZp + surface.XpZp) * 0.25f, 0.5f);
 
         bool IsPointInView(float right, float height, float forward)
-            => view.Contains(room.WorldPos + new Vector3((x + right) * Level.SectorSizeUnit, height, (z + forward) * Level.SectorSizeUnit));
+            => view.Contains(room.WorldPos + new Vector3((position.X + right) * Level.SectorSizeUnit, height, (position.Y + forward) * Level.SectorSizeUnit));
     }
 
     private List<ViewOption> GetShownOptions()

@@ -267,6 +267,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `wad.validate`
@@ -549,7 +550,7 @@ Answers a page of the animated texture sets of either wad with their kind, speed
 
 **Replace a mesh from a 3D file**. Action, recommended: Auto runs it without asking.
 
-Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The axes and the scale come from a preset of the 3D import window. Compare the size in the answer with Lara, as for static.import.
+Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The axes and the scale come from a preset of the 3D import window, and most presets mirror z, as static.import explains; the answer names the mirrored axes (mirroredAxes). Compare the size in the answer with Lara, as for static.import.
 
 **Arguments**
 
@@ -672,6 +673,7 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `mesh.export`
@@ -2373,6 +2375,7 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `object.copy`
@@ -2592,13 +2595,14 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.import`
 
 **Import a 3D model as a static**. Action, recommended: Auto runs it without asking.
 
-Imports the meshes of a 3D file, merged into one, as a new static of the destination wad, in the slot that is given or the first free one. Its visibility and collision boxes are the bounds of the mesh. The axes and the scale come from a preset of the 3D import window. Compare the size in the answer with Lara, who stands 762 units tall: a real metre is about 420 units, not a sector.
+Imports the meshes of a 3D file, merged into one, as a new static of the destination wad, in the slot that is given or the first free one. Its visibility and collision boxes are the bounds of the mesh. The axes and the scale come from a preset of the 3D import window. "Normal scale to TR scale" and most of the others mirror z: they turn the right-handed axes of 3D programs into the left-handed ones of the wad, so a model made there keeps its left and its right, but what looks to +z in the file looks to -z in the wad. Positions that you wrote yourself in the axes of the wad come out mirrored: turn the sign of z in the file. The answer names the mirrored axes (mirroredAxes). Compare the size in the answer with Lara, who stands 762 units tall: a real metre is about 420 units, not a sector.
 
 **Arguments**
 
@@ -2717,6 +2721,7 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setProperties`
@@ -2860,6 +2865,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `static.setLights`
@@ -2991,6 +2997,7 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.setBones`
@@ -3123,6 +3130,7 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.addBone`
@@ -3260,6 +3268,7 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.removeBone`
@@ -3386,6 +3395,7 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `skeleton.moveBone`
@@ -3513,6 +3523,7 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `scale.movementX` | number | The factor that the speeds and position changes of the animations have along X; 1 when they did not follow the size, and for a static. |
 | `scale.movementY` | number | The factor of the movement along Y. |
 | `scale.movementZ` | number | The factor of the movement along Z. |
+| `mirroredAxes` | array of string or null | Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none. |
 | `notSaved` | string or null | Says that the file of the wad does not hold the change yet; left out when it does, and by the commands that only read. |
 
 ### `model.export`
