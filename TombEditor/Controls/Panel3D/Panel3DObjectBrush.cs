@@ -13,7 +13,7 @@ using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         // Brush stroke state.
         private bool _brushEngaged;
@@ -74,19 +74,21 @@ namespace TombEditor.Controls.Panel3D
 
         private void HandleBrushMouseUp()
         {
+            Actions brush = _edits.Brush;
+
             if (_brushEngaged)
-                _edits.Brush.EndBrushStroke();
+                brush.EndBrushStroke();
 
             _brushEngaged = false;
             _lastBrushWorldPosition = null;
             _lastBrushDirectionAngle = null;
-            _edits.Brush.MouseDirectionAngle = null;
+            brush.MouseDirectionAngle = null;
         }
 
         // Returns true if the scroll event was consumed by the brush handler.
         internal bool HandleBrushWheelScroll(int delta, Point location, Keys modifiers)
         {
-            if (_editor.Mode != EditorMode.ObjectPlacement || (modifiers & (Keys.Alt | Keys.Shift)) == 0)
+            if (_modes.Mode != EditorMode.ObjectPlacement || (modifiers & (Keys.Alt | Keys.Shift)) == 0)
             {
                 _brushWheelRemainder = 0;
                 return false;
@@ -107,7 +109,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (modifiers.HasFlag(Keys.Alt))
             {
-                float rotation = _editor.Settings.Get(UiStateSettings.ObjectBrushRotation) + steps * Constants.AngleAdjustmentStep;
+                float rotation = _settings.Get(UiStateSettings.ObjectBrushRotation) + steps * Constants.AngleAdjustmentStep;
                 rotation = ((rotation % 360.0f) + 360.0f) % 360.0f;
                 _edits.Brush.MouseDirectionAngle = _lastBrushDirectionAngle = SetBrush(UiStateSettings.ObjectBrushRotation,
                     (float)(Math.Round(rotation / Constants.AngleAdjustmentStep) * Constants.AngleAdjustmentStep));
@@ -117,12 +119,12 @@ namespace TombEditor.Controls.Panel3D
             {
                 if (modifiers.HasFlag(Keys.Control))
                 {
-                    float density = _editor.Settings.Get(UiStateSettings.ObjectBrushDensity) + steps * 0.1f;
+                    float density = _settings.Get(UiStateSettings.ObjectBrushDensity) + steps * 0.1f;
                     SetBrush(UiStateSettings.ObjectBrushDensity, Math.Clamp((float)Math.Round(density, 1), Constants.MinDensity, Constants.MaxDensity));
                 }
                 else
                 {
-                    float radius = _editor.Settings.Get(UiStateSettings.ObjectBrushRadius) + steps * Constants.RadiusAdjustmentStep;
+                    float radius = _settings.Get(UiStateSettings.ObjectBrushRadius) + steps * Constants.RadiusAdjustmentStep;
                     SetBrush(UiStateSettings.ObjectBrushRadius,
                         Math.Clamp(radius, Constants.MinRadius * Level.SectorSizeUnit, Constants.MaxRadius * Level.SectorSizeUnit));
                 }
@@ -130,7 +132,7 @@ namespace TombEditor.Controls.Panel3D
 
             _brushParamPinHoverPos = new Vector2(location.X, location.Y);
             _brushParamDeadzoneExceeded = false;
-            _editor.ObjectBrushSettingsChange();
+            _settingsAnnouncer.AnnounceObjectBrush();
             Invalidate();
             return true;
         }
@@ -141,15 +143,17 @@ namespace TombEditor.Controls.Panel3D
             if (!floorHit.HasValue)
                 return;
 
-            if (_editor.Tool.Tool == EditorToolType.Fill)
+            Room room = _selection.Value.Room!;
+
+            if (_modes.Tool.Tool == EditorToolType.Fill)
             {
                 // Fill executes immediately without brush engagement.
-                _edits.Brush.ExecuteFill(_editor.SelectedRoom);
+                _edits.Brush.ExecuteFill(room);
             }
             else
             {
                 _brushEngaged = true;
-                _lastBrushWorldPosition = _edits.Brush.BeginBrushStroke(_editor.SelectedRoom, floorHit.Value.WorldPos);
+                _lastBrushWorldPosition = _edits.Brush.BeginBrushStroke(room, floorHit.Value.WorldPos);
             }
 
             Invalidate();
@@ -160,7 +164,9 @@ namespace TombEditor.Controls.Panel3D
         {
             const float EraserQuantizationDistance = Level.SectorSizeUnit * 0.15f;
 
-            if (_editor.Mode != EditorMode.ObjectPlacement || _editor.Tool.Tool == EditorToolType.Selection)
+            EditorToolType tool = _modes.Tool.Tool;
+
+            if (_modes.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection)
                 return false;
 
             // When brush is not engaged, just update the cursor position for visual display.
@@ -187,30 +193,33 @@ namespace TombEditor.Controls.Panel3D
             SetBrushCursor(floorHit.Value.WorldPos, floorHit.Value.Room);
 
             // Eraser fires on fixed step; other tools quantize to avoid over-painting.
-            float quantizationDistance = _editor.Tool.Tool == EditorToolType.Eraser ? EraserQuantizationDistance : _editor.Settings.Get(UiStateSettings.ObjectBrushRadius);
+            float quantizationDistance = tool == EditorToolType.Eraser ? EraserQuantizationDistance : _settings.Get(UiStateSettings.ObjectBrushRadius);
+
+            Actions brush = _edits.Brush;
+            Room room = _selection.Value.Room!;
 
             // For Line tool, constrain movement to the rotation direction.
             // Use bounding box extent along the rotation axis for seamless spacing.
-            if (_editor.Tool.Tool == EditorToolType.Line)
+            if (tool == EditorToolType.Line)
             {
                 if (!_lastBrushWorldPosition.HasValue)
                     return true;
 
-                float rotRad = _editor.Settings.Get(UiStateSettings.ObjectBrushRotation) * (float)(Math.PI / 180.0);
+                float rotRad = _settings.Get(UiStateSettings.ObjectBrushRotation) * (float)(Math.PI / 180.0);
                 var rotDir = new Vector3((float)Math.Sin(rotRad), 0, (float)Math.Cos(rotRad));
 
                 var delta = floorHit.Value.WorldPos - _lastBrushWorldPosition.Value;
                 delta.Y = 0;
 
                 float proj = Vector3.Dot(delta, rotDir);
-                float spacing = _edits.Brush.ComputeLineSpacing();
+                float spacing = brush.ComputeLineSpacing();
 
                 if (proj < spacing)
                     return true;
 
                 // Snap to exact one-step advance from the last anchor for gapless tiling.
                 var snappedPos = _lastBrushWorldPosition.Value + rotDir * spacing;
-                bool painted = _edits.Brush.ContinueBrushStroke(_editor.SelectedRoom, snappedPos, null, spacing);
+                bool painted = brush.ContinueBrushStroke(room, snappedPos, null, spacing);
 
                 if (painted)
                 {
@@ -223,7 +232,7 @@ namespace TombEditor.Controls.Panel3D
                 // Track mouse movement direction for FollowMouseDirection mode.
                 UpdateMouseDirectionAngle(floorHit.Value.WorldPos);
 
-                bool painted = _edits.Brush.ContinueBrushStroke(_editor.SelectedRoom,
+                bool painted = brush.ContinueBrushStroke(room,
                     floorHit.Value.WorldPos, _lastBrushWorldPosition, quantizationDistance);
 
                 if (painted)
@@ -347,7 +356,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             if (settingsChanged)
-                _editor.ObjectBrushSettingsChange();
+                _settingsAnnouncer.AnnounceObjectBrush();
 
             return settingsChanged;
         }
@@ -357,7 +366,7 @@ namespace TombEditor.Controls.Panel3D
         // Keeps a value of the object brush in the settings and gives it back.
         private float SetBrush(SettingDescriptor<float> descriptor, float value)
         {
-            _ = _editor.Settings.SetAsync(descriptor, value);
+            _ = _settings.SetAsync(descriptor, value);
 
             return value;
         }
@@ -366,9 +375,9 @@ namespace TombEditor.Controls.Panel3D
 
         private (int Shape, Vector4 Center, Vector4 Color, float Rotation)? BuildBrushOverlay()
         {
-            var tool = _editor.Tool.Tool;
+            var tool = _modes.Tool.Tool;
 
-            if (_editor.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection ||
+            if (_modes.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection ||
                 _viewport.CameraPreview != CameraPreviewType.None || _brushCursorPosition is not { } cursor || _brushCursorRoom is null)
                 return null;
 

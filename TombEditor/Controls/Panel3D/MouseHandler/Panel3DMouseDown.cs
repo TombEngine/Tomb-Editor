@@ -1,8 +1,6 @@
 #nullable enable
 
 using Keys = TombLib.Input.EditorKey;
-using Microsoft.Extensions.DependencyInjection;
-using System;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
@@ -10,7 +8,6 @@ using TombEditor.Commands.Objects;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
@@ -24,7 +21,7 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private void OnMouseButtonDownLeft(Point location)
         {
@@ -302,13 +299,7 @@ namespace TombEditor.Controls.Panel3D
                     _dragObjectPicked = true; // Prepare for drag-n-drop
 
                 if (obj is ISpatial)
-                {
-                    // An object was picked, so the editor has a level, and the editor and this view share one session host.
-                    LevelSession session = _sessions.Current
-                        ?? throw new InvalidOperationException("The 3D view has no level session: the editor and the view must share one level session host.");
-
-                    session.Services.GetRequiredService<ISelectionService>().NoteObjectSelected();
-                }
+                _selection.Value.NoteObjectSelected();
             }
             else if (newPicking == null)
             {

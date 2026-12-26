@@ -41,9 +41,15 @@ internal sealed class ViewMessages(IMessenger messenger)
         SynchronizationContext thread = _thread ?? throw new InvalidOperationException("The UI thread of the views is not known yet.");
 
         if (typeof(TMessage) == typeof(LevelOpenedMessage))
+        {
             messenger.Register<TView, TMessage>(view, (recipient, message) => handler(recipient, message));
-        else
-            messenger.Register<TView, TMessage>(view, (recipient, message) => thread.Send(_ => handler(recipient, message), null));
+            return;
+        }
+
+        // One delegate for the registration and not one for each message: a move of the pointer sends messages.
+        SendOrPostCallback handOver = message => handler(view, (TMessage)message!);
+
+        messenger.Register<TView, TMessage>(view, (_, message) => thread.Send(handOver, message));
     }
 
     /// <summary>The registrations of one panel.</summary>

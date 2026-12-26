@@ -29,10 +29,12 @@ using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
+using TombEditor.LevelFiles;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
 using TombLib;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
@@ -187,10 +189,15 @@ internal sealed class DockPanels
         => view.Attach(Create<ObjectBrushToolboxViewModel>());
 
     /// <summary>Makes the 3D view, which hears the messages from now on.</summary>
-    /// <param name="editor">The editor, for the data of the clipboard.</param>
+    /// <param name="editor">The editor, for the parts that still take it: the mouse handlers, the gizmo, the files that are dropped, and the clipboard.</param>
     /// <returns>The view. The window owns it.</returns>
     public Panel3D CreateViewport(Editor editor)
-        => new(Get<ILevelSessionHost>(), Get<IViewportService>(), Get<ISectorColoring>(), Get<CameraRequests>(), Get<ViewReader>(), Get<IPanelActions>().EditObject, Create<ViewportEdits>(), CreateMenus(editor));
+    {
+        Func<Func<Panel3DSettings>, Gizmo> createGizmo = view => new Gizmo(editor, view);
+        Func<PointerDragEventArgs, IWindowOwner, int> openFiles = (drag, owner) => DroppedFiles.Open(editor, drag, owner);
+
+        return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(editor), editor, createGizmo, openFiles);
+    }
 
     /// <summary>Makes the menus of the 3D view.</summary>
     /// <param name="editor">The editor, for the data of the clipboard.</param>

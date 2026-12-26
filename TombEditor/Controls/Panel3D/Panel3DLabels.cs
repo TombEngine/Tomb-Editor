@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Utils;
@@ -16,7 +17,7 @@ namespace TombEditor.Controls.Panel3D
     // Panel3DDraw.DrawText / DrawPlaceholders / DrawLights / ... - and hands
     // them to the renderer through RenderScene. All editor-specific string
     // formatting stays here; the renderer only projects and rasterises.
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private readonly List<TextLabel> _sceneLabels = [];
         private readonly Stopwatch _fpsWatch = Stopwatch.StartNew();
@@ -40,8 +41,9 @@ namespace TombEditor.Controls.Panel3D
             heightLine = null;
             var labels = _sceneLabels;
             labels.Clear();
-            if (_editor?.Level == null)
-                return labels;
+
+            ISelectionService selection = _selection.Value;
+            ObjectInstance? selected = selection.Object;
 
             bool overlay = View.DrawFontOverlays;
 
@@ -55,14 +57,13 @@ namespace TombEditor.Controls.Panel3D
                 }
 
             // --- Cardinal directions ----------------------------------------
-            if (ShowCardinalDirections && _editor.SelectedRoom != null)
-                AddCardinalDirections(labels, overlay);
+            if (ShowCardinalDirections && selection.Room is { } selectedRoom)
+                AddCardinalDirections(labels, selectedRoom, overlay);
 
             // --- FPS + selected-object read-out (top-left, screen-space) -----
-            AddDebugString(labels, overlay);
+            AddDebugString(labels, selected, overlay);
 
             // --- Selected object detailed tag -------------------------------
-            ObjectInstance selected = _editor.SelectedObject;
             if (selected is ObjectGroup group)
             {
                 labels.Add(TextLabel.World(
@@ -100,9 +101,8 @@ namespace TombEditor.Controls.Panel3D
             return labels;
         }
 
-        private void AddCardinalDirections(List<TextLabel> labels, bool overlay)
+        private void AddCardinalDirections(List<TextLabel> labels, Room room, bool overlay)
         {
-            Room room = _editor.SelectedRoom;
             bool legacyDirections = View.UseRoomEditorDirections;
             var center = _visibility.GetWorldCenter(room);
             var east = Vector3.UnitX * (room.NumXSectors * Level.HalfSectorSizeUnit);
@@ -114,7 +114,7 @@ namespace TombEditor.Controls.Panel3D
             labels.Add(TextLabel.World(legacyDirections ? "-X (North)" : "-X (West)", center - east, _textWhite, overlay, _alignCenter));
         }
 
-        private void AddDebugString(List<TextLabel> labels, bool overlay)
+        private void AddDebugString(List<TextLabel> labels, ObjectInstance? selected, bool overlay)
         {
             string debug = "";
 
@@ -131,8 +131,8 @@ namespace TombEditor.Controls.Panel3D
                 debug += "FPS: " + Math.Round(_fps, 1) + "\n";
             }
 
-            if (_editor.SelectedObject != null)
-                debug += "Selected Object: " + _editor.SelectedObject.ToShortString();
+            if (selected != null)
+                debug += "Selected Object: " + selected.ToShortString();
 
             if (debug.Length > 0)
                 labels.Add(TextLabel.Screen(debug.TrimEnd('\n'), new Vector2(10f, 10f),
@@ -145,7 +145,7 @@ namespace TombEditor.Controls.Panel3D
                 return false;
 
             // Missing models and hidden imported geometry use the service marker pass.
-            var settings = _editor.Level.Settings;
+            var settings = _document.Value.Level.Settings;
             return instance switch
             {
                 GhostBlockInstance => ShowGhostBlocks,
@@ -232,8 +232,8 @@ namespace TombEditor.Controls.Panel3D
                     return volume.ToString();
 
                 case MoveableInstance moveable:
-                    if (_editor.Level?.Settings?.WadTryGetMoveable(moveable.WadObjectId) != null)
-                        return moveable.ItemType.MoveableId.ShortName(_editor.Level.Settings.GameVersion) +
+                    if (_document.Value.Level.Settings.WadTryGetMoveable(moveable.WadObjectId) != null)
+                        return moveable.ItemType.MoveableId.ShortName(_document.Value.Level.Settings.GameVersion) +
                                moveable.GetScriptIDOrName() + "\n" +
                                GetObjectPositionString(moveable.Room, moveable) + "\n" +
                                GetObjectRotationString(moveable) +
@@ -244,8 +244,8 @@ namespace TombEditor.Controls.Panel3D
                            GetObjectPositionString(moveable.Room, moveable) + GetObjectTriggerString(moveable);
 
                 case StaticInstance stat:
-                    if (_editor.Level?.Settings?.WadTryGetStatic(stat.WadObjectId) != null)
-                        return stat.ItemType.StaticId.ToString(_editor.Level.Settings.GameVersion) +
+                    if (_document.Value.Level.Settings.WadTryGetStatic(stat.WadObjectId) != null)
+                        return stat.ItemType.StaticId.ToString(_document.Value.Level.Settings.GameVersion) +
                                stat.GetScriptIDOrName() + "\n" +
                                GetObjectPositionString(stat.Room, stat) + "\n" +
                                "Rotation Y: " + Math.Round(stat.RotationY, 2) +

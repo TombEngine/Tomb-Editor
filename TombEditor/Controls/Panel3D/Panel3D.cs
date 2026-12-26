@@ -1,6 +1,5 @@
 #nullable enable
 
-using Cursors = System.Windows.Input.Cursors;
 using DragEventArgs = TombLib.Input.PointerDragEventArgs;
 using KeyEventArgs = TombLib.Input.EditorKeyEventArgs;
 using Keys = TombLib.Input.EditorKey;
@@ -8,7 +7,6 @@ using MouseEventArgs = TombLib.Input.PointerEventArgs;
 using PreviewKeyDownEventArgs = TombLib.Input.PreviewEditorKeyEventArgs;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -17,8 +15,15 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Features.DockableViews;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Modes;
+using TombEditor.Navigation;
+using TombEditor.Notifications;
+using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -28,11 +33,10 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
-using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D : RenderingPanel, ICameraRequests, IViewReader
+    internal partial class Panel3D : RenderingPanel, ICameraRequests, IViewReader
     {
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -138,23 +142,32 @@ namespace TombEditor.Controls.Panel3D
         }
         private bool _disablePickingForHiddenRooms;
 
-        // Overall state
+        // The view outlives a level, so what belongs to a level is asked for where a piece of work starts (a frame, a move of the pointer), once, and not kept beyond it.
+        private readonly ICurrent<ISelectionService> _selection;
+        private readonly ICurrent<IPickService> _picks;
+        private readonly ICurrent<ILevelDocument> _document;
+        private readonly ICurrent<EditorUndoManager> _undo;
+        private readonly ICurrent<RoomNavigation> _navigation;
+        private readonly ViewportEdits _edits;
+        private readonly ViewportMenus _menus;
+        // The mouse handlers still reach the services through the editor.
         private readonly Editor _editor;
-
-        // The edits that the mouse makes. The view outlives the level, so it asks for the ones of the open level at each use.
-        private UserSectorServices SectorEdits
-            => SectorServices.For(_editor);
-
-        // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
-        private readonly ILevelSessionHost _sessions;
+        private UserSectorServices SectorEdits => _edits.Sectors;
+        private readonly IModeService _modes;
         // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
         // attachment through which the camera requests of the editor reach this view.
         private readonly IViewportService _viewport;
         private readonly ISectorColoring _coloring;
+        private readonly ISettings _settings;
+        private readonly ISettingsAnnouncer _settingsAnnouncer;
+        private readonly INotificationService _notifications;
+        private readonly ViewMessages _messages;
         // Opens the window of an object, which belongs to a feature slice.
-        private readonly Action<ObjectInstance, IWindowOwner> _editObject;
-        private readonly ViewportEdits _edits;
-        private readonly ViewportMenus _menus;
+        private readonly IPanelActions _actions;
+        // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
+        private readonly SplitHighlightKeys? _splitKeys;
+        private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
+        private readonly Func<DragEventArgs, IWindowOwner, int> _openFiles;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _readerAttachment;
         private Vector3? _currentRoomLastPos;
@@ -188,8 +201,8 @@ namespace TombEditor.Controls.Panel3D
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
         // The settings that the view reads for each frame.
-        private readonly SettingsSnapshot<Panel3DSettings>? _view;
-        private Panel3DSettings View => _view!.Value;
+        private readonly SettingsSnapshot<Panel3DSettings> _view;
+        private Panel3DSettings View => _view.Value;
         private bool _gizmoEnabled = false;
         // Hold a strong reference to the currently open WPF ContextMenu so
         // the popup isn't GC'd before the user picks an item. All three
@@ -215,54 +228,103 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        internal Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject, ViewportEdits edits, ViewportMenus menus)
+        /// <summary>Initializes a new instance of the <see cref="Panel3D"/> class, which hears the messages from now on.</summary>
+        /// <param name="selection">The selection of the open level.</param>
+        /// <param name="picks">What the user picked in the open level.</param>
+        /// <param name="document">The document of the open level.</param>
+        /// <param name="undo">The undo history of the open level.</param>
+        /// <param name="navigation">Goes to the rooms of the open level.</param>
+        /// <param name="edits">What the pointer changes in the open level.</param>
+        /// <param name="menus">The menus of the right button.</param>
+        /// <param name="editor">The editor, for the mouse handlers.</param>
+        /// <param name="modes">The mode, the tool and the action of the editor.</param>
+        /// <param name="viewport">The state of the view that the rest of the editor reads.</param>
+        /// <param name="coloring">The colors of the sectors.</param>
+        /// <param name="settings">The settings of the editor.</param>
+        /// <param name="settingsAnnouncer">Announces the settings of the object brush.</param>
+        /// <param name="notifications">Shows messages to the user.</param>
+        /// <param name="cameraRequests">Hands the camera requests of the editor to the view.</param>
+        /// <param name="viewReader">Hands what the view shows to whoever asks.</param>
+        /// <param name="messages">The messages of the services.</param>
+        /// <param name="actions">Opens the window of an object.</param>
+        /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
+        /// <param name="openFiles">Opens files that were dropped on the view, and tells how many are left for it (-1 for something else than files).</param>
+        /// <param name="splitKeys">The keys that highlight a split, or <see langword="null"/> without key bindings.</param>
+        public Panel3D(
+            ICurrent<ISelectionService> selection,
+            ICurrent<IPickService> picks,
+            ICurrent<ILevelDocument> document,
+            ICurrent<EditorUndoManager> undo,
+            ICurrent<RoomNavigation> navigation,
+            ViewportEdits edits,
+            ViewportMenus menus,
+            Editor editor,
+            IModeService modes,
+            IViewportService viewport,
+            ISectorColoring coloring,
+            ISettings settings,
+            ISettingsAnnouncer settingsAnnouncer,
+            INotificationService notifications,
+            CameraRequests cameraRequests,
+            ViewReader viewReader,
+            ViewMessages messages,
+            IPanelActions actions,
+            Func<Func<Panel3DSettings>, Gizmo> createGizmo,
+            Func<DragEventArgs, IWindowOwner, int> openFiles,
+            SplitHighlightKeys? splitKeys = null)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
-            _sessions = sessions;
-            _viewport = viewport;
-            _coloring = coloring;
-            _editObject = editObject;
+            _selection = selection;
+            _picks = picks;
+            _document = document;
+            _undo = undo;
+            _navigation = navigation;
             _edits = edits;
             _menus = menus;
+            _editor = editor;
+            _modes = modes;
+            _viewport = viewport;
+            _coloring = coloring;
+            _settings = settings;
+            _settingsAnnouncer = settingsAnnouncer;
+            _notifications = notifications;
+            _messages = messages;
+            _actions = actions;
+            _createGizmo = createGizmo;
+            _openFiles = openFiles;
+            _splitKeys = splitKeys;
 
-            if (Editor.Instance is not null)
-            {
-                _editor = Editor.Instance;
-                _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
-                RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
-                _editor.EditorEventRaised += EditorEventRaised;
-                _cameraAttachment = cameraRequests.Attach(this);
-                _readerAttachment = viewReader.Attach(this);
+            _view = new SettingsSnapshot<Panel3DSettings>(settings, Panel3DSettings.Read);
+            RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
+            Listen();
+            _cameraAttachment = cameraRequests.Attach(this);
+            _readerAttachment = viewReader.Attach(this);
 
-                _viewProjection = Matrix4x4.Identity;
+            _viewProjection = Matrix4x4.Identity;
 
-                _toolHandler = new ToolHandler(this);
-                _movementTimer = new MovementTimer(MoveTimer_Tick);
+            _toolHandler = new ToolHandler(this);
+            _movementTimer = new MovementTimer(MoveTimer_Tick);
 
-                _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
-                _flyModeTimer.Tick += FlyModeTimer_Tick;
-            }
+            _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
+            _flyModeTimer.Tick += FlyModeTimer_Tick;
         }
 
         // The safe mode needs less graphics memory, so it helps at the next start only when drawing ran out of it.
         private void StoreSafeModeAfterFailure()
         {
             if (RenderingError is OutOfMemoryException)
-                _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
+                _ = _settings.SetAsync(ViewportSettings.SafeMode, true);
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                if (_editor is not null)
-                {
-                    _editor.EditorEventRaised -= EditorEventRaised;
-                    _view?.Dispose();
-                    _cameraAttachment?.Dispose();
-                    _readerAttachment?.Dispose();
-                }
+                _messages.Stop(this);
+                _view.Dispose();
+                _cameraAttachment?.Dispose();
+                _readerAttachment?.Dispose();
 
                 _levelRenderer?.Dispose();
                 _movementTimer?.Dispose();
@@ -277,162 +339,27 @@ namespace TombEditor.Controls.Panel3D
             base.Dispose(disposing);
         }
 
+        // Selects a room alone and leaves the camera where it is. A room that is selected first already stays as it is, with the other selected rooms.
+        private void SelectRoom(Room room)
+        {
+            ISelectionService selection = _selection.Value;
+
+            if (selection.Room != room)
+                selection.SelectRooms([room]);
+        }
+
         private bool CanUseGizmo()
         {
-            if (_viewport.CameraPreview != CameraPreviewType.None || _editor.SelectedObject is null || Camera is null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _selection.Value.Object is not { } selected || Camera is null)
                 return false;
 
-            if (_editor.SelectedObject is FlybyCameraInstance flyby)
+            if (selected is FlybyCameraInstance flyby)
             {
                 const float minimumDistance = 512.0f;
                 return Vector3.DistanceSquared(flyby.WorldPosition, _displayedCameraPosition) >= minimumDistance * minimumDistance;
             }
 
             return true;
-        }
-
-        // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
-        private static IReadOnlyList<Keys> SplitHighlightHotkeys
-            => ServiceLocator.GetService<SplitHighlightKeys>()?.Current ?? [];
-
-        private void EditorEventRaised(IEditorEvent obj)
-        {
-            // Update FOV
-            if (obj is Editor.ConfigurationChangedEvent)
-            {
-                Camera.FieldOfView = _editor.Settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180);
-            }
-
-            FollowLevelRevision(obj);
-
-            // Move camera position with room movements
-            if (obj is Editor.RoomPositionChangedEvent && _editor.Mode == EditorMode.Map2D && _currentRoomLastPos.HasValue)
-            {
-                Camera.MoveCameraLinear(_editor.SelectedRoom.WorldPos - _currentRoomLastPos.Value);
-                _currentRoomLastPos = _editor.SelectedRoom.WorldPos;
-            }
-            else if (obj is Editor.SelectedRoomChangedEvent || obj is Editor.ModeChangedEvent)
-                _currentRoomLastPos = _editor.SelectedRoom.WorldPos;
-
-            if (obj is Editor.ModeChangedEvent or Editor.ToggleFlyModeEvent)
-                _brushWheelRemainder = 0;
-
-            // Reset tool handler state
-            if (obj is Editor.ModeChangedEvent ||
-                obj is Editor.ToolChangedEvent ||
-               obj is Editor.SelectedRoomChangedEvent && _editor.Tool.Tool != EditorToolType.PortalDigger)
-            {
-                _toolHandler?.Disengage();
-            }
-
-            if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
-                _visibility.InvalidatePortals();
-
-            if (obj is Editor.ObjectChangedEvent { Object: MemoInstance, ChangeType: ObjectChangeType.Add or ObjectChangeType.Remove } memoChange)
-                _visibility.InvalidateMemos(memoChange.Room);
-
-            if (obj is Editor.ObjectChangedEvent { Object: GhostBlockInstance } ghostChange)
-                _levelRenderer?.InvalidateGhostBlocks(ghostChange.Room);
-
-            if (obj is IEditorRoomEvent roomEvent)
-            {
-                var room = roomEvent.Room;
-
-                // The seam tint of the geometry view reads the textures of the faces, so a repaint rebuilds that view too while it is shown.
-                if (obj is Editor.RoomTextureChangedEvent && !_drawSeamCracks)
-                    _levelRenderer?.InvalidateRoomTextures(room);
-                else if (obj is Editor.RoomLightingChangedEvent)
-                    _levelRenderer?.InvalidateRoomLighting(room);
-                else
-                    InvalidateRoom(room);
-
-                if (obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent)
-                {
-                    foreach (var portal in room.Portals)
-                        InvalidateRoom(portal.AdjoiningRoom);
-                }
-
-                // The seam tint of a room depends on the faces beyond its portals, flip rooms included: hiding a room or retexturing a face changes it too.
-                if (_drawSeamCracks && obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent or Editor.RoomPropertiesChangedEvent or Editor.RoomTextureChangedEvent)
-                    InvalidateSeamNeighbours(room);
-            }
-
-            if (obj is Editor.ObjectChangedEvent { Object: LightInstance light } change)
-                _levelRenderer?.InvalidateRoomLighting(change.ChangeType == ObjectChangeType.Remove ? change.Room : light.Room);
-
-            if (obj is Editor.RoomListChangedEvent ||
-                obj is Editor.LoadedWadsChangedEvent ||
-                obj is Editor.LoadedTexturesChangedEvent ||
-                obj is Editor.LoadedImportedGeometriesChangedEvent ||
-                obj is Editor.GameVersionChangedEvent ||
-                obj is Editor.LevelChangedEvent)
-                InvalidateLevel();
-
-            if (obj is Editor.ConfigurationChangedEvent or SectorColoringManager.ChangeSectorColoringInfoEvent)
-                _levelRenderer?.InvalidateSectorColors();
-
-            if (obj is Editor.ObjectBrushSettingsChangedEvent)
-                Invalidate();
-
-            // Update drawing
-            if (_editor.Mode != EditorMode.Map2D)
-                if (obj is Editor.ObjectChangedEvent ||
-                    obj is Editor.SelectedObjectChangedEvent ||
-                    obj is IEditorRoomEvent ||
-                    obj is SectorColoringManager.ChangeSectorColoringInfoEvent ||
-                    obj is Editor.ConfigurationChangedEvent ||
-                    obj is Editor.SelectedSectorsChangedEvent ||
-                    obj is Editor.HighlightedSectorChangedEvent ||
-                    obj is Editor.SelectedRoomChangedEvent ||
-                    obj is Editor.SelectedRoomsChangedEvent ||
-                    obj is Editor.ModeChangedEvent ||
-                    obj is Editor.ToolChangedEvent ||
-                    obj is Editor.LoadedWadsChangedEvent ||
-                    obj is Editor.LoadedTexturesChangedEvent ||
-                    obj is Editor.LoadedImportedGeometriesChangedEvent ||
-                    obj is Editor.MergedStaticsChangedEvent ||
-                    obj is Editor.EventSetsChangedEvent ||
-                    obj is Editor.GameVersionChangedEvent ||
-                    obj is Editor.HideSelectionEvent ||
-                    obj is Editor.EditorFocusedEvent)
-                    Invalidate(false);
-
-
-
-            // Update cursor
-            if (obj is Editor.ActionChangedEvent)
-            {
-                IEditorAction currentAction = ((Editor.ActionChangedEvent)obj).Current;
-                bool hasCrossCursor = currentAction is EditorActionPlace || currentAction is EditorActionRelocateCamera;
-                Cursor = hasCrossCursor ? Cursors.Cross : Cursors.Arrow;
-            }
-
-            // Stop camera animation if level is changing
-            if (obj is Editor.LevelChangedEvent)
-            {
-                ExitFlyMode(centerCursor: false);
-                _movementTimer.Stop(true);
-
-                if (_viewport.CameraPreview != CameraPreviewType.None)
-                    ToggleCameraPreview(false);
-            }
-
-            if (obj is Editor.SelectedObjectChangedEvent selectionChange)
-            {
-                _highlightedObjects = HighlightedObjects.CreateCombined(_editor.Service<ISelectionService>().Objects);
-                _gizmo?.ResetInteraction();
-
-                if (_gizmoEnabled)
-                {
-                    CancelPointer();
-
-                    if (selectionChange.Previous is GhostBlockInstance { Room: { } room })
-                        _editor.RoomSectorPropertiesChange(room);
-                }
-            }
-
-            if (obj is Editor.HighlightedSplitChangedEvent)
-                Invalidate(false);
         }
 
         protected override void OnPreviewKeyDown(PreviewKeyDownEventArgs e)
@@ -463,8 +390,8 @@ namespace TombEditor.Controls.Panel3D
             if (_viewport.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
-            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(key => (key & Keys.KeyCode) == e.KeyCode))
-                _editor.HighlightedSplit = 0;
+            if (_modes.HighlightedSplit != 0 && _splitKeys is not null && _splitKeys.Current.Any(key => (key & Keys.KeyCode) == e.KeyCode))
+                _modes.HighlightSplit(0);
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
@@ -530,13 +457,10 @@ namespace TombEditor.Controls.Panel3D
         {
             base.OnLostFocus(e);
 
-            if (_editor is null)
-                return;
-
             ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
             _brushWheelRemainder = 0;
-            _editor.HighlightedSplit = 0;
+            _modes.HighlightSplit(0);
         }
     }
 }

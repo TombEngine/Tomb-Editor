@@ -23,7 +23,7 @@ using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private const float RightClickThresholdSquared = 4.0f * 4.0f;
         private bool _rightClickPending;

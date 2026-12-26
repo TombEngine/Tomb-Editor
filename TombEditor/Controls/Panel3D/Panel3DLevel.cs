@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Rendering;
+using TombEditor.Selection;
 using TombEditor.Viewport;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -14,14 +15,14 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D;
 
-public partial class Panel3D
+internal partial class Panel3D
 {
     private readonly WadSceneGeometry _wadGeometry = new();
     private LevelRenderer? _levelRenderer;
 
     private void DrawLevel(ICommandList commands)
     {
-        if (_levelRenderer is null || _editor?.Level is null || _editor.SelectedRoom is null || Camera is null)
+        if (_levelRenderer is null || _selection.Value.Room is null || Camera is null)
             return;
 
         UpdateDisplayedCamera();
@@ -51,17 +52,19 @@ public partial class Panel3D
     private RenderScene CreateScene(ReadOnlySpan<Room> rooms, Camera camera, Size size, IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine)
     {
         var view = View;
+        ISelectionService selection = _selection.Value;
+        EditorMode mode = _modes.Mode;
 
         return new RenderScene(
-            level: _editor.Level,
+            level: _document.Value.Level,
             camera: camera,
             viewportSize: size,
             viewProjection: _viewProjection,
-            selectedRoom: _editor.SelectedRoom,
-            selectedRooms: _editor.SelectedRooms,
-            selection: _editor.SelectedSectors.Region,
-            highlightArea: _editor.HighlightedSectors.Bounds,
-            selectionArrow: _editor.SelectedSectors.Arrow,
+            selectedRoom: selection.Room!,
+            selectedRooms: selection.Rooms,
+            selection: selection.Sectors.Region,
+            highlightArea: selection.HighlightedSectors.Bounds,
+            selectionArrow: selection.Sectors.Arrow,
             coloringInfo: _coloring.Info,
             showIllegalSlopes: ShowIllegalSlopes,
             showSeamCracks: ShowSeamCracks,
@@ -77,7 +80,7 @@ public partial class Panel3D
             useServiceSprites: view.UseSpritesForServiceObjects,
             showLightingWhiteTextureOnly: ShowLightingWhiteTextureOnly,
             showHorizon: ShowHorizon,
-            mode: _editor.Mode,
+            mode: mode,
             gridLineWidth: view.LineWidth,
             gizmoState: _gizmo is not null && CanUseGizmo() ? _gizmo.GetPublicState() : null,
             highlighted: _highlightedObjects,
@@ -92,7 +95,7 @@ public partial class Panel3D
             objectHeightLine: heightLine,
             brush: BuildBrushOverlay(),
             dof: BuildDofOverlay(),
-            highlightedSplit: _editor.HighlightedSplit,
+            highlightedSplit: _modes.HighlightedSplit,
             flybyPathSequence: TryGetSelectedFlybySequence(out int sequence) ? sequence : -1,
             volumeColor: view.Colors.ColorTrigger,
             ghostBlockColor: view.Colors.ColorFloor,
@@ -103,7 +106,7 @@ public partial class Panel3D
             showBrushTextures: view.Brush.ShowTextures,
             showRealTintForObjects: ShowRealTintForObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
-            hideObjectSelection: _editor.Mode == EditorMode.Lighting && _viewport.SelectionHidden);
+            hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden);
     }
 
     private void InvalidateRoom(Room? room)

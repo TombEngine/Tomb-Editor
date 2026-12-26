@@ -19,7 +19,7 @@ using TombLib.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private bool OnMouseMovedRight(Point location, bool shift)
         {

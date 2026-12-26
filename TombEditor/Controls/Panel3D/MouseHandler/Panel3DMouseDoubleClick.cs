@@ -11,7 +11,7 @@ using TombLib.LevelData;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private void OnMouseDoubleClickedLeft(Point location)
         {
@@ -21,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
                 if (ModifierKeys == Keys.None)
                 {
                     var pickedObject = ((PickingResultObject)newPicking).ObjectInstance;
-                    _editObject(pickedObject, this);
+                    _actions.EditObject(pickedObject, this);
                 }
             }
             else if (newPicking is PickingResultSector)

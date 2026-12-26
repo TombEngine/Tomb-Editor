@@ -117,8 +117,8 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
-    // The namespaces of what stays when another level opens: the panels, the toolboxes of the 3D view and the menus.
-    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus"];
+    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, and the menus.
+    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Controls.Panel3D", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus"];
 
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()
@@ -133,7 +133,7 @@ public sealed class SecondLevelTests
             .Where(static type => s_viewNamespaces.Any(name => type.Namespace?.StartsWith(name, StringComparison.Ordinal) == true) || type == typeof(ObjectClipboard) || type == typeof(RoomClipboard) || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
             .Where(type => !services.Contains(type) && !type.Name.StartsWith('<'))];
 
-        Assert.IsTrue(panels.Contains(typeof(RoomsViewModel)), "The panels are read.");
+        Assert.IsTrue(panels.Contains(typeof(RoomsViewModel)) && panels.Contains(typeof(Panel3D)), "The panels are read.");
 
         string[] keepers = [.. panels
             .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(field => services.Contains(field.FieldType)))

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Numerics;
 using System.Windows;
 using TombEditor.Rendering;
@@ -20,7 +19,7 @@ using Size = System.Drawing.Size;
 namespace TombEditor.Controls.Panel3D;
 
 // What the user sees in the view, for whoever asks: the last drawn frame, what is under a place of it, and where the pointer was.
-public partial class Panel3D
+internal partial class Panel3D
 {
     private static readonly Vector4 s_markColor = new(1.0f, 1.0f, 0.0f, 1.0f);
     private static readonly Vector2 s_markOffset = new(8.0f, 8.0f);
@@ -35,12 +34,12 @@ public partial class Panel3D
     // Grows with each change of the level that the view can show.
     private int _levelRevision;
 
-    private ViewSnapshot DisplayedView => new(_viewProjection, _displayedSize.Width, _displayedSize.Height, _editor.SelectedRoom, _levelRevision);
+    private ViewSnapshot DisplayedView => new(_viewProjection, _displayedSize.Width, _displayedSize.Height, _selection.Value.Room!, _levelRevision);
 
     /// <inheritdoc/>
     public ViewFrame? Read()
     {
-        if (!IsVisible || _displayedSize.Width <= 0 || _displayedSize.Height <= 0 || _editor?.Level is not { } level || _editor.SelectedRoom is null)
+        if (!IsVisible || _displayedSize.Width <= 0 || _displayedSize.Height <= 0 || _selection.Value.Room is null)
             return null;
 
         if (Window.GetWindow(this) is null or { WindowState: WindowState.Minimized })
@@ -51,7 +50,7 @@ public partial class Panel3D
 
         ViewSnapshot view = DisplayedView;
 
-        return new ViewFrame(level, view, _displayedCameraMode, _displayedPivot, _editor.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view));
+        return new ViewFrame(_document.Value.Level, view, _displayedCameraMode, _displayedPivot, _modes.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view));
     }
 
     /// <inheritdoc/>
@@ -83,7 +82,7 @@ public partial class Panel3D
         var camera = new FreeCamera(shown.Position, 0.0f, 0.0f, 0.0f, 0.0f, Camera.FieldOfView);
         RenderScene scene = CreateScene(rooms, camera, size, labels, heightLine);
 
-        return new LevelLookRenderer(device).Render(scene, rooms, ClearColor, _editor.Settings.Get(ViewportSettings.SafeMode), View.Antialias);
+        return new LevelLookRenderer(device).Render(scene, rooms, ClearColor, _settings.Get(ViewportSettings.SafeMode), View.Antialias);
     }
 
     private static ViewFaceHit? ToFaceHit(PickingResult? hit)
@@ -92,7 +91,7 @@ public partial class Panel3D
     private void RememberPointer(Point location, bool pressed)
     {
         // The pointer is hidden while the camera flies, and a preview ends with the first click.
-        if (_editor is null || _displayedSize.IsEmpty || _viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
+        if (_displayedSize.IsEmpty || _viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             return;
 
         var pixel = new Vector2(location.X, location.Y);
@@ -101,15 +100,6 @@ public partial class Panel3D
             _pointerTrail.Press(pixel, DisplayedView);
         else
             _pointerTrail.Move(pixel, DisplayedView);
-    }
-
-    private void FollowLevelRevision(IEditorEvent change)
-    {
-        if (change is Editor.LevelChangedEvent)
-            _pointerTrail.Clear();
-
-        if (change is Editor.LevelChangedEvent or IEditorRoomEvent or Editor.ObjectChangedEvent or Editor.RoomListChangedEvent)
-            _levelRevision++;
     }
 
     private List<ViewOption> GetShownOptions()
