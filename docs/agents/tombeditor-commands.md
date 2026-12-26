@@ -2808,7 +2808,7 @@ Reads the sectors of an area of a room, at most 256 sectors in all (any shape: 1
 
 **Set floor, ceiling or wall**. Action, recommended: Auto runs it without asking.
 
-Sets the sectors of an area to a floor, a ceiling or a wall. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
+Sets the sectors of an area to a floor, a ceiling or a wall. Both floor and ceiling make open sectors: floor takes a diagonal step off the floor, ceiling off the ceiling, and either takes a diagonal wall away as a whole. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 

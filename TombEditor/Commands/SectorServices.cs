@@ -376,8 +376,8 @@ public sealed class SectorServices : ISectorServices
 
         bool changed = arguments.Kind switch
         {
-            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false), triangles),
-            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true), triangles),
+            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false, wholeWalls: true), triangles),
+            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true, wholeWalls: true), triangles),
             SectorKind.Wall => EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region)),
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };

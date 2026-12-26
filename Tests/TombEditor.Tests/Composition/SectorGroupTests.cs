@@ -278,6 +278,31 @@ public class SectorGroupTests
     }
 
     [TestMethod]
+    [DataRow("floor")]
+    [DataRow("ceiling")]
+    public void ADiagonalWallThatBecomesOpenKeepsNoHalfInTheOtherSurface(string kind)
+    {
+        CommandRunResult? run = null;
+        (DiagonalSplit Floor, DiagonalSplit Ceiling)? left = null;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+            run = HostRuns.Run(editor, SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}, \"kind\": \"" + kind + "\"}", asAgent: true);
+            left = (sector.Floor.DiagonalSplit, sector.Ceiling.DiagonalSplit);
+        });
+
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, run?.Outcome, run?.Message);
+        Assert.AreEqual((DiagonalSplit.None, DiagonalSplit.None), left);
+    }
+
+    [TestMethod]
     public void ACommandThatFindsNothingToChangeAnswersThatNoSectorChanged()
     {
         string area = "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}";

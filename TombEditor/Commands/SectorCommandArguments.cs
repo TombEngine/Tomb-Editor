@@ -33,10 +33,10 @@ public enum VerticalDirection
 /// <summary>What a sector is set to.</summary>
 public enum SectorKind
 {
-    /// <summary>A floor sector; its floor has no diagonal step.</summary>
+    /// <summary>A floor sector; its floor has no diagonal step, and a diagonal wall is gone from its ceiling too.</summary>
     Floor,
 
-    /// <summary>A floor sector; its ceiling has no diagonal step.</summary>
+    /// <summary>A floor sector; its ceiling has no diagonal step, and a diagonal wall is gone from its floor too.</summary>
     Ceiling,
 
     /// <summary>A wall.</summary>
