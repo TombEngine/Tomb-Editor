@@ -109,6 +109,32 @@ public sealed class WadStaticBoxCommandTests : WadCommandTestBase
     }
 
     [TestMethod]
+    [DataRow("Normal scale to TR scale")]
+    [DataRow("Metasequoia MQO unscaled")]
+    [DataRow("Blender PLY")]
+    public void AnImportNamesTheAxesThatItsPresetMirrors(string preset)
+    {
+        string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");
+
+        try
+        {
+            File.WriteAllText(file, "o Step\nv 1 2 3\nv 4 2 3\nv 4 5 6\nv 1 5 6\nf 1 2 3 4\n");
+
+            ObjectDetails imported = Get<ObjectDetails>(WadToolCommandIds.StaticImport, new ImportStaticArguments(file, Slot: 50, Preset: preset));
+            Vector3 position = Wad.Statics[new WadStaticId(50)].Mesh.VertexPositions[0];
+            string[] mirrored = [.. new[] { (position.X, "x"), (position.Y, "y"), (position.Z, "z") }.Where(static axis => axis.Item1 < 0.0f).Select(static axis => axis.Item2)];
+
+            CollectionAssert.AreEqual(mirrored, imported.MirroredAxes?.ToArray(), "Every position of the file is above 0.");
+            CollectionAssert.AreEqual(mirrored, Get<ObjectDetails>(WadToolCommandIds.MeshImport, new ImportMeshArguments(s_static, file, Preset: preset)).MirroredAxes?.ToArray());
+            Assert.IsNull(Get<ObjectDetails>(WadToolCommandIds.ObjectGet, new ObjectArguments(s_static)).MirroredAxes);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
     public void AMeshThatTheBoxesOfTheAnimationsDoNotHoldIsImportedWithAWarning_UntilTheyAreCalculatedAgain()
     {
         string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");

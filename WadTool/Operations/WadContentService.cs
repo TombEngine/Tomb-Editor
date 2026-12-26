@@ -231,6 +231,13 @@ public sealed class WadContentService
         return replacement is not null && Commit("StepSetStaticProperties", wad, replacement);
     }
 
+    /// <summary>Names the axes on which an import changes the sign.</summary>
+    /// <param name="preset">The import preset, or <see langword="null"/> for the default.</param>
+    /// <returns>The axes of the wad: x, y and z, or fewer.</returns>
+    /// <exception cref="ArgumentException">No preset has the name.</exception>
+    public IReadOnlyList<string> GetMirroredAxes(string? preset)
+        => WadMeshFiles.GetMirroredAxes(WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName));
+
     /// <summary>Imports a 3D file as a new static of the destination wad, with its boxes at the bounds of the mesh.</summary>
     /// <param name="path">The 3D file.</param>
     /// <param name="slot">The slot, or <see langword="null"/> for the first free one.</param>
