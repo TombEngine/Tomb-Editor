@@ -21,7 +21,7 @@ namespace TombEditor.Commands.Triggers;
 /// <param name="EventSets">The list of event sets whose names it takes.</param>
 public sealed record TriggerParameterInfo(
     [property: Description("The parameter: target, timer, extra or plugin.")] TriggerParameterName Name,
-    [property: Description("Whether the parameter is unused for this trigger and target type: leave it out.")] bool Unused,
+    [property: Description("Whether the parameter is unused for this trigger and target type: leave it out. The timer and the extra of a flip effect (TR4 and TRNG) need the target of the question first, and the target and the extra of a TRNG action or condition its timer.")] bool Unused,
     [property: Description("Whether the parameter takes a number.")] bool Numbers,
     [property: Description("Whether it takes any number from minNumber to maxNumber, and not only the numbers of its list.")] bool AnyNumber,
     [property: Description("The lowest number that the parameter keeps when it takes any number: -128 for a timer, as in the trigger window of the editor, and 0 for the others; null otherwise.")] int? MinNumber,
@@ -51,11 +51,25 @@ public sealed record TriggerChoicePage(
     [property: Description("The position of the first number of this page among the matches, from 0.")] int Offset,
     [property: Description("The number of matches after this page; ask again with a larger offset to read them.")] int Remaining);
 
+/// <summary>What the parameters of a trigger take for one target type, in short words.</summary>
+/// <param name="TargetType">The target type.</param>
+/// <param name="Target">What the target takes.</param>
+/// <param name="Timer">What the timer takes.</param>
+/// <param name="Extra">What the extra parameter takes.</param>
+/// <param name="Plugin">What the plugin takes.</param>
+public sealed record TriggerTargetTypeInfo(
+    [property: Description("The target type.")] TriggerTargetType TargetType,
+    [property: Description("What the target takes: a number with its range, one number of a list, an object with its kinds, a room, the name of an event set, or nothing (leave it out).")] string Target,
+    [property: Description("What the timer takes, in the same words.")] string Timer,
+    [property: Description("What the extra parameter takes, in the same words; null when it takes nothing.")] string? Extra,
+    [property: Description("What the plugin takes, in the same words; null when the target type uses no plugin.")] string? Plugin);
+
 /// <summary>What <c>triggers.options</c> answers.</summary>
 /// <param name="Engine">The game version of the level.</param>
 /// <param name="Types">The trigger types of the level.</param>
 /// <param name="Type">The trigger type that the answer is about.</param>
 /// <param name="TargetTypes">The target types of that trigger type.</param>
+/// <param name="Overview">What each target type takes.</param>
 /// <param name="TargetType">The target type that the parameters are about.</param>
 /// <param name="Parameters">What each parameter takes.</param>
 /// <param name="Choices">The page of numbers that was asked for.</param>
@@ -65,6 +79,7 @@ public sealed record TriggerOptionsResult(
     [property: Description("The trigger types that the level has.")] IReadOnlyList<TriggerType> Types,
     [property: Description("The trigger type that the target types and the parameters are about.")] TriggerType Type,
     [property: Description("The target types that this trigger type has in the level.")] IReadOnlyList<TriggerTargetType> TargetTypes,
+    [property: Description("What the parameters take for each of these target types, in short words, when no target type was asked; empty otherwise.")] IReadOnlyList<TriggerTargetTypeInfo> Overview,
     [property: Description("The target type that the parameters are about, or null when none was asked.")] TriggerTargetType? TargetType,
     [property: Description("What the target, the timer, the extra and the plugin take for the trigger type and the target type; empty when no target type was asked.")] IReadOnlyList<TriggerParameterInfo> Parameters,
     [property: Description("The page of numbers of the parameter that was asked with choices, or null.")] TriggerChoicePage? Choices,
