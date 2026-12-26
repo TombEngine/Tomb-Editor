@@ -16,7 +16,7 @@ phases and a design that the owner approves first.
 | 3 | A panel with the problems of the level | medium | open |
 | 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
 | 6 | Fog in the 3D view | medium | open |
-| 7 | Animated textures in the 3D view | medium | planned |
+| 7 | Animated textures in the 3D view | - | built, for the faces of rooms |
 | 8 | Position key frames for every mesh | medium here, small in the engine | waits for TombEngine |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
@@ -93,27 +93,6 @@ values of its own at first (color, start, end). Reading them from the script is 
 Classic engines treat bulbs differently (TR4 ignores the color).
 
 **Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
-
-## 7. Animated textures in the 3D view
-
-**Design.** The faces with an animated texture go into a small buffer of their own, whose texture coordinates are written
-again for each step of the animation; the rest of the room stays as it is. Two phases:
-
-1. Frame animations, on all engines.
-2. Scrolling textures (UVRotate, rivers, waterfalls), which need a wrap inside the texture tile in the shader.
-
-The 3D view draws only when something changes today. With this option on it draws all the time, so it is a toggle, it stops
-when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
-(`TexturePacking`) and must be shared, or the preview and the game will disagree about what moves.
-
-**For the user** (decided by the owner, 2026-12-25):
-
-- One toggle, "Animate textures", beside the other show and hide buttons of the 3D view, in the View menu and as a command. Off by default, so nobody
-  gets movement without asking, and remembered like the others.
-- It draws only when a picture changes, and pauses when the editor is in the background or no animated face is in view.
-- **A rough preview is enough.** Use the speed that the level stores (frames per second, scroll speed) where there is one, and one typical speed where
-  the game takes it from its script. No tables of speeds per engine and no reading of scripts.
-- Pictures for agents stay still.
 
 ## 8. Position keyframes for every mesh
 

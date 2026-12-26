@@ -227,7 +227,7 @@ public class LegacyConfigurationShape : ConfigurationBase
         "DrawPortals", "DrawAllRooms", "DrawHorizon",
         "DrawRoomNames", "DrawCardinalDirections",
         "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "AnimateTextures", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
         "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|",
         "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror","|",

@@ -1907,3 +1907,11 @@ had to leave out.
     - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
       says why.
     - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?
+14. "Animate textures" (View menu, and a button of the toolbar beside the slide directions; a toolbar of an older version gets it through "Customize..." in
+    its context menu) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored face and a triangle too, at about the speed and in the direction of the game. Compare one
+    waterfall with the game: the direction counts, not the exact speed.
+    - The Task Manager shows no load of the editor while another program is in front, while the window is minimized, in the 2D map, and while the
+      camera looks at a wall without an animated face. The textures go on as soon as the editor is back in front.
+    - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
+    - A large level with many animated faces: moving the camera feels as smooth as with the option off.
+    - The button stays pressed after a restart.
