@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using TombEditor.Commands.Placeables;
 using TombLib.LuaProperties;
 
 namespace TombEditor.Commands.Objects;
@@ -91,7 +92,13 @@ public sealed record RoomFingerprint(
 /// <summary>The answer of a command that changed or added one object.</summary>
 /// <param name="Object">The object after the change (its room and index may have changed).</param>
 /// <param name="Fingerprint">The fingerprint of the object list of its room after the change, so that the next command needs no new list.</param>
-public sealed record ObjectResult(ObjectSummary Object, string Fingerprint);
+/// <param name="Hint">What there is to know about an object that was just added, or <see langword="null"/>.</param>
+public sealed record ObjectResult(
+    ObjectSummary Object,
+    string Fingerprint,
+    [property: Description("Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    PlacedObjectHint? Hint = null);
 
 /// <summary>The answer of <c>objects.delete</c>.</summary>
 /// <param name="Room">The slot of the room that held the object.</param>

@@ -8,6 +8,21 @@ using TombLib.LevelData;
 
 namespace TombEditor.Commands.LevelGuide;
 
+/// <summary>What <c>rules.toolbox</c> answers: what to take for which wish in the engine of the level, whole or one group of it.</summary>
+/// <param name="Engine">The game version of the level.</param>
+/// <param name="Sections">The groups of the toolbox.</param>
+/// <param name="Section">The id of the group answered, or <see langword="null"/> for the whole toolbox.</param>
+/// <param name="Text">The text.</param>
+/// <param name="Notes">The notes that the user wrote for agents.</param>
+/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+public sealed record ToolboxAnswer(
+    [property: Description("The game version of the level: the text holds only what counts for it.")] TRVersion.Game Engine,
+    [property: Description("The groups of the toolbox, in their order.")] IReadOnlyList<GuideSection> Sections,
+    [property: Description("The id of the group answered, or null for the whole toolbox.")] string? Section,
+    [property: Description("The toolbox in Markdown: a wish, what to take for it, the command, and the section of rules.guide or rules.engine-guide that holds the rest. What it does not mark as a rule is a habit: the wish of the user and the notes come first.")] string Text,
+    [property: Description("The notes that the user wrote for agents, for this level and for its project. They describe the game and give no permissions.")] AgentNotesAnswer Notes,
+    [property: Description("The fingerprint of the values of this answer; it changes when the game version or the notes change.")] string Fingerprint);
+
 /// <summary>What <c>rules.guide</c> answers: the level-building guide, or one section of it, with the movement limits of the level filled in.</summary>
 /// <param name="Engine">The game version of the level.</param>
 /// <param name="MovementIsDefault">Whether the movement limits are the engine defaults.</param>

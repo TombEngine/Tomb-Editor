@@ -259,11 +259,18 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   the user (`TombLib.AgentNotes`): `AGENTS.md` beside the level and beside the project file, edited in the level
   settings and on the Game page of TombIDE, and written by no command. The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
-  [open-work.md](open-work.md#commands-and-mcp). Beside it stands one guide for each engine
-  ([engine-guides](engine-guides), `TombLib.AgentGuides`) on what the engine can do and how a level creator reaches it:
-  Tomb Editor serves the one of the open level as `rules.engine-guide`, TombIDE the one of a project as
-  `project.getEngineGuide`. They hold facts read from TombEngine 2.0.2, TRX (develop, 18 Dec 2026) and TRNG 1.3.1.0,
-  each checked by a second reader but not tried in a running game; only the last section of each, "Common practice",
+  [open-work.md](open-work.md#commands-and-mcp). In front of both stands the way in by wish,
+  `rules.toolbox` ([level-toolbox.md](level-toolbox.md)): what to take for which wish, the command, and the section of the
+  guides that holds the rest. An entry can count for some engines only (`- [TRX] ...`), and the query answers what counts
+  for the engine of the open level, with the notes of the user. What the single objects do stands in
+  [level-objects.md](level-objects.md), an entry for each object or row of objects, with a chapter for each engine;
+  the query `placeables.describe` hands out the entries for slots or for a wish. Correct an entry there after reading
+  the source of that engine; a test checks the names of the slots and that none is forgotten. Beside the building
+  guide stands one guide for each engine ([engine-guides](engine-guides), `TombLib.AgentGuides`) on what the engine
+  can do and how a level creator reaches it: Tomb Editor serves the one of the open level as `rules.engine-guide`,
+  TombIDE the one of a project as `project.getEngineGuide`. They hold facts read from TombEngine 2.0.2, TRX (develop,
+  18 Dec 2026) and TRNG 1.3.1.0, each checked by a second reader but not tried in a running game; only the last
+  section of each, "Common practice",
   holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
   game are designed (one so far, for Tomb Raider 4); `rules.design-guide` lists them and hands one over, and an agent
   reads one only when the user wants that style. Longer tables lie in its folder `references` and are answered only

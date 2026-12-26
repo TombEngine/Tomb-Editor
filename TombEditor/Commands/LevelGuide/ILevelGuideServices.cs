@@ -4,9 +4,15 @@ using TombLib.AgentGuides;
 
 namespace TombEditor.Commands.LevelGuide;
 
-/// <summary>The core of the level guide group: the level-building guide for agents with the movement limits of the level filled in, and the guide on its engine.</summary>
+/// <summary>The core of the level guide group: the toolbox, which says what to take for which wish, the level-building guide for agents with the movement limits of the level filled in, and the guide on its engine.</summary>
 public interface ILevelGuideServices
 {
+    /// <summary>Reads what to take for which wish in the engine of the level, whole or one group of it.</summary>
+    /// <param name="arguments">The group to read.</param>
+    /// <returns>The text, with only what counts for the engine of the level.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The toolbox has no group of the given id.</exception>
+    ToolboxAnswer ReadToolbox(ToolboxArguments arguments);
+
     /// <summary>Reads the guide, or one section of it.</summary>
     /// <param name="arguments">The section to read.</param>
     /// <returns>The text with the movement limits of the level.</returns>
