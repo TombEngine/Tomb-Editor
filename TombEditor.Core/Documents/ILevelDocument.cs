@@ -26,7 +26,11 @@ public interface ILevelDocument
     int IncrementReference { get; }
 
     /// <summary>Marks the level as changed since it was saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was not marked yet.</summary>
-    void MarkChanged();
+    /// <param name="what">
+    /// What changed, in a few English words, for the log of the unsaved changes (<see cref="ILevelChangeLog"/>). A change that no undo step records has to give it, because nothing else
+    /// tells why the level is unsaved.
+    /// </param>
+    void MarkChanged(string? what = null);
 
     /// <summary>Marks the level as saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was marked as changed.</summary>
     void MarkSaved();

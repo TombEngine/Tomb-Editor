@@ -7,12 +7,12 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.AgentSession;
 
 /// <summary>
-/// The Agent session command group: the Query that answers what agents changed in this session, step by step, for the user to review (<see cref="IAgentSessionServices"/>). The group
+/// The Agent session command group: the Queries that answer what agents changed in this session, step by step, for the user to review, and what anybody changed since the level was saved (<see cref="IAgentSessionServices"/>). The group
 /// claims no interactive command.
 /// </summary>
 /// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The query.</param>
+/// <param name="services">The queries.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
 public sealed class AgentSessionCommandContributor(
     InteractiveCommandRunner runner,
@@ -31,5 +31,6 @@ public sealed class AgentSessionCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<AgentSummaryArguments, AgentSummaryResult>(AgentSessionCommandIds.Summary, "AgentSession.Summary", services.Summary);
+        yield return Query<UnsavedChangesArguments, UnsavedChangesResult>(AgentSessionCommandIds.UnsavedChanges, "AgentSession.UnsavedChanges", services.UnsavedChanges);
     }
 }
