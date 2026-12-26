@@ -119,15 +119,15 @@ public class GhostBlockDiagonalCommandsTests
         editor.UndoManager.Selection.SelectObjects([first, second]);
         editor.UndoManager.ClearAll();
 
-        GhostBlockDiagonalCommands.Set(editor, DiagonalTarget.Wall);
+        editor.Service<GhostBlockDiagonalCommands>().Set(DiagonalTarget.Wall);
         DiagonalSplit split = first.Floor.DiagonalSplit;
-        GhostBlockDiagonalCommands.Turn(editor, GhostBlockDiagonalCommands.GetTargets(editor, second));
+        editor.Service<GhostBlockDiagonalCommands>().Turn(editor.Service<GhostBlockDiagonalCommands>().GetTargets(second));
 
         Assert.IsTrue(first.HasWallHalf && second.HasWallHalf);
         Assert.AreNotEqual(split, first.Floor.DiagonalSplit);
         Assert.AreEqual(first.Floor, second.Floor);
 
-        GhostBlockDiagonalCommands.Remove(editor, GhostBlockDiagonalCommands.GetTargets(editor, first));
+        editor.Service<GhostBlockDiagonalCommands>().Remove(editor.Service<GhostBlockDiagonalCommands>().GetTargets(first));
         Assert.IsFalse(first.HasDiagonal || second.HasDiagonal);
 
         editor.UndoManager.Undo();
@@ -158,7 +158,7 @@ public class GhostBlockDiagonalCommandsTests
         var messages = new List<string>();
         editor.EditorEventRaised += raised => messages.AddRange(raised is Editor.MessageEvent message ? [message.Message] : []);
 
-        GhostBlockDiagonalCommands.Set(editor, DiagonalTarget.FloorStep);
+        editor.Service<GhostBlockDiagonalCommands>().Set(DiagonalTarget.FloorStep);
 
         Assert.IsFalse(ghostBlock.HasDiagonal);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
@@ -173,8 +173,8 @@ public class GhostBlockDiagonalCommandsTests
         GhostBlockInstance other = Add(editor, 4, 4);
         editor.SelectedObject = selected;
 
-        CollectionAssert.AreEqual(new[] { other }, GhostBlockDiagonalCommands.GetTargets(editor, other).ToArray());
-        CollectionAssert.AreEqual(new[] { selected }, GhostBlockDiagonalCommands.GetTargets(editor, selected).ToArray());
+        CollectionAssert.AreEqual(new[] { other }, editor.Service<GhostBlockDiagonalCommands>().GetTargets(other).ToArray());
+        CollectionAssert.AreEqual(new[] { selected }, editor.Service<GhostBlockDiagonalCommands>().GetTargets(selected).ToArray());
     }
 
     [TestMethod]

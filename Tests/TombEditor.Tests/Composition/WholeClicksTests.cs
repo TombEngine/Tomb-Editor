@@ -124,7 +124,7 @@ public class WholeClicksTests
         {
             int before = handles.Hall.Sectors[6, 2].Floor.XnZn;
 
-            SectorServices.For(editor).Raise(new RaiseArguments(0, new SectorRect(6, 2, 6, 2), 64));
+            editor.Service<UserSectorServices>().Raise(new RaiseArguments(0, new SectorRect(6, 2, 6, 2), 64));
 
             Assert.AreEqual(before + 64, handles.Hall.Sectors[6, 2].Floor.XnZn);
         });

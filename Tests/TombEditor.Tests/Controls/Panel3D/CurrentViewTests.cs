@@ -525,13 +525,7 @@ public sealed class CurrentViewTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel(
-                rig.Provider.GetRequiredService<ILevelSessionHost>(),
-                rig.Provider.GetRequiredService<IViewportService>(),
-                rig.Provider.GetRequiredService<ISectorColoring>(),
-                rig.Provider.GetRequiredService<CameraRequests>(),
-                rig.Provider.GetRequiredService<ViewReader>(),
-                static (_, _) => { });
+            using LevelPanel panel = ViewportRig.CreatePanel(rig);
 
             var window = new Window { Content = panel, Width = 320, Height = 320, Left = -10000, ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
 

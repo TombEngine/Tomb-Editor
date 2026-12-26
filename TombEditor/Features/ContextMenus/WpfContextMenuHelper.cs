@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands.Objects;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.Icons;
 using TombLib.LevelData;
@@ -52,8 +53,8 @@ internal static class WpfContextMenuHelper
     /// <summary>
     /// Build the item that adds a flyby camera to a sector. The camera follows the selected one, which renumbers the cameras after it, in one undo step.
     /// </summary>
-    public static MenuItem FlybyCameraItem(Editor editor, Room room, VectorInt2 sector)
-        => Item("Add flyby camera", "Objects/movie_projector", () => ObjectPlacement.AddFlybyCamera(editor, room, sector));
+    public static MenuItem FlybyCameraItem(ICurrent<ObjectPlacement> placement, Room room, VectorInt2 sector)
+        => Item("Add flyby camera", "Objects/movie_projector", () => placement.Value.AddFlybyCamera(room, sector));
 
     /// <summary>
     /// Build a styled separator that matches the active DarkUI theme.

@@ -48,12 +48,12 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
     /// <summary>
     /// Gives an object that has no Lua name a generated one, in one undo step, and announces the change. An object with a name stays as it is.
     /// </summary>
-    /// <param name="editor">The editor that has the level of the object open.</param>
+    /// <param name="undo">The undo history of the level of the object.</param>
     /// <param name="target">The object.</param>
-    public static void GenerateMissing(Editor editor, PositionAndScriptBasedObjectInstance target)
+    public static void GenerateMissing(EditorUndoManager undo, PositionAndScriptBasedObjectInstance target)
     {
-        if (GenerateMissing(editor.UndoManager, [target]) > 0)
-            editor.ObjectChange(target, ObjectChangeType.Change);
+        if (GenerateMissing(undo, [target]) > 0)
+            undo.Document.AnnounceObjectChange(target, ObjectChangeType.Change);
     }
 
     private static int GenerateMissing(EditorUndoManager undo, IEnumerable<PositionAndScriptBasedObjectInstance> objects)

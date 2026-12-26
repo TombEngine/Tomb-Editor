@@ -29,12 +29,12 @@ public sealed class ObjectPlacementTests
         {
             if (fromMenu)
             {
-                ObjectPlacement.AddFlybyCamera(editor, scenario.Room1, new VectorInt2(4, 4));
+                editor.Service<ObjectPlacement>().AddFlybyCamera(scenario.Room1, new VectorInt2(4, 4));
             }
             else
             {
                 editor.Service<ObjectClickPlacement>().BeginPlacement(AddableObjectKind.FlybyCamera);
-                ObjectPlacement.Place(editor, (IEditorActionPlace)editor.Action, scenario.Room1, new VectorInt2(4, 4));
+                editor.Service<ObjectPlacement>().Place((IEditorActionPlace)editor.Action, scenario.Room1, new VectorInt2(4, 4));
             }
 
             CollectionAssert.AreEqual(new[] { 0, 2, 3 }, cameras.Select(static camera => (int)camera.Number).ToArray());
@@ -48,6 +48,6 @@ public sealed class ObjectPlacementTests
         using var scenario = new RoomStructureScenario();
 
         scenario.Editor.SelectedObject = null;
-        scenario.AssertRoundTrip(() => ObjectPlacement.AddFlybyCamera(scenario.Editor, scenario.Room1, new VectorInt2(4, 4)));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectPlacement>().AddFlybyCamera(scenario.Room1, new VectorInt2(4, 4)));
     }
 }

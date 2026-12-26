@@ -409,7 +409,7 @@ public class EditorLightingGatewayTests
         editor.UpdateRoomLighting(destinationRoom);
         lightingEvents.Clear();
 
-        ObjectInteractiveCommands.MoveToRoom(editor, secondLight, sourceRoom);
+        editor.Service<ObjectInteractiveCommands>().MoveToRoom(secondLight, sourceRoom);
 
         Assert.AreSame(sourceRoom, secondLight.Room);
         Assert.IsFalse(sourceRoom.PendingRelight);

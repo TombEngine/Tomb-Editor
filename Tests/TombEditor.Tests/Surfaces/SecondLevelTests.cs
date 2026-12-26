@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
@@ -116,6 +117,9 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
+    // The namespaces of what stays when another level opens: the panels and the menus.
+    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Features.ContextMenus"];
+
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()
     {
@@ -126,7 +130,7 @@ public sealed class SecondLevelTests
         Assert.IsTrue(services.Contains(typeof(ISelectionService)) && services.Contains(typeof(LevelSession)) && services.Contains(typeof(EditorUndoManager)), "The registrations are read.");
 
         Type[] panels = [.. typeof(Editor).Assembly.GetTypes()
-            .Where(static type => type.Namespace?.StartsWith("TombEditor.Features.DockableViews", StringComparison.Ordinal) == true || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
+            .Where(static type => s_viewNamespaces.Any(name => type.Namespace?.StartsWith(name, StringComparison.Ordinal) == true) || type == typeof(ObjectClipboard) || type == typeof(RoomClipboard) || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
             .Where(type => !services.Contains(type) && !type.Name.StartsWith('<'))];
 
         Assert.IsTrue(panels.Contains(typeof(RoomsViewModel)), "The panels are read.");

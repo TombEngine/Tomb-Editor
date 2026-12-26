@@ -142,7 +142,7 @@ public class TrianglesByAgentsTests
         => WithEditor(FixtureKind.Tr2, null, static editor =>
         {
             editor.Level.Settings.OnlySquareSurfaces = true;
-            SectorServices.For(editor).SetDiagonal(new SetDiagonalArguments(0, new SectorRect(6, 2, 6, 2), DiagonalTarget.Wall));
+            editor.Service<UserSectorServices>().SetDiagonal(new SetDiagonalArguments(0, new SectorRect(6, 2, 6, 2), DiagonalTarget.Wall));
 
             Assert.IsTrue(editor.Level.Rooms[0]!.Sectors[6, 2].IsDiagonalWall);
         });

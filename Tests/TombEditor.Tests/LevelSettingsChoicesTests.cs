@@ -171,12 +171,12 @@ public sealed class LevelSettingsChoicesTests
 
         _ = editor.SelectedRoom.AddObject(editor.Level, moveable);
 
-        AssertMarks(editor, true, () => LuaNamesUndoInstance.GenerateMissing(editor, moveable));
+        AssertMarks(editor, true, () => LuaNamesUndoInstance.GenerateMissing(editor.UndoManager, moveable));
 
         string name = moveable.LuaName;
 
         Assert.IsFalse(string.IsNullOrEmpty(name));
-        AssertMarks(editor, false, () => LuaNamesUndoInstance.GenerateMissing(editor, moveable));
+        AssertMarks(editor, false, () => LuaNamesUndoInstance.GenerateMissing(editor.UndoManager, moveable));
         Assert.AreEqual(name, moveable.LuaName);
 
         editor.UndoManager.Undo();

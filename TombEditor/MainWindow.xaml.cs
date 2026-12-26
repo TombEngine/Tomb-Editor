@@ -168,7 +168,7 @@ public partial class MainWindow : Window, IShellCommands
         panels.AttachTo(this);
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
-        _panel3D = services.GetRequiredService<Func<Editor, Panel3D>>()(editor);
+        _panel3D = panels.CreateViewport(editor);
 
         if (initializeViewports)
             _panel3D.InitializeRendering();

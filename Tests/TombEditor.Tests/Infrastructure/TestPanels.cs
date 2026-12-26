@@ -1,4 +1,6 @@
 using TombEditor.Composition;
+using TombEditor.Features.ContextMenus;
+using TombEditor.Features.DockableViews;
 using TombEditor.Sessions;
 using TombLib.WPF.Services;
 
@@ -12,6 +14,19 @@ internal static class TestPanels
     /// <returns>What attaches panels.</returns>
     public static DockPanels Of(Editor editor)
         => new(new Services(editor.Service<LevelSession>().Services));
+
+    /// <summary>Gets what attaches panels to an editor, with another way to open windows.</summary>
+    /// <param name="editor">The editor, which has a level open.</param>
+    /// <param name="actions">What the panels ask of the window.</param>
+    /// <returns>What attaches panels.</returns>
+    public static DockPanels Of(Editor editor, IPanelActions actions)
+        => new(new Services(editor.Service<LevelSession>().Services), actions);
+
+    /// <summary>Makes the menus of the 3D view.</summary>
+    /// <param name="editor">The editor, which has a level open.</param>
+    /// <returns>The menus.</returns>
+    public static ViewportMenus MakeMenus(this Editor editor)
+        => Of(editor).CreateMenus(editor);
 
     /// <summary>Makes a part of a panel, such as its view model.</summary>
     /// <typeparam name="T">The type.</typeparam>

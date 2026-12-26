@@ -256,7 +256,7 @@ public class TriggerReferenceUndoTests
         var inside = AddTrigger(scenario.Room2, RoomTimerTrigger(scenario.Room2, new RectangleInt2(5, 5, 5, 5)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1, scenario.Room2], null));
 
         // After the last redo the rooms are merged: nothing is deleted, and nothing points at the merged room any more.
         Assert.IsNull(scenario.Level.Rooms[2]);
@@ -288,7 +288,7 @@ public class TriggerReferenceUndoTests
         var byBase = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1, scenario.Room2], null));
 
         Assert.AreSame(scenario.Room3, byFlip.Room);
         Assert.AreSame(keptFlip, byFlip.Timer, "The trigger that held the merged flip room must hold the kept flip room.");
@@ -391,7 +391,7 @@ public class TriggerReferenceUndoTests
         var byKeptFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(keptFlip, new RectangleInt2(7, 7, 7, 7)));
 
         scenario.Editor.UndoManager.ClearAll();
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1, scenario.Room2], null));
 
         Assert.AreSame(scenario.Room3, byMerged.Room);
         Assert.AreSame(scenario.Room1, byMerged.Timer, "A merged room without a flip room goes into the kept base room.");

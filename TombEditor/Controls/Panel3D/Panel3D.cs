@@ -17,10 +17,8 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using TombEditor.Commands;
-using TombEditor.Commands.Navigation;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Features.FlybyTimeline.Preview;
-using TombEditor.Rooms;
-using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -155,6 +153,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly ISectorColoring _coloring;
         // Opens the window of an object, which belongs to a feature slice.
         private readonly Action<ObjectInstance, IWindowOwner> _editObject;
+        private readonly ViewportMenus _menus;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _readerAttachment;
         private Vector3? _currentRoomLastPos;
@@ -215,7 +214,7 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject)
+        internal Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject, ViewportMenus menus)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
@@ -223,6 +222,7 @@ namespace TombEditor.Controls.Panel3D
             _viewport = viewport;
             _coloring = coloring;
             _editObject = editObject;
+            _menus = menus;
 
             if (Editor.Instance is not null)
             {

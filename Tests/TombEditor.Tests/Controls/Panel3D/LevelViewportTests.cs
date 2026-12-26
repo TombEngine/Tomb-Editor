@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -1466,24 +1467,13 @@ public sealed class LevelViewportTests
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new FailingPanel(rig);
+            using LevelPanel panel = ViewportRig.CreatePanel(rig);
+            Exception failure = outOfMemory ? new InsufficientMemoryException() : new InvalidOperationException("The device was lost.");
 
-            panel.Fail(outOfMemory ? new InsufficientMemoryException() : new InvalidOperationException("The device was lost."));
+            _ = typeof(RenderingPanel).GetMethod("ReportRenderingError", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(panel, [failure]);
 
             Assert.AreEqual(outOfMemory, rig.Editor.Settings.Get(ViewportSettings.SafeMode));
         });
-    }
-
-    private sealed class FailingPanel(SurfaceRig rig) : LevelPanel(
-        rig.Provider.GetRequiredService<ILevelSessionHost>(),
-        rig.Provider.GetRequiredService<IViewportService>(),
-        rig.Provider.GetRequiredService<ISectorColoring>(),
-        rig.Provider.GetRequiredService<CameraRequests>(),
-        rig.Provider.GetRequiredService<ViewReader>(),
-        static (_, _) => { })
-    {
-        public void Fail(Exception exception)
-            => ReportRenderingError(exception);
     }
 
     private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
@@ -1494,13 +1484,7 @@ public sealed class LevelViewportTests
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel(
-                rig.Provider.GetRequiredService<ILevelSessionHost>(),
-                rig.Provider.GetRequiredService<IViewportService>(),
-                rig.Provider.GetRequiredService<ISectorColoring>(),
-                rig.Provider.GetRequiredService<CameraRequests>(),
-                rig.Provider.GetRequiredService<ViewReader>(),
-                static (_, _) => { });
+            using LevelPanel panel = ViewportRig.CreatePanel(rig);
             panel.InitializeRendering();
 
             var window = new Window

@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -80,7 +81,7 @@ public partial class EngineAnswersTests
 
     private static void AskWhatTheContextMenusOffer(EngineTable table, EngineBench bench)
     {
-        table.Ask("context menu: items that a sector adds", engine => ItemsOf(SectorWpfContextMenu.Show(bench.Open(engine).Editor, null!, bench.Handles.Hall, new VectorInt2(6, 2), null))
+        table.Ask("context menu: items that a sector adds", engine => ItemsOf(bench.Open(engine).Editor.MakeMenus().OfSector.Show(null!, bench.Handles.Hall, new VectorInt2(6, 2), null))
             .Where(static item => item.StartsWith("Add ", StringComparison.Ordinal)));
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects)
@@ -89,7 +90,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return ItemsOf(MaterialObjectWpfContextMenu.Show(bench.Editor, null!, instance, null));
+                return ItemsOf(bench.Editor.MakeMenus().OfObject.Show(null!, instance, null));
             });
         }
     }

@@ -4,7 +4,6 @@ using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.ContextMenus;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombLib;
@@ -89,16 +88,14 @@ namespace TombEditor.Controls.Panel3D
             if (picking is PickingResultObject pickedObject)
             {
                 if (pickedObject.ObjectInstance is ISpatial)
-                    _currentWpfContextMenu = MaterialObjectWpfContextMenu.Show(_editor, this, pickedObject.ObjectInstance, this);
+                    _currentWpfContextMenu = _menus.OfObject.Show(this, pickedObject.ObjectInstance, this);
             }
             else if (picking is PickingResultSector pickedSector)
             {
                 if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pickedSector.Pos))
-                    _currentWpfContextMenu = SelectedGeometryWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, this);
+                    _currentWpfContextMenu = _menus.OfSelection.Show(this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, this);
                 else
-                    _currentWpfContextMenu = SectorWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, pickedSector.Pos, this);
+                    _currentWpfContextMenu = _menus.OfSector.Show(this, pickedSector.Room, pickedSector.Pos, this);
             }
         }
     }

@@ -205,7 +205,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
 
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.For(scenario.Editor).Split(null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomInteractiveCommands>().Split(null));
 
         Assert.AreEqual(5, scenario.Level.ExistingRooms.Count);
 
@@ -223,7 +223,7 @@ public class RoomStructureUndoTests
         var size = scenario.Room1.SectorSize;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(0, 0), End = new VectorInt2(18, 6) };
 
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.For(scenario.Editor).Split(null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomInteractiveCommands>().Split(null));
 
         Assert.AreNotEqual(size, scenario.Room1.SectorSize);
 
@@ -241,7 +241,7 @@ public class RoomStructureUndoTests
         scenario.Editor.SelectedRoom = scenario.Room1;
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
 
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.For(scenario.Editor).Split(null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomInteractiveCommands>().Split(null));
 
         Assert.AreEqual(7, scenario.Level.ExistingRooms.Count);
 
@@ -255,7 +255,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        RoomInteractiveCommands.For(scenario.Editor).Split(null);
+        scenario.Editor.Service<RoomInteractiveCommands>().Split(null);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
@@ -292,7 +292,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
 
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1, scenario.Room2], null));
 
         Assert.IsNotNull(scenario.Level.Rooms[1]);
         Assert.IsNull(scenario.Level.Rooms[2]);
@@ -312,7 +312,7 @@ public class RoomStructureUndoTests
         scenario.Editor.Service<FlipRooms>().Make(scenario.Room2, 2);
         scenario.Editor.UndoManager.ClearAll();
 
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1, scenario.Room2], null));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1, scenario.Room2], null));
     }
 
     [TestMethod]
@@ -320,7 +320,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        RoomInteractiveCommands.Merge(scenario.Editor, [scenario.Room1], null);
+        scenario.Editor.Service<RoomStructureCommands>().Merge([scenario.Room1], null);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
@@ -505,7 +505,7 @@ public class RoomStructureUndoTests
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
         var before = scenario.Fingerprint;
 
-        RoomInteractiveCommands.For(scenario.Editor).Split(null);
+        scenario.Editor.Service<RoomInteractiveCommands>().Split(null);
         var pasted = scenario.AddForeignRoom(9);
 
         scenario.Editor.UndoManager.Undo();
@@ -629,7 +629,7 @@ public class RoomStructureUndoTests
         using var scenario = new RoomStructureScenario();
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
 
-        RoomInteractiveCommands.For(scenario.Editor).Split(null);
+        scenario.Editor.Service<RoomInteractiveCommands>().Split(null);
         var splitRoom = scenario.Level.Rooms[4];
         Assert.IsNotNull(splitRoom);
 
@@ -694,7 +694,7 @@ public class RoomStructureUndoTests
         var before = scenario.Fingerprint;
         var slots = (Room?[])scenario.Level.Rooms.Clone();
 
-        RoomInteractiveCommands.For(scenario.Editor).Split(null);
+        scenario.Editor.Service<RoomInteractiveCommands>().Split(null);
 
         Assert.AreEqual(before, scenario.Fingerprint);
         scenario.AssertSlots(slots);

@@ -34,7 +34,7 @@ public class ObjectListViewTests
             Assert.AreSame(scenario.Light, ((ObjectEntry)list.SelectedItems[0]!).Instance);
             Assert.AreEqual(1, list.SelectedItems.Count);
 
-            ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
+            scenario.Editor.Service<ObjectSelectionCommands>().ToggleSelection(scenario.Camera);
 
             Assert.AreEqual(2, list.SelectedItems.Count);
             Assert.AreEqual(2, ((ObjectGroup)scenario.Editor.SelectedObject).Count());

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -62,7 +63,7 @@ public class GhostBlockContextMenuTests
 
     private static MenuItem[] Open(Editor editor, GhostBlockInstance ghostBlock)
     {
-        ContextMenu menu = MaterialObjectWpfContextMenu.Show(editor, null!, ghostBlock, null);
+        ContextMenu menu = editor.MakeMenus().OfObject.Show(null!, ghostBlock, null);
         menu.IsOpen = false;
 
         return [.. menu.Items.OfType<MenuItem>()];

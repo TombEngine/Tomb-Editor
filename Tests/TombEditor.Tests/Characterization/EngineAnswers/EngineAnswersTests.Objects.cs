@@ -68,7 +68,8 @@ public partial class EngineAnswersTests
             {
                 var instance = (PositionAndScriptBasedObjectInstance)create();
 
-                ObjectPlacement.Place(bench.Editor, instance, bench.Open(engine).Handles.Hall, new VectorInt2(6, 2));
+                Room hall = bench.Open(engine).Handles.Hall;
+                bench.Editor.Service<ObjectPlacement>().Place(instance, hall, new VectorInt2(6, 2));
 
                 return Identity(instance);
             });
@@ -77,7 +78,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => ObjectInteractiveCommands.Rename(bench.Editor, instance, null));
+                return bench.Do(() => bench.Editor.Service<ObjectInteractiveCommands>().Rename(instance, null));
             });
 
             table.Ask($"objects.rename: {name}", engine =>

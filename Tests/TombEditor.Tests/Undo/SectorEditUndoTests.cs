@@ -28,7 +28,7 @@ public sealed class SectorEditUndoTests
     {
         using var scenario = new RoomStructureScenario();
         Editor editor = scenario.Editor;
-        var services = SectorServices.For(editor);
+        var services = editor.Service<UserSectorServices>();
         const int Hall = 0;
 
         // A step that can be redone, on a flat room.

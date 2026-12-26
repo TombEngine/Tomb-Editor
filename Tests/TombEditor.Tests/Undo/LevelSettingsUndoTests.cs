@@ -426,7 +426,7 @@ public class LevelSettingsUndoTests
         Assert.AreEqual(0, target.Level.Settings.ImportedGeometries.Count);
         Assert.IsFalse(target.UndoManager.UndoPossible);
 
-        ObjectPlacement.Place(target, new EditorActionPlace(false, (_, _) => clipboard.MergeGetSingleObject(target)), target.SelectedRoom, new VectorInt2(3, 3));
+        target.Service<ObjectPlacement>().Place(new EditorActionPlace(false, (_, _) => clipboard.MergeGetSingleObject(target)), target.SelectedRoom, new VectorInt2(3, 3));
 
         AssertPasted(1);
         target.UndoManager.Undo();

@@ -32,17 +32,17 @@ public sealed class ObjectActionsTests
         foreach (TRVersion.Game game in new[] { TRVersion.Game.TRNG, TRVersion.Game.TombEngine })
         {
             foreach (EditorMode mode in new[] { EditorMode.Geometry, EditorMode.Lighting })
-                log.Write($"light in {game}, mode {mode}", s => s.Editor.Mode = mode, static s => ObjectPlacement.Place(s.Editor, new LightInstance(LightType.Point), s.Room1, s_sector), game);
+                log.Write($"light in {game}, mode {mode}", s => s.Editor.Mode = mode, static s => s.Editor.Service<ObjectPlacement>().Place(new LightInstance(LightType.Point), s.Room1, s_sector), game);
 
-            log.Write($"static mesh in {game}", static s => { }, static s => ObjectPlacement.Place(s.Editor, new StaticInstance(), s.Room1, s_sector), game);
-            log.Write($"static mesh that keeps its name and id in {game}", static s => { }, static s => ObjectPlacement.Place(s.Editor, new StaticInstance { LuaName = "kept", ScriptId = 77 }, s.Room1, s_sector), game);
-            log.Write($"memo in {game}", static s => { }, static s => ObjectPlacement.Place(s.Editor, new MemoInstance(), s.Room1, s_sector), game);
-            log.Write($"group with a light in {game}", static s => s.Editor.Mode = EditorMode.Lighting, static s => ObjectPlacement.Place(s.Editor, NewGroup(), s.Room1, s_sector), game);
+            log.Write($"static mesh in {game}", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new StaticInstance(), s.Room1, s_sector), game);
+            log.Write($"static mesh that keeps its name and id in {game}", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new StaticInstance { LuaName = "kept", ScriptId = 77 }, s.Room1, s_sector), game);
+            log.Write($"memo in {game}", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new MemoInstance(), s.Room1, s_sector), game);
+            log.Write($"group with a light in {game}", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<ObjectPlacement>().Place(NewGroup(), s.Room1, s_sector), game);
             log.Write($"names after the placement of a group in {game}", static s => { }, static s =>
             {
                 ObjectGroup group = NewGroup();
 
-                ObjectPlacement.Place(s.Editor, group, s.Room1, s_sector);
+                s.Editor.Service<ObjectPlacement>().Place(group, s.Room1, s_sector);
 
                 return string.Join(", ", group.Select(static member => member is PositionAndScriptBasedObjectInstance scripted ? $"'{scripted.LuaName}' {scripted.ScriptId}" : "none"));
             }, game);
@@ -60,17 +60,17 @@ public sealed class ObjectActionsTests
             }, game);
         }
 
-        log.Write("ghost block", static s => { }, static s => ObjectPlacement.Place(s.Editor, new GhostBlockInstance(), s.Room1, s_sector));
-        log.Write("second ghost block", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = s_sector }), static s => ObjectPlacement.Place(s.Editor, new GhostBlockInstance(), s.Room1, s_sector));
-        log.Write("ghost block in a wall", static s => { }, static s => ObjectPlacement.Place(s.Editor, new GhostBlockInstance(), s.Room1, new VectorInt2(4, 0)));
-        log.Write("trigger, which has no place", static s => { }, static s => ObjectPlacement.Place(s.Editor, new TriggerInstance(new RectangleInt2(1, 1, 1, 1)), s.Room1, s_sector));
+        log.Write("ghost block", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new GhostBlockInstance(), s.Room1, s_sector));
+        log.Write("second ghost block", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = s_sector }), static s => s.Editor.Service<ObjectPlacement>().Place(new GhostBlockInstance(), s.Room1, s_sector));
+        log.Write("ghost block in a wall", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new GhostBlockInstance(), s.Room1, new VectorInt2(4, 0)));
+        log.Write("trigger, which has no place", static s => { }, static s => s.Editor.Service<ObjectPlacement>().Place(new TriggerInstance(new RectangleInt2(1, 1, 1, 1)), s.Room1, s_sector));
         log.Write("moveable in a flip room", static s =>
         {
             Room flip = s.Room3.Clone(s.Level);
 
             s.Level.Rooms[4] = flip;
             (s.Room3.AlternateRoom, s.Room3.AlternateGroup, flip.AlternateBaseRoom, flip.AlternateGroup) = (flip, 0, s.Room3, 0);
-        }, static s => ObjectPlacement.Place(s.Editor, new MoveableInstance(), s.Level.Rooms[4], s_sector));
+        }, static s => s.Editor.Service<ObjectPlacement>().Place(new MoveableInstance(), s.Level.Rooms[4], s_sector));
         log.Write("object on a slope, between two sectors, that nothing selects", static s => s.Room1.Sectors[12, 4].SetHeight(SectorVerticalPart.QA, SectorEdge.XnZp, 1024),
             static s => s.Editor.Service<ObjectPlacing>().Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance(), select: false));
 
@@ -79,8 +79,8 @@ public sealed class ObjectActionsTests
         log.Write("ghost blocks where all are", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
             static s => { CommandRefusedException.ReportOn(s.Editor, () => s.Editor.Service<UserObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(2, 1, 2, 1)))); });
 
-        log.Write("Lara into a level with one", static s => s.Room3.AddObject(s.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara }), static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));
-        log.Write("Lara into a level without one", static s => { }, static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));
+        log.Write("Lara into a level with one", static s => s.Room3.AddObject(s.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara }), static s => s.Editor.Service<ObjectPlacementCommands>().MoveLara(s.Room1, s_sector));
+        log.Write("Lara into a level without one", static s => { }, static s => s.Editor.Service<ObjectPlacementCommands>().MoveLara(s.Room1, s_sector));
 
         log.Write("box volume in a game without volumes", SelectArea, static s => s.Editor.Service<ObjectPlacementCommands>().AddBoxVolumeInSelectedArea(static _ => { }));
         log.Write("box volume without sectors", static s => { }, static s => s.Editor.Service<ObjectPlacementCommands>().AddBoxVolumeInSelectedArea(static _ => { }), TRVersion.Game.TombEngine);
@@ -137,33 +137,33 @@ public sealed class ObjectActionsTests
     {
         var log = new ActionLog("Objects");
 
-        log.Write("first object", static s => { }, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.Camera));
-        log.Write("first object while a trigger is selected", static s => s.Editor.SelectedObject = s.TriggerInRoom1, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.Camera));
-        log.Write("second object", static s => s.Editor.SelectedObject = s.Light, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.Camera));
-        log.Write("third object", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.FarCamera));
-        log.Write("member of a group of two", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.Camera));
-        log.Write("selected object again", static s => s.Editor.SelectedObject = s.Camera, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.Camera));
-        log.Write("trigger", static s => s.Editor.SelectedObject = s.Camera, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, s.TriggerInRoom1));
-        log.Write("group", static s => s.Editor.SelectedObject = s.Camera, static s => ObjectInteractiveCommands.ToggleSelection(s.Editor, new ObjectGroup([s.Camera, s.Light])));
+        log.Write("first object", static s => { }, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.Camera));
+        log.Write("first object while a trigger is selected", static s => s.Editor.SelectedObject = s.TriggerInRoom1, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.Camera));
+        log.Write("second object", static s => s.Editor.SelectedObject = s.Light, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.Camera));
+        log.Write("third object", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.FarCamera));
+        log.Write("member of a group of two", static s => s.Editor.SelectedObject = new ObjectGroup([s.Camera, s.Light]), static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.Camera));
+        log.Write("selected object again", static s => s.Editor.SelectedObject = s.Camera, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.Camera));
+        log.Write("trigger", static s => s.Editor.SelectedObject = s.Camera, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(s.TriggerInRoom1));
+        log.Write("group", static s => s.Editor.SelectedObject = s.Camera, static s => s.Editor.Service<ObjectSelectionCommands>().ToggleSelection(new ObjectGroup([s.Camera, s.Light])));
 
         foreach (bool resetSelection in new[] { true, false })
         {
-            log.Write($"objects of the selected sectors, which {(resetSelection ? "are not" : "stay")} selected", SelectArea, s => ObjectInteractiveCommands.SelectInArea(s.Editor, s.Editor.SelectedSectors, resetSelection));
+            log.Write($"objects of the selected sectors, which {(resetSelection ? "are not" : "stay")} selected", SelectArea, s => s.Editor.Service<ObjectSelectionCommands>().SelectInArea(s.Editor.SelectedSectors, resetSelection));
             log.Write($"no object in the sectors, which {(resetSelection ? "are not" : "stay")} selected", static s => s.Editor.SelectedSectors = Sectors(14, 14, 15, 15),
-                s => ObjectInteractiveCommands.SelectInArea(s.Editor, s.Editor.SelectedSectors, resetSelection));
+                s => s.Editor.Service<ObjectSelectionCommands>().SelectInArea(s.Editor.SelectedSectors, resetSelection));
         }
 
         log.Write("objects beside the selected one", static s =>
         {
             SelectArea(s);
             s.Editor.SelectedObject = s.Light;
-        }, static s => ObjectInteractiveCommands.SelectInArea(s.Editor, s.Editor.SelectedSectors));
+        }, static s => s.Editor.Service<ObjectSelectionCommands>().SelectInArea(s.Editor.SelectedSectors));
         log.Write("no object beside the selected one", static s =>
         {
             s.Editor.SelectedSectors = Sectors(14, 14, 15, 15);
             s.Editor.SelectedObject = s.Light;
-        }, static s => ObjectInteractiveCommands.SelectInArea(s.Editor, s.Editor.SelectedSectors));
-        log.Write("objects of no sectors", static s => { }, static s => ObjectInteractiveCommands.SelectInArea(s.Editor, s.Editor.SelectedSectors));
+        }, static s => s.Editor.Service<ObjectSelectionCommands>().SelectInArea(s.Editor.SelectedSectors));
+        log.Write("objects of no sectors", static s => { }, static s => s.Editor.Service<ObjectSelectionCommands>().SelectInArea(s.Editor.SelectedSectors));
 
         log.Verify();
     }
@@ -201,8 +201,8 @@ public sealed class ObjectActionsTests
             s.Room2.AddObject(s.Level, new ImportedGeometryInstance { Model = new ImportedGeometry() });
         }, static s => ObjectInteractiveCommands.LocateImportedGeometry(s.Editor, ((ImportedGeometryInstance)s.Room2.Objects[^1]).Model));
 
-        log.Write("floor below a camera", static s => { }, static s => ObjectInteractiveCommands.SelectFloorBelow(s.Editor, s.FarCamera));
-        log.Write("floor below a camera outside of its room", static s => s.Camera.Position = new Vector3(-3000.0f, 0.0f, 0.0f), static s => ObjectInteractiveCommands.SelectFloorBelow(s.Editor, s.Camera));
+        log.Write("floor below a camera", static s => { }, static s => s.Editor.Service<ObjectSelectionCommands>().SelectFloorBelow(s.FarCamera));
+        log.Write("floor below a camera outside of its room", static s => s.Camera.Position = new Vector3(-3000.0f, 0.0f, 0.0f), static s => s.Editor.Service<ObjectSelectionCommands>().SelectFloorBelow(s.Camera));
 
         log.Write("statistics", static s =>
         {
@@ -225,27 +225,27 @@ public sealed class ObjectActionsTests
 
         log.Write("bookmark", static s => { }, static s =>
         {
-            ObjectInteractiveCommands.Bookmark(s.Editor, s.Camera);
+            s.Editor.Service<ObjectSelectionCommands>().Bookmark(s.Camera);
             return s.Editor.BookmarkedObject;
         });
         log.Write("bookmark of nothing", static s => s.Editor.BookmarkedObject = s.Camera, static s =>
         {
-            ObjectInteractiveCommands.Bookmark(s.Editor, null);
+            s.Editor.Service<ObjectSelectionCommands>().Bookmark(null);
             return s.Editor.BookmarkedObject;
         });
 
         log.Write("stamp of the selected object", static s => s.Editor.SelectedObject = s.Camera, static s =>
         {
-            ObjectInteractiveCommands.Stamp(s.Editor, s.Camera);
+            s.Editor.Service<ObjectSelectionCommands>().Stamp(s.Camera);
             return DescribeStamp(s);
         });
         log.Write("stamp while nothing is selected", static s => { }, static s =>
         {
-            ObjectInteractiveCommands.Stamp(s.Editor, s.Camera);
+            s.Editor.Service<ObjectSelectionCommands>().Stamp(s.Camera);
             return DescribeStamp(s);
         });
-        log.Write("stamp of a trigger", static s => { }, static s => ObjectInteractiveCommands.Stamp(s.Editor, s.TriggerInRoom1));
-        log.Write("stamp of nothing", static s => { }, static s => ObjectInteractiveCommands.Stamp(s.Editor, null));
+        log.Write("stamp of a trigger", static s => { }, static s => s.Editor.Service<ObjectSelectionCommands>().Stamp(s.TriggerInRoom1));
+        log.Write("stamp of nothing", static s => { }, static s => s.Editor.Service<ObjectSelectionCommands>().Stamp(null));
 
         log.Write("split of a trigger along the selected sectors", SelectArea, static s => ObjectInteractiveCommands.SplitOnSelection(s.Editor, s.TriggerInRoom1));
         log.Write("split of a trigger outside of the selected sectors", static s => s.Editor.SelectedSectors = Sectors(14, 14, 15, 15), static s => ObjectInteractiveCommands.SplitOnSelection(s.Editor, s.TriggerInRoom1));

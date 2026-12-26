@@ -598,7 +598,7 @@ public class RoomGroupTests
         {
             RoomSlots.Fill(editor);
 
-            var wrappers = RoomInteractiveCommands.For(editor);
+            var wrappers = editor.Service<RoomInteractiveCommands>();
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             wrappers.Split(null);
@@ -655,7 +655,7 @@ public class RoomGroupTests
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            RoomInteractiveCommands.For(editor).MoveSelected(VectorInt3.Zero);
+            editor.Service<RoomInteractiveCommands>().MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -675,7 +675,7 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
-            RoomInteractiveCommands.For(editor).CreateAdjoining(RoomSide.Left);
+            editor.Service<RoomInteractiveCommands>().CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -794,7 +794,7 @@ public class RoomGroupTests
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            command(RoomInteractiveCommands.For(editor));
+            command(editor.Service<RoomInteractiveCommands>());
 
             roomsAfter = editor.Level.ExistingRooms.Count;
         });

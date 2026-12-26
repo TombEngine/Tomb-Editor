@@ -2,10 +2,14 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Numerics;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Controls;
+using TombEditor.Controls.Panel3D;
 using TombEditor.Events;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.BumpMaps;
 using TombEditor.Features.Dialogs.FootStepSounds;
@@ -26,6 +30,7 @@ using TombEditor.Features.DockableViews.TriggerList;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
@@ -47,8 +52,14 @@ internal sealed class DockPanels
 
     /// <summary>Initializes a new instance of the <see cref="DockPanels"/> class.</summary>
     /// <param name="services">The container of the program.</param>
-    public DockPanels(IServiceProvider services)
-        => _services = new PanelServices(services, ActivatorUtilities.CreateInstance<PanelActions>(services));
+    public DockPanels(IServiceProvider services) : this(services, ActivatorUtilities.CreateInstance<PanelActions>(services))
+    { }
+
+    /// <summary>Initializes a new instance of the <see cref="DockPanels"/> class for a window that opens other windows from its panels in a way of its own.</summary>
+    /// <param name="services">The container of the program.</param>
+    /// <param name="actions">What the panels ask of the window.</param>
+    public DockPanels(IServiceProvider services, IPanelActions actions)
+        => _services = new PanelServices(services, actions);
 
     /// <summary>
     /// Attaches the panels of the main window. The order is the one in which they hear a message, and it decides what the user sees when a panel changes the state again while it hears one.
@@ -162,6 +173,40 @@ internal sealed class DockPanels
     /// <param name="view">The panel.</param>
     public void Attach(ItemPropertiesView view)
         => view.Attach(Create<ItemPropertiesTracker>(Create<ItemPropertyUndo>()));
+
+    /// <summary>Makes the 3D view, which hears the messages from now on.</summary>
+    /// <param name="editor">The editor, for the data of the clipboard.</param>
+    /// <returns>The view. The window owns it.</returns>
+    public Panel3D CreateViewport(Editor editor)
+        => new(Get<ILevelSessionHost>(), Get<IViewportService>(), Get<ISectorColoring>(), Get<CameraRequests>(), Get<ViewReader>(), Get<IPanelActions>().EditObject, CreateMenus(editor));
+
+    /// <summary>Makes the menus of the 3D view.</summary>
+    /// <param name="editor">The editor, for the data of the clipboard.</param>
+    /// <returns>The menus.</returns>
+    public ViewportMenus CreateMenus(Editor editor)
+    {
+        Func<ObjectClipboardData> copy = () => new ObjectClipboardData(editor);
+        Func<ObjectClipboardData, ObjectInstance> merge = data => data.MergeGetSingleObject(editor);
+        var clipboard = Create<ObjectClipboard>(copy, merge);
+
+        return new ViewportMenus(
+            Create<MaterialObjectWpfContextMenu>(clipboard),
+            Create<SelectedGeometryWpfContextMenu>(clipboard),
+            Create<SectorWpfContextMenu>(clipboard));
+    }
+
+    /// <summary>Makes a menu of the 2D map, which still has the editor and not the services.</summary>
+    /// <typeparam name="T">The type of the menu.</typeparam>
+    /// <param name="editor">The editor, for the data of the clipboard.</param>
+    /// <param name="services">The services of the open level.</param>
+    /// <returns>The menu.</returns>
+    public static T CreateMapMenu<T>(Editor editor, IServiceProvider services) where T : class
+    {
+        Func<Vector2, RoomClipboardData> copy = position => new RoomClipboardData(editor, position);
+        Action<RoomClipboardData, IWindowOwner, VectorInt2> paste = (data, owner, offset) => data.Paste(owner, editor, offset);
+
+        return ActivatorUtilities.CreateInstance<T>(services, ActivatorUtilities.CreateInstance<RoomClipboard>(services, copy, paste));
+    }
 
     /// <summary>Makes a part of a panel, such as its view model, with the services that its constructor names.</summary>
     /// <typeparam name="T">The type.</typeparam>

@@ -115,9 +115,9 @@ public sealed class ObjectTransformActionsTests
 
         log.Write("camera to a sector of another room", static s => { }, static s => s.Editor.Service<ObjectTransforms>().MoveToSector(s.Camera, s.Room3, new VectorInt2(4, 6)));
 
-        log.Write("light to another room, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Light, s.Room2));
-        log.Write("camera to its own room", static s => { }, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Camera, s.Room1));
-        log.Write("camera to a room that is gone", static s => { }, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Camera, new Room(s.Level, 8, 8, Vector3.Zero)));
+        log.Write("light to another room, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<ObjectInteractiveCommands>().MoveToRoom(s.Light, s.Room2));
+        log.Write("camera to its own room", static s => { }, static s => s.Editor.Service<ObjectInteractiveCommands>().MoveToRoom(s.Camera, s.Room1));
+        log.Write("camera to a room that is gone", static s => { }, static s => s.Editor.Service<ObjectInteractiveCommands>().MoveToRoom(s.Camera, new Room(s.Level, 8, 8, Vector3.Zero)));
         log.Write("nothing to another room", static s => { }, static s => s.Editor.Service<ObjectInteractiveCommands>().MoveToCurrentRoom());
 
         log.Verify();

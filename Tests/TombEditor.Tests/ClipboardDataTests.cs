@@ -214,7 +214,7 @@ public class ClipboardDataTests
     {
         ObjectInstance instance = clipboard.MergeGetSingleObject(editor);
 
-        ObjectPlacement.Place(editor, instance, room, new VectorInt2(4, 4));
+        editor.Service<ObjectPlacement>().Place(instance, room, new VectorInt2(4, 4));
 
         return instance;
     }

@@ -51,13 +51,13 @@ public class ObjectListViewModelTests
         using var scenario = new RoomStructureScenario();
         var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
-        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
-        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Light);
+        scenario.Editor.Service<ObjectSelectionCommands>().ToggleSelection(scenario.Camera);
+        scenario.Editor.Service<ObjectSelectionCommands>().ToggleSelection(scenario.Light);
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
 
         // An object of another room joins the group: it has no row, and the group stays as it is.
-        ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.FarCamera);
+        scenario.Editor.Service<ObjectSelectionCommands>().ToggleSelection(scenario.FarCamera);
 
         CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
         Assert.AreEqual(3, ((ObjectGroup)scenario.Editor.SelectedObject).Count());

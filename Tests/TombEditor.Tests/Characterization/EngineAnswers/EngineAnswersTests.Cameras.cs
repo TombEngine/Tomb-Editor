@@ -83,7 +83,7 @@ public partial class EngineAnswersTests
         camera.DofStrength = 1.0f;
         bench.Editor.SelectedObject = camera;
 
-        using var panel = ActivatorUtilities.CreateInstance<Panel3D>(bench.Services, static (ObjectInstance _, IWindowOwner _) => { });
+        using Panel3D panel = TestPanels.Of(bench.Editor).CreateViewport(bench.Editor);
 
         return panel.BuildDofOverlay() is not null;
     }

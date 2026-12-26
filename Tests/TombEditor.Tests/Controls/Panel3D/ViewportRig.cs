@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
-using TombEditor.Navigation;
+using System.Windows.Input;
+using TombEditor.Commands;
+using TombEditor.Features.DockableViews;
 using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
-using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Services;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
@@ -17,14 +19,8 @@ internal static class ViewportRig
     /// <param name="rig">The rig.</param>
     /// <param name="editObject">Opens the window of an object, or <see langword="null"/> for nothing.</param>
     /// <returns>The view, which the test ends.</returns>
-    public static LevelPanel CreatePanel(SurfaceRig rig, Action<ObjectInstance, IWindowOwner>? editObject = null)
-        => new(
-            rig.Provider.GetRequiredService<ILevelSessionHost>(),
-            rig.Provider.GetRequiredService<IViewportService>(),
-            rig.Provider.GetRequiredService<ISectorColoring>(),
-            rig.Provider.GetRequiredService<CameraRequests>(),
-            rig.Provider.GetRequiredService<ViewReader>(),
-            editObject ?? (static (_, _) => { }));
+    public static LevelPanel CreatePanel(SurfaceRig rig, Action<ObjectInstance, IWindowOwner?>? editObject = null)
+        => TestPanels.Of(rig.Editor, new Windows(rig.Provider.GetRequiredService<ILevelSessionHost>(), editObject)).CreateViewport(rig.Editor);
 
     /// <summary>Shows a view in a window beside the screen.</summary>
     /// <param name="panel">The view.</param>
@@ -37,6 +33,22 @@ internal static class ViewportRig
         window.Show();
 
         return new Shown(window);
+    }
+
+    // The windows would wait for the user, so none opens.
+    private sealed class Windows(ILevelSessionHost sessions, Action<ObjectInstance, IWindowOwner?>? editObject) : IPanelActions
+    {
+        public ICommand GetCommand(string name)
+            => HostedCommands.GetCommand(name, sessions);
+
+        public void EditObject(ObjectInstance instance, IWindowOwner? owner)
+            => editObject?.Invoke(instance, owner);
+
+        public void EditTextureSounds(LevelTexture texture, IWindowOwner? owner)
+        { }
+
+        public void EditBumpMaps(LevelTexture texture, IWindowOwner? owner)
+        { }
     }
 
     private sealed class Shown(Window window) : IDisposable

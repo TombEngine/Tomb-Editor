@@ -22,7 +22,7 @@ public class RoomStructureStepUndoTests
         using var scenario = new RoomStructureScenario();
 
         scenario.Editor.SelectedRooms = [scenario.Room1];
-        scenario.AssertRoundTrip(() => RoomInteractiveCommands.For(scenario.Editor).Duplicate());
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomInteractiveCommands>().Duplicate());
 
         // After the last redo the copy is in the free slot; the undo frees the slot and selects the original again.
         var copy = scenario.Level.Rooms[4];
@@ -47,7 +47,7 @@ public class RoomStructureStepUndoTests
         var idsBefore = Enumerable.Range(0, scenario.Level.GlobalScriptingIdsTable.Length).Count(index => scenario.Level.GlobalScriptingIdsTable[index] is not null);
 
         scenario.Editor.SelectedRooms = [scenario.Room1];
-        RoomInteractiveCommands.For(scenario.Editor).Duplicate();
+        scenario.Editor.Service<RoomInteractiveCommands>().Duplicate();
 
         var idsAfter = Enumerable.Range(0, scenario.Level.GlobalScriptingIdsTable.Length).Count(index => scenario.Level.GlobalScriptingIdsTable[index] is not null);
 
