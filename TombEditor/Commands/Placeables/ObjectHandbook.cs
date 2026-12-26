@@ -151,8 +151,8 @@ public sealed class ObjectHandbook
     private static string[] ChaptersOf(TRVersion.Game game)
         => game switch
         {
-            TRVersion.Game.TRNG or TRVersion.Game.TRNGCE => ["TRNG", "TR4"],
-            TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X => ["TRX"],
+            _ when game.IsNG() => ["TRNG", "TR4"],
+            _ when game.IsTRX() => ["TRX"],
             _ => [game.ToString()]
         };
 
