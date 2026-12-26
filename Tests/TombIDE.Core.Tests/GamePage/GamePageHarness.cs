@@ -143,10 +143,12 @@ internal sealed class GamePageHarness : IDisposable
 	{
 		Assert.IsTrue(Parts.StatusBar.HasAction, "The status bar offers no Undo.");
 
+		int errors = Parts.Prompts.Errors.Count;
+
 		Parts.StatusBar.ActionCommand.Execute(null);
 
 		// The undo runs from a synchronous action; the files are written on a pool thread.
-		for (int attempt = 0; attempt < 100; attempt++)
+		for (int attempt = 0; attempt < 1500 && Parts.Prompts.Errors.Count == errors; attempt++)
 		{
 			await Task.Delay(20);
 
@@ -154,7 +156,7 @@ internal sealed class GamePageHarness : IDisposable
 				return;
 		}
 
-		throw new AssertFailedException("The undo did not end: " + Parts.StatusBar.Message);
+		throw new AssertFailedException("The undo did not end: " + Parts.StatusBar.Message + " " + string.Join(" ", Parts.Prompts.Errors));
 	}
 
 	public void Dispose()

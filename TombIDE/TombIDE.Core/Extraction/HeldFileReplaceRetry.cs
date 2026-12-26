@@ -7,7 +7,7 @@ using System.Threading;
 namespace TombIDE.Core.Extraction;
 
 /// <summary>
-/// The replace of a file that another program holds for a while, tried again after growing delays. A security program scans a new executable for longer than the
+/// The replace or the move of a file that another program holds for a while, tried again after growing delays. A security program scans a new executable for longer than the
 /// Toolkit's own retries of a replace last, and the install of a project replaces the executable of its package with the one of a layer (FLEP) moments after writing it.
 /// </summary>
 /// <remarks>
