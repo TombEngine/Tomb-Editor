@@ -70,6 +70,9 @@ internal static class Tr1
             DynamicShadowCasters = [],
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            // The default contrast of TRX. The source of the old game is not known.
+            MaxRoomLight = 1.5f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
         },

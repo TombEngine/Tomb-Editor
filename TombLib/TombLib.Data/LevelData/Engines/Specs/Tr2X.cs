@@ -41,6 +41,12 @@ internal static class Tr2X
             CanCrawl = true
         },
 
+        Lights = Tr2.Spec.Lights with
+        {
+            // The default contrast; the player can choose 1.0 or 2.0.
+            MaxRoomLight = 1.5f
+        },
+
         Cameras = Tr2.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],

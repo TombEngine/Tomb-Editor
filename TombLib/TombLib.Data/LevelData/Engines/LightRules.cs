@@ -30,6 +30,12 @@ public sealed record LightRules
     /// <summary>Gets how much of the color of the light of a room the 3D view shows. The option for room light of 32 bits in the level settings can raise it.</summary>
     public required Func<LevelSettings, LightColorDepth> RoomLightDepth { get; init; }
 
+    /// <summary>Gets what the light of a room does where it is above 1.0.</summary>
+    public required BrightLight BrightRoomLight { get; init; }
+
+    /// <summary>Gets the brightest light of a room that the game shows. Light above it looks the same.</summary>
+    public required float MaxRoomLight { get; init; }
+
     /// <summary>
     /// Gets how much of the color of a tint or a light on an object the 3D view shows. It is not the depth of the light of the rooms (<see cref="RoomLightDepth"/>), which follows other rules.
     /// </summary>

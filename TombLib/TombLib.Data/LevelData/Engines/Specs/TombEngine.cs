@@ -77,6 +77,8 @@ internal static class TombEngine
             DynamicShadowCasters = [LightType.Point, LightType.Spot],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Full,
             HasFogBulbColor = true
         },

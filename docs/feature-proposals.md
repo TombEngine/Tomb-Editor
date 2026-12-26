@@ -198,7 +198,14 @@ because a change would alter existing levels, and the lighting mode of the 3D vi
 - **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
   share a texture. That can move the cut, and is known only after packing.
 
-**Lights above 1.0.** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. Today the view adds the same gray for all.
+**Lights above 1.0 (built for the rooms).** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. `LightRules.BrightRoomLight` and
+`MaxRoomLight` say which. The shader of the rooms still adds the same gray for all, so `BrightRoomLight` in `TombEditor.Core/Rendering` keeps the light of a face at 1.0 and draws the face
+once more on top, which adds the rest.
+
+- **Not exact:** textures with holes in TR4 and TR5, on faces with corners on both sides of 1.0. A plain gray face would fill the holes, so the share of the shader is scaled instead.
+- **Left out:** objects with a tint above 1.0 get the old gray. Their light is a product of the tint and the color of each vertex, which only the shader knows. The smallest change there: one more
+  value for `Object.hlsl`, the share of gray (0.25, or 0 for the engines that multiply), and `texture * light` in place of `texture * min(light, 1)` when it is 0. With the same value in
+  `RoomGeometry.hlsl`, the second face of the rooms could go.
 
 **The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
 

@@ -857,6 +857,8 @@ public sealed class LevelRenderer : IDisposable
             return default;
 
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
+        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? geom.VertexColors;
+        var brightLight = new BrightRoomLight(room.Level.Settings);
 
         // Reserve all draw ranges in one upload, preserving triangle order in each.
         Span<int> counts = stackalloc int[4];
@@ -868,6 +870,9 @@ public sealed class LevelRenderer : IDisposable
             var texture = geom.TriangleTextureAreas[i];
 
             int count = DrawsBackFace(texture, textured) ? 6 : 3;
+
+            if (light is not null && !texture.TextureIsInvisible && GetAddedLight(brightLight, light, i, texture, _atlas, out _) is not null)
+                count += count;
 
             sectorColored |= texture.Texture is null;
 
@@ -887,7 +892,7 @@ public sealed class LevelRenderer : IDisposable
         try
         {
             var vertices = buffer.AsSpan(0, vertexCount);
-            FillRoomVertices(room, sectorTextureGet, kind, _atlas, vertices, [0, sectorEnd, solidEnd, cutoutEnd]);
+            FillRoomVertices(room, sectorTextureGet, kind, light, _atlas, vertices, [0, sectorEnd, solidEnd, cutoutEnd]);
 
             var bytes = MemoryMarshal.AsBytes(vertices);
             var vb = _device.CreateBuffer(
@@ -903,6 +908,14 @@ public sealed class LevelRenderer : IDisposable
         {
             ArrayPool<RoomVertex>.Shared.Return(buffer);
         }
+    }
+
+    // Gives the light of a triangle, and the light that a second face adds to it.
+    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, IReadOnlyList<Vector3> light, int triangle, in TextureArea texture, TextureAtlas atlas,
+        out BrightRoomLight.TriangleLight own)
+    {
+        own = new(light[triangle * 3], light[(triangle * 3) + 1], light[(triangle * 3) + 2]);
+        return own.IsAboveOne ? brightLight.Split(ref own, texture.BlendMode, atlas.HasTransparency(texture)) : null;
     }
 
     // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
@@ -922,16 +935,16 @@ public sealed class LevelRenderer : IDisposable
     }
 
     private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
-        TextureAtlas atlas, Span<RoomVertex> verts, Span<int> nextOfPass)
+        IReadOnlyList<Vector3>? light, TextureAtlas atlas, Span<RoomVertex> verts, Span<int> nextOfPass)
     {
         var geom = room.RoomGeometry;
         int triCount = geom.VertexPositions.Count / 3;
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
-        bool lighting = kind == RenderScene.RoomDrawKind.Lighting;
+        bool lighting = light is not null;
 
         // Preserve the extended lighting range in the same packed vertex format.
         float colorScale = lighting ? 128.0f : 255.0f;
-        IReadOnlyList<Vector3> colors = lighting && _portalLight is not null ? _portalLight.GetColors(room) : geom.VertexColors;
+        var brightLight = new BrightRoomLight(room.Level.Settings);
 
         SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
@@ -950,6 +963,7 @@ public sealed class LevelRenderer : IDisposable
             uint    layer = (uint)atlas.WhitePixelLayer;
             uint alphaByte;
             float scale = colorScale;
+            BrightRoomLight.AddedLight? addedLight = null;
 
             if (textured && !ta.TextureIsInvisible)
             {
@@ -982,11 +996,10 @@ public sealed class LevelRenderer : IDisposable
                     layer = (uint)mapper.Layer;
                 }
 
-                if (lighting)
+                if (light is not null)
                 {
-                    c0 = colors[i * 3 + 0];
-                    c1 = colors[i * 3 + 1];
-                    c2 = colors[i * 3 + 2];
+                    addedLight = GetAddedLight(brightLight, light, i, ta, atlas, out BrightRoomLight.TriangleLight own);
+                    (c0, c1, c2) = own;
                 }
                 else
                 {
@@ -1030,6 +1043,8 @@ public sealed class LevelRenderer : IDisposable
                 layer |= InvisibleFaceBit;
 
             ref int next = ref nextOfPass[(int)GetPass(ta, textured, atlas)];
+            int first = next;
+
             verts[next++] = new RoomVertex
             {
                 Position   = geom.VertexPositions[i * 3 + 0] + wp,
@@ -1069,9 +1084,48 @@ public sealed class LevelRenderer : IDisposable
                 verts[next + 2] = verts[next - 3];
                 next += 3;
             }
+
+            if (addedLight is { } added)
+            {
+                AddLight(verts, first, next, added, atlas);
+                next += next - first;
+            }
         }
 
         Debug.Assert(nextOfPass[^1] == verts.Length);
+    }
+
+    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face belongs to no sector, so that no selection shows on it.
+    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added, TextureAtlas atlas)
+    {
+        const uint NoSector = 0xFFFFFF00u;
+
+        (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
+        ReadOnlySpan<uint> colors =
+        [
+            PackColor(c0, (uint)BlendMode.Additive, 128.0f),
+            PackColor(c1, (uint)BlendMode.Additive, 128.0f),
+            PackColor(c2, (uint)BlendMode.Additive, 128.0f)
+        ];
+
+        for (int i = first; i < end; i++)
+        {
+            int corner = i - first;
+            RoomVertex vertex = verts[i];
+
+            // The back has the corners of the front in reverse.
+            vertex.ColorRgba8 = colors[corner < 3 ? corner : 5 - corner];
+            vertex.Layer |= NoSector;
+
+            if (added.IsPlain)
+            {
+                vertex.UvU = PackUNorm16(atlas.WhitePixelUv.X);
+                vertex.UvV = PackUNorm16(atlas.WhitePixelUv.Y);
+                vertex.Layer = NoSector | TextureFaceBit | (uint)atlas.WhitePixelLayer;
+            }
+
+            verts[end + corner] = vertex;
+        }
     }
 
     public void Dispose()

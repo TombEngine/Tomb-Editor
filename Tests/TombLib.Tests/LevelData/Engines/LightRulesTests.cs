@@ -64,6 +64,24 @@ public class LightRulesTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1X, BrightLight.BrightensTexture, 1.5f)]
+    [DataRow(TRVersion.Game.TR2, BrightLight.BrightensTexture, 1.0f)]
+    [DataRow(TRVersion.Game.TR2X, BrightLight.BrightensTexture, 1.5f)]
+    [DataRow(TRVersion.Game.TR3X, BrightLight.BrightensTexture, 2.0f)]
+    [DataRow(TRVersion.Game.TR4, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TRNG, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TRNGCE, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TR5, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TombEngine, BrightLight.BrightensTexture, 2.0f)]
+    public void EachEngineHasItsWayWithRoomLightAboveOne(TRVersion.Game version, BrightLight bright, float brightest)
+    {
+        LightRules rules = EngineSpec.Of(version).Lights;
+
+        Assert.AreEqual(bright, rules.BrightRoomLight);
+        Assert.AreEqual(brightest, rules.MaxRoomLight);
+    }
+
+    [TestMethod]
     public void TheAmbientLightOfAGrayOnlyVersionIsItsBrightnessAsAGrayNoBrighterThanOne()
     {
         var bright = new Vector3(2.0f, 1.5f, 0.5f);

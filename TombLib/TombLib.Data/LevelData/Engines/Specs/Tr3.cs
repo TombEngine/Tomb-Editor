@@ -69,6 +69,9 @@ internal static class Tr3
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Bits15,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            // As TRX draws it. The old game shows all light at about half of that.
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = false
         },

@@ -1910,3 +1910,6 @@ had to leave out.
 14. Lighting mode, two rooms with clearly different ambient light and a portal between them: the light fades over the last sector on both sides, without a
     hard edge. Move a light near the portal: the edge of the other room follows at once, and dragging is as smooth as before. Make the portal solid: the hard
     edge is back. Build the level and compare the place with the game, once for TR4 and once for Tomb Engine.
+15. Lighting mode with a light of intensity 2 close to a wall with a dark and a bright texture, in a Tomb Engine level and in a TR4 level, with Vulkan, DirectX 11 and
+    OpenGL. Tomb Engine: the texture gets brighter and its black stays black. TR4: it gets a little milky. No flicker and no stripes on the bright faces
+    while the camera moves. A selected and a highlighted bright sector look like others. Compare with the game.
