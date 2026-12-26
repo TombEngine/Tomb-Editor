@@ -1,0 +1,161 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Compilers.TombEngine;
+using TombLib.LevelData.Compilers.Util;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+
+namespace TombLib.LevelData.Compilers.TexturePacking.Preview;
+
+/// <summary>
+/// Tells which faces of a room are animated in the game and what they show of each frame, for a view of the level that is not compiled. The texture packer of the engine of the level finds the
+/// animations, so the view and the game agree about what moves.
+/// </summary>
+/// <remarks>It keeps what it found, so make a new one when the animated texture sets or the engine of the level change.</remarks>
+public sealed class RoomTextureAnimations
+{
+    private readonly TextureAnimations _animations;
+    private readonly TextureRules _rules;
+    private readonly bool _isTombEngine;
+    private readonly bool _hasSets;
+
+    // What the packer answered for each texture area: the faces of a level share most of them.
+    private readonly Dictionary<(TextureArea Area, bool IsForTriangle), FaceTexture?> _answers = [];
+
+    // The animation of each texture info; null for one that stands still. The packer numbers the frames of an animation when the first face shows it.
+    private readonly List<FaceAnimation?> _animationOfTexInfo = [];
+    private int _knownAnimations;
+
+    // The corners of the vertices of a face, for each way in which a face can lie on its frame.
+    private readonly Dictionary<(int Shape, FaceTexture Turn), byte[]> _corners = [];
+
+    /// <summary>Prepares the animated texture sets of a level.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    public RoomTextureAnimations(LevelSettings settings)
+    {
+        var counter = new TexInfoCounter();
+
+        _rules = settings.Engine.Textures;
+        _isTombEngine = settings.GameVersion == TRVersion.Game.TombEngine;
+        _hasSets = settings.AnimatedTextureSets.Count > 0;
+        _animations = _isTombEngine ? TombEngineTexInfoManager.PrepareRoomAnimations(settings, counter) : TexInfoManager.PrepareRoomAnimations(settings, counter);
+    }
+
+    /// <summary>Finds the animated faces of a room.</summary>
+    /// <param name="room">The room, with its geometry built. A hidden room has no faces in the game.</param>
+    /// <returns>The faces in the order of their vertices, without those that stand still.</returns>
+    public IReadOnlyList<AnimatedRoomFace> Find(Room room)
+    {
+        if (!_hasSets)
+            return [];
+
+        var faces = new List<AnimatedRoomFace>();
+
+        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _rules.MaxFaceSpan, null))
+        {
+            bool isTriangle = face.Shape != FaceShape.Quad;
+
+            if (Ask(face.FrontTexture, isTriangle) is not { } answer || _animationOfTexInfo[answer.TexInfoIndex] is not { } animation)
+                continue;
+
+            faces.Add(new AnimatedRoomFace(face.GeometryStart, GetCorners(face, answer), animation));
+        }
+
+        faces.Sort(static (first, second) => first.FirstVertex.CompareTo(second.FirstVertex));
+        return faces;
+    }
+
+    private FaceTexture? Ask(TextureArea area, bool isTriangle)
+    {
+        if (!_answers.TryGetValue((area, isTriangle), out FaceTexture? answer))
+        {
+            answer = _animations.Find(new TextureRequest(PixelSnap.Snap(area), TextureDestination.RoomOrAggressive, isTriangle));
+            _answers.Add((area, isTriangle), answer);
+
+            for (; _knownAnimations < _animations.Shown.Count; _knownAnimations++)
+                AddFramesOf(_animations.Shown[_knownAnimations]);
+        }
+
+        return answer;
+    }
+
+    private void AddFramesOf(TextureAnimation animation)
+    {
+        (TextureArea Area, int Number, int TexInfoIndex)[] frames =
+        [
+            .. animation.Areas.Parents
+                .SelectMany(static parent => parent.Children.Select(child => (Area: GetArea(parent, child), Number: child.FrameNumber ?? 0, child.TexInfoIndex)))
+                .OrderBy(static frame => frame.Number)
+        ];
+
+        TextureArea[] areas = [.. frames.Select(static frame => frame.Area)];
+        bool scrolls = Scrolls(animation.Origin);
+        bool standsStill = StandsStill(animation.Origin) || areas.All(area => area == areas[0]);
+
+        for (int i = 0; i < frames.Length; i++)
+        {
+            while (_animationOfTexInfo.Count <= frames[i].TexInfoIndex)
+                _animationOfTexInfo.Add(null);
+
+            // The game scrolls each frame by itself.
+            if (scrolls)
+                _animationOfTexInfo[frames[i].TexInfoIndex] = new FaceAnimation(animation.Origin, [areas[i]], 0, true);
+            else if (!standsStill)
+                _animationOfTexInfo[frames[i].TexInfoIndex] = new FaceAnimation(animation.Origin, areas, i, false);
+        }
+    }
+
+    private static TextureArea GetArea(ParentTextureArea parent, ChildTextureArea child)
+    {
+        var area = new TextureArea { Texture = parent.Texture, BlendMode = child.BlendMode };
+
+        for (int i = 0; i < 4; i++)
+            area.SetTexCoord(i, child.AbsCoord[Math.Min(i, child.AbsCoord.Length - 1)]);
+
+        return area;
+    }
+
+    // An engine that does not scroll a set plays its frames. The classic compiler writes all kinds of scrolling sets for an engine that knows one of them.
+    private bool Scrolls(AnimatedTextureSet set)
+        => _isTombEngine
+            ? set.AnimationType == AnimatedTextureAnimationType.UVRotate
+            : set.IsUvRotate && _rules.Plays(AnimatedTextureAnimationType.UVRotate);
+
+    // A trigger moves the frames of the one kind on, and the other one plays a video instead of its frames.
+    private bool StandsStill(AnimatedTextureSet set)
+        => set.AnimationType is AnimatedTextureAnimationType.PFrames or AnimatedTextureAnimationType.Video && _rules.Plays(set.AnimationType);
+
+    private byte[] GetCorners(in RoomGeometryFace face, FaceTexture answer)
+    {
+        // The turn alone counts, so that all animations share the few arrays.
+        var turn = new FaceTexture(0, answer.Rotation) { ConvertToQuad = answer.ConvertToQuad, FirstQuadCorner = answer.FirstQuadCorner };
+        bool isTriangle = face.Shape != FaceShape.Quad;
+        int shape = isTriangle ? 0 : face.Face == SectorFace.Ceiling ? 1 : 2;
+
+        if (!_corners.TryGetValue((shape, turn), out byte[]? corners))
+        {
+            corners = face.GetCornersOfVertices().ToArray();
+
+            for (int i = 0; i < corners.Length; i++)
+                corners[i] = GetFrameCorner(corners[i], turn, isTriangle);
+
+            _corners.Add((shape, turn), corners);
+        }
+
+        return corners;
+    }
+
+    // The reverse of what the compilers do with the vertices of a face (FaceCorners.Turn and ClassicFaces.AddTriangle).
+    private static byte GetFrameCorner(int corner, FaceTexture turn, bool isTriangle)
+    {
+        if (isTriangle && turn.ConvertToQuad)
+            return (byte)(((corner - turn.FirstQuadCorner + 3) % 3 + turn.Rotation) % 4);
+
+        return (byte)((corner + turn.Rotation) % (isTriangle ? 3 : 4));
+    }
+}

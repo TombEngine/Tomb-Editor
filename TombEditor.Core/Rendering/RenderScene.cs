@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
@@ -105,6 +106,8 @@ public readonly struct RenderScene
     public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
     // The scale of the cross over the middle of the view; 0 draws none.
     public readonly float CrosshairScale;
+    // The time that the animated textures have been running; null shows every face as it is painted.
+    public readonly TimeSpan? AnimationTime;
 
     public RenderScene(
         Level             level,
@@ -159,7 +162,8 @@ public readonly struct RenderScene
         IReadOnlyList<Room>? selectedRooms = null,
         bool showSeamCracks = false,
         (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
-        float crosshairScale = 0.0f)
+        float crosshairScale = 0.0f,
+        TimeSpan? animationTime = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -209,6 +213,7 @@ public readonly struct RenderScene
         GhostBlockUnfold              = ghostBlockUnfold;
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
+        AnimationTime                 = animationTime;
         ShowRealTintForObjects = showRealTintForObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;

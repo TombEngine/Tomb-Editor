@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -28,6 +29,10 @@ internal readonly record struct RoomGeometryFace(int X, int Z, SectorFace Face, 
 
     /// <summary>Gets the fourth corner of a quad. A triangle has three corners.</summary>
     public int Corner3 => GeometryStart + (Face == SectorFace.Ceiling ? 5 : 1);
+
+    /// <summary>Gets the corner of each vertex that the room geometry has for the face: six for a quad, in which two corners come twice, and three for a triangle.</summary>
+    public ReadOnlySpan<byte> GetCornersOfVertices()
+        => Shape != FaceShape.Quad ? [0, 1, 2] : Face == SectorFace.Ceiling ? [2, 0, 1, 0, 2, 3] : [2, 3, 1, 0, 1, 3];
 
     /// <summary>
     /// Gets the texture of the face as it is seen from the room. A ceiling is seen from below, so its texture is mirrored.
