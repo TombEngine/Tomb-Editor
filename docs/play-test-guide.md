@@ -50,6 +50,8 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
   the last bit. Don't turn her during a jump (tried).
 - **Skipping ahead:** `Lara:SetPosition` with `false`, then the room with `Lara:SetRoomNumber`, then a standing animation (tried).
 - Each step ends with `OK` or `BAD` and has a limit of time. Without one, a robot that is stuck waits for ever.
+- **What an item of the inventory does**: call `TEN.Inventory.UseItem` with its slot while she has it. It does the same as
+  choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is not used (tried).
 - `pcall` around each step writes a script error to the log. Without it the script of the level stops.
 - After her death the game goes back to the title. Put what may kill her last, or into a run of its own.
 - Useful states of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
@@ -64,6 +66,8 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
 - The name of a picture is the time in seconds. Leave more than a second between two, or one is lost (tried).
 - For a view from a free place, move a camera of the level with `SetPosition` and call `Play` in each frame (tried). Give that
   camera the move timer 1 when it glides; `rules.engine-guide` says why.
+- **A dark room:** `TEN.Effects.EmitLight` beside the camera in each frame shows the shape of a model (tried). Judge its colors
+  without that light, which washes them out.
 - To see whether a camera moves evenly, write `TEN.View.GetCameraPosition()` in each frame and compare the steps.
 - `PrintWindow` gives an empty picture (tried). `SendInput` belongs to the desktop of the user: don't use it (not tried).
 - Read a long log whole by a script, and print only the lines that matter.
@@ -103,6 +107,10 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
   started at the back edge and jumped 0.1 sectors before the front edge got across. Try several take-off points and angles.
 - **False alarms.** The robot walks in a straight line, into pillars and holes. It stands a little too far from an item and reports
   that it cannot be taken. Look at a picture and try from several places before you call something a fault.
+- **A fault after a change can be older than the change.** Play the same steps with the version before it. When that one fails in
+  the same way, look at the test first.
+- **Old saved games.** After a change of the rooms, the models, the textures or the sounds the game refuses a saved game of the
+  level: make a new one for a test of loading.
 - **Skipping ahead leaves out triggers.** Spikes that a trigger in the room before switches on looked harmless. Start before that
   trigger.
 - **Picture before verdict.** A line of the log says what she did, not why.

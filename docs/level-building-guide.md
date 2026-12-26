@@ -105,7 +105,9 @@ how to do it, with scripts to copy; read it before you play for the first time.
 - **Ask before you build a room again that somebody may have edited.** `rooms.build` replaces the shape of the whole
   room, work done by hand included. Read the room first (`rooms.map`), and prefer small edits to a new blueprint.
 - **Keep the places of the tiles** when you change the picture of a texture sheet: the faces and the animated textures
-  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty.
+  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty, or make the picture
+  longer at its lower end. The sounds of the ground and the bump levels belong to places too: when a tile did move, set them
+  again (see Sounds of the ground).
 - **Some commands must not run twice**, for example when an answer did not come. Read the state first, then do what is
   still missing:
   - They add once more: `objects.add`, `objects.duplicate`, `lights.add`, `triggers.add`, `volumes.add`, `flybys.add`,
@@ -596,9 +598,9 @@ such as a pane of glass over a pool, use one of these:
 
 **Clutter must not stop Lara.** What looks as if one could walk over it gets no collision: rubble, small stones, bones,
 leaves, planks or shards on a way that she takes. She then walks through it, so keep it so low that her feet do not vanish in
-it, and out of the middle of the way when it is higher. What looks like an obstacle stays solid: a statue, a column, a crate,
-a boulder, furniture. **Whatever she shall walk on top of is made of sectors**, raised or sloped; models on it are only
-decoration, without collision and close to the surface.
+it, and out of the middle of the way and of the mouth of a crawlspace when it is higher. What looks like an obstacle stays
+solid: a statue, a column, a crate, a boulder, furniture. **Whatever she shall walk on top of is made of sectors**, raised or
+sloped; models on it are only decoration, without collision and close to the surface.
 
 - **Look for it**: `space.route` and `level.playability` do not see static meshes. `objects.list` answers where they stand, but
   not how large they are; WadTool answers `static.collisionBox` in `object.get`. Compare the two along each main way, or walk it
@@ -635,7 +637,8 @@ of a room too.
   and `wallSides`. Never choose the tile of each face by chance: two tiles that do not join make a seam at every edge.
   Variation is a patch of a few faces with a tile that joins, or a single object.
 - **A picture larger than a sector**: `alignment` stretch lays one texture `area` across several sectors or up a wall
-  that is divided into faces.
+  that is divided into faces. When you paint one for a place, such as worked stone that breaks off into rock, paint the
+  whole wall and not each face: where the tiles beside it have 64 pixels for a sector, 16 are a click.
 - **A face lower than its tile**: with the whole tile the picture is squeezed, with a cut `area` it ends in the middle.
   Cut along a line of the picture (a row of bricks, the edge of a frame), take a tile made for that height, or a plain
   one. `uvMode` fit cuts only for slopes, not for low faces.
@@ -651,6 +654,9 @@ of a room too.
 - **Look with `textured` shading for faults and with `lit` for the mood**: a dark room hides a wrong tile. `statics` false takes
   a light beam or another static mesh out of the way of the picture. Two kinds of rock with a different tint look like a hard cut
   side by side.
+- **Look the way Lara does**: a row of pictures along the way, the camera (`position` of `view.look`) about 700 units above the
+  floor and the `target` at the next point. From above a ceiling or outside of a room one sees missing walls that are no
+  fault.
 
 ## Sounds of the ground
 
@@ -661,13 +667,16 @@ The other engines have one sound for every floor.
   with the squares of the sheet. `textures.get-tile-maps` reads what is set. Without it everything sounds like stone.
 - The sound belongs to the squares of the texture (64 pixels each), not to a face or a room. Every floor with this texture
   has it, in every room.
+- It also stays at its place in the picture: after tiles changed places there, sand can sound like stone, and no check says so.
+  Read the sounds with `textures.get-tile-maps` and set them again.
 - A sector has one sound: that of the texture of its floor. On a slope or a split floor of two textures the first triangle
   decides, so take textures of the same kind there.
 - Take the standard sounds: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, old wood, old
   metal. Custom sounds need sounds of their own, so use them only when the user asks.
 - **Footprints** come with the sound. TombEngine draws them on mud, snow, sand and gravel for some seconds, when the wad has
-  the sprites for them (`MISC_SPRITES`), and not on bridges (`Game/effects/footprint.cpp`). TR3 and TR3X draw them on mud,
-  snow, sand, gravel and ice (TRX `game/fx/footprint.c`). There is nothing to place and no script to write.
+  the sprites for them (1 and 2 of `MISC_SPRITES`, left and right, the same for every floor), and not on bridges
+  (`Game/effects/footprint.cpp`). TR3 and TR3X draw them on mud, snow, sand, gravel and ice (TRX `game/fx/footprint.c`).
+  There is nothing to place and no script to write.
 
 ## Lighting
 

@@ -37,8 +37,10 @@ the model and its animations.
 - needs: a trigger
 - ocb: 0 a fire. Negative a jet: -2 without a pause, -16 with pauses of 2 to 3 seconds. A jet burns Lara but no
   enemies.
-- place: where the flame starts; it is not seen in the game without its flame, so put a model (a bowl, a holder)
-  under it. Not in water. A jet blows opposite to the way the object faces: look at it in the game.
+- place: the flame starts 64 units above the object, so place it that much lower than the rim of a bowl. It is not seen
+  in the game without its flame: put a model (a bowl, a holder) under it. Not in water, and with about half a sector
+  free around it: a solid bowl does not keep her out of the flame. A jet blows opposite to the way the object faces:
+  look at it in the game.
 - stand: no, she passes through and burns
 
 ### FLAME_EMITTER2
@@ -48,7 +50,7 @@ the model and its animations.
 - needs: a trigger; for the smaller sizes a point light, when it should light the room
 - ocb: 0 large, 1 smaller, 3 half, 4 a quarter; 2 a flame that crawls along the ground. A negative number flips the
   flip map group of that number once.
-- place: the flame stands a quarter of a sector in front of the middle, the way the object faces
+- place: the flame stands a quarter of a sector in front of the middle, the way the object faces, and 64 units higher
 - stand: no, she passes through
 
 ### FLAME_EMITTER3
