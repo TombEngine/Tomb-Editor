@@ -19,7 +19,7 @@ public class ReplaceObjectWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var viewModel = new ReplaceObjectWindowViewModel(rig.Editor);
+            var viewModel = rig.Editor.MakeTool<ReplaceObjectWindowViewModel>();
             var view = new ReplaceObjectWindow();
             var item = new WadMoveable(new WadMoveableId(rig.Handles.Door.WadObjectId.TypeId));
 

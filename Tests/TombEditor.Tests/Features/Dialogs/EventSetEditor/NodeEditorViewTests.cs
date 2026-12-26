@@ -288,7 +288,7 @@ public class NodeEditorViewTests
             rig.Editor.Level.Settings.VolumeEventSets.Add(set);
             rig.Editor.SelectedObject = null;
 
-            var model = new EventSetEditorWindowViewModel(rig.Editor, global: false);
+            var model = rig.Editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
             body(model, set);
             model.OnWindowClosed();

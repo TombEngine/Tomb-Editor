@@ -114,7 +114,7 @@ internal static class ObjectWindows
 
             case VolumeInstance volume:
                 if (InteractiveChecks.IsSupported(editor, rules.HasVolumes, "Trigger volume"))
-                    EventSetEditorTool.Open(editor, global: false, owner, volume);
+                    editor.Service<EventSetEditorTool>().Open(global: false, owner, volume);
 
                 break;
 

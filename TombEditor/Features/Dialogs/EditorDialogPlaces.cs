@@ -17,7 +17,12 @@ internal static class EditorDialogPlaces
     {
         [typeof(AnimatedTexturesWindowViewModel)] = "AnimatedTextures",
         [typeof(BumpMaps.BumpMapsWindowViewModel)] = "BumpMaps",
+        [typeof(EventSetEditor.EventSetEditorWindowViewModel)] = "EventSetEditor",
+        [typeof(FindTextures.FindTexturesWindowViewModel)] = "FindTextures",
         [typeof(FootStepSounds.FootStepSoundsWindowViewModel)] = "FootStepSounds",
+        [typeof(ReplaceObject.ReplaceObjectWindowViewModel)] = "ReplaceObject",
+        [typeof(RoomProperties.RoomPropertiesWindowViewModel)] = "RoomProperties",
+        [typeof(Search.SearchWindowViewModel)] = "Search",
         [typeof(TextureRemap.TextureRemapWindowViewModel)] = "TextureRemap"
     };
 

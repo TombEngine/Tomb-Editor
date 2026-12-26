@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Controls;
 using TombEditor.Events;
 using TombEditor.Features.Dialogs.AnimatedTextures;
+using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Features.Dialogs.Search;
 
 namespace TombEditor.Composition;
 
@@ -23,8 +25,11 @@ public static class TombEditorWindowsServiceCollectionExtensions
         services.TryAddSingleton<ToolWindows>();
 
         services.TryAddSingleton<AnimatedTexturesTool>();
+        services.TryAddSingleton<EventSetEditorLevel>();
+        services.TryAddSingleton<EventSetEditorTool>();
 
         services.TryAddScoped<LevelWindows>();
+        services.TryAddScoped<SearchResultDeletion>();
 
         return services;
     }

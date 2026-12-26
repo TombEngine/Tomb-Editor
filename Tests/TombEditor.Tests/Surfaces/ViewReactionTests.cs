@@ -176,7 +176,9 @@ public sealed class ViewReactionTests
 
             for (int count = 0; count < 6; count++)
             {
-                var tool = new SearchWindowViewModel(rig.Editor) { Scope = SearchWindowViewModel.ScopeMode.ObjectsInSelectedRooms };
+                var tool = rig.Editor.MakeTool<SearchWindowViewModel>();
+
+                tool.Scope = SearchWindowViewModel.ScopeMode.ObjectsInSelectedRooms;
 
                 tool.Rows.CollectionChanged += (_, _) => heard.Add($"{status.SelectedRoomText.Contains(rig.Editor.SelectedRoom.Name, StringComparison.Ordinal)} {list.Objects.All(entry => entry.Instance.Room == rig.Editor.SelectedRoom)} {list.Objects.Count}");
                 tools.Add(tool);

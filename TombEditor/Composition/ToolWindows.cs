@@ -24,6 +24,13 @@ internal sealed class ToolWindows(IServiceProvider services, ISettings settings)
     public T Create<T>(params object[] own) where T : class
         => ActivatorUtilities.CreateInstance<T>(services, own);
 
+    /// <summary>Shows a window.</summary>
+    /// <param name="viewModel">The view model of the window.</param>
+    /// <param name="owner">The window that owns the tool: a WPF window or an <see cref="TombLib.Services.IWindowOwner"/>.</param>
+    /// <param name="closed">Runs once the window has closed, or when it fails to show.</param>
+    public void Show(IDialogViewModel<bool> viewModel, object? owner, Action? closed = null)
+        => DialogHost.Current.ShowTool(viewModel, owner, closed, EditorDialogPlaces.Of(viewModel.GetType(), settings));
+
     /// <summary>Shows a window, or brings the one that is open to the front.</summary>
     /// <typeparam name="TViewModel">The view model of the window.</typeparam>
     /// <param name="owner">The window that owns the tool: a WPF window or an <see cref="TombLib.Services.IWindowOwner"/>.</param>

@@ -1,5 +1,6 @@
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -64,7 +65,7 @@ public class EventSetOrderTests
         {
             using var scope = new DialogServiceScope();
             using Editor editor = CreateEditor("", "", "");
-            var viewModel = new EventSetEditorWindowViewModel(editor, global: false);
+            var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
             viewModel.MoveNode(viewModel.TreeRoots[2], viewModel.TreeRoots[0], SetDropPlace.Before);
             Accept(viewModel);
@@ -89,7 +90,7 @@ public class EventSetOrderTests
             using var scope = new DialogServiceScope();
             using Editor editor = CreateEditor("Folder", "", "Folder");
 
-            Accept(new EventSetEditorWindowViewModel(editor, global: false));
+            Accept(editor.MakeTool<EventSetEditorWindowViewModel>(false));
 
             Assert.IsFalse(editor.UndoManager.UndoPossible);
             Assert.AreEqual("A,B,C", Order(editor));
@@ -127,7 +128,7 @@ public class EventSetOrderTests
 
             sets[^1].Folder = folderOfLast;
 
-            var viewModel = new EventSetEditorWindowViewModel(editor, global: false);
+            var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
             try
             {

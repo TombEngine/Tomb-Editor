@@ -8,7 +8,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows.Data;
 using TombLib.LevelData;
-using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -20,9 +19,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// Level-script mode of an event: pick one of the level script functions (with a filter and a
     /// notice/browse link when the script is missing or empty), the function argument and the call count.
     /// </summary>
-    public partial class LevelScriptViewModel : ObservableObject
+    internal partial class LevelScriptViewModel : ObservableObject
     {
-        private readonly Editor _editor;
+        private readonly EventSetEditorLevel _level;
         private readonly ILocalizationService _localizationService;
         private Event? _event;
         private bool _lockEvent;
@@ -43,9 +42,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public bool HasMissingFunction => MissingFunctionText.Length > 0;
         public bool HasEvent => _event is not null;
 
-        public LevelScriptViewModel(Editor editor, ILocalizationService? localizationService = null)
+        public LevelScriptViewModel(EventSetEditorLevel level, ILocalizationService? localizationService = null)
         {
-            _editor = editor;
+            _level = level;
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
             FilteredFunctions = CollectionViewSource.GetDefaultView(Functions);
@@ -106,7 +105,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Reloads the function list from the level script file and updates the notice shown instead of an empty list.</summary>
         public void Reload()
         {
-            var settings = _editor.Level.Settings;
+            var settings = _level.Level.Settings;
             var functions = new List<string>();
             var notify = string.Empty;
             var canBrowse = false;
@@ -191,7 +190,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         [RelayCommand]
         private void Browse()
         {
-            var settings = _editor.Level.Settings;
+            var settings = _level.Level.Settings;
             var result = LevelFileDialog.BrowseFile(WPFUtils.GetWindowOwner(), settings, settings.TenLuaScriptFile, _localizationService["BrowseTitle"],
                 [new FileFormat("LUA script file", "lua")], VariableType.LevelDirectory, false);
 
@@ -199,7 +198,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 return;
 
             settings.TenLuaScriptFile = result;
-            _editor.LoadedScriptsChange();
+            _level.AnnounceScriptChange();
         }
     }
 }

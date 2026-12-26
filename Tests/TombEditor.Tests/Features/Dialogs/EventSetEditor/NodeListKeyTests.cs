@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
@@ -162,7 +163,7 @@ public class NodeListKeyTests
             rig.Editor.Level.Settings.VolumeEventSets.Add(set);
             rig.Editor.SelectedObject = null;
 
-            var model = new EventSetEditorWindowViewModel(rig.Editor, false);
+            var model = rig.Editor.MakeTool<EventSetEditorWindowViewModel>(false);
             var content = new EventSetEditorWindow { DataContext = model };
             var window = new Window { Content = content, Width = 1100, Height = 700, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
 

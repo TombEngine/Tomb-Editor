@@ -91,7 +91,9 @@ public class SearchWindowTests
 
             messages.SetReturnsDefault(true);
 
-            var viewModel = new SearchWindowViewModel(rig.Editor) { Scope = SearchWindowViewModel.ScopeMode.AllObjects };
+            var viewModel = rig.Editor.MakeTool<SearchWindowViewModel>();
+
+            viewModel.Scope = SearchWindowViewModel.ScopeMode.AllObjects;
             var view = new SearchWindow();
 
             using (new ShownView(view, viewModel))

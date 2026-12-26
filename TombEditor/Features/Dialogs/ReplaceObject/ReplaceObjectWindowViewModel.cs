@@ -5,12 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Numerics;
 using System.Windows.Media;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -20,7 +22,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ReplaceObject;
 
-public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
+internal partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
 {
     public enum ObjectSelectionType { None, Source, Destination }
 
@@ -28,7 +30,10 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
 
     private string SelectNewObjPrompt => _localizationService["SelectNewObjPrompt"];
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<ObjectEdits> _edits;
     private readonly ILocalizationService _localizationService;
     private readonly IColorPickerService _colorPickerService;
     private PositionBasedObjectInstance? _source;
@@ -55,25 +60,36 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
     public ObservableCollection<string> ReplaceTypes { get; } = new();
 
     public ReplaceObjectWindowViewModel(
-        Editor editor,
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<ObjectEdits> edits,
         bool fromContext = false,
         ILocalizationService? localizationService = null,
         IColorPickerService? colorPickerService = null)
     {
-        _editor = editor;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _edits = edits;
         _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        _editor.EditorEventRaised += OnEditorEvent;
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (window, _) => window.InitializeNewSearch())
+            .On<ObjectSelectionChangedMessage>(static (window, message) => window.ToggleItem(message.Current as PositionBasedObjectInstance))
+            .On<LoadedImportedGeometriesChangedMessage>(static (window, _) => window.RemoveMissingGeometry());
 
         InitializeNewSearch();
 
         if (fromContext)
         {
-            _editor.SelectedObject = null;
+            _selection.Value.SelectObject(null);
             SelectionType = ObjectSelectionType.Destination;
         }
     }
+
+    private Level Level => _sessions.Current!.Level;
 
     partial void OnSelectionTypeChanged(ObjectSelectionType value) => ApplySelectionType(value);
 
@@ -86,28 +102,16 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         var selectDest = value == ObjectSelectionType.Destination;
         IsSelectDestEnabled = value == ObjectSelectionType.None || !selectDest;
         IsSelectSourceEnabled = value == ObjectSelectionType.None || selectDest;
-        ToggleItem(_editor.SelectedObject as PositionBasedObjectInstance);
+        ToggleItem(_selection.Value.Object as PositionBasedObjectInstance);
         UpdateLabels();
     }
 
-    private void OnEditorEvent(IEditorEvent obj)
+    private void RemoveMissingGeometry()
     {
-        if (obj is Editor.LevelChangedEvent)
+        if (_source is ImportedGeometryInstance src && !Level.Settings.ImportedGeometries.Contains(src.Model))
             InitializeNewSearch();
-
-        if (obj is Editor.SelectedObjectChangedEvent selChanged)
-        {
-            if (selChanged.Current is PositionBasedObjectInstance pbi)
-                ToggleItem(pbi);
-        }
-
-        if (obj is Editor.LoadedImportedGeometriesChangedEvent)
-        {
-            if (_source is ImportedGeometryInstance src && !_editor.Level.Settings.ImportedGeometries.Contains(src.Model))
-                InitializeNewSearch();
-            else if (_dest is ImportedGeometryInstance dst && !_editor.Level.Settings.ImportedGeometries.Contains(dst.Model))
-                InitializeNewSearch();
-        }
+        else if (_dest is ImportedGeometryInstance dst && !Level.Settings.ImportedGeometries.Contains(dst.Model))
+            InitializeNewSearch();
     }
 
     public void ToggleItem(PositionBasedObjectInstance? item, ObjectSelectionType? overrideType = null)
@@ -193,9 +197,9 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         // TR-catalog names are needed because ItemType.ToString() always returns TR4 names.
         string result;
         if (instance is MoveableInstance mov)
-            result = TrCatalog.GetMoveableName(_editor.Level.Settings.GameVersion, mov.ItemType.MoveableId.TypeId);
+            result = TrCatalog.GetMoveableName(Level.Settings.GameVersion, mov.ItemType.MoveableId.TypeId);
         else if (instance is StaticInstance stat)
-            result = TrCatalog.GetStaticName(_editor.Level.Settings.GameVersion, stat.ItemType.StaticId.TypeId);
+            result = TrCatalog.GetStaticName(Level.Settings.GameVersion, stat.ItemType.StaticId.TypeId);
         else
             result = ((ObjectInstance)instance).ToShortString();
 
@@ -204,7 +208,7 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             case MoveableInstance m:
                 result += $" ({m.SecondaryAttribDesc}: {m.Ocb})";
                 break;
-            case StaticInstance s when _editor.Level.Settings.Engine.Objects.HasStaticOcb:
+            case StaticInstance s when Level.Settings.Engine.Objects.HasStaticOcb:
                 result += $" ({s.SecondaryAttribDesc}: {s.Ocb})";
                 break;
             case SinkInstance snk:
@@ -270,14 +274,14 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
-            || (_source is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticOcb));
+            || (_source is StaticInstance && !Level.Settings.Engine.Objects.HasStaticOcb));
 
         IsReplaceTypeEnabled = !(_source is null
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
             || _source is LightInstance
-            || (_source is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticOcb));
+            || (_source is StaticInstance && !Level.Settings.Engine.Objects.HasStaticOcb));
 
         if (_source is LightInstance srcLight)
         {
@@ -357,8 +361,8 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         bool fullSearch = SelectedSearchTypeIndex == (int)ObjectSearchType.Full;
         bool fullReplace = SelectedReplaceTypeIndex == (int)ObjectSearchType.Full;
 
-        var rooms = SelectedRoomsOnly ? _editor.SelectedRooms : (IEnumerable<Room?>)_editor.Level.Rooms;
-        ObjectReplacement replacement = ObjectEdits.For(_editor).Replace(rooms, replSrc, replDest, fullSearch, fullReplace);
+        var rooms = SelectedRoomsOnly ? _selection.Value.Rooms : (IEnumerable<Room?>)Level.Rooms;
+        ObjectReplacement replacement = _edits.Value.Replace(rooms, replSrc, replDest, fullSearch, fullReplace);
         int replCount = replacement.Replaced.Count;
         int roomCount = replacement.Rooms;
 
@@ -375,5 +379,5 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
     [RelayCommand]
     private void Close() => RequestClose(false);
 
-    public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+    public void Dispose() => _messages.Stop(this);
 }

@@ -183,7 +183,7 @@ public partial class EngineAnswersTests
         {
             _ = bench.Open(engine).Place(new StaticInstance { WadObjectId = new WadStaticId(3), Ocb = 6 });
 
-            using var window = new ReplaceObjectWindowViewModel(bench.Editor);
+            using var window = bench.Editor.MakeTool<ReplaceObjectWindowViewModel>();
 
             window.ToggleItem((PositionBasedObjectInstance?)bench.Editor.SelectedObject, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
 
@@ -194,7 +194,7 @@ public partial class EngineAnswersTests
         {
             _ = bench.Open(engine).Place(new StaticInstance { WadObjectId = new WadStaticId(3), Ocb = 6 });
 
-            using var window = new ReplaceObjectWindowViewModel(bench.Editor);
+            using var window = bench.Editor.MakeTool<ReplaceObjectWindowViewModel>();
 
             window.ToggleItem((PositionBasedObjectInstance?)bench.Editor.SelectedObject, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
 

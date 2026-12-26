@@ -17,9 +17,12 @@ using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Features.Dialogs.FindTextures;
 using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.ResizeRoom;
+using TombEditor.Features.Dialogs.RoomProperties;
+using TombEditor.Features.Dialogs.Search;
 using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.TextureRemap;
 using TombEditor.Features.Dialogs.Trigger;
@@ -119,7 +122,7 @@ namespace TombEditor
                 table,
                 askForTrigger: (args, area, target) => TriggerDialog.Add(args.Editor, args.Editor.SelectedRoom, area, target, args.Window),
                 editObject: ObjectWindows.EditSelected,
-                editVolume: (args, volume) => EventSetEditorTool.Open(args.Editor, global: false, args.Window, volume),
+                editVolume: InteractiveCommandTable.Body<EventSetEditorTool, VolumeInstance>(static (tool, args, volume) => tool.Open(global: false, args.Window, volume)),
                 makeItemGroup: QuickItemGroupDialog.Make,
                 editObjectTransform: EditObjectTransform);
 
@@ -130,14 +133,14 @@ namespace TombEditor
             TexturingInteractiveCommands.AddTo(
                 table,
                 remapTexture: InteractiveCommandTable.Body<LevelWindows>(static (windows, args) => windows.Show(windows.Create<TextureRemapWindowViewModel>(), args.Window)),
-                searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
+                searchTextures: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<FindTexturesWindowViewModel>(args.Window)));
 
             // The Rooms family declares its entries itself; the ones that open a window of a feature slice get their bodies from here.
             RoomInteractiveCommands.AddTo(
                 table,
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
-                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow),
+                applyRoomProperties: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<RoomPropertiesWindowViewModel>(System.Windows.Application.Current?.MainWindow)),
                 cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window),
                 selectRoomsByTags: args => RoomTagsDialog.Select(args.Editor, args.Window));
 
@@ -146,9 +149,9 @@ namespace TombEditor
             // The Edit family declares its entries itself; the searches open windows of feature slices and get their bodies from here.
             EditInteractiveCommands.AddTo(
                 table,
-                search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow),
-                editEventSets: (args, global) => EventSetEditorTool.Open(args.Editor, global, args.Window),
-                replaceObjects: args => DialogHost.Current.ShowOrActivateTool(() => new ReplaceObjectWindowViewModel(args.Editor), args.Window));
+                search: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<SearchWindowViewModel>(System.Windows.Application.Current?.MainWindow)),
+                editEventSets: InteractiveCommandTable.Body<EventSetEditorTool, bool>(static (tool, args, global) => tool.Open(global, args.Window)),
+                replaceObjects: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<ReplaceObjectWindowViewModel>(args.Window)));
 
             WindowInteractiveCommands.AddTo(table);
 

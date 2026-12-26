@@ -5,6 +5,7 @@ using System.Windows.Data;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
@@ -142,7 +143,7 @@ public class EventSetUndoTests
         // Opening the editor on a volume expands the folder of its set, which the undo step restores as well.
         string before = EventSetFingerprint.Of(editor.Level);
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false, selected);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, selected);
 
         // Rename, change the nodes and the activators of an existing set.
         viewModel.SelectedSet = first;
@@ -206,7 +207,7 @@ public class EventSetUndoTests
         var sets = editor.Level.Settings.GlobalEventSets;
         var first = AddGlobalSet(editor, "First");
         var second = AddGlobalSet(editor, "Second");
-        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
 
         string before = EventSetFingerprint.Of(editor.Level);
 
@@ -239,7 +240,7 @@ public class EventSetUndoTests
         var first = AddVolumeSet(editor, "First");
         var second = AddVolumeSet(editor, "Second");
         var volume = AddVolume(editor, second);
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         string before = EventSetFingerprint.Of(editor.Level);
 
@@ -271,7 +272,7 @@ public class EventSetUndoTests
 
         inFolder.Folder = "Folder";
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
 
         viewModel.SelectedNode = viewModel.TreeRoots.First(node => node.IsFolder);
 
@@ -299,7 +300,7 @@ public class EventSetUndoTests
         var set = AddVolumeSet(editor, "Only");
         var withSet = AddVolume(editor, set);
         var withoutSet = AddVolume(editor, null);
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
         List<string?> changed = [];
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -335,7 +336,7 @@ public class EventSetUndoTests
         untouched.DetectInAdjacentRooms = true;
 
         string before = EventSetFingerprint.Of(editor.Level);
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         editor.SelectedObject = edited;
         viewModel.SelectedSet = set;
@@ -358,7 +359,7 @@ public class EventSetUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         AddGlobalSet(editor, "Global");
         var volume = AddVolume(editor, null);
-        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
 
         // The volume event sets are open beside it.
         var set = AddVolumeSet(editor, "Added meanwhile");
@@ -381,7 +382,7 @@ public class EventSetUndoTests
 
         inFolder.Folder = "Folder";
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
         var tree = CreateTreeView(viewModel);
 
         editor.Level.Settings.VolumeEventSets.Remove(inFolder);
@@ -452,7 +453,7 @@ public class EventSetUndoTests
         AddVolumeSet(editor, "Second");
         AddVolume(editor, first);
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         // Looking around and renaming a set to its own name changes nothing.
         viewModel.SelectedSet = first;
@@ -480,7 +481,7 @@ public class EventSetUndoTests
         editor.UndoManager.PushObjectTransformed(volume);
         volume.Position += new Vector3(512.0f, 0.0f, 0.0f);
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = set;
         viewModel.Name = "Renamed";
@@ -520,7 +521,7 @@ public class EventSetUndoTests
         editor.Service<EventSetDeletion>().Delete(second);
 
         // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = first;
         viewModel.Name = "Renamed";
@@ -551,7 +552,7 @@ public class EventSetUndoTests
 
         Assert.IsTrue(editor.UndoManager.RedoPossible);
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         // Expand the folder, switch the event tab and pan the event. The tree shows the third set before the second one, which stays a matter of the tree.
         var folder = viewModel.TreeRoots.First(node => node.IsFolder);
@@ -573,7 +574,7 @@ public class EventSetUndoTests
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var first = AddVolumeSet(editor, "First");
-        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = first;
         viewModel.SelectedEventType = EventType.OnVolumeLeave;
@@ -603,7 +604,7 @@ public class EventSetUndoTests
 
         editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
 
         editor.UndoManager.Undo();
 
@@ -630,8 +631,8 @@ public class EventSetUndoTests
         editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         // Two editors are open: undo works again only when both are closed, and a second close of one changes nothing.
-        var first = new EventSetEditorWindowViewModel(editor, true);
-        var second = new EventSetEditorWindowViewModel(editor, false);
+        var first = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        var second = editor.MakeTool<EventSetEditorWindowViewModel>(false);
 
         Close(first, accept: true);
         Close(first, accept: true);
@@ -654,7 +655,7 @@ public class EventSetUndoTests
         editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
 
         Assert.ThrowsException<InvalidOperationException>(() =>
-            EventSetEditorWindowViewModel.Show(editor, true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
+            editor.Service<EventSetEditorTool>().Show(true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 
@@ -680,7 +681,7 @@ public class EventSetUndoTests
 
         editor.EditorEventRaised += stackEvents.Add;
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
         Assert.IsFalse(editor.UndoManager.RedoPossible);
@@ -698,7 +699,7 @@ public class EventSetUndoTests
     {
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
 
         // The editor closes itself on a level change, and the view calls OnWindowClosed only later, if at all.
         editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
@@ -721,7 +722,9 @@ public class EventSetUndoTests
 
         editor.SelectedObject = volume;
 
-        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume) { Name = "Renamed" };
+        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
+
+        viewModel.Name = "Renamed";
         Level second = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
 
         // The volume is deselected before the editor hears of the new level, which must leave the set of the volume alone.

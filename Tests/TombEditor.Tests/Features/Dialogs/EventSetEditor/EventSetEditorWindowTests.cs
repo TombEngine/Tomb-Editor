@@ -196,7 +196,7 @@ public class EventSetEditorWindowTests
 
             rig.Editor.SelectedObject = null;
 
-            var viewModel = new EventSetEditorWindowViewModel(rig.Editor, global: false);
+            var viewModel = rig.Editor.MakeTool<EventSetEditorWindowViewModel>(false);
             var view = new EventSetEditorWindow();
 
             using (new ShownView(view, viewModel, 1100.0, 700.0))

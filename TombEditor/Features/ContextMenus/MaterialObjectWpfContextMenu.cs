@@ -9,12 +9,12 @@ using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.Services;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.ContextMenus;
 
@@ -66,7 +66,9 @@ internal static class MaterialObjectWpfContextMenu
                 () =>
                 {
                     editor.SelectedObject = targetObject;
-                    DialogHost.Current.ShowOrActivateTool(() => new ReplaceObjectWindowViewModel(editor, fromContext: true), owner);
+                    ToolWindows windows = editor.Service<ToolWindows>();
+
+                    windows.ShowOrActivate(() => windows.Create<ReplaceObjectWindowViewModel>(true), owner);
                 }));
 
         AppendSeparatorIfNeeded(menu);

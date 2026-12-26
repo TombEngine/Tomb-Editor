@@ -88,7 +88,7 @@ public class NodeArgumentListTests
             rig.Editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
 
             List<TriggerNodeArgument> arguments = [new TriggerNodeArgument { Name = "slot", Value = prefix + savedName }];
-            var argument = new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.WadSlots }, new ArgumentDataProvider(rig.Editor, []));
+            var argument = new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.WadSlots }, new ArgumentDataProvider(rig.Editor.Service<EventSetEditorLevel>(), []));
 
             Assert.AreEqual(name, argument.SelectedItem?.Display);
             Assert.AreEqual(prefix + name, arguments[0].Value);
@@ -128,7 +128,9 @@ public class NodeArgumentListTests
             rig.Editor.Level.Settings.VolumeEventSets.Add(set);
             rig.Editor.SelectedObject = null;
 
-            var viewModel = new EventSetEditorWindowViewModel(rig.Editor, global: false) { SelectedSet = set };
+            var viewModel = rig.Editor.MakeTool<EventSetEditorWindowViewModel>(false);
+
+            viewModel.SelectedSet = set;
 
             try
             {

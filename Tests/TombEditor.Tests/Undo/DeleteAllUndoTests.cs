@@ -3,6 +3,7 @@ using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Search;
 using TombEditor.Lights;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 
 namespace TombEditor.Tests.Undo;
@@ -46,7 +47,7 @@ public sealed class DeleteAllUndoTests
 
         Mock.Get(services.Messages).SetReturnsDefault(true);
 
-        using var viewModel = new SearchWindowViewModel(scenario.Editor);
+        using var viewModel = scenario.Editor.MakeTool<SearchWindowViewModel>();
 
         viewModel.SelectedRows = [.. viewModel.Rows.Where(row => row.Target == (object)scenario.Room2 || row.Target == (object)scenario.Light || row.Target == (object)scenario.TriggerInRoom3)];
 

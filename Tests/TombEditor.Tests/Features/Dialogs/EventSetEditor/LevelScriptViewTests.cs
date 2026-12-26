@@ -28,7 +28,7 @@ public class LevelScriptViewTests
             {
                 editor.Level.Settings.TenLuaScriptFile = file;
 
-                var viewModel = new LevelScriptViewModel(editor);
+                var viewModel = new LevelScriptViewModel(editor.Service<EventSetEditorLevel>());
                 var entry = new Event { Function = viewModel.Functions[0] };
                 var view = new LevelScriptView();
 

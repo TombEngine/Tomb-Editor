@@ -7,9 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using DarkUI.WPF.Extensions;
-using TombEditor.Settings;
 using TombLib.Utils;
-using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
@@ -36,14 +34,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            ISettings settings = Editor.Instance.Settings;
-            SettingsWindowPlacementStore.Remember(this, settings, "EventSetEditor");
-
-            // The list width is restored from the saved splitter distance, after the window size.
-            listColumn.Width = new GridLength(Math.Max(settings.Get(UiStateSettings.EventSetEditorSplitterDistance), listColumn.MinWidth));
-
             if (Vm is { } vm)
             {
+                // The list width is restored from the saved splitter distance.
+                listColumn.Width = new GridLength(Math.Max(vm.ListWidth, listColumn.MinWidth));
+
                 vm.WarningRequested += ShowWarning;
                 vm.InfoRequested += ShowInfo;
             }
@@ -80,7 +75,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             => listColumn.MaxWidth = Math.Max(contentPanel.ActualWidth - splitterColumn.Width.Value - editorColumn.MinWidth, listColumn.MinWidth);
 
         private void Splitter_DragCompleted(object sender, DragCompletedEventArgs e)
-            => _ = Editor.Instance.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, (int)Math.Round(listColumn.ActualWidth));
+        {
+            if (Vm is { } vm)
+                vm.ListWidth = (int)Math.Round(listColumn.ActualWidth);
+        }
 
         private void SetsTree_KeyDown(object sender, KeyEventArgs e)
         {
