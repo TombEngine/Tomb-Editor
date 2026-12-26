@@ -77,9 +77,9 @@ that does not exist answers false and writes a line to the log.
 
 **Once only**
 
-- `TGROUP_SINGLE_SHOT` is read from the first trigger of the group. It switches the group off **before** the
+- `TGROUP_SINGLE_SHOT` is read from the first trigger of the group. It switches the group off before the
   conditions are asked, so a try with a false condition uses up the one shot. A group that is switched off answers
-  true.
+  true. F345 wakes it again.
 - For "once, as soon as the conditions are true", use a `GlobalTrigger` with `FGT_SINGLE_SHOT`, or put the effects
   into a second group with `TGROUP_SINGLE_SHOT` and start that one from the first with F371.
 - `TGROUP_SINGLE_SHOT_RESUMED` (once for each visit) works only for a group that a sector starts with F118, F371, F372
@@ -91,7 +91,7 @@ that does not exist answers false and writes a line to the log.
 |---|---|
 | none, or `TGROUP_USE_TRIGGER_ITEM_INDEX` | the object that the trigger names |
 | `TGROUP_USE_FOUND_ITEM_INDEX` on an action or condition | the moveable that a condition or global trigger found |
-| `TGROUP_USE_FOUND_ITEM_INDEX` on a flip effect | the **static** that was found |
+| `TGROUP_USE_FOUND_ITEM_INDEX` on a flip effect | the static that was found |
 | `TGROUP_USE_ITEM_USED_BY_LARA_INDEX` | the switch, vehicle, pushable, rope, pole, bar, ball or keypad last used |
 | `TGROUP_USE_EXECUTOR_ITEM_INDEX` | the object that set off the heavy trigger |
 | `TGROUP_USE_OWNER_ANIM_ITEM_INDEX` | the object whose animation command started the group |
@@ -143,7 +143,7 @@ condition above them is false. Put a camera that depends on a condition into a g
 
 `GlobalTrigger= Id, flags, GT_ kind, parameter, condition group, group when true, group when false`. The engine asks
 them at the end of each frame in the order of the script. For the condition group and the false group `IGNORE` means
-none. **Always give a group for true**: `IGNORE` is not checked there.
+none. Give a group for true in every case: `IGNORE` is not checked there.
 
 | Kind | Parameter | True |
 |---|---|---|
@@ -424,9 +424,9 @@ door again. The event comes once at 0, so the run can be tried again. Test: too 
 F127 starts it. The second text comes 4 seconds after the first, the door 6 seconds after that. Test: open the
 inventory in the middle. The organizer waits there; whether a track goes on is not proven here, try it in the game.
 
-**A keypad that picks one of several things.** A switch that is set up as a keypad (see the switches in the first
-part) gets the OCB 26384 (16384 + 10000). With a code above 9999 the keypad takes any single digit. The switch trigger
-of its sector performs F289 with timer 1.
+**A keypad that picks one of several things.** A switch that is set up as a keypad (`placeables.describe` for
+`SWITCH_TYPE1`) gets the OCB 26384 (16384 + 10000). With a code above 9999 the keypad takes any single digit. The
+switch trigger of its sector performs F289 with timer 1.
 
     Switch= 1, IGNORE, SWT_BASE_ZERO, 30, 31, 32
 
