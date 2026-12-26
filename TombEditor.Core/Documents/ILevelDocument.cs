@@ -27,13 +27,16 @@ public interface ILevelDocument
 
     /// <summary>Marks the level as changed since it was saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was not marked yet.</summary>
     /// <param name="what">
-    /// What changed, in a few English words, for the log of the unsaved changes (<see cref="ILevelChangeLog"/>). A change that no undo step records has to give it, because nothing else
+    /// What changed, in a few English words, for the log of the changes (<see cref="ILevelChangeLog"/>). A change that no undo step records has to give it, because nothing else
     /// tells why the level is unsaved.
     /// </param>
     void MarkChanged(string? what = null);
 
     /// <summary>Marks the level as saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was marked as changed.</summary>
     void MarkSaved();
+
+    /// <summary>Marks the level as just opened: without unsaved changes, and with a log of the changes (<see cref="ILevelChangeLog"/>) that starts here.</summary>
+    void MarkOpened();
 
     /// <summary>
     /// Announces a change of the level, which leaves the level with changes that were not saved. The level is marked as changed first (<see cref="MarkChanged"/>), then the message

@@ -185,7 +185,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Found in a Windows run
 
-The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`, unless another run is named.
+The numbers are the points of the seventh Windows run, unless another run is named.
 
 - **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
 - **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).
@@ -388,8 +388,9 @@ references](agents) list; the entries below are wider than one command.
   findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
-- `edit.unsaved-changes` lists what changed since the last save, for agents only. Left: the same for WadTool and SoundTool,
-  and a window or a panel that shows the user the list. The names of changes without an undo step are English.
+- `edit.history` lists what happened to a level since it was opened, with its saves, for agents only. Left: the same for WadTool
+  and SoundTool, and a window or a panel that shows the user the list. The names of changes without an undo step are English.
+  Several agents count as one author until the undo history knows them apart.
 
 ### Tomb Editor, wishes of an agent that built a whole level
 

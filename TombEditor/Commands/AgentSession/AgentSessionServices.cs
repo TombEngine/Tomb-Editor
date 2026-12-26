@@ -13,11 +13,11 @@ namespace TombEditor.Commands.AgentSession;
 
 /// <summary>
 /// The Queries of the Agent session group (<see cref="IAgentSessionServices"/>): a filtered page over the journal of the session (<see cref="AgentSessionJournal{TChanges}"/>), which
-/// <see cref="Agent.TombEditorAgentSteps"/> keeps, and one over the log of the changes since the last save (<see cref="LevelChangeLog"/>). The service holds no state.
+/// <see cref="Agent.TombEditorAgentSteps"/> keeps, and one over the history of the level (<see cref="LevelChangeLog"/>). The service holds no state.
 /// </summary>
 /// <param name="journal">The journal of the agent session.</param>
 /// <param name="document">The level document, which tells whether the level is unsaved.</param>
-/// <param name="changeLog">The log of the changes since the last save.</param>
+/// <param name="changeLog">The history of the level since it was opened.</param>
 public sealed class AgentSessionServices(AgentSessionJournal<UndoStepChanges> journal, ICurrent<ILevelDocument> document, ICurrent<LevelChangeLog> changeLog) : IAgentSessionServices
 {
     /// <summary>The most rooms that the entry of one step lists.</summary>
@@ -46,16 +46,22 @@ public sealed class AgentSessionServices(AgentSessionJournal<UndoStepChanges> jo
     }
 
     /// <inheritdoc />
-    public UnsavedChangesResult UnsavedChanges(UnsavedChangesArguments arguments)
+    public LevelHistoryResult History(LevelHistoryArguments arguments)
     {
         LevelChangeLogSnapshot log = changeLog.Value.Read();
-        LevelChangeRecord[] matching = [.. log.Changes.Reverse().Where(change => Matches(change, arguments))];
+        string[] words = arguments.Text?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
+        LevelChangeRecord[] matching = [.. log.Entries.Reverse().Where(entry => Matches(entry, arguments, words))];
         (IReadOnlyList<LevelChangeRecord> page, int remaining) = AnswerPage.Take(matching, arguments.Offset, arguments.Limit);
 
-        UnsavedChangesResult result = new(
+        LevelHistoryResult result = new(
             document.Value.HasUnsavedChanges,
-            TimeText(log.Since),
-            log.Changes.Count,
+            TimeText(log.Start),
+            log.LastSave is { } save ? TimeText(save.Time) : null,
+            log.LastSave?.Number,
+            log.Entries.Count(static entry => entry.IsUnsaved),
+            log.Entries.Count(static entry => entry is { InUndoHistory: true, State: AgentStepState.Applied }),
+            log.Entries.Count(static entry => entry is { InUndoHistory: true, State: AgentStepState.Undone }),
+            log.Entries.Count,
             log.DroppedCount,
             matching.Length,
             arguments.Offset,
@@ -66,31 +72,45 @@ public sealed class AgentSessionServices(AgentSessionJournal<UndoStepChanges> jo
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
-    private static bool Matches(LevelChangeRecord change, UnsavedChangesArguments arguments)
+    private static bool Matches(LevelChangeRecord entry, LevelHistoryArguments arguments, string[] words)
     {
-        if (arguments.Author is { } author && !change.Author.Equals(author, StringComparison.OrdinalIgnoreCase))
+        if (arguments.Author is { } author && !entry.Author.Equals(author, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        return arguments.Room is not { } slot || change.Rooms.Any(room => room.Slot == slot);
+        if (arguments.Room is { } slot && !entry.Rooms.Any(room => room.Slot == slot))
+            return false;
+
+        if ((arguments.SinceSave && !entry.IsSinceSave) || (arguments.InUndoHistory && !entry.InUndoHistory))
+            return false;
+
+        return words.All(word => HasWord(entry, word));
     }
 
-    private static UnsavedChange Entry(LevelChangeRecord change)
+    private static bool HasWord(LevelChangeRecord entry, string word)
     {
-        return new UnsavedChange(
-            change.Number,
-            change.Title,
-            change.Author,
-            TimeText(change.Time),
-            TimeText(change.LastTime),
-            change.IsStep,
-            change.CommandId,
-            change.State,
-            change.IsFromBefore,
-            change.InUndoHistory,
-            change.LastPlayedBy,
-            ListCounts(change.Counts),
-            ListRooms(change.Rooms),
-            CountRoomsLeft(change.Rooms));
+        return Has(entry.Title) || Has(entry.CommandId) || entry.Rooms.Any(room => Has(room.Name)) || entry.Counts.Any(count => Has(count.Kind.ToString()));
+
+        bool Has(string? text)
+            => text?.Contains(word, StringComparison.OrdinalIgnoreCase) is true;
+    }
+
+    private static LevelHistoryEntry Entry(LevelChangeRecord entry)
+    {
+        return new LevelHistoryEntry(
+            entry.Number,
+            entry.Kind,
+            entry.Title,
+            entry.Author,
+            TimeText(entry.Time),
+            TimeText(entry.LastTime),
+            entry.CommandId,
+            entry.State,
+            entry.IsUnsaved,
+            entry.InUndoHistory,
+            entry.LastPlayedBy,
+            ListCounts(entry.Counts),
+            ListRooms(entry.Rooms),
+            CountRoomsLeft(entry.Rooms));
     }
 
     private static string TimeText(DateTimeOffset time)

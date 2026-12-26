@@ -1,130 +1,149 @@
 # Playing a level on the side
 
-How an agent plays a level in the real game while the user goes on working: the game runs on a desktop of its own, where it
-takes no screen, keyboard or mouse from them, and its sound is muted. The short rules are in the section "Playing the level"
-of `rules.guide`; this guide tells how to do it.
+How to play a level in the real game while the user goes on working. The game runs on a desktop of its own, where it
+takes no screen, keyboard or mouse from them, and its sound is muted. The short rules are in `rules.guide` under
+"Playing the level"; this guide tells how to do it.
 
-**Tried** means that more than sixty runs did it with Tomb Engine 2.0.2 on Windows. **Not tried** means that it is only an
-assumption or was only read in the source of the engine. The scripts at the end ran as they stand here on Windows 11
-with the same engine, also for two games at the same time.
+- **Tried** means that more than sixty runs did it with TombEngine 2.0.2 on Windows.
+- **Not tried** means that it is only an assumption or was only read in the source of the engine.
+- **The scripts at the end** ran as they stand here on Windows 11 with the same engine, also for two games at the same
+  time.
 
 ## When it is worth it
 
-- For what no check of the editor can tell: whether a jump works, a door opens in time, a trap hits, a script runs, a flip or
-  a camera does what it should.
-- Not for the shape or the look of a room. `space.route`, `level.playability`, `seams.list` and `view.look` answer that in
-  seconds; one run in the game takes about a minute.
-- Collect several questions for one run.
+- **For what no check of the editor can tell**: whether a jump works, a door opens in time, a trap hits, a script
+  runs, a flip or a camera does what it should.
+- **Not for the shape or the look of a room.** `space.route`, `level.playability`, `seams.list` and `view.look` answer
+  that in seconds; one run in the game takes about a minute.
+- **Collect several questions** for one run.
 
 ## What it needs
 
-- Windows, with Windows PowerShell 5.1, which every Windows 10 and 11 has. Nothing else needs to be installed.
-- **A copy of the game folder.** Play only the copy: then the logs, saves and pictures of the user stay as they are, and the
-  changed scripts are only in the copy. The script here deletes the logs of its folder, so it refuses one without the file
-  `PLAY-TEST-COPY.txt`. Never put that file into the folder of the user.
-- Tomb Engine keeps its options in one file in the user profile, for all copies. So change no options in the game.
-- A copy for each game that runs at the same time, and a `-Desktop` name for each. Four at once ran well (tried).
+- **Windows** with Windows PowerShell 5.1, which every Windows 10 and 11 has. Nothing else needs to be installed.
+- **A copy of the game folder.** Play only the copy: then the logs, saves and pictures of the user stay as they are,
+  and the changed scripts are only in the copy. The script here deletes the logs of its folder, so it refuses a folder
+  without the file `PLAY-TEST-COPY.txt`. Never put that file into the folder of the user.
+- **One copy for each game** that runs at the same time, and a `-Desktop` name for each. Four at once ran well
+  (tried).
+- **Unchanged options.** TombEngine keeps its options in one file in the user profile, for all copies, so change none
+  in the game.
 
 ## The steps
 
-1. Compile the level, copy the game folder to a place for tests, and put an empty file `PLAY-TEST-COPY.txt` into the copy.
-   After a later change copy only the level file and its script again.
-2. Write the four files of "The scripts" into one folder outside of the copy.
-3. Add `robot.lua` to the end of the level script **in the copy**, and write the test at its end.
-4. Get past the title: put the lines of `title.lua` into the title script of the copy, in place of its `OnLoop` (tried). Shorter,
-   but not tried: `-Arguments '-level Data\mylevel.ten'` starts a level that the game flow names (read in
-   `Specific/EngineMain.cpp`).
-5. Run it. The first frame of the level came 10 to 13 seconds after the start, so give it time for that:
+1. **Prepare the copy.** Compile the level, copy the game folder to a place for tests, and put an empty file
+   `PLAY-TEST-COPY.txt` into the copy. After a later change copy only the level file and its script again.
+2. **Write the four files** of "The scripts" into one folder outside of the copy.
+3. **Add the robot.** Put `robot.lua` at the end of the level script in the copy, and write the test at its end.
+4. **Get past the title.** Put the lines of `title.lua` into the title script of the copy, in place of its `OnLoop`
+   (tried). Shorter, but not tried: `-Arguments '-level Data\mylevel.ten'` starts a level that the game flow names
+   (read in `Specific/EngineMain.cpp`).
+5. **Run it.** The first frame of the level came 10 to 13 seconds after the start, so give it time for that:
 
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File play-test.ps1 -Folder C:\test\game -Seconds 50
    ```
 
-6. Read the answer: why it ended, the sound, the pictures, and all lines of the robot and all errors of the log.
+6. **Read the answer**: why it ended, the sound, the pictures, and all lines of the robot and all errors of the log.
 
 ## The robot
 
-- It is a piece of Lua at the end of the level script. In each frame it presses keys with `TEN.Input.PushKey`. Lara then moves by
-  the rules of the engine: she stumbles, falls and dies as she does for a player (tried).
-- **Steering:** compare the way to the target with her yaw, turn her by 12 degrees at most in a frame, hold forward, and walk
-  the last bit. Don't turn her during a jump (tried).
-- **Skipping ahead:** `Lara:SetPosition` with `false`, then the room with `Lara:SetRoomNumber`, then a standing animation (tried).
-- Each step ends with `OK` or `BAD` and has a limit of time. Without one, a robot that is stuck waits for ever.
-- **What an item of the inventory does**: call `TEN.Inventory.UseItem` with its slot while she has it. It does the same as
-  choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is
-  not used (tried).
-- `pcall` around each step writes a script error to the log. Without it the script of the level stops.
-- **It only walks.** When Lara starts in water, the test at the end of the file answers `BAD did not arrive` (tried):
-  put her on dry ground first, or write steps that swim.
-- **The name of the room in `put` must be the one that holds the place.** With another one she falls through the floor
-  and every later step fails (tried). Let a `picture` follow `put`: its line shows the height and the room.
-- **In a crawlspace** pushed keys do not turn her (tried).
-- **A key that is a letter**, pushed with `PushKey`, is not seen by `IsKeyHit` and `IsKeyHeld` (tried). When a script
-  waits for letters, let the robot write a line for each and press the real key from outside, as `play-test.ps1` does
-  for F12.
-- **To save and load in a test**: `TEN.Flow.SaveGame(slot)`, then `TEN.Flow.LoadGame(slot)`. Loading starts the script
-  and the robot from the first step again, so set a value in `LevelVars` before you save, and ask for it at the start
-  (tried).
-- After her death the game goes back to the title. Put what may kill her last, or into a run of its own.
-- Useful states of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
+The robot is a piece of Lua at the end of the level script. In each frame it presses keys with `TEN.Input.PushKey`.
+Lara then moves by the rules of the engine: she stumbles, falls and dies as she does for a player (tried).
+
+- **Steps.** Each one ends with `OK` or `BAD` and has a limit of time. Without a limit, a robot that is stuck waits
+  forever.
+- **Script errors.** `pcall` around each step writes an error to the log. Without it the script of the level stops.
+- **Steering.** Compare the way to the target with her yaw, turn her by 12 degrees at most in a frame, hold forward,
+  and walk the last bit. Do not turn her during a jump (tried).
+- **Skipping ahead.** `Lara:SetPosition` with `false`, then the room with `Lara:SetRoomNumber`, then a standing
+  animation (tried).
+- **The room in `put`** is the one that holds the place. With the name of another one she falls through the floor and
+  every later step fails (tried). Let a `picture` follow `put`: its line shows the height and the room.
+- **Water.** The robot only walks. When Lara starts in water, the test at the end of the file answers
+  `BAD did not arrive` (tried): put her on dry ground first, or write steps that swim.
+- **Crawlspaces.** Pushed keys do not turn her there (tried).
+- **Inventory items.** To see what an item does, call `TEN.Inventory.UseItem` with its slot while she has it. It does
+  the same as choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as
+  held, and the item is not used (tried).
+- **Letters.** A key that is a letter, pushed with `PushKey`, is not seen by `IsKeyHit` and `IsKeyHeld` (tried). When
+  a script waits for letters, let the robot write a line for each and press the real key from outside, as
+  `play-test.ps1` does for F12.
+- **Saving and loading.** `TEN.Flow.SaveGame(slot)`, then `TEN.Flow.LoadGame(slot)`. Loading starts the script and the
+  robot from the first step again, so set a value in `LevelVars` before you save, and ask for it at the start (tried).
+- **Death.** After it the game goes back to the title. Put what may kill her last, or into a run of its own.
+- **Useful states** of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
 
 ## Pictures and the log
 
-- `TEN.Util.PrintLog(text, TEN.Util.LogLevel.INFO, true)` writes to the folder `Logs`; `true` lets the same line come twice in a
-  row. One line with place, yaw, state, health and room tells more than a picture.
-- A picture comes from F12, the picture key of the engine: it writes a png to `Screenshots`. The robot writes `ROBOT PICTURE`, and
-  the script presses the key in the window of the game with `PostMessageW` (tried). The picture comes a few frames later, so
-  let her stand still meanwhile.
-- The name of a picture is the time in seconds. Leave more than a second between two, or one is lost (tried).
-- For a view from a free place, move a camera of the level with `SetPosition` and call `Play` in each frame (tried). Give that
-  camera the move timer 1 when it glides; `rules.engine-guide` says why.
-- **A dark room:** `TEN.Effects.EmitLight` beside the camera in each frame shows the shape of a model (tried). Judge its colors
-  without that light, which washes them out.
-- To see whether a camera moves evenly, write `TEN.View.GetCameraPosition()` in each frame and compare the steps.
-- `PrintWindow` gives an empty picture (tried). `SendInput` belongs to the desktop of the user: don't use it (not tried).
-- Read a long log whole by a script, and print only the lines that matter.
+- **The log.** `TEN.Util.PrintLog(text, TEN.Util.LogLevel.INFO, true)` writes to the folder `Logs`; `true` lets the
+  same line come twice in a row. One line with place, yaw, state, health and room tells more than a picture. Read a
+  long log whole by a script, and print only the lines that matter.
+- **Pictures** come from F12, the picture key of the engine: it writes a png to `Screenshots`. The robot writes
+  `ROBOT PICTURE`, and the script presses the key in the window of the game with `PostMessageW` (tried). The picture
+  comes a few frames later, so let her stand still meanwhile.
+- **More than a second between two pictures.** The name of a picture is the time in seconds, so one of two in the same
+  second is lost (tried).
+- **A view from a free place.** Move a camera of the level with `SetPosition` and call `Play` in each frame (tried).
+  Give that camera the move timer 1 when it glides; `rules.engine-guide` says why.
+- **A dark room.** `TEN.Effects.EmitLight` beside the camera in each frame shows the shape of a model (tried). Judge
+  its colors without that light, which washes them out.
+- **An even camera.** To see whether a camera moves evenly, write `TEN.View.GetCameraPosition()` in each frame and
+  compare the steps.
+- **What does not work.** `PrintWindow` gives an empty picture (tried). `SendInput` belongs to the desktop of the
+  user, so do not use it (not tried).
 
 ## Muting
 
-- Windows keeps a session for the sound of each program (`IAudioSessionManager2`). The script finds the one with the process id of
-  the game and mutes it with `ISimpleAudioVolume.SetMute`. The volume of the computer, other programs and the settings of the
-  game stay as they are.
-- The session appears 1.4 to 1.9 seconds after the start (tried), so the script looks for it until it is there. When it cannot
-  mute the game, it ends the run: a game that the user hears is worse than no test.
-- **Windows remembers the mute** for the path of the program, also for the next start (tried). So the script takes it back at the
-  end, also after an error. When the script itself was killed, run it once more: that run takes the mute back.
-- The level of a session is measured before the mute, so the answer tells whether the game played anything at all. What only an
-  ear can judge goes on a list for the user.
+Windows keeps a session for the sound of each program (`IAudioSessionManager2`), the one that the volume mixer shows.
+The script finds the session with the process id of the game and mutes it with `ISimpleAudioVolume.SetMute`. The
+volume of the computer, other programs and the settings of the game stay as they are.
+
+- **When.** The session appears when the game first opens the sound, 1.4 to 1.9 seconds after the start (tried), so
+  the script looks for it until it is there. When it cannot mute the game, it ends the run, so that the user does not
+  hear it.
+- **Taking it back.** Windows remembers the mute for the path of the program, also for the next start (tried). So the
+  script takes it back at the end, also after an error. When the script itself was killed, run it once more: that run
+  takes the mute back.
+- **Not in the settings of the game.** An engine whose sound is switched off may play none at all, and then a check of
+  a sound or of its trigger means nothing.
+- **Whether it played.** The level of a session is measured before the mute, so the answer tells whether the game
+  played anything at all. What only an ear can judge goes on a list for the user.
 
 ## Closing
 
-- The script closes the game by the process that it started, never by a name: the user may have the same game open.
-- The game is in a job of Windows that ends with the script. So it closes also when the script is killed (tried).
-- The desktop is gone when its last program and its last handle are gone.
-- A game that hangs is seen with `IsHungAppWindow` from a thread on that desktop, after some seconds. `Process.Responding` keeps
-  saying true there (tried). A level that stands still while the window answers is no hang for Windows: only `-Seconds` ends it.
+- **By process.** The script closes the game by the process that it started, not by a name: the user may have the same
+  game open.
+- **Also when the script is killed.** The game is in a job of Windows that ends with the script (tried).
+- **The desktop** is gone when its last program and its last handle are gone.
+- **A game that hangs** is seen with `IsHungAppWindow` from a thread on that desktop, after some seconds.
+  `Process.Responding` keeps saying true there (tried).
+- **A level that stands still** while the window answers is no hang for Windows: only `-Seconds` ends it.
 
 ## Limits
 
-- **Tried with Tomb Engine 2.0.2 only.** Nothing here was tried with another engine.
-- Not tried: the desktop, the job, the mute and the closing belong to Windows, so they should be the same for every engine.
-- Not tried: TRNG and the original games have no Lua, so all keys would have to come from outside, and an engine that reads the
-  keyboard through DirectInput does not see posted messages. TRX has its own picture key and log, but no place for this robot.
-- The script looks for the log in `Logs` and for pictures in `Screenshots`, as Tomb Engine names them, and gives up when no log
-  appears in 30 seconds. Another engine needs other places.
+- **Tried with TombEngine 2.0.2 only.** Nothing here was tried with another engine.
+- **Other engines on Windows** (not tried): the desktop, the job, the mute and the closing belong to Windows, so they
+  should be the same for every engine.
+- **TRNG and the original games** (not tried) have no Lua, so all keys would have to come from outside, and an engine
+  that reads the keyboard through DirectInput does not see posted messages.
+- **TRX** (not tried) has its own picture key and log, but no place for this robot.
+- **Folders.** The script looks for the log in `Logs` and for pictures in `Screenshots`, as TombEngine names them, and
+  gives up when no log appears in 30 seconds. Another engine needs other places.
 
 ## What cost the most time
 
-- **A weak robot proves nothing.** One robot jumped too early, fell short, and the gap was taken for too wide to jump. A robot that
-  started at the back edge and jumped 0.1 sectors before the front edge got across. Try several take-off points and angles.
-- **False alarms.** The robot walks in a straight line, into pillars and holes. It stands a little too far from an item and reports
-  that it cannot be taken. Look at a picture and try from several places before you call something a fault.
-- **A fault after a change can be older than the change.** Play the same steps with the version before it. When that one fails in
-  the same way, look at the test first.
-- **Old saved games.** After a change of the rooms, the models, the textures or the sounds the game refuses a saved game of the
-  level: make a new one for a test of loading.
-- **Skipping ahead leaves out triggers.** Spikes that a trigger in the room before switches on looked harmless. Start before that
-  trigger.
+- **A weak robot proves nothing.** A robot that jumps too early falls short, and the gap looks too wide to jump. One
+  that started at the back edge and jumped 0.1 sectors before the front edge got across the same gap. Try several
+  take-off points and angles.
+- **False alarms.** The robot walks in a straight line, into pillars and holes. It stands a little too far from an
+  item and reports that it cannot be taken. Look at a picture and try from several places before you call something a
+  fault.
+- **A fault after a change can be older than the change.** Play the same steps with the version before it. When that
+  one fails in the same way, look at the test first.
+- **Old saved games.** After a change of the rooms, the models, the textures or the sounds the game refuses a saved
+  game of the level: make a new one for a test of loading.
+- **Skipping ahead leaves out triggers.** Spikes that a trigger in the room before switches on look harmless then.
+  Start before that trigger.
 - **Picture before verdict.** A line of the log says what she did, not why.
 
 ## The scripts

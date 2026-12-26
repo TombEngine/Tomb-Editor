@@ -32,25 +32,29 @@ the model and its animations.
 ### FLAME_EMITTER
 - wish: fire, flame, torch, brazier, campfire, burn, jet of flame, fire trap
 - for: a fire that burns Lara: a torch, a brazier, a fire on the ground, or a jet of flame
-- brings: the flame, a flickering light, its own sound; it sets Lara and enemies alight. Add no light and no sound to
-  it.
-- needs: a trigger
-- ocb: 0 a fire. Negative a jet: -2 without a pause, -16 with pauses of 2 to 3 seconds. A jet burns Lara but no
-  enemies.
-- place: the flame starts 64 units above the object, so place it that much lower than the rim of a bowl. It is not seen
-  in the game without its flame: put a model (a bowl, a holder) under it. Not in water, and with about half a sector
-  free around it: a solid bowl does not keep her out of the flame. A jet blows opposite to the way the object faces:
-  look at it in the game.
+- brings: the flame and a flickering light, both in the color of the tint, and its own sound; it sets Lara and
+  enemies alight. She can light a torch at it, or light it with a burning torch. Add no light and no sound to it.
+- needs: a trigger, or all `codeBits` on the object to burn from the start
+- ocb: 0 a fire, in one size. Negative a jet: -2 without a pause, -16 with pauses of 2 to 3 seconds. A jet burns Lara
+  but no enemies.
+- place: the flame starts 64 units above the object, so place it that much lower than the rim of a bowl. The object
+  itself is never drawn: put a model (a bowl, a holder) under it. Not in water. Lara catches fire when her box comes
+  within 128 units of it (`Objects/Effects/flame_emitters.cpp`): in play at up to 0.4 sectors from the middle, when
+  she ran straight at it, and a solid bowl did not keep her out. Leave half a sector free around it, and put none
+  where she cannot steer: where a jump or a slide ends, at an edge that she climbs, beside a lever. Take
+  FLAME_EMITTER2 there. A jet blows opposite to the way the object faces: look at it in the game.
 - stand: no, she passes through and burns
 
 ### FLAME_EMITTER2
 - wish: small fire, candle, torch, harmless flame, lamp flame
 - for: a flame for looks only, in several sizes
-- brings: the flame and its sound; it burns nobody. Only with OCB 0 and 2 it also has a light.
+- brings: the flame and its sound; it burns nobody. Only with OCB 0 and 2 it also has a light. The tint colors the
+  flame and the light.
 - needs: a trigger; for the smaller sizes a point light, when it should light the room
-- ocb: 0 large, 1 smaller, 3 half, 4 a quarter; 2 a flame that crawls along the ground. A negative number flips the
-  flip map group of that number once.
-- place: the flame stands a quarter of a sector in front of the middle, the way the object faces, and 64 units higher
+- ocb: 0 large, 1 smaller, 3 half, 4 a quarter; 2 a flame that crawls along the ground, against the way the object
+  faces. A negative number flips the flip map group of that number once.
+- place: turned by 0, 90, 180 or 270 degrees, the flame stands a quarter of a sector in front of the middle, the way
+  the object faces (80 units with OCB 2), and 64 units higher
 - stand: no, she passes through
 
 ### FLAME_EMITTER3
@@ -59,7 +63,7 @@ the model and its animations.
 - brings: OCB 0: flames in a sector around it with their sound; they hurt Lara and set her alight. Other OCB:
   blue-green arcs with a sound, harmless.
 - needs: a trigger; a point light, when it should light the room
-- ocb: 0 the fires, 1 the arcs.
+- ocb: 0 the fires, 1 the arcs
 - stand: no, she passes through and burns
 
 ### BURNING_TORCH_ITEM
@@ -187,8 +191,9 @@ the model and its animations.
 - for: ground that shakes, with rumble
 - brings: the shaking of the camera and the sound; no damage
 - needs: a trigger
-- ocb: the seconds it lasts, once. Negative: only the sound, for so many seconds. 0 shakes until an antitrigger.
-- place: anywhere. Never use one as a sign for a script.
+- ocb: the seconds it lasts, once. Negative: only the sound, for so many seconds. 0 shakes, now stronger and now
+  weaker, until an antitrigger.
+- place: anywhere. It is no sign for a script (engine guide, Objects).
 - stand: no, she passes through
 
 ### EXPLOSION
@@ -208,7 +213,7 @@ the model and its animations.
 - for: a wall of laser beams that kills Lara or sets off an alarm
 - brings: the beams, a light, a sound, in the color of the tint
 - needs: a trigger; for an alarm also a heavy trigger on its sector
-- ocb: the width in sectors: 1 kills Lara, -1 sets off the heavy trigger when she touches it
+- ocb: the width in sectors: 1 kills Lara, -1 only sets off the heavy trigger when she touches it; 0 sets it off too
 - place: at the floor: the beams fill the height from the object up to the ceiling
 - stand: no, she passes through
 
@@ -217,7 +222,7 @@ the model and its animations.
 - for: one straight beam that kills Lara or sets off an alarm
 - brings: the beam up to the next wall, a light at its end, a sound, in the color of the tint
 - needs: a trigger; for an alarm also a heavy trigger on its sector
-- ocb: how thick it is: positive kills Lara, negative sets off the heavy trigger when she touches it
+- ocb: how thick it is: positive kills Lara; negative, and 0 too, only sets off the heavy trigger when she touches it
 - place: at the wall it comes from, turned the way it shines
 - stand: no, she passes through
 
@@ -251,11 +256,14 @@ the model and its animations.
 ### TEETH_SPIKES
 - wish: spikes, spike pit, spikes from the floor, wall spikes, pit with spikes
 - for: spikes that come out of a floor, a wall or a ceiling
-- brings: their sound and the damage; a fall onto them kills. They cannot be seen before the trigger.
+- brings: their sound and the damage; a fall onto them kills, and so do spikes that rise under her. They are neither
+  seen nor dangerous before the trigger.
 - needs: a trigger that Lara meets before, or all `codeBits` for a pit of spikes that are out from the start
-- ocb: 0 they come and go, 1 they stay out, 2 once, any other number is the pause in frames. With 1 they do not hurt
-  her while she walks.
-- place: one in each sector of a pit; turn it for a wall or a ceiling
+- ocb: 0 they come and go, 1 they stay out, 2 once, any other number is the pause in frames. With 1, once they are
+  out, she stands and walks among them unharmed, and running costs 8 health a frame; with every other number each
+  touch harms (`ControlTeethSpikes`, `Objects/TR4/Trap/tr4_teethspike.cpp`).
+- place: one in each sector of a pit; turn it for a wall or a ceiling. With OCB 1 a pit that looks deadly can be a
+  hidden way for somebody who walks.
 - stand: no, she falls through onto the floor and is hurt
 
 ### DART_EMITTER, HOMING_DART_EMITTER
@@ -265,8 +273,8 @@ the model and its animations.
 - needs: a trigger, and DARTS in the wad
 - ocb: the damage of a dart, 0 is 25; a negative number also poisons her. The darts of HOMING_DART_EMITTER fly
   straight too.
-- place: 2 clicks above the floor she walks on: the darts leave 230 units above the object. They fly opposite to the
-  way it faces: look at it in the game.
+- place: 2 clicks above the floor she walks on: the darts leave 230 units above the object, so from 3 clicks up they
+  pass over her. They fly opposite to the way it faces: look at it in the game.
 - stand: no, she passes through
 
 ### DISK_SHOOTER
@@ -557,7 +565,8 @@ feel her on them. No other slot is a floor.
 - for: a block that Lara pushes, pulls, climbs and stacks
 - brings: the sounds; where it comes to rest it sets off a heavy trigger. It falls when the floor below it is gone.
 - needs: a level floor along its way; for "the block is in its place" a heavy trigger on that sector
-- ocb: 0; add 1 when it may be pushed over an edge, 4 when it floats in water; negative: it cannot be moved
+- ocb: 0; add 1 when it may be pushed over an edge, 4 when it floats in water, 8 for the animations of the older
+  games; negative: it cannot be moved
 - stand: yes, while it rests
 
 ### PUSHABLE_OBJECT1 to 10
@@ -565,7 +574,8 @@ feel her on them. No other slot is a floor.
 - for: something to push and pull that is not climbed, such as a statue
 - brings: the same as PUSHABLE_OBJECT_CLIMBABLE1
 - needs: a level floor along its way; for "it is in its place" a heavy trigger on that sector
-- ocb: 0; add 1 when it may be pushed over an edge, 4 when it floats in water; negative: it cannot be moved
+- ocb: 0; add 1 when it may be pushed over an edge, 2 when Lara need not stand in its middle, 4 when it floats in
+  water, 8 for the animations of the older games; negative: it cannot be moved
 - stand: no, solid. To climb or stand on it take PUSHABLE_OBJECT_CLIMBABLE1.
 
 ## Doors
@@ -633,7 +643,8 @@ feel her on them. No other slot is a floor.
   the time is up.
 - needs: a trigger of the type `switch` on its sector: first the switch, then what it works
 - ocb: how she uses it: 0 large lever, 1 small lever, 2 small button, 3 large button, 4 giant button, 5 valve, 6 hole
-  in the wall. 3 and 4 work once, unless the trigger has a timer. Negative: she cannot use it. The OCB must fit the
+  in the wall, 7 custom (by `SetItemFlags`). Any other number is an animation of hers, and the next one is for
+  switching off. 3 and 4 work once, unless the trigger has a timer. Negative: she cannot use it. The OCB must fit the
   model.
 - place: in the sector in front of the wall, facing it, on the floor height she stands on. Only 3 works under water.
 - stand: no, solid
@@ -679,7 +690,7 @@ feel her on them. No other slot is a floor.
 - for: a wheel that she turns to wind up a door, which sinks when she lets go
 - brings: her animation
 - needs: a DOOR_TYPE with OCB 1 as the first thing after it in the `switch` trigger on its sector
-- ocb: 0
+- ocb: 0; with any other number she can turn it without a door
 - stand: no, solid
 
 ### AIRLOCK_SWITCH
@@ -737,9 +748,9 @@ feel her on them. No other slot is a floor.
 - wish: key hole, lock, keyhole, needs a key
 - for: a lock that takes the key of the same number
 - brings: the inventory at the right key, and her animation; the key is used up
-- needs: a trigger of the type `key` on its sector: without one it does nothing. KEY_ITEM with the same number
-  somewhere before.
-- ocb: 0. Above 0 is an animation of hers, and she keeps the key.
+- needs: a trigger of the type `key` on its sector: without one it does nothing. With the type `switch` the hole can
+  be used again. KEY_ITEM with the same number somewhere before.
+- ocb: 0. Any other number is an animation of hers: above 0 she keeps the key, below 0 the key is used up.
 - place: in the sector in front of the wall, facing it, on the floor height she stands on
 - stand: no; 1 to 5 are solid, through 6 to 16 she passes
 
@@ -748,8 +759,8 @@ feel her on them. No other slot is a floor.
 - for: a place that takes the puzzle item of the same number
 - brings: the inventory at the right item, and her animation; then it turns into PUZZLE_DONE of the same number
 - needs: a trigger of the type `key` on its sector, PUZZLE_ITEM of the same number somewhere before, and PUZZLE_DONE
-  of that number in the wad
-- ocb: 0; 999 when the filled one should not be solid
+  of that number in the wad. With the type `switch` the piece can be taken out again.
+- ocb: 0; a negative number is the animation she plays; 999 when the filled one should not be solid
 - place: against the wall or free, facing as she stands before it
 - stand: no, solid
 
@@ -767,9 +778,18 @@ feel her on them. No other slot is a floor.
   no sound: a model that glows needs a light of the room.
 - needs: the hole of the same number. A `pickup` trigger, when taking it should set off something: then add 64 to the
   OCB.
-- ocb: 0 drops to the floor when the level starts. 3 lies on a high, 4 on a low pedestal, 11 stays at any height. 1
-  in a hole in the wall, 2 needs the crowbar, 5 appears when a trigger names it.
-- place: on furniture not with 0: it would end up inside it
+- ocb: counts for every pickup. 0 drops to the floor below when the level starts and leans with the slope. 1 sits in
+  a hole in a wall. 2 is prised off with the crowbar, which must be in the inventory. 3 lies on a high, 4 on a low
+  pedestal and keeps its height. 5 is hidden until a trigger names it, and is then where it was placed. 6, 7, 8 lie
+  on the ground, on a high, on a low pedestal and are animated once a trigger switches them on. 9 is prised out of
+  the wall without a crowbar, and is the crowbar then. 10 cannot be taken by hand. 11 is taken from the ground but
+  keeps the height at which it was placed. Add 64 for a `pickup` trigger, never together with 128. Add 128 for
+  ammunition that comes back when Lara has none left of it; any other item with 128 is gone for good.
+- place: on furniture not with 0: it would end up inside it. With 0 an item inside a pushable or a raising block goes
+  to the floor under it, and one above a bridge lands on the bridge. With 3, 4, 7, 8 and 11 place it at the height of
+  the pedestal itself, with 64 added as well: the engine lifts it by the lower edge of its model (`InitializePickup`,
+  `Game/pickup/pickup.cpp`). A model whose middle is its origin then sinks into the pedestal in the editor and is
+  right in the game; one that looks right in the editor floats in the game.
 - stand: no, she passes through
 
 ### PICKUP_ITEM1 to 16, EXAMINE1 to 8, PICKUP_ITEM*_COMBO*, EXAMINE*_COMBO*
@@ -777,7 +797,7 @@ feel her on them. No other slot is a floor.
 - for: things to find that fit no hole: PICKUP_ITEM to collect, EXAMINE to look at in the inventory
 - brings: a script or a `pickup` trigger can react to it; it is taken with Action
 - needs: a `pickup` trigger, when taking it should set off something: then add 64 to the OCB
-- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height, 64 for a `pickup` trigger
+- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height; add 64 for a `pickup` trigger
 - stand: no, she passes through
 
 ### PISTOLS_ITEM, PISTOLS_AMMO_ITEM, UZI_ITEM, UZI_AMMO_ITEM, SHOTGUN_ITEM, SHOTGUN_AMMO1_ITEM, SHOTGUN_AMMO2_ITEM,
@@ -788,8 +808,8 @@ feel her on them. No other slot is a floor.
 - for: weapons and their ammunition
 - brings: it is taken with Action
 - needs: nothing
-- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height. Add 128 to ammunition that comes back when
-  she has none left.
+- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height; add 64 for a `pickup` trigger, or 128 to
+  ammunition that comes back when she has none left
 - stand: no, she passes through
 
 ### SMALLMEDI_ITEM, BIGMEDI_ITEM, FLARE_INV_ITEM, LASERSIGHT_ITEM, SILENCER_ITEM, BINOCULARS_ITEM, COMPASS_ITEM,
@@ -798,7 +818,7 @@ feel her on them. No other slot is a floor.
 - for: health and equipment to find
 - brings: it is taken with Action. HAMMER_ITEM and GOLDROSE_ITEM do nothing more: they are for a script.
 - needs: nothing; CROWBAR_ITEM for every door, switch and pickup that needs a crowbar
-- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height, 64 for a `pickup` trigger
+- ocb: as for KEY_ITEM1: 0 on the floor, 3, 4 and 11 keep their height; add 64 for a `pickup` trigger
 - stand: no, she passes through
 
 ### WATERSKIN1_EMPTY, WATERSKIN1_1, WATERSKIN1_2, WATERSKIN1_3, WATERSKIN2_EMPTY, WATERSKIN2_1, WATERSKIN2_2,
@@ -857,8 +877,9 @@ feel her on them. No other slot is a floor.
 - brings: the rope, about 3 sectors long, from the ceiling of its sector down, and its creak
 - needs: a trigger: without one it is not there. An easy way is all `codeBits`.
 - ocb: 0; -1 hangs rolled up and falls down when it is triggered
-- place: in the sector under the ceiling it hangs from. Its end must reach about 2 clicks below the top of her head
-  in the jump.
+- place: in the sector under the ceiling it hangs from. She catches it in the falling half of a jump, with Action
+  held, at a point 2 clicks below the top of her head and within an eighth of a sector (5/16 in a jump straight up):
+  its end must hang that low.
 - stand: no, she hangs on it
 
 ### POLEROPE
@@ -1017,9 +1038,9 @@ Action. No vehicle is a floor.
 - wish: patrol, guard, enemy walks a route, ambush, lead the way, follow
 - for: a task for an enemy, when it stands on the same spot as the enemy; or the goal of that task
 - brings: AI_GUARD stands watch. AI_PATROL1 walks to and from AI_PATROL2. AI_AMBUSH runs to its goal. AI_FOLLOW goes
-  to its goal until it is hit. At patrol and ambush goals a heavy trigger goes off.
-- needs: an enemy that knows tasks (its entry says so); for a way also a goal: AI_PATROL2, or a second AI_AMBUSH or
-  AI_FOLLOW
+  to its goal until it is hit. A heavy trigger at a patrol or ambush goal goes off on arrival.
+- needs: an enemy that obeys AI objects (its entry says so); for a way also a goal: AI_PATROL2, or a second AI_AMBUSH
+  or AI_FOLLOW
 - ocb: the same number at the enemy and at the goal
 - place: in the same room as the enemy, less than half a sector from it; the goal on ground it can reach
 - stand: no, it cannot be seen
@@ -1028,8 +1049,8 @@ Action. No vehicle is a floor.
 
 An enemy is not in the game before a trigger names it, then it appears where it stands; those that "wait in sight"
 are seen before. An antitrigger hides it without killing it. A land creature dies in deep water. It drops the pickup
-that lies on the same spot, at the same height. "Knows tasks" means that AI objects such as AI_GUARD work on it.
-Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
+that lies on the same spot, at the same height. One that obeys AI objects takes its task from an object such as
+AI_GUARD. Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 
 - stand: no
 
@@ -1043,7 +1064,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### DOG, HUSKIE, DOBERMAN
 - wish: dog, guard dog
 - for: dogs
-- brings: health: DOG 18, HUSKIE 24, DOBERMAN 18. DOG and HUSKIE know the tasks guard, patrol and modify.
+- brings: health: DOG 18, HUSKIE 24, DOBERMAN 18. DOG and HUSKIE obey AI_GUARD, AI_PATROL1 and AI_MODIFY.
 - needs: a trigger
 - ocb: 0 stands, 1 sits or lies and waits; such a DOG waits in sight
 
@@ -1056,14 +1077,14 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### CROCODILE
 - wish: crocodile, alligator
 - for: a crocodile on land and in water
-- brings: 120 damage for a bite, health 36; it knows tasks
+- brings: 120 damage for a bite, health 36; it obeys AI objects
 - needs: a trigger
 
 ### RAT, BIG_RAT, SMALL_SPIDER, BIG_SPIDER, SMALL_SCORPION, BIG_SCORPION, BIG_BEETLE
 - wish: rat, spider, scorpion, beetle, small enemies
 - for: vermin, one by one
 - brings: scorpions poison her. SMALL_SPIDER climbs 2 clicks, BIG_RAT swims, BIG_BEETLE flies and wakes when she is
-  near. SMALL_SCORPION knows only the task guard.
+  near. SMALL_SCORPION obeys only AI_GUARD.
 - needs: a trigger
 - ocb: 0. BIG_SCORPION with 1 begins in a fight with a TROOPS that has OCB 1 in the same room.
 
@@ -1087,7 +1108,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 - wish: bat, bird, flying enemy, harpy, wasp
 - for: enemies that fly
 - brings: health: BAT 5, CROW 15, EAGLE 20, WASP_MUTANT 24, HARPY 60. HARPY also throws fire and poisons her. BAT,
-  HARPY and WASP_MUTANT know tasks.
+  HARPY and WASP_MUTANT obey AI objects.
 - needs: a trigger
 - place: CROW and EAGLE start sitting on the ground; the others may hang in the air
 
@@ -1113,7 +1134,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### RAPTOR, TYRANNOSAUR, COMPSOGNATHUS
 - wish: dinosaur, raptor, t-rex, small dinosaurs
 - for: dinosaurs
-- brings: TYRANNOSAUR kills with one bite, health 800. RAPTOR 100, COMPSOGNATHUS 10; both know tasks.
+- brings: TYRANNOSAUR kills with one bite, health 800. RAPTOR 100, COMPSOGNATHUS 10; both obey AI objects.
 - needs: a trigger; much room for the TYRANNOSAUR
 - ocb: only RAPTOR reads one: 1 lets it jump
 
@@ -1126,20 +1147,20 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### WILD_BOAR, HORSE, HORSEMAN
 - wish: boar, rider, horse, knight on a horse
 - for: a wild boar; a rider who fights from his horse
-- brings: WILD_BOAR has health 40 and knows the task guard. HORSEMAN is thrown off once and goes on on foot.
+- brings: WILD_BOAR has health 40 and obeys AI_GUARD. HORSEMAN is thrown off once and goes on on foot.
 - needs: a trigger; for the rider also a HORSE
 - ocb: the same number for HORSEMAN and HORSE
 
 ### MONKEY
 - wish: monkey, thief, steals a key
 - for: a monkey that steals a medipack or a key; it leaves her alone until she hurts it
-- brings: health 8; it knows tasks. On AI_MODIFY it takes KEY_ITEM4 and carries it to AI_AMBUSH with OCB 0.
+- brings: health 8; it obeys AI objects. On AI_MODIFY it takes KEY_ITEM4 and carries it to AI_AMBUSH with OCB 0.
 - needs: a trigger, MESHSWAP_MONKEY_MEDIPACK and MESHSWAP_MONKEY_KEY in the wad
 
 ### BABOON_NORMAL, BABOON_INV, BABOON_SILENT
 - wish: baboon, ape
 - for: baboons; BABOON_NORMAL leaves her alone until she hurts it
-- brings: 70 damage, health 30; they know guard, patrol and follow
+- brings: 70 damage, health 30; they obey AI_GUARD, AI_PATROL1 and AI_FOLLOW
 - needs: a trigger; BABOON_NORMAL in the wad for all three
 - ocb: only BABOON_SILENT reads one: how often it comes back after its death
 
@@ -1154,8 +1175,8 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
   MERCENARY_UZI, MERCENARY_AUTOPISTOLS1 to 2
 - wish: thug, worker, gunman, flamethrower, knife thrower, mercenary, man with a gun
 - for: men with weapons who walk and do not climb
-- brings: health 20 to 60, only WORKER_DUAL_REVOLVER 150. The flame of WORKER_FLAMETHROWER sets her alight. They know
-  no tasks.
+- brings: health 20 to 60, only WORKER_DUAL_REVOLVER 150. The flame of WORKER_FLAMETHROWER sets her alight. They obey
+  no AI objects.
 - needs: a trigger; GOON_SILENCER1 in the wad for 2 and 3, MERCENARY_AUTOPISTOLS1 for 2, KNIFETHROWER_KNIFE for the
   knives
 
@@ -1163,7 +1184,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
   TRIBESMAN_WITH_AX, TRIBESMAN_WITH_DARTS, FLAMETHROWER_BADDY
 - wish: soldier, police, guard, mercenary, punk, tribesman, islander
 - for: guards and fighters who patrol, watch and climb
-- brings: health 20 to 40; they know tasks. MP_WITH_GUN cannot climb. The darts of the tribesman poison her.
+- brings: health 20 to 40; they obey AI objects. MP_WITH_GUN cannot climb. The darts of the tribesman poison her.
   FLAMETHROWER_BADDY leaves her alone until she hurts him.
 - needs: a trigger; DARTS in the wad for TRIBESMAN_WITH_DARTS
 - ocb: only PUNK reads one: with a number he carries a burning flare that sets her alight at that hit
@@ -1171,7 +1192,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### BADDY1, BADDY2
 - wish: mercenary, swordsman, ninja, enemy who climbs and jumps
 - for: men with an uzi (BADDY1) or a sword (BADDY2) who follow her nearly everywhere
-- brings: they climb, jump and swing along ceilings; health 25; they know tasks
+- brings: they climb, jump and swing along ceilings; health 25; they obey AI objects
 - needs: a trigger, MESHSWAP_BADDY1 or MESHSWAP_BADDY2 in the wad
 - ocb: how he comes in: 0 stands. BADDY1: 1 rolls right, 2 jumps left, 3 ducks, 4 climbs up. BADDY2: 1 jumps right, 2
   rolls left, 3 crouches, 4 climbs up.
@@ -1179,7 +1200,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### SAS_CAIRO, SAS, SWAT, SWAT_PLUS, GUARD1 to 3, MAFIA, MAFIA2, CHEF
 - wish: guard, soldier, sleeping guard, security, cook, commando
 - for: guards and soldiers. All but SAS_CAIRO, MAFIA2 and CHEF have a choice of poses at the start.
-- brings: health 24 to 40; they know tasks. A shot in the head kills SWAT, GUARD1 to 3, MAFIA and MAFIA2.
+- brings: health 24 to 40; they obey AI objects. A shot in the head kills SWAT, GUARD1 to 3, MAFIA and MAFIA2.
 - needs: a trigger; SWAT or GUARD1 in the wad for GUARD1 to 3, SWAT_PLUS, MAFIA; MESHSWAP_MAFIA2 for MAFIA2
 - ocb: SAS, SWAT, SWAT_PLUS, GUARD1 to 3, MAFIA: 0 stands, 1 loads his gun, 2 kicks a door in, 4 sleeps in a chair, 5
   comes down on a rope, 6 leans at a wall, 7 works at a computer, 11 runs
@@ -1208,8 +1229,8 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### SCIENTIST, CIVVY, PRISONER, WINSTON, SAS_DYING, SAS_DRAG_BLOKE, JEAN_YVES, TROOPS, MONK1 to 2
 - wish: friend, ally, civilian, monk, soldier who helps, butler, wounded man, people
 - for: people who are no enemies until she hurts them. TROOPS and the monks fight her enemies.
-- brings: CIVVY, PRISONER, SCIENTIST and TROOPS know tasks. WINSTON follows her. SAS_DYING plays a scene and then
-  sets off the heavy trigger under him. SAS_DRAG_BLOKE and JEAN_YVES are only figures for a scene.
+- brings: CIVVY, PRISONER, SCIENTIST and TROOPS obey AI objects. WINSTON follows her. SAS_DYING plays a scene and
+  then sets off the heavy trigger under him. SAS_DRAG_BLOKE and JEAN_YVES are only figures for a scene.
 - needs: a trigger
 - ocb: WINSTON: 0 the butler, 1 the one in a uniform who can be shot at
 
@@ -1223,8 +1244,8 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### MUMMY, SKELETON
 - wish: mummy, skeleton, undead, only explosives kill
 - for: undead that only explosive ammunition kills
-- brings: health 15. The shotgun throws a SKELETON back, also over an edge; it jumps, and it knows guard, patrol and
-  follow.
+- brings: health 15. The shotgun throws a SKELETON back, also over an edge; it jumps, and it obeys AI_GUARD,
+  AI_PATROL1 and AI_FOLLOW.
 - needs: a trigger; explosive ammunition, an edge or a way past them
 - ocb: SKELETON: 0 rises out of the ground, 1 jumps out to the right, 2 to the left, 3 lies in sight and stands up.
   MUMMY: 0 stands with crossed arms, 2 lies in sight and rises when she is near.
@@ -1262,7 +1283,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 - wish: mutant, lizard man, beast, imp, goblin
 - for: mutants and beasts; SEAL_MUTANT blows gas, CLAW_MUTANT shoots, IMP can throw stones
 - brings: health: CLAW_MUTANT 130, SEAL_MUTANT 50, HYBRID_MUTANT 90, LIZARD 36, BROWN_BEAST 100, IMP 12. All but
-  LIZARD know tasks.
+  LIZARD obey AI objects.
 - needs: a trigger; MESHSWAP_IMP and IMP_ROCK in the wad for IMP
 - ocb: IMP: 1 climbs in, 2 rolls in, 3 throws stones. SEAL_MUTANT: 1 is only a gas trap.
 
@@ -1297,7 +1318,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 
 ### TONY_BOSS, PUNA_BOSS, SOPHIA_LEIGH_BOSS, WILLARD
 - wish: boss, fire boss, final fight
-- for: bosses with an own way to fight
+- for: bosses, each with its own way to fight
 - brings: TONY_BOSS throws fire, wakes within 4 sectors and drops what lies on his spot. PUNA_BOSS sits, strikes with
   lightning and calls the LIZARDs of the room. SOPHIA_LEIGH_BOSS shoots bolts. WILLARD gets up again until she has
   PICKUP_ITEM13 to 16.
@@ -1316,7 +1337,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### AHMET
 - wish: demon, fire demon
 - for: a demon that comes back when the water in the SCALES is wrong
-- brings: health 80; it knows guard and patrol, and sets off heavy triggers wherever it walks
+- brings: health 80; it obeys AI_GUARD and AI_PATROL1, and sets off heavy triggers wherever it walks
 - needs: a trigger
 
 ### WRAITH1 to 4, WRAITH_TRAP
@@ -1329,7 +1350,7 @@ Health is the property `HitPoints`. `pathfinding.reach` tells where it can go.
 ### HYDRA, LAGOON_WITCH
 - wish: hydra, sea monster, water witch
 - for: HYDRA heads that bite and spit from their place; LAGOON_WITCH hunts under water
-- brings: HYDRA has health 30, LAGOON_WITCH 100 and knows tasks
+- brings: HYDRA has health 30, LAGOON_WITCH 100 and obeys AI objects
 - needs: a trigger; water for LAGOON_WITCH
 - ocb: HYDRA: 0, 1 and 2 for three heads side by side
 
@@ -1400,7 +1421,7 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 - brings: its own fire sound and a flickering light (the player can turn the light off). The big one and the jet burn
   Lara when she comes near, the small one does not. Do not add a sound source.
 - needs: a trigger, or all five code bits to burn from the start
-- stand: no, she burns
+- stand: no; the big one and the jet burn her, the small one lets her through
 
 ### flame_emitter_side
 - slots: TR3 333
@@ -1498,8 +1519,11 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 - slots: TR1 35; TR2 55, 57; TR3 83
 - wish: collapsing floor, crumbling floor, breaking floor, falling tile
 - for: a floor tile that gives way under Lara
-- brings: it shakes and falls when she stands on it
-- needs: a trigger on its sector that is aimed at it. Leave a room or a pit below it.
+- brings: it shakes and falls when she stands on it. A model whose animation has the shaking state comes back when
+  its trigger ends. One without that state breaks two seconds after she steps on it and is gone.
+- needs: a trigger on its sector that is aimed at it; a heavy trigger drops it without her. A model without the
+  shaking state needs no trigger, unless the property "requires_heavy_trigger" is true. Leave a room or a pit below
+  it.
 - place: at the height of the floor on which she should walk
 - stand: yes, until it falls
 
@@ -1696,7 +1720,8 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 - slots: TR1 65, 66; TR2 114-116; TR3 139-141
 - wish: trapdoor, hatch, opening floor, pit trap
 - for: a hatch in the floor that falls open
-- brings: a floor while it is closed, also in midair. A block that stands on it falls when it opens.
+- brings: a floor while it is closed, also in midair. A block that stands on it falls when it opens. With the
+  property "blocks_portal" a closed one also blocks the opening between two rooms.
 - needs: a trigger to open it. It closes when the trigger ends.
 - place: at the height of the floor
 - stand: yes, while it is closed
@@ -1832,7 +1857,9 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 - for: a weapon, ammunition, a medipack or flares to pick up
 - brings: Lara picks it up with action
 - needs: no trigger. In TR3X the wad also needs the menu item of the same name.
-- place: on the floor. On a pedestal set the property "pickup_mode" and its height.
+- place: on the floor. On a pedestal place it at that height and set the property "pickup_mode": 1 a low and 2 a high
+  pedestal. 3 is a hole in the wall, 4 needs the crowbar, 5 lies in a sarcophagus, 6 on the pedestal of the scion.
+  With "respawn" it comes back once she has none left.
 - stand: no, she passes through
 
 ### key_item_1 to 4, puzzle_item_1 to 4, pickup_item_1, pickup_item_2, quest_item_1 to 4, lead_bar_item, scion_item_1
@@ -1842,7 +1869,9 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 - brings: Lara picks it up with action. A key fits the key hole of the same number, a puzzle item the puzzle hole of
   the same number.
 - needs: no trigger. In TR3X the wad also needs the menu item of the same name.
-- place: on the floor. On a pedestal set the property "pickup_mode" and its height.
+- place: on the floor. On a pedestal place it at that height and set the property "pickup_mode": 1 a low and 2 a high
+  pedestal. 3 is a hole in the wall, 4 needs the crowbar, 5 lies in a sarcophagus, 6 on the pedestal of the scion.
+  With "respawn" it comes back once she has none left.
 - stand: no, she passes through
 
 ### secret_1 to 3
@@ -2038,8 +2067,7 @@ the slot in a level of each game. There is no OCB; named properties do that job.
 ## Enemies, friends and other creatures
 
 Health and damage are properties: "max_hit_points" and the ones that end in "_damage". Every enemy needs a trigger.
-In
-TR2X and TR3X it is not in sight until then, in TR1X it stands there and waits.
+In TR2X and TR3X it is not in sight until then, in TR1X it stands there and waits.
 
 - stand: no
 
@@ -2132,7 +2160,8 @@ TR2X and TR3X it is not in sight until then, in TR1X it stands there and waits.
 - wish: friend, ally, monk, helper, civilian
 - for: people who can be on the side of Lara
 - brings: they fight when they are attacked
-- needs: a trigger. To make them allies the level script names them (see the engine guide, "Objects").
+- needs: a trigger. To make them allies the level script names them: `trx.creatures.add_ally` (engine guide,
+  "Objects").
 
 ### winston, winston_army
 - slots: TR2 260; TR3 360, 361
@@ -2159,10 +2188,12 @@ TR2X and TR3X it is not in sight until then, in TR1X it stands there and waits.
 ### ai_guard, ai_ambush, ai_patrol_1, ai_patrol_2, ai_modify, ai_follow, ai_x1 to 3
 - slots: TR3 74-82
 - wish: patrol, guard a place, ambush, follow, behaviour of enemies
-- for: a marker that gives an enemy a task
-- brings: nothing that is seen
-- needs: an enemy at the same place for the first marker; further markers with the same rotation show the way (see
-  the engine guide, "Objects")
+- for: a task for an enemy, when it stands on the same spot as the enemy; or the goal of that task
+- brings: ai_guard stands watch. ai_patrol_1 walks to and from ai_patrol_2. ai_ambush runs to its goal, but only once
+  the enemy is hurt, or at once with an ai_modify on the same spot. ai_follow goes to its goal until it is hit. A
+  heavy trigger at a patrol or ambush goal goes off on arrival.
+- needs: an enemy on the same spot; for a way also a goal: ai_patrol_2, or a second ai_ambush or ai_follow
+- place: the goal with the same rotation as the first marker, on ground that the enemy can reach
 - stand: no, nothing to see
 
 ## No behavior
@@ -2321,6 +2352,8 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - for: a trap in a wall that shoots darts
 - brings: a dart about each second, 25 damage for each, its own sound
 - needs: a trigger; DARTS in the wad
+- ocb: 0; in TRNG the id of a `Customize= CUST_DARTS` line of the script, which sets speed, rhythm and effect of the
+  darts
 - place: at the wall, facing into the room; the dart starts two clicks above the point where it is placed
 - stand: no
 
@@ -2425,7 +2458,7 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - wish: collapsing floor, crumbling floor, breaking floor, falling tile
 - for: a floor tile that breaks under Lara
 - brings: it shakes for two seconds and breaks; its own sound
-- needs: a trigger of type dummy on the solid floor below it that names it
+- needs: a trigger of type dummy on the solid floor below it that names it. An ordinary trigger breaks it at once.
 - ocb: 0 only; with another number it does not fall
 - place: at the height of the floor on which she should walk
 - stand: yes, until it breaks
@@ -2434,7 +2467,8 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - wish: moving floor, moving platform, lift, rising platform
 - for: a platform of two by two sectors that sinks under Lara or rises
 - brings: its own sound
-- needs: a trigger on the floor below it that names it
+- needs: a trigger on the floor below it that names it. With type dummy it carries her but stands still; an ordinary
+  trigger moves it.
 - ocb: 0 sinks half a click under her and comes back. Clicks x 16 + speed (1 to 15): rises that far.
 - stand: yes, with its trigger
 
@@ -2579,8 +2613,9 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - brings: the item is used up. A puzzle hole then turns into PUZZLE_DONE of its number.
 - needs: a trigger of type key on its sector that names it, the item of the same number in the level, and for a
   puzzle hole PUZZLE_DONE of its number in the wad
+- ocb: 0; at a puzzle hole a negative number is the animation she plays, and 999 lets her through once it is filled
 - place: against a wall, facing into the room
-- stand: no, solid
+- stand: no, solid; KEY_HOLE7 to 12 let her through
 
 ### PUZZLE_DONE1 to 12
 - wish: finished puzzle, filled slot
@@ -2596,8 +2631,10 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - brings: Lara picks it up with action. COMBO1 and COMBO2 of a number are put together in the inventory.
 - needs: no trigger; its name in the texts of the game
 - ocb: how she takes it: 0 from the floor, 1 out of a hole in the wall, 2 with the crowbar, 3 from a high and 4 from
-  a low plinth
-- place: on the surface that is seen; it does not fall
+  a low plinth. Add 64 when a `pickup` trigger must work, 128 for ammunition that comes back when she has none left
+  (never both), 256 when it cannot be seen and taking it takes all others of its slot too.
+- place: on the surface that is seen; it does not fall. With OCB 0, 3 and 4 its underside comes to the height at
+  which it was placed.
 - stand: no, she passes through
 
 ### PISTOLS_ITEM, UZI_ITEM, SHOTGUN_ITEM, CROSSBOW_ITEM, GRENADE_GUN_ITEM, SIXSHOOTER_ITEM, PISTOLS_AMMO_ITEM,
@@ -2610,8 +2647,10 @@ trigger is on the solid floor of the lowest one. A trigger of type dummy is enou
 - brings: Lara picks it up with action
 - needs: no trigger
 - ocb: how she takes it: 0 from the floor, 1 out of a hole in the wall, 2 with the crowbar, 3 from a high and 4 from
-  a low plinth
-- place: on the surface that is seen; it does not fall
+  a low plinth. Add 64 when a `pickup` trigger must work, 128 for ammunition that comes back when she has none left
+  (never both), 256 when it cannot be seen and taking it takes all others of its slot too.
+- place: on the surface that is seen; it does not fall. With OCB 0, 3 and 4 its underside comes to the height at
+  which it was placed.
 - stand: no, she passes through
 
 ### BURNING_TORCH_ITEM
@@ -2745,7 +2784,7 @@ An enemy is not in sight until a trigger wakes it. Only five are awake at a time
 - for: the undead and the guards of tombs
 - brings: a skeleton only falls apart for good by an explosion or when it falls. A wraith is not killed by shots.
 - needs: a trigger. The horseman needs his horse beside him.
-- ocb: 0 for a normal start; skeleton 0 to 3 and mummy 2 start in another way
+- ocb: 0 for a normal start; SKELETON 0 to 3 and MUMMY 2 start in another way
 
 ### BADDY_1, BADDY_2, TROOPS, SAS, SAS_CAPTAIN
 - wish: guard, gunman, soldier, human enemy
@@ -2758,7 +2797,8 @@ An enemy is not in sight until a trigger wakes it. Only five are awake at a time
 - wish: animal, crocodile, shark, scorpion, boar, dog, bat, monkey, wild
 - for: animals that hunt Lara
 - brings: the hammerhead needs water, the crocodile lives on land and in water
-- needs: a trigger; for a dog that sleeps OCB 1
+- needs: a trigger
+- ocb: 0; DOG 1 sleeps at the start, SCORPION 1 also starts in another way
 
 ### SPHINX, HARPY, MUTANT, SETHA, AHMET
 - wish: boss, monster, sphinx, harpy, god
@@ -2787,9 +2827,13 @@ An enemy is not in sight until a trigger wakes it. Only five are awake at a time
 
 ### AI_GUARD, AI_AMBUSH, AI_PATROL1, AI_PATROL2, AI_MODIFY, AI_FOLLOW, AI_X1, AI_X2
 - wish: patrol, guard a place, ambush, follow, behaviour of enemies
-- for: a marker that gives an enemy a task
-- brings: nothing that is seen
-- needs: an enemy at the same place for the first marker; a second one with the same OCB is the place to go to
+- for: a task for an enemy, when it stands at the place of the enemy; or the goal of that task
+- brings: AI_GUARD stands watch. AI_PATROL1 walks to and from AI_PATROL2. AI_AMBUSH runs to its goal. AI_FOLLOW goes
+  to its goal until it is hit. A heavy trigger at a patrol or ambush goal goes off on arrival.
+- needs: an enemy at exactly the same place, in the same room; for a way also a goal: AI_PATROL2, or a second
+  AI_AMBUSH or AI_FOLLOW. Not every kind of enemy obeys.
+- ocb: the same number at the enemy's AI object and at the goal
+- place: the goal on ground that the enemy can reach
 - stand: no, nothing to see
 
 ## No behavior
@@ -2828,7 +2872,8 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 - for: a bridge of one sector: flat, or rising by one to four clicks
 - brings: a floor in midair. She slides down one that is steeper than two clicks.
 - needs: a trigger of type dummy on the solid floor below it that names the bridge
-- ocb: 64 lets Lara hang from its edge, 128 stops the sliding on a steep one. BRIDGE_CUSTOM has its tilt in the OCB.
+- ocb: 64 lets Lara hang from its edge, 128 stops the sliding on a steep one. BRIDGE_CUSTOM (slot 497) has its tilt
+  in clicks in the OCB, 0 to 63.
 - place: one item for each sector. Turn a tilted one so that it rises the right way.
 - stand: yes, with its trigger
 
@@ -2837,9 +2882,10 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 - for: a block, a crate or a statue that Lara pushes and pulls
 - brings: where it comes to rest it sets off the heavy trigger under it
 - needs: a flat floor of the same height along its way
-- ocb: 0 plain. 64 + its height in clicks: she can stand on it (68 for a block of a full sector). More bits, only
-  together with 64: 32 falls over an edge, 128 no pulling, 256 no pushing, 512 not east or west, 1024 not north or
-  south, 2048, 4096, 8192, 16384 climbable on the west, north, east, south side.
+- ocb: 0 plain; a negative number locks it. 64 + its height in clicks: she can stand on it, without a trigger (68 for
+  a block of a full sector). More bits, only together with 64: 32 falls over an edge, 128 no pulling, 256 no pushing,
+  512 not east or west, 1024 not north or south, 2048, 4096, 8192, 16384 climbable on the west, north, east, south
+  side.
 - place: in the middle of a sector, on the floor
 - stand: yes, with OCB 64 + its height in clicks; else no
 
@@ -2850,8 +2896,10 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 - for: a lever, a button, a hole in a wall or a keypad that Lara uses
 - brings: used again, a lever turns its targets off
 - needs: a trigger of type switch on its sector that names it, and the thing it opens as a second object
-- ocb: 0 a lever. 1 and 2 a hole she reaches into. 3 a small button that works one way. 16384 + code: a keypad. A
-  number above 3 is the animation she plays, and the switch works once.
+- ocb: 0 a lever. 1 and 2 a hole she reaches into. 3 a small button that works one way. A number above 3 is the
+  animation she plays, and the switch works once; add 8192 to flip it back and forth, with that animation and the
+  next one; add 4096 for a switch whose other state is the start. 16384 + code: a keypad that opens with the code
+  (`KeyPad` in the script changes its animation and sound). Negative: she cannot use it.
 - place: against a wall, facing into the room
 - stand: no, solid
 
@@ -2878,7 +2926,7 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 ### MOTOR_BOAT, RUBBER_BOAT
 - wish: boat, motorboat, speedboat, rubber boat, vehicle, water
 - for: a motorboat or a rubber boat
-- brings: Lara gets on with action, and it sets off heavy triggers
+- brings: Lara gets on with action, and it sets off her triggers and heavy triggers
 - needs: no trigger; MOTOR_BOAT_LARA or RUBBER_BOAT_LARA in the wad; a wide water surface
 - ocb: bits: 1 light, 2 no heavy triggers, 4 no triggers of Lara, 32 uses fuel, 64 anchored, 128 shows the fuel
 - place: at the surface of the water
@@ -2887,8 +2935,10 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 ### KAYAK
 - wish: kayak, canoe, river, rapids, vehicle
 - for: a kayak for a river
-- brings: the current of the water carries it
+- brings: the current of the water carries it; it sets off the triggers of Lara, but no heavy ones
 - needs: no trigger; KAYAK_LARA in the wad; a room with water
+- ocb: bits: 2 she can get on with a jump, 4 also from land or very shallow water, 8 it sets off heavy triggers in
+  place of those of Lara. Without 2 and 4 she gets on while she swims.
 - place: at the surface of the water
 - stand: no, she gets on with action
 
@@ -2899,7 +2949,8 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 - for: a free slot for any model of your own that moves
 - brings: it plays its animation while triggered; triggers can also move and turn it
 - needs: a trigger; for a sound a sound command in its animation
-- ocb: 0. 2 hides it when its trigger ends. The OCB is also the speed of the move actions.
+- ocb: 0. 2 hides it when its trigger ends. In slots 427 to 458 the OCB is also the speed of the move actions, 0 the
+  usual speed.
 - stand: no; with an Enemy command and NEF_SET_AS_BRIDGE_FLAT it gets the floor of a bridge
 
 ## Enemies, friends and other creatures
@@ -2912,14 +2963,17 @@ These entries hold for TRNG only, and take the place of the entry of TR4 for the
 - brings: they shoot at Lara
 - needs: a trigger; FROG_MAN_HARPOON, SUB_MARINE_MISSILE or HYDRA_MISSILE in the wad; for LASER_HEAD also
   LASER_HEAD_BASE and LASER_HEAD_TENTACLE
-- ocb: FROG_MAN: bits for how and where it shoots and swims
+- ocb: FROG_MAN, bits: 1 it shoots only from near, within n sectors when 256 x n is added; 4 it never shoots; 8 it
+  leaves her alone while she is on land; 32 for dry rooms
 
 ### FISH_EMITTER
 - wish: fish, shoal, piranha, aquarium, reef
 - for: a shoal of fish
 - brings: fish that swim around their place, also ones that bite
-- needs: a trigger; a room with water
-- ocb: the number, the kind and the temper of the fish (see the engine guide)
+- needs: a trigger; a room with water, with a number up to 255
+- ocb: 1 to 127 how many. Add 128 slow, 256 peaceful, 512 each fish on its own, 1024, 2048, 4096, 8192 for the fish
+  of mesh 0, 1, 2, 3 of the slot (more than one mixes them), 16384 fish that jump out of the water. 0 stands for
+  1032: 8 biting fish of mesh 0.
 
 ## No behavior
 
@@ -3065,7 +3119,7 @@ lowest one.
   light.
 - needs: a trigger
 - place: at the point where the flames start; the bowl or the wood under it is another object
-- stand: no, she burns
+- stand: no; all but the small one burn her
 
 ### waterfall_mist
 - slots: 305
@@ -3148,5 +3202,6 @@ Only a part of the objects of TR2 is described here.
 - wish: bridge, trapdoor, collapsing floor, lift, floor in midair
 - for: floors made of an object: bridges, closed trapdoors, falling floors, the lift
 - brings: a floor for Lara
-- needs: take it that a trigger on the floor below must name the object. This is not proven here: try it in the game.
+- needs: a trigger on the solid floor below that names the object, as in TR3. This is not proven for TR2: try it in
+  the game.
 - stand: yes

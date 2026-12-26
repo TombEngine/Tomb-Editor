@@ -7,6 +7,7 @@ using TombEditor.Commands.AgentSession;
 using TombEditor.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.AgentBridge;
@@ -16,7 +17,7 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The summary of an agent session (<c>edit.session-summary</c>) through the real host: the steps of agents in order with their command, rooms and kinds of change and without the steps of the
-/// user, their undo and redo by the user or the agent, a step that left the history, the filters and the pages, and no step of its own.
+/// user, their undo and redo by the user or the agent, a step that left the history, the filters and the pages, and no step of its own. The history of the level (<c>edit.history</c>): the steps of everybody with the saves between them, and its search.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -25,7 +26,7 @@ public class AgentSessionQueryTests
     private static readonly GroupCommandRow[] s_rows = 
     [
         new(AgentSessionCommandIds.Summary, CommandKind.Query, "AgentSession.Summary"),
-        new(AgentSessionCommandIds.UnsavedChanges, CommandKind.Query, "AgentSession.UnsavedChanges")
+        new(AgentSessionCommandIds.History, CommandKind.Query, "AgentSession.History")
     ];
 
     [TestMethod]
@@ -140,36 +141,65 @@ public class AgentSessionQueryTests
     }
 
     [TestMethod]
-    public void TheUnsavedChangesListTheStepsOfTheUserAndOfAgentsTogether_NewestFirst_UntilTheLevelIsSaved()
+    public void TheHistoryListsTheStepsOfTheUserAndOfAgentsTogether_NewestFirst_WithASaveAsAMark()
     {
         StaUiThread.Run(() =>
         {
             using var workspace = Workspace.Create();
             using var rig = Rig.Create(workspace);
 
-            workspace.Document.MarkSaved();
+            workspace.Document.MarkOpened();
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 1).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.reshape", null).Outcome);
+            workspace.Document.MarkSaved();
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 2).Outcome);
             workspace.Document.MarkChanged();
 
-            UnsavedChangesResult all = rig.UnsavedChanges("{}");
-            UnsavedChange reshape = all.Changes[0];
+            LevelHistoryResult all = rig.History("{}");
+            LevelHistoryEntry reshape = all.Entries[2];
 
-            Assert.AreEqual((true, 2, 2, 0), (all.IsUnsaved, all.ChangeCount, all.Total, all.Remaining));
-            CollectionAssert.AreEqual(new[] { (2, AgentRunOrigin.AgentAuthor), (1, AgentRunOrigin.UserAuthor) }, all.Changes.Select(static change => (change.Number, change.Author)).ToArray());
-            Assert.AreEqual(("Agent: Reshape the room", "test.reshape", true, AgentStepState.Applied), (reshape.Title, reshape.Command, reshape.IsUndoStep, reshape.State));
+            Assert.AreEqual((true, 1, 4, 4, 0), (all.IsUnsaved, all.UnsavedCount, all.EntryCount, all.Total, all.Remaining));
+            Assert.AreEqual((3, 3, 0), (all.LastSaveNumber, all.UndoSteps, all.RedoSteps));
+            Assert.IsNotNull(all.LastSave);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    (4, LevelHistoryEntryKind.Step, AgentRunOrigin.UserAuthor, true),
+                    (3, LevelHistoryEntryKind.Save, AgentRunOrigin.UserAuthor, false),
+                    (2, LevelHistoryEntryKind.Step, AgentRunOrigin.AgentAuthor, false),
+                    (1, LevelHistoryEntryKind.Step, AgentRunOrigin.UserAuthor, false)
+                },
+                all.Entries.Select(static entry => (entry.Number, entry.Kind, entry.Author, entry.Unsaved)).ToArray());
+            Assert.AreEqual(("Agent: Reshape the room", "test.reshape", AgentStepState.Applied), (reshape.Title, reshape.Command, reshape.State));
             Assert.AreEqual(new AgentStepRoom(0, workspace.Level.Rooms[0]!.Name), reshape.Rooms.Single());
+        });
+    }
 
-            Assert.AreEqual(1, rig.UnsavedChanges("{\"author\": \"user\"}").Changes.Single().Number);
-            Assert.AreEqual(2, rig.UnsavedChanges("{\"room\": 0}").Changes.Single().Number);
-            Assert.AreEqual((1, 1), (rig.UnsavedChanges("{\"limit\": 1}").Changes.Count, rig.UnsavedChanges("{\"limit\": 1}").Remaining));
+    [TestMethod]
+    [DataRow("""{"author": "agent"}""", 2)]
+    [DataRow("""{"room": 0}""", 2)]
+    [DataRow("""{"text": "RESHAPE room"}""", 2)]
+    [DataRow("""{"text": "geometry"}""", 2)]
+    [DataRow("""{"text": "saved"}""", 3)]
+    [DataRow("""{"sinceSave": true}""", 4)]
+    [DataRow("""{"text": "cell", "limit": 1}""", 4)]
+    [DataRow("""{"text": "cell", "offset": 1}""", 1)]
+    [DataRow("""{"inUndoHistory": true, "offset": 1, "limit": 1}""", 2)]
+    public void TheHistoryIsSearched(string arguments, int number)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
 
+            workspace.Document.MarkOpened();
+            _ = rig.RunAsUser("test.set", 1);
+            _ = rig.RunAsAgent("test.reshape", null);
             workspace.Document.MarkSaved();
+            _ = rig.RunAsUser("test.set", 2);
 
-            UnsavedChangesResult saved = rig.UnsavedChanges("{}");
-
-            Assert.AreEqual((false, 0), (saved.IsUnsaved, saved.ChangeCount));
+            Assert.AreEqual(number, rig.History(arguments).Entries.Single().Number);
         });
     }
 
@@ -235,13 +265,13 @@ public class AgentSessionQueryTests
             return run.ReadValue<AgentSummaryResult>()!;
         }
 
-        public UnsavedChangesResult UnsavedChanges(string argumentsJson)
+        public LevelHistoryResult History(string argumentsJson)
         {
-            CommandRunResult run = RunAsAgent(AgentSessionCommandIds.UnsavedChanges, argumentsJson);
+            CommandRunResult run = RunAsAgent(AgentSessionCommandIds.History, argumentsJson);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
-            return run.ReadValue<UnsavedChangesResult>()!;
+            return run.ReadValue<LevelHistoryResult>()!;
         }
 
         public CommandRunResult RunAsUser(string id, int? value = null)
