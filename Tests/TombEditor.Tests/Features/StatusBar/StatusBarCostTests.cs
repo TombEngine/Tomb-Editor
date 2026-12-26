@@ -1,5 +1,6 @@
 using TestSupport;
 using TombEditor.Features.StatusBar;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -18,7 +19,7 @@ public sealed class StatusBarCostTests
     public void AChangeOfTheSelectedSectorsTakesFewBytes() => StaUiThread.Run(static () =>
     {
         using Editor editor = UndoTestSupport.CreateEditor();
-        var bar = new StatusBarViewModel(editor);
+        var bar = editor.MakePanel<StatusBarViewModel>();
         SectorSelection first = Select(2);
         SectorSelection second = Select(3);
         long smallest = long.MaxValue;

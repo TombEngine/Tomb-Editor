@@ -223,7 +223,7 @@ public class StatusBarStepHintTests
         try
         {
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel(game));
-            var bar = new StatusBarViewModel(editor);
+            var bar = editor.MakePanel<StatusBarViewModel>();
             bar.ShowStepHints(ServiceLocator.ResolveService<ILocalizationService>());
 
             body(editor, bar);

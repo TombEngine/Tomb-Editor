@@ -39,6 +39,8 @@ public class StatusBarViewThemeTests
                     // A view outside a window does not follow a theme change, so each theme gets its own view.
                     var view = new StatusBarView();
 
+                    TestPanels.Of(editor).Attach(view);
+
                     var band = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Background")).Color;
                     var text = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Text")).Color;
 

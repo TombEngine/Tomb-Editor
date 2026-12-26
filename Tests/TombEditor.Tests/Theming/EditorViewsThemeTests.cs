@@ -44,6 +44,7 @@ public class EditorViewsThemeTests
                     ThemeManager.Apply(theme);
 
                     var statistics = new StatisticsBarView();
+                    TestPanels.Of(editor).Attach(statistics);
                     var contentBrowser = new ContentBrowserView();
                     var nodeEditor = new NodeEditorView();
 

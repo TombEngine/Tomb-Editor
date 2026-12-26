@@ -23,7 +23,7 @@ public class StatisticsBarViewModelTests
         try
         {
             using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel());
-            var bar = new StatisticsBarViewModel(editor);
+            var bar = editor.MakePanel<StatisticsBarViewModel>();
 
             CollectionAssert.AreEqual(
                 new[] { "Rooms", "Objects", "Statics", "Triggers", "Lights", "Cameras", "Flybys", "Room vertices / faces", "Last level output" },
@@ -46,7 +46,7 @@ public class StatisticsBarViewModelTests
         try
         {
             using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel());
-            var bar = new StatisticsBarViewModel(editor);
+            var bar = editor.MakePanel<StatisticsBarViewModel>();
 
             Assert.AreEqual(3, bar.StepHeightIndex, "The box shows the step height of the settings, a full click.");
             Assert.IsFalse(settings.IsSet(GeneralSettings.StepHeight, SettingScopes.User), "Showing the default writes no value.");

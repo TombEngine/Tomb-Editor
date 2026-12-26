@@ -1,0 +1,237 @@
+== the window was made
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, AverageCeiling, AverageFloor, BilinearFilter, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, HideTransparentFaces, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveTextures, RemoveWads, ResetCamera, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode, ToggleClassicPortalMirror, ToggleFlipMap, ToggleFlyMode, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
+now: Tomb Editor - Untitled, brush False, timeline True, 2D False, 3D False, moveables True, portals False, selected FlybyCameraInstance
+
+== the level has changes
+title Tomb Editor - Untitled*
+event HasUnsavedChangesChangedEvent
+before the turn ends: 0
+commands: SaveLevel
+now: Tomb Editor - Untitled*, brush False, timeline True, 2D False, 3D False, moveables True, portals False, selected FlybyCameraInstance
+
+== the level gets a file name
+title Tomb Editor - window*
+event LevelFileNameChangedEvent
+before the turn ends: 0
+commands: 
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D False, moveables True, portals False, selected FlybyCameraInstance
+
+== the level is saved
+title Tomb Editor - window
+event HasUnsavedChangesChangedEvent
+before the turn ends: 0
+commands: SaveLevel
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D False, moveables True, portals False, selected FlybyCameraInstance
+
+== the map is shown
+message None 
+event ToolChangedEvent
+message Info Double click or Alt + click on the map to add or remove depth probe. Click and drag on the emptiness to start selection by area or use the middle mouse button. Selection can be changed using Ctrl or Shift. To copy rooms, press Ctrl while moving.
+event ConfigurationChangedEvent
+2D is active True
+event ModeChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, BilinearFilter, BookmarkObject, Copy, Cut, DecreaseStepHeight, Delete, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, HideTransparentFaces, IncreaseStepHeight, MakeQuickItemGroup, Paste, ResetCamera, SelectFloorBelowObject, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode, ToggleClassicPortalMirror
+now: Tomb Editor - window, brush False, timeline True, 2D True, 3D False, moveables True, portals False, selected FlybyCameraInstance
+
+== the 3D view is shown
+message None 
+event ToolChangedEvent
+2D is active False
+3D is active True
+event ModeChangedEvent
+before the turn ends: 0
+commands: BookmarkObject, Copy, Cut, Delete, EditObject, Paste, ResetCamera, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables True, portals False, selected FlybyCameraInstance
+
+== another mode of the 3D view
+event ToolChangedEvent
+event RoomLightingChangedEvent x5
+event ModeChangedEvent
+before the turn ends: 0
+commands: BookmarkObject, Copy, Cut, Delete, EditObject, Paste, ResetCamera, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables True, portals False, selected FlybyCameraInstance
+
+== objects are placed
+event ModeChangedEvent
+before the turn ends: 0
+commands: BookmarkObject, Copy, Cut, Delete, EditObject, Paste, ResetCamera, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode
+now: Tomb Editor - window, brush True, timeline True, 2D False, 3D True, moveables True, portals False, selected FlybyCameraInstance
+
+== another tool
+event ToolChangedEvent
+before the turn ends: 0
+commands: 
+now: Tomb Editor - window, brush True, timeline True, 2D False, 3D True, moveables True, portals False, selected FlybyCameraInstance
+
+== objects are no longer placed
+event ToolChangedEvent
+event ModeChangedEvent
+before the turn ends: 0
+commands: BookmarkObject, Copy, Cut, Delete, EditObject, Paste, ResetCamera, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables True, portals False, selected FlybyCameraInstance
+
+== a moveable is selected
+event SelectedObjectChangedEvent
+before the turn ends: 0
+commands: BookmarkObject, Copy, Cut, Delete, EditObject, Paste, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables True, portals False, selected MoveableInstance
+
+== the moveables are hidden
+event SelectedObjectChangedEvent
+event ConfigurationChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, BilinearFilter, BookmarkObject, Copy, Cut, DecreaseStepHeight, Delete, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, HideTransparentFaces, IncreaseStepHeight, MakeQuickItemGroup, Paste, SelectFloorBelowObject, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables False, portals False, selected 
+
+== the moveables are shown
+event ConfigurationChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, BilinearFilter, DecreaseStepHeight, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditVolumeEventSets, GenerateObjectNames, HideTransparentFaces, IncreaseStepHeight, MakeQuickItemGroup, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, ToggleClassicPortalMirror
+now: Tomb Editor - window, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== a portal changes
+title Tomb Editor - window*
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+before the turn ends: 0
+commands: SaveLevel, ToggleClassicPortalMirror, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== a sector is selected
+event SelectedSectorsChangedEvent
+before the turn ends: 0
+commands: AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, Copy, Cut, Delete, DetachCeilingHalves, DetachFloorHalves, EditObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, JoinCeilingHalves, JoinFloorHalves, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== another room is selected
+event SelectedSectorsChangedEvent
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+before the turn ends: 0
+commands: AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, Copy, Cut, Delete, DetachCeilingHalves, DetachFloorHalves, EditObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, JoinCeilingHalves, JoinFloorHalves, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleFlipMap
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== a second room is selected with it
+event SelectedRoomsChangedEvent
+before the turn ends: 0
+commands: 
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the properties of a room change
+event RoomPropertiesChangedEvent
+before the turn ends: 0
+commands: ToggleFlipMap
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the list of rooms changes
+event RoomListChangedEvent
+before the turn ends: 0
+commands: ToggleFlipMap
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== an object is bookmarked
+event BookmarkedObjectChanged
+before the turn ends: 0
+commands: SelectBookmarkedObject
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the wads change
+event LoadedWadsChangedEvent
+before the turn ends: 0
+commands: ReloadWads, RemoveWads
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the textures change
+event SelectedLevelTextureChangedSetEvent
+event LoadedTexturesChangedEvent
+before the turn ends: 0
+commands: ConvertTexturesToPNG, ReloadTextures, RemapTexture, RemoveTextures, UnloadTextures
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the sounds change
+event LoadedSoundsCatalogsChangedEvent
+before the turn ends: 0
+commands: ReloadSounds
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
+
+== the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, BookmarkObject, Copy, Cut, DecreaseStepHeight, Delete, DrawVolumes, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, IncreaseStepHeight, MakeQuickItemGroup, Paste, SelectFloorBelowObject, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== an undo step is made
+event UndoStackChangedEvent
+before the turn ends: 0
+commands: Redo, Undo
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== the camera flies
+before the turn ends: 0
+commands: ToggleFlyMode
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== the camera lands
+before the turn ends: 0
+commands: ToggleFlyMode
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== a panel is toggled
+event ToolWindowToggleEvent
+before the turn ends: 0
+commands: ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== the tool palette is toggled
+event ToolWindowToggleEvent
+before the turn ends: 0
+commands: ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList
+now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== the timeline is toggled
+event ConfigurationChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, BilinearFilter, DecreaseStepHeight, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditVolumeEventSets, GenerateObjectNames, HideTransparentFaces, IncreaseStepHeight, MakeQuickItemGroup, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, ToggleClassicPortalMirror
+now: Tomb Editor - window*, brush False, timeline False, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== a saved copy cannot be written
+message Warning Autosave failed. Error: The disk is full. Restart Tomb Editor and continue from last valid version.
+event AutosaveEvent
+before the turn ends: 0
+commands: 
+now: Tomb Editor - window*, brush False, timeline False, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== a second level opens
+event SelectedObjectChangedEvent
+event BookmarkedObjectChanged
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+title Tomb Editor - Untitled
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+title Tomb Editor - Untitled*
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+title Tomb Editor - Untitled
+event HasUnsavedChangesChangedEvent
+before the turn ends: 0
+commands: AddBoxVolume, AddSphereVolume, AddSprite, AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DrawVolumes, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveTextures, RemoveWads, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleFlipMap, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
+now: Tomb Editor - Untitled, brush False, timeline False, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
+
+== the second level has changes
+title Tomb Editor - Untitled*
+event HasUnsavedChangesChangedEvent
+before the turn ends: 0
+commands: SaveLevel
+now: Tomb Editor - Untitled*, brush False, timeline False, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance

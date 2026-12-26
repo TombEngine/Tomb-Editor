@@ -14,6 +14,8 @@ using TombEditor.Controls.Panel3D;
 using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
+using TombEditor.Features.StatisticsBar;
+using TombEditor.Features.StatusBar;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
@@ -142,6 +144,38 @@ public sealed class SecondLevelTests
     });
 
     [TestMethod]
+    public void TheBarsShowTheLevelThatIsOpen() => StaUiThread.Run(() =>
+    {
+        using var rig = SurfaceRig.Create();
+        Editor editor = rig.Editor;
+        var status = editor.MakePanel<StatusBarViewModel>();
+        var statistics = editor.MakePanel<StatisticsBarViewModel>();
+
+        // The bars show the first level, so whatever they keep from there they keep from now on.
+        Room first = OpenLevel(editor);
+        first.Name = "First";
+        editor.RoomPropertiesChange(first);
+        editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 2) };
+        StringAssert.Contains(status.SelectedRoomText, "First");
+
+        Room second = OpenLevel(editor);
+        second.Name = "Second";
+        editor.RoomPropertiesChange(second);
+        StringAssert.Contains(status.SelectedRoomText, "Second");
+
+        editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 3) };
+        Assert.AreEqual("Size: 4 x 3", status.SelectionSizeText);
+
+        // The step of the height is offered only by the engine of the open level.
+        editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        editor.GameVersionChange();
+        Assert.IsTrue(statistics.IsStepHeightVisible);
+
+        status.Cleanup();
+        statistics.Cleanup();
+    });
+
+    [TestMethod]
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
@@ -160,9 +194,9 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
-    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, the menus, the 2D map, the flyby timeline, and the dialogs of the level files.
+    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, the menus, the 2D map, the bars, the flyby timeline, and the dialogs of the level files.
     private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Controls.Panel3D", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus",
-        "TombEditor.Features.Map2D", "TombEditor.Features.FlybyTimeline", "TombEditor.LevelFiles"];
+        "TombEditor.Features.Map2D", "TombEditor.Features.StatusBar", "TombEditor.Features.StatisticsBar", "TombEditor.Features.Toolbar", "TombEditor.Features.FlybyTimeline", "TombEditor.LevelFiles"];
 
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()

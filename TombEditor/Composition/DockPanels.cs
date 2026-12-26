@@ -34,6 +34,9 @@ using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
+using TombEditor.Features.StatisticsBar;
+using TombEditor.Features.StatusBar;
+using TombEditor.Features.Toolbar;
 using TombEditor.LevelFiles;
 using TombEditor.Modes;
 using TombEditor.Picks;
@@ -200,6 +203,21 @@ internal sealed class DockPanels
 
         return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(), createGizmo);
     }
+
+    /// <summary>Attaches the status bar.</summary>
+    /// <param name="view">The bar.</param>
+    public void Attach(StatusBarView view)
+        => view.Attach(Create<StatusBarViewModel>());
+
+    /// <summary>Attaches the statistics bar.</summary>
+    /// <param name="view">The bar.</param>
+    public void Attach(StatisticsBarView view)
+        => view.Attach(Create<StatisticsBarViewModel>());
+
+    /// <summary>Attaches the toolbar.</summary>
+    /// <param name="view">The toolbar.</param>
+    public void Attach(EditorToolbarView view)
+        => view.Attach(Get<ISettings>(), Get<ViewMessages>(), Get<ICurrent<LevelWindows>>());
 
     /// <summary>Attaches the 2D map.</summary>
     /// <param name="map">The map.</param>

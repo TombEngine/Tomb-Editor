@@ -37,7 +37,7 @@ public sealed class BarReactionTests
         var log = new ReactionLog();
 
         var status = (StatusBarViewModel)rig.Window.statusBarView.DataContext;
-        var statistics = new StatisticsBarViewModel(editor);
+        var statistics = editor.MakePanel<StatisticsBarViewModel>();
         var timeline = (FlybyTimelineViewModel)rig.Window.flybyTimelineView.DataContext;
         Panel2DMap map = rig.Window.panel2DMap;
         object? menu = rig.Toolbar.DrawObjectsMenu;

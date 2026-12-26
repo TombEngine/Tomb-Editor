@@ -155,8 +155,11 @@ internal partial class MainWindow : Window, IShellCommands
 
         InitializeComponent();
 
-        // The map hears a message before the panels, which are attached later.
+        // The bars and the map hear a message before the panels, which are attached later.
+        panels.Attach(statusBarView);
+        panels.Attach(statisticsBarView);
         panels.Attach(panel2DMap);
+        panels.Attach(toolbarView);
 
         statusBarView.ShowStepHints(_localizationService);
         AttachAgents(agentSwitch);

@@ -3,10 +3,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Statistics;
+using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.StatisticsBar;
 
@@ -15,12 +21,15 @@ public sealed record StatRun(string Text, bool Highlight);
 
 /// <summary>
 /// The statistics bar.
-/// Reads the editor's <see cref="LevelStatistics"/> and rebuilds the colored statistics plus a
+/// Reads the <see cref="LevelStatistics"/> of the open level and rebuilds the colored statistics plus a
 /// limit-warning tooltip whenever statistics, the level, version or selected room change.
 /// </summary>
-public partial class StatisticsBarViewModel : ObservableObject
+internal partial class StatisticsBarViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ICurrent<ILevelDocument> _document;
+    private readonly ICurrent<ILevelStatistics> _statistics;
+    private readonly ISettings _settings;
+    private readonly ViewMessages _messages;
     private bool _disposed;
 
     /// <summary>One group per statistic; the bar wraps between groups only.</summary>
@@ -35,14 +44,31 @@ public partial class StatisticsBarViewModel : ObservableObject
     [ObservableProperty] private bool _isStepHeightVisible;
     [ObservableProperty] private int _stepHeightIndex;
 
-    public StatisticsBarViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="StatisticsBarViewModel"/> class, which hears the messages from now on, until <see cref="Cleanup"/>.</summary>
+    /// <param name="document">The document of the open level.</param>
+    /// <param name="statistics">The statistics of the open level.</param>
+    /// <param name="settings">The settings, which hold the step height and whether the statistics are shown.</param>
+    /// <param name="messages">Hands the messages to the bar.</param>
+    public StatisticsBarViewModel(ICurrent<ILevelDocument> document, ICurrent<ILevelStatistics> statistics, ISettings settings, ViewMessages messages)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _document = document;
+        _statistics = statistics;
+        _settings = settings;
+        _messages = messages;
 
-        UpdateVisibility();
-        SyncStepHeight();
-        Rebuild();
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (bar, _) => bar.ShowLevel())
+            .On<SettingsAppliedMessage>(static (bar, _) => bar.ShowRules())
+            .On<GameVersionChangedMessage>(static (bar, _) => bar.ShowRules())
+            .On<StepHeightChangedMessage>(static (bar, _) => bar.SyncStepHeight())
+            .On<LevelStatisticsChangedMessage>(static (bar, _) => bar.Rebuild())
+            .On<RoomSelectionChangedMessage>(static (bar, message) =>
+            {
+                if (message.IsOtherRoom)
+                    bar.Rebuild();
+            });
+
+        ShowLevel();
     }
 
     public void Cleanup()
@@ -50,49 +76,33 @@ public partial class StatisticsBarViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void ShowLevel()
     {
-        // IsPreciseGeometryAllowed depends on the game version and a config flag, so visibility
-        // must follow level and version changes too.
-        if (obj is Editor.ConfigurationChangedEvent
-            or Editor.InitEvent
-            or Editor.LevelChangedEvent
-            or Editor.GameVersionChangedEvent)
-        {
-            UpdateVisibility();
-        }
+        // The step height depends on the game version and on a setting, so the visibility follows the level and its version too.
+        UpdateVisibility();
+        SyncStepHeight();
+        Rebuild();
+    }
 
-        if (obj is Editor.StepHeightChangedEvent
-            or Editor.InitEvent
-            or Editor.LevelChangedEvent)
-        {
-            SyncStepHeight();
-        }
-
-        if (obj is Editor.StatisticsChangedEvent
-            or Editor.InitEvent
-            or Editor.LevelChangedEvent
-            or Editor.GameVersionChangedEvent
-            or Editor.SelectedRoomChangedEvent
-            or Editor.ConfigurationChangedEvent)
-        {
-            Rebuild();
-        }
+    private void ShowRules()
+    {
+        UpdateVisibility();
+        Rebuild();
     }
 
     private void UpdateVisibility()
     {
-        IsStatsVisible = _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowStats;
-        IsStepHeightVisible = _editor.Level is not null && _editor.IsPreciseGeometryAllowed;
+        IsStatsVisible = _settings.Get(UiStateSettings.CurrentLayout).ShowStats;
+        IsStepHeightVisible = _document.Value.IsPreciseGeometryAllowed;
         IsVisible = IsStatsVisible || IsStepHeightVisible;
     }
 
     private void SyncStepHeight()
     {
-        StepHeightIndex = _editor.Settings.Get(GeneralSettings.StepHeight) switch
+        StepHeightIndex = _settings.Get(GeneralSettings.StepHeight) switch
         {
             32 => 0,
             64 => 1,
@@ -118,24 +128,19 @@ public partial class StatisticsBarViewModel : ObservableObject
         };
 
         // Showing the setting (SyncStepHeight) moves the index too; only a choice of another height is written, so the settings file holds no value that the user did not choose.
-        if (height == _editor.Settings.Get(GeneralSettings.StepHeight))
+        if (height == _settings.Get(GeneralSettings.StepHeight))
             return;
 
-        _ = _editor.Settings.SetAsync(GeneralSettings.StepHeight, height);
+        _ = _settings.SetAsync(GeneralSettings.StepHeight, height);
     }
 
     private void Rebuild()
     {
         Groups.Clear();
 
-        if (_editor.Level is null)
-        {
-            LimitWarning = null;
-            return;
-        }
-
-        LevelStatistics summary = _editor.Stats;
-        var settings = _editor.Level.Settings;
+        Level level = _document.Value.Level;
+        LevelStatistics summary = _statistics.Value.Current;
+        var settings = level.Settings;
         ObjectCounts lStats = summary.LevelObjects;
         ObjectCounts rStats = summary.RoomObjects;
 
@@ -149,12 +154,12 @@ public partial class StatisticsBarViewModel : ObservableObject
         // Rooms
 
         bool roomsExceeded = false;
-        if (!settings.Engine.Rooms.HasVerticalPortalsToEveryRoom && _editor.Level.VerticallyConnectedRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomSafeCount))
+        if (!settings.Engine.Rooms.HasVerticalPortalsToEveryRoom && level.VerticallyConnectedRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomSafeCount))
         {
             roomsExceeded = true;
             AddWarning("Vertically connected room count is exceeded.");
         }
-        else if (_editor.Level.ExistingRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomMaxCount))
+        else if (level.ExistingRooms.Count > Limit(TombLib.Wad.Catalog.Limit.RoomMaxCount))
         {
             roomsExceeded = true;
             AddWarning("Maximum room count is exceeded.");
