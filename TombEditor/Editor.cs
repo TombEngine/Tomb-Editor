@@ -11,7 +11,6 @@ using TombEditor.Events;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
-using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -473,7 +472,6 @@ namespace TombEditor
             _coloring = services.Coloring;
             _settingsAnnouncer = services.SettingsAnnouncer;
             _subscriptions = new EditorEventSubscriptions(_messenger, synchronizationContext);
-            services.Messages.RunOn(synchronizationContext);
             _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, _) => editor.TakeSession());
 
             // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that
@@ -483,13 +481,7 @@ namespace TombEditor
 
             Settings = settings;
 
-            // The editor starts with its settings applied: the mode service selects the tool that they keep.
-            _settingsAnnouncer.AnnounceApplied(updateKeyboardShortcuts: true);
-            Level = level;
-
-            // Make border wall grids, as in dxtre3d
-            if (settings.Get(GeneralSettings.GridNewRoom))
-                Service<NewRooms>().GridWalls(level.Rooms[0], level.Rooms[0].LocalArea);
+            services.Start.Start(synchronizationContext, level);
         }
 
         public void Dispose()

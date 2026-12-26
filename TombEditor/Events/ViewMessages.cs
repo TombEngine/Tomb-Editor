@@ -14,12 +14,12 @@ namespace TombEditor.Events;
 /// A handler runs on the UI thread and gives its exception to the program, so the sender of the message goes on with the next recipient. The one message that is different is
 /// <see cref="LevelOpenedMessage"/>: its handler runs in the call of the sender, so the exception of a panel that cannot show the level reaches the caller that opens it.
 /// </remarks>
-/// <param name="messenger">The messenger of the editor.</param>
+/// <param name="messenger">The messenger.</param>
 internal sealed class ViewMessages(IMessenger messenger)
 {
     private SynchronizationContext? _thread;
 
-    /// <summary>Names the thread on which the handlers run. The editor calls it when it starts, before there is a view.</summary>
+    /// <summary>Names the thread on which the handlers run. The start of the program calls it (<see cref="Composition.EditorStart"/>), before there is a view.</summary>
     /// <param name="thread">The UI thread.</param>
     public void RunOn(SynchronizationContext thread)
         => _thread = thread;

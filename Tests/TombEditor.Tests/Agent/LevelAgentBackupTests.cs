@@ -2,7 +2,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.IO;
 using TestSupport;
 using TombEditor.Agent;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Tests.Undo;
@@ -173,7 +173,7 @@ public class LevelAgentBackupTests
         => Directory.GetFiles(_folder, name + ".agent-*.backup.prj2");
 
     private LevelAgentBackup Create(Editor editor)
-        => new(new EditorAccessor(() => editor), new AgentSessionBackup(".prj2", Path.Combine(_folder, "Untitled")));
+        => new(editor.Service<ICurrent<ILevelDocument>>(), new AgentSessionBackup(".prj2", Path.Combine(_folder, "Untitled")));
 
     private static Level Load(string path)
         => Prj2Loader.LoadFromPrj2(path, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings());

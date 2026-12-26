@@ -3,7 +3,8 @@
 using System;
 using System.IO;
 using TombEditor.Commands.LevelFiles;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -25,9 +26,9 @@ namespace TombEditor.Agent;
 /// version cannot write without dropping its unknown data and which nobody can save over.
 /// </para>
 /// </remarks>
-/// <param name="editor">Gives the editor whose level is backed up.</param>
+/// <param name="document">The document of the open level, which is backed up.</param>
 /// <param name="backups">Where the backups go, how they are named and how many are kept.</param>
-public sealed class LevelAgentBackup(EditorAccessor editor, AgentSessionBackup backups)
+public sealed class LevelAgentBackup(ICurrent<ILevelDocument> document, AgentSessionBackup backups)
 {
     /// <summary>Gets the folder of the backups of a level that was never saved, in the user data of Tomb Editor.</summary>
     public static string UntitledFolder
@@ -46,7 +47,7 @@ public sealed class LevelAgentBackup(EditorAccessor editor, AgentSessionBackup b
     /// <exception cref="UnauthorizedAccessException">The folder of the level cannot be written.</exception>
     public string? BackUp()
     {
-        Editor current = editor.Current;
+        ILevelDocument current = document.Value;
         Level level = current.Level;
 
         if (level.Settings.HasUnknownData)

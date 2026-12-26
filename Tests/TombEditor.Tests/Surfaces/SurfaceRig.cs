@@ -74,7 +74,7 @@ internal sealed class SurfaceRig : IDisposable
         // view that reads the session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
         Editor = new Editor(Context, settings, level, EditorServices.From(Provider)) { HasUnsavedChanges = false };
 
-        Window = ActivatorUtilities.CreateInstance<MainWindow>(Provider, Editor, false);
+        Window = ActivatorUtilities.CreateInstance<MainWindow>(Provider, false);
 
         // The statistics bar is no subject of these tests, and its list of runs, which no control shows here, goes out of step with the view of its collection when the configuration changes often.
         Window.statisticsBarView.Cleanup();

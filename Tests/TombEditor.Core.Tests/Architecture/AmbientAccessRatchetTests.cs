@@ -22,12 +22,11 @@ public sealed class AmbientAccessRatchetTests
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
         ["TombEditor: Editor.Instance"] = 1,
-        ["TombEditor: Editor.Service"] = 12,
+        ["TombEditor: Editor.Service"] = 11,
         ["TombEditor: ServiceLocator"] = 7,
         ["TombEditor: Service lookup"] = 13,
         ["TombEditor: Mutable static state"] = 4,
 
-        ["TombEditor/Agent: EditorAccessor"] = 4,
         ["TombEditor/Agent: Service lookup"] = 6,
 
         ["TombEditor/Commands: Editor.Service"] = 4,
@@ -36,7 +35,7 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Commands: Mutable static state"] = 3,
 
         ["TombEditor/Composition: Editor.Instance"] = 1,
-        ["TombEditor/Composition: EditorAccessor"] = 3,
+        ["TombEditor/Composition: EditorAccessor"] = 1,
 
         ["TombEditor/Features: ServiceLocator"] = 63,
         ["TombEditor/Features: Service lookup"] = 6,

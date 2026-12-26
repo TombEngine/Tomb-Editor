@@ -20,13 +20,19 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TombEditor.AutoSave;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
+using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
 using TombLib.Input;
@@ -43,9 +49,12 @@ namespace TombEditor;
 
 internal partial class MainWindow : Window, IShellCommands
 {
-
-    private readonly Editor _editor;
+    private readonly ICurrent<ILevelDocument> _document;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly IModeService _modes;
+    private readonly ViewMessages _messages;
     private readonly ISettings _settings;
+    private readonly ISettingsAnnouncer _settingsAnnouncer;
     private readonly Panel3D _panel3D;
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
@@ -81,9 +90,13 @@ internal partial class MainWindow : Window, IShellCommands
     private readonly DockFlyoutSizingAttachment _flyoutSizing;
 
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
-    /// <param name="editor">The editor that the window shows.</param>
+    /// <param name="document">The document of the open level.</param>
+    /// <param name="selection">The selection of the open level.</param>
+    /// <param name="modes">The mode.</param>
     /// <param name="settings">The settings.</param>
-    /// <param name="messenger">The messenger of the editor.</param>
+    /// <param name="settingsAnnouncer">Announces a layout that the window applied to the settings.</param>
+    /// <param name="messages">Hands the messages to the window.</param>
+    /// <param name="messenger">The messenger, on which the window says that it was activated.</param>
     /// <param name="messageService">Shows errors and questions.</param>
     /// <param name="localizationService">The texts of the program.</param>
     /// <param name="notifications">Shows messages to the user in the area of the 3D view.</param>
@@ -97,8 +110,12 @@ internal partial class MainWindow : Window, IShellCommands
     /// </param>
     /// <param name="agentSwitch">The switch of the agents in the Tools menu, or <see langword="null"/> for a window that shows none.</param>
     public MainWindow(
-        Editor editor,
+        ICurrent<ILevelDocument> document,
+        ICurrent<ISelectionService> selection,
+        IModeService modes,
         ISettings settings,
+        ISettingsAnnouncer settingsAnnouncer,
+        ViewMessages messages,
         IMessenger messenger,
         IMessageService messageService,
         ILocalizationService localizationService,
@@ -111,8 +128,12 @@ internal partial class MainWindow : Window, IShellCommands
         bool initializeViewports = true,
         AgentSwitchViewModel? agentSwitch = null)
     {
-        _editor = editor;
+        _document = document;
+        _selection = selection;
+        _modes = modes;
         _settings = settings;
+        _settingsAnnouncer = settingsAnnouncer;
+        _messages = messages;
         _messenger = messenger;
         _messageService = messageService;
         _localizationService = localizationService;
@@ -195,7 +216,17 @@ internal partial class MainWindow : Window, IShellCommands
         _toolPalette = new FloatingToolbox(panel3DHost, _toolPaletteView, allowScrolling: false) { IsShown = true };
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _messages.For(this)
+            .On<LevelOpenedMessage>(static (window, _) => window.HandleLevelOpened())
+            .On<LevelFileNameChangedMessage>(static (window, _) => window.UpdateWindowTitle())
+            .On<UnsavedChangesChangedMessage>(static (window, _) => window.UpdateWindowTitle())
+            .On<SettingsAppliedMessage>(static (window, _) => window.ApplySettings())
+            .On<ModeChangedMessage>(static (window, _) => window.HandleModeChanged())
+            .On<ToolChangedMessage>(static (window, _) => window.UpdateObjectBrushToolbox())
+            .On<NotificationPostedMessage>(static (window, message) => window.ShowNotification(message.Text, message.Type, message.ShowWhileInactive))
+            .On<NotificationsClearedMessage>(static (window, _) => window.ShowNotification(string.Empty, PopupType.None, showWhileInactive: false))
+            .On<AutoSaveCompletedMessage>(static (window, message) => window.HandleAutoSaveCompleted(message));
+
         _shellAttachment = shell.Attach(this);
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
@@ -212,11 +243,10 @@ internal partial class MainWindow : Window, IShellCommands
         panels.Attach(flybyTimelineView);
         ApplyFlybyTimelineVisibility();
 
-        // Raise InitEvent now that all child views/panels have
-        // subscribed, so they can pull initial state (depth bar bounds, toolbar checked
-        // states, browser content, etc.). Without this the WPF shell skips InitEvent
-        // entirely and several views never finish wiring up.
-        _editor.RaiseEvent(new Editor.InitEvent());
+        // The panels exist and hear the messages, so the window shows its first state.
+        UpdateObjectBrushToolbox();
+        ApplySettings();
+        UpdateWindowTitle();
 
         // The check marks of the Window menu read the panels, which exist now.
         _commands.ShowState(IsPanelShown);
@@ -285,97 +315,84 @@ internal partial class MainWindow : Window, IShellCommands
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => _ = OldInstallActions.OfferRemovalAsync(this.GetWin32Window())));
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void HandleLevelOpened()
     {
-        OnEditorEventForFloatingToolboxes(obj);
+        UpdateWindowTitle();
 
-        // Toolbar toggle commands flip a switch of the settings and then raise
-        // ConfigurationChangedEvent (see CommandHandler entries like "DrawAllRooms"). Mirror
-        // MainView.RefreshControls(...) so the hosted Panel3D actually picks up the change.
-        if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
+        // A message about the level before does not concern the new one.
+        _popup.Hide();
+    }
+
+    // The commands of the toolbar and the options window change the settings and announce them then, and the 3D view draws by the switches that the window hands to it.
+    private void ApplySettings()
+    {
+        ApplyConfigurationToPanel3D();
+        ApplyFlybyTimelineVisibility();
+    }
+
+    // Shows a message over the 3D viewport, or hides the one that is shown. Unless it is forced, the toast is suppressed while another window is active.
+    private void ShowNotification(string text, PopupType type, bool showWhileInactive)
+    {
+        // The 3D view is hidden while the 2D map is shown; both occupy the same area, so anchor the toast to the visible one.
+        void ShowToast()
         {
-            ApplyConfigurationToPanel3D();
-            ApplyFlybyTimelineVisibility();
+            FrameworkElement toastAnchor = _modes.Mode == EditorMode.Map2D ? panel2DMap : _panel3D;
+            PopUpInfo.Show(_popup, showWhileInactive ? null : this.GetWin32Window(), toastAnchor, text, type);
         }
 
-        // Keep the window title in sync with the open level + dirty state
-        // ("Tomb Editor <ver> - <level name>[*]"). The custom window chrome's
-        // title bar TextBlock binds to Window.Title, so updating it is enough.
-        if (obj is Editor.LevelFileNameChangedEvent
-            or Editor.HasUnsavedChangesChangedEvent
-            or Editor.LevelChangedEvent
-            or Editor.InitEvent)
+        // Right after switching to the 2D map it is not laid out yet and the toast is sized from its anchor, so wait for the layout.
+        if (_modes.Mode == EditorMode.Map2D && panel2DMap.ActualWidth <= 0.0)
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowToast));
+        else
+            ShowToast();
+    }
+
+    private void HandleAutoSaveCompleted(AutoSaveCompletedMessage message)
+    {
+        if (message.Error is { } error)
+            _notifications.Notify("Autosave failed. Error: " + error.Message + "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
+    }
+
+    // Brings the 3D view or the 2D map forward inside the nested editor dock.
+    // They live in their own DockingManager under the shared toolbar, so the user can tab them or
+    // split them side by side while the toolbar and statistics bar above stay a single instance.
+    private void HandleModeChanged()
+    {
+        UpdateObjectBrushToolbox();
+
+        // Re-activating an already-active document still costs a full AvalonDock layout pass
+        // (~350ms on a mid-size level), so skip it when switching between 3D-based modes
+        // (Geometry/FaceEdit/Lighting/ObjectPlacement all share the 3D view document).
+        if (_modes.Mode == EditorMode.Map2D)
         {
-            UpdateWindowTitle();
+            if (!view2DDocument.IsActive)
+                view2DDocument.IsActive = true;
         }
-
-        // Floating info/warning/error popup over the 3D viewport. Unless forced,
-        // the toast is suppressed while another window is active; messages are dismissed when the level changes.
-        if (obj is Editor.MessageEvent message)
+        else if (!view3DDocument.IsActive)
         {
-            // The 3D view is hidden while the 2D map is shown; both occupy the same area, so anchor the toast to the visible one.
-            void ShowToast()
-            {
-                FrameworkElement toastAnchor = _editor.Mode == EditorMode.Map2D ? panel2DMap : _panel3D;
-                PopUpInfo.Show(_popup, message.ForceInMainWindow ? null : this.GetWin32Window(), toastAnchor, message.Message, message.Type);
-            }
-
-            // Right after switching to the 2D map it is not laid out yet and the toast is sized from its anchor, so wait for the layout.
-            if (_editor.Mode == EditorMode.Map2D && panel2DMap.ActualWidth <= 0.0)
-                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowToast));
-            else
-                ShowToast();
+            view3DDocument.IsActive = true;
         }
-
-        if (obj is Editor.AutosaveEvent { Exception: not null } autosave)
-        {
-            _notifications.Notify("Autosave failed. Error: " + autosave.Exception.Message +
-                                  "\nRestart Tomb Editor and continue from last valid version.", PopupType.Warning);
-        }
-
-        if (obj is Editor.LevelChangedEvent)
-            _popup.Hide();
-
-        // Bring the 3D view or the 2D map forward inside the nested editor dock when the mode switches.
-        // They live in their own DockingManager under the shared toolbar, so the user can tab them or
-        // split them side by side while the toolbar and statistics bar above stay a single instance.
-        if (obj is Editor.ModeChangedEvent)
-        {
-            // Re-activating an already-active document still costs a full AvalonDock layout pass
-            // (~350ms on a mid-size level), so skip it when switching between 3D-based modes
-            // (Geometry/FaceEdit/Lighting/ObjectPlacement all share the 3D view document).
-            if (_editor.Mode == EditorMode.Map2D)
-            {
-                if (!view2DDocument.IsActive)
-                    view2DDocument.IsActive = true;
-            }
-            else if (!view3DDocument.IsActive)
-            {
-                view3DDocument.IsActive = true;
-            }
-        }
-
     }
 
     private static readonly string ProductVersion =
         FileVersionInfo.GetVersionInfo(typeof(MainWindow).Assembly.Location).ProductVersion ?? string.Empty;
 
+    // The title bar shows the open level and whether it has unsaved changes ("Tomb Editor <ver> - <level name>[*]").
     private void UpdateWindowTitle()
     {
-        var level = _editor.Level;
-        string levelName = level is null || string.IsNullOrEmpty(level.Settings.LevelFilePath)
+        ILevelDocument document = _document.Value;
+        Level level = document.Level;
+        string levelName = string.IsNullOrEmpty(level.Settings.LevelFilePath)
             ? "Untitled"
             : PathC.GetFileNameWithoutExtensionTry(level.Settings.LevelFilePath);
 
-        Title = "Tomb Editor " + ProductVersion + ViewportDevice.TitleSuffix + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
+        Title = "Tomb Editor " + ProductVersion + ViewportDevice.TitleSuffix + " - " + levelName + (document.HasUnsavedChanges ? "*" : "");
     }
 
-    private void OnEditorEventForFloatingToolboxes(IEditorEvent obj)
+    // The toolbox of the object brush floats over the 3D view while objects are placed.
+    private void UpdateObjectBrushToolbox()
     {
-        if (obj is not (Editor.ToolChangedEvent or Editor.ModeChangedEvent or Editor.InitEvent))
-            return;
-
-        bool showBrush = _editor.Mode == EditorMode.ObjectPlacement;
+        bool showBrush = _modes.Mode == EditorMode.ObjectPlacement;
 
         if (showBrush && !_objectBrushToolbox.IsShown)
         {
@@ -394,32 +411,33 @@ internal partial class MainWindow : Window, IShellCommands
     private void ApplyConfigurationToPanel3D()
     {
         ISettings settings = _settings;
+        ISelectionService selection = _selection.Value;
 
         // Clear stale selection when the kind of object the user has selected becomes hidden,
         // otherwise the gizmo would float over nothing - same defensive logic MainView uses.
-        if (!settings.Get(ViewportSettings.ShowStatics) && _panel3D.ShowStatics && _editor.SelectedObject is StaticInstance)
-            _editor.SelectedObject = null;
-        if (!settings.Get(ViewportSettings.ShowMoveables) && _panel3D.ShowMoveables && _editor.SelectedObject is MoveableInstance)
-            _editor.SelectedObject = null;
+        if (!settings.Get(ViewportSettings.ShowStatics) && _panel3D.ShowStatics && selection.Object is StaticInstance)
+            selection.SelectObject(null);
+        if (!settings.Get(ViewportSettings.ShowMoveables) && _panel3D.ShowMoveables && selection.Object is MoveableInstance)
+            selection.SelectObject(null);
         if ((!settings.Get(ViewportSettings.ShowImportedGeometry) && _panel3D.ShowImportedGeometry)
             || (!settings.Get(ViewportSettings.DisablePickingForImportedGeometry) && _panel3D.DisablePickingForImportedGeometry))
         {
-            if (_editor.SelectedObject is ImportedGeometryInstance)
-                _editor.SelectedObject = null;
+            if (selection.Object is ImportedGeometryInstance)
+                selection.SelectObject(null);
         }
-        if (!settings.Get(ViewportSettings.ShowGhostBlocks) && _panel3D.ShowGhostBlocks && _editor.SelectedObject is GhostBlockInstance)
-            _editor.SelectedObject = null;
-        if (!settings.Get(ViewportSettings.ShowVolumes) && _panel3D.ShowVolumes && _editor.SelectedObject is VolumeInstance)
-            _editor.SelectedObject = null;
+        if (!settings.Get(ViewportSettings.ShowGhostBlocks) && _panel3D.ShowGhostBlocks && selection.Object is GhostBlockInstance)
+            selection.SelectObject(null);
+        if (!settings.Get(ViewportSettings.ShowVolumes) && _panel3D.ShowVolumes && selection.Object is VolumeInstance)
+            selection.SelectObject(null);
         if (!settings.Get(ViewportSettings.ShowOtherObjects) && _panel3D.ShowOtherObjects)
         {
-            if (_editor.SelectedObject is LightInstance
+            if (selection.Object is LightInstance
                 or CameraInstance
                 or FlybyCameraInstance
                 or SinkInstance
                 or SoundSourceInstance)
             {
-                _editor.SelectedObject = null;
+                selection.SelectObject(null);
             }
         }
 
@@ -483,7 +501,7 @@ internal partial class MainWindow : Window, IShellCommands
         SaveCurrentStateToActiveLayout();
 
         _flyoutSizing.Dispose();
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
         _shellAttachment.Dispose();
 
         // Each view listens for the changes of the editor since it was made or attached;
@@ -776,7 +794,7 @@ internal partial class MainWindow : Window, IShellCommands
         if (!ReferenceEquals(e.OriginalSource, sender))
             return;
 
-        var currentPath = _editor.Level?.Settings.LevelFilePath;
+        var currentPath = _document.Value.Level.Settings.LevelFilePath;
         openRecentMenu.IsEnabled = _settings.Get(UiStateSettings.RecentLevelFiles).Any(fileName => fileName != currentPath && File.Exists(fileName));
     }
 
@@ -788,7 +806,7 @@ internal partial class MainWindow : Window, IShellCommands
         menu.Items.Clear();
 
         var recent = new RecentLevelFiles(_settings);
-        var currentPath = _editor.Level?.Settings.LevelFilePath;
+        var currentPath = _document.Value.Level.Settings.LevelFilePath;
         bool addedAny = false;
 
         foreach (var fileName in recent.Files)
@@ -898,7 +916,7 @@ internal partial class MainWindow : Window, IShellCommands
             ApplyToolboxPositionsFrom(LayoutState.Default);
 
             // Let flag-driven views (statistics bar, timeline checkbox, &) pick up the change.
-            _editor.ConfigurationChange();
+            _settingsAnnouncer.AnnounceApplied();
             return;
         }
 
@@ -924,7 +942,7 @@ internal partial class MainWindow : Window, IShellCommands
         ]);
         LoadDockState(string.IsNullOrEmpty(target.DockState) ? _defaultDockState : target.DockState);
         ApplyToolboxPositionsFrom(target);
-        _editor.ConfigurationChange();
+        _settingsAnnouncer.AnnounceApplied();
     }
 
     private void SaveCurrentStateToActiveLayout()

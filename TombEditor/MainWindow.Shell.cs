@@ -100,7 +100,7 @@ internal partial class MainWindow
 
     private void OpenLevelFromOtherInstance(string fileName)
     {
-        if (_editor.Level.Settings.LevelFilePath == fileName)
+        if (_document.Value.Level.Settings.LevelFilePath == fileName)
             return;
 
         // Open the file only while the main window is the only window, otherwise close the others first.

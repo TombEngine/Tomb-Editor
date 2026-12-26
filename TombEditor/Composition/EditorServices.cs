@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombEditor.Documents;
-using TombEditor.Events;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
@@ -40,8 +39,8 @@ public sealed record EditorServices(
     IShellCommands Shell,
     ISettingsAnnouncer SettingsAnnouncer)
 {
-    /// <summary>Gets the messages for the views, which run on the UI thread of the editor.</summary>
-    internal ViewMessages Messages { get; private init; } = null!;
+    /// <summary>Gets the start of the services, which the editor makes with the level that it is given.</summary>
+    internal EditorStart Start { get; private init; } = null!;
 
     /// <summary>
     /// Gets the services of a container.
@@ -60,6 +59,6 @@ public sealed record EditorServices(
         provider.GetRequiredService<IShellCommands>(),
         provider.GetRequiredService<ISettingsAnnouncer>())
     {
-        Messages = provider.GetRequiredService<ViewMessages>()
+        Start = provider.GetRequiredService<EditorStart>()
     };
 }
