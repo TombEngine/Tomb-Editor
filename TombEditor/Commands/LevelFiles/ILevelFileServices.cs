@@ -6,13 +6,13 @@ using TombLib.LevelData;
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The cores of the Level files group: what <c>level.new</c>, <c>level.open</c> and <c>level.save</c> run for an agent. They never ask: what the menu commands ask (the unsaved changes, the
+/// The cores of the Level files group: what <c>level.new</c>, <c>level.open</c>, <c>level.import</c> and <c>level.save</c> run for an agent. They never ask: what the menu commands ask (the unsaved changes, the
 /// file) is an argument, and a run that would need another answer is refused and changes nothing.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A new or opened level replaces the level of the user, which ends its undo history, as New and Open of the menu do. The unsaved changes of the level are the work that the user would lose,
-/// so New and Open refuse while there are any unless the caller says to drop them; a level of a newer version of the editor (read-only, it cannot be saved) has nothing to save and is replaced
+/// A new, opened or imported level replaces the level of the user, which ends its undo history, as New, Open and Import of the menu do. The unsaved changes of the level are the work that the user would lose,
+/// so all three refuse while there are any unless the caller says to drop them; a level of a newer version of the editor (read-only, it cannot be saved) has nothing to save and is replaced
 /// as the menu replaces it, without asking.
 /// </para>
 /// <para>
@@ -32,6 +32,15 @@ public interface ILevelFileServices
     /// <param name="discardUnsavedChanges">Whether the unsaved changes of the level may be dropped.</param>
     /// <returns>The warnings of the load; empty when there are none.</returns>
     IReadOnlyList<string> Open(string? path, bool discardUnsavedChanges);
+
+    /// <summary>
+    /// Replaces the level with a level of the original level editor, with the import settings of the options. The level belongs to a <c>.prj2</c> file of the same name beside the old file,
+    /// which only a save writes.
+    /// </summary>
+    /// <param name="path">The full path of the <c>.prj</c> file.</param>
+    /// <param name="discardUnsavedChanges">Whether the unsaved changes of the level may be dropped.</param>
+    /// <returns>The warnings of the import, a texture, wad or sound file that was not found among them; empty when there are none.</returns>
+    IReadOnlyList<string> Import(string? path, bool discardUnsavedChanges);
 
     /// <summary>Writes the level to its file, or to another file that becomes its file.</summary>
     /// <param name="path">The full path of the <c>.prj2</c> file, or <see langword="null"/> for the file of the level.</param>

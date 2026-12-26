@@ -11,6 +11,9 @@ namespace TombLib.Utils;
 
 public static class SingleInstanceManagement
 {
+    /// <summary>The start argument that opens the file in a window of its own, also when the program runs already and its settings allow one window only. It comes after the file.</summary>
+    public const string NewWindowSwitch = "--new-window";
+
     public const int WM_COPYDATA   = 0x004A;
     public const int WM_SHOWWINDOW = 0x7515;
 

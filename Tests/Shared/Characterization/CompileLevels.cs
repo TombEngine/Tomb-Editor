@@ -50,7 +50,10 @@ public static class CompileLevels
         ["ImportedGeometry"] = ImportedModels,
         ["DetachedHalves"] = DetachedHalves,
         ["CrossingHalves"] = CrossingHalves,
-        ["Portals"] = Portals
+        ["Portals"] = Portals,
+        ["Effects"] = RoomLevels.Effects,
+        ["Lights"] = RoomLevels.Lights,
+        ["Edges"] = RoomLevels.Edges
     };
 
     /// <summary>Gets the names of the levels, in a fixed order.</summary>

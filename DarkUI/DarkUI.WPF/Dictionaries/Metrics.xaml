@@ -148,6 +148,7 @@
 	<Thickness x:Key="Metric_ToolBar_GripperMargin">3,3,3,3</Thickness>
 	<Rect x:Key="Metric_ToolBar_GripperPatternViewbox">0,0,4,4</Rect>
 	<Rect x:Key="Metric_ToolBar_GripperPatternViewport">0,0,4,4</Rect>
+	<sys:Double x:Key="Metric_FloatingGripSize">8</sys:Double>
 	<sys:Double x:Key="Metric_ToolBar_OverflowButtonSize">14</sys:Double>
 	<sys:Double x:Key="Metric_ToolBar_MaxOverflowPopupWidth">200</sys:Double>
 	<sys:Double x:Key="Metric_ToolBar_DropDownButtonArrowWidth">6</sys:Double>

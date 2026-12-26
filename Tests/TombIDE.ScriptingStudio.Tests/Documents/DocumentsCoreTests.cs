@@ -7,6 +7,7 @@ using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.Undo;
 using System.IO;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -83,6 +84,36 @@ public class DocumentsCoreTests
 		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone.ToString());
 		await WpfTestHost.WaitUntilAsync(() => openView.Editor.Text.StartsWith("[Language]", StringComparison.Ordinal), "the open document is restored");
 		await WpfTestHost.WaitUntilAsync(() => File.ReadAllText(closedPath) == "some notes\r\n", "the closed file is written back");
+	});
+
+	[TestMethod]
+	public void TheUndoOfTheCreationOfAFile_ClosesItsTab_SoThatNoTypingIsLostInIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: static services => services.AddSingleton<IRecycleBin, DeletingBin>());
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Made.txt");
+		DocumentUri made = DocumentUri.FromLocalPath(path);
+		int tabs = documents.Layout.Groups.Sum(static group => group.Tabs.Count);
+
+		_ = await studio.Services.GetRequiredService<AgentDocumentWriter>().CreateAsync(path, "One door\r\n", "Create Made.txt", CancellationToken.None);
+
+		Assert.AreEqual(1, documents.Layout.FindTabs(made).Count);
+
+		UndoResult undone = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(made));
+
+		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone.ToString());
+		Assert.IsFalse(File.Exists(path));
+		await WpfTestHost.WaitUntilAsync(() => documents.Layout.FindTabs(made).Count == 0, "the tab of the file that is gone closes");
+		Assert.AreEqual(tabs, documents.Layout.Groups.Sum(static group => group.Tabs.Count), "The other tabs stay.");
+
+		// The same file again is a new document with a tab that works.
+		_ = await studio.Services.GetRequiredService<AgentDocumentWriter>().CreateAsync(path, "Two doors\r\n", "Create Made.txt", CancellationToken.None);
+
+		var view = DocumentSession.GetView(documents.Layout.FindTab(made))!;
+
+		view.Editor.Document.Insert(0, "My ");
+		await WpfTestHost.WaitUntilAsync(() => documents.IsModified(made), "typing marks the document as unsaved");
 	});
 
 	[TestMethod]
@@ -438,4 +469,14 @@ public class DocumentsCoreTests
 		Assert.IsFalse(result.Succeeded);
 		Assert.AreEqual("written by another program\r\n", File.ReadAllText(path));
 	});
+
+	// The bin of Windows is not there in every place the tests run.
+	private sealed class DeletingBin : IRecycleBin
+	{
+		public bool CanRecycle(string path)
+			=> true;
+
+		public void Move(string path)
+			=> File.Delete(path);
+	}
 }

@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.SectorEditing;
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -340,10 +341,7 @@ namespace TombEditor.Controls.Panel3D
                             }
                             else if (_editor.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
                             {
-                                int factor = 2;
-                                if (_editor.Tool.GridSize == PaintGridSize.Grid3x3) factor = 3;
-                                if (_editor.Tool.GridSize == PaintGridSize.Grid4x4) factor = 4;
-
+                                int factor = GridPaintSize;
                                 var point = new VectorInt2();
 
                                 point.X = _toolHandler.ReferencePicking.Pos.X + (int)Math.Floor((float)(pos.X - _toolHandler.ReferencePicking.Pos.X) / factor) * factor;
@@ -361,7 +359,8 @@ namespace TombEditor.Controls.Panel3D
                                         _toolHandler.ReferencePicking.Face,
                                         ModifierKeys.HasFlag(Keys.Control),
                                         !ModifierKeys.HasFlag(Keys.Shift),
-                                        true);
+                                        true,
+                                        rows: GetGridPaintRows(_toolHandler.ReferencePicking));
 
                                     return true;
                                 }
@@ -381,6 +380,20 @@ namespace TombEditor.Controls.Panel3D
             return false;
         }
 
+        // The sectors along one side of the block that the grid paint tool paints, which are also the rows of its texture.
+        private int GridPaintSize => _editor.Tool.GridSize switch
+        {
+            PaintGridSize.Grid3x3 => 3,
+            PaintGridSize.Grid4x4 => 4,
+            _ => 2
+        };
+
+        // The rows that the pieces of the walls take from the clicked one on, or null when the grid paint tool stretches the texture over the walls.
+        private WallPieceRows? GetGridPaintRows(PickingResultSector clicked)
+            => clicked.Face.IsWall() && _editor.Settings.Get(UiStateSettings.GridPaintCountsWallPieces)
+                ? WallPieceRows.From(_editor.SelectedRoom, clicked.Pos, clicked.Face, GridPaintSize)
+                : null;
+
         private bool OnMouseMovedNone(Point location)
         {
             HandleBrushMouseMove(location);
@@ -393,9 +406,7 @@ namespace TombEditor.Controls.Panel3D
                 !View.AllowTexturingInLightingMode)
                 return false;
 
-            int addToSelection = 1;
-            if (_editor.Tool.GridSize == PaintGridSize.Grid3x3) addToSelection = 2;
-            if (_editor.Tool.GridSize == PaintGridSize.Grid4x4) addToSelection = 3;
+            int addToSelection = GridPaintSize - 1;
 
             PickingResultSector? newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
             if (newSectorPicking != null)

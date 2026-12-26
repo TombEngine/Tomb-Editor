@@ -149,7 +149,7 @@ The callers move along. No empty forwarding methods stay behind.
 | Sculpted floors, ceilings and walls | offsets beside the division | none, the same part of the builder |
 | Stitching of neighbors | the last step of `Drawn`. It also looks at the faces of other rooms at a portal | in that part |
 | Paint | masks beside the division, mixed by the compiler | none |
-| Closing seams per room | a step after the light, only when compiling; it can come before the rework and then moves here | none |
+| Closing seams | a step after the light, only when compiling; it can come before the rework and then moves here | none |
 | Brushes, with splits and loop cuts | an object in the room with a face list of its own | a second kind of `FaceId` |
 | Diagonal ghost blocks (done) | collision of the sector, not the faces | none |
 | Crossing halves (done) | two more numbers in `SectorFace`, at the end | `CrossingStepWalls`, called by the builder |
@@ -192,7 +192,7 @@ The plan calls them R0 to R6.
 
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 
-**When:** after the speed work and the end of `Editor.cs`, and before the new features. The rework needs none of them. Crossing halves and diagonal
+**When:** after the end of `Editor.cs` and before the speed work. The new features are on hold. The rework needs none of them. Crossing halves and diagonal
 ghost blocks are built already. The split of `EditorActions` is done, so the calls to adapt are in the classes of
 each area ([god-files.md](god-files.md)).
 

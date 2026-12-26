@@ -1,0 +1,14 @@
+== TombEngine ==
+room Dark 0: vertices n=50 fnv=97683ee89c8e976f, polygons n=51 fnv=44e263518872d846
+room Dark 1: vertices n=50 fnv=1ff8c9503b0a1755, polygons n=50 fnv=a70d996b09adbcad
+room Bright 0: vertices n=50 fnv=48ce228aa4668671, polygons n=51 fnv=22b8dfa0589636cc
+room Bright 1: vertices n=50 fnv=261d119b7e1384f5, polygons n=50 fnv=5b25bb371cdea3cf
+room Strong: vertices n=50 fnv=5316c6d0bba192fd, polygons n=55 fnv=39eae7c13648f5df
+room Hidden: vertices n=1 fnv=aa2fd96ae684d944, polygons n=0 fnv=cbf29ce484222325
+== TR5 ==
+room Dark 0: vertices n=50 fnv=bda87e244f6eb1f0
+room Dark 1: vertices n=50 fnv=69b87113d0debf6c
+room Bright 0: vertices n=50 fnv=11f4853ec473aa18
+room Bright 1: vertices n=50 fnv=c4e03eb2b1f955a0
+room Strong: vertices n=50 fnv=14204b71f2507f94
+room Hidden: vertices n=1 fnv=95b20d582d154cc0

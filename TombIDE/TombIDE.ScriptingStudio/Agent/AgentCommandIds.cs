@@ -107,6 +107,9 @@ public static class AgentCommandIds
 	/// <summary>Reads the settings of an open project.</summary>
 	public const string GetProject = "project.get";
 
+	/// <summary>Reads the guide on what the engine of an open project can do.</summary>
+	public const string GetEngineGuide = "project.getEngineGuide";
+
 	/// <summary>Renames an open project.</summary>
 	public const string RenameProject = "project.rename";
 

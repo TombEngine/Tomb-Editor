@@ -135,7 +135,7 @@ rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     NumDataWords: 0
-    Vertices: n=100 fnv=62f1121e9715ed25
+    Vertices: n=100 fnv=47cf0c7f90969240
     Quads: n=103 fnv=407511d6b8564683
     Triangles: n=1 fnv=59d81a62a7d5493b
     Sprites: n=0 fnv=cbf29ce484222325
@@ -177,7 +177,7 @@ rooms: 4
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
     NumDataWords: 0
-    Vertices: n=50 fnv=f28b77586e6ed4b0
+    Vertices: n=50 fnv=c4f739bc9b67a7f7
     Quads: n=55 fnv=b5bcba733aa2036d
     Triangles: n=0 fnv=cbf29ce484222325
     Sprites: n=0 fnv=cbf29ce484222325
@@ -258,7 +258,7 @@ rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     NumDataWords: 0
-    Vertices: n=100 fnv=c75418ce6408e88a
+    Vertices: n=100 fnv=918c96dd0bc3dae6
     Quads: n=91 fnv=54a14f9ea39f9ff6
     Triangles: n=1 fnv=59d81a62a7d5493b
     Sprites: n=0 fnv=cbf29ce484222325
@@ -300,7 +300,7 @@ rooms: 4
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
     NumDataWords: 0
-    Vertices: n=50 fnv=ea12ebcf2f802990
+    Vertices: n=50 fnv=b4363a9a53069949
     Quads: n=48 fnv=3e1dbb494d7812c7
     Triangles: n=0 fnv=cbf29ce484222325
     Sprites: n=0 fnv=cbf29ce484222325
@@ -765,7 +765,7 @@ rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     NumDataWords: 0
-    Vertices: n=100 fnv=62f1121e9715ed25
+    Vertices: n=100 fnv=47cf0c7f90969240
     Quads: n=103 fnv=407511d6b8564683
     Triangles: n=1 fnv=59d81a62a7d5493b
     Sprites: n=0 fnv=cbf29ce484222325
@@ -807,7 +807,7 @@ rooms: 4
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
     NumDataWords: 0
-    Vertices: n=50 fnv=f28b77586e6ed4b0
+    Vertices: n=50 fnv=c4f739bc9b67a7f7
     Quads: n=55 fnv=b5bcba733aa2036d
     Triangles: n=0 fnv=cbf29ce484222325
     Sprites: n=0 fnv=cbf29ce484222325
@@ -898,7 +898,7 @@ rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     NumDataWords: 0
-    Vertices: n=100 fnv=c75418ce6408e88a
+    Vertices: n=100 fnv=918c96dd0bc3dae6
     Quads: n=91 fnv=54a14f9ea39f9ff6
     Triangles: n=1 fnv=59d81a62a7d5493b
     Sprites: n=0 fnv=cbf29ce484222325
@@ -940,7 +940,7 @@ rooms: 4
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
     NumDataWords: 0
-    Vertices: n=50 fnv=ea12ebcf2f802990
+    Vertices: n=50 fnv=b4363a9a53069949
     Quads: n=48 fnv=3e1dbb494d7812c7
     Triangles: n=0 fnv=cbf29ce484222325
     Sprites: n=0 fnv=cbf29ce484222325

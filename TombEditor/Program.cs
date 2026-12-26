@@ -126,7 +126,7 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        bool runs = doBatchCompile || ownsInstance || settings.Get(GeneralSettings.AllowMultipleInstances);
+        bool runs = doBatchCompile || ownsInstance || args.Contains(SingleInstanceManagement.NewWindowSwitch) || settings.Get(GeneralSettings.AllowMultipleInstances);
         bool answered = true;
 
         if (!runs && instanceMutex is not null)
@@ -339,6 +339,9 @@ public static class Program
         try
         {
             var mainWindow = new MainWindow(editor);
+            using var openLevel = new OpenLevelMark();
+
+            MarkOpenLevel(openLevel, editor);
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
@@ -382,7 +385,26 @@ public static class Program
 
         var recentProjects = editor.Settings.Get(UiStateSettings.RecentLevelFiles);
 
-        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
+        // A second window starts with a new level instead of asking about the level that the first one has open.
+        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0])
+            && !OpenLevelMark.IsOpenInAnotherWindow(recentProjects[0], ownPath: null))
+        {
             levelFiles.Open(recentProjects[0]);
+        }
+    }
+
+    // The other windows see which level file this one has open.
+    private static void MarkOpenLevel(OpenLevelMark mark, Editor editor)
+    {
+        void Update()
+            => mark.Set(editor.Level?.Settings.LevelFilePath);
+
+        Update();
+
+        editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
+                Update();
+        };
     }
 }

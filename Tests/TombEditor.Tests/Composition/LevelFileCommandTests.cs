@@ -5,7 +5,9 @@ using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.LevelFiles;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -16,7 +18,7 @@ using TombLib.LevelData.SectorStructs;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Level files group: the claim of the File commands of the menu but the builds, and the commands that reach the level file without a dialog (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>): the work of the user is never dropped unless the agent says so, a file
+/// The Level files group: the claim of the File commands of the menu but the builds, and the commands that reach the level file without a dialog (<c>level.new</c>, <c>level.open</c>, <c>level.import</c> and <c>level.save</c>): the work of the user is never dropped unless the agent says so, a file
 /// is written only where the agent says and replaced only when it says so, and each answer reads the level back with the path of its file.
 /// </summary>
 [TestClass]
@@ -27,6 +29,7 @@ public class LevelFileCommandTests
     [
         new(LevelFileCommandIds.New, CommandKind.Action, "LevelFiles.New"),
         new(LevelFileCommandIds.Open, CommandKind.Action, "LevelFiles.Open"),
+        new(LevelFileCommandIds.Import, CommandKind.Action, "LevelFiles.Import"),
         new(LevelFileCommandIds.Save, CommandKind.Action, "LevelFiles.Save")
     ];
 
@@ -355,6 +358,163 @@ public class LevelFileCommandTests
             StringAssert.Contains(warnings.Last(), room.Name + " [4, 5]");
             Assert.IsFalse(editor.Level.Rooms[0].Sectors[4, 5].GhostBlock.HasOffsets);
         });
+    }
+
+    [TestMethod]
+    public void ALevelThatAnotherWindowHasOpen_IsNotOpened_ButTheOwnLevelIsReadAgain()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        Prj2Writer.SaveToPrj2(cellar, Level.CreateSimpleLevel(TRVersion.Game.TR4));
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var otherWindow = new OpenLevelMark();
+            var files = LevelFileServices.For(editor);
+
+            otherWindow.Set(cellar);
+
+            Level before = editor.Level;
+            var refused = Assert.ThrowsException<CommandRefusedException>(() => files.Open(cellar, discardUnsavedChanges: true));
+
+            StringAssert.Contains(refused.Message, "another window");
+            StringAssert.Contains(refused.Message, "select_instance");
+            Assert.AreSame(before, editor.Level);
+
+            otherWindow.Set(null);
+            _ = files.Open(cellar, discardUnsavedChanges: true);
+
+            // The mark of this window.
+            otherWindow.Set(cellar);
+            _ = files.Open(cellar, discardUnsavedChanges: true);
+        });
+    }
+
+    [TestMethod]
+    public void AnOldLevelIsImported_AndSavedBesideItsFile_WhichStaysAsItWas()
+    {
+        string old = Path.Combine(_folder, "Tomb.prj");
+        string saved = Path.ChangeExtension(old, ".prj2");
+
+        OldLevelFile.Write(old);
+
+        byte[] content = File.ReadAllBytes(old);
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+            LevelFileResult imported = Completed(Run(editor, recent, LevelFileCommandIds.Import, WithPath(old)));
+
+            Assert.AreEqual(1, imported.Level.Rooms);
+            Assert.AreEqual(TRVersion.Game.TR4, imported.Level.Engine);
+            Assert.AreEqual(OldLevelFile.RoomName, editor.Level.Rooms[0].Name);
+            Assert.AreEqual(OldLevelFile.RoomSize, editor.Level.Rooms[0].NumXSectors);
+            Assert.IsFalse(File.Exists(saved), "Only a save writes the new file.");
+
+            LevelFileResult written = Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(saved)));
+
+            Assert.AreEqual(saved, written.Level.Paths.Level);
+            Assert.AreEqual(OldLevelFile.RoomName, Prj2Loader.LoadFromPrj2(saved, null, CancellationToken.None, new Prj2Loader.Settings()).Rooms[0].Name);
+            CollectionAssert.AreEqual(content, File.ReadAllBytes(old));
+        });
+    }
+
+    [TestMethod]
+    public void AnImportDoesNotReplaceALevelThatIsAlreadyBesideTheOldFile()
+    {
+        string old = Path.Combine(_folder, "Tomb.prj");
+        string existing = Path.ChangeExtension(old, ".prj2");
+
+        OldLevelFile.Write(old);
+        File.WriteAllText(existing, "the work of the user");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Import, WithPath(old)));
+
+            foreach (string json in new[] { "{}", WithPath(existing) })
+                Assert.AreNotEqual(CommandRunOutcome.Completed, Run(editor, recent, LevelFileCommandIds.Save, json).Outcome);
+
+            Assert.AreEqual("the work of the user", File.ReadAllText(existing));
+        });
+    }
+
+    [TestMethod]
+    public void AnImportWarnsOfFilesThatAreMissing_AndOpensTheLevelWithoutThem()
+    {
+        string old = Path.Combine(_folder, "Tomb.prj");
+
+        OldLevelFile.Write(old, "lost-walls.tga", "lost-objects.wad");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            LevelFileResult imported = Completed(Run(editor, new RecordedRecentLevelFiles(), LevelFileCommandIds.Import, WithPath(old)));
+
+            foreach (string name in new[] { "lost-walls.tga", "lost-objects.wad", "lost-objects.sfx" })
+                Assert.AreEqual(1, imported.Warnings.Count(warning => warning.Contains(name, StringComparison.OrdinalIgnoreCase)), name + ": " + string.Join(" | ", imported.Warnings));
+
+            Assert.AreEqual(OldLevelFile.RoomName, editor.Level.Rooms[0].Name);
+        });
+    }
+
+    [TestMethod]
+    public void AnImportThatCannotRunKeepsTheLevel()
+    {
+        string old = Path.Combine(_folder, "Tomb.prj");
+        string broken = Path.Combine(_folder, "Broken.prj");
+
+        OldLevelFile.Write(old);
+        File.WriteAllText(broken, "not a level");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+            Level level = editor.Level;
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(editor, recent, LevelFileCommandIds.Import, WithPath(Path.ChangeExtension(old, ".prj2"))).Outcome);
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(editor, recent, LevelFileCommandIds.Import, WithPath(Path.Combine(_folder, "Missing.prj"))).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Failed, Run(editor, recent, LevelFileCommandIds.Import, WithPath(broken)).Outcome);
+
+            editor.HasUnsavedChanges = true;
+
+            CommandRunResult refused = Run(editor, recent, LevelFileCommandIds.Import, WithPath(old));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            StringAssert.Contains(refused.Message, "Ask the user");
+            Assert.AreSame(level, editor.Level);
+
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Import, "{\"path\": " + JsonSerializer.Serialize(old) + ", \"discardUnsavedChanges\": true}"));
+            Assert.AreNotSame(level, editor.Level);
+        });
+    }
+
+    [TestMethod]
+    public void TheWarningsOfAnImportComeOnceEach_AndALongListEndsWithTheNumberThatIsLeftOut()
+    {
+        var warnings = new ImportWarnings();
+
+        Assert.AreEqual(0, warnings.ToList().Count);
+
+        for (int i = 0; i < ImportWarnings.MaxCount; i++)
+        {
+            warnings.ReportWarn("Portal " + i);
+            warnings.ReportWarn("Portal " + i);
+        }
+
+        Assert.AreEqual(ImportWarnings.MaxCount, warnings.ToList().Count);
+
+        warnings.ReportWarn("One more");
+        warnings.ReportWarn("And another");
+
+        Assert.AreEqual(ImportWarnings.MaxCount + 1, warnings.ToList().Count);
+        StringAssert.StartsWith(warnings.ToList()[^1], "2 more");
     }
 
     private string SaveWithNumber(int number)

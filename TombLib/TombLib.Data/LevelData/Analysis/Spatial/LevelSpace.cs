@@ -14,7 +14,7 @@ namespace TombLib.LevelData.Analysis.Spatial;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The space is the level with every flip map off: it holds the rooms that are not the flip room of another. Objects (doors, blocks, bridges) and
+/// The space is the level with every flip map off, or with the given ones on: it holds one version of each room. Objects (doors, blocks, bridges) and
 /// imported geometry are not part of it; the floors and ceilings are the ones that Lara collides with, ghost blocks included.
 /// </para>
 /// <para>
@@ -28,18 +28,22 @@ public sealed class LevelSpace
     // A portal chain of a column is never this long; the bound only keeps a broken level from looping.
     private const int MaxVerticalSteps = 64;
 
+    private readonly IReadOnlySet<int> _flipMapsOn;
+
     /// <summary>Initializes a new instance of the <see cref="LevelSpace"/> class.</summary>
     /// <param name="level">The level, which the space reads as it is when a question is asked.</param>
-    public LevelSpace(Level level)
+    /// <param name="flipMapsOn">The flip groups whose flip map is on, or <see langword="null"/> for none.</param>
+    public LevelSpace(Level level, IReadOnlySet<int>? flipMapsOn = null)
     {
         Level = level;
-        Rooms = [.. level.ExistingRooms.Where(static room => room.AlternateBaseRoom is null)];
+        _flipMapsOn = flipMapsOn ?? new HashSet<int>();
+        Rooms = [.. level.ExistingRooms.Where(room => VersionOf(room) == room)];
     }
 
     /// <summary>Gets the level.</summary>
     public Level Level { get; }
 
-    /// <summary>Gets the rooms of the space: every room of the level that is not a flip room.</summary>
+    /// <summary>Gets the rooms of the space: every room of the level that is not a flip room, and the flip room instead where the flip map is on.</summary>
     public IReadOnlyList<Room> Rooms { get; }
 
     /// <summary>Gets the offset of one sector toward an axis direction.</summary>
@@ -97,7 +101,7 @@ public sealed class LevelSpace
 
         if (sector.WallPortal is { AdjoiningRoom: { } adjoining })
         {
-            Room behind = BaseOf(adjoining);
+            Room behind = VersionOf(adjoining);
             VectorInt2 local = new VectorInt2(room.Position.X + x, room.Position.Z + z) - behind.SectorPos;
 
             if (behind.CoordinateInvalid(local) || behind.Sectors[local.X, local.Y] is { } other && (other.IsFullWall || other.WallPortal is not null))
@@ -280,6 +284,16 @@ public sealed class LevelSpace
         return new PointProbe(worldSector, u, v, cells, nearest, place, null);
     }
 
+    /// <summary>Gets the version of a room that the space holds: the flip room when its flip map is on, otherwise the base room.</summary>
+    /// <param name="room">Either version of the room.</param>
+    /// <returns>The version.</returns>
+    public Room VersionOf(Room room)
+    {
+        Room baseRoom = BaseOf(room);
+
+        return baseRoom.AlternateRoom is { } flipped && _flipMapsOn.Contains(baseRoom.AlternateGroup) ? flipped : baseRoom;
+    }
+
     /// <summary>Gets the room that a flip room belongs to, or the room itself.</summary>
     /// <param name="room">The room.</param>
     /// <returns>The base room.</returns>
@@ -317,12 +331,12 @@ public sealed class LevelSpace
     private static bool IsWhollyOpen(Room.RoomConnectionInfo connection)
         => connection.TraversableType == Room.RoomConnectionType.FullPortal;
 
-    private static RoomCell? Across(RoomCell cell, PortalInstance? portal)
+    private RoomCell? Across(RoomCell cell, PortalInstance? portal)
     {
         if (portal?.AdjoiningRoom is not { } adjoining)
             return null;
 
-        Room other = BaseOf(adjoining);
+        Room other = VersionOf(adjoining);
         VectorInt2 local = cell.WorldSector - other.SectorPos;
 
         if (other.CoordinateInvalid(local) || other.Sectors[local.X, local.Y].IsFullWall)

@@ -1789,7 +1789,7 @@ Each level in a folder of its own, one room or two and Lara. Say which program p
 14. Look at the notes boxes and at the 3D view of a selected ghost block with a diagonal: are the handles easy to hit, and is it clear which
     half moves?
 
-## Run 13: the window faults of run 12
+## Run 13: the fixes after run 12 and the new windows
 
 What a test under Wine cannot show. [change-list.md](change-list.md) says what each fix does.
 
@@ -1804,3 +1804,62 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
    taken away under the UI thread at the end; Wine shows an exception there, not a hang.
 5. Work with a large level for some time. The log has no warning of `LevelStatisticsService`, and the statistics bar shows the numbers of the
    level after a quick row of undo and redo.
+6. Start Tomb Editor with a level. Start it again with the path of another level and `--new-window` behind it, with "Allow multiple instances"
+   off: a second window opens, and the first keeps its level. Open the level of the first window in the second one: it asks, with No as the
+   default answer. After the first window is closed it does not ask. The same start without `--new-window` gives the file to the first window.
+7. The same through agents: `levels.openInTombEditor` with `newWindow` for two levels, and an agent session of its own in each window. Both
+   work at the same time, and `level.open` refuses the level of the other window.
+8. Turn and mirror a room that has a ghost block with a diagonal step and one with a diagonal wall, all four turns. The diagonals go with the
+   room, one undo brings everything back, and the room keeps its name and its flip map.
+9. The notes box in the level settings and on the Game page of TombIDE: Shift+Tab leaves it backwards. Type, then leave the page and press
+   Escape in the question: the text is still there.
+10. "Import TRLE level..." with a real `.prj` file, if there is one, beside which a `.prj2` file of the same name lies. The first Save asks: No
+    opens "Save as", Cancel changes nothing, Yes replaces the file.
+11. TombIDE, script editor: let an agent create a file, type into its tab, and undo the creation. If the undo goes through, the tab closes; if
+    it is refused because of the typing, the tab and the text stay.
+12. A pool with a hall above it, both with a flip room in the same group: the pool is dry, its flip room is water, the hall and its flip room
+    have the light effect "Reflection". In TR4 or TRNG and in TombEngine, let a trigger flip the group: the hall then shows the reflection of
+    the water. A second pool that is water first and dry after the flip: its reflection goes away.
+13. The tool palette and the object brush toolbox over the 3D view. They stay when you open the level settings or a dialog, click into an
+    undocked panel, or work in another program. An undocked panel, a dialog and the window of another program that lie over them cover them;
+    they never lie on top of a window that is in front of the editor, also right after they appeared there. Minimize, restore and maximize the
+    main window, switch with Alt+Tab, and move it to the second monitor: they go with it and leave no trace on the taskbar. While another
+    program is in front, a click on a tool brings the editor to the front and chooses the tool; while a dialog is open, it does nothing. Drag
+    them by the grip. With the option "Show side grips for
+    nodes" on, the grip of a node looks the same, in the dark and in a light theme.
+14. Select an area with a flat diagonal step in it, click it until an edge arrow shows, and press Q and A, then drag it. The step stays flat and
+    shows a cross on its raised half. Select only the step: the same keys move its corners. Undo brings back every height.
+15. What the user sees, with a real agent in Tomb Editor. Give one floor and one wall a texture that is turned the wrong way. Look at
+    the floor, rest the mouse on it, go to the chat window and write "this texture is misaligned, fix it": the agent names the right face
+    and changes only that. The same with the mouse on the wall while the floor is in the middle of the view: the agent says which one it
+    takes. The same again after a look around in fly mode, through a water surface, and with an object in front of the wall. Let the agent
+    ask for the picture: it shows the same as the 3D view, with the marks on the right places. The view, the selection and the mouse do not
+    move. With the 2D map open or the window minimized the agent says that it sees no 3D view. Also `LevelViewportTests`, whose window
+    Wine cannot draw.
+16. Four rooms with the light effect "Glow" and the strengths 1 to 4, in TR4 or TRNG: strength 4 shimmers as widely as strength 3 and is the brightest.
+17. Face edit, a wall with three pieces: right-click the Grid Paint tool. "Count wall pieces as rows" lies under a line, without a tick. Turn it on, click
+    the upper piece with 2x2 and a texture of two rows, and drag along the wall: the rows meet at the same pieces everywhere, and one undo takes the
+    whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
+18. Fly mode: while it is on, its button on the toolbar looks pressed. It goes out with the button, the key and Escape, and "Toggle fly mode" in the
+    View menu has a check mark for as long. During the preview of a camera and while a flyby sequence plays, the button and Shift+Z end the preview and
+    start the fly mode, and the timeline stops. With "Draw horizon" on and a wad whose horizon reaches more than 7,800 units from its origin, no
+    black hole shows in the middle of the view while the camera turns.
+19. The repairs that change a compiled level, each seen once in the game. [change-list.md](change-list.md) says what was wrong before.
+    - A pool under a hall that also has one lower square away from the pool: the surface shimmers, reflects and moves as without that square (any engine).
+    - A room whose faces are all invisible, with a bright colored light in it, and Lara inside: the light colors her (TR4 or TRNG, and TombEngine).
+    - Two dark rooms with a portal between them, and two bright rooms with a portal beside them, all with a corner at the same place: the dark
+      ones stay dark there.
+    - A light of intensity 8 next to Lara lights her as brightly as one of 4 (TR4 or TRNG).
+    - An enemy that has to walk through a portal into a flipped room, and one that crosses a pit which the flip map has filled: both come (TR4 or TRNG,
+      and TombEngine).
+    - TombEngine, a sun with a lens flare: it shows also while the camera is in a room without the horizon and looks out into one with it.
+    - TombEngine, a merged static with vertices that move or glow by themselves, in a room with an effect: it keeps them.
+20. A real model with bones, saved from Blender as FBX and as Collada (from 3ds Max too, if it is there): import it with animations in WadTool of this
+    version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
+21. All test projects once, as in step 3 of "How to run the checks". Five recorded levels fail, since the repairs of point 19 change them and only Windows can record
+    them again: `Shading.classic.windows.txt`, and `Ceilings`, `DetachedHalves`, `Portals` and `Shading.tombengine.windows.txt`. Put the measured
+    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests. Three levels have no
+    recorded values from Windows yet, and their tests end as inconclusive: `Edges`, `Effects` and `Lights`, each with `.classic.windows.txt` and
+    `.tombengine.windows.txt`. After the run of all tests, run `ClassicCompiledOutputGoldenTests` and `TombEngineCompiledOutputGoldenTests` once
+    with the environment variable `TE_UPDATE_GOLDENS=1` (they fail on purpose), copy these six new files into the folder of the report, and then
+    undo every change in the `Goldens` folders. `DevelopOutputTests` passes; if it does not, copy its message.

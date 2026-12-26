@@ -909,7 +909,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (DialogResult != true)
             {
                 Cancelled = true;
+
+                // Announced only when there was something to take back: the announcement marks the level as changed.
+                bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_editor.Level));
+
                 RestoreState();
+
+                if (isUnchanged)
+                    return;
             }
             else
             {

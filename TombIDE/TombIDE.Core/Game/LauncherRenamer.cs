@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Extraction;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 
@@ -185,7 +186,7 @@ public sealed class LauncherRenamer : ILauncherRenamer
 			if (string.Equals(launcher, target, StringComparison.OrdinalIgnoreCase))
 				MoveCaseOnly(launcher, target);
 			else
-				File.Move(launcher, target);
+				Move(launcher, target);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -195,20 +196,25 @@ public sealed class LauncherRenamer : ILauncherRenamer
 		return new LauncherRenameResult(launcher, target);
 	}
 
+	// Windows does not move a file while something reads it. The Game page reads the launcher for its icon after each change, and a security program scans it: both let go of it
+	// soon, so the move is tried again for a moment before the rename is refused.
+	private static void Move(string source, string destination)
+		=> HeldFileReplaceRetry.Default.Run(() => File.Move(source, destination));
+
 	// A name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the file goes back to its old name.
 	private static void MoveCaseOnly(string launcher, string target)
 	{
 		string temporary = target + ".renaming-" + Guid.NewGuid().ToString("N")[..6];
 
-		File.Move(launcher, temporary);
+		Move(launcher, temporary);
 
 		try
 		{
-			File.Move(temporary, target);
+			Move(temporary, target);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			File.Move(temporary, launcher);
+			Move(temporary, launcher);
 
 			throw;
 		}

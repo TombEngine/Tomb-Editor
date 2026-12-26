@@ -10,6 +10,13 @@ namespace TombIDE.Agent;
 internal sealed record ProjectArguments(
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
 
+/// <summary>The arguments of <c>project.getEngineGuide</c>.</summary>
+/// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+/// <param name="Section">The id of the one section to read, or <see langword="null"/> for the whole guide.</param>
+internal sealed record EngineGuideArguments(
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null,
+	[property: Description("The id of one section to read on its own, as sections of the answer lists them; without it the whole guide.")] string? Section = null);
+
 /// <summary>The arguments of <c>projects.create</c>.</summary>
 /// <param name="Name">The name of the project.</param>
 /// <param name="Engine">The id of the engine.</param>

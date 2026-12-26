@@ -36,4 +36,35 @@ public class SectorTexturesTests
         Assert.AreEqual(scheme.ColorWall, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).Color);
         Assert.AreEqual(SectorTexture.None, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).SectorTexture, "The tint draws no icon.");
     }
+
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZp)]
+    [DataRow(DiagonalSplit.XpZp)]
+    [DataRow(DiagonalSplit.XpZn)]
+    [DataRow(DiagonalSplit.XnZn)]
+    public void TheSlideArrowsOfADiagonalStep_DoNotDependOnTheDiagonalThatTheHeightsWouldGive(DiagonalSplit split)
+    {
+        List<SectorTexture> arrows = SlideArrows(split, splitToggled: false);
+
+        Assert.AreEqual(1, arrows.Count(static arrow => arrow != SectorTexture.None), "Only the sloped half slides.");
+        CollectionAssert.AreEqual(arrows, SlideArrows(split, splitToggled: true));
+    }
+
+    // Gets the arrows on the two halves of a step whose main half rises along X.
+    private static List<SectorTexture> SlideArrows(DiagonalSplit split, bool splitToggled)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 6);
+
+        hall.FloorCorners(2, 2, xnZp: 0, xpZp: 1024, xpZn: 1024, xnZn: 0, split, splitToggled);
+        builder.Build();
+
+        var textures = new SectorTextureDefault { DrawSlideDirections = true };
+
+        return
+        [
+            textures.Get(hall.Room, 2, 2, SectorFace.Floor).SectorTexture,
+            textures.Get(hall.Room, 2, 2, SectorFace.Floor_Triangle2).SectorTexture
+        ];
+    }
 }

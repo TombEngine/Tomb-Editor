@@ -18,6 +18,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -31,6 +32,7 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -81,13 +83,14 @@ public class TombEditorAgentRulesTests
         [FlipMapsCommandIds.RemoveRoom] = "the selected flip room is deleted, so the editor selects its base room"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests): what they do depends on the history,
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests, CurrentViewCommandTests): what they do depends on the history,
     // moves the selection on purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look
     };
 
@@ -95,7 +98,8 @@ public class TombEditorAgentRulesTests
     private static readonly Dictionary<string, string> s_replaceTheLevel = new(StringComparer.Ordinal)
     {
         [LevelFileCommandIds.New] = "the new level replaces the level of the user",
-        [LevelFileCommandIds.Open] = "the opened level replaces the level of the user"
+        [LevelFileCommandIds.Open] = "the opened level replaces the level of the user",
+        [LevelFileCommandIds.Import] = "the imported level replaces the level of the user"
     };
 
     // The files that the runs of the level file cores write and read.
@@ -122,6 +126,9 @@ public class TombEditorAgentRulesTests
         SpatialCommandIds.LineOfSight,
         RulesCommandIds.Get,
         LevelGuideCommandIds.Read,
+        LevelGuideCommandIds.ReadEngine,
+        LevelGuideCommandIds.ReadDesign,
+        LevelStyleCommandIds.Measure,
         RoomCommandIds.List,
         RoomCommandIds.Get,
         SectorCommandIds.Get,
@@ -149,6 +156,7 @@ public class TombEditorAgentRulesTests
         LevelSetupCommandIds.ListSounds,
         LightingAssistantCommandIds.Levels,
         LightingAssistantCommandIds.Check,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look,
         NavigationCommandIds.Selection,
         AgentSessionCommandIds.Summary
@@ -608,6 +616,9 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.ResetMovement, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(RulesCommandIds.SetOnlySquares, (Characterization.Selection.InRoom, (_, _) => "{\"onlySquares\": true}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
+        runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));
+        runs.TryAdd(LevelStyleCommandIds.Measure, (Characterization.Selection.InRoom, (_, _) => "{\"style\": \"tomb-raider-4\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Characterization.Selection.InRoom, (_, _) => "{\"texture\": 0}"));
@@ -627,6 +638,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SectorCommandIds.JoinHalves, (Characterization.Selection.InSectors, static (editor, _) => DetachFloorHalvesToJoin(editor)));
         runs.TryAdd(LevelFileCommandIds.New, (Characterization.Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
+        runs.TryAdd(LevelFileCommandIds.Import, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteOldLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
         runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
         runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
@@ -687,6 +699,15 @@ public class TombEditorAgentRulesTests
         Directory.CreateDirectory(s_files);
 
         return Path.Combine(s_files, Guid.NewGuid().ToString("N") + ".prj2");
+    }
+
+    private static string WriteOldLevelFile()
+    {
+        string path = Path.ChangeExtension(NewLevelFilePath(), ".prj");
+
+        OldLevelFile.Write(path);
+
+        return path;
     }
 
     // A level file of one room for the runs of level.open.

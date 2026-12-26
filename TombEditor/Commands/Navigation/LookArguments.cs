@@ -55,14 +55,18 @@ public sealed record LookArguments(
     [property: Description("Whether the horizon (the sky of the level) is drawn behind the rooms, when the wads of the level have one: the background is black behind it. On by default; off, or without a horizon, the background is the gray of the 3D view (darker behind flip rooms).")] bool Horizon = true,
     [property: Description("Whether every drawn room is labeled with its slot and name at its middle. Off by default.")] bool RoomLabels = false,
     [property: Description("Whether the framed area is outlined and the framed object tinted, as the editor shows a selection, so you can find it in the picture. On by default; it marks nothing for a camera given by target.")] bool MarkTarget = true,
-    [property: Description("Stands Lara in the picture, and only there, to show how large things are: {} beside what the look frames, or x and z for a sector of the room.")] LookLaraPlace? Lara = null);
+    [property: Description("Stands Lara in the picture, and only there, to show how large things are: {} beside what the look frames, x and z for a sector of the room, or position for an exact place.")] LookLaraPlace? Lara = null);
 
 /// <summary>Where Lara stands in the picture of a look.</summary>
 /// <param name="X">The sector on X.</param>
 /// <param name="Z">The sector on Z.</param>
+/// <param name="Position">The point under her feet, in world units, instead of a sector.</param>
+/// <param name="Heading">The direction that she looks toward, or <see langword="null"/> for the camera.</param>
 public sealed record LookLaraPlace(
     [property: Description("The sector on X, in the coordinates of the room that the look starts from. Give it with z, or neither to stand her beside what is framed.")] int? X = null,
-    [property: Description("The sector on Z.")] int? Z = null);
+    [property: Description("The sector on Z.")] int? Z = null,
+    [property: Description("The point under her feet in world units, in any room and at any height, instead of x and z.")] WorldPoint? Position = null,
+    [property: Description("The direction that she looks toward, in degrees counted as the heading of the camera: 0 toward +Z, 90 toward +X. Without it she looks at the camera.")] float? Heading = null);
 
 /// <summary>What <c>view.look</c> answers, besides the picture.</summary>
 /// <param name="Room">The slot of the room that the look started from.</param>

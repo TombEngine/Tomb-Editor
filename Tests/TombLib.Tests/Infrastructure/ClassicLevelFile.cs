@@ -31,7 +31,8 @@ internal static class ClassicLevelFile
         else
             ReadPlainFile(level, version, roomNames);
 
-        if (version.IsTRX())
+        // The compiler writes this only when the level has something for it.
+        if (version.IsTRX() && level.HasMore)
             ReadBesideTheLevel(level, parts);
 
         if (version.IsNG())
@@ -220,6 +221,10 @@ internal static class ClassicLevelFile
     private sealed class Reader(byte[] bytes, List<(string Name, byte[] Bytes)> parts)
     {
         private int _position;
+
+        /// <summary>Gets whether bytes are left behind the last part.</summary>
+        public bool HasMore
+            => Left > 0;
 
         private int Left
             => bytes.Length - _position;

@@ -3,11 +3,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
+using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
@@ -60,6 +65,100 @@ public class BuildingCommandTests
 
             Assert.AreEqual((0, 0), (annex.Sectors[3, 1].Floor.XnZp, annex.Sectors[3, 2].Floor.XnZp), "One undo step takes the whole run back.");
             return 0;
+        });
+    }
+
+    [TestMethod]
+    public void AChangeOfTheShapeAnswersTheFacesWithoutATexture_AndTheWallsWhoseTextureItSqueezed()
+    {
+        const string Wall = "{\"room\": 1, \"area\": {\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}, \"amount\": 512, \"part\": \"qa\"}";
+        const string Ledge = "{\"room\": 1, \"area\": {\"x0\": 5, \"z0\": 5, \"x1\": 5, \"z1\": 5}, \"height\": 512}";
+        const string Blueprint = "{\"room\": 1, \"blueprint\": \"floor\\nz\\\\x 1\\n5 2\"}";
+
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+
+            TextureAll(annex, TextureArea.None);
+            Assert.IsNull(HostRuns.Run(editor, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>()?.UntexturedFaces, "Nothing is told of a room that has no texture yet.");
+            editor.UndoManager.Undo();
+
+            TextureArea tile = FixtureLevel.CreateTextureArea(editor.Level.Settings.Textures[0]);
+
+            TextureAll(annex, tile);
+
+            SectorEditResult? divided = HostRuns.Run(editor, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>();
+
+            AssertNames(annex, divided?.UntexturedFaces);
+            CollectionAssert.AreEqual(new[] { new FaceAddress(3, 0, SectorFace.Wall_PositiveZ_QA) }, divided?.UntexturedFaces?.Rooms.Single().Faces.ToArray());
+            CollectionAssert.AreEqual(new[] { new FaceAddress(3, 0, SectorFace.Wall_PositiveZ_Middle) }, divided?.ResizedFaces?.Rooms.Single().Faces.ToArray());
+            Assert.AreEqual(tile, annex.Sectors[3, 0].GetFaceTexture(SectorFace.Wall_PositiveZ_Middle), "The texture itself is not touched.");
+            annex.Sectors[3, 0].SetFaceTexture(SectorFace.Wall_PositiveZ_QA, tile);
+
+            LedgeAnswer? ledge = HostRuns.Run(editor, BuildingCommandIds.Ledge, Ledge, asAgent: true).ReadValue<LedgeAnswer>();
+
+            Assert.AreEqual(4, ledge?.UntexturedFaces?.Count, "A block of its own has four sides.");
+            Assert.IsNull(ledge?.ResizedFaces);
+            AssertNames(annex, ledge?.UntexturedFaces);
+            editor.UndoManager.Undo();
+
+            CommandRunResult built = HostRuns.Run(editor, BlueprintCommandIds.Build, Blueprint, asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, built.Outcome, built.Message);
+            AssertNames(annex, built.ReadValue<BuildRoomResult>()?.UntexturedFaces);
+            return 0;
+        });
+
+        static void TextureAll(Room room, TextureArea texture)
+        {
+            foreach (SectorFaceIdentity face in room.RoomGeometry.VertexRangeLookup.Keys)
+                room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, texture);
+
+            room.Rebuild(false);
+        }
+
+        static void AssertNames(Room room, FacesToTexture? answer)
+        {
+            FaceAddress[] holes = [.. room.RoomGeometry.VertexRangeLookup.Keys
+                .Where(face => room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face).Texture is null)
+                .Select(static face => new FaceAddress(face.Position.X, face.Position.Y, face.Face))];
+
+            Assert.AreNotEqual(0, holes.Length);
+            Assert.AreEqual(holes.Length, answer?.Count);
+            CollectionAssert.AreEqual(holes, answer?.Rooms.Single(static faces => faces.Room == Annex).Faces.ToArray());
+        }
+    }
+
+    [TestMethod]
+    [DataRow("qa", "floor2", 1, SectorFace.Wall_PositiveZ_QA, SectorFace.Wall_PositiveZ_Floor2)]
+    [DataRow("ws", "ceiling2", -1, SectorFace.Wall_PositiveZ_WS, SectorFace.Wall_PositiveZ_Ceiling2)]
+    public void ADivisionThatGoesBackToTheSurfaceBesideIt_IsGone_AndTheOtherPieceKeepsItsTexture(string surface, string split, int direction, SectorFace piece, SectorFace division)
+    {
+        WithFixture(editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            TextureArea tile = FixtureLevel.CreateTextureArea(editor.Level.Settings.Textures[0]);
+
+            Raise(surface, 1024);
+            annex.Sectors[3, 0].SetFaceTexture(piece, tile);
+            Raise(split, 512);
+
+            Assert.IsTrue(IsDrawn(division) && IsDrawn(piece));
+
+            Raise(split, -512);
+
+            Assert.IsFalse(IsDrawn(division));
+            Assert.IsTrue(IsDrawn(piece));
+            Assert.AreEqual(tile, annex.Sectors[3, 0].GetFaceTexture(piece));
+            return 0;
+
+            void Raise(string part, int amount)
+                => Assert.AreEqual(
+                    CommandRunOutcome.Completed,
+                    HostRuns.Run(editor, SectorCommandIds.Raise, $"{{\"room\": 1, \"area\": {{\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}}, \"amount\": {direction * amount}, \"part\": \"{part}\"}}", asAgent: true).Outcome);
+
+            bool IsDrawn(SectorFace face)
+                => annex.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(3, 0, face));
         });
     }
 

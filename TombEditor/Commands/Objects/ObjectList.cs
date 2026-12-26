@@ -80,7 +80,9 @@ internal static class ObjectList
             instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
             MissingObjects.IsMissing(instance, settings),
             instance is StaticInstance placed && settings.WadTryGetStatic(placed.WadObjectId) is { Mesh.Name: { Length: > 0 } mesh } ? mesh : null,
-            instance is ItemInstance item ? WadOf(item, settings) : null);
+            instance is ItemInstance item ? WadOf(item, settings) : null,
+            (instance as ItemInstance)?.Ocb,
+            ObjectDetailsReader.Rotation(instance));
     }
 
     // Null when it says nothing: with one wad every object comes from it.

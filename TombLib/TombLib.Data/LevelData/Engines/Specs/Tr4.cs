@@ -15,6 +15,7 @@ internal static class Tr4
     {
         Version = TRVersion.Game.TR4,
         Name = "TR4",
+        AgentGuide = null,
 
         OwnLimits = new Dictionary<Limit, int>
         {
@@ -149,6 +150,7 @@ internal static class Tr4
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [3, 4, 5],
+            SleepingMoveables = SleepingSlots.OfTr4,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -206,6 +208,7 @@ internal static class Tr4
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = true,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

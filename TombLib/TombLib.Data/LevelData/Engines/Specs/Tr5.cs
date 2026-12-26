@@ -16,6 +16,7 @@ internal static class Tr5
     {
         Version = TRVersion.Game.TR5,
         Name = "TR5",
+        AgentGuide = null,
 
         // The game reads 14 bits of the texture info of a room face, and 15 bits of that of an object. The catalog says 32767.
         OwnLimits = new Dictionary<Limit, int> { [Limit.TexInfos] = 16384 },
@@ -137,6 +138,7 @@ internal static class Tr5
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [3, 4, 5],
+            SleepingMoveables = SleepingSlots.OfTr5,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -195,6 +197,7 @@ internal static class Tr5
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = false,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true

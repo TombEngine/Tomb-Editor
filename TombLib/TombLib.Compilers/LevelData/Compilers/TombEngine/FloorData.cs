@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Objects;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Triggers;
 
@@ -85,7 +86,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         {
                                             var adjoiningRoom = neighborSector.WallPortal.AdjoiningRoom;
                                             var pos = new VectorInt2(x, z);
-                                            var adjoiningSector = adjoiningRoom.GetSectorTry(pos + room.SectorPos - adjoiningRoom.SectorPos);
+
+                                            // The sector comes from the room that is in the game together with this one, but the level file always names the base room.
+                                            var adjoiningSector = PortalNeighbors.RoomBehind(neighborSector.WallPortal).GetSectorTry(pos + room.SectorPos - adjoiningRoom.SectorPos);
 
                                             if (adjoiningSector != null && (adjoiningSector.Type != SectorType.BorderWall || adjoiningSector.WallPortal != null && adjoiningSector.WallPortal.Opacity != PortalOpacity.SolidFaces))
                                             {

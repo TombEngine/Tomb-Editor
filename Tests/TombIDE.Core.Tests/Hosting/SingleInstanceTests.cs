@@ -174,6 +174,8 @@ public class SingleInstanceTests
 	[TestMethod]
 	public async Task SeveralLaterStartsAreAllDelivered()
 	{
+		const int starts = 8;
+
 		string name = NewName();
 		var commands = new StartupCommandGate();
 		var received = new List<string>();
@@ -186,18 +188,31 @@ public class SingleInstanceTests
 				received.AddRange(arguments);
 		});
 
-		// Each later start blocks while it hands over, as a real second process does. Dedicated threads keep the eight of them off the thread pool, which the owner needs to
-		// answer them; on a runner with two cores, pool threads that all block starve the owner until the hand-overs time out.
-		InstanceStart[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Factory.StartNew(() => IdeInstance.Start(name, [@"C:\Work\file" + index + ".trproj"], new StartupCommandGate(), out _),
-			CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
+		// Each later start blocks while it hands over, as a real second process does, and its connection blocks a thread of the pool as well, for as long as the pipe is taken.
+		// A real start has a pool of its own. Here the eight share one with the owner, which needs it to answer them, and the pool adds threads so slowly that the hand-overs
+		// time out on a machine with few cores. So the pool gets the threads that the eight take from it.
+		ThreadPool.GetMinThreads(out int workers, out int completions);
+		ThreadPool.SetMinThreads(workers + (2 * starts), completions);
+
+		InstanceStart[] results;
+
+		try
+		{
+			results = await Task.WhenAll(Enumerable.Range(0, starts).Select(index => Task.Factory.StartNew(() => IdeInstance.Start(name, [@"C:\Work\file" + index + ".trproj"], new StartupCommandGate(), out _),
+				CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
+		}
+		finally
+		{
+			ThreadPool.SetMinThreads(workers, completions);
+		}
 
 		Assert.IsTrue(results.All(static result => result == InstanceStart.HandedOver), "Outcomes: " + string.Join(", ", results));
 
 		// The owner acknowledges a hand-over when it has queued it, so the files arrive a moment later.
-		await WaitUntilAsync(() => received.Count == 8, received);
+		await WaitUntilAsync(() => received.Count == starts, received);
 
 		lock (received)
-			CollectionAssert.AreEquivalent(Enumerable.Range(0, 8).Select(static index => @"C:\Work\file" + index + ".trproj").ToArray(), received.ToArray());
+			CollectionAssert.AreEquivalent(Enumerable.Range(0, starts).Select(static index => @"C:\Work\file" + index + ".trproj").ToArray(), received.ToArray());
 	}
 
 	private static SingleInstanceGate? Own(string name, StartupCommandGate commands)

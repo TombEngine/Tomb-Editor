@@ -165,13 +165,23 @@ public sealed record LevelResourcesResult(
 /// <param name="Selected">Whether the sound is selected.</param>
 /// <param name="Samples">The number of sample files of the sound.</param>
 /// <param name="SamplesFound">The number of those files that are found.</param>
+/// <param name="Volume">The volume, in percent.</param>
+/// <param name="Range">The range, in sectors.</param>
+/// <param name="Chance">The chance that the sound plays, in percent.</param>
+/// <param name="Note">That some calls stay silent, or <see langword="null"/>.</param>
 public sealed record SoundEntry(
     [property: Description("The id of the sound: the soundId that objects.edit takes for a sound source, and an id that selectSounds and deselectSounds of levelSettings.edit take.")] int Id,
     [property: Description("The name of the sound in its catalog, which objects.edit also takes as soundName (ignoring case). For a selected sound that no catalog holds, its name in the catalog of the game version of the level.")] string Name,
     [property: Description("The index of the sound catalog that the level takes the sound from, as levelSettings.get numbers the catalogs: the first loaded catalog that holds the id. Null for a selected sound that no catalog holds, which the compiler leaves out until a catalog holds it.")] int? Catalog,
     [property: Description("Whether the sound is selected, so the compiler includes it in the level; select and deselect sounds with levelSettings.edit.")] bool Selected,
     [property: Description("The number of sample files (wav) that the catalog names for the sound; 0 for a sound that no catalog holds.")] int Samples,
-    [property: Description("The number of those sample files that are found in the sound folders of the level settings; 0 means that none is found. Null when the game version takes its samples from MAIN.SFX (TR2 and TR3) or the catalog names none.")] int? SamplesFound);
+    [property: Description("The number of those sample files that are found in the sound folders of the level settings; 0 means that none is found. Null when the game version takes its samples from MAIN.SFX (TR2 and TR3) or the catalog names none.")] int? SamplesFound,
+    [property: Description("The volume of the sound as SoundTool shows it, in percent of the full volume. Null for a sound that no catalog holds.")] int? Volume,
+    [property: Description("The range as SoundTool shows it: the distance at which the sound fades out, in sectors of 1024 units. Null for a sound that no catalog holds.")] int? Range,
+    [property: Description("The chance as SoundTool shows it: how often the sound plays when the game, a trigger or a script calls for it, in percent. Null for a sound that no catalog holds.")] int? Chance,
+    [property: Description("How many calls the engine of the level leaves silent because of the chance of the sound; left out when it plays every call.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Note = null);
 
 /// <summary>What <c>sounds.list</c> answers: one page of the sounds that match the filters.</summary>
 /// <param name="Sounds">The sounds of the page.</param>

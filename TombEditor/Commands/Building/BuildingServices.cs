@@ -62,6 +62,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
+        var textures = new FaceTextureWatch(Level, from, to);
         Room corridor = new AdjoiningRooms(Current).Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
@@ -87,7 +88,9 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             PortalEntryOf(book, PortalAt(from, plan.FromStrip.Start, toward)),
             PortalEntryOf(book, PortalAt(to, plan.ToStrip.Start, PortalInstance.GetOppositeDirection(toward))),
             plan.Notes,
-            MovementLimits.Of(profile));
+            MovementLimits.Of(profile),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     /// <inheritdoc />
@@ -114,13 +117,15 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
                 PopupType.Warning);
         }
 
+        var textures = new FaceTextureWatch(Level, from, to);
+
         new RoomPortals(Current).Create(from, plan.Area, plan.Direction, to, resetSelection: false);
 
         PortalInstance portal = PortalAt(from, plan.Area.Start, plan.Direction);
         PortalInstance opposite = portal.FindOppositePortal(from) ?? throw new InvalidOperationException("The new portal has no other side.");
         var book = new ObjectAddressBook(Level);
 
-        return new ConnectRoomsAnswer(PortalEntryOf(book, portal), PortalEntryOf(book, opposite), plan.OpeningLowest, plan.OpeningHighest, plan.Notes, MovementLimits.Of(profile));
+        return new ConnectRoomsAnswer(PortalEntryOf(book, portal), PortalEntryOf(book, opposite), plan.OpeningLowest, plan.OpeningHighest, plan.Notes, MovementLimits.Of(profile), textures.FindUntextured(), textures.FindResized());
     }
 
     /// <inheritdoc />
@@ -198,7 +203,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         MovementProfile profile = ProfileOf(Level);
         PitPlan plan = Plan(() => HeightBlockPlanner.Pit(room, area, arguments.Depth, arguments.Deadly, arguments.Escapable, profile, Grain));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new PitAnswer(
             arguments.Room,
@@ -212,7 +217,9 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             plan.Deadly,
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(arguments.Room, arguments.Area));
+            FingerprintOf(arguments.Room, arguments.Area),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     /// <inheritdoc />
@@ -224,7 +231,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         MovementProfile profile = ProfileOf(Level);
         LedgePlan plan = Plan(() => HeightBlockPlanner.Ledge(room, area, arguments.Height, arguments.Reachable, profile, Grain));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new LedgeAnswer(
             arguments.Room,
@@ -236,7 +243,9 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             plan.GetUp,
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(arguments.Room, arguments.Area));
+            FingerprintOf(arguments.Room, arguments.Area),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     // The movement limits of Lara that every block is checked by, as the level sets them for its game: the one place that reads them.
@@ -275,7 +284,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         MovementProfile profile = ProfileOf(Level);
         RampPlan plan = Plan(() => planner(room, area, profile));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new RampAnswer(
             slot,
@@ -291,18 +300,25 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
             Finite(plan.LeastClearance),
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(slot, rectangle));
+            FingerprintOf(slot, rectangle),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
-    // The new floors of an area as one geometry step, the step that geometry.flatten makes; the geometry of the room and its neighbors is rebuilt.
-    private void Reshape(Room room, FloorPlan plan)
+    // The new floors of an area as one geometry step, the step that geometry.flatten makes; the geometry of the room and its neighbors is rebuilt. Answers what tells
+    // the faces that are to be textured now.
+    private FaceTextureWatch Reshape(Room room, FloorPlan plan)
     {
+        var textures = new FaceTextureWatch(Level, room);
+
         Current.UndoManager.PushGeometryChanged(room);
         plan.ApplyTo(room);
         new RoomRebuild(Current).RebuildArea(room, plan.Area);
 
         if (plan.AddedFlags != SectorFlags.None)
             Current.RoomSectorPropertiesChange(room);
+
+        return textures;
     }
 
     private (RectangleInt2 Area, WallFixturePlan? Fixture, uint? OpenerId) PlanOpener(DoorArguments arguments, int openerSlot, Room openerRoom, DoorPlan door, Room doorRoom, TRVersion.Game game)

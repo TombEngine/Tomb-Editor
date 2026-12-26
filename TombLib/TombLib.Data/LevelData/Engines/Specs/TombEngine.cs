@@ -16,6 +16,7 @@ internal static class TombEngine
     {
         Version = TRVersion.Game.TombEngine,
         Name = "Tomb Engine",
+        AgentGuide = "tombengine.md",
 
         // SOUND_MAX_SAMPLES in Sound/sound.h of the engine, which loads no sample above it.
         OwnLimits = new Dictionary<Limit, int>
@@ -138,6 +139,7 @@ internal static class TombEngine
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [],
+            SleepingMoveables = SleepingSlots.OfTombEngine,
             HasStaticOcb = false,
             HasStaticScale = true,
             HasMoveableTilt = true,
@@ -195,6 +197,7 @@ internal static class TombEngine
             KeepsTimerOfEffects = false,
             HasSignedTimer = true,
             HasFinishTimer = true,
+            NeedsOcbForPickup = true,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = false

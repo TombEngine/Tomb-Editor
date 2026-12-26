@@ -46,6 +46,17 @@ public sealed class LookLaraTests
     }
 
     [TestMethod]
+    public void AnExactPlaceIsTakenAsItIs_AndSheLooksAtTheCameraOrToTheHeading()
+    {
+        var place = new Vector3(1000.0f, 640.0f, 2000.0f);
+        LookCamera camera = Camera(place, 0.0f);
+
+        Assert.AreEqual(new LookLara(place, 90.0f), LookLara.At(camera, place, 90.0f));
+        Assert.AreEqual(place, LookLara.At(camera, place, null).Position);
+        Assert.AreEqual(180.0f, LookLara.At(camera, place, null).HeadingDegrees, 0.1f, "The camera looks toward +Z.");
+    }
+
+    [TestMethod]
     public void SheStandsStill_WhateverTheFirstAnimationOfTheWadIs()
     {
         var lara = new WadMoveable(WadMoveableId.Lara);

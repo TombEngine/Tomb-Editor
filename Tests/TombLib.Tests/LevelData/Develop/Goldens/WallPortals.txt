@@ -1,0 +1,156 @@
+# The level WallPortals as the develop branch of Tomb Editor compiles it, recorded with its compiled commit 3d178d6fd.
+# Each line: part of the level file | engines whose files share the value | value.
+version | TR2 | bytes=4 fnv=2dbff98dd9b7b788
+version | TR4 | bytes=4 fnv=6f0b3afab44f012f
+palette | TR2 | bytes=768
+16-bit palette | TR2 | bytes=1024 fnv=51d88627df287325
+number of texture pages | TR2 | bytes=4 fnv=ed202287f403d086
+8-bit textures | TR2 | bytes=196608
+16-bit textures | TR2 TR4 | bytes=393216 fnv=5976100a66aa0d3f
+filler | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of rooms | TR2 TR4 | bytes=2 fnv=084a5207b4ffa60c
+room 0 (West) | TR2 | bytes=1662 fnv=99376767cf3ffe9e
+room 0 (West) | TR4 | bytes=1583 fnv=467cef411ab2a82a
+room 1 (East) | TR2 | bytes=1662 fnv=2ce54d02effaeb1a
+room 1 (East) | TR4 | bytes=1583 fnv=99c3ba09c5147716
+room 2 (South) | TR2 | bytes=1720 fnv=2e62b14d3677c5b8
+room 2 (South) | TR4 | bytes=1661 fnv=ecbb7468aee7ee4f
+room 3 (North) | TR2 | bytes=1652 fnv=f7e8e008c87d194c
+room 3 (North) | TR4 | bytes=1583 fnv=53d4940f963ff8dd
+room 4 (SolidWest) | TR2 | bytes=1702 fnv=15d960ec9746ceb1
+room 4 (SolidWest) | TR4 | bytes=1613 fnv=08e9e64aaff03f84
+room 5 (SolidEast) | TR2 | bytes=1662 fnv=db53d3f025225db8
+room 5 (SolidEast) | TR4 | bytes=1583 fnv=cb68565c81a8e390
+room 6 (Corner) | TR2 | bytes=1460 fnv=8008e67f99a02653
+room 6 (Corner) | TR4 | bytes=1401 fnv=1280013c4eea7013
+room 7 (CornerEast) | TR2 | bytes=1468 fnv=211e0f2c2df8b5d4
+room 7 (CornerEast) | TR4 | bytes=1409 fnv=62323b5a449b26c2
+room 8 (CornerNorth) | TR2 | bytes=1468 fnv=79fac1ddf0b61cff
+room 8 (CornerNorth) | TR4 | bytes=1409 fnv=3f21f3e11b3b2eae
+floor data | TR2 TR4 | bytes=130 fnv=36626f3eedd8af4f
+floor data | TombEngine | bytes=0 fnv=cbf29ce484222325
+meshes | TR2 | bytes=984 fnv=4e8cf363918c74ab
+meshes | TR4 | bytes=1016 fnv=0f9547be292759bd
+mesh pointers | TR2 | bytes=36 fnv=84258810ef7c730f
+mesh pointers | TR4 | bytes=36 fnv=dfebf14f432875af
+animations | TR2 | bytes=132 fnv=ce53eb7b31dfa196
+animations | TR4 | bytes=164 fnv=31bac803de6111b5
+state changes | TR2 TR4 | bytes=16 fnv=ccde0e0781f1e534
+animation dispatches | TR2 TR4 | bytes=28 fnv=efc6914286d5d5fb
+animation commands | TR2 TR4 | bytes=32 fnv=1d15d4b587189566
+mesh trees | TR2 TR4 | bytes=68 fnv=ea2b4099f3c5255c
+frames | TR2 TR4 | bytes=524 fnv=7bb72c51643b8a4c
+moveables | TR2 TR4 | bytes=40 fnv=8850c3197922afe0
+static meshes | TR2 | bytes=68 fnv=c114cfaf6ef0eb17
+static meshes | TR4 | bytes=68 fnv=3cb66d7ec3c75cf7
+texture infos | TR2 | bytes=684 fnv=fff60c5e4ec09c3e
+texture infos | TR4 | bytes=1296 fnv=8306a7095224f1cc
+sprite textures | TR2 | bytes=36 fnv=135ad49a0054076f
+sprite textures | TR4 | bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences | TR2 TR4 | bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sound sources | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+boxes | TR2 TR4 | bytes=60 fnv=dc232d2c692b1f1c
+overlaps | TR2 TR4 | bytes=14 fnv=9ff7783fa06e9a93
+zones | TR2 TR4 | bytes=140 fnv=3599ba1b72263365
+animated textures | TR2 | bytes=34 fnv=cb9e0ee8101fe99a
+animated textures | TR4 | bytes=34 fnv=ed9cba1372b5dc88
+items | TR2 | bytes=28 fnv=9af8c90623bb41e0
+items | TR4 | bytes=28 fnv=89802793a31559fa
+light map | TR2 | bytes=8192
+cinematic frames | TR2 | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TR2 TR4 | bytes=2 fnv=08328807b4eb6fed
+sound map | TR2 TR4 | bytes=740 fnv=ef29cdbc101ea9f1
+sound details | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sample indices | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+numbers of texture pages | TR4 | bytes=6 fnv=3b43f0d7e8172426
+32-bit textures | TR4 | bytes=786432 fnv=60df74746ee13eb0
+font and sky textures | TR4 | bytes=524288
+mark of the sprites | TR4 | bytes=3 fnv=97fc8b19fa5d354c
+flyby cameras | TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of scrolling textures and mark of the texture infos | TR4 | bytes=4 fnv=766cf47e02703b8c
+AI objects | TR4 | bytes=4 fnv=4d25767f9dce13f5
+end of the geometry | TR4 | bytes=6 fnv=d7e4fcfa299d713d
+number of samples | TR4 | bytes=4 fnv=4d25767f9dce13f5
+textures of rooms | TombEngine | n=2 fnv=802b16958974c5a7
+textures of moveables | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of statics | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of animated | TombEngine | n=4 fnv=cacdd8909eba5045
+sprite pages | TombEngine | n=1 fnv=feec81caf9546ea1
+sky | TombEngine | 256x256
+sounds | TombEngine | bytes=8202 fnv=de446499a17b2e5d
+room 0 (West) place | TombEngine | bytes=16 fnv=5c819cbcaf0120bf
+room 0 (West) vertices | TombEngine | bytes=672 fnv=ba4ccc2d8b810655
+room 0 (West) colors | TombEngine | n=168 fnv=f26533a7beb4c065
+room 0 (West) effects | TombEngine | bytes=672 fnv=ad600cdd87301125
+room 0 (West) faces | TombEngine | bytes=12804 fnv=0482bac5f4a00a4b
+room 0 (West) portals | TombEngine | bytes=62 fnv=6af76ed1548196d4
+room 0 (West) sectors | TombEngine | bytes=4000 fnv=129747c5ba9d3c8f
+room 0 (West) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 1 (East) place | TombEngine | bytes=16 fnv=9a14f87bea5b4f97
+room 1 (East) vertices | TombEngine | bytes=672 fnv=88416bf7f5e05755
+room 1 (East) colors | TombEngine | n=168 fnv=f26533a7beb4c065
+room 1 (East) effects | TombEngine | bytes=672 fnv=c4d686b6131c0025
+room 1 (East) faces | TombEngine | bytes=12804 fnv=35e9629bdb79345f
+room 1 (East) portals | TombEngine | bytes=62 fnv=920b56526bc98100
+room 1 (East) sectors | TombEngine | bytes=4000 fnv=e4a07645c66ef17e
+room 1 (East) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 2 (South) place | TombEngine | bytes=16 fnv=dc42ae970757e52f
+room 2 (South) vertices | TombEngine | bytes=720 fnv=b50b4f73027b1d42
+room 2 (South) colors | TombEngine | n=180 fnv=2c532735e60bfa05
+room 2 (South) effects | TombEngine | bytes=720 fnv=e3390f9377369ae5
+room 2 (South) faces | TombEngine | bytes=13020 fnv=2308952887e96884
+room 2 (South) portals | TombEngine | bytes=62 fnv=5a7173d7df55159e
+room 2 (South) sectors | TombEngine | bytes=4000 fnv=b70a2d2bd7f16d6b
+room 2 (South) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 3 (North) place | TombEngine | bytes=16 fnv=dc7a3729824fd4c0
+room 3 (North) vertices | TombEngine | bytes=672 fnv=cc58ed9050620d95
+room 3 (North) colors | TombEngine | n=168 fnv=f26533a7beb4c065
+room 3 (North) effects | TombEngine | bytes=672 fnv=76f8af56fa314285
+room 3 (North) faces | TombEngine | bytes=12588 fnv=cdf81be09f2ad4b7
+room 3 (North) portals | TombEngine | bytes=62 fnv=0f18db0da205212a
+room 3 (North) sectors | TombEngine | bytes=4000 fnv=db3d1884dd5a0fd2
+room 3 (North) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 4 (SolidWest) place | TombEngine | bytes=16 fnv=a9159eebfe397527
+room 4 (SolidWest) vertices | TombEngine | bytes=672 fnv=ba4ccc2d8b810655
+room 4 (SolidWest) colors | TombEngine | n=168 fnv=f26533a7beb4c065
+room 4 (SolidWest) effects | TombEngine | bytes=672 fnv=ad600cdd87301125
+room 4 (SolidWest) faces | TombEngine | bytes=13668 fnv=5674802b741c61ed
+room 4 (SolidWest) portals | TombEngine | bytes=62 fnv=51aa5124a8b20430
+room 4 (SolidWest) sectors | TombEngine | bytes=4000 fnv=40ece6548ae93ef2
+room 4 (SolidWest) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 5 (SolidEast) place | TombEngine | bytes=16 fnv=fa8af642cb25a52f
+room 5 (SolidEast) vertices | TombEngine | bytes=672 fnv=88416bf7f5e05755
+room 5 (SolidEast) colors | TombEngine | n=168 fnv=f26533a7beb4c065
+room 5 (SolidEast) effects | TombEngine | bytes=672 fnv=c4d686b6131c0025
+room 5 (SolidEast) faces | TombEngine | bytes=12804 fnv=35e9629bdb79345f
+room 5 (SolidEast) portals | TombEngine | bytes=62 fnv=16eb50cb8710e53c
+room 5 (SolidEast) sectors | TombEngine | bytes=4000 fnv=307905de4427b17a
+room 5 (SolidEast) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 6 (Corner) place | TombEngine | bytes=16 fnv=7bccb0d0268d8f97
+room 6 (Corner) vertices | TombEngine | bytes=600 fnv=751a9377434a15c6
+room 6 (Corner) colors | TombEngine | n=150 fnv=043e29b8b022ee75
+room 6 (Corner) effects | TombEngine | bytes=600 fnv=32913b821592a105
+room 6 (Corner) faces | TombEngine | bytes=9996 fnv=d9c2ee2f2240537f
+room 6 (Corner) portals | TombEngine | bytes=124 fnv=a7d813489762108a
+room 6 (Corner) sectors | TombEngine | bytes=3600 fnv=fc30affaf09366ec
+room 6 (Corner) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 7 (CornerEast) place | TombEngine | bytes=16 fnv=9dd1d55cbf40cd07
+room 7 (CornerEast) vertices | TombEngine | bytes=600 fnv=0f25eb65c5b4e346
+room 7 (CornerEast) colors | TombEngine | n=150 fnv=043e29b8b022ee75
+room 7 (CornerEast) effects | TombEngine | bytes=600 fnv=4ae1480fb650d245
+room 7 (CornerEast) faces | TombEngine | bytes=10860 fnv=a5ea8cc61f6d5c7a
+room 7 (CornerEast) portals | TombEngine | bytes=62 fnv=25cd5f242c292b46
+room 7 (CornerEast) sectors | TombEngine | bytes=3600 fnv=2c68b9fbefd8036e
+room 7 (CornerEast) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 8 (CornerNorth) place | TombEngine | bytes=16 fnv=841ed14eafd29847
+room 8 (CornerNorth) vertices | TombEngine | bytes=600 fnv=545f7198cb0cf596
+room 8 (CornerNorth) colors | TombEngine | n=150 fnv=043e29b8b022ee75
+room 8 (CornerNorth) effects | TombEngine | bytes=600 fnv=7d2ccb843d9379c5
+room 8 (CornerNorth) faces | TombEngine | bytes=10860 fnv=267e9147dff3c8b0
+room 8 (CornerNorth) portals | TombEngine | bytes=62 fnv=850fcd4b8e36de6e
+room 8 (CornerNorth) sectors | TombEngine | bytes=3600 fnv=4f05a62bd3962b56
+room 8 (CornerNorth) lights | TombEngine | n=0 fnv=cbf29ce484222325
+objects, pathfinding and materials | TombEngine | bytes=14895 fnv=2aff2c2f374fbb0c
+objects of the rooms and items | TombEngine | bytes=595 fnv=5e5ec768feaf5527
+script | TombEngine | n=17 fnv=39e021e68d25a2d7

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.Navigation;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -162,8 +163,11 @@ internal sealed class ObjectRenderer : IDisposable
 
         if (mesh.VertexCount == 0) return;
 
-        // Scale x Translate(camPos). Matches the legacy DrawSkybox transform.
-        var model = Matrix4x4.CreateScale(128f) * Matrix4x4.CreateTranslation(camPos);
+        // The horizon stands around the camera and is drawn without depth, so its scale does not show. It only has to
+        // keep every face between the near plane and the far plane.
+        float reach = mesh.Bounds.Center.Length() + mesh.Bounds.Radius;
+        float scale = MathF.Min(128.0f, LookCamera.MaxDistance * 0.9f / reach);
+        var model = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(camPos);
         var inst = new InstanceData
         {
             Model = Matrix4x4.Transpose(model),

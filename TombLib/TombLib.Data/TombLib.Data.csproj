@@ -51,6 +51,10 @@
     <EmbeddedResource Include="ResourcesC\palette.bin" LogicalName="TombLib.ResourcesC.palette.bin" />
     <EmbeddedResource Include="ResourcesC\pcsky.raw.png" LogicalName="TombLib.ResourcesC.pcsky.raw.png" />
   </ItemGroup>
+  <!-- The guides for agents on what each engine can do (EngineGuide). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\engine-guides\*.md" LogicalName="TombLib.AgentGuides.%(Filename)%(Extension)" LinkBase="AgentGuides" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AssimpNetter" Version="6.0.5" />
     <PackageReference Include="Blake3" Version="0.6.1" />

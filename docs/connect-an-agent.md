@@ -103,6 +103,12 @@ the running instances of the suite. The relay adds two tools to those of the bri
 - `select_instance` connects the relay to one window by its instance id. The commands the agent sees after it are those
   of that window, so it lists them again.
 
+To work on two levels at once, open each in a window of its own and give each window its own agent session: a relay is
+connected to one window at a time. `levels.openInTombEditor` with `newWindow` opens the level in a new window. A user
+turns on "Allow multiple instances" in the options of Tomb Editor for the same. One level in two windows is not a way to
+share the work, because the window that saves last replaces what the other one saved: `level.open` refuses a level that
+another window has open.
+
 When exactly one window of the tool runs, the relay connects to it by itself and the agent needs neither tool.
 
 ## Tell the agent about your game
@@ -189,6 +195,11 @@ An agent can:
   id, textures by name and index) and never act on what the user has selected; in Tomb Editor `view.focus` moves the
   selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
   of the agent's own without moving the view of the user;
+- see what you mean: say "this texture is misaligned, fix it" in Tomb Editor while you look at the texture or have the mouse
+  on it. `view.current` tells the agent your camera, the face or object in the middle of the 3D view, the one where your
+  mouse last rested or clicked, and on request a picture of the same view. Rest the mouse on the place for a moment before
+  you go to the chat window. Leave the 3D view open: the agent sees nothing while the 2D map is open or the window is
+  minimized;
 - undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
   the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes
   back the agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,

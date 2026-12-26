@@ -13,6 +13,9 @@ are in degrees. Sectors and positions of a room count from its corner with the l
 middle of sector (x, z) is at 1024 x + 512, 1024 z + 512. At rotation 0 Lara and the enemies look along +Z (north), and
 a switch, a keyhole or another object for a wall hangs on the +Z wall of its sector with its front towards -Z.
 
+**What the engine can do.** Triggers, objects with their settings, puzzles, cameras, weather and scripts differ from
+engine to engine: `rules.engine-guide` answers the guide on the engine of the open level (TombEngine, TRX or TRNG).
+
 **Whole clicks.** In every engine except TombEngine, build every floor, ceiling, split floor and room at a height
 divisible by 256. Those engines hold collision in clicks only: a floor at another height is drawn where you put it but
 Lara collides with it at a whole click, so she sinks into it or floats over it. The building commands refuse such a
@@ -20,7 +23,8 @@ height and name the nearest whole clicks (`rules.get` `heightGrain` is 256; in T
 The one good reason for an offset is its look: deep snow or mud that her feet should sink into. Then, and only then,
 pass `visualOffset` true, on a surface where the drawn height is above the click she stands on, and keep the offset
 small. `geometry.realign` brings heights back to whole clicks, and the `wholeClicks` check of `level.check` lists the
-rooms with heights off the clicks. The extra splits of a wall are only drawn, so they may stand at any height.
+rooms with heights off the clicks. The extra splits of a wall are only drawn, so whole clicks are no rule for them; where
+a wall is divided at all is told in Clean walls.
 
 **A diagonal step can ask for more than the engine holds.** `rules.get` `diagonalSteps` says whether the collision holds
 a step that is a different height at the two ends of the diagonal (`uneven`, only TombEngine) and one whose halves cross
@@ -52,20 +56,96 @@ to write them, write the file at the path that the answer names, also when it do
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
    `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture; `lara`
    stands her in it for the scale).
-6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
+   In a style that a design guide describes (`rules.design-guide`, only on the user's wish), answer the questions for
+   the plan at the end of that guide before you build. Then build one or two bare rooms, hold them against its sample
+   levels with `level.style`, show them to the user, and measure again before you texture the level. Its numbers are a
+   hint where to look, not a check.
+6. Clean the walls, then texture: `seams.list` for each room as soon as its shape stands (see Clean walls), and only
+   then `textures.apply`. A wall that is divided later leaves a face without a texture, and the piece that keeps its
+   texture shows the whole tile on a smaller face; the answers of the commands that change the shape list both.
+7. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
    reaches Lara, without a compile.
-7. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
+8. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
    doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`. Its
    untextured check finds the faces without a texture, which are holes in the game: run it again after every change of
    the shape, because raised or split sectors get new faces. If the compile warns that sounds were left out, their samples
    are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
-8. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
+9. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
    unsaved changes out.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
+
+## Changing a level that is there
+
+- **Change only what you were asked to change.** Every command works on single rooms, areas and faces, so name the rooms
+  that are meant and leave the rest as it is.
+- **Ask before you build a room again that somebody may have edited.** `rooms.build` replaces the shape of the whole
+  room, work done by hand included. Read the room first (`rooms.map`), and prefer small edits to a new blueprint.
+- **Keep the places of the tiles** when you change the picture of a texture sheet: the faces and the animated textures
+  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty.
+- **Some commands must not run twice**, for example when an answer did not come. Read the state first, then do what is
+  still missing:
+  - They add once more: `objects.add`, `objects.duplicate`, `lights.add`, `triggers.add`, `volumes.add`, `flybys.add`,
+    `animatedSets.add`, `rooms.add`, `rooms.duplicate` and `rooms.build` without `room`.
+  - They change by an amount: `geometry.raise`, `geometry.randomize`, `rooms.move`, `rooms.resize`, `objects.move`,
+    `objects.rotate`. Read the present value and give the difference that is left. For a light, `lights.move` takes the
+    place itself.
+  - They turn or toggle: `sectors.set-diagonal` and `rooms.transform` turn by a quarter with every call,
+    `geometry.flip-split` and `sectors.toggle-force-floor-solid` go back and forth. `sectors.set-flag` with `on` and
+    `rooms.set-flag` with `value` do not.
+- **Try it first** with `preview` of `run_batch`: the commands run, answer and are taken back, so you see what each one
+  would do and which one is refused.
+
+## Clean walls
+
+Every edge of a room has a purpose. It is no limit on detail: a level may be rich in geometry when that is its style, and
+the wish of the user and the style of the rooms that are there come first.
+
+- **What a crack is.** Where a corner of a face meets the middle of the upright edge of a wall instead of its end, the
+  light jumps and the picture can show a thin gap (a T-junction). `seams.list` finds them in a room and across its
+  portals, and names the face, the corner, the heights and a way to close each.
+- **Shape first.** Neighbors that are meant to have one height get exactly one height, and no tiny step is left over by
+  chance. That closes many cracks without a new face.
+- **Then divide, where a corner still meets the middle of an edge.** A division has a reason: it meets a corner of a
+  neighboring face, a texture ends there, or it is a detail that is seen. None at a random height, none "for later", none
+  on every wall. Where the picture stays the same, fewer are better. `geometry.grid-walls` divides every wall of its area,
+  so use it only for walls that are to have these rows.
+- **How to divide.** The upper edge of the floor part of a wall is `qa` of `geometry.raise`, the lower edge of its ceiling
+  part `ws`; more divisions are `floor2`, `ceiling2` and so on. A new split starts at the lowest floor (or the highest
+  ceiling) beside its sector, and the amount counts from there.
+- **At once, not at the end.** Run `seams.list` for a room when its shape stands, and after every later change of the shape
+  for the room and its direct neighbors, because a new corner can split an edge of the room behind a portal. Before you
+  texture there are none left, except those that you leave on purpose, for example in the dark. The `seams` check of
+  `level.check` counts them for the whole level.
+- **Take back what nothing needs any more**, for example after the heights around a wall changed: move the split down to
+  the floor beside it, or a ceiling split up to the ceiling, with `geometry.raise`. The piece is gone then, and the other
+  one fills the wall with its texture.
+
+## Platforming and the style of the level
+
+A suggestion, not a rule: what the user and the notes of the builder ask for comes first.
+
+**Ask what kind of level it is** when the request does not tell. In a standard Tomb Raider level, moving through the
+place is the game: the player looks at a room, works out a way through it, and then jumps, climbs and shimmies along
+it. Puzzles, enemies and secrets sit along that way. Other levels are made for walking around and looking, such as
+Lara's home, or tell a story. They need no platforming, and jumps forced into them feel wrong.
+
+For a level where platforming is the game:
+
+- **Plan the way before the rooms**: which moves lead from the entrance to the exit, where the hard place is, where Lara
+  can rest. Then build the rooms around it.
+- **Let the player find the way.** Show the goal early, out of reach, and let light, a ledge or a pickup hint at the
+  next move. A way that leads around, above or back through a room is worth more than a straight line of jumps.
+- **Vary the moves**, and chain them: a running jump to a ledge, a shimmy around a corner, a climb, a slide with a jump at
+  its end. `rules.get` tells which moves the engine has.
+- **Platforms belong to the place**: broken floors, beams, pillars, rock ledges, roofs, balconies. Blocks that
+  float in a room for no reason look built for the jump.
+- **Start easy and get harder.** Keep most jumps clearly inside the limits (`space.jump`) and save the longest ones
+  for the few places that are meant to be hard.
+- **Decide what a miss costs**: a short way back, a climb, damage or death. Lara must never be stuck alive.
 
 ## Sizes of objects
 
@@ -124,6 +204,8 @@ reaches more than 32767 units from its origin can vanish while it is in view.
   TombEngine `Game/Lara/lara.h`). She enters one by crouching on a floor at the same height and can lower herself
   from its open end to hang; TombEngine also climbs into one from 1 click below (2 and 3 clicks with its
   `CrawlExtended` setting, `TestLaraVault1StepToCrouch` and the next tests in `Game/Lara/lara_tests.cpp`).
+  At an end 1 click or more above the next floor she stops; in TombEngine Action or Jump takes her down from there
+  (`TestLaraCrawlVault` in the same file).
   `build.corridor` with a height below the headroom makes a crawlspace; `build.ledge` reports whether Lara crawls
   on top.
 - **Whether she crawls** is a box of the level settings, "Lara can crawl": ticked at first from TR3 on, not ticked for
@@ -153,6 +235,35 @@ reaches more than 32767 units from its origin can vanish while it is in view.
 - **Commands**: `build.ledge` (with `reachable` it refuses a ledge above her climb), `build.pit` (with `escapable` it
   refuses a pit she cannot climb out of, with `deadly` the bottom kills), `geometry.raise` for anything else, then
   `space.sector` to read each side as Lara meets it.
+
+## Platforms with space below them
+
+A raised floor is solid down to the ground: `build.ledge` and `geometry.raise` in one room make blocks, not platforms.
+A gallery, a bridge, a balcony or a floor with a hole that Lara can go under is the floor of a second room, on top of
+the first and joined to it by a portal in the floor.
+
+1. **The lower room**, with its ceiling at the underside of the platforms and at least {{headroom}} above its floor.
+   Its pillars and wall sectors carry on as solid floor in the room above.
+2. **The upper room**: `rooms.create-adjoining` with `side` up, `area` the sectors of the whole hall and `depth` the
+   height of the upper room. It makes the room and one portal over the area, and everything is open at first.
+3. **The platforms**: `geometry.raise` in the upper room, `part` qa, `amount` 256, on the sectors of the platforms
+   (`area`, or `cells` for a shape). A sector whose floor stands above the portal is closed there: a slab 1 click thick
+   with a floor on top and a ceiling below. Lowered by the same amount it is open again. Or read the floor grid of the
+   upper room with `rooms.map`, write heights in place of the letter of the portal, and give it back to `rooms.build`
+   with `room`.
+4. **Thickness**: raise by more for a thicker slab, or lower the ceiling of the lower room there (`part` ws, a negative
+   `amount`) for a beam below it. A floor closed at the height of the portal itself has no thickness and looks like
+   paper from the side.
+5. **More storeys and side rooms** the same way: `side` down for a cellar under a part of the floor, `rooms.build` with
+   a letter in the ceiling grid when the lower room is larger than its opening, `build.connect-rooms` for what joins at
+   the side.
+6. **Check** from both rooms: `rooms.section` through the platform shows the slab, `space.sector` what Lara meets on it
+   and under it, `space.jump` the gaps, and `view.look` from below whether something seems to carry it.
+
+A portal covers a rectangle. One portal over the whole hall with some of its sectors closed is easier to change later
+than many small ones. The floor of the upper room starts at the height of the ceiling below, so a climb to the platform
+is as high as the lower room plus the slab: give Lara blocks, a ladder or stairs where that is more than
+{{climbHeight}}. Light ends at a room: see Rooms on top of each other in Lighting.
 
 ## Jumps
 
@@ -323,9 +434,9 @@ room alone. Never treat such a sector as one block:
   `water`. The surface is the ceiling portal between the water room and the room above it: `rooms.create-adjoining`
   with side `down` makes the pool under an area of the floor, joined by that portal; `build.connect-rooms` joins a
   room that already sits under another.
-- **Swimming**: Lara swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX `game/lara/const.h`;
-  TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. Under water she needs {{swimHeight}}
-  of room.
+- **Swimming**: Lara who wades in swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX
+  `game/lara/const.h`; TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. When she falls in, 474
+  units are enough in TRX, TR4 and TRNG (TRX `game/lara/control.c`). Under water she needs {{swimHeight}} of room.
 - **Wading**: shallower water she wades, from 1 click deep (TR3 and later, `M_WADE_DEPTH` in TRX
   `game/lara/control.c`; 1.5 clicks in TR2, TR1X, TR2X and TombEngine, `WADE_WATER_DEPTH`). TR1 has
   no wading. A player of TRX can switch it off (`enable_wading`).
@@ -375,8 +486,17 @@ not needed for it: a trigger does it in every engine.
   flip room has them open. Only the faces of a portal (`opacity` in `objects.edit`) are set for each version.
 - **Groups.** Rooms of one group flip together (`flipMaps.set-group`), so a change across several rooms needs one
   group and one trigger. TR1, TR2 and TR3 have a single group: every flip room of the level changes at once.
+  TR1X, TR2X and TR3X do the same until `trxUseAlternateGroups` of the level settings is on; then groups 0 to 9 flip on
+  their own.
+- **Water that comes or goes: flip the room above it too.** The reflection and the moving surface are stored in the
+  room above the water. If only the pool flips, the room above keeps the effect of the base state. Give both a flip
+  room in the same group.
 - **Set it off** with `triggers.add`, `targetType` `flipMap` and the group as `target`, where Lara walks, at a switch
-  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`.
+  or at a pickup. A switch flips the room back when she pulls it again, unless the trigger has `oneShot`. An
+  antitrigger flips nothing back.
+- **A trigger of the type `pickup` needs 64 in the OCB of the item** in TR4, TRNG and TombEngine, for a flip map and for
+  everything else: without it the item is gone before the trigger can see that Lara took it (`PickupTrigger`,
+  TombEngine `Game/control/trigger.cpp`). Add 64 to the OCB that the item has, so a pedestal's 3 becomes 67.
 - **The usual way is an instant flip that a camera shows.** The mouth is closed, and then it is open: nothing moves in
   between, and players know it from the original games. Put a second trigger on the same sectors, with `targetType`
   `camera`, a camera that sees the place and a `timer` of a few seconds, and a third with `targetType` `target` for
@@ -420,17 +540,42 @@ such as a pane of glass over a pool, use one of these:
   a model shows the pane. The pool has one ceiling portal for both versions: it does not hold her from below.
 - **A trapdoor**, for one that is seen to open: the model in a trapdoor slot, set off by a trigger. The engine gives
   it a floor while it is closed and takes the floor away when it opens. An animation of its own can slide it aside.
+- **A bridge**, for a floor that stays. In TR4 and TRNG it holds Lara only where a trigger on the sector names it: put a
+  `dummy` trigger with the bridge as its target on every sector that it covers, on the solid floor below it, in the
+  lowest room when rooms lie above each other. TRX and TombEngine need no trigger for it.
 - **A ghost block** makes a floor that is not drawn, for example under a model, and it can stand in one version only.
   Not over a floor portal: one version with a ghost block there closes the portal in both.
 
-**An item on a table, a fountain or a pedestal needs an OCB.** With OCB 0 TombEngine puts a pickup on the floor of the
-sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be seen. OCB 3 and
-4 keep its height and let Lara take it from a pedestal, from a high and from a low one (`InitializePickup`,
-`Game/pickup/pickup.cpp`).
+**An item on a table, a fountain or a pedestal.** In TombEngine it needs an OCB: with OCB 0 the engine puts a pickup on
+the floor of the sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be
+seen. OCB 3 and 4 keep its height and let Lara take it from a pedestal, from a high and from a low one
+(`InitializePickup`, `Game/pickup/pickup.cpp`). TR4, TRNG and TRX do not move it. In TR4 and TRNG, OCB 3 and 4 only
+choose how she takes it.
 
 **One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
 again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
 of a room too.
+
+## Textures that run on
+
+- **Look at the sheet first**: `textures.sheet` shows the tiles with their numbers, `textures.tiles` tells which of them
+  repeat without a seam and which join on the right or below, in which turn, and `textures.preview` shows one large.
+  Write down a short list before you apply anything: the wall, its base, its top band, the corner piece, the floor and
+  its edge, the ceiling.
+- **By surface, not by face**: `textures.apply` with one tile for all walls of a room, then the bands, with `wallParts`
+  and `wallSides`. Never choose the tile of each face by chance: two tiles that do not join make a seam at every edge.
+  Variation is a patch of a few faces with a tile that joins, or a single object.
+- **A picture larger than a sector**: `alignment` stretch lays one texture `area` across several sectors or up a wall
+  that is divided into faces.
+- **A face lower than its tile**: with the whole tile the picture is squeezed, with a cut `area` it ends in the middle.
+  Cut along a line of the picture (a row of bricks, the edge of a frame), take a tile made for that height, or a plain
+  one. `uvMode` fit cuts only for slopes, not for low faces.
+- **Corners and ends**: let a band run on around the corner with the same tiles at the same height, and end a pattern at
+  a pillar, a frame or a trim, not in the open wall.
+- **One room as a pattern**: finish one, look at it with `view.look` and `textured` shading, then carry it to rooms of
+  the same shape with `textures.copy-room`.
+- **Check**: `textures.check` finds faces that are squeezed, turned, mirrored or shifted against their neighbors. It
+  does not find two pictures that do not belong together, nor one cut off at the top of a wall: look for those.
 
 ## Lighting
 
@@ -446,6 +591,9 @@ of a room too.
   `lights.check`, or `meantToBeDark` to `lights.levels`, and they are not reported as too dark or flat.
 - **Other lights**: a point light for a lamp or torch, a spot light for a shaft of light, a shadow light to darken a
   corner, an effect light for a small baked glow (`lights.add`, `lights.edit`, `lights.move`); fog bulbs from TR4 on.
+- **Rooms on top of each other.** A light lights only the faces of its own room. The compiler blends the color where two
+  rooms meet, but a light near a portal in a floor or a ceiling can still end there in a hard edge: put the same light
+  into both rooms.
 - **Engines.** In TR1 and TR2 a sun light is baked into the rooms but lights no moveable: the compiler drops it
   from the lights it writes for them (`ConvertLights` in `TombLib/TombLib.Compilers/LevelData/Compilers/Rooms.cs`), and those games
   light rooms in gray. No engine limits sun lights per room, but use one: TR3 lights a moveable with only one sun of

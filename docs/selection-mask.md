@@ -17,7 +17,7 @@ are built: `SectorPart` and `SectorCell` with the halves of `SectorRegion` (spar
 `SectorHalf.FromFace` and the per-tool rules (TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting
 `Rendering3D_SelectSplitSectorHalves`, the `WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half
 texturing (fill and group), the 2D grid triangles, and the 3D mask at one byte per sector (the half is decided per face in
-the vertex shader, not per fragment). Independent heights of halves are not built.
+the vertex shader, not per fragment). Independent heights of halves are built too ([diagonal-halves.md](diagonal-halves.md)).
 Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
 area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
 

@@ -17,6 +17,7 @@ namespace TombEditor.Commands.Spatial;
 /// <param name="RiseMargin">The spare rise.</param>
 /// <param name="Hurts">Whether the landing hurts.</param>
 /// <param name="BlockedAt">Where the jump is stopped.</param>
+/// <param name="AtMost">Whether the measured animations of Lara get her there, for a target that is too far or too high for the limits.</param>
 /// <param name="Basis">What the reach is based on.</param>
 /// <param name="Limits">The limits the jump was judged by.</param>
 /// <param name="Fingerprint">The fingerprint of the values of the answer.</param>
@@ -32,6 +33,7 @@ public sealed record JumpAnswer(
     [property: Description("How much higher the target could be for the same outcome, in world units: for lands up to the landing rise, otherwise up to the grab rise (negative when too high).")] int RiseMargin,
     [property: Description("Whether the landing is a longer fall than Lara takes without harm.")] bool Hurts,
     [property: Description("The sector where a wall, an obstacle or a low ceiling stops the jump or cuts it short (the lowest ceiling over it); otherwise null.")] PlaceInfo? BlockedAt,
+    [property: Description("For tooFar and tooHigh: whether Lara's animations get her there at the very most, from the edge and under a high ceiling (jumps of rules.get). When true, only the limits below say no, which are rules of thumb: rules.set-movement changes them. Null for the other answers.")] bool? AtMost,
     [property: Description("What the reach is based on.")] string Basis,
     [property: Description("The movement limits the jump was judged by.")] MovementLimits Limits,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);

@@ -7,11 +7,13 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using DarkUI.WPF.Extensions;
 using DarkUI.WPF.Theming;
 
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>Displays draggable WPF tools over a viewport, including native rendering surfaces.</summary>
+/// <remarks>The toolbox stays while another window is active, and goes behind other windows together with the window of its viewport.</remarks>
 public sealed class FloatingToolbox : Popup, IDisposable
 {
     private readonly FrameworkElement _viewport;
@@ -55,17 +57,11 @@ public sealed class FloatingToolbox : Popup, IDisposable
         StaysOpen = true;
         Focusable = false;
 
-        // The same dotted gripper the docked tool bars use.
-        var grip = new Thumb { Cursor = Cursors.SizeAll, Focusable = false };
-        grip.SetResourceReference(FrameworkElement.StyleProperty, "ToolBarThumbStyle");
+        var grip = new Thumb { Cursor = Cursors.SizeAll };
+        grip.SetResourceReference(FrameworkElement.StyleProperty, "FloatingGripStyle");
         grip.DragDelta += OnDragDelta;
         grip.DragCompleted += (_, _) => SnapToEdges();
         DockPanel.SetDock(grip, horizontalGrip ? Dock.Top : Dock.Left);
-
-        if (horizontalGrip)
-            grip.Height = Defaults.ToolBar_GripperSize;
-        else
-            grip.Width = Defaults.ToolBar_GripperSize;
 
         var panel = new DockPanel();
         panel.Children.Add(grip);
@@ -85,6 +81,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
         _border.SetResourceReference(TextElement.FontFamilyProperty, ThemeDictionaryBuilder.TextFontFamilyKey);
 
         _border.SizeChanged += OnContentSizeChanged;
+        _border.PreviewMouseDown += OnPreviewMouseDown;
         Child = _border;
 
         viewport.Loaded += OnViewportLoaded;
@@ -92,7 +89,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
         viewport.IsVisibleChanged += OnViewportVisibilityChanged;
         viewport.SizeChanged += OnViewportSizeChanged;
         viewport.LayoutUpdated += OnViewportLayoutUpdated;
-        Opened += (_, _) => UpdatePosition();
+        Opened += OnOpened;
     }
 
     private void OnViewportLoaded(object sender, RoutedEventArgs e)
@@ -101,8 +98,6 @@ public sealed class FloatingToolbox : Popup, IDisposable
 
         if (_owner is not null)
         {
-            _owner.Activated += OnOwnerActivationChanged;
-            _owner.Deactivated += OnOwnerActivationChanged;
             _owner.LocationChanged += OnOwnerLocationChanged;
             _owner.StateChanged += OnOwnerStateChanged;
         }
@@ -122,25 +117,40 @@ public sealed class FloatingToolbox : Popup, IDisposable
         if (_owner is null)
             return;
 
-        _owner.Activated -= OnOwnerActivationChanged;
-        _owner.Deactivated -= OnOwnerActivationChanged;
         _owner.LocationChanged -= OnOwnerLocationChanged;
         _owner.StateChanged -= OnOwnerStateChanged;
         _owner = null;
     }
 
-    private void OnOwnerActivationChanged(object? sender, EventArgs e) => UpdateVisibility();
+    private void OnOpened(object? sender, EventArgs e)
+    {
+        if (_owner is not null)
+            PopupLayering.PlaceAbove(this, _owner);
+
+        UpdatePosition();
+    }
+
+    // A click on a popup does not bring its window to the front, which a click on a part of that window would do.
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_owner is null)
+            return;
+
+        if (!PopupLayering.TakesInput(_owner))
+            e.Handled = true;
+        else if (!_owner.IsActive)
+            _ = _owner.Activate();
+    }
 
     private void OnOwnerLocationChanged(object? sender, EventArgs e) => UpdatePosition();
 
-    // Restoring from minimized fires Activated while the state is still Minimized, so the state change must re-evaluate visibility.
     private void OnOwnerStateChanged(object? sender, EventArgs e) => UpdateVisibility();
 
     private void OnViewportVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateVisibility();
 
     private void UpdateVisibility()
     {
-        IsOpen = !_disposed && _isShown && _viewport.IsVisible && _owner is { IsActive: true, WindowState: not WindowState.Minimized };
+        IsOpen = !_disposed && _isShown && _viewport.IsVisible && _owner is { WindowState: not WindowState.Minimized };
 
         if (IsOpen)
             UpdatePosition();
@@ -219,6 +229,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
         _viewport.SizeChanged -= OnViewportSizeChanged;
         _viewport.LayoutUpdated -= OnViewportLayoutUpdated;
         _border.SizeChanged -= OnContentSizeChanged;
+        _border.PreviewMouseDown -= OnPreviewMouseDown;
         Child = null;
         PlacementTarget = null;
     }

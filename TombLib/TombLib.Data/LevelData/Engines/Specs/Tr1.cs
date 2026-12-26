@@ -16,6 +16,7 @@ internal static class Tr1
     {
         Version = TRVersion.Game.TR1,
         Name = "TR1",
+        AgentGuide = null,
 
         // The renderer of the original game turns the vertices of a room into a table of 1500 places. The catalog of the game says 65536.
         OwnLimits = new Dictionary<Limit, int> { [Limit.RoomVertexCount] = 1500 },
@@ -133,6 +134,7 @@ internal static class Tr1
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [2],
+            SleepingMoveables = SleepingSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -191,6 +193,7 @@ internal static class Tr1
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,
+            NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

@@ -183,6 +183,29 @@ public class LauncherRenamerTests
 	}
 
 	[TestMethod]
+	[DataRow("Observatory")]
+	[DataRow("play")]
+	public async Task ALauncherThatIsReadForAMomentIsRenamedWhenItIsFreeAgain(string name)
+	{
+		(Project project, FixtureProject fixture) = CreateProject();
+		Task<LauncherRenameResult> rename;
+
+		// The way the Game page reads the launcher for its icon, moments after a rename and so at the time of a quick Undo.
+		using (var reader = new FileStream(fixture.Absolute("PLAY.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			rename = _renamer.RenameAsync(() => project, name);
+
+			await Task.Delay(200);
+		}
+
+		LauncherRenameResult result = await rename;
+
+		Assert.AreEqual(name + ".exe", Path.GetFileName(result.NewPath));
+		CollectionAssert.Contains(Directory.GetFiles(fixture.Root, "*.exe").Select(Path.GetFileName).ToArray(), name + ".exe");
+		Assert.AreEqual(0, Directory.GetFiles(fixture.Root, "*renaming*").Length);
+	}
+
+	[TestMethod]
 	public async Task ARenameThatLookedAtTheProjectBeforeARenameOfItsFolderGoesToTheRenamedFolder()
 	{
 		FixtureProject fixture = _workspace.CreateProject(EngineIds.Trng, new FixtureOptions { WithExternalLevel = false }, "Before Rename");
