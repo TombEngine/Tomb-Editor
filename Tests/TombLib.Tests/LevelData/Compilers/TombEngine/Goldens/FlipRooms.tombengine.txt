@@ -4,7 +4,7 @@ rooms: 6
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=c42bc44b6d1236c7
-    Buckets: n=4 fnv=e9f99519826bf379
+    Buckets: n=4 fnv=a643e36949d47c06
     Portals: n=1 fnv=02de224db7201c76
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=5120}, {X=7168 Y=-3072 Z=5120}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -21,7 +21,7 @@ rooms: 6
   1 HallSide:
     Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=5dd9520c7532c82b
-    Buckets: n=4 fnv=fa1d85f9a1c82435
+    Buckets: n=4 fnv=ab1b188c565ed1b7
     Portals: n=1 fnv=aee34d77483d5730
       {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -38,7 +38,7 @@ rooms: 6
   2 Hall (Flipped):
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=80 fnv=cb6d8b4d36fddcc7
-    Buckets: n=4 fnv=7bd2d364a8aaa847
+    Buckets: n=4 fnv=6e498784acf91a10
     Portals: n=1 fnv=02de224db7201c76
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=5120}, {X=7168 Y=-3072 Z=5120}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -55,7 +55,7 @@ rooms: 6
   3 Vault:
     Info: {X=0 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=c42bc44b6d1236c7
-    Buckets: n=4 fnv=e9f99519826bf379
+    Buckets: n=4 fnv=a643e36949d47c06
     Portals: n=1 fnv=3dbb5c5bce8834b1
       {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=5120}, {X=7168 Y=-3072 Z=5120}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -72,7 +72,7 @@ rooms: 6
   4 VaultSide:
     Info: {X=6144 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=5dd9520c7532c82b
-    Buckets: n=4 fnv=fa1d85f9a1c82435
+    Buckets: n=4 fnv=ab1b188c565ed1b7
     Portals: n=1 fnv=2745d2dbcf78c23f
       {AdjoiningRoom=3 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -89,7 +89,7 @@ rooms: 6
   5 Vault (Flipped):
     Info: {X=0 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=6d775b0a7797fab1
-    Buckets: n=4 fnv=a84388f1f8d62143
+    Buckets: n=4 fnv=d557b8aff81cc81e
     Portals: n=1 fnv=3dbb5c5bce8834b1
       {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=5120}, {X=7168 Y=-3072 Z=5120}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6

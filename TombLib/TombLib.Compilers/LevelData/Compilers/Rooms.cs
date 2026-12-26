@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.RoomMeshes;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
@@ -158,699 +159,265 @@ namespace TombLib.LevelData.Compilers
             Colors = [.. room.Vertices.Select(rules.Read)]
         };
 
-        private Vector3 CalculateLightForCustomVertex(Room room, Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-            => MergedGeometryLight.Sum(room, position, normal, forImportedGeometry, ambientColor) * (1.0f / 128.0f);
-
         private tr_room BuildRoom(Room room)
         {
-            tr_color roomAmbientColor = PackColorTo24Bit(room.Properties.AmbientLight);
+            WarnOfRoomSize(room);
 
+            tr_room newRoom = CreateRoom(room);
+            SetRoomFlags(room, newRoom);
+            SetRoomType(room, newRoom);
+
+            RoomLighting lighting = RoomLighting.Of(room, room.Portals, waterGlows: !_fileEngine.Rooms.GlowsWaterItself);
+            SetLightEffect(lighting, newRoom);
+
+            ClassicRoomMesh mesh = BuildMesh(room);
+            WarnOfFaceCount(room, mesh);
+
+            ClassicVertexEffects.Assign(room, lighting, _format, mesh.Vertices);
+            newRoom.Sprites = ConvertSprites(room, mesh.Vertices);
+            WarnOfVertexCount(room, mesh);
+
+            newRoom.Vertices = mesh.Vertices;
+            newRoom.Quads = mesh.Quads;
+            newRoom.Triangles = mesh.Triangles;
+
+            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
+            ConvertSectors(room, newRoom);
+            ConvertStatics(room, newRoom);
+            ConvertLights(room, newRoom);
+            AddVertexForLights(room, newRoom);
+
+            return newRoom;
+        }
+
+        private void WarnOfRoomSize(Room room)
+        {
             int maxDimensions = _limits[Limit.RoomDimensions];
+
             if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
+            {
                 _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
                     " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
+            }
+        }
 
-            var newRoom = new tr_room
-            {
-                OriginalRoom = room,
-                Lights = new List<tr4_room_light>(),
-                StaticMeshes = new List<tr_room_staticmesh>(),
-                Portals = new List<tr_room_portal>(),
-                Info = CompiledRoomHeader.InfoOf(room),
-                NumXSectors = checked((ushort)room.NumXSectors),
-                NumZSectors = checked((ushort)room.NumZSectors),
-                AlternateRoom = room.Alternated && room.AlternateRoom != null ? (short)_roomRemapping[room.AlternateRoom] : (short)-1,
-                AlternateGroup = (byte)(room.Alternated ? room.AlternateGroup : 0),
-                Flipped = room.Alternated,
-                FlippedRoom = room.AlternateRoom,
-                BaseRoom = room.AlternateBaseRoom,
-                AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
-                ReverbInfo = room.Properties.Reverberation,
-                Flags = 0x40
-            };
+        private tr_room CreateRoom(Room room) => new()
+        {
+            OriginalRoom = room,
+            Lights = new List<tr4_room_light>(),
+            StaticMeshes = new List<tr_room_staticmesh>(),
+            Portals = new List<tr_room_portal>(),
+            Info = CompiledRoomHeader.InfoOf(room),
+            NumXSectors = checked((ushort)room.NumXSectors),
+            NumZSectors = checked((ushort)room.NumZSectors),
+            AlternateRoom = room.Alternated && room.AlternateRoom != null ? (short)_roomRemapping[room.AlternateRoom] : (short)-1,
+            AlternateGroup = (byte)(room.Alternated ? room.AlternateGroup : 0),
+            Flipped = room.Alternated,
+            FlippedRoom = room.AlternateRoom,
+            BaseRoom = room.AlternateBaseRoom,
+            AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
+            ReverbInfo = room.Properties.Reverberation,
+            AmbientIntensity = AmbientIntensityOf(room.Properties.AmbientLight),
+            Flags = 0x40
+        };
 
-            // Store ambient intensity
+        private uint AmbientIntensityOf(Vector3 ambientLight)
+        {
             if (_format.HasGrayRoomLight)
-                newRoom.AmbientIntensity = PackColorTo13BitGrayscale(room.Properties.AmbientLight);
-            else
-                newRoom.AmbientIntensity = ((uint)roomAmbientColor.Red << 16) |
-                                           ((uint)roomAmbientColor.Green << 8) |
-                                                  roomAmbientColor.Blue;
+                return PackColorTo13BitGrayscale(ambientLight);
 
-            // Room flags
+            tr_color color = PackColorTo24Bit(ambientLight);
+            return ((uint)color.Red << 16) | ((uint)color.Green << 8) | color.Blue;
+        }
+
+        private void SetRoomFlags(Room room, tr_room newRoom)
+        {
+            RoomRules roomRules = _fileEngine.Rooms;
+
             if (room.Properties.FlagHorizon)
                 newRoom.Flags |= 0x0008;
+
             if (room.Properties.FlagOutside)
                 newRoom.Flags |= 0x0020;
 
-            // Flags of some engines
-            RoomRules roomRules = _fileEngine.Rooms;
             if (roomRules.HasDamage && room.Properties.FlagDamage)
                 newRoom.Flags |= 0x0010;
+
             if (roomRules.HasCold && room.Properties.FlagCold)
                 newRoom.Flags |= 0x1000;
+
             if (roomRules.HasLensFlareSwitch && room.Properties.FlagNoLensflare)
                 newRoom.Flags |= 0x0080;
+        }
 
-            // Room type
-            switch (room.Properties.Type)
+        private void SetRoomType(Room room, tr_room newRoom)
+        {
+            RoomType type = room.Properties.Type;
+
+            switch (type)
             {
                 case RoomType.Water:
                     newRoom.Flags |= 0x0001;
                     break;
+
                 case RoomType.Quicksand:
-                    // TRX has quicksand in games whose file format is the one of an engine without it
-                    if (_level.Settings.Engine.Rooms.Types.Contains(RoomType.Quicksand))
+                    // TRX has quicksand in games whose file format is the one of an engine without it.
+                    if (_level.Settings.Engine.Rooms.Types.Contains(type))
                         newRoom.Flags |= _format.QuicksandRoomFlag;
                     else
                         _progressReporter.ReportWarn("Room '" + room + "' is a quicksand room, but " + _level.Settings.Engine.Name + " has no quicksand. Lara moves in it as in a dry room. Choose another room type.");
+
                     break;
+
                 case RoomType.Rain:
-                    if (roomRules.Types.Contains(RoomType.Rain)) newRoom.Flags |= 0x0800;
+                    if (_fileEngine.Rooms.Types.Contains(type))
+                        newRoom.Flags |= 0x0800;
+
                     break;
+
                 case RoomType.Snow:
-                    if (roomRules.Types.Contains(RoomType.Snow)) newRoom.Flags |= 0x0400;
+                    if (_fileEngine.Rooms.Types.Contains(type))
+                        newRoom.Flags |= 0x0400;
+
                     break;
             }
+        }
 
-            RoomLighting lighting = RoomLighting.Of(room, room.Portals, waterGlows: !roomRules.GlowsWaterItself);
-            RoomLightEffect lightEffect = lighting.Effect;
-            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
-            List<PortalInstance> waterPortals = lighting.WaterPortals;
-
-            // Light effect
-            // WARNING: DO NOT use raw value of 1 in WaterScheme ever with classic tomb engines,
-            // it will result in broken effect.
-
+        private static void SetLightEffect(RoomLighting lighting, tr_room newRoom)
+        {
             newRoom.WaterScheme = lighting.WaterScheme;
 
-            switch (lightEffect)
+            // Only TR2 reads the light mode.
+            switch (lighting.Effect)
             {
                 case RoomLightEffect.GlowAndMovement:
-                    newRoom.LightMode = 3; // Used in TR2 only
+                    newRoom.LightMode = 3;
                     newRoom.Flags |= 0x0100;
                     break;
 
                 case RoomLightEffect.Movement:
-                    newRoom.LightMode = 1; // Used in TR2 only
+                    newRoom.LightMode = 1;
                     break;
 
                 case RoomLightEffect.Glow:
                 case RoomLightEffect.Mist:
+                    newRoom.LightMode = 2;
                     newRoom.Flags |= 0x0100;
-                    newRoom.LightMode = 2; // Used in TR2 only
                     break;
 
                 case RoomLightEffect.Reflection:
+                    newRoom.LightMode = 2;
                     newRoom.Flags |= 0x0200;
-                    newRoom.LightMode = 2; // Used in TR2 only
                     break;
             }
+        }
 
-            // Generate geometry
+        private ClassicRoomMesh BuildMesh(Room room)
+        {
+            var mesh = new ClassicRoomMesh(room, _textureInfoManager, _progressReporter);
+            mesh.AddOwnFaces();
+
+            if (!_level.Settings.FastMode)
+                mesh.AddMergedStatics();
+
+            mesh.AddImportedGeometry();
+            return mesh;
+        }
+
+        private void WarnOfFaceCount(Room room, ClassicRoomMesh mesh)
+        {
+            int maxFaceCount = _limits[Limit.RoomFaceCount];
+            int faceCount = mesh.Quads.Count + mesh.Triangles.Count;
+
+            if (faceCount > maxFaceCount)
+                _progressReporter.ReportWarn("Room '" + room.Name + "' has " + faceCount + " polygons, while limit is around " + maxFaceCount + ". Try to unmerge statics or remove some imported geometry objects.");
+        }
+
+        // Converts the sprites of a room and adds a vertex for each of them.
+        private List<tr_room_sprite> ConvertSprites(Room room, List<tr_room_vertex> vertices)
+        {
+            var sprites = new List<tr_room_sprite>();
+
+            if (!_fileEngine.Objects.HasRoomSprites)
+                return sprites;
+
+            foreach (SpriteInstance sprite in room.Objects.OfType<SpriteInstance>())
             {
-                // Add room geometry
-
-                var roomVertices = new List<tr_room_vertex>();
-                var roomVertexMerger = new RoomVertexMerger<tr_room_vertex>(room, roomVertices, ClassicRoomGeometryRules.Instance);
-
-                var roomTriangles = new List<tr_face3>();
-                var roomQuads = new List<tr_face4>();
-
-                // Add room's own geometry
-
-                bool hasDoubleSidedFaces = _fileEngine.Textures.HasDoubleSidedFaces;
-
-                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, _progressReporter))
+                if (!sprite.SpriteIsValid)
                 {
-                    var doubleSided = hasDoubleSidedFaces && face.Texture.DoubleSided;
-                    var copyFace    = !hasDoubleSidedFaces && face.Texture.DoubleSided;
-
-                    ushort vertex0Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner0, 0);
-                    ushort vertex1Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner1, 1);
-                    ushort vertex2Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner2, 2);
-
-                    if (face.Shape == FaceShape.Quad)
-                    {
-                        ushort vertex3Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner3, 3);
-
-                        if (_format.HasColorInRoomVertices)
-                            SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index, vertex3Index);
-
-                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
-                        roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
-                                        doubleSided, 0));
-                        if (copyFace)
-                        {
-                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
-                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
-                                            doubleSided, 0));
-                        }
-                    }
-                    else
-                    {
-                        if (_format.HasColorInRoomVertices)
-                            SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index);
-
-                        var result = _textureInfoManager.AddTexture(new TextureRequest(face.FrontTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-
-                        result.AddTriangle(new ushort[] { vertex0Index, vertex1Index, vertex2Index }, doubleSided, 0, roomQuads, roomTriangles);
-
-                        if (copyFace)
-                        {
-                            result = _textureInfoManager.AddTexture(new TextureRequest(face.BackTexture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                            result.AddTriangle(new ushort[] { vertex2Index, vertex1Index, vertex0Index }, doubleSided, 0, roomQuads, roomTriangles);
-                        }
-                    }
+                    _progressReporter.ReportWarn(sprite.ToShortString() + " is not present in any of wads and won't be included.");
+                    continue;
                 }
 
-                // Merge static meshes
+                sprites.Add(new tr_room_sprite { SpriteID = sprite.SpriteID, Vertex = vertices.Count });
 
-                if (!_level.Settings.FastMode)
-                    foreach (var staticMesh in room.Objects.OfType<StaticInstance>())
-                    {
-                        // Check if static Mesh is in the Auto Merge list
-                        var entry = _level.Settings.AutoStaticMeshMerges.Find((mergeEntry) =>
-                            mergeEntry.meshId == staticMesh.WadObjectId.TypeId);
+                // Where the game tints with the color, it has the same order as that of the other vertices.
+                Vector3 tint = _fileEngine.Objects.RoomSpriteTint == RoomSpriteTint.Color ? sprite.Color : new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X);
+                (ushort lighting1, ushort lighting2) = PackLightColor(tint, _level.Settings);
 
-                        if (entry == null)
-                            continue;
-
-                        bool interpretShadesAsEffect = entry.InterpretShadesAsEffect;
-                        bool clearShades = entry.ClearShades;
-                        int meshVertexBase = roomVertices.Count;
-                        var worldTransform = staticMesh.RotationMatrix *
-                                             Matrix4x4.CreateTranslation(staticMesh.Position);
-                        var normalTransform = staticMesh.RotationMatrix;
-                        WadStatic wadStatic = _level.Settings.WadTryGetStatic(staticMesh.WadObjectId);
-
-                        if (wadStatic == null || wadStatic.Mesh == null)
-                            continue;
-
-                        for (int j = 0; j < wadStatic.Mesh.VertexPositions.Count; j++)
-                        {
-                            // Apply the transform to the vertex
-                            Vector3 position = MathC.HomogenousTransform(wadStatic.Mesh.VertexPositions[j], worldTransform);
-                            Vector3 normal = MathC.HomogenousTransform(wadStatic.Mesh.VertexNormals[j], normalTransform);
-                            normal = Vector3.Normalize(normal);
-                            int lightingEffect = 0;
-                            float shade = 1.0f;
-                            if (interpretShadesAsEffect && roomRules.HasVertexEffects)
-                            {
-                                if (j < wadStatic.Mesh.VertexColors.Count)
-                                {
-                                    var luma = wadStatic.Mesh.VertexColors[j].GetLuma();
-                                    if (luma < 0.5f) lightingEffect = 0x2000;   // Movement
-                                    else if (luma < 1.0f) lightingEffect = 0x4000; // Glow
-                                }
-                            }
-                            else
-                            {
-                                // If we have vertex colors, use them as a luma factor for the resulting vertex color
-                                if (!clearShades && j < wadStatic.Mesh.VertexColors.Count)
-                                    shade = wadStatic.Mesh.VertexColors[j].GetLuma();
-
-                                // Use native wad2 vertex effect values to assign vertex flags.
-                                // Since legacy engines doesn't support individual values, we convert any value to a flag.
-
-                                if (roomRules.HasVertexEffects && wadStatic.Mesh.HasAttributes)
-                                {
-                                    if (wadStatic.Mesh.VertexAttributes[j].Move > 0)
-                                        lightingEffect |= 0x2000; // Movement
-
-                                    if (wadStatic.Mesh.VertexAttributes[j].Glow > 0)
-                                        lightingEffect |= 0x4000; // Glow
-                                }
-                            }
-                            Vector3 color;
-                            if (!entry.TintAsAmbient)
-                            {
-                                color = CalculateLightForCustomVertex(room, position, normal, false, room.Properties.AmbientLight * 128);
-                                // Apply Shade factor
-                                color *= shade;
-                                // Apply Instance Color
-                                color *= staticMesh.Color;
-                            }
-                            else
-                            {
-                                color = CalculateLightForCustomVertex(room, position, normal, false, staticMesh.Color * 128);
-                                //Apply Shade factor
-                                color *= shade;
-                            }
-                            var vertexColor = PackLightColor(color, _level.Settings);
-                            var trVertex = new tr_room_vertex
-                            {
-                                Position = new tr_vertex
-                                {
-                                    X = (short)position.X,
-                                    Y = (short)-(position.Y + room.WorldPos.Y),
-                                    Z = (short)position.Z
-                                },
-                                Lighting1 = vertexColor.Item1,
-                                Lighting2 = vertexColor.Item2,
-                                Attributes = (ushort)lightingEffect
-                            };
-                            roomVertices.Add(trVertex);
-                        }
-
-                        for (int i = 0; i < wadStatic.Mesh.Polys.Count; i++)
-                        {
-                            WadPolygon poly = wadStatic.Mesh.Polys[i];
-                            ushort index0 = (ushort)(poly.Index0 + meshVertexBase);
-                            ushort index1 = (ushort)(poly.Index1 + meshVertexBase);
-                            ushort index2 = (ushort)(poly.Index2 + meshVertexBase);
-                            ushort index3 = (ushort)(poly.Index3 + meshVertexBase);
-
-                            // Avoid degenerate triangles
-                            if (new ushort[] { index0, index1, index2, index3 }.Distinct().Count() < 3)
-                            {
-                                continue;
-                            }
-
-                            var texture = poly.Texture;
-                            texture.ClampToBounds();
-
-                            var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
-                            var copyFace = !hasDoubleSidedFaces && texture.DoubleSided;
-
-                            if (poly.IsTriangle)
-                            {
-                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                result.AddTriangle(new ushort[] { index0, index1, index2 }, doubleSided, 0, roomQuads, roomTriangles);
-                            }
-                            else
-                            {
-                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
-                                tr_face4 quad = result.CreateFace4(new ushort[] { index0, index1, index2, index3 }, doubleSided, 0);
-                                roomQuads.Add(quad);
-                            }
-
-                            if (copyFace)
-                            {
-                                if (poly.IsTriangle)
-                                {
-                                    texture.Mirror(true);
-                                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                    result.AddTriangle(new ushort[] { index2, index1, index0 }, doubleSided, 0, roomQuads, roomTriangles);
-                                }
-                                else
-                                {
-                                    texture.Mirror();
-                                    var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: false));
-                                    tr_face4 quad = result.CreateFace4(new ushort[] { index3, index2, index1, index0 }, doubleSided, 0);
-                                    roomQuads.Add(quad);
-                                }
-                            }
-                        }
-                    }
-
-                // Add geometry imported objects
-
-                foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
+                vertices.Add(new tr_room_vertex
                 {
-                    if (geometry.Model?.LoadedModel == null)
-                        continue;
-
-                    var meshes = geometry.Model.LoadedModel.Meshes;
-                    var worldTransform = geometry.RotationMatrix *
-                                         Matrix4x4.CreateScale(geometry.Scale) *
-                                         Matrix4x4.CreateTranslation(geometry.Position);
-                    var normalTransform = geometry.RotationMatrix;
-                    var indexList = new List<int>();
-                    int baseIndex = 0;
-
-                    foreach (var mesh in meshes)
-                    {
-                        int currentMeshIndexCount = 0;
-
-                        for (int j = 0; j < mesh.Vertices.Count; j++)
-                        {
-                            var vertex = mesh.Vertices[j];
-
-                            // Since imported geometry can be used as reimported room mesh, we need to make sure
-                            // coordinates are integer to comply with portal positions, so the portal shading
-                            // will later work correctly. While technically rounding vertex positions is incorrect,
-                            // thankfully TR engines use large-scale coordinate system, so we can ignore such precision loss.
-
-                            vertex.Position = MathC.Round(vertex.Position);
-
-                            // Apply the transform to the vertex
-                            Vector3 position = MathC.HomogenousTransform(vertex.Position, worldTransform);
-                            Vector3 normal = MathC.HomogenousTransform(vertex.Normal, normalTransform);
-                            normal = Vector3.Normalize(normal);
-
-                            var trVertex = new tr_room_vertex
-                            {
-                                Position = new tr_vertex
-                                {
-                                    X = (short)position.X,
-                                    Y = (short)-(position.Y + room.WorldPos.Y),
-                                    Z = (short)position.Z
-                                },
-                                Lighting1 = 0,
-                                Lighting2 = 0,
-                                Attributes = 0
-                            };
-
-                            // Pack the light according to chosen lighting model
-                            if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
-                            {
-                                var color = PackLightColor(vertex.Color * geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else if (geometry.LightingModel == ImportedGeometryLightingModel.CalculateFromLightsInRoom)
-                            {
-                                var color = PackLightColor(CalculateLightForCustomVertex(room, position, normal, true, room.Properties.AmbientLight * geometry.Color * 128), _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else if (geometry.LightingModel == ImportedGeometryLightingModel.TintAsAmbient)
-                            {
-                                var color = PackLightColor(geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else
-                            {
-                                var color = PackLightColor(room.Properties.AmbientLight * geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-
-                            indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, roomVertices));
-                            currentMeshIndexCount++;
-                        }
-
-                        int currentVertexIndex = 0;
-
-                        foreach (var submesh in mesh.Submeshes)
-                        {
-                            for (int j = 0; j < submesh.Value.Indices.Count; j += 3, currentVertexIndex += 3)
-                            {
-                                ushort index0 = (ushort)(indexList[baseIndex + currentVertexIndex + 0]);
-                                ushort index1 = (ushort)(indexList[baseIndex + currentVertexIndex + 1]);
-                                ushort index2 = (ushort)(indexList[baseIndex + currentVertexIndex + 2]);
-
-                                // Avoid degenerate triangles
-                                if (new ushort[] { index0, index1, index2 }.Distinct().Count() < 3)
-                                {
-                                    continue;
-                                }
-
-                                // TODO Move texture area into the mesh
-                                TextureArea texture = new TextureArea();
-                                texture.DoubleSided = submesh.Key.DoubleSided;
-                                texture.BlendMode = submesh.Key.AdditiveBlending ? BlendMode.Additive : BlendMode.Normal;
-                                texture.Texture = submesh.Value.Material.Texture;
-                                texture.TexCoord0 = mesh.Vertices[submesh.Value.Indices[j + 0]].UV;
-                                texture.TexCoord1 = mesh.Vertices[submesh.Value.Indices[j + 1]].UV;
-                                texture.TexCoord2 = mesh.Vertices[submesh.Value.Indices[j + 2]].UV;
-                                texture.TexCoord3 = texture.TexCoord2;
-
-                                if (geometry.Model.Info.MappedUV)
-                                    texture.SetParentArea(_limits[Limit.TexPageSize]);
-
-                                texture.ClampToBounds();
-
-                                var doubleSided = hasDoubleSidedFaces && texture.DoubleSided;
-                                var copyFace    = !hasDoubleSidedFaces && texture.DoubleSided;
-
-                                var result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                result.AddTriangle(new ushort[] { index0, index1, index2 }, doubleSided, 0, roomQuads, roomTriangles);
-
-                                if (copyFace)
-                                {
-                                    texture.Mirror(true);
-                                    result = _textureInfoManager.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: true));
-                                    result.AddTriangle(new ushort[] { index2, index1, index0 }, doubleSided, 0, roomQuads, roomTriangles);
-                                }
-                            }
-                        }
-
-                        baseIndex += currentMeshIndexCount;
-                    }
-                }
-
-                // Check for the limits reached
-
-                int maxPolyCount = _limits[Limit.RoomFaceCount];
-                int numPolygons  = roomQuads.Count + roomTriangles.Count;
-                if (numPolygons > maxPolyCount)
-                    _progressReporter.ReportWarn("Room '" + room.Name + "' has " + numPolygons + " polygons, while limit is around " + maxPolyCount + ". Try to unmerge statics or remove some imported geometry objects.");
-
-                // Assign vertex effects
-
-                List<PortalSurface> portalSurfaces = [.. room.Portals.Select(portal => new PortalSurface(portal))];
-
-                for (int i = 0; i < roomVertices.Count; ++i)
-                {
-                    var trVertex = roomVertices[i];
-                    ushort flags = 0x0000;
-
-                    bool allowMovement = true;
-                    bool allowGlow = true;
-
-                    var position = new VectorInt3(trVertex.Position.X, trVertex.Position.Y, trVertex.Position.Z);
-
-                    foreach (PortalSurface surface in portalSurfaces)
-                    {
-                        PortalInstance portal = surface.Portal;
-                        Room roomBehind = surface.RoomBehind;
-
-                        var xv = trVertex.Position.X / (int)Level.SectorSizeUnit;
-                        var zv = trVertex.Position.Z / (int)Level.SectorSizeUnit;
-
-                        RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(roomBehind.Properties);
-
-                        // Check for imported geometry out of room bounds
-                        if (xv > 0 && zv > 0 && xv < room.NumXSectors && zv < room.NumZSectors)
-                        {
-                            PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
-                            bool isTraversablePortal = corner.IsTraversable;
-
-                            // A bit complex but working code for water surface movement.
-                            // Works better than winroomedit as it takes adjacent portals into account.
-                            if (waterPortals.Contains(portal) && surface.IsLevelOffEdge(position))
-                            {
-                                // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
-                                if (corner.IsOpenSurface)
-                                {
-                                    flags |= 0x2000;
-                                }
-                            }
-
-                            if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
-                            {
-                                // Assign mist, if set, for vertices inside portal
-                                if (surface.ContainsInside(position))
-                                {
-                                    flags |= 0x4000;
-                                    break;
-                                }
-                            }
-                            else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
-                                ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (roomBehind.Properties.Type == RoomType.Water || roomBehind.Properties.Type == RoomType.Quicksand)))
-                            {
-                                // Assign reflection, if set, for all enclosed portal faces
-                                if (surface.Contains(position))
-                                {
-                                    flags |= 0x4000;
-                                    break;
-                                }
-                            }
-                            else if ((lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement)
-                                    || _format.HasNoMovementFlagInRoomVertices) // Always check portal edges where the 0x8000 "no movement" flag is written
-                            {
-                                // Disable movement for portal faces
-                                if (surface.Contains(position))
-                                {
-                                    // Still allow movement, if adjoining room has very same properties
-                                    if (!(otherRoomLightEffect == lightEffect &&
-                                          roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
-                                        allowMovement = false;
-                                }
-                            }
-
-                            if (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement)
-                            {
-                                // Apply effect on all faces, if room light interp mode is sharp-cut
-                                if (interpMode != RoomLightInterpolationMode.NoInterpolate)
-                                {
-                                    // Disable glow for portal faces
-                                    if (surface.Contains(position))
-                                    {
-                                        // Still allow glow, if adjoining room has very same properties
-                                        if (!((otherRoomLightEffect == RoomLightEffect.Glow ||
-                                               otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
-                                               roomBehind.Properties.LightEffectStrength == room.Properties.LightEffectStrength))
-                                            allowGlow = false;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (allowMovement && (lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement))
-                        flags |= 0x2000;
-                    if (allowGlow     && (lightEffect == RoomLightEffect.Glow     || lightEffect == RoomLightEffect.GlowAndMovement))
-                        flags |= 0x4000;
-
-                    // Remap vertex flags to LightEffect intensity for TR2.
-                    // FIXME: In original TR2 winroomedit and Dxtre3d, intensity value was based on dummy light object
-                    // placed in a room. As we don't have this mechanism yet, just assign effect to whole room.
-
-                    if (_format.HasLightStrengthInRoomVertices)
-                    {
-                        bool glowMapped = (flags & 0x4000) == 0x4000;
-                        bool moveMapped = (flags & 0x2000) == 0x2000;
-
-                        // Clear existing flags
-                        flags = 0x0000;
-
-                        // Force remap if sunset effect is used.
-                        // Also prevent hard edges on room transitions which was happening in original TR2 by checking allowMovement flag.
-                        if (room.Properties.LightEffect == RoomLightEffect.Sunset)
-                        {
-                            if (allowMovement)
-                                flags = (ushort)(17 + room.Properties.LightEffectStrength * 3.25f); // Closest to max. value of 30
-                            else
-                                flags = (ushort)16;
-                        }
-                        else if (room.Properties.LightEffect != RoomLightEffect.None)
-                        {
-                            // Remap TR3+ glow / movement to TR2 glow / flicker
-                            if (glowMapped || moveMapped)
-                                flags = (ushort)(16 - room.Properties.LightEffectStrength * 3.0f); // Closest to max. value of 15
-                            else
-                                flags = (ushort)16;
-                        }
-                    }
-
-                    // Additionally set "no movement" flag for water rooms. This feature is present in TR2-3, in later games
-                    // 0x8000 flag is broken.
-                    if (_format.HasNoMovementFlagInRoomVertices && !allowMovement)
-                        flags |= 0x8000;
-
-                    if (lightEffect == RoomLightEffect.None && trVertex.Attributes != 0x0000)
-                    {
-                        // Workaround for desynced water reflections (possibly make it an option in TombEngine?)
-                        // If vertex already has attribute assigned (e.g. merged statics), only apply it in case room has no
-                        // global vertex effect. It is necessary because if original vertex effect is different from global room vertex
-                        // effect, and (possibly) vertex count doesn't match seed, vertex effect seed may become desynced.
-                        // This is original TR renderer bug and should be resolved in TombEngine DX11 renderer.
-                        // Do not remove this condition.
-                    }
-                    else
-                        trVertex.Attributes = flags;
-
-                    roomVertices[i] = trVertex;
-                }
-
-                // Add sprites and dummy vertices for them
-
-                newRoom.Sprites = new List<tr_room_sprite>();
-                if (_fileEngine.Objects.HasRoomSprites)
-                    foreach (var sprite in room.Objects.OfType<SpriteInstance>())
-                    {
-                        if (!sprite.SpriteIsValid)
-                        {
-                            _progressReporter.ReportWarn(sprite.ToShortString() + " is not present in any of wads and won't be included.");
-                            continue;
-                        }
-
-                        newRoom.Sprites.Add(new tr_room_sprite() { SpriteID = sprite.SpriteID, Vertex = roomVertices.Count });
-
-                        // Where the game tints with the color, it has the same order as that of the other vertices.
-                        var spriteTint = _fileEngine.Objects.RoomSpriteTint == RoomSpriteTint.Color ? sprite.Color : new Vector3(sprite.Color.Z, sprite.Color.Y, sprite.Color.X);
-                        var spriteColor = PackLightColor(spriteTint, _level.Settings);
-
-                        roomVertices.Add(new tr_room_vertex()
-                        {
-                            Position = new tr_vertex((short) (sprite.Position.X),
-                                                     (short)-(room.WorldPos.Y + sprite.Position.Y),
-                                                     (short) (sprite.Position.Z)),
-                            Lighting1 = spriteColor.Item1,
-                            Lighting2 = spriteColor.Item2
-                        });
-                    }
-
-                // The sprites have vertices too, so this limit is checked behind them
-                int maxVertexCount = _limits[Limit.RoomVertexCount];
-                if (roomVertices.Count > maxVertexCount)
-                {
-                    string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
-
-                    _progressReporter.ReportWarn("Room '" + room.Name + "' has " + roomVertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
-                        ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
-                }
-
-                newRoom.Vertices = roomVertices;
-                newRoom.Quads = roomQuads;
-                newRoom.Triangles = roomTriangles;
+                    Position = new tr_vertex((short)sprite.Position.X, (short)-(room.WorldPos.Y + sprite.Position.Y), (short)sprite.Position.Z),
+                    Lighting1 = lighting1,
+                    Lighting2 = lighting2
+                });
             }
 
-            // Build portals
-            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
-            ConvertSectors(room, newRoom);
+            return sprites;
+        }
 
-            foreach (var instance in room.Objects.OfType<StaticInstance>())
+        // The sprites have vertices too, so they must be added before.
+        private void WarnOfVertexCount(Room room, ClassicRoomMesh mesh)
+        {
+            int maxVertexCount = _limits[Limit.RoomVertexCount];
+
+            if (mesh.Vertices.Count <= maxVertexCount)
+                return;
+
+            string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
+
+            _progressReporter.ReportWarn("Room '" + room.Name + "' has " + mesh.Vertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
+                ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
+        }
+
+        private void ConvertStatics(Room room, tr_room newRoom)
+        {
+            foreach (StaticInstance instance in room.Objects.OfType<StaticInstance>())
             {
-                // For TRNG statics chunk
+                // For the chunk of the static meshes of TRNG.
                 _staticsTable.Add(instance, newRoom.StaticMeshes.Count);
 
-                // Calculate color / intensity
-                var intensity1 = PackLightColor(new Vector3(instance.Color.Z, instance.Color.Y, instance.Color.X), _level.Settings).Item2;
+                ushort intensity = PackLightColor(new Vector3(instance.Color.Z, instance.Color.Y, instance.Color.X), _level.Settings).Item2;
 
                 newRoom.StaticMeshes.Add(new tr_room_staticmesh
                 {
                     X = (int)Math.Round(newRoom.Info.X + instance.Position.X),
                     Y = (int)-Math.Round(room.WorldPos.Y + instance.Position.Y),
                     Z = (int)Math.Round(newRoom.Info.Z + instance.Position.Z),
-                    Rotation = (ushort)Math.Max(0, Math.Min(ushort.MaxValue,
-                        Math.Round(instance.RotationY * (65536.0 / 360.0)))),
+                    Rotation = (ushort)Math.Max(0, Math.Min(ushort.MaxValue, Math.Round(instance.RotationY * (65536.0 / 360.0)))),
                     ObjectID = checked((ushort)instance.WadObjectId.TypeId),
-                    Intensity1 = intensity1,
-                    Intensity2 = _format.SecondStaticMeshLight(instance, intensity1)
+                    Intensity1 = intensity,
+                    Intensity2 = _format.SecondStaticMeshLight(instance, intensity)
                 });
             }
+        }
 
-            ConvertLights(room, newRoom);
+        // TR4 skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
+        // It lies in the middle of a sector, where it meets no vertex of another room.
+        private void AddVertexForLights(Room room, tr_room newRoom)
+        {
+            if (newRoom.Vertices.Count > 0 || newRoom.Lights.Count == 0)
+                return;
 
-            // TR4 skips the lights of a room without vertices, for example one whose faces are all invisible. One vertex that no face uses keeps them.
-            // It lies in the middle of a sector, where it meets no vertex of another room.
-            if (newRoom.Vertices.Count == 0 && newRoom.Lights.Count > 0)
+            const short MiddleOfSector = (short)(Level.SectorSizeUnit * 1.5f);
+            (ushort lighting1, ushort lighting2) = PackLightColor(room.Properties.AmbientLight, _level.Settings);
+
+            newRoom.Vertices.Add(new tr_room_vertex
             {
-                const short MiddleOfSector = (short)(Level.SectorSizeUnit * 1.5f);
-                var (lighting1, lighting2) = PackLightColor(room.Properties.AmbientLight, _level.Settings);
-
-                newRoom.Vertices.Add(new tr_room_vertex
-                {
-                    Position = new tr_vertex(MiddleOfSector, (short)-room.WorldPos.Y, MiddleOfSector),
-                    Lighting1 = lighting1,
-                    Lighting2 = lighting2
-                });
-            }
-
-            // Clear double-sided flag where the engine does not have it, so at least surfaces remain visible
-            if (!_fileEngine.Textures.HasDoubleSidedFaces)
-            {
-                for (int i = 0; i < newRoom.Triangles.Count; i++)
-                {
-                    var tri = newRoom.Triangles[i];
-                    if ((tri.Texture & 0x8000) == 0x8000)
-                        tri.Texture = (ushort)(tri.Texture & 0x7FFF);
-                }
-
-                for (int i = 0; i < newRoom.Quads.Count; i++)
-                {
-                    var tri = newRoom.Quads[i];
-                    if ((tri.Texture & 0x8000) == 0x8000)
-                        tri.Texture = (ushort)(tri.Texture & 0x7FFF);
-                }
-            }
-
-            return newRoom;
+                Position = new tr_vertex(MiddleOfSector, (short)-room.WorldPos.Y, MiddleOfSector),
+                Lighting1 = lighting1,
+                Lighting2 = lighting2
+            });
         }
 
         private void ConvertLights(Room room, tr_room newRoom)
@@ -1133,28 +700,6 @@ namespace TombLib.LevelData.Compilers
             result.Green = (byte)color.Y;
             result.Blue = (byte)color.Z;
             return result;
-        }
-
-        private static Vector3 GetRoomNormal(Vector3 v0, Vector3 v1, Vector3 v2)
-        {
-            // Calculate the normal
-            Vector3 e1 = v1 - v0;
-            Vector3 e2 = v2 - v0;
-            return Vector3.Normalize(Vector3.Cross(e1, e2));
-        }
-
-        // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
-        private static void SetRoomNormal(Room room, List<tr_room_vertex> roomVertices, RoomGeometryFace face, params ushort[] vertexIndices)
-        {
-            var positions = room.RoomGeometry.VertexPositions;
-            var normal = GetRoomNormal(positions[face.GeometryStart + 0], positions[face.GeometryStart + 1], positions[face.GeometryStart + 2]);
-
-            foreach (ushort index in vertexIndices)
-            {
-                var trVertex = roomVertices[index];
-                trVertex.Normal = normal;
-                roomVertices[index] = trVertex;
-            }
         }
 
         private static ushort PackColorTo24BitHigh(Vector3 color)

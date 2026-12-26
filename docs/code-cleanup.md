@@ -1,8 +1,9 @@
 # Code cleanup: what is hard to read, worst first
 
 Status: a list to choose from; the maintainer picks what is done. What is done leaves the list and the numbers stay, so a missing number is
-work that is finished: the small faults of package 1 but for three, the conversion to TombEngine (2), the models (5) and one settings store
-for WadTool and SoundTool (8).
+work that is finished: the small faults of package 1 but for three, the conversion to TombEngine (2), the two ways to build rooms (3, with
+faults 11 and 12), the search for the rooms around a wall in the floor data (4), the models (5) and one settings store for WadTool and
+SoundTool (8).
 
 It comes from a reading of the whole suite except TombIDE at commit 0f422550a (December 2026): seven readers, one region each, and
 a second reader who opened the worst entries and followed the faults in the code. Nothing was built or run for it, so a fault marked as
@@ -27,13 +28,12 @@ Risk = risk for users if it is rebuilt.
 |---|---|---|---|---|---|---|---|---|
 | | **SEVERE** | | | | | | | |
 | 1 | LD/IO/PrjLoader.cs (2317), with LD/SectorGeometry/LegacyWallGeometry.cs | One method of nearly 1900 lines (from line 97) reads the old project file, repairs portals and builds the level, with gotos, static fields as hand-over and comments that are wrong. | 9 | 7 | none | L | high: old projects | LEAVE; repair the faults below |
-| 2 | C/Rooms.cs BuildRoom 164-835 and C/TombEngine/Rooms.cs BuildRoom 133-700, normals 1022-1238 | Each engine family has one method of 570 to 670 lines, up to nine levels deep, that does the same seven steps in its own way. | 8 | 8 | good | L | high: every level file | WITH THE NEXT WORK THERE (package 3) |
 | 3 | LD/Room.cs (2158), RoomGeometry.cs (1628), Sector.cs (869), SectorGeometry/RoomExtensionMethods.cs | One class knows geometry, light, portals, objects and copying; walls are built by four copies that differ only in direction. | 7 | 9 | good | L | high | LEAVE to docs/geometry-plan.md |
 | | **BAD** | | | | | | | |
 | 4 | TE/Texturing/FaceTexturing.cs (912): ApplyTextureToFace 164-391, GetFaces 440-647, TexturizeWallSection | The same calculation of texture corners stands three times, the same choice of faces five times, once per direction; one comment reads "WTF? But it works!". | 8 | 7 | some | M | middling: seen at once, undo helps | WITH THE NEXT WORK THERE; GetFaces can go first (package 6) |
 | 5 | W/TrLevels/TrLevelOperations.cs (619) and W/Tr4Wad/Tr4WadOperations.cs (737) | The conversion of old objects exists twice and has drifted: each copy has repairs the other lacks. | 7 | 8 | none | M | high: silent damage to imported objects | LEAVE until sample files exist |
 | 6 | W/TrLevels/TrLevel.cs LoadLevel 46-1019, Structs.cs (586) | One method of nearly 1000 lines reads five level formats, reads values only "for debugging" and has its own copies of the compilers' structs. | 7 | 7 | none | L | high | LEAVE (format code, one commit in the history at hand) |
-| 7 | C/FloorData.cs: BuildFloorData, BuildFloorDataForSector; C/TombEngine/FloorData.cs | Two methods of about 300 lines; the search for the room behind a wall or ceiling stands several times. | 7 | 7 | good | M | high: collision in the game | WITH THE NEXT WORK THERE (package 4) |
+| 7 | C/FloorData.cs: BuildFloorData, BuildFloorDataForSector; C/TombEngine/FloorData.cs | Three methods of 190 to 340 lines: the sectors and portals, the triggers of the older engines and those of TombEngine. The search for the room behind a wall is done. | 7 | 7 | good | M | high: collision in the game | WITH THE NEXT WORK THERE |
 | 8 | TE/Features/Panel3D: MouseHandler/Panel3DMouseMove.cs 48-385, Panel3DMouseDown.cs, ToolHandler.cs | One stroke of any tool runs through two methods of about 300 lines that ask again and again which tool is active. | 8 | 7 | some | L | middling: undo helps | WITH THE NEXT WORK THERE (package 7) |
 | 11 | G/RoomGeometryExporter.cs 91-329 | Corner tables for floor, ceiling and triangles are written out twice, with dead factors. | 7 | 6 | good | M | small | The tables with step R3 of the geometry plan |
 | 12 | C/Wad.cs 31-205 and 213-549 | Mesh size is counted by hand; unused objects, frames and animations are handled in one method. | 7 | 7 | good | M | high | WITH THE NEXT WORK THERE |
@@ -80,12 +80,10 @@ Changes to code that writes game files or project files are a risk of their own.
 | # | Package | Goal | Entries | Needed first | Size | Must not change | Clashes, and when |
 |---|---|---|---|---|---|---|---|
 | 1 | Rest of the small faults | Three faults of the 3D view and the 2D map, one commit and one test each; no rebuilding | faults 5, 7, 8 | Nothing. If time allows, a decision on "Import rooms" (fault 3) and on the Escape key (open point below), which could then join | S each | Files that are saved | They touch the 3D view and the 2D map, so not while those files are open in the removal of Editor.cs |
-| 3 | One way to build rooms | Break both BuildRoom methods into the same named steps (own faces, merged statics, imported geometry, vertex effects, sprites, statics). Two families stay two families; do not force one shared base | 2; faults 11, 12 | Tests are there (recorded output of classic and TombEngine levels, vertices, texture packing). Add a level with double-sided faces and merged statics that glow or move | L | Every byte of the recorded levels; repairs of faults in commits of their own | Speed work in the compilers: same files. Do it as the first step of that work, and before step R3 of the geometry plan, which exchanges the face list both methods read |
-| 4 | Floor data | One search for the room behind a wall and ceiling, used by all places; drop the height that is not used | 7 | Tests are there; add ceiling portals beside walls if the recorded levels lack them | M | Every byte of the recorded levels | Speed work in the compilers; after or beside package 3 |
 | 6 | Texturing of faces | One GetFaces that takes the direction; later the corner rules from one place | 4 | Tests that record the four corners for each face shape, turn and mirror; today only clicks, picked parts and one turn command are covered | M (GetFaces alone S after the tests) | Where the picture lies on a face; the undo steps | docs/geometry-plan.md wants the corner rules replaced by its face list, and docs/open-work.md (279) wants the pure part in Core. So GetFaces and tests now, corner rules only with R3 |
-| 7 | Mouse tools of the 3D view | One class for each tool with press, move and release; the two long methods only choose the tool. The object brush gets one object that lives for one stroke | 8, 14 | Tests for each tool: press, drag, release, undo. LevelViewportTests is a base; most tools are missing | L, a third of it tests | Undo steps, modifier keys, the order gizmo before tool | The removal of Editor.cs changes the same lines. Only after it is finished |
+| 7 | Mouse tools of the 3D view | One class for each tool with press, move and release; the two long methods only choose the tool. The object brush gets one object that lives for one stroke | 8, 14 | Tests for each tool: press, drag, release, undo. LevelViewportTests is a base; most tools are missing | L, a third of it tests | Undo steps, modifier keys, the order gizmo before tool | Editor.cs is gone, so nothing is in the way |
 
-Order: 3 and 4 are free now and open the speed work in the compilers. 1 and 7 are free too. 6 is split over now and R3.
+Order: 1 and 7 are free now. 6 is split over now and R3.
 Not proposed on purpose: the readers of old formats (1, 5, 6). They have no tests and no sample files that may be shared, almost nobody changes them, and a slip there damages old projects without a sign.
 The import of old `.prj` files (entry 1, fault 23) is left as it is for now.
 If the owner can supply a few old projects and levels for local use, entry 5 (the twin conversion) is the first that would be worth it.
@@ -102,8 +100,6 @@ If the owner can supply a few old projects and levels for local use, entry 5 (th
 | 5 | TE Panel3DMouseMove.cs:262-283, ToolHandler.cs | The Flatten tool deletes the extra splits of all sectors it goes over, because it empties the sector it copies from. Known in part (tombeditor-views 13). | Middling: each use on sectors with splits; undo brings them back | S |
 | 7 | TE/Features/Panel3D/Brush/Helper.cs:475, 634-640, 713-719, 966 | With "place in adjacent rooms" and a selection, the object brush places, erases or selects in the wrong part of the next room. | Middling; undo helps | S |
 | 8 | TE/Features/Map2D/Panel2DMap.Input.cs, near 334 | Another mouse button released during a drag of rooms: the rooms stay moved without an undo step. | Middling, seldom | S |
-| 11 | C/TombEngine/Rooms.cs, near 257-261, 281-285, 421-428 | The back of a double-sided room face gets normals of zero. The shader of the engine then takes the direction to the camera, so moving lights on the back change with the view and bump maps do not work there. | Middling: only backs that are seen, only with moving light or bump maps | M, touches level files |
-| 12 | C/TombEngine/Structs.cs:202 | A merged static that glows gets no movement from the room; one with its own movement can lose it. Known (compilers 34). | Small | S |
 | 23 | LD/IO/PrjLoader.cs:989-993, 1062-1064, 1209; texture ranges with gaps; LegacyWallGeometry.cs:197 (start and end of the floor exchanged) | Import of an old .prj: missing portals or a failed import in seldom cases, wrong animation data on ranges with gaps, wrong middle walls where the edge slopes. The wall line is the same in the old editor. | Middling, seldom | S each, but only with sample projects |
 | 24 | W/TrLevels/TrLevelOperations.cs:576-578 | Objects of a level with a damaged state change cannot be loaded at all. | Seldom | S |
 | 25 | C/Textures.cs:243-300 | Dithered 16-bit pages: green and blue errors exchanged, spread to the wrong place. Known in part (compilers 31). | Small tint | S, changes looks |
@@ -121,7 +117,6 @@ Latent, no way for a user found: U/VertexNormalAverageHelper.cs:30-31 (index1 te
 
 ### Open
 
-- C/TombEngine/Rooms.cs near 1106 against Wad.cs:212, two formulas for the binormal: compare with what the engine reads.
 - Procedural.cs:332-338, pan on areas that are not rectangles: corners 2 and 3 look exchanged, also in the old version. A look at one such area settles it.
 - WT AnimCommandsEditorWindowViewModel.cs:200-202, commands without a frame are copied for each frame against the comment: the owner says which is meant.
 - Abort, Retry, Ignore boxes: Escape answers Ignore, the X answers Abort. The owner says which is wanted.

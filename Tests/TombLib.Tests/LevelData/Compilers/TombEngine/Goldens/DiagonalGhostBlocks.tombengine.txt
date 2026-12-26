@@ -12,7 +12,7 @@ rooms: 4
   0 FlatGhosts:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=162 fnv=b4db9084d6c77bc3
-    Buckets: n=4 fnv=c2beb2d6f872cb92
+    Buckets: n=4 fnv=b9fefab3800595aa
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 10
     NumXSectors: 10
@@ -28,7 +28,7 @@ rooms: 4
   1 ShapedGhosts:
     Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=242 fnv=b209310f3189bdb1
-    Buckets: n=5 fnv=df69a0c5088c0e51
+    Buckets: n=5 fnv=60e7a8859c934d84
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 12
     NumXSectors: 10
@@ -44,7 +44,7 @@ rooms: 4
   2 Bank:
     Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
     Vertices: n=69 fnv=09fe8190b7cc5a2d
-    Buckets: n=4 fnv=98f38e7f4ae417ad
+    Buckets: n=4 fnv=e81ffa6fed6ac497
     Portals: n=1 fnv=e07e643e5a0bcdc3
       {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 6
@@ -61,7 +61,7 @@ rooms: 4
   3 Pit:
     Info: {X=0 Z=14336 YBottom=2048 YTop=0}
     Vertices: n=69 fnv=3a5ab65c5946ccd1
-    Buckets: n=3 fnv=4ced77ec56d649bd
+    Buckets: n=3 fnv=4420fe570f5049c5
     Portals: n=1 fnv=e8296edb9740d3a8
       {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}] Direction=Ceiling}
     NumZSectors: 6

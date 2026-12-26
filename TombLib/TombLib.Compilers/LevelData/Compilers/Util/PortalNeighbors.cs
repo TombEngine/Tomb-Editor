@@ -24,4 +24,17 @@ internal static class PortalNeighbors
 
         return flipsTogether ? flipRoom : behind;
     }
+
+    /// <summary>
+    /// Gets the sector of the room behind a portal (<see cref="RoomBehind"/>) that stands at the place of a sector of the room of the portal, for a floor or
+    /// ceiling portal the sector below or above it.
+    /// </summary>
+    /// <param name="portal">The portal, in a room of the level.</param>
+    /// <param name="position">The position of a sector in the room of the portal.</param>
+    /// <returns>The sector, or <see langword="null"/> where the room behind has none.</returns>
+    public static Sector? SectorBehind(PortalInstance portal, VectorInt2 position)
+    {
+        Room behind = RoomBehind(portal);
+        return behind.GetSectorTry(position + portal.Room.SectorPos - behind.SectorPos);
+    }
 }

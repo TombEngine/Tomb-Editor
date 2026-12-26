@@ -100,8 +100,8 @@ Short paths: "Data/" is `TombLib/TombLib.Data/`, "Compilers/" is `TombLib/TombLi
 | 99 face names in one byte | `Data/LevelData/SectorEnums/SectorFace.cs` | must not grow |
 | Room mesh, from sectors only | `Data/LevelData/RoomGeometry.cs:73-118` | brushes do not go in here |
 | Box volume with size and rotations | `Data/LevelData/Instances/VolumeInstance.cs:60` | the model for a brush |
-| Imported models in the room mesh | `Compilers/TombEngine/Rooms.cs:431` | free faces in a room work |
-| Same for the older engines | `Compilers/Rooms.cs:453` | looks only |
+| Imported models in the room mesh | `Compilers/RoomMeshes/TombEngineRoomMesh.cs`, `AddImportedGeometry` | free faces in a room work |
+| Same for the older engines | `Compilers/RoomMeshes/ClassicRoomMesh.cs`, `AddImportedGeometry` | looks only |
 | Baked light per corner | `RoomGeometry.cs:1185`, `:1341` | reusable for brushes |
 | Undo: position, size, rotation | `TombEditor/Undo.cs:205-277` | works for a brush as it is |
 | Copy through the prj2 writer | `TombEditor/ObjectClipboardData.cs:32` | works when a brush can be saved |
@@ -235,7 +235,7 @@ same normal. Where the corners do not match, the light differs a little between 
 - **Undo.** Move, size and turn use the existing step. Shape, splits and textures: one new step with the old record.
 - **Agent commands** (per docs/agents.md): `brush.add`, `brush.edit`, `brush.split`, `brush.tile`, `brush.texture`,
   `brush.get`. They call the same functions as the window. They refuse with a clear answer on other engines.
-- **TombEngine compiler.** After the room's own faces (`Compilers/TombEngine/Rooms.cs:222`), add the cells with the
+- **TombEngine compiler.** After the room's own faces (`AddOwnFaces` in `Compilers/RoomMeshes/TombEngineRoomMesh.cs`), add the cells with the
   same texture and blend rules. Do not go through the imported geometry code: it compares each corner with all corners
   of the room (`Compilers/Geometry/TombEngineImportedGeometryVertices.cs:50`), which gets slow with many brushes.
 - **Statistics and export** must know brushes too.
@@ -285,7 +285,7 @@ sectors:
 These numbers are for quads that are not mirrored. Bent cells are triangles: count double. Mirrored too: double again.
 
 - TombEngine: no limit is reached, but each sequence is one more small texture and at least one more draw call in each
-  room that uses it (one bucket per sequence: `Compilers/TombEngine/Rooms.cs:1052`; the draw loop is TEN:
+  room that uses it (one bucket per sequence: `PrepareRoomBuckets` in `Compilers/TombEngine/Rooms.cs`; the draw loop is TEN:
   `Renderer/RendererDraw.cpp:3355-3393`). Three sets at 8x8 are 192 of them. That is bad.
 - TRNG: 1024 sequences (`Compilers/TexturePacking/TrngAnimationTables.cs`). The last ones above it stand still, with a
   warning. Sixteen sets at 8x8 use it up, and fewer when pieces are bent or mirrored.
@@ -481,7 +481,7 @@ decal.
 | Old engines | no alpha blending | no | no | no | no |
 
 Why (a) and (b) work today: a face on the same corners, drawn later, does not flicker (detail-geometry.md, section 8).
-A picture with soft alpha makes the compiler choose alpha blending by itself (`Compilers/TombEngine/Rooms.cs:224-226`).
+A picture with soft alpha makes the compiler choose alpha blending by itself (`BlendModeOf` in `Compilers/RoomMeshes/TombEngineRoomTextures.cs`).
 The base face keeps its texture info and its animation. Things to know:
 
 - Each painted face goes into the list of transparent faces, which the engine sorts in every frame (TEN:

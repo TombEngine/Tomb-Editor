@@ -4,7 +4,7 @@ rooms: 5
   0 Gym:
     Info: {X=0 Z=0 YBottom=2048 YTop=-3072}
     Vertices: n=146 fnv=b17fbf64b8bf46c8
-    Buckets: n=4 fnv=c1ee04743dca4d84
+    Buckets: n=4 fnv=290db9efc2c9005d
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 7
     NumXSectors: 12
@@ -20,7 +20,7 @@ rooms: 5
   1 Canal:
     Info: {X=0 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=86 fnv=709e43aa977eecc1
-    Buckets: n=4 fnv=b055417e12b6bdde
+    Buckets: n=4 fnv=87f825a7f09c8178
     Portals: n=1 fnv=be1facc88ef166a0
       {AdjoiningRoom=2 Normal={X=0 Y=-1 Z=0} Vertices=[{X=7168 Y=0 Z=4096}, {X=5120 Y=0 Z=4096}, {X=5120 Y=0 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 5
@@ -37,7 +37,7 @@ rooms: 5
   2 CanalWater:
     Info: {X=4096 Z=10240 YBottom=1024 YTop=0}
     Vertices: n=22 fnv=9421abeea77b79a8
-    Buckets: n=3 fnv=170015cceb191c5a
+    Buckets: n=3 fnv=4042320c1fee2cca
     Portals: n=1 fnv=4a9c3b1a1da000bf
       {AdjoiningRoom=1 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=4096}, {X=3072 Y=-1 Z=4096}] Direction=Ceiling}
     NumZSectors: 5
@@ -54,7 +54,7 @@ rooms: 5
   3 Gallery:
     Info: {X=0 Z=18432 YBottom=0 YTop=-3072}
     Vertices: n=54 fnv=3289316768bbb4ef
-    Buckets: n=4 fnv=1f6fd9f1a1b5d886
+    Buckets: n=4 fnv=dc0837760c6eac49
     Portals: n=1 fnv=ead4839e728761a6
       {AdjoiningRoom=4 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=0 Z=4096}, {X=3072 Y=0 Z=4096}, {X=3072 Y=0 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 5
@@ -71,7 +71,7 @@ rooms: 5
   4 Hall:
     Info: {X=2048 Z=18432 YBottom=1024 YTop=0}
     Vertices: n=22 fnv=8251007a5b31a3aa
-    Buckets: n=3 fnv=0baa0e8847e33724
+    Buckets: n=3 fnv=7e798b9c0bbb42ff
     Portals: n=1 fnv=ec8d048cd0fa6a21
       {AdjoiningRoom=3 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=4096}, {X=3072 Y=-1 Z=4096}] Direction=Ceiling}
     NumZSectors: 5

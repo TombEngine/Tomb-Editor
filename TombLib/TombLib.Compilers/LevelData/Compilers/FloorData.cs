@@ -78,19 +78,6 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private bool IsWallSurroundedByWalls(int x, int z, Room room)
-        {
-            if (x > 0 && !room.Sectors[x - 1, z].IsAnyWall)
-                return false;
-            if (z > 0 && !room.Sectors[x, z - 1].IsAnyWall)
-                return false;
-            if (x < room.NumXSectors - 1 && !room.Sectors[x + 1, z].IsAnyWall)
-                return false;
-            if (z < room.NumZSectors - 1 && !room.Sectors[x, z + 1].IsAnyWall)
-                return false;
-            return true;
-        }
-
         private void BuildFloorData()
         {
             ReportProgress(53, "Building floordata");
@@ -137,16 +124,7 @@ namespace TombLib.LevelData.Compilers
                     continue;
                 var tempRoom = _tempRooms[room];
 
-                // Get all portals
-                var ceilingPortals = new List<PortalInstance>();
-                for (var z = 0; z < room.NumZSectors; z++)
-                    for (var x = 0; x < room.NumXSectors; x++)
-                    {
-                        var ceilingPortal = room.Sectors[x, z].CeilingPortal;
-                        if (ceilingPortal != null && !ceilingPortals.Contains(ceilingPortal))
-                            ceilingPortals.Add(ceilingPortal);
-                    }
-
+                var wallNeighbors = new ClassicWallNeighbors(room, _progressReporter);
                 var tempFloorData = new List<ushort>();
                 var tempPluginFloorData = new List<byte>();
                 for (var x = 0; x < room.NumXSectors; x++)
@@ -155,107 +133,7 @@ namespace TombLib.LevelData.Compilers
                     {
                         Sector sector = room.Sectors[x, z];
 
-                        // If a sector is a wall and this room is a water room,
-                        // It must be checked before if on the neighbor sector if there's a ceiling portal
-                        // because eventually a vertical portal will be added.
-
-                        Room? isWallWithCeilingPortal = null;
-                        foreach (var portal in ceilingPortals)
-                        {
-                            // Check if x, z is inside the portal
-                            if (!(x >= portal.Area.X0 - 1 &&
-                                  z >= portal.Area.Y0 - 1 &&
-                                  x <= portal.Area.X0 + portal.Area.Width + 1 &&
-                                  z <= portal.Area.Y0 + portal.Area.Height + 1))
-                                continue;
-
-                            // Check if this is a wall
-                            if (!sector.IsAnyWall)
-                                continue;
-
-                            // Check if ceiling is traversable or not (now I check only for walls inside rooms)
-                            if (x != 0 && z != 0 && x != room.NumXSectors - 1 && z != room.NumZSectors - 1)
-                            {
-                                var connectionInfo = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z));
-                                if (connectionInfo.TraversableType == Room.RoomConnectionType.NoPortal)
-                                {
-                                    // Last chance: is above sector climbable?
-                                    if (sector.CeilingPortal != null)
-                                    {
-                                        Room adjoiningRoom = PortalNeighbors.RoomBehind(sector.CeilingPortal);
-                                        VectorInt2 adjoiningPos = new VectorInt2(x, z) + (room.SectorPos - adjoiningRoom.SectorPos);
-
-                                        // FIXME: Integrity check for broken portals which can be present if room was split or merged.
-                                        if (adjoiningRoom.CoordinateInvalid(adjoiningPos))
-                                        {
-                                            _progressReporter.ReportWarn("Disjointed portal found in room " + room + " at sector (" +
-                                                x + "," + z + "). Try to find and remove it.");
-                                            continue;
-                                        }
-
-                                        if (adjoiningRoom.Sectors[adjoiningPos.X, adjoiningPos.Y].IsAnyWall)
-                                            continue;
-                                    }
-                                    else
-                                    {
-                                        Room adjoiningRoom = PortalNeighbors.RoomBehind(portal);
-                                        VectorInt2 adjoiningPos = new VectorInt2(x, z) + (room.SectorPos - adjoiningRoom.SectorPos);
-
-                                        // FIXME: Integrity check for broken portals which can be present if room was split or merged.
-                                        if (adjoiningRoom.CoordinateInvalid(adjoiningPos))
-                                        {
-                                            _progressReporter.ReportWarn("Disjointed portal found in room " + room + " at sector (" +
-                                                x + "," + z + "). Try to find and remove it.");
-                                            continue;
-                                        }
-
-                                        if (adjoiningRoom.Sectors[adjoiningPos.X, adjoiningPos.Y].IsAnyWall)
-                                            continue;
-                                    }
-                                }
-                            }
-
-                            // Check if current wall is surrounded by walls
-                            if (IsWallSurroundedByWalls(x, z, room))
-                                continue;
-
-                            // Get new coordinates. The sectors come from the room that is in the game together with this one, but the level file always names
-                            // the base room, because the engines keep its number when they flip.
-                            Room adjoining = PortalNeighbors.RoomBehind(portal);
-                            int x2 = room.Position.X + x - adjoining.Position.X;
-                            int z2 = room.Position.Z + z - adjoining.Position.Z;
-
-                            // Check if we are outside the boundaries of adjoining room
-                            if (x2 < 0 || z2 < 0 || x2 > adjoining.NumXSectors - 1 || z2 > adjoining.NumZSectors - 1)
-                                continue;
-
-                            var adjoiningSector = adjoining.Sectors[x2, z2];
-
-                            // Now check for a ladder
-                            if (sector.Type == SectorType.Wall)
-                            {
-                                // Simplest case, just check for ceiling rooms
-                                if (!adjoiningSector.IsAnyWall)
-                                {
-                                    isWallWithCeilingPortal = portal.AdjoiningRoom;
-                                    break;
-                                }
-                            }
-                            else
-                            {
-                                // For border walls, we must consider also possible wall portals on ceiling room
-                                if (adjoiningSector.Type == SectorType.BorderWall && adjoiningSector.WallPortal != null)
-                                {
-                                    isWallWithCeilingPortal = adjoiningSector.WallPortal.AdjoiningRoom;
-                                    break;
-                                }
-                                else if (adjoiningSector.Type == SectorType.Floor)
-                                {
-                                    isWallWithCeilingPortal = portal.AdjoiningRoom;
-                                    break;
-                                }
-                            }
-                        }
+                        Room? roomAboveWall = wallNeighbors.RoomAbove(new VectorInt2(x, z));
 
                         // Build sector info
                         var compiledSector = GetSector(tempRoom, x, z);
@@ -283,7 +161,7 @@ namespace TombLib.LevelData.Compilers
                                     }
                                 }
                             }
-                            else if (isWallWithCeilingPortal != null)
+                            else if (roomAboveWall != null)
                             { // Sector has a ceiling portal on it or near it
 
                                 // Convert sector type to floor with maxed out floor height, as tom2pc/winroomedit does it.
@@ -292,7 +170,7 @@ namespace TombLib.LevelData.Compilers
                                 compiledSector.Ceiling = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Clicks.FromWorld(sector.Ceiling.Min));
 
                                 newEntry.Add(0x8001);
-                                newEntry.Add((ushort)_roomRemapping[isWallWithCeilingPortal]);
+                                newEntry.Add((ushort)_roomRemapping[roomAboveWall]);
 
                                 if (_supportsTRNGPlugins)
                                 {
@@ -306,7 +184,7 @@ namespace TombLib.LevelData.Compilers
                             var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), SectorShapeRules.Classic);
 
                             // Floor
-                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(floorShape, false);
+                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(floorShape, isCeiling: false);
                             if (floorHeight < -heightLimit || floorHeight > heightLimit)
                             {
                                 floorHeight = MathC.Clamp(floorHeight, -heightLimit, heightLimit);
@@ -323,7 +201,7 @@ namespace TombLib.LevelData.Compilers
                             }
 
                             // Ceiling
-                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - GetBalancedRealHeight(ceilingShape, true);
+                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(ceilingShape, isCeiling: true);
                             if (ceilingHeight < -heightLimit || ceilingHeight > heightLimit)
                             {
                                 ceilingHeight = MathC.Clamp(ceilingHeight, -heightLimit, heightLimit);
@@ -828,13 +706,6 @@ namespace TombLib.LevelData.Compilers
                 int t01;
                 BuildRoomSectorShape_t00_t01(shape, oppositeExtreme, isCeiling, out t00, out t01);
 
-                // Equalize height for maximum step size
-                /*{
-                    int average = (t00 + t01) / 2;
-                    t00 -= average;
-                    t01 -= average;
-                }*/
-
                 int t10;
                 int t11;
                 int t12;
@@ -1008,20 +879,24 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        internal int GetBalancedRealHeight(RoomSectorShape shape, bool isCeiling)
+        /// <summary>Gets the height that a sector has in the level file: the highest corner of its floor, or the lowest corner of its ceiling.</summary>
+        /// <param name="shape">The shape of the floor or ceiling.</param>
+        /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
+        internal static int SectorHeightOf(RoomSectorShape shape, bool isCeiling)
         {
             int heightXnZn = shape.HeightXnZn;
             int heightXnZp = shape.HeightXnZp;
             int heightXpZn = shape.HeightXpZn;
             int heightXpZp = shape.HeightXpZp;
+
             if (shape.SplitDirectionIsXEqualsZ)
                 heightXpZn -= DiagonalStep(shape);
             else
                 heightXpZp -= DiagonalStep(shape);
-            int result = isCeiling ?
-                Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp)) :
-                Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
-            return result;
+
+            return isCeiling
+                ? Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp))
+                : Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
         }
     }
 }
