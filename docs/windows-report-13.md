@@ -5,7 +5,7 @@ Thirteenth run on the same Windows laptop, in the night to 2026-12-26: "Run 13" 
 commit. Run 12 is in `docs/windows-report-12.md`. Nothing was fixed and no test was changed.
 
 "New" is this commit. "Old" is `74bd1809d` (the state of run 12), used to tell a new fault from an old one. The
-pictures and measured files are in `docs/windows-report-13/`. The run used one screen, 1920 by 1080 at 100 percent,
+pictures and measured files are in `docs/windows-report-13/`. The run used one screen, 1920 by 1080, first at 100 and later at 125 percent,
 the Release build unless a line says Debug, and copies of levels with settings of their own.
 
 **This report is being written while the run goes on. Points without a section were not reached yet.**
@@ -33,7 +33,11 @@ Seen on the screen and measured: the place of each menu against the pointer, in 
 The preview beside a path in the level settings opens left of its button and inside the window
 (`01-preview.png`). The message of the 2D map stands in the corner of its view.
 
-**Skipped: everything with two monitors of 100 and 150 percent.** The second screen was off. This needs the owner.
+Later in the night the second screen was switched off, and Windows set the laptop screen to 125 percent. The editor
+started at this scale gave the same results: sector menus, function list and preview at the right places, also at the
+edges.
+
+**Skipped: everything with two monitors of 100 and 150 percent.** This needs the owner.
 
 Found on the way, the same in the old build: **a click into the level settings while such a preview is open closes
 the preview and puts Tomb Editor behind the program that was in front before it.** Steps: level settings, "Texture
@@ -146,3 +150,46 @@ what changes over 14 pictures on the right (`12-reflection-tr4.jpg`: two rows TR
 
 - Before the flip only the wall and the floor beside the right pool shimmer.
 - After it only those beside the left pool do. The reflection of the pool that is dry now is gone.
+
+## 13. Floating toolboxes over the 3D view: works on one screen, the second screen was skipped
+
+Seen on the screen and read from the order of the windows. "Another program" was WadTool.
+
+| Step | Tool palette and object brush toolbox |
+| --- | --- |
+| level settings or another dialog opens | stay, and lie under the dialog |
+| click on a tool while a dialog is open | nothing happens, the dialog stays in front |
+| undocked panel over them, clicked or not | stay, and lie under the panel |
+| toolbox appears anew under the panel (mode switched) | lies under the panel at once |
+| WadTool in front | stay, visible beside WadTool, covered where it lies over them |
+| click on a tool while WadTool is in front | the editor comes to the front, and the tool is chosen |
+| main window restored behind WadTool | stay behind WadTool |
+| minimize, restore, move, maximize | go with the main window |
+| Alt+Tab to another window | that window lies in front of both |
+| taskbar | no entry of their own (tool windows of the main window, never "always on top") |
+| drag by the grip | works, and stops at the edge of the 3D view |
+
+**Skipped: moving the main window to the second monitor.** This needs the owner.
+
+The grips of the nodes and of the toolboxes have the same pattern (`13-grips.png`, from left to right: node and
+toolbox in the dark theme, node and toolbox in the light theme). To know: in the light theme the body of a node stays
+dark blue, so its grip shows light dots on a dark ground (`13-node-light-theme.png`).
+
+Found on the way:
+
+- **Opening "Edit volume event sets" and pressing Cancel marks the level as changed**, also when nothing was touched.
+  Steps: open a TombEngine level, open the window, Cancel. Expected: no star in the title. Happened: a star, 2 of 2.
+- When the scale of the screen changed from 100 to 125 percent while the editor ran, the tool palette kept its old
+  size until the main window was minimized and restored. After a new start its size is right. Seen once.
+
+## 14. A flat diagonal step in a selected area: works
+
+By mouse and keyboard, with the heights read before and after every step. An area of 4 by 4 sectors with a step whose
+raised half is two clicks high.
+
+- After two clicks every sector shows an edge arrow, and the step shows a cross on its raised half
+  (`14-step-q-a.png`).
+- Q and A move the 15 other sectors. The step stays as it was. The same with the Drag tool, up and down
+  (`14-step-drag.png`).
+- Only the step selected: Q and A move the two corners of the edge, or the one corner, that the arrow shows.
+- Undo brings back every height.
