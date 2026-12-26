@@ -46,6 +46,7 @@ internal static class CommandIcons
         ["SwitchLightingMode"] = "Actions/light_on",
         ["ResetCamera"] = "Actions/center_direction",
         ["ToggleFlyMode"] = "General/airplane",
+        ["GizmoFollowsObject"] = "General/axis",
 
         // What the views draw and pick
         ["DrawPortals"] = "Actions/DrawPortals",

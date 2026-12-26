@@ -1,0 +1,26 @@
+#nullable enable
+
+namespace TombLib.Graphics;
+
+/// <summary>What a drag of a gizmo changed since the handle was pressed.</summary>
+/// <param name="Mode">The handle.</param>
+/// <param name="Amount">The distance along the axis of an arrow, the degrees of a ring from -180 to 180, or the factor of a scale handle.</param>
+public readonly record struct GizmoDrag(GizmoMode Mode, float Amount)
+{
+    /// <summary>Gets a value indicating whether an arrow is dragged.</summary>
+    public bool IsMove => Mode is GizmoMode.TranslateX or GizmoMode.TranslateY or GizmoMode.TranslateZ;
+
+    /// <summary>Gets a value indicating whether a ring is dragged.</summary>
+    public bool IsTurn => Mode is GizmoMode.RotateX or GizmoMode.RotateY or GizmoMode.RotateZ;
+
+    /// <summary>Gets a value indicating whether a scale handle is dragged.</summary>
+    public bool IsScale => Mode is GizmoMode.ScaleX or GizmoMode.ScaleY or GizmoMode.ScaleZ;
+
+    /// <summary>Gets the index of the axis of the handle: 0 for X, 1 for Y and 2 for Z.</summary>
+    public int Axis => Mode switch
+    {
+        GizmoMode.TranslateX or GizmoMode.RotateX or GizmoMode.ScaleX => 0,
+        GizmoMode.TranslateY or GizmoMode.RotateY or GizmoMode.ScaleY => 1,
+        _ => 2
+    };
+}

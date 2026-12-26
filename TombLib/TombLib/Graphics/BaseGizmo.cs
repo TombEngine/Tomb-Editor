@@ -51,6 +51,7 @@ namespace TombLib.Graphics
 
         private GizmoMode _mode;
         private Vector3 _scaleBase;
+        private Vector3 _dragStart;
         private Vector3 _initialPosition;
         private float _rotationLastMouseAngle;
         private float _rotationLastMouseRadius;
@@ -93,88 +94,28 @@ namespace TombLib.Graphics
             bool upside = Orientation == GizmoOrientation.UpsideDown;
             var arrowShift = (upside ? -Size : Size) * GizmoArrow.ShaftFactor;
 
-            // Flip sizing dimensions if object is rotateable on Y axis
-            bool flippedScale = false;
-            if ((_mode == GizmoMode.ScaleX || _mode == GizmoMode.ScaleZ) && SupportRotationY)
-                flippedScale = MathC.RadToDeg(RotationY) % 180.0f >= 45.0f;
-
-            // First get the ray in 3D space from X, Y mouse coordinates
             switch (_mode)
             {
                 case GizmoMode.TranslateX:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
-                        {
-                            var delta = _initialPosition.X - arrowShift;
-                            GizmoMove(new Vector3(intersection.X - arrowShift - delta, Position.Y, Position.Z));
-                            GizmoMoveDelta(new Vector3(intersection.X - arrowShift - delta - Position.X, 0.0f, 0.0f));
-                        }
-                    }
+                    DragArrow(viewProjection, ray, 0, arrowShift);
                     break;
                 case GizmoMode.TranslateY:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
-                        {
-                            var delta = _initialPosition.Y - arrowShift;
-                            GizmoMove(new Vector3(Position.X, intersection.Y - arrowShift - delta, Position.Z));
-                            GizmoMoveDelta(new Vector3(0.0f, intersection.Y - arrowShift - delta - Position.Y, 0.0f));
-                        }
-                    }
+                    DragArrow(viewProjection, ray, 1, arrowShift);
                     break;
                 case GizmoMode.TranslateZ:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
-                        {
-                            var delta = _initialPosition.Z - arrowShift;
-                            GizmoMove(new Vector3(Position.X, Position.Y, intersection.Z - arrowShift - delta));
-                            GizmoMoveDelta(new Vector3(0.0f, 0.0f, intersection.Z - arrowShift - delta - Position.Z));
-                        }
-                    }
+                    DragArrow(viewProjection, ray, 2, arrowShift);
                     break;
                 case GizmoMode.ScaleX:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitY, Vector3.UnitZ, out intersection))
-                        {
-                            var delta = _initialPosition.X - arrowShift;
-                            var offset = intersection.X - arrowShift - delta - Position.X;
-
-                            if (flippedScale)
-                                GizmoScaleZ(_scaleBase.Z * (float)Math.Exp(_scaleSpeed * offset));
-                            else
-                                GizmoScaleX(_scaleBase.X * (float)Math.Exp(_scaleSpeed * offset));
-                        }
-                    }
+                    if (TryGetHandleOffset(viewProjection, ray, 0, arrowShift, out float offsetX))
+                        ScaleAlong(GetScaleAxis(), offsetX);
                     break;
                 case GizmoMode.ScaleY:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitZ, out intersection))
-                        {
-                            var delta = _initialPosition.Y - arrowShift;
-                            var offset = intersection.Y - arrowShift - delta - Position.Y;
-
-                            GizmoScaleY(_scaleBase.Y * (float)Math.Exp(_scaleSpeed * offset));
-                        }
-                    }
+                    if (TryGetHandleOffset(viewProjection, ray, 1, arrowShift, out float offsetY))
+                        ScaleAlong(GetScaleAxis(), offsetY);
                     break;
                 case GizmoMode.ScaleZ:
-                    {
-                        Vector3 intersection;
-                        if (ConstructPlaneIntersection(viewProjection, ray, Vector3.UnitX, Vector3.UnitY, out intersection))
-                        {
-                            var delta = _initialPosition.Z - arrowShift;
-                            var offset = -(intersection.Z - arrowShift - delta - Position.Z);
-
-                            if (flippedScale)
-                                GizmoScaleX(_scaleBase.X * (float)Math.Exp(_scaleSpeed * offset));
-                            else
-                                GizmoScaleZ(_scaleBase.Z * (float)Math.Exp(_scaleSpeed * offset));
-                        }
-                    }
+                    if (TryGetHandleOffset(viewProjection, ray, 2, arrowShift, out float offsetZ))
+                        ScaleAlong(GetScaleAxis(), -offsetZ);
                     break;
                 case GizmoMode.RotateY:
                 case GizmoMode.RotateX:
@@ -186,6 +127,81 @@ namespace TombLib.Graphics
             GizmoDragged();
 
             return true;
+        }
+
+        private void DragArrow(Matrix4x4 viewProjection, Ray ray, int axis, float arrowShift)
+        {
+            var axes = ArrowAxes;
+
+            if (!TryGetHandleCoordinate(viewProjection, ray, axes, axis, arrowShift, out float coordinate))
+                return;
+
+            var newPosition = Position;
+
+            // Along the axes of the world, the other two coordinates stay to the last digit.
+            if (axes.IsWorld)
+                newPosition[axis] = coordinate;
+            else
+                newPosition += axes[axis] * (coordinate - axes.ToLocal(Position)[axis]);
+
+            GizmoMove(newPosition);
+
+            // The target may have moved already.
+            var delta = Vector3.Zero;
+            delta[axis] = coordinate - axes.ToLocal(Position)[axis];
+            GizmoMoveDelta(axes.ToWorld(delta));
+        }
+
+        private bool TryGetHandleOffset(Matrix4x4 viewProjection, Ray ray, int axis, float arrowShift, out float offset)
+        {
+            var axes = ScaleAxes;
+            bool found = TryGetHandleCoordinate(viewProjection, ray, axes, axis, arrowShift, out float coordinate);
+
+            offset = coordinate - axes.ToLocal(Position)[axis];
+            return found;
+        }
+
+        // The place along an axis where the target has to be, so that the point that was grabbed is under the pointer.
+        private bool TryGetHandleCoordinate(Matrix4x4 viewProjection, Ray ray, in GizmoAxes axes, int axis, float arrowShift, out float coordinate)
+        {
+            coordinate = 0.0f;
+
+            if (!ConstructPlaneIntersection(viewProjection, ray, axes[axis == 0 ? 1 : 0], axes[axis == 2 ? 1 : 2], out Vector3 intersection))
+                return false;
+
+            var delta = axes.ToLocal(_initialPosition)[axis] - arrowShift;
+            coordinate = axes.ToLocal(intersection)[axis] - arrowShift - delta;
+            return true;
+        }
+
+        // The axis of the size that the pressed scale handle changes.
+        private int GetScaleAxis()
+        {
+            if (_mode == GizmoMode.ScaleY)
+                return 1;
+
+            // Flip sizing dimensions if object is rotateable on Y axis, because the handles stay along the world while the sizes turn with the object
+            bool flippedScale = SupportRotationY && !ScaleFollowsTarget && MathC.RadToDeg(RotationY) % 180.0f >= 45.0f;
+
+            return _mode == GizmoMode.ScaleX != flippedScale ? 0 : 2;
+        }
+
+        private void ScaleAlong(int axis, float offset)
+        {
+            float scale = _scaleBase[axis] * (float)Math.Exp(_scaleSpeed * offset);
+
+            switch (axis)
+            {
+                case 0:
+                    GizmoScaleX(scale);
+                    break;
+                case 1:
+                    GizmoScaleY(scale);
+                    break;
+                default:
+                    GizmoScaleZ(scale);
+                    break;
+            }
         }
 
         private void DragRotation(Ray ray)
@@ -277,68 +293,34 @@ namespace TombLib.Graphics
                 return null;
 
             // Init movement variables
-            var pickPos = Vector3.Zero;
             var upsideSize = Orientation == GizmoOrientation.UpsideDown ? -Size : Size;
             var scaleShift = upsideSize  / 2.0f;
 
             // Check for translation
-            if (SupportTranslateX)
-            {
-                var arrow = new GizmoArrow(Position, Vector3.UnitX, upsideSize, TranslationConeSize);
+            var arrowAxes = ArrowAxes;
 
-                if (arrow.TryPick(ray, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.TranslateX);
-                }
-            }
-            if (SupportTranslateY)
-            {
-                var arrow = new GizmoArrow(Position, Vector3.UnitY, upsideSize, TranslationConeSize);
+            if (SupportTranslateX && TryPickArrow(ray, arrowAxes.X, upsideSize, GizmoMode.TranslateX, out var arrowX))
+                return arrowX;
 
-                if (arrow.TryPick(ray, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.TranslateY);
-                }
-            }
-            if (SupportTranslateZ)
-            {
-                var arrow = new GizmoArrow(Position, -Vector3.UnitZ, upsideSize, TranslationConeSize);
+            if (SupportTranslateY && TryPickArrow(ray, arrowAxes.Y, upsideSize, GizmoMode.TranslateY, out var arrowY))
+                return arrowY;
 
-                if (arrow.TryPick(ray, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.TranslateZ);
-                }
-            }
+            if (SupportTranslateZ && TryPickArrow(ray, -arrowAxes.Z, upsideSize, GizmoMode.TranslateZ, out var arrowZ))
+                return arrowZ;
 
             // Check for scale
             if (SupportScale)
             {
-                BoundingBox scaleX = new BoundingBox(Position + Vector3.UnitX * scaleShift - new Vector3(ScaleCubeSize / 2.0f),
-                                                     Position + Vector3.UnitX * scaleShift + new Vector3(ScaleCubeSize / 2.0f));
-                if (Collision.RayIntersectsBox(ray, scaleX, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.ScaleX);
-                }
+                var scaleAxes = ScaleAxes;
 
-                BoundingBox scaleY = new BoundingBox(Position + Vector3.UnitY * scaleShift - new Vector3(ScaleCubeSize / 2.0f),
-                                                     Position + Vector3.UnitY * scaleShift + new Vector3(ScaleCubeSize / 2.0f));
-                if (Collision.RayIntersectsBox(ray, scaleY, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.ScaleY);
-                }
+                if (TryPickCube(ray, scaleAxes, Vector3.UnitX * scaleShift, GizmoMode.ScaleX, out var cubeX))
+                    return cubeX;
 
-                BoundingBox scaleZ = new BoundingBox(Position - Vector3.UnitZ * scaleShift - new Vector3(ScaleCubeSize / 2.0f),
-                                                     Position - Vector3.UnitZ * scaleShift + new Vector3(ScaleCubeSize / 2.0f));
-                if (Collision.RayIntersectsBox(ray, scaleZ, out pickPos))
-                {
-                    CalculateInitialPosition(pickPos);
-                    return new PickingResultGizmo(GizmoMode.ScaleZ);
-                }
+                if (TryPickCube(ray, scaleAxes, Vector3.UnitY * scaleShift, GizmoMode.ScaleY, out var cubeY))
+                    return cubeY;
+
+                if (TryPickCube(ray, scaleAxes, -Vector3.UnitZ * scaleShift, GizmoMode.ScaleZ, out var cubeZ))
+                    return cubeZ;
             }
 
             float pickRadius = LineThickness / 2 + (Size * 0.045f);
@@ -353,6 +335,38 @@ namespace TombLib.Graphics
                 return y;
 
             return null;
+        }
+
+        private bool TryPickArrow(Ray ray, Vector3 direction, float size, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        {
+            hit = null;
+
+            if (!new GizmoArrow(Position, direction, size, TranslationConeSize).TryPick(ray, out var pickPosition))
+                return false;
+
+            CalculateInitialPosition(pickPosition);
+            hit = new PickingResultGizmo(mode);
+            return true;
+        }
+
+        private bool TryPickCube(Ray ray, in GizmoAxes axes, Vector3 shift, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        {
+            hit = null;
+
+            var center = Position;
+
+            // The cube is a box along the axes of the handles, so the ray turns instead.
+            if (!axes.IsWorld)
+                ray = new Ray(center + axes.ToLocal(ray.Position - center), axes.ToLocal(ray.Direction));
+
+            var half = new Vector3(ScaleCubeSize / 2.0f);
+
+            if (!Collision.RayIntersectsBox(ray, new BoundingBox(center + shift - half, center + shift + half), out Vector3 pickPosition))
+                return false;
+
+            CalculateInitialPosition(axes.IsWorld ? pickPosition : center + axes.ToWorld(pickPosition - center));
+            hit = new PickingResultGizmo(mode);
+            return true;
         }
 
         private bool TryPickRing(Ray ray, GizmoMode mode, Matrix4x4 rotation, float tolerance, [NotNullWhen(true)] out PickingResultGizmo? hit)
@@ -370,6 +384,7 @@ namespace TombLib.Graphics
         {
             _mode = pickingResult.Mode;
 
+            _dragStart = Position;
             _scaleBase = SupportScale ? Scale : Vector3.One;
             _rotationPickAngle = SimplifyAngle(pickingResult.RotationPickAngle);
             _rotationPickAngleOffset = SimplifyAngle(
@@ -382,6 +397,27 @@ namespace TombLib.Graphics
             _frozenRotateMatrixY = RotateMatrixY;
             _frozenRotateMatrixX = RotateMatrixX;
             _frozenRotateMatrixZ = RotateMatrixZ;
+        }
+
+        /// <summary>Gets what the drag changed since the press, or <see langword="null"/> while no handle is dragged.</summary>
+        public GizmoDrag? Drag
+        {
+            get
+            {
+                if (_mode == GizmoMode.None)
+                    return null;
+
+                var drag = new GizmoDrag(_mode, 0.0f);
+
+                if (drag.IsMove)
+                    return drag with { Amount = ArrowAxes.ToLocal(Position - _dragStart)[drag.Axis] };
+
+                if (drag.IsTurn)
+                    return drag with { Amount = SimplifyAngle(_rotationLastMouseAngle - _rotationPickAngle) * (180.0f / MathF.PI) };
+
+                int axis = GetScaleAxis();
+                return drag with { Amount = _scaleBase[axis] > 0.0f ? Scale[axis] / _scaleBase[axis] : 1.0f };
+            }
         }
 
         /// <returns>If the parent should be redrawn</returns>
@@ -404,6 +440,21 @@ namespace TombLib.Graphics
         private Matrix4x4 RotateMatrixY => Matrix4x4.Identity;
         private Matrix4x4 RotateMatrixX => RotateMatrixY * Matrix4x4.CreateRotationY(SupportRotationY ? RotationY : 0.0f);
         private Matrix4x4 RotateMatrixZ => RotateMatrixX * Matrix4x4.CreateRotationX(SupportRotationX ? RotationX : 0.0f);
+
+        private GizmoAxes ArrowAxes => ArrowsFollowTarget ? GizmoAxes.Of(TargetRotation) : GizmoAxes.World;
+        private GizmoAxes ScaleAxes => ScaleFollowsTarget ? GizmoAxes.Of(TargetRotation) : GizmoAxes.World;
+
+        /// <summary>Gets the rotation of the target, which the handles follow that are told to.</summary>
+        protected virtual Quaternion TargetRotation => Quaternion.Identity;
+
+        /// <summary>Gets a value indicating whether the arrows point along the axes of the target instead of those of the world. The new position stays one of the world.</summary>
+        protected virtual bool ArrowsFollowTarget => false;
+
+        /// <summary>
+        /// Gets a value indicating whether the scale handles point along the axes of the target instead of those of the world. Each handle changes the scale of its own axis then; along the world,
+        /// those of X and Z swap when the target is turned by a quarter.
+        /// </summary>
+        protected virtual bool ScaleFollowsTarget => false;
 
         // They are called both, just leave the implementation empty if not needed, don't use exceptions
         protected abstract void GizmoMove(Vector3 newPos);
@@ -456,6 +507,9 @@ namespace TombLib.Graphics
             public readonly GizmoMode HoveredMode;
             public readonly bool    DrawGizmo;
 
+            // The directions of the arrows and of the scale handles.
+            public readonly GizmoAxes ArrowAxes, ScaleAxes;
+
             // Rotation matrices applied to each ring. When ActiveMode is the
             // matching RotateX/Y/Z the renderer should use the frozen matrix
             // instead of the live one, so the ring stays visually pinned
@@ -497,6 +551,8 @@ namespace TombLib.Graphics
                 ActiveMode           = g._mode;
                 HoveredMode          = g._hoveredMode;
                 DrawGizmo            = g.DrawGizmo;
+                ArrowAxes            = g.ArrowAxes;
+                ScaleAxes            = g.ScaleAxes;
 
                 RotateMatrixY        = g.RotateMatrixY;
                 RotateMatrixX        = g.RotateMatrixX;

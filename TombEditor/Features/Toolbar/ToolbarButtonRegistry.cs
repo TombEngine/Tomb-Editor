@@ -61,6 +61,7 @@ internal static class ToolbarButtonRegistry
         // Camera
         new("CenterCamera", "ResetCamera"),
         new("ToggleFlyMode", "ToggleFlyMode", ToolbarButtonKind.Toggle),
+        new("GizmoFollowsObject", "GizmoFollowsObject", ToolbarButtonKind.Toggle, Flag: GizmoSettings.ArrowsFollowObject),
 
         // Draw flags
         new("DrawPortals", "DrawPortals", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowPortals),
