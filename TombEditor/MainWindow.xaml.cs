@@ -23,7 +23,6 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
-using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
@@ -34,10 +33,9 @@ using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.AgentBridge;
-using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
 
@@ -51,8 +49,6 @@ internal partial class MainWindow : Window, IShellCommands
     private readonly Panel3D _panel3D;
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
-    private readonly CommandStateRelay _stateRelay;
-    private readonly InteractiveCommandStates _commandStates;
     private readonly FloatingToolbox _objectBrushToolbox;
     private readonly ObjectBrushToolboxView _objectBrushView;
 
@@ -69,8 +65,7 @@ internal partial class MainWindow : Window, IShellCommands
     // The attachment through which the requests of the editor to the main window reach this window.
     private readonly IDisposable _shellAttachment;
 
-    private readonly CommandPaletteLauncher _commandPalette;
-    private readonly CommandPaletteBar _commandPaletteBar;
+    private readonly WindowCommands _commands;
 
     // XML snapshot of the dock layout as declared in MainWindow.xaml, captured the
     // first time the window finishes loading. Switching to "Default" deserializes
@@ -94,11 +89,7 @@ internal partial class MainWindow : Window, IShellCommands
     /// <param name="notifications">Shows messages to the user in the area of the 3D view.</param>
     /// <param name="levelFiles">Opens and saves the level files for the user.</param>
     /// <param name="droppedFiles">Opens files that are dropped on the window.</param>
-    /// <param name="commandFailures">Shows the failure of a command. The menu and the buttons run commands through the host, so it exists from the first click on.</param>
-    /// <param name="commandPalette">Opens the command palette.</param>
-    /// <param name="shortcuts">The texts of the shortcuts.</param>
-    /// <param name="commandStates">The rules of the menus and the toolbar.</param>
-    /// <param name="stateRelay">Tells the menus and the toolbar when a rule can have another answer.</param>
+    /// <param name="commands">The menus and the toolbar, the keys and the command palette of the window.</param>
     /// <param name="shell">Takes the requests of the editor to its main window.</param>
     /// <param name="panels">Gives the panels their services.</param>
     /// <param name="initializeViewports">
@@ -114,11 +105,7 @@ internal partial class MainWindow : Window, IShellCommands
         INotificationService notifications,
         LevelFileDialogs levelFiles,
         DroppedFiles droppedFiles,
-        CommandFailureReporter commandFailures,
-        CommandPaletteLauncher commandPalette,
-        ShortcutTexts shortcuts,
-        InteractiveCommandStates commandStates,
-        CommandStateRelay stateRelay,
+        WindowCommands commands,
         ShellCommands shell,
         DockPanels panels,
         bool initializeViewports = true,
@@ -132,26 +119,13 @@ internal partial class MainWindow : Window, IShellCommands
         _notifications = notifications;
         _levelFiles = levelFiles;
         _droppedFiles = droppedFiles;
-        _commandPalette = commandPalette;
-        _commandStates = commandStates;
-        _stateRelay = stateRelay;
-
-        // The container ends it with the program.
-        _ = commandFailures;
+        _commands = commands;
 
         if (initializeViewports)
             ViewportDevice.Configure(settings.Get(ViewportSettings.Backend));
 
-        _commandPaletteBar = new CommandPaletteBar(shortcuts, HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), localizationService);
-
-        _stateRelay.Attach(editor);
-        Closed += (_, _) =>
-        {
-            _stateRelay.Detach();
-            _commandStates.PanelShown = null;
-            _commandPalette.Detach();
-            _commandPaletteBar.Dispose();
-        };
+        CommandCenterBox paletteBox = _commands.Start();
+        Closed += (_, _) => _commands.Stop();
 
         InitializeComponent();
 
@@ -165,8 +139,8 @@ internal partial class MainWindow : Window, IShellCommands
         AttachAgents(agentSwitch);
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
-        DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
-        menuRow.Children.Insert(0, _commandPaletteBar.Box);
+        DockPanel.SetDock(paletteBox, Dock.Right);
+        menuRow.Children.Insert(0, paletteBox);
 
         // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
         FloatingWindowRescuer.Attach(dockManager);
@@ -229,7 +203,7 @@ internal partial class MainWindow : Window, IShellCommands
         // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
         FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
 
-        _ = TombEditorKeys.StartAsync(ServiceLocator.Current!, this, toolboxScopes, dockManager, editorDockManager);
+        _ = _commands.StartKeysAsync(this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
@@ -245,8 +219,7 @@ internal partial class MainWindow : Window, IShellCommands
         _editor.RaiseEvent(new Editor.InitEvent());
 
         // The check marks of the Window menu read the panels, which exist now.
-        _commandStates.PanelShown = IsPanelShown;
-        _stateRelay.NotifyPanelsChanged();
+        _commands.ShowState(IsPanelShown);
 
         // Capture the XAML-declared dock arrangement as the "Default" layout, then
         // restore the user's previously-selected custom layout (if any). Loaded fires
@@ -278,7 +251,7 @@ internal partial class MainWindow : Window, IShellCommands
         Loaded -= OnLoaded;
 
         // The palette is centered on the window, just below the menu row.
-        _commandPalette.Attach(this, () => menuRow.ActualHeight);
+        _commands.AttachPalette(this, () => menuRow.ActualHeight);
 
         _defaultDockState = SerializeDockState();
 
@@ -770,10 +743,10 @@ internal partial class MainWindow : Window, IShellCommands
     }
 
     // The paste item depends on what the clipboard holds, which it cannot tell the editor, so the menu asks again when it opens.
-    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyClipboardChanged();
+    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _commands.NotifyClipboardChanged();
 
     // A panel can be closed with its own button, which raises no event, so the checks of the Window menu are read again when it opens.
-    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyPanelsChanged();
+    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _commands.NotifyPanelsChanged();
 
     // Whether the panel that a command of the Window menu shows is shown, or null for a command that is no panel.
     private bool? IsPanelShown(string commandName)

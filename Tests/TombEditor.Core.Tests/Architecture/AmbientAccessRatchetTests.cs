@@ -23,17 +23,16 @@ public sealed class AmbientAccessRatchetTests
     {
         ["TombEditor: Editor.Instance"] = 1,
         ["TombEditor: Editor.Service"] = 12,
-        ["TombEditor: ServiceLocator"] = 8,
+        ["TombEditor: ServiceLocator"] = 7,
         ["TombEditor: Service lookup"] = 13,
         ["TombEditor: Mutable static state"] = 4,
 
-        ["TombEditor/Agent: EditorAccessor"] = 5,
+        ["TombEditor/Agent: EditorAccessor"] = 4,
         ["TombEditor/Agent: Service lookup"] = 6,
 
-        ["TombEditor/Commands: EditorAccessor"] = 4,
         ["TombEditor/Commands: Editor.Service"] = 4,
         ["TombEditor/Commands: ServiceLocator"] = 5,
-        ["TombEditor/Commands: Service lookup"] = 11,
+        ["TombEditor/Commands: Service lookup"] = 4,
         ["TombEditor/Commands: Mutable static state"] = 3,
 
         ["TombEditor/Composition: Editor.Instance"] = 1,

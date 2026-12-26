@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -125,7 +126,7 @@ public class RoomStructureStepUndoTests
 
         scenario.Editor.EditorEventRaised += eventObject => events.Add(eventObject.GetType().Name);
 
-        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Editor, () => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
+        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Editor.Service<INotificationService>(), () => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
         Assert.AreEqual(before, scenario.Fingerprint);
         Assert.AreEqual(unsavedBefore, scenario.Editor.HasUnsavedChanges);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);

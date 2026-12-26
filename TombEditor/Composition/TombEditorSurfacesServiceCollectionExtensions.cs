@@ -1,10 +1,10 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Commands;
+using TombEditor.Events;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 
@@ -17,7 +17,7 @@ public static class TombEditorSurfacesServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the clipboard query, the rules of the state of the commands (<see cref="InteractiveCommandStates"/>), the commands that the surfaces bind (<see cref="EditorSurfaceBindings"/>,
-    /// <see cref="HostedCommands"/>) and the relay that tells them when to ask the rules again (<see cref="CommandStateRelay"/>).
+    /// <see cref="HostedCommands"/>) the relay that tells them when to ask the rules again (<see cref="CommandStateRelay"/>), and the commands of the main window (<see cref="WindowCommands"/>).
     /// </summary>
     /// <param name="services">The service collection, with the command host slice and the key bindings slice.</param>
     /// <returns>The service collection.</returns>
@@ -30,9 +30,10 @@ public static class TombEditorSurfacesServiceCollectionExtensions
         services.AddSingleton(static provider => new CommandStateRelay(
             provider.GetRequiredService<CommandHost>(),
             provider.GetRequiredService<InteractiveCommandStates>(),
-            provider.GetRequiredService<IMessenger>(),
+            provider.GetRequiredService<ViewMessages>(),
             provider.GetService<IUiDispatcher>()));
         services.AddSingleton<EditorSurfaceBindings>();
+        services.AddSingleton<WindowCommands>();
 
         return services;
     }

@@ -11,9 +11,9 @@ namespace TombEditor.Commands;
 /// locked. It carries the message that the user saw as a toast before the core existed, and the kind of that toast.
 /// </summary>
 /// <remarks>
-/// A core is an Action and shows nothing, so it throws this instead of sending the message. The interactive wrapper of the command catches it with <see cref="ReportOn(Editor, Action)"/> and sends the message with
-/// <see cref="Editor.SendMessage"/>, so the toast of the old command is the same text of the same kind. Run through the host by an agent, the exception ends the run as unavailable, with the message
-/// as the reason. A wrapper that calls a core without <see cref="ReportOn(Editor, Action)"/> lets the exception escape its Interactive command: the run ends as failed and the failure reporter shows an error box.
+/// A core is an Action and shows nothing, so it throws this instead of sending the message. The interactive wrapper of the command catches it with <see cref="ReportOn"/> and shows the message with
+/// <see cref="INotificationService"/>, so the toast of the old command is the same text of the same kind. Run through the host by an agent, the exception ends the run as unavailable, with the message
+/// as the reason. A wrapper that calls a core without <see cref="ReportOn"/> lets the exception escape its Interactive command: the run ends as failed and the failure reporter shows an error box.
 /// </remarks>
 public sealed class CommandRefusedException : Exception
 {
@@ -31,18 +31,11 @@ public sealed class CommandRefusedException : Exception
     public PopupType Popup { get; }
 
     /// <summary>
-    /// Shows the refusal to the user as the old command did.
-    /// </summary>
-    /// <param name="editor">The editor that shows the toast.</param>
-    public void Report(Editor editor)
-        => editor.SendMessage(Message, Popup);
-
-    /// <summary>
-    /// Runs a core and shows its refusal, if it throws one, as the toast of the old command.
+    /// Runs a core and shows its refusal, if it throws one, as the toast of the old command. This is the catch of every interactive wrapper of a command group.
     /// </summary>
     /// <param name="notifications">Shows the toast.</param>
     /// <param name="core">The call of the core.</param>
-    /// <returns><see langword="true"/> when the core refused and the toast was shown; otherwise, <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> when the core refused and the toast was shown, so a wrapper can leave out what follows (selecting what the command made, for example); otherwise, <see langword="false"/>.</returns>
     public static bool ReportOn(INotificationService notifications, Action core)
     {
         try
@@ -54,28 +47,6 @@ public sealed class CommandRefusedException : Exception
         catch (CommandRefusedException refusal)
         {
             notifications.NotifyOrClear(refusal.Message, refusal.Popup);
-
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// Runs a core and shows its refusal, if it throws one, as the toast of the old command. This is the catch of every interactive wrapper of a command group.
-    /// </summary>
-    /// <param name="editor">The editor that shows the toast.</param>
-    /// <param name="core">The call of the core.</param>
-    /// <returns><see langword="true"/> when the core refused and the toast was shown, so a wrapper can leave out what follows (selecting what the command made, for example); otherwise, <see langword="false"/>.</returns>
-    public static bool ReportOn(Editor editor, Action core)
-    {
-        try
-        {
-            core();
-
-            return false;
-        }
-        catch (CommandRefusedException refusal)
-        {
-            refusal.Report(editor);
 
             return true;
         }

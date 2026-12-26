@@ -19,6 +19,8 @@ using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
 
 namespace TombEditor.Tests.KeyBindings;
 
@@ -46,7 +48,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                UiPump.Await(provider.GetRequiredService<TombEditorKeys>().StartAsync(window, []));
 
                 var texts = provider.GetRequiredService<ShortcutTexts>();
 
@@ -100,7 +102,7 @@ public class TombEditorKeysStartTests
 
                     try
                     {
-                        UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                        UiPump.Await(provider.GetRequiredService<TombEditorKeys>().StartAsync(window, []));
                     }
                     finally
                     {
@@ -113,10 +115,10 @@ public class TombEditorKeysStartTests
                 StringAssert.Contains(messages[0].Text, "default shortcuts apply");
                 Assert.AreEqual("this is not json", File.ReadAllText(file), "The file is left as it is.");
 
-                // A start that fails: the reporter cannot be built without the message service.
+                // A start that fails: a part of the program declares its keys wrongly.
                 messages.Clear();
 
-                using (ServiceProvider provider = CreateProviderWithoutMessages(editor))
+                using (ServiceProvider provider = CreateProviderWithBrokenKeys(editor))
                 {
                     Window window = OffscreenWindow.Create();
 
@@ -124,7 +126,7 @@ public class TombEditorKeysStartTests
 
                     try
                     {
-                        UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                        UiPump.Await(provider.GetRequiredService<TombEditorKeys>().StartAsync(window, []));
                     }
                     finally
                     {
@@ -183,7 +185,7 @@ public class TombEditorKeysStartTests
 
                 try
                 {
-                    UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                    UiPump.Await(provider.GetRequiredService<TombEditorKeys>().StartAsync(window, []));
 
                     Assert.AreEqual(1, messages.Count(static message => message.Type == PopupType.Warning && message.Text.Contains("default shortcuts apply", StringComparison.Ordinal)), "The refusal is shown.");
                     Assert.AreEqual(0, messages.Count(static message => message.Type == PopupType.Error), "The start did not fail.");
@@ -220,11 +222,13 @@ public class TombEditorKeysStartTests
     private static void RecordNotifications(IServiceProvider provider, List<NotificationPostedMessage> messages)
         => provider.GetRequiredService<IMessenger>().Register<List<NotificationPostedMessage>, NotificationPostedMessage>(messages, static (log, message) => log.Add(message));
 
-    private static ServiceProvider CreateProviderWithoutMessages(Editor editor)
+    private static ServiceProvider CreateProviderWithBrokenKeys(Editor editor)
     {
         var services = new ServiceCollection();
 
-        services.AddTombEditor(() => editor, Path.Combine(Path.GetTempPath(), "te-keys-nomsg-" + Guid.NewGuid().ToString("N") + ".json"));
+        services.AddSingleton(new Mock<IMessageService>().Object);
+        services.AddTombEditor(() => editor, Path.Combine(Path.GetTempPath(), "te-keys-broken-" + Guid.NewGuid().ToString("N") + ".json"));
+        services.AddKeyBindingContributor<BrokenKeyContributor>();
 
         return services.BuildServiceProvider();
     }
@@ -250,5 +254,13 @@ public class TombEditorKeysStartTests
             Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome, "No editor exists.");
             messages.Verify(static service => service.ShowError(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         });
+    }
+
+    /// <summary>A contributor whose declarations cannot be read.</summary>
+    public sealed class BrokenKeyContributor : IKeyBindingContributor
+    {
+        /// <inheritdoc/>
+        public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+            => throw new InvalidOperationException("The keys of the test are broken.");
     }
 }

@@ -10,8 +10,10 @@ using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -168,8 +170,10 @@ public class CommandGroupSeamTests
                 toasts.Add((message.Type, message.Message));
         };
 
-        new CommandRefusedException("Climbing is not supported in current game version.", PopupType.Info).Report(editor);
-        new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error).Report(editor);
+        var notifications = editor.Service<INotificationService>();
+
+        _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Climbing is not supported in current game version.", PopupType.Info));
+        _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
 
         CollectionAssert.AreEqual(
             new[] { (PopupType.Info, "Climbing is not supported in current game version."), (PopupType.Error, "Please select a valid group of sectors.") },
@@ -217,7 +221,7 @@ public class CommandGroupSeamTests
     [TestMethod]
     public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
     {
-        var states = new InteractiveCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
+        var states = TestCommandStates.CreateWithoutLevel();
         var runner = new InteractiveCommandRunner(new Mock<ILevelSessionHost>().Object);
 
         InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), runner, states));
@@ -462,7 +466,7 @@ public class CommandGroupSeamTests
     }
 
     /// <summary>A contributor of the test with two interactive ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
-    public sealed class RefusingInteractiveContributor(EditorAccessor editor) : ICommandContributor
+    public sealed class RefusingInteractiveContributor(INotificationService notifications) : ICommandContributor
     {
         /// <inheritdoc/>
         public string Contributor => "refusing";
@@ -470,7 +474,7 @@ public class CommandGroupSeamTests
         /// <inheritdoc/>
         public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
         {
-            yield return CreateCommand("standin.legacy-caught", () => CommandRefusedException.ReportOn(editor.Current, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error)));
+            yield return CreateCommand("standin.legacy-caught", () => CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error)));
             yield return CreateCommand("standin.legacy-escaped", static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
         }
 

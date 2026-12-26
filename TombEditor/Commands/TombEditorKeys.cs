@@ -1,15 +1,14 @@
 #nullable enable
 
 using AvalonDock;
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings.Wpf;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
-using TombEditor.Composition;
 using TombEditor.Notifications;
+using TombEditor.Viewport;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
@@ -34,7 +33,23 @@ namespace TombEditor.Commands;
 /// that an accent processed, and host code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does.
 /// </para>
 /// </remarks>
-public static class TombEditorKeys
+/// <param name="bindings">Loads the key bindings.</param>
+/// <param name="shortcuts">The texts of the shortcuts, which follow the key bindings.</param>
+/// <param name="highlightKeys">The keys that end the highlight of a split, which follow the key bindings.</param>
+/// <param name="failures">Shows the user a command that failed. It listens from its creation on, so it exists before the first key can run a command.</param>
+/// <param name="focus">Tells whether the keyboard focus is outside a text input.</param>
+/// <param name="viewport">What the 3D view shows, which decides what a key does.</param>
+/// <param name="camera">The requests to the camera, which a key can end a preview with.</param>
+/// <param name="notifications">Shows the user what is wrong with the keys, in an area that does not stop the work.</param>
+internal sealed class TombEditorKeys(
+    WorkbenchKeyBindingsFactory bindings,
+    ShortcutTexts shortcuts,
+    SplitHighlightKeys highlightKeys,
+    CommandFailureReporter failures,
+    IEditorFocusProbe focus,
+    IViewportService viewport,
+    ICameraRequests camera,
+    INotificationService notifications)
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -82,25 +97,24 @@ public static class TombEditorKeys
     /// <summary>
     /// Loads the key bindings and attaches them to the window. A failure reaches the user, and the editor works with its menus and buttons.
     /// </summary>
-    /// <param name="provider">The services.</param>
     /// <param name="window">The main window, whose key presses are routed.</param>
     /// <param name="scopes">The roots of the floating toolboxes, which are routed too (see <see cref="Attach"/>).</param>
     /// <param name="managers">The docking managers whose floating windows are routed too.</param>
     /// <returns>A task that ends when the shortcuts work. It never faults.</returns>
-    public static async Task StartAsync(IServiceProvider provider, Window window, IEnumerable<FrameworkElement> scopes, params DockingManager[] managers)
+    public async Task StartAsync(Window window, IEnumerable<FrameworkElement> scopes, params DockingManager[] managers)
     {
         try
         {
-            WorkbenchKeyBindings keys = await provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+            WorkbenchKeyBindings keys = await bindings.GetAsync();
 
-            provider.GetRequiredService<ShortcutTexts>().Attach(keys);
-            provider.GetRequiredService<SplitHighlightKeys>().Attach(keys);
+            // The reporter works by being there.
+            _ = failures;
 
-            // The reporter listens from its creation on, so it exists before the first key can run a command.
-            _ = provider.GetRequiredService<CommandFailureReporter>();
+            shortcuts.Attach(keys);
+            highlightKeys.Attach(keys);
 
-            var accessor = provider.GetRequiredService<EditorAccessor>();
-            var gate = new TombEditorKeyGate(() => accessor.IsAvailable ? accessor.Current : null, keys, provider.GetRequiredService<IEditorFocusProbe>());
+            var gateCamera = new KeyGateCamera(viewport, camera);
+            var gate = new TombEditorKeyGate(() => gateCamera, keys, focus);
             WorkbenchKeyRouter router = CreateRouter(keys, gate);
 
             Attach(router, window, scopes, managers);
@@ -111,18 +125,13 @@ public static class TombEditorKeys
             if (keys.RejectionReason is { } reason)
             {
                 s_logger.Warn("The key file was refused: {0}", reason);
-                Notify(provider, $"The keyboard shortcuts file was not read, so the default shortcuts apply and changes are not saved until it is fixed: {reason}", PopupType.Warning);
+                notifications.Notify($"The keyboard shortcuts file was not read, so the default shortcuts apply and changes are not saved until it is fixed: {reason}", PopupType.Warning);
             }
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             s_logger.Error(exception, "The keyboard shortcuts could not be started.");
-            Notify(provider, $"The keyboard shortcuts could not be started, so the keys do not work: {exception.Message}", PopupType.Error);
+            notifications.Notify($"The keyboard shortcuts could not be started, so the keys do not work: {exception.Message}", PopupType.Error);
         }
     }
-
-    // A message in the area of the editor that does not stop the user; with no main window yet nothing shows it, and the log has it. A provider without the notifications
-    // (a test rig) shows nothing either: this runs in the catch of StartAsync, which must not fault.
-    private static void Notify(IServiceProvider provider, string message, PopupType type)
-        => provider.GetService<INotificationService>()?.Notify(message, type);
 }

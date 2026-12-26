@@ -63,7 +63,7 @@ internal partial class MainWindow
     {
         if (messageId == WmClipboardUpdate)
         {
-            _stateRelay.NotifyClipboardChanged();
+            _commands.NotifyClipboardChanged();
             return IntPtr.Zero;
         }
 
@@ -132,7 +132,7 @@ internal partial class MainWindow
             ToggleAnchorable(ContentIdForPanelName(name));
 
         // The check marks of the Window menu read the panels.
-        _stateRelay.NotifyPanelsChanged();
+        _commands.NotifyPanelsChanged();
     }
 
     void IShellCommands.SwitchLayout(int layoutIndex)
@@ -142,7 +142,7 @@ internal partial class MainWindow
         => ActivateSearch(containerName);
 
     void IShellCommands.ShowCommandPalette()
-        => _commandPalette.Show();
+        => _commands.ShowPalette();
 
     // The 3D view is not drawn while its geometry is rebuilt (SmartBuildGeometry while geometry is dragged, and the undo of geometry): it would draw half-rebuilt geometry,
     // which shows as the view breaking into horizontal stripes.
@@ -162,6 +162,6 @@ internal partial class MainWindow
     private void SwitchLayout(int layoutIndex)
     {
         ApplyLayoutByIndex(layoutIndex);
-        _stateRelay.NotifyPanelsChanged();
+        _commands.NotifyPanelsChanged();
     }
 }

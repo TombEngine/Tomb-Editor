@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Diagnostics.CodeAnalysis;
-using Keys = TombLib.Input.EditorKey;
 using TombEditor.Sessions;
 using TombLib.Services;
 
@@ -14,8 +13,6 @@ public class CommandArgs
 
     /// <summary>The window that owns the dialogs of the command, or <see langword="null"/> for none.</summary>
     public IWindowOwner? Window;
-
-    public Keys KeyData = Keys.None;
 
     public CommandArgs() { }
 

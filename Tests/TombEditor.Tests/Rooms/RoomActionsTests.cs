@@ -2,6 +2,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -437,7 +438,7 @@ public sealed class RoomActionsTests
     {
         Room? made = null;
 
-        CommandRefusedException.ReportOn(scenario.Editor, () => made = scenario.Editor.Service<AdjoiningRooms>().Make(room, selection, direction, grid, depth, select, flattenArea));
+        CommandRefusedException.ReportOn(scenario.Editor.Service<INotificationService>(), () => made = scenario.Editor.Service<AdjoiningRooms>().Make(room, selection, direction, grid, depth, select, flattenArea));
 
         return made;
     }

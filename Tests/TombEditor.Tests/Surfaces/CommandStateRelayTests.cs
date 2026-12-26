@@ -1,5 +1,7 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Reflection;
 using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
@@ -118,6 +120,22 @@ public class CommandStateRelayTests
     }
 
     [TestMethod]
+    public void TheRelayHearsEveryMessageThatARuleNames()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = Rig.Create();
+
+            MethodInfo isRegistered = typeof(IMessengerExtensions).GetMethods().Single(static method => method.Name == nameof(IMessengerExtensions.IsRegistered) && method.GetGenericArguments().Length == 1);
+            var messenger = rig.Editor.Service<IMessenger>();
+
+            string[] unheard = [.. rig.States.MessageTypes.Where(type => isRegistered.MakeGenericMethod(type).Invoke(null, [messenger, rig.Relay]) is not true).Select(static type => type.Name)];
+
+            Assert.AreEqual(0, unheard.Length, "Messages that a rule names and the relay does not hear: " + string.Join(", ", unheard));
+        });
+    }
+
+    [TestMethod]
     public void EveryCommandThatTheRulesNameIsACommandOfTheHost()
     {
         StaUiThread.Run(() =>
@@ -150,7 +168,7 @@ public class CommandStateRelayTests
             States = _provider.GetRequiredService<InteractiveCommandStates>();
             Relay = _provider.GetRequiredService<CommandStateRelay>();
 
-            Relay.Attach(Editor);
+            Relay.Attach();
             Host.Runner.CommandStateChanged += (_, e) => Notices.Add(e.CommandId);
         }
 

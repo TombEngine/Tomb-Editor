@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 
 namespace TombEditor.Tests.Surfaces;
 
@@ -70,7 +71,7 @@ public partial class CommandIdSourceTests
     public void EveryCommandThatTheToolbarAndTheRulesName_IsACommand_AndEveryToggleHasACheckedRule()
     {
         HashSet<string> known = KnownIds();
-        var states = new InteractiveCommandStates(new TombEditor.Composition.EditorAccessor(static () => null), new TestClipboard());
+        var states = TestCommandStates.CreateWithoutLevel();
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs.Where(static spec => spec.Kind != ToolbarButtonKind.DrawObjectsMenu))
         {

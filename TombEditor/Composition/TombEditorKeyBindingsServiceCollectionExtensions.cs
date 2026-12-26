@@ -39,6 +39,7 @@ public static class TombEditorKeyBindingsServiceCollectionExtensions
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<SplitHighlightKeys>();
+        services.AddSingleton<TombEditorKeys>();
 
         return services;
     }
