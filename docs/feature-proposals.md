@@ -209,11 +209,16 @@ once more on top, which adds the rest.
 
 **The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
 
-- First imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light (`MergedGeometryLight`), so the view takes the
-  same code, in the background when a light changes.
-- Then moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
+- **Built:** imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light, and the view takes the same code
+  (`ObjectVertexLight`): each such object gets a mesh of its own with the light in the colors of its vertices. `RoomLitObjects` makes the light in the frames, about 4 ms in each, and an object
+  keeps its old light until the new one is ready.
+- **Not exact:** the portals do not blend these objects, and in the classic engines a vertex of imported geometry at the same place as one of the room or of another object is joined with it
+  by the build and takes its light. TR5: the build writes the light of these objects to fields that are not in a TR5 file, so they should be black there; the view shows the light as meant.
+- **Next:** moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
   the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
-- The time of a frame and of a changed light is measured before the switch is on by default.
+- **Off by default**, by measurement (processor time, a room of 20 x 20 sectors with 8 lights, a busy machine). With 100 merged statics of 300 vertices a frame took 1.3 ms and not 1.0, and a
+  frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. Faster
+  would be: only the vertices that the changed light reaches, as `LitRoomState` does it for rooms, and one draw for all lit objects.
 
 ## 12. The gizmo
 

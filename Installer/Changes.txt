@@ -89,6 +89,7 @@ Tomb Editor - changes and improvements:
  * Added a crosshair in the middle of the 3D view during fly mode. "Draw crosshair in Fly Mode" in the options turns it off.
  * Changed the lighting mode of the 3D view to show the light at portals as the game does: it fades from one room to the other.
  * Changed the lighting mode of the 3D view to show room light above 1.0 as each game engine draws it.
+ * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: merged static meshes, and imported geometry that is calculated from the room lights, are lit as in the game. It is off at first.
  * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
  * Changed the lists of object files, sound catalogs and sample paths in the level settings: rows are moved with the Move up and Move down buttons only, not by dragging.

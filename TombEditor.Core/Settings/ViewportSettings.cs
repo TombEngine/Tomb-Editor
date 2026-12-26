@@ -99,6 +99,10 @@ public static class ViewportSettings
         "viewport.showRealTintForObjects", RenderingGroup, true,
         "Show real tint of objects", "Tints the objects with their color, as the engine does.");
 
+    public static SettingDescriptor<bool> ShowRoomLightsOnObjects { get; } = Flag(
+        "viewport.showRoomLightsOnObjects", RenderingGroup, false,
+        "Show room lights on objects", "Lights merged static meshes, and imported geometry that is calculated from the room lights, as the game shows them. It needs the real tint of objects.");
+
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,
         "Show light radius", "Draws the radius of the selected light.");
@@ -275,8 +279,8 @@ public static class ViewportSettings
     [
         Backend, Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
-        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom, SelectSplitSectorHalves,
-        RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
+        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
+        SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
         DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowCardinalDirections, ShowMoveables,
         ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,

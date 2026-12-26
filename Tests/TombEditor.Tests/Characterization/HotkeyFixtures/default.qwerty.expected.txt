@@ -59,6 +59,7 @@ DrawAllRooms: -
 DrawBoundingBoxes: -
 DrawCardinalDirections: -
 DrawExtraBlendingModes: -
+DrawFlyModeCrosshair: -
 DrawGhostBlocks: -
 DrawHorizon: -
 DrawIllegalSlopes: -
@@ -285,6 +286,7 @@ ShowLighting: -
 ShowObjectList: -
 ShowPalette: -
 ShowRealTintForObjects: -
+ShowRoomLightsOnObjects: -
 ShowRoomOptions: -
 ShowSectorOptions: -
 ShowStatistics: -

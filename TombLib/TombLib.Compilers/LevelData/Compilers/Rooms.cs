@@ -156,9 +156,6 @@ namespace TombLib.LevelData.Compilers
             Colors = [.. room.Vertices.Select(rules.Read)]
         };
 
-        private Vector3 CalculateLightForCustomVertex(Room room, Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-            => MergedGeometryLight.Sum(room, position, normal, forImportedGeometry, ambientColor) * (1.0f / 128.0f);
-
         private tr_room BuildRoom(Room room)
         {
             tr_color roomAmbientColor = PackColorTo24Bit(room.Properties.AmbientLight);
@@ -335,7 +332,6 @@ namespace TombLib.LevelData.Compilers
                             continue;
 
                         bool interpretShadesAsEffect = entry.InterpretShadesAsEffect;
-                        bool clearShades = entry.ClearShades;
                         int meshVertexBase = roomVertices.Count;
                         var worldTransform = staticMesh.RotationMatrix *
                                              Matrix4x4.CreateTranslation(staticMesh.Position);
@@ -352,7 +348,7 @@ namespace TombLib.LevelData.Compilers
                             Vector3 normal = MathC.HomogenousTransform(wadStatic.Mesh.VertexNormals[j], normalTransform);
                             normal = Vector3.Normalize(normal);
                             int lightingEffect = 0;
-                            float shade = 1.0f;
+                            float shade = ObjectLight.ShadeOfClassicStatic(wadStatic.Mesh, j, entry, roomRules.HasVertexEffects);
                             if (interpretShadesAsEffect && roomRules.HasVertexEffects)
                             {
                                 if (j < wadStatic.Mesh.VertexColors.Count)
@@ -364,10 +360,6 @@ namespace TombLib.LevelData.Compilers
                             }
                             else
                             {
-                                // If we have vertex colors, use them as a luma factor for the resulting vertex color
-                                if (!clearShades && j < wadStatic.Mesh.VertexColors.Count)
-                                    shade = wadStatic.Mesh.VertexColors[j].GetLuma();
-
                                 // Use native wad2 vertex effect values to assign vertex flags.
                                 // Since legacy engines doesn't support individual values, we convert any value to a flag.
 
@@ -380,21 +372,7 @@ namespace TombLib.LevelData.Compilers
                                         lightingEffect |= 0x4000; // Glow
                                 }
                             }
-                            Vector3 color;
-                            if (!entry.TintAsAmbient)
-                            {
-                                color = CalculateLightForCustomVertex(room, position, normal, false, room.Properties.AmbientLight * 128);
-                                // Apply Shade factor
-                                color *= shade;
-                                // Apply Instance Color
-                                color *= staticMesh.Color;
-                            }
-                            else
-                            {
-                                color = CalculateLightForCustomVertex(room, position, normal, false, staticMesh.Color * 128);
-                                //Apply Shade factor
-                                color *= shade;
-                            }
+                            Vector3 color = ObjectLight.OfClassicStatic(room, staticMesh, entry, shade, position, normal);
                             var vertexColor = PackLightColor(color, _level.Settings);
                             var trVertex = new tr_room_vertex
                             {
@@ -497,6 +475,7 @@ namespace TombLib.LevelData.Compilers
                             Vector3 normal = MathC.HomogenousTransform(vertex.Normal, normalTransform);
                             normal = Vector3.Normalize(normal);
 
+                            var color = PackLightColor(ObjectLight.OfImported(room, geometry, vertex.Color, position, normal), _level.Settings);
                             var trVertex = new tr_room_vertex
                             {
                                 Position = new tr_vertex
@@ -505,36 +484,10 @@ namespace TombLib.LevelData.Compilers
                                     Y = (short)-(position.Y + room.WorldPos.Y),
                                     Z = (short)position.Z
                                 },
-                                Lighting1 = 0,
-                                Lighting2 = 0,
+                                Lighting1 = color.Item1,
+                                Lighting2 = color.Item2,
                                 Attributes = 0
                             };
-
-                            // Pack the light according to chosen lighting model
-                            if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
-                            {
-                                var color = PackLightColor(vertex.Color * geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else if (geometry.LightingModel == ImportedGeometryLightingModel.CalculateFromLightsInRoom)
-                            {
-                                var color = PackLightColor(CalculateLightForCustomVertex(room, position, normal, true, room.Properties.AmbientLight * geometry.Color * 128), _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else if (geometry.LightingModel == ImportedGeometryLightingModel.TintAsAmbient)
-                            {
-                                var color = PackLightColor(geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
-                            else
-                            {
-                                var color = PackLightColor(room.Properties.AmbientLight * geometry.Color, _level.Settings);
-                                trVertex.Lighting1 = color.Item1;
-                                trVertex.Lighting2 = color.Item2;
-                            }
 
                             indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, roomVertices));
                             currentMeshIndexCount++;

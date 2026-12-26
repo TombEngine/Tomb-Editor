@@ -30,6 +30,9 @@ internal partial class Panel3D
         var rooms = CollectVisibleRooms();
 
         _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine), rooms);
+
+        if (_levelRenderer.HasUnfinishedLight)
+            Invalidate();
     }
 
     /// <summary>Takes the camera of the next frame: the matrix that the frame is drawn with, and that the pointer picks with until the frame after it.</summary>
@@ -105,6 +108,7 @@ internal partial class Panel3D
             bilinearFilter: BilinearFilter,
             showBrushTextures: view.Brush.ShowTextures,
             showRealTintForObjects: ShowRealTintForObjects,
+            showRoomLightsOnObjects: ShowRoomLightsOnObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f);

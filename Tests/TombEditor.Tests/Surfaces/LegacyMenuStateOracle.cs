@@ -111,11 +111,12 @@ internal sealed class LegacyMenuStateOracle : IDisposable
     public void UpdatePaste()
         => SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
 
-    /// <summary>The View menu opened: the check marks of its two toggles.</summary>
+    /// <summary>The View menu opened: the check marks of its three toggles.</summary>
     public void OpenViewMenu()
     {
         SetChecked("DrawWhiteTextureLightingOnly", _workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly));
         SetChecked("ShowRealTintForObjects", _workspace.Settings.Get(ViewportSettings.ShowRealTintForObjects));
+        SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>

@@ -1913,3 +1913,6 @@ had to leave out.
 15. Lighting mode with a light of intensity 2 close to a wall with a dark and a bright texture, in a Tomb Engine level and in a TR4 level, with Vulkan, DirectX 11 and
     OpenGL. Tomb Engine: the texture gets brighter and its black stays black. TR4: it gets a little milky. No flicker and no stripes on the bright faces
     while the camera moves. A selected and a highlighted bright sector look like others. Compare with the game.
+16. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
+    brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
+    selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.

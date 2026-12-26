@@ -415,7 +415,7 @@ The most useful first. Nothing of it is begun.
   it builds such a room again.
 - **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
 - **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
-  [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+  [feature-proposals.md](feature-proposals.md). For merged ones they are built (`RenderScene.ShowRoomLightsOnObjects`), but the pictures of `view.look` do not use them yet.
 - **`build.slope` through a corner**: take diagonal walls along and move their open halves with the slope.
 - **Tiles that belong together corner by corner**, such as a set of 16 for broken walls: a command that lays them from a list of broken corners, or a
   check that takes the set and names the corners that do not agree.

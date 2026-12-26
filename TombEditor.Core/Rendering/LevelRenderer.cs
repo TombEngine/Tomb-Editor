@@ -181,6 +181,15 @@ public sealed class LevelRenderer : IDisposable
 
     private readonly List<(RoomMesh Mesh, int FirstInstance)> _drawnRooms = [];
 
+    /// <summary>
+    /// Gets a value indicating whether each frame waits until the light of all objects is made, for a picture that is drawn once. Otherwise <see cref="HasUnfinishedLight"/> tells when
+    /// another frame is needed.
+    /// </summary>
+    public bool FinishesObjectLight { get; init; }
+
+    /// <summary>Gets a value indicating whether an object of the last frame still has the light from before a change, so another frame should follow.</summary>
+    public bool HasUnfinishedLight => _objects?.HasUnfinishedLight == true;
+
     public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry, bool safeMode = false)
     {
         _device = device;
@@ -391,7 +400,7 @@ public sealed class LevelRenderer : IDisposable
                 DrawRoom(cl, mesh, mesh.SolidEnd, mesh.CutoutEnd, firstInstance);
 
             // Objects must establish depth and color before room faces blend over them.
-            _objects?.Render(cl, visibleRooms, scene, _atlas);
+            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight);
 
             if (_drawnRooms.Exists(room => room.Mesh.VertexCount > room.Mesh.CutoutEnd))
                 cl.SetPipeline(_roomTransparentPipeline);

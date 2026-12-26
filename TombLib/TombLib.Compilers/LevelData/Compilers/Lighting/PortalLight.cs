@@ -27,7 +27,7 @@ public abstract class PortalLight
 
     /// <summary>Makes the light for the engine of a level.</summary>
     /// <param name="level">The level.</param>
-    public static PortalLight For(Level level) => level.IsTombEngine
+    public static PortalLight For(Level level) => CompilerChoice.IsTombEngine(level)
         ? new CompilerPortalLight<TombEngineVertex, Vector3>(level, new TombEnginePortalLightRules())
         : new CompilerPortalLight<tr_room_vertex, uint>(level, new ClassicPortalLightRules(level.Settings));
 

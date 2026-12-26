@@ -58,6 +58,7 @@ internal static class CommandIcons
         ["BilinearFilter"] = "General/blur",
         ["DrawWhiteTextureLightingOnly"] = "Actions/DrawUntexturedLights",
         ["ShowRealTintForObjects"] = "Actions/StaticTint",
+        ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
         ["DrawIllegalSlopes"] = "General/Warning",
         ["DrawSeamCracks"] = "Misc/wireframe",
         ["DrawSlideDirections"] = "Actions/Slide",

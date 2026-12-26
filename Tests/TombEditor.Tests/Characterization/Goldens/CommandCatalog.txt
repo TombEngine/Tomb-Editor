@@ -1,4 +1,4 @@
-commands: 346
+commands: 348
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -61,6 +61,7 @@ DrawAllRooms | View | Draw all rooms | -
 DrawBoundingBoxes | View | Draw bounding boxes | -
 DrawCardinalDirections | View | Draw cardinal directions | -
 DrawExtraBlendingModes | View | Draw extra blending modes | -
+DrawFlyModeCrosshair | View | Draw crosshair in fly mode | -
 DrawGhostBlocks | View | Draw ghost blocks | -
 DrawHorizon | View | Draw horizon | -
 DrawIllegalSlopes | View | Draw illegal slopes | -
@@ -305,6 +306,7 @@ ShowLighting | Windows | Show lighting | -
 ShowObjectList | Windows | Show object list | -
 ShowPalette | Windows | Show palette | -
 ShowRealTintForObjects | View | Show real tint for objects | -
+ShowRoomLightsOnObjects | View | Show room lights on objects | -
 ShowRoomOptions | Windows | Show room options | -
 ShowSectorOptions | Windows | Show sector options | -
 ShowStatistics | Windows | Statistics display | -
@@ -403,6 +405,7 @@ View > Relocate camera [RelocateCamera]
 View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
+View > Show room lights on objects [ShowRoomLightsOnObjects]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -548,9 +551,11 @@ HideTransparentFaces | HideTransparentFaces | Toggle | flag viewport.hideTranspa
 BilinearFilter | BilinearFilter | Toggle | flag viewport.bilinearFilter
 DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag viewport.showLightingWhiteTextureOnly
 DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintForObjects
+DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
+DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
 DrawObjects | - | DrawObjectsMenu | -

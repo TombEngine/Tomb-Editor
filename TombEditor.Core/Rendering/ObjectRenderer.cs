@@ -25,7 +25,9 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly WadSceneGeometry _geometry;
     private readonly PipelineDesc _pipeline;
     private readonly PipelineHandle[] _materials = new PipelineHandle[6];
-    private readonly List<ObjectVertex>[] _vertices = [[], [], [], []];
+
+    // By MaterialIndex, and then the faces that add the light above 1.0 to a lit object: with one side and with two.
+    private readonly List<ObjectVertex>[] _vertices = [[], [], [], [], [], []];
     private readonly List<ObjectVertex> _combined = [];
     private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount)> _groups = [];
     private (GpuMesh Mesh, int InstanceOffset)? _opaqueSelection;
@@ -39,6 +41,10 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly Dictionary<WadStatic,        GpuMesh> _statics    = new();
     private readonly Dictionary<WadMoveable,      GpuMesh> _moveables  = new();
     private readonly Dictionary<ImportedGeometry, GpuMesh> _imported   = new();
+
+    // A mesh for each object that the lights of its room light, with the light baked in.
+    private readonly Dictionary<ObjectInstance, LitMesh> _lit = new(ReferenceEqualityComparer.Instance);
+    private readonly RoomLitObjects _roomLit = new(TimeSpan.FromMilliseconds(4.0));
 
     private readonly Frustum _frustum = new();
 
@@ -68,6 +74,12 @@ internal sealed class ObjectRenderer : IDisposable
     }
     private const int InstanceStride = 96;
 
+    // The first of the materials that add light above 1.0.
+    private const int BrightMaterial = 4;
+
+    // Multiplies the colors of the vertices with white, so they stay as they are.
+    private static readonly Vector4 s_litTint = new(Vector3.One, 0.0f);
+
     private readonly record struct DrawRange(int First, int Count);
 
     private sealed class GpuMesh
@@ -78,6 +90,12 @@ internal sealed class ObjectRenderer : IDisposable
         public int          VertexCount;
         public DrawRange[] Ranges = [];
     }
+
+    // The mesh of an object with the light that is baked into it.
+    private readonly record struct LitMesh(GpuMesh Mesh, RoomLitObjects.ObjectColors Colors);
+
+    /// <summary>Gets a value indicating whether an object of the last frame still waits for the light of a change, which the next frames bring.</summary>
+    public bool HasUnfinishedLight => _roomLit.IsUnfinished;
 
     public ObjectRenderer(IRhiDevice device, WadSceneGeometry geometry)
     {
@@ -214,6 +232,9 @@ internal sealed class ObjectRenderer : IDisposable
         foreach (var m in _statics.Values)   _device.Destroy(m.Vb);
         foreach (var m in _moveables.Values) _device.Destroy(m.Vb);
         foreach (var m in _imported.Values)  _device.Destroy(m.Vb);
+        foreach (var lit in _lit.Values)     _device.Destroy(lit.Mesh.Vb);
+        _lit.Clear();
+        _roomLit.Clear();
         _geometry.Clear();
         _statics.Clear();
         _moveables.Clear();
@@ -296,7 +317,13 @@ internal sealed class ObjectRenderer : IDisposable
         };
     }
 
-    public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas)
+    /// <summary>Draws the objects of the visible rooms.</summary>
+    /// <param name="cl">The commands of the frame.</param>
+    /// <param name="visibleRooms">The rooms.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="atlas">The textures of the level.</param>
+    /// <param name="finishesLight">Whether the light of all objects is made in this frame, for a picture that is drawn once.</param>
+    public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas, bool finishesLight = false)
     {
         _atlas = atlas;
         var level = scene.Level;
@@ -307,6 +334,15 @@ internal sealed class ObjectRenderer : IDisposable
 
         if (scene.DisablePickingForImportedGeometry && opaque is ImportedGeometryInstance)
             opaque = null;
+
+        // The light of the room lights replaces the color of the room light in general, so it needs the real tints.
+        bool showsRoomLights = scene.LightingMode && scene.ShowRealTintForObjects && scene.ShowRoomLightsOnObjects;
+
+        foreach (var forgotten in _roomLit.BeginFrame(finishesLight))
+        {
+            if (_lit.Remove(forgotten, out var lit))
+                _device.Destroy(lit.Mesh.Vb);
+        }
 
         _frustum.Update(scene.ViewProjection);
         int totalInstances = 0;
@@ -335,6 +371,10 @@ internal sealed class ObjectRenderer : IDisposable
 
         foreach (var mesh in _imported.Values)
             mesh.Instances.Clear();
+
+        foreach (var lit in _lit.Values)
+            lit.Mesh.Instances.Clear();
+
         foreach (var room in visibleRooms)
         {
             if (room?.Objects == null) continue;
@@ -361,10 +401,15 @@ internal sealed class ObjectRenderer : IDisposable
                             }
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
+                            var light = showsRoomLights && !isSelected ? _roomLit.Get(si, s.Mesh) : null;
+
+                            if (light is not null)
+                                mesh = GetLitStatic(si, s.Mesh, light, level.Settings);
+
                             AddInstance(mesh.Instances, obj, new InstanceData
                             {
                                 Model = Matrix4x4.Transpose(model),
-                                Tint = isSelected ? selTint : StaticTint(scene, si, s.Mesh),
+                                Tint = isSelected ? selTint : light is not null ? s_litTint : StaticTint(scene, si, s.Mesh),
                             });
                             break;
                         }
@@ -395,13 +440,16 @@ internal sealed class ObjectRenderer : IDisposable
                             if (!IsVisible(imported.RenderBounds, model, ig.Scale))
                                 continue;
 
-                            var mesh = GetOrBuildImported(ig.Model);
-
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
+                            var light = showsRoomLights && !isSelected && !scene.DisablePickingForImportedGeometry ? _roomLit.Get(ig, imported) : null;
+                            var mesh = light is null
+                                ? GetOrBuildImported(ig.Model)
+                                : GetLitImported(ig, imported, light, level.Settings);
+
                             AddInstance(mesh.Instances, obj, new InstanceData
                             {
                                 Model = Matrix4x4.Transpose(model),
-                                Tint = isSelected ? selTint : ImportedTint(scene, ig),
+                                Tint = isSelected ? selTint : light is not null ? s_litTint : ImportedTint(scene, ig),
                                 // Imports have no normal-lit bones, so this channel can select the material per instance.
                                 NormalTint = allowAlphaTest && ig != opaque && ig.UseAlphaTestInsteadOfAlphaBlend ? Vector4.UnitX : Vector4.Zero
                             });
@@ -432,6 +480,9 @@ internal sealed class ObjectRenderer : IDisposable
 
         foreach (var mesh in _moveables.Values)
             Pack(mesh);
+
+        foreach (var lit in _lit.Values)
+            Pack(lit.Mesh);
 
         int firstImported = _groups.Count;
 
@@ -540,8 +591,11 @@ internal sealed class ObjectRenderer : IDisposable
 
     private PipelineHandle MaterialPipeline(int material, bool transparency, bool forceAdditive)
     {
+        // Light is added even where transparent faces are shown as opaque.
+        transparency |= material >= BrightMaterial;
+
         bool doubleSided = (material & 1) != 0;
-        bool additive = forceAdditive || (material & 2) != 0;
+        bool additive = forceAdditive || material >= MaterialIndex(doubleSided: false, additive: true);
         int index = transparency ? MaterialIndex(doubleSided, additive) + 2 : material & 1;
 
         if (!_materials[index].IsValid)
@@ -592,6 +646,41 @@ internal sealed class ObjectRenderer : IDisposable
         m = BuildImportedMesh(imp);
         _imported[imp] = m;
         return m;
+    }
+
+    private GpuMesh GetLitStatic(StaticInstance instance, WadMesh item, RoomLitObjects.ObjectColors light, LevelSettings settings)
+    {
+        if (FindLit(instance, light) is { } known)
+            return known;
+
+        BeginMesh();
+        AppendWadMesh(item, Matrix4x4.Identity, light: light.Colors, brightLight: new BrightRoomLight(settings));
+        return AddLit(instance, light);
+    }
+
+    private GpuMesh GetLitImported(ImportedGeometryInstance instance, ImportedGeometry.Model model, RoomLitObjects.ObjectColors light, LevelSettings settings)
+    {
+        if (FindLit(instance, light) is { } known)
+            return known;
+
+        BeginMesh();
+        AppendLitImported(model, light, new BrightRoomLight(settings));
+        return AddLit(instance, light);
+    }
+
+    private GpuMesh? FindLit(ObjectInstance instance, RoomLitObjects.ObjectColors light)
+        => _lit.TryGetValue(instance, out var known) && ReferenceEquals(known.Colors, light) ? known.Mesh : null;
+
+    // Uploads the mesh that was begun in place of the one with the earlier light.
+    private GpuMesh AddLit(ObjectInstance instance, RoomLitObjects.ObjectColors light)
+    {
+        if (_lit.Remove(instance, out var earlier))
+            _device.Destroy(earlier.Mesh.Vb);
+
+        var mesh = new GpuMesh();
+        UploadMesh(mesh, "Lit:" + instance);
+        _lit.Add(instance, new LitMesh(mesh, light));
+        return mesh;
     }
 
     // ------------------------------------------------------------ Mesh build
@@ -655,7 +744,94 @@ internal sealed class ObjectRenderer : IDisposable
         });
     }
 
-    private void AppendWadMesh(WadMesh mesh, Matrix4x4 transform, bool normalLit = false)
+    private void AppendLitImported(ImportedGeometry.Model model, RoomLitObjects.ObjectColors light, BrightRoomLight brightLight)
+    {
+        int start = 0;
+
+        foreach (var mesh in model.Meshes)
+        {
+            var front = WithColors(start);
+            var back = light.Light.BackStart > 0 ? WithColors(light.Light.BackStart + start) : null;
+
+            foreach (var submesh in mesh.Submeshes.Values)
+            {
+                bool doubleSided = submesh.Material?.DoubleSided == true;
+                bool additive = submesh.Material?.AdditiveBlending == true;
+                var mapper = Atlas.MapImported(submesh.Material?.Texture);
+                uint layer = ImportedAtlasGeometry.PackLayer(mapper.Layer) | (additive ? 0u : 0x40000000u);
+                var blendMode = additive ? BlendMode.Additive : BlendMode.Normal;
+
+                // Where the sides of a face have different light, each is a face of its own.
+                bool splitsSides = doubleSided && back is not null;
+
+                Append(front, MaterialIndex(doubleSided && !splitsSides, additive), isBack: false);
+
+                if (splitsSides)
+                    Append(back!, MaterialIndex(false, additive), isBack: true);
+
+                void Append(List<ImportedGeometryVertex> vertices, int material, bool isBack)
+                {
+                    var corners = new ImportedGeometryVertex[3];
+                    int count = 0;
+
+                    ImportedAtlasGeometry.Emit(vertices, mesh.Indices, submesh, vertex =>
+                    {
+                        corners[count++] = vertex;
+
+                        if (count < corners.Length)
+                            return;
+
+                        count = 0;
+
+                        if (isBack)
+                            (corners[1], corners[2]) = (corners[2], corners[1]);
+
+                        AddLitTriangle(material, Vertex(corners[0]), Vertex(corners[1]), Vertex(corners[2]), new(corners[0].Color, corners[1].Color, corners[2].Color), blendMode, brightLight);
+                    });
+                }
+
+                ObjectVertex Vertex(in ImportedGeometryVertex vertex)
+                {
+                    var uv = mapper.Map(vertex.UV);
+                    return new ObjectVertex { Position = vertex.Position, UvU = PackUNorm16(uv.X), UvV = PackUNorm16(uv.Y), Layer = layer };
+                }
+            }
+
+            start += mesh.Vertices.Count;
+
+            List<ImportedGeometryVertex> WithColors(int first)
+            {
+                var vertices = new List<ImportedGeometryVertex>(mesh.Vertices);
+
+                for (int i = 0; i < vertices.Count; i++)
+                    CollectionsMarshal.AsSpan(vertices)[i].Color = light.Colors[first + i];
+
+                return vertices;
+            }
+        }
+    }
+
+    // Adds a triangle with the light of its corners, and a second one that adds what the engine draws of a light above 1.0.
+    private void AddLitTriangle(int material, ObjectVertex corner0, ObjectVertex corner1, ObjectVertex corner2, BrightRoomLight.TriangleLight light, BlendMode blendMode, BrightRoomLight brightLight)
+    {
+        // Objects can have see-through pixels anywhere, so a face that adds light has to have them too.
+        var added = brightLight.Split(ref light, blendMode, isSeeThrough: true);
+
+        Add(_vertices[material], light);
+
+        if (added is { } bright)
+            Add(_vertices[BrightMaterial + (material & 1)], bright.Light);
+
+        void Add(List<ObjectVertex> vertices, in BrightRoomLight.TriangleLight colors)
+        {
+            vertices.Add(corner0 with { Color = ObjectVertexColor.Pack(colors.Corner0) });
+            vertices.Add(corner1 with { Color = ObjectVertexColor.Pack(colors.Corner1) });
+            vertices.Add(corner2 with { Color = ObjectVertexColor.Pack(colors.Corner2) });
+        }
+    }
+
+    // The light of the vertices, where there is one, replaces their colors.
+    private void AppendWadMesh(WadMesh mesh, Matrix4x4 transform, bool normalLit = false, Vector3[]? light = null, BrightRoomLight brightLight = default)
     {
         if (mesh is null)
             return;
@@ -663,7 +839,6 @@ internal sealed class ObjectRenderer : IDisposable
         var pos = mesh.VertexPositions;
         var col = mesh.VertexColors;
         bool hasColors = col is not null && col.Count == pos.Count;
-        List<ObjectVertex> verts;
         Span<Vector2> coords = stackalloc Vector2[4];
 
         foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
@@ -672,7 +847,8 @@ internal sealed class ObjectRenderer : IDisposable
                 continue;
 
             ref readonly var ta = ref poly.Texture;
-            verts = _vertices[MaterialIndex(ta.DoubleSided, ta.BlendMode == BlendMode.Additive)];
+            int material = MaterialIndex(ta.DoubleSided, ta.BlendMode == BlendMode.Additive);
+            var blendMode = ta.BlendMode;
             var corners = poly.CopyTextureCoordinates(coords);
 
             // Atlas keys use the original bounds. Only the sampled coordinates move inward.
@@ -683,30 +859,37 @@ internal sealed class ObjectRenderer : IDisposable
             foreach (ref var uv in corners)
                 uv = mapper.Map(uv);
 
-            Push(poly.Index0, coords[0], layer);
-            Push(poly.Index1, coords[1], layer);
-
-            if (!poly.IsTriangle)
+            if (poly.IsTriangle)
             {
-                Push(poly.Index3, coords[3], layer);
-                Push(poly.Index3, coords[3], layer);
-                Push(poly.Index1, coords[1], layer);
+                AddTriangle((poly.Index0, coords[0]), (poly.Index1, coords[1]), (poly.Index2, coords[2]));
+            }
+            else
+            {
+                AddTriangle((poly.Index0, coords[0]), (poly.Index1, coords[1]), (poly.Index3, coords[3]));
+                AddTriangle((poly.Index3, coords[3]), (poly.Index1, coords[1]), (poly.Index2, coords[2]));
             }
 
-            Push(poly.Index2, coords[2], layer);
-        }
-
-        void Push(int i, Vector2 uv, uint layer)
-        {
-            Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
-            verts.Add(new ObjectVertex
+            void AddTriangle((int Index, Vector2 Uv) corner0, (int Index, Vector2 Uv) corner1, (int Index, Vector2 Uv) corner2)
             {
-                Position = Vector3.Transform(pos[i], transform),
-                Color    = ObjectVertexColor.Pack(c, normalLit),
-                UvU      = PackUNorm16(uv.X),
-                UvV      = PackUNorm16(uv.Y),
+                if (light is not null)
+                {
+                    AddLitTriangle(material, Vertex(corner0), Vertex(corner1), Vertex(corner2), new(light[corner0.Index], light[corner1.Index], light[corner2.Index]), blendMode, brightLight);
+                    return;
+                }
+
+                _vertices[material].Add(Vertex(corner0));
+                _vertices[material].Add(Vertex(corner1));
+                _vertices[material].Add(Vertex(corner2));
+            }
+
+            ObjectVertex Vertex((int Index, Vector2 Uv) corner) => new()
+            {
+                Position = Vector3.Transform(pos[corner.Index], transform),
+                Color    = ObjectVertexColor.Pack(hasColors && col is not null ? col[corner.Index] : Vector3.One, normalLit),
+                UvU      = PackUNorm16(corner.Uv.X),
+                UvV      = PackUNorm16(corner.Uv.Y),
                 Layer    = layer,
-            });
+            };
         }
     }
 

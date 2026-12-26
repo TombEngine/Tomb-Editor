@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -42,6 +43,10 @@ public static class ImportedAtlasGeometry
 
     /// <summary>Emits triangles without changing the model used for picking and level compilation.</summary>
     public static void Emit(ImportedGeometryMesh mesh, Submesh part, Action<ImportedGeometryVertex> emit)
+        => Emit(mesh.Vertices, mesh.Indices, part, emit);
+
+    /// <summary>Emits the triangles of a part of a mesh with vertices that stand for those of the mesh, such as ones with other colors.</summary>
+    public static void Emit(IReadOnlyList<ImportedGeometryVertex> vertices, IReadOnlyList<int> indices, Submesh part, Action<ImportedGeometryVertex> emit)
     {
         var image = part.Material.Texture?.Image;
         var size = new Vector2(image?.Width ?? 1, image?.Height ?? 1);
@@ -50,9 +55,9 @@ public static class ImportedAtlasGeometry
 
         for (int i = part.BaseIndex; i < end; i += 3)
         {
-            var a = mesh.Vertices[mesh.Indices[i]];
-            var b = mesh.Vertices[mesh.Indices[i + 1]];
-            var c = mesh.Vertices[mesh.Indices[i + 2]];
+            var a = vertices[indices[i]];
+            var b = vertices[indices[i + 1]];
+            var c = vertices[indices[i + 2]];
 
             if (a.UV.X >= 0 && a.UV.Y >= 0 && b.UV.X >= 0 && b.UV.Y >= 0 && c.UV.X >= 0 && c.UV.Y >= 0)
             {

@@ -60,6 +60,7 @@ DrawAllRooms | Global | -
 DrawBoundingBoxes | Global | -
 DrawCardinalDirections | Global | -
 DrawExtraBlendingModes | Global | -
+DrawFlyModeCrosshair | Global | -
 DrawGhostBlocks | Global | -
 DrawHorizon | Global | -
 DrawIllegalSlopes | Global | -
@@ -286,6 +287,7 @@ ShowLighting | Global | -
 ShowObjectList | Global | -
 ShowPalette | Global | -
 ShowRealTintForObjects | Global | -
+ShowRoomLightsOnObjects | Global | -
 ShowRoomOptions | Global | -
 ShowSectorOptions | Global | -
 ShowStatistics | Global | -
