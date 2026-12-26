@@ -166,7 +166,8 @@ z\x  0   1   2   3   4   5   6   7   8    9  10       0 1 2 3 4 5 6 7 8 9 10
 
 ## What to avoid
 
-These make the look of a first custom level of 2001. Some people love that look; build it when the user asks for it.
+These give a level the look of an early custom level instead of an original one. That is a style too: build it when the
+user asks for it.
 
 - One large box for each idea, with a level floor and a level ceiling.
 - Raised blocks to jump on in place of platforms with space below.
