@@ -173,6 +173,16 @@ How to read the entries:
   join, and bare rock beside hewn blocks never joins. *Read in the description, not tried on the old state.*
 - WISH: `portals.list` with the faces around each opening and their areas, on both sides.
 
+### 2.8 GUIDE: the footstep sounds stay behind when tiles move on the sheet
+
+- The sounds belong to places of the sheet, not to pictures. I had moved tiles on the sheet earlier in this level,
+  and the marks stayed at the old places: the sand of a big room sounded like stone and took no footprints, and a
+  stone tile elsewhere was sand. The compile said nothing. I saw it only because I tested footprints. *Editor,
+  game.*
+- After a change of places read the marks with `textures.get-tile-maps` and set them again with
+  `textures.set-footstep`. The description of the second could name the first: I missed it and tried each floor in
+  the game with a script instead (`Probe:GetFloorMaterialType()`, which is a good last check anyway). *Editor.*
+
 ## 3. Objects, triggers, checks
 
 ### 3.1 GUIDE: `objects.move` takes a distance
@@ -245,6 +255,30 @@ Fifteen body parts, fourteen joints and a tail, one `mesh.import` each. What I h
 - `objects.edit` says "tint" in its description, and the argument is called `color`. The refusal lists the right
   names. *Editor.*
 
+### 3.8 FAULT: `mesh.import` leaves out faces with more than four corners and says nothing
+
+- Wanted: a head whose eyes are flat faces of ten corners each. Command: `mesh.import` with an OBJ file.
+- Expected: the faces cut into triangles, or a warning. What happened: success, and the eyes were missing. The mesh
+  had exactly two polygons fewer than the file. *WadTool, game.*
+- Help for now: cut such faces into quads yourself, and compare the number of polygons in the file with the number
+  in the mesh.
+- Small: a mesh from a file with two materials gets the name of the last material group, not the name of the object.
+  *WadTool.*
+
+### 3.9 GUIDE: an empty moveable has one bone
+
+- `object.create` says so, but not how to go on: `skeleton.addBone` and `skeleton.setBones`. I looked for them under
+  object and mesh, did not find them, and copied a moveable that had enough bones. One more sentence there would do.
+  *WadTool; the two bone commands only read, not tried.*
+
+### 3.10 OK: enemies and models exchanged, everything else kept
+
+- A level of Tomb Raider V (`.trc`) opens as source wad, and `object.copy` takes an animal over with its animations
+  and sounds. *WadTool, game.*
+- `objects.replace` changed all six enemies at once. Names, triggers, places and turns stayed, and the script of the
+  fight ran on without a change. Hit points and strength come with the new slot, so say that to the person: 40
+  instead of 18 here. *Editor, game.*
+
 ## 4. Tomb Engine
 
 ### 4.1 GUIDE: a camera with a move timer of 0 stutters when a script moves it
@@ -264,6 +298,10 @@ Fifteen body parts, fourteen joints and a tail, one `mesh.import` each. What I h
   in a run with crawling. Running through a bit more than two sectors cost 536. Falling onto them kills, and so do
   spikes that rise under her. That makes a good hidden way: the pit looks deadly, and only somebody who walks gets
   through. *Game.*
+
+- Footprints on the floor are the sprites 1 and 2 of `MISC_SPRITES`, one pair for the whole game. A script can
+  neither change nor stop them. For prints that depend on the outfit I made these two sprites empty and set prints
+  of my own: moveables at the feet in the frames where a foot comes down, on floors that take prints. *Read, game.*
 
 ### 4.3 GUIDE: fires, `FLAME_EMITTER` or script
 
@@ -461,6 +499,20 @@ Each of these cost me time, or saved some. All were tried in this level unless m
   moved it one. Few items in the inventory help too. *Game.*
 - Put a lamp beside the camera of a test picture (`EmitLight` in each frame). In a dark room a new model shows
   nothing.
+
+- Before you write that a command is missing, search the whole answer of `list_commands` for three or four words,
+  not only the group where you expect it. Two of my findings turned out wrong that way before they went into this
+  file.
+- A texture of a model can change without a new import: keep the places on the sheet, exchange the pixels, and call
+  `texture.replace` with the same path. New parts go to an empty corner of the sheet. *WadTool, game.*
+- A new face on an old body: smooth normals for the head only (up to 62 degrees), flat ones for the body. Export
+  both in one file with `vn` lines. All flat made the head look like paper, all smooth made the armour look like
+  rubber.
+- Compare the bounds and the collision box of a model before and after a change of its mesh, above all with things
+  Lara pushes.
+- Judge gold and other bright colours without a lamp of your own. Mine washed out the gold, and I nearly repainted it.
+- Look at a figure from behind too. The new hem of the armour ended at the sides, and only a picture of the back
+  showed it.
 
 ### 5.4 Ways, secrets and shortcuts
 
