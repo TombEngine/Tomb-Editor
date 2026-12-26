@@ -81,7 +81,11 @@ public partial class KeySwitchTests
         string source = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "MainWindow.xaml.cs"));
 
         Assert.IsTrue(source.Contains("_toolPalette, _objectBrushToolbox", StringComparison.Ordinal), "Both floating toolboxes are scopes.");
-        Assert.IsTrue(Regex.IsMatch(source, "TombEditorKeys\\.StartAsync\\(\\w+, this, toolboxScopes, dockManager, editorDockManager\\)"), "The router is attached to the window, to the two floating toolboxes and to the floating windows of both docking managers.");
+        Assert.IsTrue(source.Contains("_commands.StartKeysAsync(this, toolboxScopes, dockManager, editorDockManager)", StringComparison.Ordinal), "The router is attached to the window, to the two floating toolboxes and to the floating windows of both docking managers.");
+
+        string commands = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "WindowCommands.cs"));
+
+        Assert.IsTrue(commands.Contains("keys.StartAsync(window, scopes, managers)", StringComparison.Ordinal), "The commands of the window hand all of them to the keys.");
     }
 
     private static IEnumerable<string> FindSources()
