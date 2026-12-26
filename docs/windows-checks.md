@@ -1953,3 +1953,49 @@ A wad with Lara, an enemy and a static is needed, and Blender.
     second monitor with another scaling, after Windows+D and back, and after a click from another program into the view. Close WadTool from the
     taskbar while the Resize window is open: it does what it does with every open dialog.
 13. All tests of WadTool, `WadTool.Tests` and `WadTool.Core.Tests`.
+
+## Run 16: the editor without its global object
+
+One level with several rooms, wads, a flyby and event sets, a second one and a third one. Write the time and keep the log file for every surprise. Points 1 to 5 come
+first, because everything else in Tomb Editor stands on them.
+
+1. `LevelViewportTests` with `TOMBEDITOR_VK_VALIDATION=1` on Vulkan. No other machine can run them on Vulkan.
+2. Start with no level, with a level as argument, and by a double click on a `.prj2` while the program runs. Title, status bar and panels are right each time.
+3. Open the search window, the volume event set editor and the animated textures. Open a second and a third level with them open. Then select rooms, objects and sectors:
+   all panels and the three windows follow the new level, none shows the old one. (A fault shows only from the second level on.)
+4. Open a broken level and one of a newer version: the message comes, and the level before stays open and can be worked in.
+5. Open two levels with large wads in turn, five times each: the memory in the task manager stays about the same after the second time.
+6. Room change, sector selection, texture painting, then ten steps of undo and redo in the 3D view and ten in the 2D map.
+7. Drag an object, the gizmo and a large sector selection with the statistics bar shown: as smooth as in the version before. The same in a second level.
+8. Switch all modes by key and by toolbar. The first switch to the 2D map shows its hint, and the hint goes when you go back. The lighting mode shows the new light after a change
+   made in another mode.
+9. Object brush: a stroke, erase, undo. Change the brush settings in both toolboxes: each follows the other.
+10. Fly mode by key: it moves, Escape ends it, and keys work as commands again. Flyby preview: play, scrub in the timeline, Escape. Preview of one camera from its menu, Escape. A command
+    key during a preview ends the preview first.
+11. Float a panel, dock it as a tab, switch tabs, load each saved layout, reset the layout. The panels keep working. Then change a setting of the texture map: the map in the docked panel
+    follows.
+12. Options: colors, toolbar buttons, mouse settings, step height: everything changes at once, without a restart.
+13. Each tool window with the main window minimized and restored, on two monitors with 100 and 150 percent: the places are remembered.
+14. Change a wad and a texture file outside of the program: both load again. The same just before another level is opened: no message about the old one, no unsaved mark in the new one. Replace
+    a wad: item browser and content browser follow.
+15. Level settings: change the game version, the light quality and a texture path; Apply, undo, redo.
+16. Compile and play. Wait for an automatic backup: the message in the status bar. Close with unsaved changes: Cancel, then Save.
+17. Copy a room and a group of objects from one running editor to another, also while another program holds the clipboard. File dialogs: open, save as, export of a room, import of
+    geometry.
+18. One agent session: it adds a room, paints, backs up, undoes. The user undoes one of its steps. Then open another level during the session and let the agent read the level: it sees the
+    new one.
+
+## Run 17: the building of rooms and the 3D view
+
+The code that builds the rooms of a level was put in order. Its output has to stay the same, apart from the backs of double-sided faces in Tomb Engine: they get their
+direction turned around, for the light and the bump maps on them.
+
+1. All test projects once, as in step 3 of "How to run the checks". Recorded levels fail, since that repair changes them and only Windows can record them again:
+   `Shading.classic.windows.txt` and all files `*.tombengine.windows.txt` and `*.tombengine.compressed.windows.txt`. Put the measured files (`GoldenActual` in the
+   folder for temporary files) into the folder of the report, and change nothing in the tests. Any other recorded level that fails is a fault to report, with its
+   measured file. A row that ends as inconclusive because Windows never recorded it: run its test class once with `TE_UPDATE_GOLDENS=1` (it fails on purpose), copy
+   the new files into the folder of the report, and undo every change in the `Goldens` folders.
+2. Tomb Engine, a level with a double-sided grate, once on a wall and once on a floor, and one with a bump map on it: seen from both sides in the light of a flare,
+   neither side is black or lit from the wrong side. A static that is merged into the room and has double-sided faces looks right from both sides as well.
+3. A large level for Tomb Engine and one for TR4 or TRNG that an earlier version compiled: both compile without a new warning, the file of the Tomb Engine level is at most some
+   percent larger, and a walk through a few rooms shows no hole, no missing wall and no wrong light.
