@@ -272,10 +272,11 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   TRNG has a second part, [trng-scripting.md](engine-guides/trng-scripting.md), on scripting in depth, which both
   commands answer only with `scripting` true. They hold facts read from TombEngine 2.0.2, TRX (develop,
   18 Dec 2026) and TRNG 1.3.1.0, each checked by a second reader (the second part on TRNG not yet) but not tried in
-  a running game; only the last section of each, "Common practice", holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
-  game are designed (one so far, for Tomb Raider 4); `rules.design-guide` lists them and hands one over, and an agent
-  reads one only when the user wants that style. Longer tables lie in its folder `references` and are answered only
-  with `reference` true. Beside a guide lies a json file with the ranges of its sample levels.
+  a running game; only the last section of each, "Common practice", holds suggestions. The original games have none.
+  The guides in [design-guides](design-guides) say how the levels of a game are designed (one so far, for Tomb Raider
+  4); `rules.design-guide` lists them and hands one over, and an agent reads one only when the user wants that style.
+  Longer tables lie in its folder `references` and are answered only with `reference` true. Beside a guide lies a json
+  file with the ranges of its sample levels.
   `level.style` measures the open level with the same code (`LevelProportions`) and shows both; when the way of counting
   changes, measure the sample levels again, because a test only holds the table of the guide and that file together.
   [play-test-guide.md](play-test-guide.md) tells how to play a level on a desktop of its own while the user goes on working,
