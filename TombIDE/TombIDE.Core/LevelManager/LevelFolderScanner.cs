@@ -95,7 +95,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		if (Prj2Files.ListLevelFiles(folder).Count == 0)
 			return null;
 
-		(string name, string? startupFile) = ReadOrCreateLevelFile(folder);
+		(string name, string? startupFile) = ReadLevelFile(folder);
 
 		if (updateGameSettings)
 		{
@@ -120,9 +120,9 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		return new LevelEntry(name, StoredPath.From(folder, project.Root), startupFile);
 	}
 
-	// A folder that has a level file of its own keeps the name that the user gave the level in it. Otherwise the level is named after its folder, and the level file is written,
-	// so that the folder is known as a level to the releases that read it.
-	private static (string Name, string? StartupFile) ReadOrCreateLevelFile(string folder)
+	// A level is named after its folder. One level file of an older release in the folder gives it the name and the startup file that it had there; a startup file that is
+	// not in the folder any more is left out.
+	private static (string Name, string? StartupFile) ReadLevelFile(string folder)
 	{
 		string[] files = FolderReader.GetFiles(folder, "*.trlvl");
 
@@ -130,9 +130,9 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		{
 			try
 			{
-				LevelFile existing = LevelFile.Read(files[0]);
+				LevelFile level = LevelFile.Read(files[0]);
 
-				return (existing.Name, existing.StartupFile);
+				return (level.Name, level.StartupFile is { } startupFile && File.Exists(Path.Combine(folder, startupFile)) ? startupFile : null);
 			}
 			catch (Exception exception) when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException)
 			{
@@ -140,25 +140,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 			}
 		}
 
-		string name = Path.GetFileName(folder);
-
-		if (files.Length == 0)
-			TryWriteLevelFile(Path.Combine(folder, LevelFile.DefaultFileName), name);
-
-		return (name, null);
-	}
-
-	private static void TryWriteLevelFile(string path, string name)
-	{
-		try
-		{
-			LevelFile.Write(path, name, null);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The level is listed in the project file; the level file only helps the releases that read it.
-			s_logger.Warn(exception, "The level file {0} could not be written.", path);
-		}
+		return (Path.GetFileName(folder), null);
 	}
 
 	private sealed record LevelScan(List<LevelEntry> Added, IReadOnlyList<string> StrayFiles, List<Prj2UpdateFailure> Failures, List<Prj2Repair> Repairs);

@@ -76,10 +76,9 @@ public class LevelImportTests
 		Assert.AreEqual("Levels/Foreign Cave", fixture.Relative(result.Level.Directory));
 		Assert.AreEqual("Main.prj2", result.Level.StartupFile);
 		Assert.IsFalse(result.Level.IsExternal);
-		CollectionAssert.AreEquivalent(new[] { "Main.prj2", "project.trlvl" }, Directory.GetFiles(result.Level.Directory).Select(Path.GetFileName).ToArray());
+		CollectionAssert.AreEquivalent(new[] { "Main.prj2" }, Directory.GetFiles(result.Level.Directory).Select(Path.GetFileName).ToArray());
 		Assert.AreEqual(new LevelEntry("Foreign Cave", "Levels/Foreign Cave", "Main.prj2"), result.Project.Document.Levels[^1]);
 		Assert.IsTrue(File.Exists(Path.Combine(source, "Main.prj2")), "The original stays");
-		StringAssert.Contains(File.ReadAllText(Path.Combine(result.Level.Directory, "project.trlvl")), "<StartupFile>Main.prj2</StartupFile>");
 		Assert.AreEqual(result.Project.Document, new ProjectFileReader(EngineCatalog.BuiltIn).Read(project.FilePath).Document);
 	}
 
@@ -192,7 +191,7 @@ public class LevelImportTests
 		ImportLevelRequest request = Request(source, LevelImportMode.CopySelectedFiles) with { SelectedFiles = [Path.Combine(source, "Main.prj2"), Path.Combine(source, "Alternative.prj2")] };
 		LevelImportResult result = await _importer.ImportAsync(project, request);
 
-		CollectionAssert.AreEquivalent(new[] { "Main.prj2", "Alternative.prj2", "project.trlvl" }, Directory.GetFiles(result.Level.Directory).Select(Path.GetFileName).ToArray());
+		CollectionAssert.AreEquivalent(new[] { "Main.prj2", "Alternative.prj2" }, Directory.GetFiles(result.Level.Directory).Select(Path.GetFileName).ToArray());
 		Assert.AreEqual("Main.prj2", result.Level.StartupFile);
 		Assert.AreEqual(0, result.Failures.Count);
 	}
@@ -246,10 +245,7 @@ public class LevelImportTests
 		Assert.AreEqual(source.Replace('\\', '/'), result.Project.Document.Levels[^1].Folder, "A folder outside of the project is stored as an absolute path");
 		Assert.IsFalse(Directory.Exists(fixture.Absolute("Levels/Foreign Cave")));
 
-		// Only the level file is added to the folder.
-		string[] added = [.. Scenarios.Snapshot(source).Except(before).Select(static entry => entry.Split('|')[0])];
-
-		CollectionAssert.AreEqual(new[] { "project.trlvl" }, added);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(source));
 	}
 
 	[TestMethod]

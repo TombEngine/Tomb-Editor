@@ -292,6 +292,7 @@ TombIDE:
  * Added Go to Definition, Find All References, an outline and a choice of text encoding. The Reference Browser is now the Script Catalog.
  * Added an automatic check for updates, with an "Update to" button. It can be turned off in the options.
  * Changed project files to be named after the project.
+ * Changed the project file to hold everything about its levels. "project.trlvl" files are no longer written; existing ones are left alone.
  * Changed TR4 scripts to be compiled by the built-in compiler instead of SCRIPT.EXE in DOSBox. DOSBox is no longer shipped.
  * Changed TRNG scripts to be compiled by the built-in compiler as well, with errors shown while you type. The old compiler of NG_Center can still be chosen.
  * Fixed wads and textures getting lost when a level is imported as a copy.

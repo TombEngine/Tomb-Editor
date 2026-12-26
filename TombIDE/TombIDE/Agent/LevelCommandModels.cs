@@ -71,7 +71,6 @@ internal sealed record AddLevelScriptArguments(
 /// <param name="StartupFile">The chosen <c>.prj2</c> file.</param>
 /// <param name="Files">The <c>.prj2</c> files of the folder.</param>
 /// <param name="Health">Whether the level can be used.</param>
-/// <param name="IsListed">Whether the project file lists it.</param>
 /// <param name="IsExternal">Whether its folder is outside of the levels folder.</param>
 /// <param name="LastWriteUtc">When its main file was written last.</param>
 internal sealed record LevelInfo(
@@ -82,7 +81,6 @@ internal sealed record LevelInfo(
 	[property: Description("The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last.")] string? StartupFile,
 	[property: Description("The names of the .prj2 files of the folder, without the backups of the level editor.")] IReadOnlyList<string> Files,
 	[property: Description("Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing.")] string Health,
-	[property: Description("Whether the project file lists the level; a level that is not listed was found in the levels folder.")] bool IsListed,
 	[property: Description("Whether the folder of the level is outside of the levels folder of the project.")] bool IsExternal,
 	[property: Description("When the main .prj2 file was written last, in UTC, or nothing.")] DateTime? LastWriteUtc);
 

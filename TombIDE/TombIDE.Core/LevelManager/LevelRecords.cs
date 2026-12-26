@@ -6,7 +6,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.LevelManager;
 
 /// <summary>
-/// What the services that add a level to a project share: the checks of the names, the level file of a folder, and the level as the project lists it.
+/// What the services that add a level to a project share: the checks of the names, and the level as the project lists it.
 /// </summary>
 internal static class LevelRecords
 {
@@ -35,27 +35,13 @@ internal static class LevelRecords
 	}
 
 	/// <summary>
-	/// Writes the level file of a level folder: the file that is there, or <c>project.trlvl</c>. A folder with several level files is left as it is, because it cannot be told
-	/// which of them is the one of the level.
-	/// </summary>
-	public static void WriteLevelFile(string folder, string name, string? startupFile)
-	{
-		string[] files = FolderReader.GetFiles(folder, "*.trlvl");
-
-		if (files.Length > 1)
-			return;
-
-		LevelFile.Write(files.Length == 1 ? files[0] : Path.Combine(folder, LevelFile.DefaultFileName), name, startupFile);
-	}
-
-	/// <summary>
 	/// Makes the level as the project lists it, from its entry.
 	/// </summary>
 	public static ProjectLevel ToLevel(Project project, LevelEntry entry)
 	{
 		string folder = StoredPath.Resolve(entry.Folder, project.Root);
 
-		return new ProjectLevel(entry.Name, folder, entry.StartupFile, IsListed: true, IsExternal: project.IsExternal(folder));
+		return new ProjectLevel(entry.Name, folder, entry.StartupFile, project.IsExternal(folder));
 	}
 
 	/// <summary>

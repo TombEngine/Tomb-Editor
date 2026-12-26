@@ -54,7 +54,7 @@ public class LevelFolderScannerTests
 		Assert.AreEqual(4, result.Project.Document.Levels.Count);
 		Assert.AreEqual("Engine/tomb4.exe", Prj2Fixtures.Describe(prj2, fixture).GameExecutable);
 		Assert.AreEqual("TR4", Prj2Fixtures.Describe(prj2, fixture).LevelFormat);
-		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Fresh Cave/project.trlvl")), "<Name>Fresh Cave</Name>");
+		CollectionAssert.AreEqual(new[] { "Fresh Cave.prj2" }, Directory.GetFiles(fixture.Absolute("Levels/Fresh Cave")).Select(Path.GetFileName).ToArray(), "Nothing is written beside the files of the level");
 		Assert.AreEqual(result.Project.Document, new ProjectFileReader(EngineCatalog.BuiltIn).Read(project.FilePath).Document, "The project file lists the new level");
 	}
 
@@ -111,7 +111,7 @@ public class LevelFolderScannerTests
 		string folder = fixture.Absolute("Levels/Folder Name");
 
 		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
-		LevelFile.Write(Path.Combine(folder, "project.trlvl"), "Chosen Name", "Main.prj2");
+		FixtureProjects.WriteText(folder, "project.trlvl", "<LevelProject><Name>Chosen Name</Name><StartupFile>Main.prj2</StartupFile></LevelProject>");
 
 		string trlvl = File.ReadAllText(Path.Combine(folder, "project.trlvl"));
 
@@ -122,19 +122,33 @@ public class LevelFolderScannerTests
 	}
 
 	[TestMethod]
-	public async Task AFolderWithSeveralLevelFilesIsNamedAfterItsFolderAndGetsNoNewOne()
+	public async Task AFolderWithSeveralLevelFilesIsNamedAfterItsFolder()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
 		string folder = fixture.Absolute("Levels/Two Files");
 
 		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
-		LevelFile.Write(Path.Combine(folder, "a.trlvl"), "A", null);
-		LevelFile.Write(Path.Combine(folder, "b.trlvl"), "B", null);
+		FixtureProjects.WriteText(folder, "a.trlvl", "<LevelProject><Name>A</Name></LevelProject>");
+		FixtureProjects.WriteText(folder, "b.trlvl", "<LevelProject><Name>B</Name></LevelProject>");
 
 		LevelScanResult result = await _scanner.ScanAsync(project);
 
 		Assert.AreEqual("Two Files", result.AddedLevels.Single().Name);
 		Assert.AreEqual(2, Directory.GetFiles(folder, "*.trlvl").Length);
+	}
+
+	[TestMethod]
+	public async Task AStartupFileOfTheLevelFileThatIsGoneIsLeftOut()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		string folder = fixture.Absolute("Levels/Folder Name");
+
+		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
+		FixtureProjects.WriteText(folder, "project.trlvl", "<LevelProject><Name>Chosen Name</Name><StartupFile>Old.prj2</StartupFile></LevelProject>");
+
+		LevelScanResult result = await _scanner.ScanAsync(project);
+
+		Assert.AreEqual(new LevelEntry("Chosen Name", "Levels/Folder Name", null), result.AddedLevels.Single());
 	}
 
 	[TestMethod]

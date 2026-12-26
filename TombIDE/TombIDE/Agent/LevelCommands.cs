@@ -65,7 +65,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<RenameLevelArguments, LevelRenameAnswer>(AgentCommandIds.RenameLevel, CommandKind.Action, RenameAsync)
 			.WithTitle("Rename Level")
 			.WithCategory(Category)
-			.WithDescription("Renames a level as the Rename Level dialog does: its name in the project and in its level file, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.");
+			.WithDescription("Renames a level as the Rename Level dialog does: its name in the project, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.");
 
 		yield return CommandDescriptor
 			.Create<MoveLevelArguments, LevelListResult>(AgentCommandIds.MoveLevel, CommandKind.Action, MoveAsync)
@@ -77,7 +77,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<SetLevelStartupFileArguments, LevelStartupFileResult>(AgentCommandIds.SetLevelStartupFile, CommandKind.Action, SetStartupFileAsync)
 			.WithTitle("Set Level Startup File")
 			.WithCategory(Category)
-			.WithDescription("Chooses the .prj2 file that a level opens and builds, as the file choice of the level details of the Level Manager does: a .prj2 file of the folder of the level, or none, and the level then opens the one written last. levels.list reads the choice (startupFile and mainFile) and levels.build builds that file. The choice is written to the project file and the level file at once.");
+			.WithDescription("Chooses the .prj2 file that a level opens and builds, as the file choice of the level details of the Level Manager does: a .prj2 file of the folder of the level, or none, and the level then opens the one written last. levels.list reads the choice (startupFile and mainFile) and levels.build builds that file. The choice is written to the project file at once.");
 
 		yield return CommandDescriptor
 			.Create<LevelArguments, LevelDeleteResult>(AgentCommandIds.DeleteLevel, CommandKind.Action, DeleteAsync)
@@ -142,7 +142,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			level.StartupFile,
 			Directory.Exists(level.Directory) ? LevelFiles.List(level) : [],
 			LevelChecks.Check(level).ToString(),
-			level.IsListed,
 			level.IsExternal,
 			main is null ? null : File.GetLastWriteTimeUtc(main));
 	}

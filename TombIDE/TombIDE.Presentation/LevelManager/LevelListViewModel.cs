@@ -393,7 +393,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 
 		// The project that a write gave back is the newest that the caller knows; the session takes the same change on its own, which can come a moment later.
 		Project project = scanned ?? known ?? CurrentProject();
-		LevelRowViewModel[] rows = await Task.Run(() => project.ListLevels().Where(static level => level.IsListed).Select(level => LevelRowViewModel.Describe(level, _text)).ToArray());
+		LevelRowViewModel[] rows = await Task.Run(() => project.ListLevels().Select(level => LevelRowViewModel.Describe(level, _text)).ToArray());
 
 		if (load != Volatile.Read(ref _loads))
 			return;

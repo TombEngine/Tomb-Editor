@@ -102,7 +102,7 @@ public class LevelListTests
 	public async Task ALevelThatTheProjectDoesNotListCannotBeMovedOrRemoved()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
-		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsListed: false, IsExternal: false);
+		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsExternal: false);
 
 		LevelOperationException move = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.MoveAsync(project, unlisted, 0));
 		LevelOperationException remove = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, unlisted, deleteFiles: false));
@@ -216,18 +216,18 @@ public class LevelListTests
 
 		_ = Prj2Fixtures.Write(fixture.Absolute("Levels/Salt Cellar/Second.prj2"));
 
+		string levelFile = File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl"));
 		LevelFileChange chosen = await _list.SetMainFileAsync(project, level, "Second.prj2");
 
 		Assert.AreEqual("Second.prj2", chosen.Level.StartupFile);
 		Assert.AreEqual("Second.prj2", chosen.Project.Document.Levels[1].StartupFile);
 		Assert.AreEqual("Second.prj2", new ProjectFileReader(EngineCatalog.BuiltIn).Read(project.FilePath).Document.Levels[1].StartupFile);
-		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")), "<StartupFile>Second.prj2</StartupFile>");
 
 		LevelFileChange latest = await _list.SetMainFileAsync(chosen.Project, chosen.Level, null);
 
 		Assert.IsNull(latest.Level.StartupFile);
 		Assert.IsNull(latest.Project.Document.Levels[1].StartupFile);
-		Assert.IsFalse(File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")).Contains("StartupFile", StringComparison.Ordinal));
+		Assert.AreEqual(levelFile, File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")), "The level file of an older release is left alone");
 	}
 
 	[TestMethod]
@@ -286,7 +286,7 @@ public class LevelListTests
 			File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes");
 			File.WriteAllText(Path.Combine(other, "Moss Garden.prj2"), string.Empty);
 
-			var level = new ProjectLevel("Salt Cellar", folder, null, IsListed: true, IsExternal: false);
+			var level = new ProjectLevel("Salt Cellar", folder, null, IsExternal: false);
 
 			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, " salt cellar.PRJ2 "));
 			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, Path.Combine(folder, "Salt Cellar.prj2")));

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Xml;
 using TombIDE.Core.Engines;
 
 namespace TombIDE.Core.Projects;
@@ -201,38 +200,23 @@ public sealed class Project
 	}
 
 	/// <summary>
-	/// Lists the levels of the project: the levels that the project file lists, in order, then the levels that the levels folder has and the file does not list. A level
-	/// folder is one with exactly one <c>.trlvl</c> file; a folder with none or several is skipped, and so is a <c>.trlvl</c> file that cannot be read. The files are only read.
+	/// Lists the levels of the project, in the order of the project file.
 	/// </summary>
 	/// <returns>The levels.</returns>
 	public IReadOnlyList<ProjectLevel> ListLevels()
 	{
-		string levelsDirectory = LevelsDirectory;
 		var levels = new List<ProjectLevel>();
 
 		foreach (LevelEntry entry in Document.Levels)
 		{
 			string directory = StoredPath.Resolve(entry.Folder, Root);
 
-			levels.Add(new(entry.Name, directory, entry.StartupFile, IsListed: true, IsExternal: IsExternal(directory)));
-		}
-
-		if (!Directory.Exists(levelsDirectory))
-			return levels;
-
-		var listed = new HashSet<string>(levels.Select(static level => level.Directory), StringComparer.OrdinalIgnoreCase);
-
-		foreach (string directory in FolderReader.GetFolders(levelsDirectory).Order(StringComparer.OrdinalIgnoreCase))
-		{
-			if (listed.Contains(Path.TrimEndingDirectorySeparator(directory)) || TryReadLevelFile(directory) is not { } file)
-				continue;
-
-			levels.Add(new(file.Name, Path.TrimEndingDirectorySeparator(directory), file.StartupFile, IsListed: false, IsExternal: false));
+			levels.Add(new(entry.Name, directory, entry.StartupFile, IsExternal(directory)));
 		}
 
 		return levels;
-
 	}
+
 	/// <summary>
 	/// Tells whether the folder of a level is outside of the levels folder of the project: such a level is an external level. The levels folder itself is outside too, because a
 	/// level lives in a folder below it.
@@ -251,21 +235,4 @@ public sealed class Project
 	/// <returns><see langword="true"/> when <paramref name="levelsFolder"/> is above <paramref name="projectRoot"/>; the project folder itself may be the levels folder.</returns>
 	public static bool LevelsFolderHoldsProject(string levelsFolder, string projectRoot)
 		=> FolderPaths.IsSameOrInside(projectRoot, levelsFolder) && !FolderPaths.IsSameOrInside(levelsFolder, projectRoot);
-
-	private static LevelFile? TryReadLevelFile(string directory)
-	{
-		string[] files = FolderReader.GetFiles(directory, "*.trlvl");
-
-		if (files.Length != 1)
-			return null;
-
-		try
-		{
-			return LevelFile.Read(files[0]);
-		}
-		catch (Exception exception) when (exception is IOException or XmlException or UnauthorizedAccessException)
-		{
-			return null;
-		}
-	}
 }
