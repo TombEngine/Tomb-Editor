@@ -212,6 +212,7 @@ public sealed record LuaPropertyInfo(
 /// <param name="AvailableLuaProperties">The Lua properties that the catalogs define for the object.</param>
 /// <param name="Size">The size of a moveable or a static, or <see langword="null"/>.</param>
 /// <param name="Warning">What the game gets wrong because the object reaches too far from its origin (<see cref="ObjectReach"/>) or because the boxes of its animations do not fit an imported mesh, or <see langword="null"/>.</param>
+/// <param name="MirroredAxes">The axes on which an import changed the sign, or <see langword="null"/> outside the answer of an import.</param>
 public sealed record ObjectDetails(
     [property: Description("The wad of the object: destination or source.")] string Area,
     [property: Description("The object, by kind and slot.")] WadObjectIdArgument Id,
@@ -226,4 +227,7 @@ public sealed record ObjectDetails(
     MeasuredSize? Size = null,
     [property: Description("What the game gets wrong because the object reaches more than 32767 units from its origin, and in the answer of mesh.import also that the boxes of the animations do not fit the new mesh; left out when nothing is.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Warning = null) : WadEditAnswer;
+    string? Warning = null,
+    [property: Description("Only in the answers of static.import and mesh.import: the axes (x, y, z) on which the preset changed the sign of every position of the file; empty when it changed none.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? MirroredAxes = null) : WadEditAnswer;

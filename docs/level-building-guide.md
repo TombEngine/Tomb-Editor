@@ -23,7 +23,8 @@ height and name the nearest whole clicks (`rules.get` `heightGrain` is 256; in T
 The one good reason for an offset is its look: deep snow or mud that her feet should sink into. Then, and only then,
 pass `visualOffset` true, on a surface where the drawn height is above the click she stands on, and keep the offset
 small. `geometry.realign` brings heights back to whole clicks, and the `wholeClicks` check of `level.check` lists the
-rooms with heights off the clicks. The extra splits of a wall are only drawn, so they may stand at any height.
+rooms with heights off the clicks. The extra splits of a wall are only drawn, so whole clicks are no rule for them; where
+a wall is divided at all is told in Clean walls.
 
 **A diagonal step can ask for more than the engine holds.** `rules.get` `diagonalSteps` says whether the collision holds
 a step that is a different height at the two ends of the diagonal (`uneven`, only TombEngine) and one whose halves cross
@@ -59,20 +60,69 @@ to write them, write the file at the path that the answer names, also when it do
    the plan at the end of that guide before you build. Then build one or two bare rooms, hold them against its sample
    levels with `level.style`, show them to the user, and measure again before you texture the level. Its numbers are a
    hint where to look, not a check.
-6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
+6. Clean the walls, then texture: `seams.list` for each room as soon as its shape stands (see Clean walls), and only
+   then `textures.apply`. A wall that is divided later leaves a face without a texture, and the piece that keeps its
+   texture shows the whole tile on a smaller face; the answers of the commands that change the shape list both.
+7. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
    reaches Lara, without a compile.
-7. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
+8. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
    doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`. Its
    untextured check finds the faces without a texture, which are holes in the game: run it again after every change of
    the shape, because raised or split sectors get new faces. If the compile warns that sounds were left out, their samples
    are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
-8. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
+9. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
    unsaved changes out.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
+
+## Changing a level that is there
+
+- **Change only what you were asked to change.** Every command works on single rooms, areas and faces, so name the rooms
+  that are meant and leave the rest as it is.
+- **Ask before you build a room again that somebody may have edited.** `rooms.build` replaces the shape of the whole
+  room, work done by hand included. Read the room first (`rooms.map`), and prefer small edits to a new blueprint.
+- **Keep the places of the tiles** when you change the picture of a texture sheet: the faces and the animated textures
+  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty.
+- **Some commands must not run twice**, for example when an answer did not come. Read the state first, then do what is
+  still missing:
+  - They add once more: `objects.add`, `objects.duplicate`, `lights.add`, `triggers.add`, `volumes.add`, `flybys.add`,
+    `animatedSets.add`, `rooms.add`, `rooms.duplicate` and `rooms.build` without `room`.
+  - They change by an amount: `geometry.raise`, `geometry.randomize`, `rooms.move`, `rooms.resize`, `objects.move`,
+    `objects.rotate`. Read the present value and give the difference that is left. For a light, `lights.move` takes the
+    place itself.
+  - They turn or toggle: `sectors.set-diagonal` and `rooms.transform` turn by a quarter with every call,
+    `geometry.flip-split` and `sectors.toggle-force-floor-solid` go back and forth. `sectors.set-flag` with `on` and
+    `rooms.set-flag` with `value` do not.
+- **Try it first** with `preview` of `run_batch`: the commands run, answer and are taken back, so you see what each one
+  would do and which one is refused.
+
+## Clean walls
+
+Every edge of a room has a purpose. It is no limit on detail: a level may be rich in geometry when that is its style, and
+the wish of the user and the style of the rooms that are there come first.
+
+- **What a crack is.** Where a corner of a face meets the middle of the upright edge of a wall instead of its end, the
+  light jumps and the picture can show a thin gap (a T-junction). `seams.list` finds them in a room and across its
+  portals, and names the face, the corner, the heights and a way to close each.
+- **Shape first.** Neighbors that are meant to have one height get exactly one height, and no tiny step is left over by
+  chance. That closes many cracks without a new face.
+- **Then divide, where a corner still meets the middle of an edge.** A division has a reason: it meets a corner of a
+  neighboring face, a texture ends there, or it is a detail that is seen. None at a random height, none "for later", none
+  on every wall. Where the picture stays the same, fewer are better. `geometry.grid-walls` divides every wall of its area,
+  so use it only for walls that are to have these rows.
+- **How to divide.** The upper edge of the floor part of a wall is `qa` of `geometry.raise`, the lower edge of its ceiling
+  part `ws`; more divisions are `floor2`, `ceiling2` and so on. A new split starts at the lowest floor (or the highest
+  ceiling) beside its sector, and the amount counts from there.
+- **At once, not at the end.** Run `seams.list` for a room when its shape stands, and after every later change of the shape
+  for the room and its direct neighbors, because a new corner can split an edge of the room behind a portal. Before you
+  texture there are none left, except those that you leave on purpose, for example in the dark. The `seams` check of
+  `level.check` counts them for the whole level.
+- **Take back what nothing needs any more**, for example after the heights around a wall changed: move the split down to
+  the floor beside it, or a ceiling split up to the ceiling, with `geometry.raise`. The piece is gone then, and the other
+  one fills the wall with its texture.
 
 ## Platforming and the style of the level
 

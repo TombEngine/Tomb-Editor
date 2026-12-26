@@ -37,6 +37,25 @@ There are four, and they mix freely. An event runs a function of the level scrip
 - A trigger can call an event of a set too: `targetType` `volumeEvent` or `globalEvent`. The chosen event of a volume
   set still needs a fitting activator.
 
+Which to take is a suggestion, and one level can mix them:
+
+- **Sector triggers** stay fine for doors, switches, keys, traps and enemies, and for a level in the classic way.
+- **A volume with an event set** suits what is not a whole sector from floor to ceiling: a part of a room, one height, a
+  turned or round area. Also when entering and leaving do different things, or when something other than Lara sets it
+  off: an enemy or an object that is active, a static mesh as it breaks, a flyby camera on its way.
+- It also suits what a script function does: a scene, staging, music, a camera at the right moment. Take it instead of
+  asking for Lara's room or position in `OnLoop`, and instead of an object as a sign for the script (see `EARTHQUAKE`).
+- **The style of an old game is about look and play, not about old technique**: a level in the style of Tomb Raider 4
+  can use volumes, unless the user wants classic triggers only.
+
+Two calls make a scene that runs once, when Lara comes into the lower two clicks of three sectors. The first names the
+function `LevelFuncs.Scene` of the level script, which you write there:
+
+```
+eventSets.add {"kind":"volume","name":"Scene","events":[{"type":"onVolumeEnter","function":"Scene","callCounter":1}]}
+volumes.add {"room":0,"x":4,"z":6,"shape":"box","size":{"x":3072,"y":512,"z":1024},"eventSet":{"name":"Scene"}}
+```
+
 ### Nodes: the way without Lua
 
 The node editor of Tomb Editor (in the event set window) builds an event from ready-made conditions ("if ...") and
@@ -245,6 +264,9 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 - `WATERFALLMIST`: the last two digits of the OCB are the size, the hundreds the width in units: 1064 is one sector
   wide. **The last two digits must not be 00** (100, 1000): the game hangs in an endless loop. OCB 0 is fine.
 - `EARTHQUAKE`: shakes for OCB seconds, once; a negative number is only the sound, 0 a sound without end.
+  **Never use one as a sign for a script**: flip effect 7 (`RubbleFX`, `Game/control/flipeffect.cpp`) shakes the camera,
+  but in a level with an `EARTHQUAKE` it switches on the first one instead. Doors play that effect: in the stock wad of
+  TombEngine the closing animation of `DOOR_TYPE1`, `DOOR_TYPE4`, `DOOR_TYPE5` and `DOOR_TYPE8` to `DOOR_TYPE11` does.
 - `ANIMATING1` to `128` play their animation when triggered; OCB 2 hides them again after an antitrigger.
 
 ### Enemies
