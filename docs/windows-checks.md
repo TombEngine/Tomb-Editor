@@ -1889,3 +1889,13 @@ had to leave out.
 9. Point 20 of run 13 with 3ds Max, if it is there.
 10. All test projects once with the screen at 100 percent, and at 125 percent with `__COMPAT_LAYER=DPIUNAWARE` set. In run 13, 34 tests failed at
     125 percent because of the scale alone. `TombIDE.ScriptingStudio.Tests` belongs to them: GitHub does not run it for a pull request.
+11. The scripts of [play-test-guide.md](play-test-guide.md), as they stand there, in a copy of a Tomb Engine game (Windows PowerShell 5.1). They were written
+    new after scripts that ran, and were only compiled and tried with stand-ins so far.
+    - The folder without `PLAY-TEST-COPY.txt`: the script refuses it and deletes no log.
+    - The usual run: the game never shows, `ROBOT OK arrived` and `ROBOT END` come, two pictures lie in `Screenshots`, the sound says `muted` at the start
+      and `open` at the end, and the level of the sound is above 0.
+    - With `-Program` set to a file that is not there: the answer names the error, and no game and no mute is left.
+    - The script killed in the middle: the game closes too. The next run takes the mute back.
+    - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
+      says why.
+    - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?

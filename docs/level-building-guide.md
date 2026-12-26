@@ -80,7 +80,8 @@ steps, and `edit.session-summary` lists the steps you made in this session.
 
 ## Playing the level
 
-The user often does something else at the computer while you play, so the game must not disturb them.
+The user often does something else at the computer while you play, so the game must not disturb them. `rules.play-guide` tells
+how to do it, with scripts to copy; read it before you play for the first time.
 
 - **Play on the side.** Where you can, run the game on a desktop of its own: there it takes neither the screen nor the
   keyboard and the mouse of the user. This needs no question to them.

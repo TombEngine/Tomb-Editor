@@ -28,6 +28,7 @@ public static class TombEditorAgentDefinition
         + "with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. "
         + "Before you place triggers, traps, puzzles or scripts, read rules.engine-guide: what the engine of this level can do, how each thing is set up and what surprises people (TombEngine, TRX and TRNG have one). "
         + "When the user wants a level in the style of one of the games or a classic level, rules.design-guide lists the design guides there are, with when to use each; leave them alone otherwise. "
+        + "Before you play a level in the game to test it, read rules.play-guide: how it runs on a desktop of its own, muted, while the user goes on working. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, "
         + "resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. "
