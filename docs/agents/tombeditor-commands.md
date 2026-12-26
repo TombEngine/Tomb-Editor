@@ -1583,7 +1583,7 @@ Changes some of the movement limits of Lara for this level, and whether she can 
 | `climbHeight` | integer or null | no |  | The highest ledge Lara climbs from the floor, in world units, from the step height to 8192. Engine default 1792 (seven clicks). |
 | `crawlHeight` | integer or null | no |  | The least room that Lara crawls through, in world units, from 0 (she never crawls) to the headroom. Engine default 400. Refused for TR1 and TR2, which have no crawling, and while crawl is off for the level. |
 | `headroom` | integer or null | no |  | The least room that Lara stands and walks in, in world units, from 1 to 8192. Engine default 762. It is also the height of Lara that the sizes of objects are compared with. |
-| `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 400. |
+| `swimHeight` | integer or null | no |  | The least room in water that Lara swims through, in world units, from 1 to 8192. Engine default 256. |
 | `safeDropHeight` | integer or null | no |  | The longest fall that does not hurt Lara, in world units, from 0 to 8192. Engine default 2560 (ten clicks). |
 | `waterExitHeight` | integer or null | no |  | The highest floor above the water surface that Lara climbs out onto, in world units, from 0 to 8192. Engine default 511. |
 | `landingGap` | number or null | no |  | The longest gap, in sectors (fractions allowed, for example 2.5), that Lara clears with a running jump and lands on her feet, from 0 to the grab gap. Builders' default 2. |

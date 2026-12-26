@@ -203,7 +203,7 @@ reaches more than 32767 units from its origin can vanish while it is in view.
 | Climb: highest ledge from the floor | {{climbHeight}} | 7 clicks, `M_MAX_HIGH_CLICKS` in `M_IsHighVault` (TRX `game/lara/col/vault.c`); TombEngine `TestLaraLedgeAutoJump` (`Game/Lara/lara_tests.cpp`) takes up to 7.5 |
 | Headroom: room to stand and walk | {{headroom}} | 762, `LARA_HEIGHT` (TRX `game/lara/const.h`; TombEngine `CLICK(3) - 1`) |
 | Crawl: room to crawl (see Crawlspace) | {{crawlHeight}} | 400, `LARA_HEIGHT_CROUCH` (TRX); TombEngine `LARA_HEIGHT_CRAWL` 350 |
-| Swim: room in water | {{swimHeight}} | 400, `LARA_HEIGHT_UW` (TRX `game/lara/const.h`) |
+| Swim: room in water | {{swimHeight}} | more than 200, `M_Swim` (TRX `game/lara/col/swim.c`); more than 254, `LARA_HEIGHT_UNDERWATER` (TombEngine `Game/Lara/lara.h`); the first TR1 wants 400 |
 | Safe drop: longest fall without harm | {{safeDropHeight}} | 10 clicks: falls speed up by `GRAVITY` 6 a frame (`Lara_Animate`, TRX `game/lara/common.c`) and a landing hurts above `DAMAGE_START` 140 (`game/lara/col/jump.c`) |
 | Water exit: floor above the surface she climbs onto | {{waterExitHeight}} | just under 2 clicks, `M_TestWaterClimbOut` (TRX `game/lara/col/swim.c`) |
 | Running jump that lands | {{landingGap}} | builders' rule of thumb, 2 empty sectors |
@@ -457,7 +457,8 @@ room alone. Never treat such a sector as one block:
   room that already sits under another.
 - **Swimming**: Lara who wades in swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX
   `game/lara/const.h`; TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. When she falls in, 474
-  units are enough in TRX, TR4 and TRNG (TRX `game/lara/control.c`). Under water she needs {{swimHeight}} of room.
+  units are enough in TRX, TR4 and TRNG (TRX `game/lara/control.c`). Under water she needs {{swimHeight}} of room;
+  an opening that low is hard to hit for a player, so make a way that everybody must find 2 clicks high.
 - **Wading**: shallower water she wades, from 1 click deep (TR3 and later, `M_WADE_DEPTH` in TRX
   `game/lara/control.c`; 1.5 clicks in TR2, TR1X, TR2X and TombEngine, `WADE_WATER_DEPTH`). TR1 has
   no wading. A player of TRX can switch it off (`enable_wading`).

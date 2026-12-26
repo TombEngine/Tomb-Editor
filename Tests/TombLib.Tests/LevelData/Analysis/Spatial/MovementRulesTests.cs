@@ -124,6 +124,22 @@ public class MovementRulesTests
     }
 
     [TestMethod]
+    [DataRow(255, MoveKind.TooLow)]
+    [DataRow(256, MoveKind.Swim)]
+    [DataRow(320, MoveKind.Swim)]
+    public void LaraSwimsThroughAnOpeningOfOneClick(int opening, MoveKind expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room =>
+        {
+            room.Room.Properties.Type = RoomType.Water;
+            room.Floor(new RectangleInt2(3, Row, 3, Row), 768);
+            room.Ceiling(new RectangleInt2(3, Row, 3, Row), 768 + opening);
+        });
+
+        Assert.AreEqual(expected, rules.BestToward(new RoomCell(corridor, 2, Row), Direction.PositiveX).Kind);
+    }
+
+    [TestMethod]
     public void WaterIsEnteredFromTheBank_AndLeftOntoIt()
     {
         (MovementRules rules, Room bank, Room pool) = SpatialLevels.BankAndPool();
