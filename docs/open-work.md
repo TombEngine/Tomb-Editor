@@ -434,6 +434,9 @@ The most useful first. Nothing of it is begun.
 - **One check after a change of the shape**: cracks and bare faces (`level.check` does both), squeezed tiles, and objects that now hang in the air or lie in
   the ground, for one room.
 - **An index by wish** in the building guide ("a slope around a corner", "a hidden crawl way", "a broken wall") with the commands for each.
+- **The length of a flyby sequence**, in frames, in the answer of `flybys.list`. Today the right speed is found by playing.
+- The order of that agent after the whole level: the texture kept when a wall is divided, exact heights, one check after a change of the shape,
+  tiles that belong together, objects in the air, and a picture of an object from all sides.
 - Suspected only: two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark; the next ones were right.
   It did not come back in two tries.
 - **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
@@ -481,6 +484,8 @@ The most useful first. Nothing of it is begun.
 - `ProjectAgentReference` passes a null shell to the contributors; a narrow interface of `ShellViewModel` would end
   that.
 - No end-to-end test drives the projects bridge.
+- **A changed order of the levels** leaves old saved games that do not fit any more, because they hold the number of their level (`savegame.cpp` of
+  TombEngine), and TombIDE says nothing. A note at the build or at the move of a level would do.
 
 ## Compilers and TombLib
 
