@@ -7,7 +7,7 @@ using TombLib.LevelData;
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
 // Camera property editing with undo support.
-public partial class FlybyTimelineViewModel
+internal partial class FlybyTimelineViewModel
 {
     /// <summary>
     /// Captures the flyby camera properties tracked by the per-edit undo guard.
@@ -99,7 +99,7 @@ public partial class FlybyTimelineViewModel
 
         var camera = SelectedCamera.Camera;
         var originalState = FlybyCameraPropertySnapshot.Capture(camera);
-        var undoInstance = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, camera);
+        var undoInstance = new ChangeObjectPropertyUndoInstance(_level.History, camera);
 
         _isApplyingProperty = true;
 
@@ -115,7 +115,7 @@ public partial class FlybyTimelineViewModel
         if (!HasTrackedPropertyChanges(camera, originalState))
             return;
 
-        _editor.ObjectChange(camera, ObjectChangeType.Change);
+        _level.Announce(camera, ObjectChangeType.Change);
 
         _preview.InvalidateCache();
 

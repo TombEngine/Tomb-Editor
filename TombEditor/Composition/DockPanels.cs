@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Windows.Input;
+using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Controls;
@@ -26,6 +27,10 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.FlybyTimeline;
+using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Features.FlybyTimeline.UI;
+using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
@@ -205,6 +210,18 @@ internal sealed class DockPanels
 
         map.Attach(Create<MapRooms>(), Get<ICurrent<LevelClipboard>>(), menus, Get<DroppedFiles>(), Create<MapHint>(), Get<IModeService>(), Get<ISettings>(), Get<ViewMessages>());
     }
+
+    /// <summary>Attaches the flyby timeline.</summary>
+    /// <param name="view">The timeline.</param>
+    public void Attach(FlybyTimelineView view)
+        => view.Attach(CreateFlybyTimeline(Create<FlybyPreviewController>(), view.Dispatcher));
+
+    /// <summary>Makes the view model of the flyby timeline.</summary>
+    /// <param name="preview">Plays the sequence in the 3D view. The view model ends it.</param>
+    /// <param name="dispatcher">The UI thread.</param>
+    /// <returns>The view model.</returns>
+    public FlybyTimelineViewModel CreateFlybyTimeline(FlybyPreviewController preview, Dispatcher dispatcher)
+        => Create<FlybyTimelineViewModel>(Create<FlybyTimelineLevel>(), preview, dispatcher);
 
     /// <summary>Makes the menus of the 3D view.</summary>
     /// <returns>The menus.</returns>

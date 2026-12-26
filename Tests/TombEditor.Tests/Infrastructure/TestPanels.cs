@@ -1,6 +1,9 @@
+using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.DockableViews;
+using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Sessions;
 using TombLib.WPF.Services;
@@ -34,6 +37,13 @@ internal static class TestPanels
 
         return map;
     }
+
+    /// <summary>Makes the view model of the flyby timeline, on the thread of the test.</summary>
+    /// <param name="editor">The editor, which has a level open.</param>
+    /// <param name="preview">Plays the sequence, or <see langword="null"/> for one that only the timeline knows.</param>
+    /// <returns>The view model.</returns>
+    public static FlybyTimelineViewModel MakeFlybyTimeline(this Editor editor, FlybyPreviewController? preview = null)
+        => Of(editor).CreateFlybyTimeline(preview ?? editor.MakePanel<FlybyPreviewController>(), Dispatcher.CurrentDispatcher);
 
     /// <summary>Makes the menus of the 3D view.</summary>
     /// <param name="editor">The editor, which has a level open.</param>

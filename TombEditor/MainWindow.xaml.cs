@@ -232,7 +232,7 @@ internal partial class MainWindow : Window, IShellCommands
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
         ApplyConfigurationToPanel3D();
 
-        flybyTimelineView.Initialize();
+        panels.Attach(flybyTimelineView);
         ApplyFlybyTimelineVisibility();
 
         // Raise InitEvent now that all child views/panels have

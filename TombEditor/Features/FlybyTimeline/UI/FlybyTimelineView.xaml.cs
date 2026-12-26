@@ -6,7 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TombEditor.Features.FlybyTimeline.ViewModel;
-using TombLib.Services;
 
 namespace TombEditor.Features.FlybyTimeline.UI;
 
@@ -27,16 +26,11 @@ public partial class FlybyTimelineView : UserControl
         => InitializeComponent();
 
     /// <summary>
-    /// Initializes the view model and wires up all event handlers.
-    /// Called once when the hosting MainView is ready.
+    /// Shows the flyby sequences of the open level from now on.
     /// </summary>
-    /// <param name="parentForm">Optional previous owner used for flyby modal dialogs.</param>
-    public void Initialize(IWindowOwner? parentForm = null)
+    /// <param name="viewModel">The view model, which the timeline ends.</param>
+    internal void Attach(FlybyTimelineViewModel viewModel)
     {
-        if (_viewModel is not null)
-            return;
-
-        var viewModel = new FlybyTimelineViewModel(Editor.Instance, Dispatcher, parentForm);
         _viewModel = viewModel;
         DataContext = viewModel;
 

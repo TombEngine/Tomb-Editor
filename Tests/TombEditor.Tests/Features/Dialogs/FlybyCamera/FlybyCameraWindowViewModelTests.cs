@@ -115,7 +115,7 @@ public class FlybyCameraWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor();
         FlybyCameraInstance[] cameras = AddSequence(editor);
         editor.SelectedRoom.AddObject(editor.Level, new FlybyCameraInstance { Sequence = 1 });
-        var timeline = new FlybyTimelineViewModel(editor, Dispatcher.CurrentDispatcher);
+        var timeline = editor.MakeFlybyTimeline();
 
         try
         {
@@ -195,7 +195,7 @@ public class FlybyCameraWindowViewModelTests
         using Editor editor = UndoTestSupport.CreateEditor();
         editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
 
-        var timeline = new FlybyTimelineViewModel(editor, Dispatcher.CurrentDispatcher);
+        var timeline = editor.MakeFlybyTimeline();
 
         for (int i = 0; i < 10; i++)
             timeline.AddSequenceCommand.Execute(null);

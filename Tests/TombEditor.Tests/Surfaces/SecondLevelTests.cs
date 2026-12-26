@@ -12,11 +12,13 @@ using TombEditor.Composition;
 using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.DockableViews.RoomsPanel;
+using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Undo;
 using TombLib;
@@ -100,6 +102,46 @@ public sealed class SecondLevelTests
     });
 
     [TestMethod]
+    public void TheFlybyTimelineEditsTheLevelThatIsOpen() => StaUiThread.Run(() =>
+    {
+        using var rig = SurfaceRig.Create();
+        Editor editor = rig.Editor;
+        _ = editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
+        FlybyTimelineViewModel timeline = editor.MakeFlybyTimeline();
+        Room first = OpenLevel(editor);
+
+        // The timeline works on the first level, so whatever it keeps from there it keeps from now on.
+        timeline.AddSequenceCommand.Execute(null);
+        timeline.AddCameraCommand.Execute(null);
+        timeline.AddCameraCommand.Execute(null);
+        timeline.DeleteSelectedCameras();
+
+        FlybyCameraInstance left = first.Objects.OfType<FlybyCameraInstance>().Single();
+        Room second = OpenLevel(editor);
+
+        Assert.AreEqual(0, timeline.CameraList.Count);
+
+        timeline.AddSequenceCommand.Execute(null);
+        timeline.AddCameraCommand.Execute(null);
+        timeline.AddCameraCommand.Execute(null);
+
+        FlybyCameraInstance[] added = [.. second.Objects.OfType<FlybyCameraInstance>()];
+
+        Assert.AreEqual(2, added.Length);
+        Assert.AreSame(added[1], editor.SelectedObject);
+        Assert.AreEqual(timeline.SelectedSequence, editor.SelectedFlybySequence);
+
+        timeline.DeleteSelectedCameras();
+        CollectionAssert.AreEqual(new[] { added[0] }, second.Objects.OfType<FlybyCameraInstance>().ToArray());
+
+        editor.UndoManager.Undo();
+        Assert.AreEqual(2, second.Objects.OfType<FlybyCameraInstance>().Count());
+
+        CollectionAssert.AreEqual(new[] { left }, first.Objects.OfType<FlybyCameraInstance>().ToArray(), "The first level is left alone.");
+        timeline.Cleanup();
+    });
+
+    [TestMethod]
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
@@ -118,9 +160,9 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
-    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, the menus, the 2D map, and the dialogs of the level files.
+    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, the menus, the 2D map, the flyby timeline, and the dialogs of the level files.
     private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Controls.Panel3D", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus",
-        "TombEditor.Features.Map2D", "TombEditor.LevelFiles"];
+        "TombEditor.Features.Map2D", "TombEditor.Features.FlybyTimeline", "TombEditor.LevelFiles"];
 
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()

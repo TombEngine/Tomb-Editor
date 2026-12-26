@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombEditor.Commands.Objects;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -11,7 +10,7 @@ using TombLib.Services;
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
 // Data refresh, camera list rebuilding, and renumbering.
-public partial class FlybyTimelineViewModel
+internal partial class FlybyTimelineViewModel
 {
     /// <summary>
     /// Refreshes the full timeline state after underlying data changes.
@@ -37,7 +36,7 @@ public partial class FlybyTimelineViewModel
 
         try
         {
-            ObjectDeletionCommands.Delete(_editor, cameras, dialogOwner, recordUndo: false);
+            _level.Delete(cameras, dialogOwner);
         }
         finally
         {
@@ -62,11 +61,8 @@ public partial class FlybyTimelineViewModel
         var currentSelection = SelectedSequence;
         var sequences = new HashSet<ushort>(_userAddedSequences);
 
-        if (_editor.Level is not null)
-        {
-            foreach (ushort seq in FlybySequenceHelper.GetAllSequences(_editor.Level))
-                sequences.Add(seq);
-        }
+        foreach (ushort seq in FlybySequenceHelper.GetAllSequences(_level.Level))
+            sequences.Add(seq);
 
         AvailableSequences.Clear();
 
@@ -88,11 +84,8 @@ public partial class FlybyTimelineViewModel
     {
         var sequences = new HashSet<ushort>(_userAddedSequences);
 
-        if (_editor.Level is not null)
-        {
-            foreach (ushort seq in FlybySequenceHelper.GetAllSequences(_editor.Level))
-                sequences.Add(seq);
-        }
+        foreach (ushort seq in FlybySequenceHelper.GetAllSequences(_level.Level))
+            sequences.Add(seq);
 
         if (AvailableSequences.Count == sequences.Count && AvailableSequences.All(sequences.Contains))
             return;
@@ -108,13 +101,13 @@ public partial class FlybyTimelineViewModel
         CameraList.Clear();
         InvalidateVisibleCameraState();
 
-        if (!SelectedSequence.HasValue || _editor.Level is null)
+        if (!SelectedSequence.HasValue)
         {
             RestoreSelectedCameraState();
             return;
         }
 
-        var cameras = FlybySequenceHelper.GetCameras(_editor.Level, SelectedSequence.Value);
+        var cameras = FlybySequenceHelper.GetCameras(_level.Level, SelectedSequence.Value);
         _cachedVisibleCameras = [.. cameras];
 
         var duplicateNumbers = cameras
@@ -157,10 +150,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void RenumberSequence(ushort sequence, FlybyCameraInstance? excludeFromEvent = null)
     {
-        if (_editor.Level is null)
-            return;
-
-        var cameras = FlybySequenceHelper.GetCameras(_editor.Level, sequence);
+        var cameras = FlybySequenceHelper.GetCameras(_level.Level, sequence);
         var oldTargetByNumber = BuildCameraLookupByNumber(cameras);
 
         _isApplyingProperty = true;
@@ -194,7 +184,7 @@ public partial class FlybyTimelineViewModel
                 cameras[i].Number = (ushort)i;
 
                 if (cameras[i] != excludeFromEvent)
-                    _editor.ObjectChange(cameras[i], ObjectChangeType.Change);
+                    _level.Announce(cameras[i], ObjectChangeType.Change);
             }
         }
     }
@@ -226,7 +216,7 @@ public partial class FlybyTimelineViewModel
             }
 
             if ((camera.Flags != originalFlags || camera.Timer != originalTimer) && camera != excludeFromEvent)
-                _editor.ObjectChange(camera, ObjectChangeType.Change);
+                _level.Announce(camera, ObjectChangeType.Change);
         }
     }
 
