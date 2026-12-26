@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Analysis.Spatial;
 
@@ -22,7 +23,7 @@ namespace TombLib.LevelData.Analysis.Spatial;
 /// the room is too low to stand; a higher floor up to <see cref="MovementProfile.ClimbHeight"/> is climbed when the ceiling over Lara is above it and the
 /// room on top is high enough; a climbable wall on her side (a climb flag of her sector toward it) takes her up any height; a lower floor is a drop when
 /// she falls no more than <see cref="MovementProfile.SafeDropHeight"/>, or a climb down a climbable wall at its foot. She cannot go up from a slope she
-/// slides on, and she never steps onto a deadly sector. Water is entered from any height and left onto a floor no higher above the surface than
+/// slides on, nor across its upper side, and she never steps onto a deadly sector. Water is entered from any height and left onto a floor no higher above the surface than
 /// <see cref="MovementProfile.WaterExitHeight"/>. Monkey swings, ropes, poles, objects (doors, blocks, bridges) and flip maps are not taken into account.
 /// </para>
 /// </remarks>
@@ -53,11 +54,38 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
     public static bool IsDeadly(Sector sector)
         => (sector.Flags & (SectorFlags.DeathFire | SectorFlags.DeathLava | SectorFlags.DeathElectricity)) != 0;
 
-    /// <summary>Gets whether Lara slides on the floor of a place.</summary>
+    /// <summary>Gets whether Lara slides on the floor of a place. She wades in quicksand and does not slide there.</summary>
     /// <param name="place">The place.</param>
     /// <returns><see langword="true"/> for a slope she slides on.</returns>
     public static bool IsSlope(RoomCell place)
-        => !place.IsWater && !place.Sector.HasCollisionWall && place.Floor.IsSteep(place.Room.Level.Settings.Engine.Sectors.SlideRule);
+        => !place.IsWater && place.Room.Properties.Type != RoomType.Quicksand && !place.Sector.HasCollisionWall && place.Floor.IsSteep(SlideRuleOf(place));
+
+    /// <summary>
+    /// Gets whether the floor of a place is a slope that Lara slides on and rises toward one side. She never gets across that side: the engines let her slide in the first
+    /// frame on the slope, and a jump out of a slide goes the way she slides (<c>Lara_Col_TestSlide</c> of TRX, <c>CanSlide</c> of TombEngine).
+    /// </summary>
+    /// <param name="place">The place.</param>
+    /// <param name="direction">The side, one of the four axis directions.</param>
+    /// <returns><see langword="true"/> when the slope rises toward the side, and not more along it.</returns>
+    public static bool SlidesAwayFrom(RoomCell place, Direction direction)
+    {
+        if (!IsSlope(place))
+            return false;
+
+        // The floor can be two planes, but the middle of a side and the points close to the line from there to the middle of the sector are on one of them.
+        Vector2 side = LevelSpace.EdgeMiddle(direction);
+        Vector2 inward = (s_center - side) * 0.5f;
+        Vector2 inner = side + inward;
+        Vector2 beside = inner + new Vector2(inward.Y, inward.X) * 0.1f;
+
+        float rise = PerSector(place.FloorAt(side.X, side.Y) - place.FloorAt(inner.X, inner.Y), side, inner);
+        float sideways = MathF.Abs(PerSector(place.FloorAt(beside.X, beside.Y) - place.FloorAt(inner.X, inner.Y), beside, inner));
+
+        return rise > 0.0f && rise >= sideways && SectorSurface.IsSlide(rise, sideways, SlideRuleOf(place));
+
+        static float PerSector(float difference, Vector2 first, Vector2 second)
+            => difference / Vector2.Distance(first, second);
+    }
 
     /// <summary>Gets whether a place has a climbable wall on one side.</summary>
     /// <param name="place">The place.</param>
@@ -215,6 +243,9 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
         float rise = side.Rise;
         float opening = Math.Min(side.Ceiling, side.TargetCeiling) - Math.Max(side.Floor, side.TargetFloor);
 
+        if (SlidesAwayFrom(place, direction))
+            return Make(place, target, direction, MoveKind.Slope, rise, opening);
+
         if (target.IsWater)
         {
             float room = Math.Min(side.Ceiling, side.TargetCeiling) - side.Floor;
@@ -279,6 +310,9 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
 
         return Make(place, target, direction, HasClimbableWall(target, LevelSpace.Opposite(direction)) ? MoveKind.Ladder : MoveKind.Fall, rise, room);
     }
+
+    private static Sector.SlopeCalculationMode SlideRuleOf(RoomCell place)
+        => place.Room.Level.Settings.Engine.Sectors.SlideRule;
 
     private static Move Make(RoomCell place, RoomCell target, Direction direction, MoveKind kind, float rise, float opening)
         => new(place, target, direction, kind, rise, opening);

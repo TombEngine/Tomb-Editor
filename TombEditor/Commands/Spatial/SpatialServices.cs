@@ -158,6 +158,8 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
             jump.Hurts,
             jump.BlockedAt is { } blocked ? PlaceInfo.Of(blocked, slots) : null,
             CanReachAtMost(jump),
+            jump.Target is { } place && MovementRules.IsSlope(place),
+            JumpNotes.Of(jump),
             Basis(profile),
             MovementLimits.Of(profile),
             string.Empty);

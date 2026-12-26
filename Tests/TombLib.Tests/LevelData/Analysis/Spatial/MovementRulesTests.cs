@@ -83,6 +83,27 @@ public class MovementRulesTests
     }
 
     [TestMethod]
+    [DataRow(768, false, false, MoveKind.Slope)]
+    [DataRow(512, false, false, MoveKind.Walk)]
+    [DataRow(768, true, false, MoveKind.Walk)]
+    [DataRow(768, false, true, MoveKind.Walk)]
+    public void LaraCannotCrossTheUpperSideOfASlopeSheSlidesOn(int rise, bool inQuicksand, bool withFlatUpperHalf, MoveKind expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .FloorSlope(new RectangleInt2(2, Row, 2, Row), Direction.PositiveX, rise)
+            .Floor(new RectangleInt2(3, Row, 10, Row), rise));
+
+        if (inQuicksand)
+            corridor.Properties.Type = RoomType.Quicksand;
+
+        // The half at the upper side is flat, and only the other one is steep.
+        if (withFlatUpperHalf)
+            corridor.Sectors[2, Row].Floor.XnZn = corridor.Sectors[2, Row].Floor.XpZp;
+
+        Assert.AreEqual(expected, rules.BestToward(new RoomCell(corridor, 2, Row), Direction.PositiveX).Kind);
+    }
+
+    [TestMethod]
     public void ADeadlyFloorIsNeverSteppedOn()
     {
         (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room.Flags(new RectangleInt2(3, Row, 3, Row), SectorFlags.DeathLava));

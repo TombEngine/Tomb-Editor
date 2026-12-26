@@ -40,11 +40,14 @@ public enum JumpObstacle
     /// <summary>The target is higher than Lara lands on or grabs.</summary>
     TooHigh,
 
-    /// <summary>The target has no edge to grab: the floor in front of it is about as high as the target, so Lara lands short of it.</summary>
+    /// <summary>The target has no edge to grab: the floor meets it about as high as the target, as at the top of a slope, so Lara lands short of it.</summary>
     NoEdge,
 
     /// <summary>The take-off is in water, where Lara cannot jump.</summary>
-    InWater
+    InWater,
+
+    /// <summary>The take-off is a slope that Lara slides on, and the jump goes up it.</summary>
+    Slope
 }
 
 /// <summary>The answer of a jump from a take-off sector toward a target sector.</summary>
@@ -58,6 +61,9 @@ public enum JumpObstacle
 /// <param name="RiseMargin">How much higher the target could be, in world units, for the same outcome (for <see cref="JumpOutcome.CannotReach"/>, compared with the highest grab).</param>
 /// <param name="Hurts">Whether the landing is a longer fall than Lara takes without harm.</param>
 /// <param name="BlockedAt">The sector where a wall, an obstacle or a low ceiling stops the jump or cuts it short, or <see langword="null"/>.</param>
+/// <param name="Front">
+/// The place in front of the target, for a jump that needs a grab or falls short of its target; <see langword="null"/> for a target beside the take-off and for the other answers.
+/// </param>
 public sealed record JumpResult(
     RoomCell TakeOff,
     RoomCell? Target,
@@ -68,7 +74,8 @@ public sealed record JumpResult(
     float Rise,
     float RiseMargin,
     bool Hurts,
-    RoomCell? BlockedAt);
+    RoomCell? BlockedAt,
+    RoomCell? Front = null);
 
 /// <summary>
 /// Judges a running jump of Lara from a take-off sector toward a target sector by the builders' rules of thumb of a movement profile: the gap is counted
@@ -78,8 +85,9 @@ public sealed record JumpResult(
 /// <para>
 /// A jump lands when the gap is at most <see cref="MovementProfile.LandingGap"/> and the target is no more than <see cref="MovementProfile.JumpLandingRise"/>
 /// above the take-off; it needs a grab when the gap is at most <see cref="MovementProfile.GrabGap"/>, the target edge is no more than
-/// <see cref="MovementProfile.JumpGrabRise"/> above the take-off, and the floor in front of the target is lower, so there is an edge to hang from. The
-/// sectors in between must be open at the height of the take-off, with no floor above it and room for Lara to stand above it.
+/// <see cref="MovementProfile.JumpGrabRise"/> above the take-off, and the floor in front of the target is lower where it meets the target, so there is an edge to hang
+/// from: the engines let her grab only with 200 units of air below her feet (<c>M_TestHangJump</c> of TRX, <c>TestLaraHangJump</c> of TombEngine), which the top of a
+/// slope that runs up to the target never has. The sectors in between must be open at the height of the take-off, with no floor above it and room for Lara to stand above it.
 /// </para>
 /// <para>
 /// Under a ceiling that Lara hits as she rises (<see cref="LaraJump.Hits"/>), the jump must also get across by the flight of
@@ -121,6 +129,9 @@ public static class JumpReach
         if (takeOff.IsWater)
             return blocked.By(JumpObstacle.InWater, null);
 
+        if (GoesUpASlope(takeOff, delta))
+            return blocked.By(JumpObstacle.Slope, null);
+
         float takeOffCeiling = rules.HeightsAt(takeOff, new(exitU, exitV)).Ceiling;
 
         if (takeOffCeiling - takeOffFloor < profile.Headroom)
@@ -131,7 +142,7 @@ public static class JumpReach
         IReadOnlyList<Direction> path = Path(delta);
         LevelSpace space = rules.Space;
         float flight = takeOffFloor + 1.0f;
-        float frontFloor = takeOffFloor;
+        RoomCell? front = null;
         RoomCell current = takeOff;
 
         for (int index = 0; index < path.Count; index++)
@@ -142,7 +153,7 @@ public static class JumpReach
                 return blocked.By(JumpObstacle.Wall, from);
 
             if (index == path.Count - 1)
-                return Land(rules, takeOff, space.Settle(space.Locate(next, entryU, entryV, flight) ?? next), ceilings, takeOffFloor, frontFloor, entryU, entryV);
+                return Land(rules, takeOff, space.Settle(space.Locate(next, entryU, entryV, flight) ?? next), ceilings, takeOffFloor, front, entryU, entryV);
 
             if (space.Locate(next, 0.5f, 0.5f, flight) is not { } open)
             {
@@ -157,7 +168,7 @@ public static class JumpReach
                 return blocked.By(JumpObstacle.LowCeiling, open);
 
             ceilings.Add(open, column.Ceiling);
-            frontFloor = column.Floor;
+            front = open;
             current = open;
         }
 
@@ -201,7 +212,43 @@ public static class JumpReach
         return steps;
     }
 
-    private static JumpResult Land(MovementRules rules, RoomCell takeOff, RoomCell target, JumpCeilings ceilings, float takeOffFloor, float frontFloor, float u, float v)
+    /// <summary>
+    /// Gets how much the edge that a jump comes to rises from one side of the target sector to the other, in world units. The engines let Lara grab an edge only when it differs by
+    /// less than 60 units (75 in TombEngine) across the 200 units between her hands.
+    /// </summary>
+    /// <param name="jump">The jump.</param>
+    /// <returns>The rise across a whole sector; zero for a jump that is blocked before its target.</returns>
+    public static float EdgeRise(JumpResult jump)
+    {
+        if (jump.Target is not { } target)
+            return 0.0f;
+
+        VectorInt2 delta = target.WorldSector - jump.TakeOff.WorldSector;
+        bool alongX = Math.Abs(delta.X) >= Math.Abs(delta.Y);
+        float near = (alongX ? delta.X : delta.Y) > 0 ? 0.0f : 1.0f;
+
+        return MathF.Abs(alongX ? target.FloorAt(near, 0.0f) - target.FloorAt(near, 1.0f) : target.FloorAt(0.0f, near) - target.FloorAt(1.0f, near));
+    }
+
+    // Whether Lara slides on the take-off, away from the way of the jump.
+    private static bool GoesUpASlope(RoomCell takeOff, VectorInt2 delta)
+    {
+        bool alongX = Math.Abs(delta.X) >= Math.Abs(delta.Y);
+        bool alongZ = Math.Abs(delta.Y) >= Math.Abs(delta.X);
+
+        return (!alongX || MovementRules.SlidesAwayFrom(takeOff, delta.X > 0 ? Direction.PositiveX : Direction.NegativeX))
+            && (!alongZ || MovementRules.SlidesAwayFrom(takeOff, delta.Y > 0 ? Direction.PositiveZ : Direction.NegativeZ));
+    }
+
+    // The floor in front of the target where the line of the jump crosses from there to the target: a slope can be low in its middle and meet the target at the same height.
+    private static float FrontFloor(LevelSpace space, RoomCell target, RoomCell front, float u, float v)
+    {
+        VectorInt2 offset = target.WorldSector - front.WorldSector;
+
+        return space.ColumnAt(front, Math.Clamp(u + offset.X, 0.0f, 1.0f), Math.Clamp(v + offset.Y, 0.0f, 1.0f)).Floor;
+    }
+
+    private static JumpResult Land(MovementRules rules, RoomCell takeOff, RoomCell target, JumpCeilings ceilings, float takeOffFloor, RoomCell? front, float u, float v)
     {
         MovementProfile profile = rules.Profile;
         float gap = ceilings.Gap;
@@ -225,6 +272,9 @@ public static class JumpReach
         float rise = floor - takeOffFloor;
         float targetRoom = rules.Clearance(target);
         RoomCell? cutShortAt = null;
+
+        float frontFloor = front is { } before ? FrontFloor(rules.Space, target, before, u, v) : takeOffFloor;
+        RoomCell? frontPlace = front is { } entered ? rules.Space.Settle(entered) : null;
 
         ceilings.Add(target, ceiling);
 
@@ -256,10 +306,10 @@ public static class JumpReach
         if (ceilings.CutShort(rise, grab: true, out cutShortAt) && ceilings.CutShort(rise, grab: false, out _))
             return Short(JumpObstacle.LowCeiling, cutShortAt);
 
-        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, -rise > profile.SafeDropHeight, null);
+        return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, -rise > profile.SafeDropHeight, null, frontPlace);
 
         JumpResult Short(JumpObstacle obstacle, RoomCell? at = null)
-            => new(takeOff, target, JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, at);
+            => new(takeOff, target, JumpOutcome.CannotReach, obstacle, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, at, frontPlace);
     }
 
     // The answer of a jump that ends before its target.

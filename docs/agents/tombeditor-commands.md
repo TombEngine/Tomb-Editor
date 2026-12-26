@@ -1408,7 +1408,7 @@ Judges a running jump, in a flip room too, from a take-off sector to a target se
 | `reaches.floor` | integer | The world height of the floor in the middle of the sector, in world units (Y up, 256 per click); in water, the floor under the water. |
 | `reaches.water` | boolean | Whether the place is in a water room. |
 | `outcome` | one of: lands, needsGrab, cannotReach | lands (on her feet, or into water), needsGrab (she reaches it only by grabbing its edge and pulling up), or cannotReach. |
-| `obstacle` | one of: none, wall, obstacle, lowCeiling, tooFar, tooHigh, noEdge, inWater | What keeps her from the target: none, wall, obstacle (a floor in between higher than the take-off), lowCeiling (no room for her, or she hits the ceiling as she rises and falls short), tooFar, tooHigh, noEdge (the floor in front of the target is as high as it, so she lands short) or inWater (she cannot jump from water). |
+| `obstacle` | one of: none, wall, obstacle, lowCeiling, tooFar, tooHigh, noEdge, inWater, slope | What keeps her from the target: none, wall, obstacle (a floor in between higher than the take-off), lowCeiling (no room for her, or she hits the ceiling as she rises and falls short), tooFar, tooHigh, noEdge (the floor meets the target at the same height, as at the top of a slope, so there is no wall below the edge to hang from and she lands short), inWater (she cannot jump from water) or slope (the take-off is a slope she slides on, and the jump goes up it). |
 | `gap` | number | The gap in sectors between the edge she leaves and the edge she reaches, along the straight line between the middles of the two sectors (the number of empty sectors between them for a straight jump). |
 | `gapMargin` | number | How many more sectors the gap could be for the same outcome: for lands up to the landing gap (the grab gap for a jump into water), for needsGrab and cannotReach up to the grab gap (negative when too far). |
 | `rise` | integer | How much higher the floor (or water surface) of the target is than the take-off, at the edges, in world units (256 per click); negative when lower. |
@@ -1421,6 +1421,8 @@ Judges a running jump, in a flip room too, from a take-off sector to a target se
 | `blockedAt.floor` | integer | The world height of the floor in the middle of the sector, in world units (Y up, 256 per click); in water, the floor under the water. |
 | `blockedAt.water` | boolean | Whether the place is in a water room. |
 | `atMost` | boolean or null | For tooFar and tooHigh: whether Lara's animations get her there at the very most, from the edge and under a high ceiling (jumps of rules.get). When true, only the limits below say no, which are rules of thumb: rules.set-movement changes them. Null for the other answers. |
+| `slides` | boolean | Whether the target is a slope that she slides on: she does not stay there, whatever the outcome says. |
+| `notes` | array of string | What the engine does at the target that the outcome does not say: a slope that she slides off, or an edge that she cannot hold. Empty without one. |
 | `basis` | string | What the reach is based on. |
 | `limits` | object | The movement limits the jump was judged by. |
 | `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |

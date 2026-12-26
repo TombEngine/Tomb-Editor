@@ -415,6 +415,8 @@ room alone. Never treat such a sector as one block:
   `Lara_Col_TestSlide` in `game/lara/col/land.c`); TombEngine from 36 degrees on
   (`DEFAULT_STEEP_FLOOR_SLOPE_ANGLE`, `Game/collision/collide_room.h`), which is 744
   units across a sector: 3 clicks are 36.9 degrees, 2 along X and 2 along Z are 35.3. Quicksand and swamp rooms (TR3) do not slide.
+- A slope that runs up to a ledge takes its edge away: there is no wall below it to hang from, so a jump that needs a
+  grab ends on the slope and she slides back. A jump out of a slide goes down the slope only.
 - Use slides for one-way paths and traps: she cannot walk up one. End a slide on a flat floor, at a jump or over
   water, and check what she lands on.
 - `build.slope` with `slide` false refuses a slope steeper than walkable; with `slide` true it refuses one that is

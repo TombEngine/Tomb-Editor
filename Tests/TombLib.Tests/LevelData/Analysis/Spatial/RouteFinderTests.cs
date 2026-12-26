@@ -1,6 +1,7 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Tests.Infrastructure;
 
 namespace TombLib.Tests.LevelData.Analysis.Spatial;
@@ -52,6 +53,24 @@ public class RouteFinderTests
         Assert.IsFalse(route.Exhausted);
         Assert.AreEqual(0, route.Steps.Count);
         Assert.AreEqual(new RoomCell(corridor, 7, Row), route.Closest, "Lara can drop into the pit and walk to its far wall.");
+    }
+
+    [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void ASlopeInFrontOfTheFarSideTakesTheGrabAway(bool withSlope, bool expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room =>
+        {
+            room.Floor(new RectangleInt2(4, Row, 6, Row), -2048);
+
+            if (withSlope)
+                room.FloorSlope(new RectangleInt2(6, Row, 6, Row), Direction.PositiveX, 1024, -1024);
+        });
+
+        RouteResult route = new RouteFinder(rules).Find(new RoomCell(corridor, 1, Row), new RoomCell(corridor, 10, Row));
+
+        Assert.AreEqual(expected, route.Found);
     }
 
     [TestMethod]
