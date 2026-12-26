@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 77 of them fixed, 8 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 78 of them fixed, 10 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -353,11 +353,11 @@ Details: [compilers.md](compilers.md)
 | 18 | The version of TRNG is read without care | minor | S | open |
 | 19 | Smaller silent limits | minor | S | open |
 | 20 | The pathfinding of TombEngine has no guard against looping portals | minor | S | open |
-| 21 | The compilers are hard to follow where they were not split | cleanup | L | open |
+| 21 | The compilers are hard to follow where they were not split | cleanup | L | in part: the rooms of both; the texture managers were split before |
 | 22 | What is left in TombLib/TombLib | cleanup | M | open |
 | 23 | SingleInstanceManagement is an old part with a Toolkit alternative already in use | minor | M | open |
 | 24 | The log always says that the Git revision is missing | cleanup | S | open |
-| 25 | Debug output in the released compiler | cleanup | S | open |
+| 25 | Debug output in the released compiler | cleanup | S | in part: debug builds still write `Portals.txt` |
 | 26 | Animated textures of TombEngine are deduplicated into a local variable | cleanup | S | open |
 | 27 | The copied "UVRotate hack" does nothing in TombEngine | cleanup | S | open |
 | 28 | The grid of TombEngine's texture lookup does not pay for itself | cleanup | M | open |
@@ -366,7 +366,7 @@ Details: [compilers.md](compilers.md)
 | 31 | Two channels are swapped in the dithering | minor | S | open |
 | 32 | The warning about lights counts lights that are left out | minor | S | open |
 | 33 | Fields and methods that nobody reads | cleanup | S | open |
-| 34 | `SetEffects` tests the wrong field | cleanup | S | open |
+| 34 | `SetEffects` tests the wrong field | cleanup | S | **fixed** |
 | 35 | Comments that are wrong or not in English | cleanup | S | open |
 | 36 | The material file of a texture is read twice, and only one place names a broken file | minor | S | open |
 | 37 | The generator of the Lua API writes everything twice | cleanup | S | open |
