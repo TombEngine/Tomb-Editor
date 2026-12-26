@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF;
@@ -20,12 +21,12 @@ public sealed record SoundEntry(WadSoundInfo Info, string DisplayName);
 
 public sealed record SoundPlayModeItem(SoundSourcePlayMode Mode, string DisplayName);
 
-public partial class SoundSourceWindowViewModel : DialogViewModel
+internal partial class SoundSourceWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private readonly SoundSourceInstance _soundSource;
-    private readonly Editor _editor;
+    private readonly Level _level;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
     private readonly Action _stopSound;
@@ -47,14 +48,14 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
 
     public SoundSourceWindowViewModel(
         SoundSourceInstance soundSource,
-        Editor? editor = null,
+        LevelSession session,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null,
         Action? stopSound = null)
     {
         _soundSource = soundSource;
         _stopSound = stopSound ?? (static () => WadSoundPlayer.StopSample());
-        _editor = editor ?? Editor.Instance;
+        _level = session.Level;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
@@ -70,7 +71,7 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
 
         _selectedPlayMode = PlayModes.First(p => p.Mode == soundSource.PlayMode);
 
-        foreach (WadSoundInfo info in _editor.Level.Settings.GlobalSoundMap.OrderBy(s => s.Id))
+        foreach (WadSoundInfo info in _level.Settings.GlobalSoundMap.OrderBy(s => s.Id))
             Sounds.Add(new SoundEntry(info, $"{info.Id.ToString().PadLeft(4, '0')}: {info.Name}"));
 
         _originalSoundId = soundSource.SoundId;
@@ -97,7 +98,7 @@ public partial class SoundSourceWindowViewModel : DialogViewModel
 
         try
         {
-            WadSoundPlayer.PlaySoundInfo(_editor.Level, SelectedSound.Info);
+            WadSoundPlayer.PlaySoundInfo(_level, SelectedSound.Info);
         }
         catch (Exception ex)
         {

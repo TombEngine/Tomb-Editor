@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.FlybyCamera;
 using TombEditor.Features.FlybyTimeline.ViewModel;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -20,7 +21,7 @@ public class FlybyCameraWindowViewModelTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         FlybyCameraInstance[] cameras = AddSequence(editor);
-        var viewModel = new FlybyCameraWindowViewModel(cameras[0], editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(cameras[0]);
 
         Assert.IsFalse(viewModel.PreviousCommand.CanExecute(null));
         Assert.IsTrue(viewModel.NextCommand.CanExecute(null));
@@ -45,11 +46,11 @@ public class FlybyCameraWindowViewModelTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         FlybyCameraInstance[] cameras = AddSequence(editor);
-        var viewModel = new FlybyCameraWindowViewModel(cameras[0], editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(cameras[0]);
         List<ObjectInstance> announced = [];
         editor.EditorEventRaised += obj => announced.AddRange(obj is Editor.ObjectChangedEvent change ? [change.Object] : []);
 
-        FlybyCameraEditing.Edit(editor, viewModel, () =>
+        editor.Service<FlybyCameraEditing>().Edit(viewModel, () =>
         {
             EditTheFirstAndTheLastCamera(viewModel);
             viewModel.ConfirmCommand.Execute(null);
@@ -75,9 +76,9 @@ public class FlybyCameraWindowViewModelTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         FlybyCameraInstance[] cameras = AddSequence(editor);
-        var viewModel = new FlybyCameraWindowViewModel(cameras[0], editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(cameras[0]);
 
-        FlybyCameraEditing.Edit(editor, viewModel, () =>
+        editor.Service<FlybyCameraEditing>().Edit(viewModel, () =>
         {
             EditTheFirstAndTheLastCamera(viewModel);
             viewModel.CancelCommand.Execute(null);
@@ -94,9 +95,9 @@ public class FlybyCameraWindowViewModelTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         FlybyCameraInstance[] cameras = AddSequence(editor);
-        var viewModel = new FlybyCameraWindowViewModel(cameras[0], editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(cameras[0]);
 
-        FlybyCameraEditing.Edit(editor, viewModel, () =>
+        editor.Service<FlybyCameraEditing>().Edit(viewModel, () =>
         {
             viewModel.NextCommand.Execute(null);
             viewModel.NextCommand.Execute(null);
@@ -142,9 +143,9 @@ public class FlybyCameraWindowViewModelTests
     // Steps away from the camera and back, so that the timeline reads the level again while the edits are pending.
     private static void MoveTheFirstCameraToTheOtherSequence(Editor editor, FlybyCameraInstance camera, Action<FlybyCameraWindowViewModel> close)
     {
-        var viewModel = new FlybyCameraWindowViewModel(camera, editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(camera);
 
-        FlybyCameraEditing.Edit(editor, viewModel, () =>
+        editor.Service<FlybyCameraEditing>().Edit(viewModel, () =>
         {
             viewModel.Sequence = 1m;
             viewModel.Fov = 40m;
@@ -181,7 +182,7 @@ public class FlybyCameraWindowViewModelTests
         var camera = new FlybyCameraInstance { Sequence = sequence };
         editor.SelectedRoom.AddObject(editor.Level, camera);
 
-        var viewModel = new FlybyCameraWindowViewModel(camera, editor);
+        var viewModel = editor.MakeWindow<FlybyCameraWindowViewModel>(camera);
 
         Assert.AreEqual(highest, viewModel.MaxSequence);
         Assert.AreEqual(sequence, viewModel.Sequence);

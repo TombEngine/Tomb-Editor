@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Windows;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.FlybyCamera;
@@ -25,8 +24,6 @@ public partial class FlybyCameraWindow : DialogView
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "FlybyCamera");
-
         if (DataContext is FlybyCameraWindowViewModel vm)
             vm.BeginPreview();
     }

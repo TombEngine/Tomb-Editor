@@ -49,7 +49,7 @@ internal sealed class DockPanels
     /// <param name="services">The container of the program.</param>
     /// <param name="editor">The editor that the window shows.</param>
     public DockPanels(IServiceProvider services, Editor editor)
-        => _services = new PanelServices(services, new PanelActions(editor, services.GetRequiredService<ICurrent<LevelWindows>>()));
+        => _services = new PanelServices(services, new PanelActions(editor, services.GetRequiredService<ICurrent<LevelWindows>>(), services.GetRequiredService<ICurrent<ObjectWindows>>()));
 
     /// <summary>
     /// Attaches the panels of the main window. The order is the one in which they hear a message, and it decides what the user sees when a panel changes the state again while it hears one.
@@ -181,14 +181,14 @@ internal sealed class DockPanels
             => serviceType == typeof(IPanelActions) ? actions : services.GetService(serviceType);
     }
 
-    // The windows of the objects and the commands still take the editor.
-    private sealed class PanelActions(Editor editor, ICurrent<LevelWindows> windows) : IPanelActions
+    // The commands still take the editor.
+    private sealed class PanelActions(Editor editor, ICurrent<LevelWindows> windows, ICurrent<ObjectWindows> objects) : IPanelActions
     {
         public ICommand GetCommand(string name)
             => HostedCommands.GetCommand(name, editor);
 
         public void EditObject(ObjectInstance instance, IWindowOwner? owner)
-            => ObjectWindows.Edit(editor, instance, owner);
+            => objects.Value.Edit(instance, owner);
 
         public void EditTextureSounds(LevelTexture texture, IWindowOwner? owner)
             => Show<FootStepSoundsWindowViewModel>(texture, owner);

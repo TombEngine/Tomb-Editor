@@ -104,7 +104,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             foreach (var geometry in _settings.ImportedGeometries)
                 ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry, _replacement));
 
-            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, messages);
+            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor.Settings, _editor.Service<ResourceReplacement>(), _dialogService, messages);
 
             Textures.CollectionChanged += (_, _) => SyncResources();
             WadRows.CollectionChanged += (_, _) =>

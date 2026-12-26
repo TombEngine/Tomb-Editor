@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
 using TombEditor.Objects;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -13,10 +14,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Moveable;
 
-public partial class MoveableWindowViewModel : DialogViewModel
+internal partial class MoveableWindowViewModel : DialogViewModel
 {
     private readonly MoveableInstance _moveable;
-    private readonly Editor _editor;
+    private readonly ObjectColors _colors;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
@@ -38,18 +39,19 @@ public partial class MoveableWindowViewModel : DialogViewModel
 
     public MoveableWindowViewModel(
         MoveableInstance moveable,
-        Editor? editor = null,
+        LevelSession session,
+        ObjectColors colors,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
         _moveable = moveable;
-        _editor = editor ?? Editor.Instance;
+        _colors = colors;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        IsOcbEnabled = _editor.Level.Settings.Engine.Objects.HasMoveableOcb;
+        IsOcbEnabled = session.Level.Settings.Engine.Objects.HasMoveableOcb;
 
-        ClearBodyLabel = _editor.Level.Settings.Engine.Objects.HasNoReflectionFlag
+        ClearBodyLabel = session.Level.Settings.Engine.Objects.HasNoReflectionFlag
             ? _localizationService["NoReflection"]
             : _localizationService["ClearBody"];
 
@@ -73,13 +75,13 @@ public partial class MoveableWindowViewModel : DialogViewModel
     private void ResetTint()
     {
         DisplayColor = Colors.Gray;
-        _editor.Service<ObjectColors>().Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
+        _colors.Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => _editor.Service<ObjectColors>().Pick(_moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => _colors.Pick(_moveable, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 
     [RelayCommand]
     private void Confirm()
@@ -115,7 +117,7 @@ public partial class MoveableWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _moveable.Color != _originalColor)
-            _editor.Service<ObjectColors>().Apply(_moveable, _originalColor);
+            _colors.Apply(_moveable, _originalColor);
     }
 
     private static Vector3 ColorToVector3(Color color)

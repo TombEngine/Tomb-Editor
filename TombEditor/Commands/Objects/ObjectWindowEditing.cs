@@ -1,7 +1,10 @@
 #nullable enable
 
 using System;
+using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Features.Dialogs.ImportedGeometryEditor;
+using TombEditor.Features.Dialogs.Portal;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.WPF.Dialogs;
@@ -14,25 +17,42 @@ namespace TombEditor.Commands.Objects;
 /// </summary>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
-internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoManager history)
+/// <param name="windows">Makes and shows the windows.</param>
+internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoManager history, LevelWindows windows)
 {
     /// <summary>Shows the window of an object and records what it changed.</summary>
-    /// <param name="editor">The editor.</param>
+    /// <typeparam name="TViewModel">The view model of the window, which writes to the object when it is accepted and takes back what was tried out when it is not.</typeparam>
     /// <param name="instance">The object, of a kind that <see cref="ObjectStateCaptures.OfWindow"/> knows.</param>
-    /// <param name="viewModel">The view model of the window, which writes to the object when it is accepted and takes back what was tried out when it is not.</param>
     /// <param name="owner">The owner of the window.</param>
-    /// <param name="newSettings">Gives the level settings that an accepted window applies with the object, or <see langword="null"/> when the window edits the object alone.</param>
-    public static void Edit(Editor editor, ObjectInstance instance, DialogViewModel viewModel, IWindowOwner? owner, Func<LevelSettings>? newSettings = null)
-        => Edit(editor, instance, viewModel, () => DialogHost.Show(viewModel, owner), newSettings);
+    public void Edit<TViewModel>(ObjectInstance instance, IWindowOwner? owner) where TViewModel : DialogViewModel
+        => Edit(instance, windows.Create<TViewModel>(instance), owner);
 
-    /// <summary>Edits an object with a view model.</summary>
-    /// <param name="editor">The editor.</param>
+    /// <summary>Shows the window of an object and records what it changed.</summary>
+    /// <param name="instance">The object, of a kind that <see cref="ObjectStateCaptures.OfWindow"/> knows.</param>
+    /// <param name="viewModel">The view model of the window.</param>
+    /// <param name="owner">The owner of the window.</param>
+    public void Edit(ObjectInstance instance, DialogViewModel viewModel, IWindowOwner? owner)
+        => Edit(instance, viewModel, () => windows.Show(viewModel, owner));
+
+    /// <summary>Shows the window of an imported geometry, which edits the list of the geometries of the level too, and records what it changed.</summary>
     /// <param name="instance">The object.</param>
-    /// <param name="viewModel">The view model.</param>
-    /// <param name="show">Shows the window and returns when it is closed.</param>
-    /// <param name="newSettings">Gives the level settings that an accepted window applies with the object, or <see langword="null"/>.</param>
-    internal static void Edit(Editor editor, ObjectInstance instance, DialogViewModel viewModel, Action show, Func<LevelSettings>? newSettings = null)
-        => editor.Service<ObjectWindowEditing>().Edit(instance, viewModel, show, newSettings);
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="owner">The owner of the window.</param>
+    public void EditGeometry(ImportedGeometryInstance instance, LevelSettings settings, IWindowOwner? owner)
+    {
+        ImportedGeometryWindowViewModel viewModel = windows.Create<ImportedGeometryWindowViewModel>(instance, settings);
+
+        Edit(instance, viewModel, () => windows.Show(viewModel, owner), () => viewModel.NewLevelSettings);
+    }
+
+    /// <summary>Shows the window of a portal, which pushes its undo step itself.</summary>
+    /// <param name="portal">The portal.</param>
+    /// <param name="owner">The owner of the window.</param>
+    public void EditPortal(PortalInstance portal, IWindowOwner? owner)
+    {
+        if (windows.Show(windows.Create<PortalWindowViewModel>(portal), owner))
+            document.AnnounceObjectChange(portal, ObjectChangeType.Change);
+    }
 
     /// <summary>Edits an object with a view model.</summary>
     /// <param name="instance">The object.</param>

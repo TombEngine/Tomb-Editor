@@ -4,9 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Controls;
 using TombEditor.Events;
+using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.AnimatedTextures;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Features.Dialogs.Trigger;
 
 namespace TombEditor.Composition;
 
@@ -30,6 +34,12 @@ public static class TombEditorWindowsServiceCollectionExtensions
 
         services.TryAddScoped<LevelWindows>();
         services.TryAddScoped<SearchResultDeletion>();
+
+        services.TryAddScoped<ObjectWindows>();
+        services.TryAddScoped<ObjectColorPicking>();
+        services.TryAddScoped<TriggerDialog>();
+        services.TryAddScoped<TransformDialog>();
+        services.TryAddScoped<QuickItemGroupDialog>();
 
         return services;
     }

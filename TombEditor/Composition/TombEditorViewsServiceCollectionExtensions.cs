@@ -27,7 +27,7 @@ public static class TombEditorViewsServiceCollectionExtensions
             provider.GetRequiredService<IViewportService>(),
             provider.GetRequiredService<ISectorColoring>(),
             provider.GetRequiredService<CameraRequests>(),
-            (instance, owner) => ObjectWindows.Edit(editor, instance, owner)));
+            (instance, owner) => provider.GetRequiredService<ICurrent<ObjectWindows>>().Value.Edit(instance, owner)));
 
         return services;
     }

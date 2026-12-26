@@ -252,7 +252,7 @@ public sealed class ObjectActionsTests
         log.Write("split without sectors", static s => { }, static s => ObjectInteractiveCommands.SplitOnSelection(s.Editor, s.TriggerInRoom1));
         log.Write("split of nothing", SelectArea, static s => ObjectInteractiveCommands.SplitOnSelection(s.Editor, null));
 
-        log.Write("item group in a game without them", static s => { }, static s => QuickItemGroupDialog.Make(new CommandArgs { Editor = s.Editor }), TRVersion.Game.TR4);
+        log.Write("item group in a game without them", static s => { }, static s => s.Editor.Service<QuickItemGroupDialog>().Make(null), TRVersion.Game.TR4);
         log.Write("item group of the selected items", static s =>
         {
             foreach (uint id in new[] { 21u, 22u })
@@ -261,7 +261,7 @@ public sealed class ObjectActionsTests
             s.Editor.SelectedObject = new ObjectGroup([s.Camera, .. s.Room1.Objects.OfType<StaticInstance>()]);
         }, static s =>
         {
-            QuickItemGroupDialog.Make(new CommandArgs { Editor = s.Editor });
+            s.Editor.Service<QuickItemGroupDialog>().Make(null);
             return System.Windows.Clipboard.GetText().ReplaceLineEndings("|");
         });
 

@@ -31,7 +31,7 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Agent: Service lookup"] = 6,
 
         ["TombEditor/Commands: EditorAccessor"] = 4,
-        ["TombEditor/Commands: Editor.Service"] = 24,
+        ["TombEditor/Commands: Editor.Service"] = 21,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 11,
         ["TombEditor/Commands: Mutable static state"] = 3,
@@ -44,8 +44,8 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Controls: ServiceLocator"] = 1,
         ["TombEditor/Controls: Service lookup"] = 2,
 
-        ["TombEditor/Features: Editor.Instance"] = 35,
-        ["TombEditor/Features: Editor.Service"] = 30,
+        ["TombEditor/Features: Editor.Instance"] = 18,
+        ["TombEditor/Features: Editor.Service"] = 18,
         ["TombEditor/Features: ServiceLocator"] = 66,
         ["TombEditor/Features: Service lookup"] = 6,
         ["TombEditor/Features: Mutable static state"] = 11,

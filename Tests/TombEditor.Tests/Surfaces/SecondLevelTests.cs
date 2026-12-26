@@ -33,8 +33,8 @@ public sealed class SecondLevelTests
     private static readonly Matrix4x4 s_camera
         = Matrix4x4.CreateLookAt(new Vector3(0.0f, 8000.0f, 1000.0f), Vector3.Zero, Vector3.UnitY) * Matrix4x4.CreatePerspectiveFieldOfView(1.0f, 1.0f, 10.0f, 100000.0f);
 
-    // The windows that edit a copy of the settings of one level, and are closed before another level can be opened.
-    private static readonly string[] s_windowsOfOneLevel = ["LevelSettingsWindowViewModel", "ReloadableRow"];
+    // The modal windows, which edit the settings or an object of one level and close when another level opens.
+    private static readonly string[] s_windowsOfOneLevel = ["ImportedGeometryListEditor", "ImportedGeometryWindowViewModel", "LevelSettingsWindowViewModel", "MoveableWindowViewModel", "ReloadableRow", "StaticWindowViewModel"];
 
     [TestMethod]
     public void TheMapTheDepthBarAndTheGizmoEditTheLevelThatIsOpen() => StaUiThread.Run(() =>
@@ -101,7 +101,7 @@ public sealed class SecondLevelTests
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
-            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands().AddTombEditorDockPanels()
+            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands().AddTombEditorDockPanels().AddTombEditorWindows()
             .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
             .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType, service.ImplementationType?.BaseType }.OfType<Type>())
             .Where(static type => type != typeof(object))];

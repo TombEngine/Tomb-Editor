@@ -41,7 +41,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
+                return bench.Do(() => bench.Editor.Service<ObjectWindows>().Edit(instance, null));
             });
         }
 
@@ -49,10 +49,10 @@ public partial class EngineAnswersTests
         {
             var instance = bench.Open(engine, static settings => settings.AddStatic(3, WadMeshLightingType.VertexColors)).Place(new StaticInstance { WadObjectId = new WadStaticId(3) });
 
-            return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
+            return bench.Do(() => bench.Editor.Service<ObjectWindows>().Edit(instance, null));
         });
 
-        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => ObjectWindows.Edit(bench.Editor, bench.Handles.WallPortal, null)));
+        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => bench.Editor.Service<ObjectWindows>().Edit(bench.Handles.WallPortal, null)));
 
         AskAboutObjectNames(table, bench);
         AskAboutObjectProperties(table, bench);
@@ -170,13 +170,13 @@ public partial class EngineAnswersTests
         foreach ((string name, uint slot) in new[] { ("moveable of slot 10", 10u), ("moveable of slot 341, the teeth spikes of TombEngine", 341u) })
         {
             table.Ask($"axes that the transform window can turn a {name} around", engine =>
-                Axes(new TransformWindowViewModel(bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(slot) }), bench.Editor)));
+                Axes(bench.Editor.MakeWindow<TransformWindowViewModel>(bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(slot) }))));
         }
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects.Where(static item => item.Name is "static mesh" or "imported geometry" or "sphere volume" or "flyby camera"))
         {
             table.Ask($"scale enabled in the transform window: {name}", engine =>
-                new TransformWindowViewModel(bench.Open(engine).Place((PositionBasedObjectInstance)create()), bench.Editor).IsScaleEnabled);
+                bench.Editor.MakeWindow<TransformWindowViewModel>(bench.Open(engine).Place((PositionBasedObjectInstance)create())).IsScaleEnabled);
         }
 
         table.Ask("replace window: a static mesh can be searched and replaced by its OCB", engine =>
@@ -253,7 +253,7 @@ public partial class EngineAnswersTests
     }
 
     private static MoveableWindowViewModel MoveableWindow(EngineBench bench)
-        => new(bench.Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) }), bench.Editor);
+        => bench.Editor.MakeWindow<MoveableWindowViewModel>(bench.Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) }));
 
     private static string Axes(TransformWindowViewModel window)
         => (window.IsRotationYEnabled ? "Y" : string.Empty) + (window.IsRotationXEnabled ? "X" : string.Empty) + (window.IsRotationZEnabled ? "Z" : string.Empty);

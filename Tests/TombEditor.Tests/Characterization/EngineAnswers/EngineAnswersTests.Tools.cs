@@ -22,7 +22,7 @@ public partial class EngineAnswersTests
 
         object? Window(TRVersion.Game engine, Func<ImportedGeometryWindowViewModel, object?> read)
         {
-            using var window = new ImportedGeometryWindowViewModel(Geometry(engine), bench.LevelSettings, editor: bench.Editor);
+            using var window = bench.Editor.MakeWindow<ImportedGeometryWindowViewModel>(Geometry(engine), bench.LevelSettings);
 
             return read(window);
         }

@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -23,7 +24,7 @@ public sealed class TransformWindowViewModelTests
         _ = editor.SelectedRoom.AddObject(editor.Level, light);
 
         Vector3 before = light.Position;
-        var viewModel = new TransformWindowViewModel(light, editor);
+        var viewModel = editor.MakeWindow<TransformWindowViewModel>(light);
 
         if (change)
         {

@@ -243,7 +243,7 @@ public class WpfLightingRegressionTests
     }
 
     private static TransformWindowViewModel CreateTransform(Editor editor, LightInstance light) =>
-        new(light, editor, new LocalizationService());
+        editor.MakeWindow<TransformWindowViewModel>(light, new LocalizationService());
 
     private static void AssertLightPropertiesEqual(LightInstance expected, LightInstance actual)
     {

@@ -67,7 +67,8 @@ public sealed class WindowReactionTests
         var log = new ReactionLog();
         FixtureHandles handles = rig.Handles;
 
-        Action<IEditorEvent> writeEvent = change => log.Add("event " + change.GetType().Name);
+        // The log hears each event before the windows do, because it is there first and stays.
+        rig.Editor.EditorEventRaised += change => log.Add("event " + change.GetType().Name);
 
         foreach ((string command, TRVersion.Game version, Func<FixtureHandles, ObjectInstance?> getObject) in s_modalWindows)
             During(() => windows.Run(command), version, getObject, command);
@@ -79,6 +80,8 @@ public sealed class WindowReactionTests
 
         void During(Action open, TRVersion.Game version, Func<FixtureHandles, ObjectInstance?> getObject, string source)
         {
+            log.Begin(source + ": its level opens");
+
             // Each window gets a level of its own.
             (Level level, handles) = FixtureLevel.CreateLevel(version);
             rig.Editor.Level = level;
@@ -91,7 +94,6 @@ public sealed class WindowReactionTests
                 string name = view.GetType().Name;
 
                 Follow(log, name, view.DataContext);
-                rig.Editor.EditorEventRaised += writeEvent;
 
                 foreach ((string step, Action change) in Changes(rig.Editor, handles))
                 {
@@ -102,9 +104,40 @@ public sealed class WindowReactionTests
 
                 log.Begin(name + ": it closes");
             });
-
-            rig.Editor.EditorEventRaised -= writeEvent;
         }
+    });
+
+    // A second start of the program hands its level to this one, which opens it and closes the windows, also the modal ones.
+    [TestMethod]
+    public void AModalWindowThatClosesAfterAnotherLevelOpened_LeavesThatLevelAlone() => StaUiThread.Run(static () =>
+    {
+        using AppThemeService themes = ThemingTestHost.Create();
+        using var rig = SurfaceRig.Create(configure: services => services.AddSingleton(themes));
+        using var windows = new CommandWindows(rig);
+        var changed = new List<string>();
+
+        foreach ((string command, TRVersion.Game version, Func<FixtureHandles, ObjectInstance?> getObject) in s_modalWindows)
+        {
+            (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel(version);
+
+            rig.Editor.Level = level;
+            rig.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) };
+            rig.Editor.SelectedObject = getObject(handles);
+            SurfaceRig.Pump();
+
+            string name = command + " " + rig.Editor.SelectedObject?.GetType().Name;
+
+            CommandWindows.During(() => windows.Run(command), name, _ =>
+            {
+                rig.Editor.Level = FixtureLevel.CreateLevel(version).Level;
+                SurfaceRig.Pump();
+            });
+
+            if (rig.Editor.HasUnsavedChanges || rig.Editor.UndoManager.UndoPossible)
+                changed.Add(name);
+        }
+
+        Assert.AreEqual(string.Empty, string.Join(", ", changed));
     });
 
     [TestMethod]

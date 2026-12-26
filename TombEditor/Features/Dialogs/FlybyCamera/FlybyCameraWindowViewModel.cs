@@ -5,9 +5,11 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombEditor.FlybyCameras;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.WPF.Dialogs;
@@ -18,11 +20,14 @@ namespace TombEditor.Features.Dialogs.FlybyCamera;
 
 public sealed record DofModeItem(DofMode Mode, string DisplayName);
 
-public partial class FlybyCameraWindowViewModel : DialogViewModel
+internal partial class FlybyCameraWindowViewModel : DialogViewModel
 {
     private const int FlagBitCount = 16;
 
-    private readonly Editor _editor;
+    private readonly Level _level;
+    private readonly IViewportService _viewport;
+    private readonly ICameraRequests _camera;
+    private readonly ISelectionService _selection;
     private readonly ILocalizationService _localizationService;
 
     // Keeps the edits of every visited camera out of the level until OK.
@@ -70,18 +75,24 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     public FlybyCameraWindowViewModel(
         FlybyCameraInstance flyByCamera,
-        Editor? editor = null,
+        LevelSession session,
+        IViewportService viewport,
+        ICameraRequests camera,
+        ISelectionService selection,
         ILocalizationService? localizationService = null)
     {
-        _editor = editor ?? Editor.Instance;
-        _session = new FlybyCameraEditSession(_editor.Level, flyByCamera);
+        _level = session.Level;
+        _viewport = viewport;
+        _camera = camera;
+        _selection = selection;
+        _session = new FlybyCameraEditSession(_level, flyByCamera);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        CameraRules rules = _editor.Level.Settings.Engine.Cameras;
+        CameraRules rules = _level.Settings.Engine.Cameras;
 
         HasDepthOfField = rules.HasDepthOfField;
         MaxSequence = Math.Max(rules.MaxFlybySequence, flyByCamera.Sequence);
-        ShowFlags = rules.HasFlybys(_editor.Level.Settings);
+        ShowFlags = rules.HasFlybys(_level.Settings);
 
         DofModes = new List<DofModeItem>
         {
@@ -139,7 +150,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     private string GetBitLabel(int index)
     {
-        CameraRules cameras = _editor.Level.Settings.Engine.Cameras;
+        CameraRules cameras = _level.Settings.Engine.Cameras;
 
         return index switch
         {
@@ -172,7 +183,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
         KeepPendingValues();
         _session.ShowEditedView();
-        _editor.CameraPreviewUpdated(_session.Current);
+        _camera.ShowPreviewFrame(_session.Current);
     }
 
     /// <summary>
@@ -181,16 +192,16 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     /// </summary>
     public void BeginPreview()
     {
-        if (_editor.FlyMode)
+        if (_viewport.FlyMode)
             return;
 
-        if (_editor.CameraPreviewMode == CameraPreviewType.None)
+        if (_viewport.CameraPreview == CameraPreviewType.None)
         {
-            _editor.ToggleCameraPreview(true);
+            _camera.ToggleCameraPreview(true);
             _ownedPreview = true;
         }
 
-        _editor.CameraPreviewUpdated(_session.Current);
+        _camera.ShowPreviewFrame(_session.Current);
     }
 
     /// <summary>
@@ -202,12 +213,12 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         {
             _session.Restore();
 
-            if (!_ownedPreview && _editor.CameraPreviewMode != CameraPreviewType.None)
-                _editor.CameraPreviewUpdated(_session.Current);
+            if (!_ownedPreview && _viewport.CameraPreview != CameraPreviewType.None)
+                _camera.ShowPreviewFrame(_session.Current);
         }
 
-        if (_ownedPreview && _editor.CameraPreviewMode != CameraPreviewType.None)
-            _editor.ToggleCameraPreview(false);
+        if (_ownedPreview && _viewport.CameraPreview != CameraPreviewType.None)
+            _camera.ToggleCameraPreview(false);
     }
 
     /// <summary>
@@ -289,11 +300,11 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         NextCommand.NotifyCanExecuteChanged();
 
         // The flyby timeline follows the selection and reads the level, so the edited view comes after it. The timeline may also preview its own playhead.
-        _editor.SelectedObject = _session.Current;
+        _selection.SelectObject(_session.Current);
         _session.ShowEditedView();
 
-        if (!_editor.FlyMode && _editor.CameraPreviewMode != CameraPreviewType.None)
-            _editor.CameraPreviewUpdated(_session.Current);
+        if (!_viewport.FlyMode && _viewport.CameraPreview != CameraPreviewType.None)
+            _camera.ShowPreviewFrame(_session.Current);
     }
 
     [RelayCommand]

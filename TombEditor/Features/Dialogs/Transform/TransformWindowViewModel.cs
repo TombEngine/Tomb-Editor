@@ -4,7 +4,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Modes;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
@@ -13,10 +16,13 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Transform;
 
-public partial class TransformWindowViewModel : DialogViewModel
+internal partial class TransformWindowViewModel : DialogViewModel
 {
     private readonly PositionBasedObjectInstance _instance;
-    private readonly Editor _editor;
+    private readonly EditorUndoManager _history;
+    private readonly ILevelDocument _document;
+    private readonly ILevelLighting _lighting;
+    private readonly IModeService _modes;
     private readonly EditorUndoRedoInstance _undoStep;
 
     private readonly Vector3 _backupPosition;
@@ -46,14 +52,21 @@ public partial class TransformWindowViewModel : DialogViewModel
 
     public TransformWindowViewModel(
         PositionBasedObjectInstance instance,
-        Editor? editor = null,
+        LevelSession session,
+        EditorUndoManager history,
+        ILevelDocument document,
+        ILevelLighting lighting,
+        IModeService modes,
         ILocalizationService? localizationService = null)
     {
         _instance = instance;
-        _editor = editor ?? Editor.Instance;
+        _history = history;
+        _document = document;
+        _lighting = lighting;
+        _modes = modes;
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        _undoStep = _editor.UndoManager.CreateObjectTransformed(instance);
+        _undoStep = history.CreateObjectTransformed(instance);
         _backupPosition = instance.Position;
         _backupScale = instance is IScaleable scaleable
             ? new Vector3(scaleable.Scale)
@@ -67,7 +80,7 @@ public partial class TransformWindowViewModel : DialogViewModel
 
         if (instance is MoveableInstance moveable)
         {
-            bool freelyRotateable = TrCatalog.IsFreelyRotateable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId);
+            bool freelyRotateable = TrCatalog.IsFreelyRotateable(session.Level.Settings.GameVersion, moveable.WadObjectId.TypeId);
             IsRotationXEnabled = freelyRotateable;
             IsRotationZEnabled = freelyRotateable;
         }
@@ -78,7 +91,7 @@ public partial class TransformWindowViewModel : DialogViewModel
         }
 
         // Where static meshes have no scale of their own, they are only scaled when they are stamped.
-        IsScaleEnabled = instance is IScaleable && !(instance is StaticInstance && !_editor.Level.Settings.Engine.Objects.HasStaticScale);
+        IsScaleEnabled = instance is IScaleable && !(instance is StaticInstance && !session.Level.Settings.Engine.Objects.HasStaticScale);
 
         LoadFromInstance();
     }
@@ -142,9 +155,9 @@ public partial class TransformWindowViewModel : DialogViewModel
 
         SaveToInstance();
 
-        if (_editor.ShouldRelight)
+        if (_modes.ShouldRelight())
         {
-            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
+            _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
             _lightingUpdatePending = false;
         }
         else if (LitRooms.Of(_instance).Any())
@@ -152,7 +165,7 @@ public partial class TransformWindowViewModel : DialogViewModel
             _lightingUpdatePending = true;
         }
 
-        _editor.ObjectChange(_instance, ObjectChangeType.Change);
+        _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
     }
 
     private void SaveToInstance()
@@ -201,12 +214,12 @@ public partial class TransformWindowViewModel : DialogViewModel
         if (!HasTransformChangedFromBackup())
             _lightingUpdatePending = false;
         else if (_lightingUpdatePending)
-            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
+            _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
 
         _lightingUpdatePending = false;
 
         if (_undoStep.HasChanged())
-            _editor.UndoManager.Push(_undoStep);
+            _history.Push(_undoStep);
 
         RequestClose(true);
     }
@@ -247,13 +260,13 @@ public partial class TransformWindowViewModel : DialogViewModel
         if (_instance is IRotateableYXRoll rotYXR)
             rotYXR.Roll = _backupRotation.Z;
 
-        if (changed && _editor.ShouldRelight)
-            _editor.UpdateRoomsLighting(LitRooms.Of(_instance));
+        if (changed && _modes.ShouldRelight())
+            _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
 
         _lightingUpdatePending = false;
         _dataRestored = true;
 
         if (changed)
-            _editor.ObjectChange(_instance, ObjectChangeType.Change);
+            _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
     }
 }

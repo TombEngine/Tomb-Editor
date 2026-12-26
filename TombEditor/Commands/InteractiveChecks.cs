@@ -23,14 +23,6 @@ internal static class InteractiveChecks
     }
 
     /// <summary>Checks that the game version of the level has a feature.</summary>
-    /// <param name="editor">The editor that shows the message.</param>
-    /// <param name="isSupported">Whether the game has the feature.</param>
-    /// <param name="feature">The name of the feature, as the start of the message.</param>
-    /// <returns><paramref name="isSupported"/>.</returns>
-    public static bool IsSupported(Editor editor, bool isSupported, string feature)
-        => IsSupported(editor.Service<INotificationService>(), isSupported, feature);
-
-    /// <summary>Checks that the game version of the level has a feature.</summary>
     /// <param name="notifications">Shows the message.</param>
     /// <param name="isSupported">Whether the game has the feature.</param>
     /// <param name="feature">The name of the feature, as the start of the message.</param>

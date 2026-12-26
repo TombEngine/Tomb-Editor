@@ -5,6 +5,7 @@ using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Objects;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
@@ -41,9 +42,9 @@ public sealed class DialogsClosedWithoutAChoiceTests
 
         DialogViewModel viewModel = instance switch
         {
-            MoveableInstance moveable => new MoveableWindowViewModel(moveable),
-            StaticInstance staticMesh => new StaticWindowViewModel(staticMesh, editor),
-            _ => new ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, editor.Level.Settings, editor: editor)
+            MoveableInstance moveable => editor.MakeWindow<MoveableWindowViewModel>(moveable),
+            StaticInstance staticMesh => editor.MakeWindow<StaticWindowViewModel>(staticMesh),
+            _ => editor.MakeWindow<ImportedGeometryWindowViewModel>((ImportedGeometryInstance)instance, editor.Level.Settings)
         };
 
         editor.Service<ObjectColors>().Apply((IColorable)instance, tried);
@@ -85,7 +86,7 @@ public sealed class DialogsClosedWithoutAChoiceTests
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         int stops = 0;
-        var viewModel = new SoundSourceWindowViewModel(new SoundSourceInstance(), editor, stopSound: () => stops++);
+        var viewModel = editor.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance(), new Action(() => stops++));
 
         viewModel.OnClosed();
 

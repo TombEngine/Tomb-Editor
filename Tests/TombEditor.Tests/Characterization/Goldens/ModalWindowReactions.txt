@@ -1,3 +1,23 @@
+== EditLevelSettings: its level opens
+event SelectedObjectChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == LevelSettingsWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -60,22 +80,22 @@ event ConfigurationChangedEvent
 event LoadedWadsChangedEvent
 
 == LevelSettingsWindow: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
 LevelSettingsWindow.SoundInfos Reset
 LevelSettingsWindow.SoundInfos Add x2
 LevelSettingsWindow.SoundStatistics
 LevelSettingsWindow.HasMissingSounds
 LevelSettingsWindow.RemoveMissingSoundsCommand True
-event LoadedSoundsCatalogsChangedEvent
 
 == LevelSettingsWindow: the textures are loaded again
 event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
 LevelSettingsWindow.Textures item Preview
 LevelSettingsWindow.Textures item 
-event LoadedTexturesChangedEvent
 
 == LevelSettingsWindow: the imported geometry is loaded again
-LevelSettingsWindow.ImportedGeometries item 
 event LoadedImportedGeometriesChangedEvent
+LevelSettingsWindow.ImportedGeometries item 
 
 == LevelSettingsWindow: the script is loaded again
 event LoadedScriptsChangedEvent
@@ -94,6 +114,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == LevelSettingsWindow: it closes
+
+== EditOptions: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == OptionsWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -185,6 +226,27 @@ event LevelSettingsReplacedEvent
 
 == OptionsWindow: it closes
 
+== RemapTexture: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == TextureRemapWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -273,6 +335,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == TextureRemapWindow: it closes
+
+== CropRoom: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == ResizeRoomWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -363,6 +446,27 @@ event LevelSettingsReplacedEvent
 
 == ResizeRoomWindow: it closes
 
+== SelectRoomsByTags: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == SelectRoomByTagsWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -451,6 +555,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == SelectRoomByTagsWindow: it closes
+
+== AddTrigger: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == TriggerWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -541,6 +666,27 @@ event LevelSettingsReplacedEvent
 
 == TriggerWindow: it closes
 
+== EditObjectTransform: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == TransformWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -629,6 +775,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == TransformWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == MoveableWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -719,6 +886,27 @@ event LevelSettingsReplacedEvent
 
 == MoveableWindow: it closes
 
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == StaticWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -807,6 +995,27 @@ event LevelSettingsReplacedEvent
 
 == StaticWindow: it closes
 
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == SpriteWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -867,8 +1076,8 @@ event ConfigurationChangedEvent
 SpriteWindow.PreviewBackground
 
 == SpriteWindow: the wads are loaded again
-SpriteWindow.Sprites Reset
 event LoadedWadsChangedEvent
+SpriteWindow.Sprites Reset
 
 == SpriteWindow: the sound catalogs are loaded again
 event LoadedSoundsCatalogsChangedEvent
@@ -897,6 +1106,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == SpriteWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == CameraWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -986,6 +1216,28 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == CameraWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event MessageEvent
+event ToggleCameraPreviewEvent
 
 == FlybyCameraWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -1079,6 +1331,27 @@ event LevelSettingsReplacedEvent
 == FlybyCameraWindow: it closes
 FlybyCameraWindow.DialogResult
 
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == SinkWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -1167,6 +1440,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == SinkWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == SoundSourceWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -1257,6 +1551,27 @@ event LevelSettingsReplacedEvent
 
 == SoundSourceWindow: it closes
 
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == MemoWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -1345,6 +1660,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == MemoWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == ImportedGeometryWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -1436,6 +1772,27 @@ event LevelSettingsReplacedEvent
 
 == ImportedGeometryWindow: it closes
 
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == TriggerWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -1524,6 +1881,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == TriggerWindow: it closes
+
+== EditObject: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == PortalWindow: another room is selected
 event SelectedSectorsChangedEvent
@@ -1614,6 +1992,27 @@ event LevelSettingsReplacedEvent
 
 == PortalWindow: it closes
 
+== the texture panel: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
+
 == BumpMapsWindow: another room is selected
 event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
@@ -1702,6 +2101,27 @@ event GameVersionChangedEvent
 event LevelSettingsReplacedEvent
 
 == BumpMapsWindow: it closes
+
+== the texture panel: its level opens
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+event SelectedSectorsChangedEvent
+event SelectedObjectChangedEvent
 
 == FootStepSoundsWindow: another room is selected
 event SelectedSectorsChangedEvent

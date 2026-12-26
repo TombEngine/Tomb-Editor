@@ -32,7 +32,7 @@ public class ImportedGeometryListTests
             settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Before", Path = "missing.obj" });
             settings.ImportedGeometries.Add(geometry);
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance { Model = geometry }, settings, editor: rig.Editor);
+            var viewModel = rig.Editor.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance { Model = geometry }, settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -85,7 +85,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Editor.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -128,7 +128,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Editor.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -163,7 +163,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Editor.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -198,7 +198,7 @@ public class ImportedGeometryListTests
             ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, rig.Editor.Service<ResourceReplacement>())];
             var messages = new AnsweringMessageService(yes);
 
-            new ImportedGeometryListEditor(settings, rows, rig.Editor, new Mock<IDialogService>().Object, messages).Delete(rows.ToList());
+            new ImportedGeometryListEditor(settings, rows, rig.Editor.Settings, rig.Editor.Service<ResourceReplacement>(), new Mock<IDialogService>().Object, messages).Delete(rows.ToList());
 
             Assert.AreEqual(1, messages.Questions);
             Assert.AreEqual(yes ? 0 : 1, rows.Count);

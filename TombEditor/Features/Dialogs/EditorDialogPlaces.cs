@@ -19,11 +19,19 @@ internal static class EditorDialogPlaces
         [typeof(BumpMaps.BumpMapsWindowViewModel)] = "BumpMaps",
         [typeof(EventSetEditor.EventSetEditorWindowViewModel)] = "EventSetEditor",
         [typeof(FindTextures.FindTexturesWindowViewModel)] = "FindTextures",
+        [typeof(FlybyCamera.FlybyCameraWindowViewModel)] = "FlybyCamera",
         [typeof(FootStepSounds.FootStepSoundsWindowViewModel)] = "FootStepSounds",
+        [typeof(ImportedGeometryEditor.ImportedGeometryWindowViewModel)] = "ImportedGeometry",
+        [typeof(Memo.MemoWindowViewModel)] = "Memo",
+        [typeof(Moveable.MoveableWindowViewModel)] = "Moveable",
         [typeof(ReplaceObject.ReplaceObjectWindowViewModel)] = "ReplaceObject",
         [typeof(RoomProperties.RoomPropertiesWindowViewModel)] = "RoomProperties",
         [typeof(Search.SearchWindowViewModel)] = "Search",
-        [typeof(TextureRemap.TextureRemapWindowViewModel)] = "TextureRemap"
+        [typeof(Sprite.SpriteWindowViewModel)] = "Sprite",
+        [typeof(Static.StaticWindowViewModel)] = "Static",
+        [typeof(TextureRemap.TextureRemapWindowViewModel)] = "TextureRemap",
+        [typeof(Transform.TransformWindowViewModel)] = "Transform",
+        [typeof(Trigger.TriggerWindowViewModel)] = "Trigger"
     };
 
     /// <summary>Gets where the window of a dialog keeps its place.</summary>

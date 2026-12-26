@@ -1,42 +1,66 @@
 #nullable enable
 
+using TombEditor.Commands.Objects;
+using TombEditor.Composition;
+using TombEditor.Navigation;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
-using TombLib.WPF.Dialogs;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Dialogs.Trigger;
 
 /// <summary>Opens the trigger window for new and for placed triggers.</summary>
-internal static class TriggerDialog
+/// <param name="session">The session of the level.</param>
+/// <param name="settings">The settings of the user.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="navigation">Shows the objects and the rooms that a trigger names.</param>
+/// <param name="placing">Puts new triggers on sectors.</param>
+/// <param name="editing">Edits an object in its window.</param>
+/// <param name="windows">Shows the window.</param>
+internal sealed class TriggerDialog(
+    LevelSession session,
+    ISettings settings,
+    ISelectionService selection,
+    RoomNavigation navigation,
+    TriggerPlacing placing,
+    ObjectWindowEditing editing,
+    LevelWindows windows)
 {
-    /// <summary>Lets the user edit a new trigger for an object, and puts it on the sectors after OK, with one more for each other moveable of a group.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="room">The room.</param>
+    /// <summary>
+    /// Lets the user edit a new trigger for an object, and puts it on sectors of the selected room after OK, with one more for each other moveable of a group.
+    /// </summary>
     /// <param name="area">The sectors of the room.</param>
     /// <param name="target">The object, or <see langword="null"/> for none.</param>
     /// <param name="owner">The window that owns the dialog.</param>
-    public static void Add(Editor editor, Room room, RectangleInt2 area, ObjectInstance? target, IWindowOwner? owner)
+    public void Add(RectangleInt2 area, ObjectInstance? target, IWindowOwner? owner)
     {
-        NewTriggers triggers = NewTriggers.For(editor.Level.Settings, area, target, editor.Settings.Get(InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey));
-        TriggerWindowViewModel viewModel = CreateViewModel(editor, triggers.First);
+        // The room that is selected now, whatever a link of the window shows.
+        Room room = selection.Room;
+        NewTriggers triggers = NewTriggers.For(session.Level.Settings, area, target, settings.Get(InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey));
+        TriggerWindowViewModel viewModel = CreateViewModel(triggers.First);
 
-        DialogHost.Show(viewModel, owner);
+        windows.Show(viewModel, owner);
 
         if (viewModel.DialogResult == true)
-            editor.Service<TriggerPlacing>().Place(room, area, triggers.Complete());
+            placing.Place(room, area, triggers.Complete());
     }
 
-    /// <summary>Creates the view model of the window for a trigger; its links to objects and rooms show them in the editor.</summary>
-    /// <param name="editor">The editor.</param>
+    /// <summary>Lets the user edit a trigger of the level.</summary>
     /// <param name="trigger">The trigger.</param>
-    /// <returns>The view model.</returns>
-    public static TriggerWindowViewModel CreateViewModel(Editor editor, TriggerInstance trigger)
-        => new(trigger, editor.Level)
+    /// <param name="owner">The window that owns the dialog.</param>
+    public void Edit(TriggerInstance trigger, IWindowOwner? owner)
+        => editing.Edit(trigger, CreateViewModel(trigger), owner);
+
+    // The links of the window to objects and rooms show them in the editor.
+    private TriggerWindowViewModel CreateViewModel(TriggerInstance trigger)
+        => new(trigger, session.Level)
         {
-            SelectObject = editor.ShowObject,
-            SelectRoom = editor.SelectRoom
+            SelectObject = navigation.ShowObject,
+            SelectRoom = navigation.SelectRoom
         };
 }

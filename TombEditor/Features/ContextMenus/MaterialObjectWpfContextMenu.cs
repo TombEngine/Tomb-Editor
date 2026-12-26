@@ -46,7 +46,7 @@ internal static class MaterialObjectWpfContextMenu
 
         if (targetObject is not (LightInstance or GhostBlockInstance))
             menu.Items.Add(Item("Edit object", "General/edit",
-                () => ObjectWindows.Edit(editor, targetObject, owner)));
+                () => editor.Service<ObjectWindows>().Edit(targetObject, owner)));
 
         if (targetObject is FlybyCameraInstance flyby)
             menu.Items.Add(Item("Preview flyby sequence", "Objects/movie_projector",

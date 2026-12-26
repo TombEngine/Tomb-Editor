@@ -479,7 +479,7 @@ public partial class FlybyTimelineViewModel
     /// Opens the window of the given camera.
     /// </summary>
     public void EditCamera(FlybyCameraInstance camera)
-        => ObjectWindows.Edit(_editor, camera, DialogOwner);
+        => _editor.Service<ObjectWindows>().Edit(camera, DialogOwner);
 
     /// <summary>
     /// Moves the playhead to the given camera's current timecode.

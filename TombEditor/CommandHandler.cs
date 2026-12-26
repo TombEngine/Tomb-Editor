@@ -25,9 +25,10 @@ using TombEditor.Features.Dialogs.RoomProperties;
 using TombEditor.Features.Dialogs.Search;
 using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.TextureRemap;
+using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.Dialogs.Trigger;
+using TombLib;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF;
 
@@ -84,22 +85,6 @@ namespace TombEditor
             };
         }
 
-        private static void EditObjectTransform(CommandArgs args)
-        {
-            if (args.Editor.SelectedObject is not PositionBasedObjectInstance)
-            {
-                args.Editor.SendMessage("Select a position-based object first.", PopupType.Warning);
-                return;
-            }
-
-            var transformViewModel = new TombEditor.Features.Dialogs.Transform.TransformWindowViewModel(
-                (PositionBasedObjectInstance)args.Editor.SelectedObject,
-                args.Editor);
-
-            // The window announces every change of the object itself.
-            DialogHost.Show(transformViewModel, args.Window);
-        }
-
         private static void AddCommand(string commandName, string friendlyName, CommandType type, Action<CommandArgs> command)
         {
             if (_commands.Any(cmd => cmd.Name.Equals(commandName, StringComparison.InvariantCultureIgnoreCase)))
@@ -120,11 +105,11 @@ namespace TombEditor
             // The Objects family declares its entries itself; what opens a window of a feature slice comes from here.
             ObjectInteractiveCommands.AddTo(
                 table,
-                askForTrigger: (args, area, target) => TriggerDialog.Add(args.Editor, args.Editor.SelectedRoom, area, target, args.Window),
-                editObject: ObjectWindows.EditSelected,
+                askForTrigger: InteractiveCommandTable.Body<TriggerDialog, RectangleInt2, ObjectInstance?>(static (triggers, args, area, target) => triggers.Add(area, target, args.Window)),
+                editObject: InteractiveCommandTable.Body<ObjectWindows>(static (windows, args) => windows.EditSelected(args.Window)),
                 editVolume: InteractiveCommandTable.Body<EventSetEditorTool, VolumeInstance>(static (tool, args, volume) => tool.Open(global: false, args.Window, volume)),
-                makeItemGroup: QuickItemGroupDialog.Make,
-                editObjectTransform: EditObjectTransform);
+                makeItemGroup: InteractiveCommandTable.Body<QuickItemGroupDialog>(static (dialog, args) => dialog.Make(args.Window)),
+                editObjectTransform: InteractiveCommandTable.Body<TransformDialog>(static (dialog, args) => dialog.EditSelected(args.Window)));
 
             // The Geometry family declares its entries itself; the choice of the room that a portal leads to opens a window of a feature slice and comes from here.
             GeometryInteractiveCommands.AddTo(table, choosePortalDestination: PortalDestinationDialog.Choose);

@@ -1,4 +1,5 @@
 using TombEditor.Features.Dialogs.Static;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -22,7 +23,7 @@ public class StaticWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
         var instance = new StaticInstance { Ocb = ocb };
         editor.SelectedRoom.AddObject(editor.Level, instance);
-        var viewModel = new StaticWindowViewModel(instance, editor);
+        var viewModel = editor.MakeWindow<StaticWindowViewModel>(instance);
 
         Assert.AreEqual(ocb.ToString(), viewModel.OcbText);
 
@@ -38,7 +39,9 @@ public class StaticWindowViewModelTests
         using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
         var instance = new StaticInstance { Ocb = -32768 };
         editor.SelectedRoom.AddObject(editor.Level, instance);
-        var viewModel = new StaticWindowViewModel(instance, editor) { DisableCollision = true };
+        var viewModel = editor.MakeWindow<StaticWindowViewModel>(instance);
+
+        viewModel.DisableCollision = true;
 
         viewModel.ConfirmCommand.Execute(null);
 

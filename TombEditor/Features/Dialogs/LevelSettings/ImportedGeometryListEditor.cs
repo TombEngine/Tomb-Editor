@@ -12,6 +12,7 @@ using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -24,7 +25,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings;
 public sealed class ImportedGeometryListEditor(
     LevelSettingsData settings,
     ObservableCollection<ImportedGeometryRow> rows,
-    Editor editor,
+    ISettings appSettings,
+    ResourceReplacement resources,
     IDialogService dialogService,
     IMessageService messageService)
 {
@@ -39,7 +41,6 @@ public sealed class ImportedGeometryListEditor(
         var paths = LevelFileDialog.BrowseFiles(owner, null, initialDirectory, GetText("BrowseFilesTitle"), BaseGeometryImporter.FileExtensions);
 
         var importInfos = new List<KeyValuePair<ImportedGeometry, ImportedGeometryInfo>>();
-        var appSettings = editor.Settings;
 
         foreach (string path in paths)
         {
@@ -68,7 +69,7 @@ public sealed class ImportedGeometryListEditor(
         settings.ImportedGeometries.AddRange(importInfos.Select(entry => entry.Key));
 
         foreach (var entry in importInfos)
-            rows.Add(new ImportedGeometryRow(settings, entry.Key, editor.Service<ResourceReplacement>()));
+            rows.Add(new ImportedGeometryRow(settings, entry.Key, resources));
 
         return rows[^1];
     }

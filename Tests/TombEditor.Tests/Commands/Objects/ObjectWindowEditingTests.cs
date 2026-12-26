@@ -8,6 +8,7 @@ using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Features.Dialogs.Trigger;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -47,7 +48,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new SoundSourceInstance { SoundId = 12 },
-            static (soundSource, editor) => new SoundSourceWindowViewModel(soundSource, editor, stopSound: static () => { }),
+            static (soundSource, editor) => editor.MakeWindow<SoundSourceWindowViewModel>(soundSource, new Action(static () => { })),
             static viewModel => viewModel.SelectedPlayMode = viewModel.PlayModes.First(mode => mode != viewModel.SelectedPlayMode),
             static viewModel => viewModel.ConfirmCommand.Execute(null),
             static soundSource => (soundSource.SoundId, soundSource.PlayMode));
@@ -89,7 +90,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new MoveableInstance { Ocb = 1, Color = new Vector3(0.5f, 1.0f, 1.5f) },
-            static (moveable, editor) => new MoveableWindowViewModel(moveable, editor),
+            static (moveable, editor) => editor.MakeWindow<MoveableWindowViewModel>(moveable),
             static viewModel =>
             {
                 viewModel.OcbText = "7";
@@ -104,7 +105,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new StaticInstance { Ocb = 1, Color = new Vector3(0.5f, 1.0f, 1.5f) },
-            static (staticMesh, editor) => new StaticWindowViewModel(staticMesh, editor),
+            static (staticMesh, editor) => editor.MakeWindow<StaticWindowViewModel>(staticMesh),
             static viewModel =>
             {
                 viewModel.OcbText = "7";
@@ -119,7 +120,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new ImportedGeometryInstance { Color = new Vector3(0.3f, 1.0f, 1.5f) },
-            static (geometry, editor) => new ImportedGeometryWindowViewModel(geometry, editor.Level.Settings, editor: editor),
+            static (geometry, editor) => editor.MakeWindow<ImportedGeometryWindowViewModel>(geometry, editor.Level.Settings),
             static viewModel =>
             {
                 viewModel.Hidden = true;
@@ -190,8 +191,7 @@ public sealed class ObjectWindowEditingTests
         {
             TViewModel viewModel = open(instance, editor);
 
-            ObjectWindowEditing.Edit(
-                editor,
+            editor.Service<ObjectWindowEditing>().Edit(
                 instance,
                 viewModel,
                 () =>
