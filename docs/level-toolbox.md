@@ -7,6 +7,8 @@ command that does the whole job before many small steps. Each entry starts with 
   that section of `rules.engine-guide`: pass it as `section` when you need the rest.
 - "Rule:" marks how the program or the engine works. Everything else is a habit that often works. The wish of the
   user and the notes of the builder, which come with this answer, stand above it.
+- **What an object brings along and still needs:** `placeables.describe`, by the wish (`wish` "fire") or by its slot.
+  Read it before you add a sound, a light or a script to an object.
 - Not here, and not in the guides? Look at `placeables.list` and `triggers.options`, then ask the user.
 
 ## Making something happen
@@ -41,8 +43,8 @@ command that does the whole job before many small steps. Each entry starts with 
 
 ## Things that move, burn, hurt or break
 
-- **Any thing with a behavior:** look for its slot first (`placeables.list`). The slot makes an object what it is. A
-  model in the slot of a pickup, a hole, a switch or a door needs no script.
+- **Any thing with a behavior:** look for its slot first (`placeables.describe` with the wish). The slot makes an object what it
+  is. A model in the slot of a pickup, a hole, a switch or a door needs no script.
   (guide: scripts-and-what-the-engine-already-does)
 - **A block to push, a ball that rolls, spikes, darts, blades:** their slots. Put a ball on a slope: it does not
   start on a level floor.
@@ -78,7 +80,9 @@ stand on it. Decide first what carries her.
 - **A gallery, a balcony, a floor with a way under it:** the floor of a second room on top, joined by a floor portal
   (`rooms.create-adjoining`). (guide: platforms-with-space-below-them)
 - **A thin floor in mid-air that stays:** a bridge slot, flat or tilted.
-- **A floor that opens:** a trapdoor slot. Rule: it is a floor while it is closed.
+- [TombEngine, TRX, TR1, TR2, TR3] **A floor that opens:** a trapdoor slot. Rule: it is a floor while it is closed.
+- [TR4, TR5, TRNG] **A floor that opens:** a trapdoor slot at an opening between two rooms. Rule: it only closes that
+  opening, and a trigger must name it. In mid-air it is no floor.
 - **A floor that breaks, rises, slides out or is pushed:** the slots for falling blocks, raising blocks, platforms
   and pushable blocks. Not a model moved by a script: Lara would fall through it.
 - **A model to stand on** (a table, a car, a heap of rubble): the floor of the room carries her. Raise or slope the
@@ -97,13 +101,13 @@ stand on it. Decide first what carries her.
 - [TRX] Rule: bridges, closed trapdoors, falling blocks, pushable blocks, raised blocks and lifts are floors by
   themselves, also in mid-air, without a trigger on the sector. A drawbridge is one only while it is down. For a
   trapdoor over an opening read `blocks_portal`. (engine: objects)
-- [TR4, TRNG] Rule: a bridge, a falling block or a platform holds Lara only where a trigger on the sector names it.
-  Put a `dummy` trigger with the object as its target on each sector it covers, on the solid floor below, in the
-  lowest room when rooms lie above each other. Without it she falls through.
+- [TR3, TR4, TR5, TRNG] Rule: a bridge, a falling block or a platform holds Lara only where a trigger on the sector names
+  it. Put a trigger with the object as its target on each sector it covers, on the solid floor below, in the lowest room
+  when rooms lie above each other: a `dummy` where nothing should be set off. Without it she falls through.
   (guide: floors-that-open-and-items-on-furniture)
 - [TRNG] **A pushable she stands on:** OCB 64 plus its height in clicks. Rule: no trigger needed. (engine: objects)
-- [TR1, TR2, TR3, TR5] Take it that such an object needs a trigger with it as the target on each sector it covers, as
-  TR4 does, of a type that does not set it off too early. This is not proven here, so try it in the game.
+- [TR1, TR2] Take it that such an object needs a trigger with it as the target on each sector it covers, of a type
+  that does not set it off too early. This is not proven here, so try it in the game.
 
 ## Cameras
 
