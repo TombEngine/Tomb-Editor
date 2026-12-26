@@ -1018,7 +1018,8 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `start.floor` | integer | The world height of the floor in the middle of the sector, in world units (Y up, 256 per click); in water, the floor under the water. |
 | `start.water` | boolean | Whether the place is in a water room. |
 | `allOpen` | boolean | Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used, so nothing stays shut. A hole that the catalogs pair with no item counts as used; its entry says notJudged. |
-| `finishable` | boolean or null | Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script). |
+| `finishable` | boolean or null | Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script). True alone does not say that the level can be finished: read finishDoubt with it. |
+| `finishDoubt` | string or null | When finishable is true: what speaks against it, or null when nothing does. The check took a door as open that only a script or a TRNG trigger may open, or Lara leaves a key item, a puzzle item or a hole behind. |
 | `finishHint` | string or null | A hint about the end of the level when no trigger finishes it; otherwise null. It is no error. |
 | `steps` | integer | The number of the last step. Step 0 is what Lara reaches from her start without opening anything; each later step is what she reaches once the doors that opened in the step before are open. |
 | `counts` | array of object | For each kind of entry, how many the level has and how many Lara reaches, opens or uses, over the whole level whatever the filters. |

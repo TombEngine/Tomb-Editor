@@ -13,6 +13,7 @@ namespace TombEditor.Commands.Playability;
 /// <param name="Start">The place where Lara starts, or <see langword="null"/> when the level has no Lara or she stands in a wall.</param>
 /// <param name="AllOpen">Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used.</param>
 /// <param name="Finishable">Whether Lara reaches a trigger that finishes the level, or <see langword="null"/> when the level has none.</param>
+/// <param name="FinishDoubt">Why the level may not be finished in the game although Lara finishes it in the check, or <see langword="null"/>.</param>
 /// <param name="FinishHint">The hint for a level that no trigger finishes, or <see langword="null"/>.</param>
 /// <param name="Steps">The number of the last step.</param>
 /// <param name="Counts">How many entries of each kind there are and how many Lara reaches.</param>
@@ -28,7 +29,8 @@ namespace TombEditor.Commands.Playability;
 public sealed record PlayabilityResult(
     [property: Description("The place where Lara starts, or null when the level has no Lara (place one with objects.add) or she stands in a wall; then nothing is reached.")] PlaceInfo? Start,
     [property: Description("Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used, so nothing stays shut. A hole that the catalogs pair with no item counts as used; its entry says notJudged.")] bool AllOpen,
-    [property: Description("Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script).")] bool? Finishable,
+    [property: Description("Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script). True alone does not say that the level can be finished: read finishDoubt with it.")] bool? Finishable,
+    [property: Description("When finishable is true: what speaks against it, or null when nothing does. The check took a door as open that only a script or a TRNG trigger may open, or Lara leaves a key item, a puzzle item or a hole behind.")] string? FinishDoubt,
     [property: Description("A hint about the end of the level when no trigger finishes it; otherwise null. It is no error.")] string? FinishHint,
     [property: Description("The number of the last step. Step 0 is what Lara reaches from her start without opening anything; each later step is what she reaches once the doors that opened in the step before are open.")] int Steps,
     [property: Description("For each kind of entry, how many the level has and how many Lara reaches, opens or uses, over the whole level whatever the filters.")] IReadOnlyList<PlayCount> Counts,
