@@ -161,7 +161,8 @@ are OCB values, and those that are listed as bits are added together.
   right moment, 3 makes her fall. **Parallel bar**: the OCB is the force of the jump.
 - **Doors** open when triggered. 1 is lifted a little by each turn of a cog wheel and sinks again; 2 is opened with
   the crowbar. The push, pull and kick doors open by hand. **Trapdoors**: the ceiling kind opens with a jump and
-  Action, the floor kind with Action, the plain kind by trigger.
+  Action, the floor kind with Action, the plain kind by trigger. A closed one covers the opening between two rooms;
+  in mid-air it is no floor.
 - **Elevator**: with an `Elevator` command in the level, every `TWOBLOCK_PLATFORM` of that level becomes a lift with
   floors, doors and an inner keypad. A27 sends it to a floor.
 

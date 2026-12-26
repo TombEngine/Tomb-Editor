@@ -90,8 +90,9 @@ is used up, and a puzzle hole turns into its "done" object. A `detonator_box` (T
 - Trapdoors open when triggered and drop a block that stands on them. `blocks_portal` makes a closed one block its
   opening. The kinds that Lara opens by hand (`floor_trapdoor_1`, `ceiling_trapdoor_1`) need a slot; with `auto_open`
   false only her hand opens them.
-- Falling blocks need a trigger aimed at them: they fall when Lara stands on them while it is on, or by a heavy
-  trigger without her, and they come back when the trigger ends.
+- Falling blocks: a model whose animation has the shaking state needs a trigger aimed at it. It falls when Lara stands
+  on it while it is on, or by a heavy trigger without her, and it comes back when the trigger ends. A model without
+  that state breaks under her after two seconds, without a trigger (`falling_block.c`).
 - `lift` (TR2X, TR3X) is two by two sectors. While triggered it goes **down** by `travel_distance` (clicks) from
   where you placed it, and it comes back when the trigger ends. `wait_time` is in seconds.
 - `moving_floor` (needs a slot) is two by two sectors and carries pushables. Triggered, it rises by `travel_distance`
@@ -132,7 +133,8 @@ wall, 4 crowbar, 5 sarcophagus, 6 scion pedestal). `respawn`: it comes back once
   gives TR1X the first way.
 - **AI objects** (TR3X only: guard, ambush, patrol 1 and 2, modify, follow): one at the same spot as the enemy gives
   it the behaviour. Further markers with the same rotation are where it walks. They must be reachable for it.
-  Reaching a patrol or ambush marker sets off the heavy triggers there.
+  Reaching a patrol or ambush marker sets off the heavy triggers there. An enemy with an ambush marker leaves for it only
+  when it is hurt, or at once with a modify marker beside it.
 - **Allies** need a script line, also the monks: `trx.creatures.add_ally(trx.catalog.objects.monk_1)` at the top of
   the level script (set later, they still count in the statistics). `add_ally_target` names the kinds that fight them.
 
