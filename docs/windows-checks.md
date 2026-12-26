@@ -1842,7 +1842,8 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
 18. Fly mode: while it is on, its button on the toolbar looks pressed. It goes out with the button, the key and Escape, and "Toggle fly mode" in the
     View menu has a check mark for as long. During the preview of a camera and while a flyby sequence plays, the button and Shift+Z end the preview and
-    start the fly mode, and the timeline stops.
+    start the fly mode, and the timeline stops. With "Draw horizon" on and a wad whose horizon reaches more than 7,800 units from its origin, no
+    black hole shows in the middle of the view while the camera turns.
 19. The repairs that change a compiled level, each seen once in the game. [change-list.md](change-list.md) says what was wrong before.
     - A pool under a hall that also has one lower square away from the pool: the surface shimmers, reflects and moves as without that square (any engine).
     - A room whose faces are all invisible, with a bright colored light in it, and Lara inside: the light colors her (TR4 or TRNG, and TombEngine).
