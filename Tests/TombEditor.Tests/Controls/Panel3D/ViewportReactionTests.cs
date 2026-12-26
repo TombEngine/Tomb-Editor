@@ -165,7 +165,7 @@ public sealed class ViewportReactionTests
             foreach (Room room in rooms)
             {
                 foreach (object kind in Enum.GetValues(kinds))
-                    meshes[Create(meshes, 0, room, kind)] = Create(meshes, 1, default(BufferHandle), 0, 0, kind.ToString() == "Geometry");
+                    meshes[Create(meshes, 0, room, kind)] = Create(meshes, 1, default(BufferHandle), 0, 0, 0, 0, kind.ToString() == "Geometry");
 
                 ghosts[room] = Array.Empty<GhostBlockInstance>();
                 Fill("_bounds", room);
