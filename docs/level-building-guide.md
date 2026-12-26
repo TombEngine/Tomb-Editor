@@ -182,6 +182,35 @@ reaches more than 32767 units from its origin can vanish while it is in view.
   refuses a pit she cannot climb out of, with `deadly` the bottom kills), `geometry.raise` for anything else, then
   `space.sector` to read each side as Lara meets it.
 
+## Platforms with space below them
+
+A raised floor is solid down to the ground: `build.ledge` and `geometry.raise` in one room make blocks, not platforms.
+A gallery, a bridge, a balcony or a floor with a hole that Lara can go under is the floor of a second room, on top of
+the first and joined to it by a portal in the floor.
+
+1. **The lower room**, with its ceiling at the underside of the platforms and at least {{headroom}} above its floor.
+   Its pillars and wall sectors carry on as solid floor in the room above.
+2. **The upper room**: `rooms.create-adjoining` with `side` up, `area` the sectors of the whole hall and `depth` the
+   height of the upper room. It makes the room and one portal over the area, and everything is open at first.
+3. **The platforms**: `geometry.raise` in the upper room, `part` qa, `amount` 256, on the sectors of the platforms
+   (`area`, or `cells` for a shape). A sector whose floor stands above the portal is closed there: a slab 1 click thick
+   with a floor on top and a ceiling below. Lowered by the same amount it is open again. Or read the floor grid of the
+   upper room with `rooms.map`, write heights in place of the letter of the portal, and give it back to `rooms.build`
+   with `room`.
+4. **Thickness**: raise by more for a thicker slab, or lower the ceiling of the lower room there (`part` ws, a negative
+   `amount`) for a beam below it. A floor closed at the height of the portal itself has no thickness and looks like
+   paper from the side.
+5. **More storeys and side rooms** the same way: `side` down for a cellar under a part of the floor, `rooms.build` with
+   a letter in the ceiling grid when the lower room is larger than its opening, `build.connect-rooms` for what joins at
+   the side.
+6. **Check** from both rooms: `rooms.section` through the platform shows the slab, `space.sector` what Lara meets on it
+   and under it, `space.jump` the gaps, and `view.look` from below whether something seems to carry it.
+
+A portal covers a rectangle. One portal over the whole hall with some of its sectors closed is easier to change later
+than many small ones. The floor of the upper room starts at the height of the ceiling below, so a climb to the platform
+is as high as the lower room plus the slab: give Lara blocks, a ladder or stairs where that is more than
+{{climbHeight}}. Light ends at a room: see Rooms on top of each other in Lighting.
+
 ## Jumps
 
 Gaps are counted as empty sectors between the edge Lara runs off and the edge she reaches.
@@ -472,6 +501,27 @@ choose how she takes it.
 **One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
 again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
 of a room too.
+
+## Textures that run on
+
+- **Look at the sheet first**: `textures.sheet` shows the tiles with their numbers, `textures.tiles` tells which of them
+  repeat without a seam and which join on the right or below, in which turn, and `textures.preview` shows one large.
+  Write down a short list before you apply anything: the wall, its base, its top band, the corner piece, the floor and
+  its edge, the ceiling.
+- **By surface, not by face**: `textures.apply` with one tile for all walls of a room, then the bands, with `wallParts`
+  and `wallSides`. Never choose the tile of each face by chance: two tiles that do not join make a seam at every edge.
+  Variation is a patch of a few faces with a tile that joins, or a single object.
+- **A picture larger than a sector**: `alignment` stretch lays one texture `area` across several sectors or up a wall
+  that is divided into faces.
+- **A face lower than its tile**: with the whole tile the picture is squeezed, with a cut `area` it ends in the middle.
+  Cut along a line of the picture (a row of bricks, the edge of a frame), take a tile made for that height, or a plain
+  one. `uvMode` fit cuts only for slopes, not for low faces.
+- **Corners and ends**: let a band run on around the corner with the same tiles at the same height, and end a pattern at
+  a pillar, a frame or a trim, not in the open wall.
+- **One room as a pattern**: finish one, look at it with `view.look` and `textured` shading, then carry it to rooms of
+  the same shape with `textures.copy-room`.
+- **Check**: `textures.check` finds faces that are squeezed, turned, mirrored or shifted against their neighbors. It
+  does not find two pictures that do not belong together, nor one cut off at the top of a wall: look for those.
 
 ## Lighting
 
