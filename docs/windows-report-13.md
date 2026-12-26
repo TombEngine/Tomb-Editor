@@ -4,11 +4,66 @@ Thirteenth run on the same Windows laptop, in the night to 2026-12-26: "Run 13" 
 `claude/optimistic-cray-u36w42`, commit `d6c2ad85015a2934249703efb4b236f33004ee71`. The whole run stayed on this
 commit. Run 12 is in `docs/windows-report-12.md`. Nothing was fixed and no test was changed.
 
-"New" is this commit. "Old" is `74bd1809d` (the state of run 12), used to tell a new fault from an old one. The
-pictures and measured files are in `docs/windows-report-13/`. The run used one screen, 1920 by 1080, first at 100 and later at 125 percent,
-the Release build unless a line says Debug, and copies of levels with settings of their own.
+"New" is this commit. "Old" is `74bd1809d` (the old build of run 12), used to tell a new fault from an old one. The
+pictures and measured files are in `docs/windows-report-13/`. The run used one screen, 1920 by 1080, first at 100 and
+later at 125 percent, the Release build unless a line says Debug, and copies of levels with settings of their own.
 
-**This report is being written while the run goes on. Points without a section were not reached yet.**
+## Faults, the most serious first
+
+1. **The command palette can run another command than the one that was typed in full** (section 8). "rotate rooms
+   clockwise" and Enter turned the rooms counterclockwise, because the recently used entries stand in the order of
+   their last use. Not compared with the old build.
+2. **A click beside an open texture preview in the level settings puts Tomb Editor behind another program**
+   (section 1). The old build does the same.
+3. **Opening "Edit volume event sets" and pressing Cancel marks the level as changed** (section 13).
+4. **In the palette over the 3D view, the accent key and the space bar give a plain space**, and the "~" is lost
+   (section 3). The old build typed both.
+5. **The check mark of "Toggle fly mode" can never be seen, and the button cannot end fly mode**, because the mouse is
+   held in the 3D view (section 18). Shift+Z and Escape end it.
+6. The tool palette keeps its old size when the scale of the screen changes while the editor runs, until the window is
+   minimized and restored (section 13). Seen once.
+7. **The WPF tests do not switch off the scale of the screen, although they should**: 34 tests fail at 125 percent
+   (section 21). The programs are not at fault.
+8. Two tests of the text drawing fail every time, known since run 7 (section 21).
+
+Everything else of the 21 points works, as far as one screen allows.
+
+## What still needs the owner
+
+1. **Points 1 and 13 with two monitors of 100 and 150 percent**: menus and small windows under the pointer, and the
+   toolboxes when the main window goes to the second monitor. The second screen was off in the night.
+2. An accent key with "^" (point 3): only a layout with "~" is installed.
+3. Point 11, the refusal "because of the typing": no way was found to reach it by hand. Whoever wrote it may know one.
+4. Point 20 with 3ds Max, which is not installed.
+5. The six new files and the five changed ones of point 21 (`goldens/`) have to be taken over into the `Goldens`
+   folders. They were measured on `d6c2ad850`.
+6. Good to know for the texts: the lens flare of point 19f needs "Wind" in the room of the camera (section 19).
+
+## Summary
+
+| Point | Result | How it was checked |
+| --- | --- | --- |
+| 1, menus under the pointer | works on one screen; two screens skipped | seen on the screen, measured |
+| 2, windows from the palette | works | keyboard |
+| 3, accent keys in the palette | works; small fault with the space bar | keyboard |
+| 4, `EngineTriggerWindowTests` | works, 5 of 5 | test |
+| 5, a large level | works | keyboard and agent commands |
+| 6, `--new-window` | works | seen on the screen |
+| 7, two windows through agents | works | agent commands |
+| 8, turning rooms with ghost blocks | works | agent commands and by hand |
+| 9, notes box | works | keyboard |
+| 10, import of a `.prj` | works | by hand, files compared |
+| 11, undo of a new file | works; the refused case was not reached | by hand |
+| 12, reflection and flip maps | works | seen in the game (TRNG, TR4, TombEngine) |
+| 13, floating toolboxes | works on one screen; second screen skipped | seen on the screen |
+| 14, flat diagonal step | works | mouse and keyboard, heights read |
+| 15, the agent sees what the owner sees | works, 6 of 6 cases | a new helper agent |
+| 16, "Glow" 1 to 4 | works | seen and measured in the game (TRNG) |
+| 17, Grid Paint by pieces | works | by hand |
+| 18, fly mode and horizon | works; the check mark cannot be seen | by hand, compared with the old build |
+| 19, seven repairs | all work | seen in the game, compared with the old build |
+| 20, models of other programs | works with Blender; 3ds Max skipped | files compared, seen in the game |
+| 21, all tests | 62 of 14,880 failed: 5 announced, 34 by the scale, 21 by side-by-side runs, 2 known | test |
 
 ## Before the points
 
@@ -202,11 +257,11 @@ program.
 
 | Where the mouse rested | What the agent did |
 | --- | --- |
-| turned floor tile; the middle of the view and the way of the mouse out of it were other tiles | right tile, only it (70 s) |
-| turned wall tile, with another turned floor tile in the middle of the view | right tile; named the other one too (25 s) |
+| turned floor tile; another one in the middle and on the way of the mouse out | right tile, only it (70 s) |
+| turned wall tile, a turned floor tile in the middle of the view | right tile; named the other one too (25 s) |
 | turned wall tile after a flight in fly mode | right tile (88 s) |
 | floor of a pool, seen through the opening of the water | right tile (143 s) |
-| on a rock that stands before a turned wall tile | took the wall behind it and said so; the rock was unchanged (210 s) |
+| on a rock before a turned wall tile | took the wall behind it and said so; the rock was unchanged (210 s) |
 | 2D map open | changed nothing, said that it sees no 3D view, and asked back |
 
 With the window minimized the command answers the same text as with the 2D map open; read by me, not by the helper.
@@ -263,12 +318,14 @@ By mouse and keyboard.
 **Small fault: the check mark of "Toggle fly mode" can never be seen, and the button cannot end fly mode.** While it is
 on, the mouse is hidden and held in the 3D view, and Alt does not open the menu bar. A click on the place of the button
 or of the menu does nothing. When the View menu is opened without the mouse (through the accessibility interface), this
-ends fly mode, and the entry has no check mark. The change list promises both.
+ends fly mode, and the entry has no check mark. The change list names the check mark, and the checks name the button as
+a way out.
 
 ## 19. Repairs that change a compiled level: all seven work
 
-Seen in the game, one small level for each repair. All were compiled with the new and the old build, and in every case
-the old build shows the old fault, so that the levels really test the repairs. "New" is on the left or above.
+Seen in the game, one small level for each repair, compiled with the new and the old build. Wherever the old build was
+played too, it shows the old fault, so the levels really test the repairs. In the pictures "new" is on the left or
+above.
 
 | | Repair | Engine | New | Old |
 | --- | --- | --- | --- | --- |
@@ -286,9 +343,9 @@ the old build shows the old fault, so that the levels really test the repairs. "
 | g | merged static with a movement of its own | TombEngine | keeps its 27 to 30 pixels | 13 to 15, that of the room |
 
 Pictures: `19-a-pool.jpg` (from above: new, new without the lower square, old; on the right what changes over 24
-pictures), `19-b-invisible-room.jpg` (TombEngine), `19-b-d-lara.jpg` (TRNG, from the left: b new, b old, intensity 4 new,
-intensity 8 new, intensity 8 old), `19-c-dark-rooms.jpg`, `19-f-sun.jpg`, `19-g-merged-static.jpg` (from the left: plain,
-glow, movement).
+pictures), `19-b-invisible-room.jpg` (TombEngine), `19-b-d-lara.jpg` (TRNG, from the left: b new, b old, intensity 4
+new, intensity 8 new, intensity 8 old), `19-c-dark-rooms.jpg`, `19-f-sun.jpg` and `19-g-merged-static.jpg` (from the
+left: plain, glow, movement).
 
 To know, about f: TombEngine 2.0.2 does not ask for the room of the camera. It looks for a room at a point between the
 camera and the sun, at most about 22 sectors away, and finds only rooms with "Wind" or water. So the repair shows in a
@@ -318,3 +375,31 @@ Known or old, the same in 2.0.2:
 
 Better than 2.0.2: an FBX whose meshes have the same names as their bones came in without any movement there, and moves
 now.
+
+## 21. All tests once: as announced; 34 more fail because of the scale of the screen
+
+Test. Release build, every test project once with `TOMBEDITOR_VK_VALIDATION=1`, at most four test programs side by side,
+16 minutes. **14,880 tests: 14,802 passed, 62 failed, 16 were not run or ended inconclusive.**
+
+| Failed | What they are | Alone afterward |
+| --- | --- | --- |
+| 5 | the five recorded levels of point 21, exactly those | measured twice, the same values |
+| 34 | tests that need 100 percent: 32 in `DarkUI.WPF.Tests`, 1 in `TombLib.Tests`, 1 in `WadTool.Tests` | see below |
+| 21 | tests that need the keyboard, disturbed by the test programs beside them | all pass |
+| 2 | `HorizontalEdgesOfHintedGlyphsLandOnPixelRows` (16, both cases), known since run 7 | fail again |
+
+- `DevelopOutputTests`: all 10 pass.
+- Inconclusive: the six tests of `Edges`, `Effects` and `Lights`, as announced. The other ten need another system, a
+  switch, a right that is missing here, or a file that the virus scanner refused (package "trng" of TombIDE).
+- **The new files are in `goldens/new/` (six), the measured ones of the changed levels in `goldens/changed/` (five).**
+  Recording them wrote the same values for the five changed levels. Afterward every change in the `Goldens` folders was
+  undone; `git status` of the checkout is empty.
+
+About the 34 (a fault of the test setup, not of the programs): the screen stood at 125 percent.
+`Tests/Shared/UnscaledWpfTestProcess.cs` should make every WPF test program unaware of the scale. It does not work here:
+measured from outside, the program is unaware for about the first second and "system aware" from then on.
+`TheHost_RendersAt96Dpi` passes when `TemplatePixelTests` runs alone, and fails in the run of the whole project. The
+commit `a24e8cf15` of 2026-12-25 fails the same way on this screen. With `__COMPAT_LAYER=DPIUNAWARE`
+set for the test program, all 756 tests of `DarkUI.WPF.Tests` pass, and the two others too.
+
+Not done: the comparison of the shaders (step 2 of "How to run the checks"), which point 21 does not ask for.
