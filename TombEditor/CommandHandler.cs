@@ -18,6 +18,8 @@ using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.Dialogs.FindTextures;
+using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.Features.Dialogs.Options;
 using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.ResizeRoom;
@@ -29,7 +31,6 @@ using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.Dialogs.Trigger;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF;
 
 namespace TombEditor
@@ -143,8 +144,8 @@ namespace TombEditor
             // The level settings and the editor options open windows of feature slices, so their bodies are given here.
             SettingsInteractiveCommands.AddTo(
                 table,
-                editLevelSettings: args => DialogHost.Show(new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor), args.Window),
-                editOptions: args => DialogHost.Show(new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor), args.Window));
+                editLevelSettings: InteractiveCommandTable.Body<LevelWindows>(static (windows, args) => windows.Show(windows.Create<LevelSettingsWindowViewModel>(), args.Window)),
+                editOptions: InteractiveCommandTable.Body<LevelWindows>(static (windows, args) => windows.Show(windows.Create<OptionsWindowViewModel>(), args.Window)));
 
             LightInteractiveCommands.AddTo(table);
 

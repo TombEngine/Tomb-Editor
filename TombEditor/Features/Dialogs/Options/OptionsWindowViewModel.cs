@@ -10,6 +10,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using TombEditor.Events;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -35,7 +36,7 @@ namespace TombEditor.Features.Dialogs.Options
     /// written to the settings of the editor (<see cref="OptionItem.Setting"/>). A color of the view (<see cref="ThemeSettings.ViewColors"/>) is stored as text and
     /// shown as a color.
     /// </summary>
-    public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
+    internal partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
         // The field of the color scheme that each color of the view fills, which a preset is read from.
         private static readonly Dictionary<SettingDescriptor, string> s_viewColorFields = ThemeSettings.ViewColors.ToDictionary(static color => (SettingDescriptor)color.Descriptor, static color => color.FieldName);
@@ -44,15 +45,13 @@ namespace TombEditor.Features.Dialogs.Options
 
         private bool _isApplyingPreset;
 
-        private readonly Editor _editor;
+        private readonly ISettingsAnnouncer _announcer;
+        private readonly ViewMessages _messages;
         private readonly ISettings _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
-
-        /// <summary>Gets the settings that the window shows and writes, which keep the place of the window too.</summary>
-        internal ISettings Settings => _settings;
 
         /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
@@ -70,15 +69,18 @@ namespace TombEditor.Features.Dialogs.Options
         [ObservableProperty] private string _searchText = string.Empty;
 
         public OptionsWindowViewModel(
-            Editor editor,
+            ISettings settings,
+            ISettingsAnnouncer announcer,
+            ViewMessages messages,
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
             IFileTypesService? fileTypes = null,
             AgentToolOptionsViewModel? agents = null)
         {
-            _editor = editor;
-            _settings = editor.Settings;
+            _settings = settings;
+            _announcer = announcer;
+            _messages = messages;
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -92,23 +94,17 @@ namespace TombEditor.Features.Dialogs.Options
             ReadSettingsIntoItems(_settings.GetValue);
             SelectedTab = Tabs.FirstOrDefault();
 
-            _editor.EditorEventRaised += OnEditorEventRaised;
+            // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
+            messages.For(this).On<SettingsAppliedMessage>(static (window, _) => window.ReadSettingsIntoItems(window._settings.GetValue));
         }
 
         /// <summary>Stops listening for configuration changes made elsewhere while the dialog is open, and shows the stored theme again when the window closes without a commit.</summary>
         public void Dispose()
         {
-            _editor.EditorEventRaised -= OnEditorEventRaised;
+            _messages.Stop(this);
 
             ThemePicker.Revert();
             ThemePicker.Dispose();
-        }
-
-        // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
-        private void OnEditorEventRaised(IEditorEvent editorEvent)
-        {
-            if (editorEvent is Editor.ConfigurationChangedEvent)
-                ReadSettingsIntoItems(_settings.GetValue);
         }
 
         // Commands.
@@ -137,7 +133,7 @@ namespace TombEditor.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
             SettingsCommitResult commit = await SettingsCommit.WriteAsync(_settings, CollectValues());
 
-            _editor.ConfigurationChange();
+            _announcer.AnnounceApplied();
 
             // The agent settings live in the file of the suite. The user is told why a write of the settings or of the agents failed.
             string[] failures = [.. new[] { ReportCommit(commit), Agents?.Apply() }.OfType<string>()];

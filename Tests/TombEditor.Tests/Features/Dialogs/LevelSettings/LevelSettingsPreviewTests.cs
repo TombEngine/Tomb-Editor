@@ -69,7 +69,7 @@ public class LevelSettingsPreviewTests
     {
         using var scope = new DialogServiceScope();
         using Editor editor = UndoTestSupport.CreateEditor();
-        using var viewModel = new LevelSettingsWindowViewModel(editor);
+        using var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
 
         Assert.AreEqual(string.Empty, viewModel.Font.PreviewError);
 

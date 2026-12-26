@@ -81,6 +81,6 @@ internal sealed class SettingsInteractiveCommands(LevelSession session, INotific
             return;
         }
 
-        _ = KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages, localization);
+        _ = KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, messages, localization);
     }
 }

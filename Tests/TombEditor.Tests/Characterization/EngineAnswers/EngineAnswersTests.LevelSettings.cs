@@ -9,6 +9,7 @@ using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelResources;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -203,5 +204,5 @@ public partial class EngineAnswersTests
     }
 
     private static Func<TRVersion.Game, object?> OfLevelSettingsWindow(EngineBench bench, Func<LevelSettingsWindowViewModel, object?> read, Action<LevelSettings>? change = null)
-        => Of(bench, static opened => new LevelSettingsWindowViewModel(opened.Editor), static window => window.Dispose(), read, change);
+        => Of(bench, static opened => opened.Editor.MakeWindow<LevelSettingsWindowViewModel>(), static window => window.Dispose(), read, change);
 }

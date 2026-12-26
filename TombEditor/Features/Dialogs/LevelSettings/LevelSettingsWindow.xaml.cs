@@ -8,7 +8,6 @@ using System.Windows.Media;
 using DarkUI.WPF.Extensions;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -23,7 +22,6 @@ public partial class LevelSettingsWindow : DialogView
     public LevelSettingsWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "LevelSettings");
         Closed += (_, _) =>
         {
             _preview?.Close();
@@ -84,8 +82,8 @@ public partial class LevelSettingsWindow : DialogView
 
     private void ShowWadPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: WadRow { Wad.Wad: { } wad } })
-            ShowPreview(sender, new WadPreviewWindow(Editor.Instance) { DataContext = new WadPreviewWindowViewModel(wad) });
+        if (sender is FrameworkElement { DataContext: WadRow { Wad.Wad: { } wad } } && DataContext is LevelSettingsWindowViewModel viewModel)
+            ShowPreview(sender, new WadPreviewWindow(viewModel.MakePreview(wad)));
     }
 
     /// <summary>Shows a preview next to the clicked cell; it closes when it loses focus and replaces any previous one.</summary>

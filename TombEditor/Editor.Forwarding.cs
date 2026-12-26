@@ -57,9 +57,6 @@ public partial class Editor
         remove => _subscriptions.Remove(value);
     }
 
-    /// <summary>Gets the messages of the services, for the views that take them instead of the events.</summary>
-    internal ViewMessages Messages { get; }
-
     /// <summary>
     /// Raises an event that no service announces, on the thread of the editor.
     /// </summary>

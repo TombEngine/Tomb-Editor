@@ -9,6 +9,7 @@ using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Dialogs.ToolBarLayout;
 
@@ -17,7 +18,8 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     public const string SeparatorMarker = "|";
     public string SeparatorDisplay { get; }
 
-    private readonly Editor _editor;
+    private readonly ISettings _settings;
+    private readonly ISettingsAnnouncer _announcer;
     private readonly IReadOnlyList<string> _universe;
 
     [ObservableProperty]
@@ -34,17 +36,19 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     public ObservableCollection<ToolBarLayoutEntry> Current { get; } = new();
 
     public ToolBarLayoutWindowViewModel(
-        Editor editor,
         IEnumerable<string> availableButtonNames,
+        ISettings settings,
+        ISettingsAnnouncer announcer,
         ILocalizationService? localizationService = null)
     {
-        _editor = editor;
+        _settings = settings;
+        _announcer = announcer;
         ILocalizationService localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
         SeparatorDisplay = localization["Separator"];
 
         _universe = availableButtonNames.ToList();
 
-        LoadFrom(editor.Settings.Get(UiStateSettings.ToolbarButtons));
+        LoadFrom(settings.Get(UiStateSettings.ToolbarButtons));
     }
 
     private void LoadFrom(IEnumerable<string> currentConfig)
@@ -139,10 +143,10 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Apply()
     {
-        _ = _editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, Current
+        _ = _settings.SetAsync(UiStateSettings.ToolbarButtons, Current
             .Select(entry => entry.IsSeparator ? SeparatorMarker : entry.Name)
             .ToArray());
-        _editor.ConfigurationChange(false, false, true);
+        _announcer.AnnounceApplied(false, false, true);
     }
 
     [RelayCommand]

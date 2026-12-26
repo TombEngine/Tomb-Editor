@@ -302,7 +302,7 @@ public class OptionsThemePickerTests
 
             try
             {
-                using var window = new OptionsWindowViewModel(editor, new Mock<IColorPickerService>().Object, new LocalizationService(), themes);
+                using var window = editor.MakeWindow<OptionsWindowViewModel>(new Mock<IColorPickerService>().Object, new LocalizationService(), themes);
 
                 test(settings, themes, window);
             }

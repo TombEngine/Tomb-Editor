@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -488,7 +489,7 @@ public class LevelSettingsUndoTests
 
         editor.Level.Settings.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Water", Frames = [new AnimatedTextureFrame { Texture = texture }] });
 
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
 
         viewModel.TenLuaScriptFile = "Scripts/Changed.lua";
         viewModel.OkCommand.Execute(null);
@@ -786,7 +787,7 @@ public class LevelSettingsUndoTests
         // The window keeps only the merge entries of static meshes that a wad holds.
         editor.Level.Settings.AutoStaticMeshMerges.Clear();
 
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
 
         // Apply and OK without a change push nothing, whatever the level holds.
         viewModel.ApplyCommand.Execute(null);
@@ -825,7 +826,7 @@ public class LevelSettingsUndoTests
     {
         using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
 
         viewModel.TenLuaScriptFile = "Scripts/Applied.lua";
         viewModel.ApplyCommand.Execute(null);

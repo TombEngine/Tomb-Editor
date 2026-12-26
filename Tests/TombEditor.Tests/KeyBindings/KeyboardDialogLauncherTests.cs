@@ -6,6 +6,7 @@ using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.KeyboardLayout;
+using TombEditor.Notifications;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -166,7 +167,7 @@ public class KeyboardDialogLauncherTests
                 return "text";
             });
 
-            UiPump.Await(KeyboardDialogLauncher.ShowAsync(editor, new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
+            UiPump.Await(KeyboardDialogLauncher.ShowAsync(editor.Service<INotificationService>(), new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
         }
         finally
         {

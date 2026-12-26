@@ -21,13 +21,15 @@ public partial class WadPreviewWindow : Window
     private readonly WadTreeView _wadTree;
     private readonly EditorItemPreview _panelItem;
 
-    public WadPreviewWindow(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="WadPreviewWindow"/> class.</summary>
+    /// <param name="viewModel">The view model, which holds the wad.</param>
+    internal WadPreviewWindow(WadPreviewWindowViewModel viewModel)
     {
         InitializeComponent();
 
-        _panelItem = new EditorItemPreview(editor.Messages, editor.Settings, allowDragging: false)
+        _panelItem = new EditorItemPreview(viewModel.Messages, viewModel.Settings, allowDragging: false)
         {
-            AnimatePreview = editor.Settings.Get(ItemPreviewSettings.Animate)
+            AnimatePreview = viewModel.Settings.Get(ItemPreviewSettings.Animate)
         };
         _panelItem.InitializePreview();
 
@@ -37,6 +39,7 @@ public partial class WadPreviewWindow : Window
         panelItemHost.Child = _panelItem;
 
         DataContextChanged += OnDataContextChanged;
+        DataContext = viewModel;
 
         // Close when focus leaves the window AND the cursor is outside its bounds -
         // keeps the "hover preview" feel.

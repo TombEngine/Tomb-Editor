@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Dialogs;
 using System;
 using TombEditor.Features.Dialogs;
-using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 
@@ -26,8 +25,8 @@ internal sealed class LevelWindows(IServiceProvider level, ISettings settings)
 
     /// <summary>Shows a window and returns when the user ended it.</summary>
     /// <param name="viewModel">The view model of the window.</param>
-    /// <param name="owner">The window that owns the dialog.</param>
+    /// <param name="owner">The window that owns the dialog: a WPF window or an <see cref="TombLib.Services.IWindowOwner"/>.</param>
     /// <returns><see langword="true"/> when the user confirmed the window.</returns>
-    public bool Show(IDialogViewModel<bool> viewModel, IWindowOwner? owner)
+    public bool Show(IDialogViewModel<bool> viewModel, object? owner)
         => DialogHost.Show(viewModel, owner, EditorDialogPlaces.Of(viewModel.GetType(), settings));
 }

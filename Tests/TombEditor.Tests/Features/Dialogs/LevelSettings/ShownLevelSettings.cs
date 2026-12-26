@@ -26,7 +26,7 @@ internal static class ShownLevelSettings
             prepare?.Invoke(editor);
 
             using ServiceProvider provider = new ServiceCollection().AddDialogHost(EditorDialogCatalog.Register).BuildServiceProvider();
-            var viewModel = new LevelSettingsWindowViewModel(editor);
+            var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
 
             provider.GetRequiredService<DialogHost>().ShowTool(viewModel);
             ShownView.Pump();

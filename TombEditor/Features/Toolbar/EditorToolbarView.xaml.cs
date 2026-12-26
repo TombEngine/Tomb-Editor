@@ -4,10 +4,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using TombEditor.Composition;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombEditor.Settings;
 using TombLib.Icons;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Toolbar;
 
@@ -126,7 +126,8 @@ public partial class EditorToolbarView : UserControl
     {
         // Edit the live UI_ToolbarButtons. Applying raises ConfigurationChangedEvent(UpdateToolbarLayout:
         // true), which rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
-        var vm = new ToolBarLayoutWindowViewModel(Editor.Instance, ToolbarButtonRegistry.AllTokens.ToList());
-        DialogHost.Show(vm, Window.GetWindow(this));
+        LevelWindows windows = Editor.Instance.Service<LevelWindows>();
+
+        windows.Show(windows.Create<ToolBarLayoutWindowViewModel>(ToolbarButtonRegistry.AllTokens.ToList()), Window.GetWindow(this));
     }
 }
