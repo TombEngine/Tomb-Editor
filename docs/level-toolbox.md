@@ -81,16 +81,14 @@ stand on it. Decide first what carries her.
 - **A floor that opens:** a trapdoor slot. Rule: it is a floor while it is closed.
 - **A floor that breaks, rises, slides out or is pushed:** the slots for falling blocks, raising blocks, platforms
   and pushable blocks. Not a model moved by a script: Lara would fall through it.
-- [TombEngine] **A model to stand on** (a table, a car, a heap of rubble): the model without a collision box, and in
-  it a bridge as its floor, with `invisible` set in `objects.edit`. (guide: floors-that-open-and-items-on-furniture)
-- [TR1, TR2, TR3, TR4, TR5, TRX, TRNG] **A model to stand on** (a table, a car, a heap of rubble): a ghost block in
-  it (`objects.add-ghost-blocks`), its floor at the height of the top. Rule: it changes the collision and is not
-  drawn.
+- **A model to stand on** (a table, a car, a heap of rubble): the floor of the room carries her. Raise or slope the
+  sectors to the height of the top, and put the model on them as decoration, without a collision box. A model that no
+  sector fits stays something she walks around. (guide: steps-ledges-and-drops; guide: slopes)
 - **Glass or a grate to stand on:** a floor portal with `opacity` `solidFaces`, textured.
   (guide: floors-that-open-and-items-on-furniture)
 - **Rubble, bones, small stones on the floor:** they look as if she could walk over them, so they must not stop her.
   Take a mesh with an empty collision box (WadTool sets it). Statues, columns and crates stay solid. Rubble that she
-  should walk ON is room geometry, or a model to stand on. (guide: floors-that-open-and-items-on-furniture)
+  should walk ON is room geometry, with the mesh on it as decoration.
 - [TombEngine] Rule: bridges, closed trapdoors, falling and raising blocks and platforms are floors by themselves,
   also in mid-air. They need no trigger on the sector and no portal below. A `pad` trigger does not feel her on them:
   use `trigger` or a volume. (engine: objects)
@@ -172,7 +170,8 @@ stand on it. Decide first what carries her.
 - **Geometry, static mesh or imported geometry?** Geometry for what Lara walks on, climbs or is stopped by. A static
   mesh for furniture, columns, beams, plants and rubble; it can be placed often. Imported geometry
   (`importedGeometry.load`, `importedGeometry.add`) for one large detailed shape. Rule: imported geometry has no
-  collision: build floor, walls or ghost blocks under it. (guide: sizes-of-objects)
+  collision: build the floor and the walls of the room under it, or ghost blocks (`objects.add-ghost-blocks`).
+  (guide: sizes-of-objects)
 - **Clean walls:** choose the heights of a room first and keep ledges and splits on them. Close a crack at once, by
   moving a height onto an edge that is there; a new split comes last. Rule: the wall above an opening takes its
   divisions from the room behind the portal, so divide it there. (guide: clean-walls)
