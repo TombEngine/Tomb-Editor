@@ -105,6 +105,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   stay in its compiler. Which faces of a room's own geometry
   they write and how their corners become merged vertices (`RoomGeometryFaces`, `RoomVertexMerger`, with
   `RoomGeometryRules`) is in `LevelData/Compilers/Geometry/`, under the same rules; the polygons stay in each compiler.
+  The vertices and polygons that each compiler makes of a room, its merged static meshes and its imported geometry are in
+  `LevelData/Compilers/RoomMeshes/`, one class for each compiler with the same steps; these read the submeshes of imported models.
   The room portals are built there too (`PortalBuilder`, with `PortalRules`: planes in clicks or in world units); each
   compiler keeps its portal struct, and TombEngine its mirrors and the joining of the quads of one opening. What the
   engines expect from a compiled portal is in [portals.md](portals.md).
@@ -123,7 +125,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   How both light a room (the portal shading by `PortalShadeMatcher`, with `ShadeColorRules` for the color words of each
   compiler; the light effect, water scheme and interpolation in `RoomLighting`; the sectors around a grid corner in
   `PortalCorner`; the light of merged geometry in `MergedGeometryLight`) is in `LevelData/Compilers/Lighting/`, with no
-  renderer, drawing or logging code; the light conversion and the vertex effects stay in each compiler.
+  renderer, drawing or logging code; the light conversion stays in each compiler, and the vertex effects have a class for each
+  (`ClassicVertexEffects`, `TombEngineVertexEffects`).
   How both convert the wads (the mesh trees in `MeshTrees`, the sounds a level holds in `SoundSelection`, the sound map
   and the TR3 sound record in `SoundDetails`) is in `LevelData/Compilers/WadConversion/`, under the same rules; the
   meshes, animations and static meshes stay in each compiler.

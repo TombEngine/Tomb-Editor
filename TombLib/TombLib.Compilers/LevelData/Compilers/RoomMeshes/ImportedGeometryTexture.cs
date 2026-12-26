@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using TombLib.Graphics;
 using TombLib.Utils;
 
-namespace TombLib.LevelData.Compilers.Geometry;
+namespace TombLib.LevelData.Compilers.RoomMeshes;
 
 /// <summary>Reads the texture of a face of an imported geometry, as both compilers write it.</summary>
 internal static class ImportedGeometryTexture

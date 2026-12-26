@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.TombEngine;
 
-namespace TombLib.LevelData.Compilers.Geometry;
+namespace TombLib.LevelData.Compilers.RoomMeshes;
 
 /// <summary>
 /// Gives the corners of the faces of all rooms of a level their normals, tangents and binormals in the TombEngine level format. The normal of a vertex is the

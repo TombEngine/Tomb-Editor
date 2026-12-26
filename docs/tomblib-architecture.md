@@ -780,7 +780,7 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    codes (TombEngine has no skeleton trigger).
 
 8. **The rooms and the walls of each compiler as named steps.** `BuildRoom` of both compilers calls the same steps under the same names; the two stay
-   two families, without a shared base. The faces of a room are built by `Geometry/ClassicRoomMesh` and `Geometry/TombEngineRoomMesh` in the steps
+   two families, without a shared base. The faces of a room are built by `RoomMeshes/ClassicRoomMesh` and `RoomMeshes/TombEngineRoomMesh` in the steps
    `AddOwnFaces`, `AddMergedStatics` and `AddImportedGeometry`, and the effects of its vertices by `Lighting/ClassicVertexEffects` and
    `Lighting/TombEngineVertexEffects`. TombEngine has two pieces more: `TombEngineRoomTextures` (blend mode, material and texture info of a face) and
    `TombEngineRoomNormals` (normals and tangents of all rooms, after their texture coordinates are known). The room above a wall and the rooms behind it

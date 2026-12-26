@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.Graphics;
+using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
@@ -13,7 +14,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
-namespace TombLib.LevelData.Compilers.Geometry;
+namespace TombLib.LevelData.Compilers.RoomMeshes;
 
 /// <summary>
 /// The vertices and the faces of a room in the TombEngine level format: those of its own geometry, of the static meshes merged into it and of its imported

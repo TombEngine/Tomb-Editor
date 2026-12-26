@@ -113,6 +113,7 @@ public sealed class BackFaceNormalTests
                 Assert.AreEqual(1.0f, face.Normals[corner].Length(), 0.001f, "The normal of a corner has a direction.");
                 Assert.IsTrue(Vector3.Dot(face.Normals[corner], face.Normal) < 0.0f, "A corner looks to the side that its face is seen from.");
                 AssertClose(-face.Normals[corner], other.Normals[otherCorner]);
+                Assert.AreEqual(face.TextureCoordinates[corner], other.TextureCoordinates[otherCorner], "The texture lies on both sides alike.");
                 AssertClose(face.Tangents[corner], other.Tangents[otherCorner]);
                 AssertClose(face.Binormals[corner], other.Binormals[otherCorner]);
             }

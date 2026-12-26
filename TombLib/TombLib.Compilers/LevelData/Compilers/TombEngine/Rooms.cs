@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.RoomMeshes;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;

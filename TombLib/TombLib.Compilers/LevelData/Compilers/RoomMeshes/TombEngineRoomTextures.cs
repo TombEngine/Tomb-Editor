@@ -6,7 +6,7 @@ using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombLib.LevelData.Compilers.Geometry;
+namespace TombLib.LevelData.Compilers.RoomMeshes;
 
 /// <summary>
 /// Gives the faces of all rooms of a level their texture info, their blend mode and their material in the TombEngine level format.

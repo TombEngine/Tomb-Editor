@@ -5,7 +5,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.Utils;
 
-namespace TombLib.Tests.LevelData.Compilers.Geometry;
+namespace TombLib.Tests.LevelData.Compilers.RoomMeshes;
 
 /// <summary>The blend mode of an imported geometry whose texture is half transparent, in a TombEngine level.</summary>
 [TestClass]
