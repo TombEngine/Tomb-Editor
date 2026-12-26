@@ -43,7 +43,7 @@ public class ReplaceObjectWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            using var viewModel = new ReplaceObjectWindowViewModel(rig.Editor);
+            using var viewModel = rig.Workspace.MakeTool<ReplaceObjectWindowViewModel>();
             string prompt = viewModel.SourceText;
 
             viewModel.ToggleItem(rig.Handles.Door, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);

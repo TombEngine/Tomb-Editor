@@ -168,7 +168,7 @@ internal sealed class MaterialObjectWpfContextMenu(
                 {
                     var wp = pos.WorldPosition;
                     wp.Y = -wp.Y;
-                    ClipboardHelper.TryCopyText(editor, wp.ToString().Trim('<', '>'));
+                    ClipboardHelper.TryCopyText(notifications, wp.ToString().Trim('<', '>'));
                 }));
         }
 

@@ -1,4 +1,5 @@
 using Moq;
+using TestSupport;
 using TombEditor.Features.StatisticsBar;
 using TombEditor.Sessions;
 using TombEditor.Settings;

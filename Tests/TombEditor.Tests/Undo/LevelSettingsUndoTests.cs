@@ -490,20 +490,19 @@ public class LevelSettingsUndoTests
         RoomClipboardData rooms;
         ObjectClipboardData objects;
 
-        using (var source = UndoTestSupport.CreateEditor())
+        using (var source = Workspace.Create())
         {
             VolumeEventSet events = CreateSet("close");
             var volume = new BoxVolumeInstance { EventSet = events };
 
             source.Level.Settings.VolumeEventSets.Add(events);
-            _ = source.SelectedRoom.AddObject(source.Level, volume);
-            source.SelectRoom(source.SelectedRoom);
-            rooms = new RoomClipboardData(source);
-            source.SelectedObject = volume;
-            objects = new ObjectClipboardData(source);
+            _ = source.Room.AddObject(source.Level, volume);
+            source.Get<RoomNavigation>().SelectRoom(source.Room);
+            rooms = source.Get<LevelClipboard>().CopyRooms();
+            objects = new ObjectClipboardData(source.Level, volume);
         }
 
-        using var target = UndoTestSupport.CreateEditor();
+        using var target = Workspace.Create();
         List<EventSet> sets = target.Level.Settings.VolumeEventSets;
 
         sets.Add(CreateSet("open"));
@@ -524,9 +523,9 @@ public class LevelSettingsUndoTests
         void PasteOnce(int x)
         {
             if (pasteRoom)
-                _ = rooms.MergeInto(target, new VectorInt2(x, 0));
+                target.Get<LevelClipboard>().AddRooms(rooms, new VectorInt2(x, 0));
             else
-                _ = target.SelectedRoom.AddObject(target.Level, objects.MergeGetSingleObject(target));
+                _ = target.Room.AddObject(target.Level, target.Get<LevelClipboard>().MakeObject(objects));
         }
     }
 
