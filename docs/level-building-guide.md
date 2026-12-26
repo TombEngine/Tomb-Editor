@@ -87,21 +87,22 @@ questions for the plan at the end of that guide. Then build one or two bare room
 to look, not a check.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits. `edit.undo-own` takes back your own
-steps, and `edit.session-summary` lists the steps of this session.
+steps, and `edit.session-summary` lists the steps of this session. `edit.history` lists what everybody did since the
+level was opened, with each save.
 
 ## Playing the level
 
-The user may do something else at the computer while you play, so the game must not disturb them. Read
-`rules.play-guide` before you play for the first time: it tells how to do all of this, with scripts to copy.
+A game that you start to check the level yourself must not disturb the user, who may do something else at the computer.
+Read `rules.play-guide` before you play for the first time: it tells how to do all of this, with scripts to copy.
 
-- **Play on the side.** Where you can, run the game on a desktop of its own, where it takes neither the screen nor the
+- **Test on the side.** Where you can, run the game on a desktop of its own, where it takes neither the screen nor the
   keyboard and the mouse of the user. This needs no question to them.
 - **Mention it once.** The game shows in no taskbar there. When you first play, say in one sentence that you test the
   level on the side and that they can ask to see it, and go on without waiting for an answer.
-- **Show it when the user asks.** A running game cannot change its desktop: close it and start it again in a normal
-  window, or show pictures of it.
-- **Mute the game**, unless the user asked to hear it. Mute only its own process in Windows, and leave the settings of
-  the game and all other volumes alone.
+- **Mute a game that runs on the side.** Mute only its own process in Windows, and leave the settings of the game and
+  all other volumes alone.
+- **Show it when the user asks, with its sound.** A game that the user is to see runs in a normal window and is not
+  muted. A running game cannot change its desktop: close it and start it again, or show pictures of it.
 - **Leave things as they were.** Take the mute back before you close the game, also after a test that failed, and
   close every game that you started.
 - **What only an ear can judge** goes on a list for the user: is it too loud, does it fit, does it come at the right

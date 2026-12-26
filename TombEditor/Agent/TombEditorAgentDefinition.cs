@@ -30,7 +30,7 @@ public static class TombEditorAgentDefinition
         + "the selected object or sectors, when selectionInView is true; rest, unless its viewChanged is true; middle. "
         + "Say which one you took, and ask before you change anything when it does not fit the words of the user. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
-        + "Before you play a level in the game to test it, read rules.play-guide: how it runs on a desktop of its own, muted, while the user goes on working. "
+        + "Before you play a level in the game to test it, read rules.play-guide: how a test of your own runs on a desktop of its own, muted, while the user goes on working. A game that you show to the user runs in a normal window, with its sound. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, "
         + "resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. "
