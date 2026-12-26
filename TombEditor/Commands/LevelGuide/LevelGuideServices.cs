@@ -56,11 +56,11 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
     }
 
     /// <inheritdoc />
-    public EngineGuideAnswer ReadEngine(LevelGuideArguments arguments)
+    public EngineGuideAnswer ReadEngine(EngineGuideArguments arguments)
     {
         try
         {
-            return EngineGuideAnswer.Of(session.Level.Settings.GameVersion, arguments.Section);
+            return EngineGuideAnswer.Of(session.Level.Settings.GameVersion, arguments.Section, arguments.Engine, arguments.Scripting);
         }
         catch (ArgumentException exception)
         {

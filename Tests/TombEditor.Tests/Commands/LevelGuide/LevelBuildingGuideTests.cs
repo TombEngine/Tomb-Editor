@@ -69,6 +69,10 @@ public class LevelBuildingGuideTests
         => AssertNamesReachableCommands(EngineGuide.Of(game)!.Whole, 2);
 
     [TestMethod]
+    public void EveryCommandThatTheGuideOnScriptingNamesIsOneAnAgentCanReach()
+        => AssertNamesReachableCommands(EngineGuide.OfScripting(TRVersion.Game.TRNG)!.Whole, 1);
+
+    [TestMethod]
     public void EveryCommandThatADesignGuideNamesIsOneAnAgentCanReach()
     {
         foreach (DesignGuideInfo guide in DesignGuides.List)

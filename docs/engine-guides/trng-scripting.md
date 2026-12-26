@@ -229,7 +229,7 @@ counts its own ids. `IGNORE` takes the default where there is one.
 | Kind | Started by | Fields after the kind |
 |---|---|---|
 | `PARAM_MOVE_ITEM` | F167 moveable, F166 static | id, `FMOV_`, object, `DIR_`, distance, speed, two sounds, extra |
-| `PARAM_ROTATE_ITEM` | F173 moveable, F172 static | id, `FROT_`, object, `ROTH_`, angle, speed, `ROTV_`, angle, speed |
+| `PARAM_ROTATE_ITEM` | F173, F172 static | id, `FROT_`, object, `ROTH_`, angle, speed, `ROTV_`, angle, speed |
 | `PARAM_COLOR_ITEM` | F191, statics | id, `COLTYPE_`, static id, first and second `ColorRGB`, frames for one way |
 | `PARAM_SCALE_ITEM` | F352, statics; F353 stops | id, static, `FSCA_`, percent at the start, at the end, step |
 | `PARAM_SHOW_SPRITE` | F357; F358 removes | id, `FSS_`, x, y, width, height, slot, sprite, `ColorRGB`, ... |

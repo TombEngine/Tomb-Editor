@@ -37,7 +37,7 @@ public sealed class LevelGuideCommandContributor(
     {
         yield return Query<ToolboxArguments, ToolboxAnswer>(LevelGuideCommandIds.ReadToolbox, "LevelGuide.ReadToolbox", arguments => services.Value.ReadToolbox(arguments));
         yield return Query<LevelGuideArguments, LevelGuideAnswer>(LevelGuideCommandIds.Read, "LevelGuide.Read", arguments => services.Value.Read(arguments));
-        yield return Query<LevelGuideArguments, EngineGuideAnswer>(LevelGuideCommandIds.ReadEngine, "LevelGuide.ReadEngine", arguments => services.Value.ReadEngine(arguments));
+        yield return Query<EngineGuideArguments, EngineGuideAnswer>(LevelGuideCommandIds.ReadEngine, "LevelGuide.ReadEngine", arguments => services.Value.ReadEngine(arguments));
         yield return Query<LevelGuideArguments, PlayTestGuideAnswer>(LevelGuideCommandIds.ReadPlay, "LevelGuide.ReadPlay", arguments => services.Value.ReadPlay(arguments));
         yield return Query<DesignGuideArguments, DesignGuideAnswer>(LevelGuideCommandIds.ReadDesign, "LevelGuide.ReadDesign", arguments => services.Value.ReadDesign(arguments));
     }

@@ -268,10 +268,11 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   the source of that engine; a test checks the names of the slots and that none is forgotten. Beside the building
   guide stands one guide for each engine ([engine-guides](engine-guides), `TombLib.AgentGuides`) on what the engine
   can do and how a level creator reaches it: Tomb Editor serves the one of the open level as `rules.engine-guide`,
-  TombIDE the one of a project as `project.getEngineGuide`. They hold facts read from TombEngine 2.0.2, TRX (develop,
-  18 Dec 2026) and TRNG 1.3.1.0, each checked by a second reader but not tried in a running game; only the last
-  section of each, "Common practice",
-  holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
+  TombIDE the one of a project as `project.getEngineGuide`; the argument `engine` asks for another one. The guide on
+  TRNG has a second part, [trng-scripting.md](engine-guides/trng-scripting.md), on scripting in depth, which both
+  commands answer only with `scripting` true. They hold facts read from TombEngine 2.0.2, TRX (develop,
+  18 Dec 2026) and TRNG 1.3.1.0, each checked by a second reader (the second part on TRNG not yet) but not tried in
+  a running game; only the last section of each, "Common practice", holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
   game are designed (one so far, for Tomb Raider 4); `rules.design-guide` lists them and hands one over, and an agent
   reads one only when the user wants that style. Longer tables lie in its folder `references` and are answered only
   with `reference` true. Beside a guide lies a json file with the ranges of its sample levels.

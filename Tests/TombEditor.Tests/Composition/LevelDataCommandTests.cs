@@ -8,6 +8,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Cameras;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
+using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Triggers;
@@ -286,6 +287,23 @@ public class LevelDataCommandTests
 
             CollectionAssert.AreEqual(new[] { "timer" }, edited.Changed.ToArray());
             Assert.IsTrue(edited.Notes.Any(static note => note.StartsWith("The flyby sequence 12 is above 7", StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+        });
+    }
+
+    [TestMethod]
+    public void ALevelReadsTheGuideOfAnotherEngine_AndRefusesOneThatThereIsNot()
+    {
+        WithRig(rig =>
+        {
+            EngineGuideAnswer own = rig.Run(LevelGuideCommandIds.ReadEngine).ReadValue<EngineGuideAnswer>()!;
+            EngineGuideAnswer other = rig.Run(LevelGuideCommandIds.ReadEngine, Json(new { engine = "TRNG", scripting = true })).ReadValue<EngineGuideAnswer>()!;
+            CommandRunResult refused = rig.Run(LevelGuideCommandIds.ReadEngine, Json(new { engine = "TR9" }));
+
+            Assert.AreEqual(TRVersion.Game.TombEngine, own.Engine);
+            Assert.AreEqual((TRVersion.Game.TRNG, true), (other.Engine, other.Scripting));
+            StringAssert.StartsWith(other.Text, "# TRNG: scripting in depth");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
+            StringAssert.Contains(refused.Message, "TR1X, TR2X, TR3X, TRNG");
         });
     }
 

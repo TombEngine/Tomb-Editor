@@ -19,11 +19,11 @@ public interface ILevelGuideServices
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
     LevelGuideAnswer Read(LevelGuideArguments arguments);
 
-    /// <summary>Reads the guide on what the engine of the level can do, or one section of it.</summary>
-    /// <param name="arguments">The section to read.</param>
+    /// <summary>Reads the guide on what an engine can do, that of the level when no other is named, or one section of it.</summary>
+    /// <param name="arguments">The section, the engine and the part to read.</param>
     /// <returns>The guide; an answer without a text when the engine has none.</returns>
-    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
-    EngineGuideAnswer ReadEngine(LevelGuideArguments arguments);
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">There is no engine of the given name, or the guide has no such part or section.</exception>
+    EngineGuideAnswer ReadEngine(EngineGuideArguments arguments);
 
     /// <summary>Reads the guide on playing a level on the side, or one section of it.</summary>
     /// <param name="arguments">The section to read.</param>

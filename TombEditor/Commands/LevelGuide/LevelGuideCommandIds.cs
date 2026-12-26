@@ -11,7 +11,7 @@ public static class LevelGuideCommandIds
     /// <summary>Reads the level-building guide with the movement limits of the level filled in (<see cref="LevelGuideArguments"/>, answering <see cref="LevelGuideAnswer"/>).</summary>
     public const string Read = "rules.guide";
 
-    /// <summary>Reads the guide on what the engine of the level can do (<see cref="LevelGuideArguments"/>, answering <see cref="TombLib.AgentGuides.EngineGuideAnswer"/>).</summary>
+    /// <summary>Reads the guide on what the engine of the level can do (<see cref="EngineGuideArguments"/>, answering <see cref="TombLib.AgentGuides.EngineGuideAnswer"/>).</summary>
     public const string ReadEngine = "rules.engine-guide";
 
     /// <summary>Reads the guide on playing a level on the side (<see cref="LevelGuideArguments"/>, answering <see cref="PlayTestGuideAnswer"/>).</summary>

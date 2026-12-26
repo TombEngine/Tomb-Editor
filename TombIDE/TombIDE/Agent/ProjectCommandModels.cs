@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombLib.AgentGuides;
 using TombLib.AgentNotes;
 
 namespace TombIDE.Agent;
@@ -13,9 +14,13 @@ internal sealed record ProjectArguments(
 /// <summary>The arguments of <c>project.getEngineGuide</c>.</summary>
 /// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
 /// <param name="Section">The id of the one section to read, or <see langword="null"/> for the whole guide.</param>
+/// <param name="Engine">The name of the engine, or <see langword="null"/> for the one of the project.</param>
+/// <param name="Scripting">Whether to read the second part of the guide, on scripting in depth.</param>
 internal sealed record EngineGuideArguments(
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null,
-	[property: Description("The id of one section to read on its own, as sections of the answer lists them; without it the whole guide.")] string? Section = null);
+	[property: Description("The id of one section to read on its own, as sections of the answer lists them; without it the whole guide.")] string? Section = null,
+	[property: Description(EngineGuideAnswer.EngineArgument)] string? Engine = null,
+	[property: Description(EngineGuideAnswer.ScriptingArgument)] bool Scripting = false);
 
 /// <summary>The arguments of <c>projects.create</c>.</summary>
 /// <param name="Name">The name of the project.</param>
