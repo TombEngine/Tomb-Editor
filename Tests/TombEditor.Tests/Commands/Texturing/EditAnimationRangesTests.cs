@@ -4,13 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using TestSupport;
-using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.AnimatedTextures;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
@@ -37,7 +35,7 @@ public class EditAnimationRangesTests
             Close(window, end);
 
             Assert.IsFalse(window.IsVisible);
-            Assert.AreEqual(unsaved, rig.Editor.HasUnsavedChanges);
+            Assert.AreEqual(unsaved, rig.Workspace.Document.HasUnsavedChanges);
         });
 
     [TestMethod]
@@ -48,15 +46,15 @@ public class EditAnimationRangesTests
             ActivateMainWindow();
 
             Assert.IsTrue(window.IsVisible);
-            Assert.IsTrue(rig.Editor.HasUnsavedChanges, "The window can stay open while the editor closes.");
+            Assert.IsTrue(rig.Workspace.Document.HasUnsavedChanges, "The window can stay open while the editor closes.");
 
             // As after saving the level.
-            rig.Editor.HasUnsavedChanges = false;
+            rig.Workspace.Document.MarkSaved();
             ActivateMainWindow();
-            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
 
             Close(window, End.Cancel);
-            Assert.IsTrue(rig.Editor.HasUnsavedChanges, "Cancel brings back what the saved file no longer has.");
+            Assert.IsTrue(rig.Workspace.Document.HasUnsavedChanges, "Cancel brings back what the saved file no longer has.");
         });
 
     [TestMethod]
@@ -64,12 +62,12 @@ public class EditAnimationRangesTests
         => Run((rig, window, viewModel) =>
         {
             viewModel.Name = "Other name";
-            rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
-            rig.Editor.HasUnsavedChanges = false;
+            rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4));
+            rig.Workspace.Document.MarkSaved();
             ShownView.Pump();
 
             Assert.IsFalse(window.IsVisible);
-            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
         });
 
     public enum End
@@ -118,9 +116,9 @@ public class EditAnimationRangesTests
             var set = new AnimatedTextureSet { Name = "Frames" };
 
             set.Frames.Add(new AnimatedTextureFrame { Texture = rig.Handles.Texture });
-            rig.Editor.Level.Settings.AnimatedTextureSets.Clear();
-            rig.Editor.Level.Settings.AnimatedTextureSets.Add(set);
-            rig.Editor.HasUnsavedChanges = false;
+            rig.Workspace.Level.Settings.AnimatedTextureSets.Clear();
+            rig.Workspace.Level.Settings.AnimatedTextureSets.Add(set);
+            rig.Workspace.Document.MarkSaved();
 
             Window? mainWindow = Application.Current.MainWindow;
 

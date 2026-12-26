@@ -23,14 +23,14 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void TheRunsInTheFlowOfABatchAreOneStepOfItsAuthor_WhenTheBatchIsKept()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var cell = new Cell();
 
         ICommandUndoHandle batch = bridge.BeginBatch("Agent: Set twice...", AgentRunOrigin.AgentAuthor) ?? throw new AssertFailedException("The batch opens.");
 
-        SetInRun(editor, cell, "First", 1);
-        SetInRun(editor, cell, "Second", 2);
+        SetInRun(workspace, cell, "First", 1);
+        SetInRun(workspace, cell, "Second", 2);
 
         Assert.IsFalse(bridge.CanUndo, "The runs of the batch wait in the batch.");
 
@@ -39,7 +39,7 @@ public class LegacyUndoBridgeBatchTests
         CollectionAssert.AreEqual(new[] { "Agent: Set twice" }, bridge.History.UndoDescriptions.ToArray());
         Assert.AreEqual(AgentRunOrigin.AgentAuthor, bridge.NextUndoAuthor);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(0, cell.Value, "One undo takes the whole batch back.");
     }
@@ -47,18 +47,18 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void ABatchThatIsTakenBackUndoesItsRunsNewestFirst_AndLeavesNoStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var earlier = new Cell();
         var cell = new Cell();
 
         earlier.Set(5);
-        editor.UndoManager.Push(earlier.Instance(0));
+        workspace.Undo.Push(earlier.Instance(0));
 
         ICommandUndoHandle batch = bridge.BeginBatch("Batch") ?? throw new AssertFailedException("The batch opens.");
 
-        SetInRun(editor, cell, "First", 1);
-        SetInRun(editor, cell, "Second", 2);
+        SetInRun(workspace, cell, "First", 1);
+        SetInRun(workspace, cell, "Second", 2);
 
         batch.RevertAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
         batch.Dispose();
@@ -73,18 +73,18 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void AStepOfTheUserBetweenTwoRunsOfTheBatchIsItsOwn_AndTheBatchIsThenNotTakenBackButKept()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var cell = new Cell();
         var user = new Cell();
         ExecutionContext outside = ExecutionContext.Capture() ?? throw new AssertFailedException("The flow of the test has a context.");
 
         ICommandUndoHandle batch = bridge.BeginBatch("Batch") ?? throw new AssertFailedException("The batch opens.");
 
-        SetInRun(editor, cell, "First", 1);
+        SetInRun(workspace, cell, "First", 1);
 
         // The user runs a command between two runs of the batch: a run of another flow, on the same thread.
-        ExecutionContext.Run(outside, _ => SetInRun(editor, user, "User", 7), null);
+        ExecutionContext.Run(outside, _ => SetInRun(workspace, user, "User", 7), null);
 
         Assert.AreEqual(1, bridge.History.UndoDescriptions.Count, "The run of the user is a step of its own.");
         Assert.ThrowsException<CommandUndoRefusedException>(() => batch.RevertAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
@@ -99,15 +99,15 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void ALaterStepThatNoLongerFitsTheLevelEndsTheRevert_AndTheOlderChangesStayWithNoStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var older = new Cell();
         var newer = new Cell();
 
         ICommandUndoHandle batch = bridge.BeginBatch("Batch") ?? throw new AssertFailedException("The batch opens.");
 
-        SetInRun(editor, older, "First", 1);
-        SetInRun(editor, newer, "Second", 2);
+        SetInRun(workspace, older, "First", 1);
+        SetInRun(workspace, newer, "Second", 2);
         older.Valid = false;
 
         Assert.ThrowsException<CommandUndoIncompleteException>(() => batch.RevertAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
@@ -122,13 +122,13 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void ABatchWhoseNewestStepNoLongerFitsTheLevelIsNotTakenBack_AndIsKept()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var cell = new Cell();
 
         ICommandUndoHandle batch = bridge.BeginBatch("Batch") ?? throw new AssertFailedException("The batch opens.");
 
-        SetInRun(editor, cell, "First", 1);
+        SetInRun(workspace, cell, "First", 1);
         cell.Valid = false;
 
         Assert.ThrowsException<CommandUndoRefusedException>(() => batch.RevertAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
@@ -142,12 +142,12 @@ public class LegacyUndoBridgeBatchTests
     [TestMethod]
     public void UndoIsRefusedWhileABatchIsOpen_AndNoBatchOpensInsideARunOrAnotherBatch()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var bridge = editor.UndoManager.Bridge;
+        using var workspace = Workspace.Create();
+        var bridge = workspace.Undo.Bridge;
         var cell = new Cell();
 
         cell.Set(1);
-        editor.UndoManager.Push(cell.Instance(0));
+        workspace.Undo.Push(cell.Instance(0));
 
         using (bridge.BeginRun("Run"))
             Assert.IsNull(bridge.BeginBatch("Batch"), "The batch could not take back its part of the run alone.");
@@ -167,12 +167,12 @@ public class LegacyUndoBridgeBatchTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
             var cell = new Cell();
-            var history = editor.UndoManager.Bridge.History;
+            var history = workspace.Undo.Bridge.History;
 
-            rig.AddSet("test.set", "Set the cell", editor, cell);
+            rig.AddSet("test.set", "Set the cell", workspace, cell);
             rig.Host.Register("fail", [CommandDescriptor.CreateWithoutResult("test.fail", CommandKind.Action, static (_, _) => throw new InvalidOperationException("broken"))]);
 
             CommandBatchResult kept = rig.RunBatch("Set twice", Set(1), Set(2));
@@ -209,14 +209,14 @@ public class LegacyUndoBridgeBatchTests
         return new CommandRunRequest("test.set", document.RootElement);
     }
 
-    private static void SetInRun(Editor editor, Cell cell, string title, int value)
+    private static void SetInRun(Workspace workspace, Cell cell, string title, int value)
     {
-        using (editor.UndoManager.Bridge.BeginRun(title))
+        using (workspace.Undo.Bridge.BeginRun(title))
         {
             int before = cell.Value;
 
             cell.Set(value);
-            editor.UndoManager.Push(cell.Instance(before));
+            workspace.Undo.Push(cell.Instance(before));
         }
     }
 
@@ -237,24 +237,24 @@ public class LegacyUndoBridgeBatchTests
 
         public CommandHost Host { get; }
 
-        public static Rig Create(Editor editor)
+        public static Rig Create(Workspace workspace)
         {
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-            services.AddStateOf(editor);
-            services.AddTombEditor(() => editor);
+            services.AddStateOf(workspace);
+            services.AddTombEditor();
 
             return new Rig(services.BuildServiceProvider());
         }
 
-        public void AddSet(string id, string title, Editor editor, Cell cell)
+        public void AddSet(string id, string title, Workspace workspace, Cell cell)
             => Host.Register("test", [CommandDescriptor.Create<SetArguments, int>(id, CommandKind.Action, (arguments, _, _) =>
             {
                 int before = cell.Value;
 
                 cell.Set(arguments.Value);
-                editor.UndoManager.Push(cell.Instance(before));
+                workspace.Undo.Push(cell.Instance(before));
 
                 return Task.FromResult(arguments.Value);
             }).WithTitle(title)]);

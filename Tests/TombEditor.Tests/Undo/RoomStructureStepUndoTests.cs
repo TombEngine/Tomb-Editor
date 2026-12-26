@@ -1,9 +1,10 @@
 using System.Numerics;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -23,8 +24,8 @@ public class RoomStructureStepUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.Editor.SelectedRooms = [scenario.Room1];
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<RoomInteractiveCommands>().Duplicate());
+        scenario.Workspace.Selection.SelectRooms([scenario.Room1]);
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<RoomInteractiveCommands>().Duplicate());
 
         // After the last redo the copy is in the free slot; the undo frees the slot and selects the original again.
         var copy = scenario.Level.Rooms[4];
@@ -32,12 +33,12 @@ public class RoomStructureStepUndoTests
         Assert.IsNotNull(copy);
         Assert.AreEqual("Room 1 (copy)", copy.Name);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.IsNull(scenario.Level.Rooms[4]);
-        Assert.AreSame(scenario.Room1, scenario.Editor.SelectedRoom);
+        Assert.AreSame(scenario.Room1, scenario.Workspace.Selection.Room);
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.AreSame(copy, scenario.Level.Rooms[4]);
     }
@@ -48,14 +49,14 @@ public class RoomStructureStepUndoTests
         using var scenario = new RoomStructureScenario();
         var idsBefore = Enumerable.Range(0, scenario.Level.GlobalScriptingIdsTable.Length).Count(index => scenario.Level.GlobalScriptingIdsTable[index] is not null);
 
-        scenario.Editor.SelectedRooms = [scenario.Room1];
-        scenario.Editor.Service<RoomInteractiveCommands>().Duplicate();
+        scenario.Workspace.Selection.SelectRooms([scenario.Room1]);
+        scenario.Workspace.Get<RoomInteractiveCommands>().Duplicate();
 
         var idsAfter = Enumerable.Range(0, scenario.Level.GlobalScriptingIdsTable.Length).Count(index => scenario.Level.GlobalScriptingIdsTable[index] is not null);
 
         Assert.IsTrue(idsAfter > idsBefore, "The copy did not take a script ID.");
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreEqual(idsBefore, Enumerable.Range(0, scenario.Level.GlobalScriptingIdsTable.Length).Count(index => scenario.Level.GlobalScriptingIdsTable[index] is not null));
     }
@@ -63,32 +64,32 @@ public class RoomStructureStepUndoTests
     [TestMethod]
     public void AddPortalUndoAndRedoConverge()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
-        var level = editor.Level;
+        using var workspace = Workspace.Create(TRVersion.Game.TRNG);
+        var level = workspace.Level;
         var lower = level.Rooms[0];
         var upper = new Room(level, 8, 8, Vector3.Zero, "Upper") { Position = new VectorInt3(4, 3072, 4) };
 
         level.Rooms[1] = upper;
-        editor.SelectedRooms = [lower];
+        workspace.Selection.SelectRooms([lower]);
 
         var before = LevelFingerprint.Of(level);
 
         // The command that the menu runs: the core, which has one candidate here and so needs no destination.
-        editor.Service<AgentSectorServices>().AddPortal(new AddPortalArguments(0, new SectorRect(5, 5, 6, 6)));
+        workspace.Get<AgentSectorServices>().AddPortal(new AddPortalArguments(0, new SectorRect(5, 5, 6, 6)));
 
         var after = LevelFingerprint.Of(level);
 
         Assert.AreNotEqual(before, after, "The portal was not added.");
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
         for (int round = 0; round < 2; round++)
         {
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
             Assert.AreEqual(before, LevelFingerprint.Of(level), $"Undo (round {round + 1}) did not remove the portal.");
-            Assert.IsFalse(editor.UndoManager.UndoPossible);
-            Assert.IsTrue(editor.UndoManager.RedoPossible, "There is nothing to redo.");
+            Assert.IsFalse(workspace.Undo.UndoPossible);
+            Assert.IsTrue(workspace.Undo.RedoPossible, "There is nothing to redo.");
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
             Assert.AreEqual(after, LevelFingerprint.Of(level), $"Redo (round {round + 1}) did not add the portal again.");
         }
 
@@ -102,14 +103,14 @@ public class RoomStructureStepUndoTests
         using var scenario = new RoomStructureScenario();
         var selection = new SectorSelection { Start = new VectorInt2(3, 3), End = new VectorInt2(5, 5) };
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight));
 
         var created = scenario.Level.Rooms[4];
 
         Assert.IsNotNull(created);
 
-        scenario.Editor.UndoManager.Undo();
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Undo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.AreSame(created, scenario.Level.Rooms[4]);
         Assert.IsTrue(scenario.Room1.Portals.Any(portal => portal.AdjoiningRoom == created));
@@ -121,17 +122,17 @@ public class RoomStructureStepUndoTests
         using var scenario = new RoomStructureScenario();
         var selection = new SectorSelection { Start = new VectorInt2(5, 5), End = new VectorInt2(6, 6) };
         var before = scenario.Fingerprint;
-        var unsavedBefore = scenario.Editor.HasUnsavedChanges;
+        var unsavedBefore = scenario.Workspace.Document.HasUnsavedChanges;
         var events = new List<string>();
 
-        scenario.Editor.EditorEventRaised += eventObject => events.Add(eventObject.GetType().Name);
+        scenario.Workspace.Hear(eventObject => events.Add(eventObject.GetType().Name));
 
-        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Editor.Service<INotificationService>(), () => scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
+        Assert.IsTrue(CommandRefusedException.ReportOn(scenario.Workspace.Get<INotificationService>(), () => scenario.Workspace.Get<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12)));
         Assert.AreEqual(before, scenario.Fingerprint);
-        Assert.AreEqual(unsavedBefore, scenario.Editor.HasUnsavedChanges);
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
-        CollectionAssert.DoesNotContain(events, nameof(Editor.RoomGeometryChangedEvent));
-        CollectionAssert.DoesNotContain(events, nameof(Editor.RoomListChangedEvent));
+        Assert.AreEqual(unsavedBefore, scenario.Workspace.Document.HasUnsavedChanges);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
+        CollectionAssert.DoesNotContain(events, nameof(RoomGeometryChangedMessage));
+        CollectionAssert.DoesNotContain(events, nameof(RoomListChangedMessage));
     }
 
     [TestMethod]
@@ -139,16 +140,16 @@ public class RoomStructureStepUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<NewRooms>().Make(5));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<NewRooms>().Make(5));
 
         Room? room = scenario.Level.Rooms[5];
 
-        scenario.Editor.UndoManager.Undo();
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Undo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.IsNotNull(room);
         Assert.AreSame(room, scenario.Level.Rooms[5]);
-        Assert.AreSame(room, scenario.Editor.SelectedRoom);
+        Assert.AreSame(room, scenario.Workspace.Selection.Room);
     }
 
     [TestMethod]
@@ -156,11 +157,11 @@ public class RoomStructureStepUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
+        scenario.Workspace.Selection.SelectRooms([scenario.Room1, scenario.Room2]);
 
-        var clipboard = scenario.Editor.Service<LevelClipboard>().CopyRooms();
+        var clipboard = scenario.Workspace.Get<LevelClipboard>().CopyRooms();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<LevelClipboard>().AddRooms(clipboard, new VectorInt2(0, 60)));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<LevelClipboard>().AddRooms(clipboard, new VectorInt2(0, 60)));
         Assert.AreEqual(6, scenario.Level.ExistingRooms.Count);
     }
 
@@ -173,6 +174,6 @@ public class RoomStructureStepUndoTests
         scenario.Room1.Sectors[4, 4].Ceiling.XnZp += 256;
 
         scenario.AssertRoundTrip(() =>
-            scenario.Editor.Service<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight, flattenArea: true));
+            scenario.Workspace.Get<AdjoiningRooms>().Make(scenario.Room1, selection, PortalDirection.Ceiling, false, Room.DefaultHeight, flattenArea: true));
     }
 }

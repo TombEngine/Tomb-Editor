@@ -84,10 +84,10 @@ public class GridPaintTests
             {
                 using var rig = SurfaceRig.Create();
                 VectorInt2[] sectors = [SectorOf(Direction.PositiveZ, 4), SectorOf(Direction.PositiveZ, 5)];
-                Room room = Build(rig.Editor, null, hall => Array.ForEach(sectors, sector => Pieces(hall, sector.X, sector.Y, 3)));
+                Room room = Build(rig.Workspace, null, hall => Array.ForEach(sectors, sector => Pieces(hall, sector.X, sector.Y, 3)));
                 TextureArea texture = Texture(variant);
 
-                Paint(rig.Editor, room, new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One }, texture, WallPieceRows.From(room, sectors[0], clicked, 2), clicked);
+                Paint(rig.Workspace, room, new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One }, texture, WallPieceRows.From(room, sectors[0], clicked, 2), clicked);
 
                 for (int i = 0; i < sectors.Length; i++)
                 {
@@ -105,7 +105,7 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2 two = SectorOf(Direction.PositiveZ, 4), four = SectorOf(Direction.PositiveZ, 6);
-            Room room = Build(rig.Editor, null, hall =>
+            Room room = Build(rig.Workspace, null, hall =>
             {
                 Pieces(hall, two.X, two.Y, 2);
                 Pieces(hall, four.X, four.Y, 4);
@@ -126,7 +126,7 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2[] sectors = [.. Enumerable.Range(4, 3).Select(static index => SectorOf(Direction.PositiveZ, index))];
-            Room room = Build(rig.Editor, null, hall =>
+            Room room = Build(rig.Workspace, null, hall =>
             {
                 for (int i = 0; i < sectors.Length; i++)
                     Pieces(hall, sectors[i].X, sectors[i].Y, i + 1);
@@ -135,8 +135,8 @@ public class GridPaintTests
             var rows = WallPieceRows.From(room, sectors[clicked], SectorFace.Wall_PositiveZ_Middle, 2);
 
             // The block that was clicked, and the next one that the pointer is dragged to.
-            Paint(rig.Editor, room, new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One }, Texture(0), rows, SectorFace.Wall_PositiveZ_Middle);
-            Paint(rig.Editor, room, new SectorSelection { Start = sectors[2], End = sectors[2] + VectorInt2.One }, Texture(0), rows, SectorFace.Wall_PositiveZ_Middle);
+            Paint(rig.Workspace, room, new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One }, Texture(0), rows, SectorFace.Wall_PositiveZ_Middle);
+            Paint(rig.Workspace, room, new SectorSelection { Start = sectors[2], End = sectors[2] + VectorInt2.One }, Texture(0), rows, SectorFace.Wall_PositiveZ_Middle);
 
             for (int i = 0; i < sectors.Length; i++)
             {
@@ -154,7 +154,7 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2 lacking = SectorOf(Direction.PositiveZ, 4), whole = SectorOf(Direction.PositiveZ, 5);
-            Room room = Build(rig.Editor, null, hall =>
+            Room room = Build(rig.Workspace, null, hall =>
             {
                 // The split is as high as the floor part, which leaves no height for the piece between them.
                 hall.FloorCorners(lacking.X, lacking.Y, 5 * Click, 5 * Click, 5 * Click, 5 * Click);
@@ -183,7 +183,7 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2 sector = SectorOf(direction, 4);
-            Room room = Build(rig.Editor, null, hall =>
+            Room room = Build(rig.Workspace, null, hall =>
             {
                 hall.FloorCorners(sector.X, sector.Y, 6 * Click, 6 * Click, 6 * Click, 6 * Click).CeilingCorners(sector.X, sector.Y, 9 * Click, 9 * Click, 9 * Click, 9 * Click);
 
@@ -207,13 +207,13 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2 flat = SectorOf(Direction.PositiveZ, 4), slanted = SectorOf(Direction.PositiveZ, 5);
-            Room room = Build(rig.Editor, null, hall =>
+            Room room = Build(rig.Workspace, null, hall =>
             {
                 Pieces(hall, flat.X, flat.Y, 3);
                 Pieces(hall, slanted.X, slanted.Y, 2, slope: 2);
             });
 
-            Paint(rig.Editor, room, new SectorSelection { Start = flat, End = slanted }, Texture(0), WallPieceRows.From(room, flat, SectorFace.Wall_PositiveZ_Middle, 2), SectorFace.Wall_PositiveZ_Middle);
+            Paint(rig.Workspace, room, new SectorSelection { Start = flat, End = slanted }, Texture(0), WallPieceRows.From(room, flat, SectorFace.Wall_PositiveZ_Middle, 2), SectorFace.Wall_PositiveZ_Middle);
 
             AssertPart(room, flat, SectorFace.Wall_PositiveZ_QA, Texture(0), 1, 2, 1, 2, "Three clicks high");
             AssertPart(room, flat, SectorFace.Wall_PositiveZ_Floor2, Texture(0), 1, 2, 0, 2, "Five clicks high");
@@ -234,9 +234,9 @@ public class GridPaintTests
             {
                 using var rig = SurfaceRig.Create();
                 VectorInt2[] sectors = [SectorOf(Direction.PositiveZ, 4), SectorOf(Direction.PositiveZ, 5)];
-                Room room = Build(rig.Editor, null, hall => Array.ForEach(sectors, sector => Pieces(hall, sector.X, sector.Y, 3)));
+                Room room = Build(rig.Workspace, null, hall => Array.ForEach(sectors, sector => Pieces(hall, sector.X, sector.Y, 3)));
 
-                rig.Editor.Service<FaceTexturing>().TexturizeGroup(room, new SectorSelection { Start = sectors[0], End = sectors[1] }, SectorSelection.None, Texture(0), SectorFace.Wall_PositiveZ_Middle,
+                rig.Workspace.Get<FaceTexturing>().TexturizeGroup(room, new SectorSelection { Start = sectors[0], End = sectors[1] }, SectorSelection.None, Texture(0), SectorFace.Wall_PositiveZ_Middle,
                     subdivideWalls: true, unifyHeight, options: s_options, rows: WallPieceRows.From(room, sectors[0], SectorFace.Wall_PositiveZ_Middle, 2));
 
                 foreach (VectorInt2 sector in sectors)
@@ -254,11 +254,11 @@ public class GridPaintTests
         {
             using var rig = SurfaceRig.Create();
             VectorInt2 step = new(4, 4);
-            Room room = Build(rig.Editor, null, hall => DiagonalSteps(hall, step.X, step.Y, 0));
+            Room room = Build(rig.Workspace, null, hall => DiagonalSteps(hall, step.X, step.Y, 0));
 
             CollectionAssert.AreEqual(new[] { SectorFace.Wall_Diagonal_QA, SectorFace.Wall_Diagonal_Floor2 }, PiecesOf(room, step, Direction.Diagonal));
 
-            Paint(rig.Editor, room, new SectorSelection { Start = step, End = step + VectorInt2.One }, Texture(0), WallPieceRows.From(room, step, SectorFace.Wall_Diagonal_QA, 2), SectorFace.Wall_Diagonal_QA);
+            Paint(rig.Workspace, room, new SectorSelection { Start = step, End = step + VectorInt2.One }, Texture(0), WallPieceRows.From(room, step, SectorFace.Wall_Diagonal_QA, 2), SectorFace.Wall_Diagonal_QA);
 
             AssertPart(room, step, SectorFace.Wall_Diagonal_QA, Texture(0), 0, 1, 0, 2);
             AssertPart(room, step, SectorFace.Wall_Diagonal_Floor2, Texture(0), 0, 1, 1, 2);
@@ -269,32 +269,32 @@ public class GridPaintTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            rig.Editor.Tool = new EditorTool { Tool = EditorToolType.Group, GridSize = PaintGridSize.Grid3x3 };
+            rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Group, GridSize = PaintGridSize.Grid3x3 });
 
             foreach (bool expected in new[] { true, false })
             {
-                MenuItem option = Option(rig.Editor);
+                MenuItem option = Option(rig.Workspace);
 
                 Assert.AreEqual(!expected, option.IsChecked);
                 option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-                Assert.AreEqual(expected, rig.Editor.Settings.Get(UiStateSettings.GridPaintCountsWallPieces));
-                Assert.AreEqual(expected, Option(rig.Editor).IsChecked);
-                Assert.AreEqual(EditorToolType.Group, rig.Editor.Tool.Tool);
-                Assert.AreEqual(PaintGridSize.Grid3x3, rig.Editor.Tool.GridSize);
+                Assert.AreEqual(expected, rig.Workspace.Settings.Get(UiStateSettings.GridPaintCountsWallPieces));
+                Assert.AreEqual(expected, Option(rig.Workspace).IsChecked);
+                Assert.AreEqual(EditorToolType.Group, rig.Workspace.Modes.Tool.Tool);
+                Assert.AreEqual(PaintGridSize.Grid3x3, rig.Workspace.Modes.Tool.GridSize);
             }
 
-            static MenuItem Option(Editor editor)
+            static MenuItem Option(Workspace workspace)
             {
-                object[] items = [.. editor.MakePanel<GridPaintWpfContextMenu>().Create().Items.Cast<object>()];
+                object[] items = [.. workspace.MakePanel<GridPaintWpfContextMenu>().Create().Items.Cast<object>()];
                 Assert.IsInstanceOfType(items[^2], typeof(Separator));
 
                 return (MenuItem)items[^1];
             }
         });
 
-    private static void Paint(Editor editor, Room room, SectorSelection block, TextureArea texture, WallPieceRows rows, SectorFace clicked)
-        => editor.Service<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, texture, clicked, subdivideWalls: false, unifyHeight: true, options: s_options, rows: rows);
+    private static void Paint(Workspace workspace, Room room, SectorSelection block, TextureArea texture, WallPieceRows rows, SectorFace clicked)
+        => workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, texture, clicked, subdivideWalls: false, unifyHeight: true, options: s_options, rows: rows);
 
     // Checks that a face shows one column and one row of a texture, whichever way the texture is turned.
     private static void AssertPart(Room room, VectorInt2 sector, SectorFace face, TextureArea texture, int column, int columns, int row, int rows, string? name = null)
@@ -327,7 +327,7 @@ public class GridPaintTests
     {
         using var rig = SurfaceRig.Create();
         VectorInt2[] sectors = picked is null ? [SectorOf(direction, 4), SectorOf(direction, 5)] : [new VectorInt2(4, 4), new VectorInt2(5, direction == Direction.Diagonal ? 5 : 4)];
-        Room room = Build(rig.Editor, picked is null ? direction : null, hall =>
+        Room room = Build(rig.Workspace, picked is null ? direction : null, hall =>
         {
             for (int i = 0; i < sectors.Length; i++)
                 shape(hall, sectors[i].X, sectors[i].Y, i);
@@ -335,7 +335,7 @@ public class GridPaintTests
 
         var block = new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One };
 
-        rig.Editor.Service<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, Texture(variant), picked ?? SectorFaceExtensions.GetMiddleFace(direction), subdivideWalls, unifyHeight, options: s_options);
+        rig.Workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, Texture(variant), picked ?? SectorFaceExtensions.GetMiddleFace(direction), subdivideWalls, unifyHeight, options: s_options);
         text.AppendLine(name);
 
         foreach (VectorInt2 sector in sectors)
@@ -354,7 +354,7 @@ public class GridPaintTests
         }
     }
 
-    private static Room Build(Editor editor, Direction? direction, Action<RoomBuilder> shape)
+    private static Room Build(Workspace workspace, Direction? direction, Action<RoomBuilder> shape)
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
         RoomBuilder hall = builder.AddRoom("Hall", Size, Size, ceiling: 16 * Click);
@@ -366,8 +366,8 @@ public class GridPaintTests
         }
 
         shape(hall);
-        editor.Level = builder.Build();
-        editor.SelectedRoom = hall.Room;
+        workspace.Open(builder.Build());
+        workspace.Selection.SelectRooms([hall.Room]);
 
         return hall.Room;
     }

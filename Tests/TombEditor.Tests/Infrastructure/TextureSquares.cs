@@ -16,15 +16,15 @@ internal static class TextureSquares
     /// <summary>
     /// Adds a texture of 4 by 4 squares to the level, every square with one footstep sound and no bump level.
     /// </summary>
-    /// <param name="editor">The editor whose level gets the texture.</param>
+    /// <param name="workspace">The workspace whose level gets the texture.</param>
     /// <returns>The texture.</returns>
-    public static LevelTexture Add(Editor editor)
+    public static LevelTexture Add(Workspace workspace)
     {
         var texture = new LevelTexture();
 
         texture.ResizeFootStepSounds(4, 4);
         texture.ResizeBumpMappingInfos(4, 4);
-        editor.Level.Settings.Textures.Add(texture);
+        workspace.Level.Settings.Textures.Add(texture);
 
         return texture;
     }

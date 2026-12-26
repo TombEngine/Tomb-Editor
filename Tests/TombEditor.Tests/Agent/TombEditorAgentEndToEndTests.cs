@@ -9,7 +9,6 @@ using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData.IO;
 using TombLib.Services;
 using TombLib.Workbench.AgentBridge;
@@ -53,25 +52,25 @@ public class TombEditorAgentEndToEndTests
 
             SwitchOn(agentSettingsFile);
 
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             string levelFile = Path.Combine(_folder, "Hall.prj2");
 
-            Prj2Writer.SaveToPrj2(levelFile, editor.Level);
-            editor.Level.Settings.LevelFilePath = levelFile;
+            Prj2Writer.SaveToPrj2(levelFile, workspace.Level);
+            workspace.Level.Settings.LevelFilePath = levelFile;
 
             var prompt = new RecordingAgentPrompt();
-            using ServiceProvider provider = Compose(editor, prompt, agentSettingsFile);
+            using ServiceProvider provider = Compose(workspace, prompt, agentSettingsFile);
 
             // The startup of the main window, without the window.
             AgentToolController controller = TombEditorAgentStartup.StartBridge(provider);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");
 
-            string name = editor.Level.Rooms[0].Name;
+            string name = workspace.Level.Rooms[0].Name;
 
             StaUiThread.Wait(Task.Run(() => RunAgentAsync(agentSettingsFile, levelFile, name)), s_timeout);
 
-            Assert.AreEqual(name, editor.Level.Rooms[0].Name, "The undo of the agent took the rename back.");
+            Assert.AreEqual(name, workspace.Level.Rooms[0].Name, "The undo of the agent took the rename back.");
 
             // Auto runs the queries, the rename and the undo of the agent's own step without asking.
             AgentApprovalRequest question = prompt.Requests.Single();
@@ -79,7 +78,7 @@ public class TombEditorAgentEndToEndTests
             Assert.AreEqual(LevelSetupCommandIds.Edit, question.CommandId);
             StringAssert.Contains(question.EffectText, "C:\\Elsewhere\\other.exe");
 
-            var history = editor.UndoManager.Bridge.History;
+            var history = workspace.Undo.Bridge.History;
 
             Assert.AreEqual(0, history.UndoDescriptions.Count);
             CollectionAssert.AreEqual(new[] { AgentRunOrigin.AgentAuthor }, history.RedoAuthors.ToArray(), "The user can do the step of the agent again.");
@@ -151,17 +150,16 @@ public class TombEditorAgentEndToEndTests
 
     // The container of the editor as the program builds it, with the agent settings of the test, a prompt that records its questions and no file of the user. The language
     // service is what WPFInitializer registers before the program adds the editor. The program and its editor share the state of the level, so the container takes the one of the editor.
-    private ServiceProvider Compose(Editor editor, RecordingAgentPrompt prompt, string agentSettingsFile)
+    private ServiceProvider Compose(Workspace workspace, RecordingAgentPrompt prompt, string agentSettingsFile)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
         services.AddSingleton<IAgentApprovalPrompt>(prompt);
-        services.AddStateOf(editor);
+        services.AddStateOf(workspace);
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddTombEditor(
-            () => editor,
             keyBindingsFile: Path.Combine(_folder, "KeyBindings.json"),
             paletteRecentsFile: Path.Combine(_folder, "PaletteRecents.json"),
             agentSettingsFile: agentSettingsFile);

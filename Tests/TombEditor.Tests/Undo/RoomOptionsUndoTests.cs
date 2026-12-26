@@ -43,9 +43,9 @@ public class RoomOptionsUndoTests
     [DynamicData(nameof(PropertyWrites))]
     public void PropertyWriteUndoesAndRedoes(string name, object write)
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        var room = workspace.Room;
 
         string before = Describe(room.Properties);
 
@@ -54,128 +54,128 @@ public class RoomOptionsUndoTests
         string after = Describe(room.Properties);
 
         Assert.AreNotEqual(before, after, name);
-        Assert.IsTrue(editor.UndoManager.UndoPossible, name);
+        Assert.IsTrue(workspace.Undo.UndoPossible, name);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(before, Describe(room.Properties), name);
-        Assert.IsFalse(editor.UndoManager.UndoPossible, name);
-        Assert.IsTrue(editor.UndoManager.RedoPossible, name);
+        Assert.IsFalse(workspace.Undo.UndoPossible, name);
+        Assert.IsTrue(workspace.Undo.RedoPossible, name);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(after, Describe(room.Properties), name);
-        Assert.IsTrue(editor.UndoManager.UndoPossible, name);
-        Assert.IsFalse(editor.UndoManager.RedoPossible, name);
+        Assert.IsTrue(workspace.Undo.UndoPossible, name);
+        Assert.IsFalse(workspace.Undo.RedoPossible, name);
     }
 
     [DataTestMethod]
     [DynamicData(nameof(PropertyWrites))]
     public void WritingTheSameValueAgainPushesNothing(string name, object write)
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         ((Action<RoomOptionsViewModel>)write)(viewModel);
-        editor.UndoManager.Undo();
-        editor.UndoManager.Redo();
-        editor.UndoManager.UndoClear();
-        editor.UndoManager.RedoClear();
+        workspace.Undo.Undo();
+        workspace.Undo.Redo();
+        workspace.Undo.UndoClear();
+        workspace.Undo.RedoClear();
 
         ((Action<RoomOptionsViewModel>)write)(viewModel);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible, name);
+        Assert.IsFalse(workspace.Undo.UndoPossible, name);
     }
 
     [TestMethod]
     public void NormalizedTagsThatEqualTheCurrentTagsPushNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         viewModel.Tags = "alpha beta";
-        editor.UndoManager.UndoClear();
+        workspace.Undo.UndoClear();
 
         viewModel.Tags = "  ALPHA   beta ";
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void FlipGroupNumberChangeUndoesBothRooms()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
-        var baseRoom = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        var baseRoom = workspace.Room;
 
-        editor.Service<FlipRooms>().Make(baseRoom, 1);
+        workspace.Get<FlipRooms>().Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 
         // Creating the flip room is a structure step of its own; the test is about the flip group step alone.
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        editor.UndoManager.ClearAll();
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        workspace.Undo.ClearAll();
 
         var flipRoom = baseRoom.AlternateRoom;
 
         Assert.AreEqual(1, baseRoom.AlternateGroup);
         Assert.AreEqual(1, flipRoom.AlternateGroup);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
         viewModel.SelectedFlipMap = 4; // Group 3.
 
         Assert.AreEqual(3, baseRoom.AlternateGroup);
         Assert.AreEqual(3, flipRoom.AlternateGroup);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(1, baseRoom.AlternateGroup);
         Assert.AreEqual(1, flipRoom.AlternateGroup);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(3, baseRoom.AlternateGroup);
         Assert.AreEqual(3, flipRoom.AlternateGroup);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void FlipGroupUndoIsIgnoredWhenThePairWasBroken()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
-        var baseRoom = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        var baseRoom = workspace.Room;
 
-        editor.Service<FlipRooms>().Make(baseRoom, 1);
+        workspace.Get<FlipRooms>().Make(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 
         // Creating the flip room is a structure step of its own; the test is about the flip group step alone.
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        editor.UndoManager.ClearAll();
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        workspace.Undo.ClearAll();
 
         var flipRoom = baseRoom.AlternateRoom;
 
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         viewModel.SelectedFlipMap = 4;
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.Level.DeleteRoom(flipRoom);
+        workspace.Level.DeleteRoom(flipRoom);
         baseRoom.AlternateRoom = null;
         baseRoom.AlternateGroup = -1;
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(-1, baseRoom.AlternateGroup);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
         Assert.AreEqual(1, messages.Count);
         StringAssert.Contains(messages[0], "ignored");
     }

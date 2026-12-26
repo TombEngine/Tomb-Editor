@@ -8,7 +8,7 @@ using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Sessions;
 using TombEditor.Tests.Composition;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
@@ -29,7 +29,7 @@ public class TombEditorAgentCallEffectsTests
     [TestMethod]
     public void TheQuestionsOfPlayAndCompileNameTheFullPathOfTheProgramAndOfTheFile()
     {
-        WithEditor((editor, effects) =>
+        WithWorkspace((workspace, effects) =>
         {
             string program = Path.Combine(s_folder, "Tomb4.exe");
             string file = Path.Combine(s_folder, "data", "cave.tr4");
@@ -42,7 +42,7 @@ public class TombEditorAgentCallEffectsTests
             StringAssert.Contains(compile?.Text, file);
             Assert.IsNull(Describe(effects, RoomCommandIds.Rename), "Every other command is named by its arguments.");
 
-            editor.Level.Settings.GameExecutableFilePath = "C:\\a.exe\nIt starts nothing.";
+            workspace.Level.Settings.GameExecutableFilePath = "C:\\a.exe\nIt starts nothing.";
 
             Assert.AreEqual(2, Describe(effects, LevelBuildCommandIds.Play)?.Text?.Split(Environment.NewLine).Length, "A path cannot add a line to the question.");
         });
@@ -57,7 +57,7 @@ public class TombEditorAgentCallEffectsTests
     [DataRow("{\"fastMode\": true, \"gameExecutableFilePath\": \"$(GameDirectory)/other.exe\"}", "other.exe")]
     public void AutoAsksAboutAnEditThatChangesAGamePath_AndTheQuestionNamesTheNewPath(string arguments, string newName)
     {
-        WithEditor((editor, effects) =>
+        WithWorkspace((workspace, effects) =>
         {
             AgentCallEffect? effect = Describe(effects, LevelSetupCommandIds.Edit, arguments);
 
@@ -65,12 +65,12 @@ public class TombEditorAgentCallEffectsTests
             StringAssert.Contains(effect.Text, newName);
 
             // The edit does what the question said.
-            using var rig = GroupHostRig.Create(editor);
+            using var rig = GroupHostRig.Create(workspace);
             CommandRunResult result = rig.Run(LevelSetupCommandIds.Edit, arguments);
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
 
-            LevelSettings settings = editor.Level.Settings;
+            LevelSettings settings = workspace.Level.Settings;
 
             foreach (string path in new[] { settings.GameDirectory, settings.GameLevelFilePath, settings.GameExecutableFilePath }.Select(path => settings.MakeAbsolute(path)).Where(path => path.Contains(newName)))
                 StringAssert.Contains(effect.Text, path);
@@ -82,11 +82,11 @@ public class TombEditorAgentCallEffectsTests
     [DataRow("{\"fastMode\": true}")]
     [DataRow("{\"gameExecutableFilePath\": \"$(GameDirectory)/Tomb4.exe\", \"gameLevelFilePath\": \"$(GameDirectory)/data/cave.tr4\"}")]
     public void AutoDoesNotAskAboutAnEditThatLeavesTheGamePathsAsTheyAre(string arguments)
-        => WithEditor((_, effects) => Assert.AreEqual(new AgentCallEffect(null), Describe(effects, LevelSetupCommandIds.Edit, arguments)));
+        => WithWorkspace((_, effects) => Assert.AreEqual(new AgentCallEffect(null), Describe(effects, LevelSetupCommandIds.Edit, arguments)));
 
     [TestMethod]
     public void AutoAsksAboutAnEditWhoseGamePathsCannotBeRead()
-        => WithEditor((_, effects) => Assert.IsTrue(Describe(effects, LevelSetupCommandIds.Edit, "{\"gameDirectory\": 5}")?.AsksInAuto));
+        => WithWorkspace((_, effects) => Assert.IsTrue(Describe(effects, LevelSetupCommandIds.Edit, "{\"gameDirectory\": 5}")?.AsksInAuto));
 
     private static AgentCallEffect? Describe(TombEditorAgentCallEffects effects, string id, string? arguments = null)
     {
@@ -96,19 +96,20 @@ public class TombEditorAgentCallEffectsTests
     }
 
     // A TR4 level whose game folder is a full path; nothing in it exists.
-    private static void WithEditor(Action<Editor, TombEditorAgentCallEffects> test)
+    private static void WithWorkspace(Action<Workspace, TombEditorAgentCallEffects> test)
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
-            LevelSettings settings = editor.Level.Settings;
+            using Workspace workspace = Workspace.Create();
+        var sessions = workspace.Get<ILevelSessionHost>();
+            LevelSettings settings = workspace.Level.Settings;
 
             settings.GameVersion = TRVersion.Game.TR4;
             settings.GameDirectory = s_folder;
             settings.GameLevelFilePath = "$(GameDirectory)/data/cave.tr4";
             settings.GameExecutableFilePath = "$(GameDirectory)/Tomb4.exe";
 
-            test(editor, new TombEditorAgentCallEffects(sessions, new LocalizationService(AppLocalization.CreateEnglish())));
+            test(workspace, new TombEditorAgentCallEffects(sessions, new LocalizationService(AppLocalization.CreateEnglish())));
         });
     }
 }

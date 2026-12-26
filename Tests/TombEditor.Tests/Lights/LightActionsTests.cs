@@ -23,11 +23,11 @@ public sealed class LightActionsTests
         {
             foreach (LightType type in new[] { LightType.Point, LightType.FogBulb })
             {
-                log.Write($"{type} in {game}", static s => s.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32)), s =>
+                log.Write($"{type} in {game}", static s => s.Workspace.Picks.UsePaletteColor(new TombLib.Utils.ColorC(128, 64, 32)), s =>
                 {
-                    s.Editor.Service<LightInteractiveCommands>().BeginPlacement(type);
+                    s.Workspace.Get<LightInteractiveCommands>().BeginPlacement(type);
 
-                    var action = (EditorActionPlace)s.Editor.Action;
+                    var action = s.Workspace.StartedAction<EditorActionPlace>();
                     var light = (LightInstance)action.CreateInstance(s.Level, s.Room1);
 
                     return $"repeats {action.Repeat}, {light.Type} {light.Color}";
@@ -47,12 +47,12 @@ public sealed class LightActionsTests
         {
             log.Write($"type, mode {mode}", s => Select(s, mode), static s =>
             {
-                s.Editor.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Spot;
+                s.Workspace.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Spot;
                 return s.Light.Type;
             });
             log.Write($"quality, mode {mode}", s => Select(s, mode), static s =>
             {
-                s.Editor.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.High;
+                s.Workspace.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.High;
                 return s.Light.Quality;
             });
 
@@ -63,14 +63,14 @@ public sealed class LightActionsTests
             }
         }
 
-        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Editor.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Point; });
-        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Editor.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.Default; });
+        log.Write("the type that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Workspace.MakePanel<LightingViewModel>().SelectedLightType = (int)LightType.Point; });
+        log.Write("the quality that the light has", static s => Select(s, EditorMode.Lighting), static s => { s.Workspace.MakePanel<LightingViewModel>().SelectedLightQuality = (int)LightQuality.Default; });
         log.Write("the value that the light has", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, s.Light.Intensity, true, true));
         log.Write("no value", static s => Select(s, EditorMode.Lighting), static s => SetIntensity(s, null, true, true));
 
-        log.Write("a camera is selected", static s => s.Editor.SelectedObject = s.Camera, static s =>
+        log.Write("a camera is selected", static s => s.Workspace.Selection.SelectObject(s.Camera), static s =>
         {
-            var panel = s.Editor.MakePanel<LightingViewModel>();
+            var panel = s.Workspace.MakePanel<LightingViewModel>();
 
             panel.SelectedLightType = (int)LightType.Spot;
             panel.SelectedLightQuality = (int)LightQuality.High;
@@ -111,20 +111,20 @@ public sealed class LightActionsTests
     {
         using var services = new DialogServiceScope { TriedColor = tried, PickedColor = picked };
 
-        s.Editor.Service<LightEdits>().PickColor(s.Light);
+        s.Workspace.Get<LightEdits>().PickColor(s.Light);
     }
 
     private static object SetIntensity(RoomStructureScenario s, float? intensity, bool pushUndo, bool relight)
     {
         if (intensity is { } value)
-            s.Editor.Service<LightEdits>().Set(s.Light, value, static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, pushUndo, relight);
+            s.Workspace.Get<LightEdits>().Set(s.Light, value, static (light, value) => light.Intensity == value, static (light, value) => light.Intensity = value, pushUndo, relight);
 
         return s.Light.Intensity;
     }
 
     private static void Select(RoomStructureScenario s, EditorMode mode)
     {
-        s.Editor.SelectedObject = s.Light;
-        s.Editor.Mode = mode;
+        s.Workspace.Selection.SelectObject(s.Light);
+        s.Workspace.Modes.SwitchMode(mode);
     }
 }

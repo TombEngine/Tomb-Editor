@@ -8,15 +8,17 @@ using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.LevelResources;
+using TombEditor.Notifications;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.LevelResources;
 
-/// <summary>The files of resources are read on a thread of their own, and everything that listens to the editor hears of them on the UI thread.</summary>
+/// <summary>The files of resources are read on a thread of their own, and everything that listens to the messages hears of them on the UI thread.</summary>
 [TestClass]
 [DoNotParallelize]
 public sealed class ResourceReplacementTests
@@ -25,26 +27,25 @@ public sealed class ResourceReplacementTests
     public void AFileThatIsReplacedInTheBackground_IsAnnouncedOnTheUiThread_BeforeTheReplacementGoesOn()
         => StaUiThread.Run(() =>
         {
-            Editor? previousEditor = Editor.Instance;
             DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
             ISettings settings = TestSettings.Quiet();
             using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
-            using var editor = new Editor(context, settings, Level.CreateSimpleLevel(), EditorServices.From(services));
+            using var workspace = new Workspace(services, Level.CreateSimpleLevel(), context);
 
             try
             {
                 string path = Path.Combine(folder.FullName, "tiles.png");
-                var texture = new LevelTexture(editor.Level.Settings, Path.Combine(folder.FullName, "missing.png"));
+                var texture = new LevelTexture(workspace.Level.Settings, Path.Combine(folder.FullName, "missing.png"));
                 var heard = new List<string>();
                 var threads = new HashSet<int>();
                 var read = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
                 int readingThread = 0;
 
                 ImageC.CreateNew(256, 256).SaveToFile(path);
-                editor.Level.Settings.Textures.Add(texture);
-                editor.HasUnsavedChanges = false;
+                workspace.Level.Settings.Textures.Add(texture);
+                workspace.Document.MarkSaved();
 
                 void Hear(string name)
                 {
@@ -55,14 +56,14 @@ public sealed class ResourceReplacementTests
                     }
                 }
 
-                editor.EditorEventRaised += change =>
+                workspace.Hear(change =>
                 {
-                    if (change is Editor.MessageEvent or Editor.LoadedTexturesChangedEvent or Editor.HasUnsavedChangesChangedEvent or Editor.UndoStackChangedEvent)
+                    if (change is NotificationPostedMessage or LoadedTexturesChangedMessage or UnsavedChangesChangedMessage or UndoStackChangedMessage)
                         Hear(change.GetType().Name);
-                };
+                });
                 services.GetRequiredService<IMessenger>().Register<LevelTexture, LoadedTexturesChangedMessage>(texture, (_, _) => Hear(nameof(LoadedTexturesChangedMessage)));
 
-                bool isStarted = editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, path, () =>
+                bool isStarted = workspace.Get<ResourceReplacement>().Replace(UndoTestSupport.Owner, workspace.Level.Settings, texture, path, () =>
                 {
                     readingThread = Environment.CurrentManagedThreadId;
 
@@ -71,25 +72,24 @@ public sealed class ResourceReplacementTests
                 });
 
                 Assert.IsTrue(isStarted);
-                Assert.IsFalse(editor.UndoManager.UndoPossible, "Undo waits for the files.");
+                Assert.IsFalse(workspace.Undo.UndoPossible, "Undo waits for the files.");
 
                 StaUiThread.Wait(read.Task, TimeSpan.FromSeconds(30));
 
                 // The undo step comes from the thread that read the files, after them.
-                KeyBindings.UiPump.WaitUntil(() => editor.UndoManager.UndoPossible, "the undo step");
+                KeyBindings.UiPump.WaitUntil(() => workspace.Undo.UndoPossible, "the undo step");
 
                 Assert.AreNotEqual(Environment.CurrentManagedThreadId, readingThread);
                 Assert.AreEqual(Environment.CurrentManagedThreadId, threads.Single(), "The listeners touch controls, which belong to the UI thread.");
                 CollectionAssert.IsSubsetOf(
-                    new[] { nameof(Editor.MessageEvent), nameof(Editor.HasUnsavedChangesChangedEvent), nameof(LoadedTexturesChangedMessage), nameof(Editor.LoadedTexturesChangedEvent) },
+                    new[] { nameof(NotificationPostedMessage), nameof(UnsavedChangesChangedMessage), nameof(LoadedTexturesChangedMessage), nameof(LoadedTexturesChangedMessage) },
                     read.Task.Result,
                     "The thread that reads waits until every listener heard of the file.");
                 Assert.IsNull(texture.LoadException);
-                Assert.IsTrue(editor.HasUnsavedChanges);
+                Assert.IsTrue(workspace.Document.HasUnsavedChanges);
             }
             finally
             {
-                Editor.Instance = previousEditor;
                 folder.Delete(recursive: true);
             }
         });
@@ -98,30 +98,29 @@ public sealed class ResourceReplacementTests
     public void AFileThatIsStillReadWhenAnotherLevelIsOpened_LeavesThatLevelAlone()
         => StaUiThread.Run(() =>
         {
-            Editor? previousEditor = Editor.Instance;
             DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
             ISettings settings = TestSettings.Quiet();
             using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-            using var editor = new Editor(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher), settings, Level.CreateSimpleLevel(), EditorServices.From(services));
+            using var workspace = new Workspace(services, Level.CreateSimpleLevel(), new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
 
             try
             {
                 string path = Path.Combine(folder.FullName, "tiles.png");
-                var texture = new LevelTexture(editor.Level.Settings, Path.Combine(folder.FullName, "missing.png"));
+                var texture = new LevelTexture(workspace.Level.Settings, Path.Combine(folder.FullName, "missing.png"));
                 var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 int heard = 0;
 
                 ImageC.CreateNew(256, 256).SaveToFile(path);
-                editor.Level.Settings.Textures.Add(texture);
+                workspace.Level.Settings.Textures.Add(texture);
 
-                EditorUndoManager firstHistory = editor.UndoManager;
+                EditorUndoManager firstHistory = workspace.Undo;
 
-                Assert.IsTrue(editor.Service<ResourceReplacement>().Replace(UndoTestSupport.Owner, editor.Level.Settings, texture, path, read.SetResult));
+                Assert.IsTrue(workspace.Get<ResourceReplacement>().Replace(UndoTestSupport.Owner, workspace.Level.Settings, texture, path, read.SetResult));
 
                 // The thread that reads waits for this one to show its message, so the other level is opened before the file is read.
-                editor.Level = Level.CreateSimpleLevel();
-                editor.HasUnsavedChanges = false;
+                workspace.Open(Level.CreateSimpleLevel());
+                workspace.Document.MarkSaved();
                 services.GetRequiredService<IMessenger>().Register<LevelTexture, LoadedTexturesChangedMessage>(texture, (_, _) => heard++);
 
                 StaUiThread.Wait(read.Task, TimeSpan.FromSeconds(30));
@@ -129,14 +128,13 @@ public sealed class ResourceReplacementTests
 
                 Assert.IsNull(texture.LoadException, "The file was read.");
                 Assert.AreEqual(0, heard, "The open level has no new texture.");
-                Assert.IsFalse(editor.HasUnsavedChanges);
+                Assert.IsFalse(workspace.Document.HasUnsavedChanges);
                 Assert.IsFalse(firstHistory.UndoPossible, "The history of the first level ended with it.");
-                Assert.IsFalse(editor.UndoManager.UndoPossible);
-                Assert.IsTrue(editor.EnsureNoResourceChangePending());
+                Assert.IsFalse(workspace.Undo.UndoPossible);
+                Assert.IsTrue(workspace.Undo.EnsureNoResourceChangePending());
             }
             finally
             {
-                Editor.Instance = previousEditor;
                 folder.Delete(recursive: true);
             }
         });

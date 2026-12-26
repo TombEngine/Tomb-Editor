@@ -17,8 +17,8 @@ public sealed class TriggerActionsTests
         var log = new ActionLog("Triggers");
         var area = new RectangleInt2(2, 3, 4, 5);
 
-        log.Write("one trigger", static s => { }, s => s.Editor.Service<TriggerPlacing>().Place(s.Room3, area, [new TriggerInstance(new RectangleInt2(1, 1, 1, 1))]));
-        log.Write("two triggers", static s => s.Editor.SelectedObject = s.Camera, s => s.Editor.Service<TriggerPlacing>().Place(s.Room3, area, [
+        log.Write("one trigger", static s => { }, s => s.Workspace.Get<TriggerPlacing>().Place(s.Room3, area, [new TriggerInstance(new RectangleInt2(1, 1, 1, 1))]));
+        log.Write("two triggers", static s => s.Workspace.Selection.SelectObject(s.Camera), s => s.Workspace.Get<TriggerPlacing>().Place(s.Room3, area, [
             new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = s.Camera },
             new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = s.FarCamera, TriggerType = TriggerType.Pad }
         ]));
@@ -44,20 +44,20 @@ public sealed class TriggerActionsTests
                 s.Room3.AddObject(s.Level, new SphereVolumeInstance { EventSet = set });
             }, s =>
             {
-                s.Editor.Service<EventSetDeletion>().Delete(s.Level.Settings.VolumeEventSets[0], recordUndo);
+                s.Workspace.Get<EventSetDeletion>().Delete(s.Level.Settings.VolumeEventSets[0], recordUndo);
 
                 return string.Join(", ", s.Level.GetAllObjects().OfType<VolumeInstance>().Select(static volume => volume.EventSet?.Name ?? "none"))
                     + "; " + string.Join(", ", s.Level.Settings.VolumeEventSets.Select(static set => set.Name));
             }, TRVersion.Game.TombEngine);
             log.Write($"global, undo {recordUndo}", static s => s.Level.Settings.GlobalEventSets.Add(new GlobalEventSet { Name = "Start" }), s =>
             {
-                s.Editor.Service<EventSetDeletion>().Delete(s.Level.Settings.GlobalEventSets[0], recordUndo);
+                s.Workspace.Get<EventSetDeletion>().Delete(s.Level.Settings.GlobalEventSets[0], recordUndo);
                 return s.Level.Settings.GlobalEventSets.Count;
             }, TRVersion.Game.TombEngine);
         }
 
-        log.Write("that the level does not have", static s => { }, static s => s.Editor.Service<EventSetDeletion>().Delete(new GlobalEventSet { Name = "Stranger" }), TRVersion.Game.TombEngine);
-        log.Write("nothing", static s => { }, static s => s.Editor.Service<EventSetDeletion>().Delete(null), TRVersion.Game.TombEngine);
+        log.Write("that the level does not have", static s => { }, static s => s.Workspace.Get<EventSetDeletion>().Delete(new GlobalEventSet { Name = "Stranger" }), TRVersion.Game.TombEngine);
+        log.Write("nothing", static s => { }, static s => s.Workspace.Get<EventSetDeletion>().Delete(null), TRVersion.Game.TombEngine);
 
         log.Verify();
     }

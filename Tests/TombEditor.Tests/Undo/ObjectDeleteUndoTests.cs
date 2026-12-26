@@ -1,5 +1,7 @@
 using System.Numerics;
+using TombEditor.Lighting;
 using TombEditor.Objects;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -23,13 +25,13 @@ public class ObjectDeleteUndoTests
 
         Assert.AreEqual(0, scenario.Room1.Objects.ToList().IndexOf(camera));
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([camera]));
 
         // After the last redo the camera and its three triggers are gone; one more undo brings everything back.
         Assert.IsNull(camera.Room);
         Assert.IsFalse(scenario.Room0.Triggers.Contains(scenario.TriggerInRoom0));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreEqual(0, scenario.Room1.Objects.ToList().IndexOf(camera));
         Assert.AreSame(camera, scenario.Level.GlobalScriptingIdsTable[7]);
@@ -58,9 +60,9 @@ public class ObjectDeleteUndoTests
 
         CollectionAssert.AreEqual(new[] { first, scenario.TriggerInRoom1, last }, scenario.Room1.Sectors[9, 9].Triggers);
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         CollectionAssert.AreEqual(new[] { first, scenario.TriggerInRoom1, last }, scenario.Room1.Sectors[9, 9].Triggers);
     }
@@ -79,9 +81,9 @@ public class ObjectDeleteUndoTests
         // The room holds camera, light, extra, other. Delete the second and the first object in reverse order.
         CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light, extra, other }, scenario.Room1.Objects.ToList());
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([extra, scenario.Camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([extra, scenario.Camera]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light, extra, other }, scenario.Room1.Objects.ToList());
     }
@@ -104,11 +106,11 @@ public class ObjectDeleteUndoTests
 
         var trigger = scenario.TriggerInRoom1;
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([trigger]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([trigger]));
 
         Assert.IsNull(trigger.Room);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room1, trigger.Room);
         CollectionAssert.AreEqual(new[] { first, trigger, last }, scenario.Room1.Sectors[9, 9].Triggers);
@@ -119,7 +121,7 @@ public class ObjectDeleteUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.TriggerInRoom1, scenario.Camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.TriggerInRoom1, scenario.Camera]));
     }
 
     [TestMethod]
@@ -128,11 +130,11 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
 
         // The object first: deleting it removes the trigger, so the trigger is gone before the delete loop reaches it.
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera, scenario.TriggerInRoom1]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera, scenario.TriggerInRoom1]));
 
         Assert.IsNull(scenario.TriggerInRoom1.Room);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room1, scenario.TriggerInRoom1.Room);
         Assert.AreEqual(1, scenario.Room1.Sectors[9, 9].Triggers.Count(trigger => trigger == scenario.TriggerInRoom1));
@@ -148,7 +150,7 @@ public class ObjectDeleteUndoTests
         camera.LuaName = "shared";
         scenario.Room2.AddObject(scenario.Level, twin);
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([camera]));
     }
 
     [TestMethod]
@@ -159,14 +161,14 @@ public class ObjectDeleteUndoTests
 
         scenario.Camera.LuaName = "x";
         scenario.FarCamera.LuaName = "x";
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera, scenario.FarCamera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera, scenario.FarCamera]));
 
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         var third = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "x" };
 
         scenario.Room0.AddObject(scenario.Level, third);
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         // After the round trip the cameras are deleted again; a third object took the name, so the undo is refused.
         Assert.IsNull(scenario.Camera.Room);
@@ -189,14 +191,14 @@ public class ObjectDeleteUndoTests
         var before = scenario.Fingerprint;
 
         // What the timeline does: capture the selected cameras (in selection order), push the entry, delete them.
-        var deletion = ObjectsDeletionUndoInstance.Capture(scenario.Editor.UndoManager, [cameras[2], cameras[0]]);
+        var deletion = ObjectsDeletionUndoInstance.Capture(scenario.Workspace.Undo, [cameras[2], cameras[0]]);
 
         Assert.IsNotNull(deletion);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([cameras[2], cameras[0]], recordUndo: false);
-        scenario.Editor.UndoManager.Push(deletion);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([cameras[2], cameras[0]], recordUndo: false);
+        scenario.Workspace.Undo.Push(deletion);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreEqual(before, scenario.Fingerprint);
         CollectionAssert.AreEqual(cameras, scenario.Room1.Objects.OfType<FlybyCameraInstance>().ToList());
@@ -212,15 +214,15 @@ public class ObjectDeleteUndoTests
 
         // What the eraser brush does: the object is removed first, then the entry is created with the room it came from.
         scenario.Room1.RemoveObject(scenario.Level, camera);
-        scenario.Editor.UndoManager.Push(new AddRemoveObjectUndoInstance(scenario.Editor.UndoManager, camera, false, scenario.Room1));
+        scenario.Workspace.Undo.Push(new AddRemoveObjectUndoInstance(scenario.Workspace.Undo, camera, false, scenario.Room1));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room1, camera.Room);
         Assert.AreEqual("erased", camera.LuaName);
         Assert.AreSame(camera, scenario.Level.GlobalScriptingIdsTable[7]);
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.IsNull(camera.Room);
     }
@@ -232,10 +234,10 @@ public class ObjectDeleteUndoTests
         var camera = scenario.Camera;
         var messages = new List<string>();
 
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([camera]);
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Get<ObjectDeletion>().Delete([camera]);
+        scenario.Workspace.Undo.Undo();
 
         // An edit that skips the undo stack adds a trigger for the restored camera.
         var late = new TriggerInstance(new RectangleInt2(12, 12, 12, 12)) { TargetType = TriggerTargetType.Camera, Target = camera };
@@ -244,7 +246,7 @@ public class ObjectDeleteUndoTests
 
         var before = scenario.Fingerprint;
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.AreEqual(before, scenario.Fingerprint, "The refused redo changed the level.");
         Assert.AreSame(scenario.Room1, camera.Room);
@@ -258,7 +260,7 @@ public class ObjectDeleteUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera]));
 
         Assert.IsNull(scenario.Camera.Room);
     }
@@ -269,14 +271,14 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var (first, second) = AddStatics(scenario);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([first]);
-        scenario.Editor.UndoManager.Undo();
-        scenario.Editor.SelectedObject = new ObjectGroup([first, second]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([first]);
+        scenario.Workspace.Undo.Undo();
+        scenario.Workspace.Selection.SelectObject(new ObjectGroup([first, second]));
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.IsNull(first.Room);
-        Assert.AreSame(second, scenario.Editor.SelectedObject, "The other member should stay selected.");
+        Assert.AreSame(second, scenario.Workspace.Selection.Object, "The other member should stay selected.");
     }
 
     [TestMethod]
@@ -285,13 +287,13 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var (first, _) = AddStatics(scenario);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([first]);
-        scenario.Editor.UndoManager.Undo();
-        scenario.Editor.SelectedObject = new ObjectGroup([first]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([first]);
+        scenario.Workspace.Undo.Undo();
+        scenario.Workspace.Selection.SelectObject(new ObjectGroup([first]));
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
-        Assert.IsNull(scenario.Editor.SelectedObject);
+        Assert.IsNull(scenario.Workspace.Selection.Object);
     }
 
     [TestMethod]
@@ -299,19 +301,18 @@ public class ObjectDeleteUndoTests
     {
         using var scenario = new RoomStructureScenario();
         var (_, second) = AddStatics(scenario);
-        var events = new EditorEventLog();
 
-        scenario.Editor.Mode = EditorMode.Lighting;
-        scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Light]);
-        scenario.Editor.UndoManager.Undo();
-        scenario.Editor.SelectedObject = new ObjectGroup([scenario.Light, second]);
-        scenario.Editor.EditorEventRaised += events.Add;
+        scenario.Workspace.Modes.SwitchMode(EditorMode.Lighting);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Light]);
+        scenario.Workspace.Undo.Undo();
+        scenario.Workspace.Selection.SelectObject(new ObjectGroup([scenario.Light, second]));
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.IsNull(scenario.Light.Room);
-        Assert.AreSame(second, scenario.Editor.SelectedObject, "The other member should stay selected.");
-        Assert.AreEqual(1, events.OfType<Editor.RoomLightingChangedEvent>().Count(changed => changed.Room == scenario.Room1), "The lighting of the room is rebuilt once.");
+        Assert.AreSame(second, scenario.Workspace.Selection.Object, "The other member should stay selected.");
+        Assert.AreEqual(1, events.OfType<RoomsRelitMessage>().Count(changed => changed.Rooms.Contains(scenario.Room1)), "The lighting of the room is rebuilt once.");
     }
 
     private static (StaticInstance First, StaticInstance Second) AddStatics(RoomStructureScenario scenario)
@@ -321,7 +322,7 @@ public class ObjectDeleteUndoTests
 
         scenario.Room1.AddObject(scenario.Level, first);
         scenario.Room1.AddObject(scenario.Level, second);
-        scenario.Editor.UndoManager.ClearAll();
+        scenario.Workspace.Undo.ClearAll();
 
         return (first, second);
     }
@@ -333,16 +334,16 @@ public class ObjectDeleteUndoTests
         var camera = scenario.Camera;
         var messages = new List<string>();
 
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([camera]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([camera]);
 
         var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
 
         scenario.Room2.AddObject(scenario.Level, thief);
         thief.ScriptId = 7;
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.IsNull(camera.Room);
         Assert.AreSame(thief, scenario.Level.GlobalScriptingIdsTable[7]);
@@ -358,15 +359,15 @@ public class ObjectDeleteUndoTests
         var messages = new List<string>();
 
         camera.LuaName = "cam_one";
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([camera]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([camera]);
 
         var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "cam_one" };
 
         scenario.Room2.AddObject(scenario.Level, thief);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.IsNull(camera.Room);
         Assert.AreEqual(1, messages.Count);
@@ -379,12 +380,12 @@ public class ObjectDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var messages = new List<string>();
 
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera]);
         scenario.Level.DeleteRoom(scenario.Room3);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.IsNull(scenario.Camera.Room);
         Assert.AreEqual(1, messages.Count);

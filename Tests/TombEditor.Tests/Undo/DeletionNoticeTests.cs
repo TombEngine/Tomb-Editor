@@ -1,8 +1,10 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Notifications;
 using TombEditor.Objects;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -162,17 +164,16 @@ public class DeletionNoticeTests
     {
         using var scenario = new RoomStructureScenario();
         var mesh = AddStatic(scenario);
-        var events = new EditorEventLog();
 
         AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
         AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
         // What the search window does after its own question named the count.
-        scenario.Editor.Service<ObjectDeletion>().Delete([mesh], recordUndo: false, announceTriggers: false);
-        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2], announceTriggers: false);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([mesh], recordUndo: false, announceTriggers: false);
+        scenario.Workspace.Get<RoomDeletion>().Delete([scenario.Room2], announceTriggers: false);
 
-        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+        Assert.AreEqual(0, events.OfType<NotificationPostedMessage>().Count());
     }
 
     [TestMethod]
@@ -209,19 +210,18 @@ public class DeletionNoticeTests
     {
         using var scenario = new RoomStructureScenario();
         var mesh = AddStatic(scenario);
-        var events = new EditorEventLog();
 
         AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
         AddTrigger(scenario.Room3, StaticExtraTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([mesh]);
 
-        var message = events.OfType<Editor.MessageEvent>().Single();
+        var message = events.OfType<NotificationPostedMessage>().Single();
 
         Assert.AreEqual(PopupType.Info, message.Type);
-        Assert.AreEqual(DeletionNotice.DescribeDone(2, inOtherRooms: false), message.Message);
-        StringAssert.Contains(message.Message, "2 triggers");
+        Assert.AreEqual(DeletionNotice.DescribeDone(2, inOtherRooms: false), message.Text);
+        StringAssert.Contains(message.Text, "2 triggers");
     }
 
     [TestMethod]
@@ -229,13 +229,12 @@ public class DeletionNoticeTests
     {
         using var scenario = new RoomStructureScenario();
         var mesh = AddStatic(scenario);
-        var events = new EditorEventLog();
 
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([mesh]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([mesh]);
 
-        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+        Assert.AreEqual(0, events.OfType<NotificationPostedMessage>().Count());
     }
 
     [TestMethod]
@@ -244,43 +243,40 @@ public class DeletionNoticeTests
         using var scenario = new RoomStructureScenario();
         var mesh = AddStatic(scenario);
         var trigger = AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
-        var events = new EditorEventLog();
 
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([mesh, trigger]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([mesh, trigger]);
 
-        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count(), "The selected trigger is not news to the user.");
+        Assert.AreEqual(0, events.OfType<NotificationPostedMessage>().Count(), "The selected trigger is not news to the user.");
     }
 
     [TestMethod]
     public void ARoomDeleteWithoutAnOwnerShowsAnInformationMessageWithTheCount()
     {
         using var scenario = new RoomStructureScenario();
-        var events = new EditorEventLog();
 
         AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2]);
+        scenario.Workspace.Get<RoomDeletion>().Delete([scenario.Room2]);
 
-        var message = events.OfType<Editor.MessageEvent>().Single();
+        var message = events.OfType<NotificationPostedMessage>().Single();
 
         Assert.AreEqual(PopupType.Info, message.Type);
-        Assert.AreEqual(DeletionNotice.DescribeDone(1, inOtherRooms: true), message.Message);
+        Assert.AreEqual(DeletionNotice.DescribeDone(1, inOtherRooms: true), message.Text);
     }
 
     [TestMethod]
     public void ARoomDeleteWithoutATriggerShowsNoMessage()
     {
         using var scenario = new RoomStructureScenario();
-        var events = new EditorEventLog();
 
-        scenario.Editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(scenario.Workspace);
 
-        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room2]);
+        scenario.Workspace.Get<RoomDeletion>().Delete([scenario.Room2]);
 
-        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+        Assert.AreEqual(0, events.OfType<NotificationPostedMessage>().Count());
     }
 
     private static StaticInstance AddStatic(RoomStructureScenario scenario)

@@ -1,5 +1,6 @@
 using TombEditor.Commands;
 using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -20,54 +21,54 @@ public class RoomFlagCommandUndoTests
     [DataRow("SetRoomDamage")]
     public void FlagCommandUndoesAndRedoes(string commandName)
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
         var flag = GetFlag(commandName);
 
         Assert.IsFalse(flag(room.Properties));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        Execute(editor, commandName);
+        Execute(workspace, commandName);
 
         Assert.IsTrue(flag(room.Properties));
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.IsFalse(flag(editor.Level.Rooms[0].Properties));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(flag(workspace.Level.Rooms[0].Properties));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.IsTrue(flag(editor.Level.Rooms[0].Properties));
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(flag(workspace.Level.Rooms[0].Properties));
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void FlagUndoRestoresTheWholePropertySnapshot()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
         room.Properties.Reverberation = 3;
         room.Properties.Tags = ["a", "b"];
 
-        Execute(editor, "SetRoomOutside");
+        Execute(workspace, "SetRoomOutside");
 
         room.Properties.Reverberation = 5;
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         // The snapshot is the state before the command, so the later edit of the reverb is reverted with it.
-        Assert.AreEqual(3, editor.SelectedRoom.Properties.Reverberation);
-        CollectionAssert.AreEqual(new[] { "a", "b" }, editor.SelectedRoom.Properties.Tags);
-        Assert.IsFalse(editor.SelectedRoom.Properties.FlagOutside);
+        Assert.AreEqual(3, workspace.Room.Properties.Reverberation);
+        CollectionAssert.AreEqual(new[] { "a", "b" }, workspace.Room.Properties.Tags);
+        Assert.IsFalse(workspace.Room.Properties.FlagOutside);
     }
 
-    private static void Execute(Editor editor, string commandName)
-        => CommandHandler.GetCommand(commandName).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+    private static void Execute(Workspace workspace, string commandName)
+        => CommandHandler.GetCommand(commandName).Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
     private static Func<RoomProperties, bool> GetFlag(string commandName) => commandName switch
     {

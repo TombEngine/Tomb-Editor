@@ -6,7 +6,6 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
-using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Shell;

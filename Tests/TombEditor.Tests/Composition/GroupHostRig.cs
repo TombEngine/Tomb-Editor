@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// A command host over an editor of the test, with no owner window (as the runner of the characterization goldens gives), for the tests of the command groups. It builds the container
+/// A command host over a workspace of the test, with no owner window (as the runner of the characterization goldens gives), for the tests of the command groups. It builds the container
 /// of the editor (<c>AddTombEditor</c>), so every registered group is in the catalog.
 /// </summary>
 internal sealed class GroupHostRig : IDisposable
@@ -38,11 +38,11 @@ internal sealed class GroupHostRig : IDisposable
     /// <summary>
     /// Creates a rig.
     /// </summary>
-    /// <param name="editor">The editor that the commands run on, or <see langword="null"/> for none.</param>
+    /// <param name="workspace">The workspace that the commands run on, or <see langword="null"/> for none.</param>
     /// <param name="localized">Whether the container has the language service with the English texts; without it a title is the key of its text.</param>
     /// <param name="configure">Adds registrations after the root of the editor, for example a command group of the test.</param>
     /// <returns>The rig.</returns>
-    public static GroupHostRig Create(Editor? editor, bool localized = false, Action<IServiceCollection>? configure = null)
+    public static GroupHostRig Create(Workspace? workspace, bool localized = false, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
 
@@ -56,8 +56,8 @@ internal sealed class GroupHostRig : IDisposable
 
         // A command that opens or saves a level never writes the recent files of the user.
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
-        services.AddStateOf(editor);
-        services.AddTombEditor(() => editor, paletteRecentsFile: recents);
+        services.AddStateOf(workspace);
+        services.AddTombEditor(paletteRecentsFile: recents);
         configure?.Invoke(services);
 
         return new GroupHostRig(services.BuildServiceProvider(), recents);

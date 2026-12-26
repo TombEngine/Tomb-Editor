@@ -1,4 +1,5 @@
 using TombEditor.Commands;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -10,80 +11,80 @@ public class PortalPropertyUndoTests
     [TestMethod]
     public void OpacityUndoesAndRedoes()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
-        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.TraversableFaces);
+        workspace.Get<PortalInteractiveCommands>().SetOpacity(PortalOpacity.TraversableFaces);
 
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(PortalOpacity.None, portal.Opacity);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void SettingTheSameOpacityPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        UndoTestSupport.CreateSelectedPortal(workspace);
 
-        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.None);
+        workspace.Get<PortalInteractiveCommands>().SetOpacity(PortalOpacity.None);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void ClassicMirrorToggleUndoesAndRedoes()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
-        PortalInteractiveCommands.ToggleClassicMirror(editor);
+        workspace.Get<PortalInteractiveCommands>().ToggleClassicMirror();
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(PortalEffectType.None, portal.Effect);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void UndoIsIgnoredWhenThePortalLeftItsRoom()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        PortalInteractiveCommands.ToggleClassicMirror(editor);
+        workspace.Get<PortalInteractiveCommands>().ToggleClassicMirror();
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        portal.Room.RemoveObject(editor.Level, portal);
+        portal.Room.RemoveObject(workspace.Level, portal);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
         Assert.AreEqual(1, messages.Count);
         StringAssert.Contains(messages[0], "ignored");
     }

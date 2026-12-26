@@ -10,7 +10,6 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Toolbar;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Icons;

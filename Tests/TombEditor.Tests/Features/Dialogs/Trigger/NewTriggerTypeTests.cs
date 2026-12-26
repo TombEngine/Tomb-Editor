@@ -6,7 +6,6 @@ using Moq;
 using TestSupport;
 using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
@@ -112,9 +111,8 @@ public class NewTriggerTypeTests
     private sealed class Bench : IDisposable
     {
         private readonly IServiceProvider? _previousServices = ServiceLocator.Current;
-        private readonly Editor? _previousEditor = Editor.Instance;
         private readonly ServiceProvider _services;
-        private readonly Editor _editor;
+        private readonly Workspace _workspace;
         private readonly TRVersion.Game _engine;
         private uint _lastPlain;
 
@@ -131,7 +129,7 @@ public class NewTriggerTypeTests
                 .AddDialogHost(static catalog => catalog.Add<TriggerWindowViewModel, TriggerWindow>())
                 .BuildServiceProvider();
             ServiceLocator.Configure(_services);
-            _editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(engine));
+            _workspace = new Workspace(settings, Level.CreateSimpleLevel(engine));
         }
 
         /// <summary>Gets the trigger type that the window showed when it opened.</summary>
@@ -151,18 +149,18 @@ public class NewTriggerTypeTests
 
             var moveable = new MoveableInstance { WadObjectId = new WadMoveableId(id) };
 
-            _editor.Level.Rooms[0].AddObject(_editor.Level, moveable);
+            _workspace.Level.Rooms[0].AddObject(_workspace.Level, moveable);
             return moveable;
         }
 
         public void Add(ObjectInstance selected)
         {
-            Room room = _editor.Level.Rooms[0];
+            Room room = _workspace.Level.Rooms[0];
             var before = room.Triggers.ToHashSet();
 
             ShownType = null;
             ReadLater();
-            _editor.Service<TriggerDialog>().Add(s_area, selected, null);
+            _workspace.Get<TriggerDialog>().Add(s_area, selected, null);
             Added = string.Join("; ", room.Sectors[s_area.X0, s_area.Y0].Triggers.Where(trigger => !before.Contains(trigger)).Select(static trigger => $"{trigger.TriggerType} on {trigger.Target}"));
         }
 
@@ -186,8 +184,7 @@ public class NewTriggerTypeTests
 
         public void Dispose()
         {
-            _editor.Dispose();
-            Editor.Instance = _previousEditor!;
+            _workspace.Dispose();
 
             if (_previousServices is not null)
                 ServiceLocator.Configure(_previousServices);

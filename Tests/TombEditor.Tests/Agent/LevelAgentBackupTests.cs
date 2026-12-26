@@ -5,7 +5,7 @@ using TombEditor.Agent;
 using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -47,14 +47,14 @@ public class LevelAgentBackupTests
 
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            LevelAgentBackup backup = Create(editor);
+            using var workspace = Workspace.Create();
+            LevelAgentBackup backup = Create(workspace);
 
-            editor.Level.Rooms[0].Name = "Saved hall";
-            Prj2Writer.SaveToPrj2(cellar, editor.Level);
-            editor.Level.Settings.LevelFilePath = cellar;
-            editor.Level.Rooms[0].Name = "Unsaved hall";
-            editor.HasUnsavedChanges = true;
+            workspace.Level.Rooms[0].Name = "Saved hall";
+            Prj2Writer.SaveToPrj2(cellar, workspace.Level);
+            workspace.Level.Settings.LevelFilePath = cellar;
+            workspace.Level.Rooms[0].Name = "Unsaved hall";
+            workspace.Document.MarkChanged();
 
             string? path = backup.BackUp();
 
@@ -64,8 +64,8 @@ public class LevelAgentBackupTests
             StringAssert.EndsWith(path, ".backup.prj2");
             Assert.AreEqual("Unsaved hall", Load(path).Rooms[0].Name, "The backup is the level as the editor holds it.");
             Assert.AreEqual("Saved hall", Load(cellar).Rooms[0].Name, "The level file is not written.");
-            Assert.AreEqual(cellar, editor.Level.Settings.LevelFilePath, "The level keeps its file.");
-            Assert.IsTrue(editor.HasUnsavedChanges, "The changes are still unsaved: the backup is not a save.");
+            Assert.AreEqual(cellar, workspace.Level.Settings.LevelFilePath, "The level keeps its file.");
+            Assert.IsTrue(workspace.Document.HasUnsavedChanges, "The changes are still unsaved: the backup is not a save.");
         });
     }
 
@@ -74,18 +74,18 @@ public class LevelAgentBackupTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            LevelAgentBackup backup = Create(editor);
+            using var workspace = Workspace.Create();
+            LevelAgentBackup backup = Create(workspace);
 
             Assert.IsNull(backup.BackUp(), "A new level that was never saved and has no changes has nothing to lose.");
 
-            editor.HasUnsavedChanges = true;
-            editor.Level.Settings.HasUnknownData = true;
+            workspace.Document.MarkChanged();
+            workspace.Level.Settings.HasUnknownData = true;
 
             Assert.IsNull(backup.BackUp(), "A level of a newer version would lose its unknown data in a backup, and nobody can save over its file.");
             Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "Untitled")));
 
-            editor.Level.Settings.HasUnknownData = false;
+            workspace.Level.Settings.HasUnknownData = false;
 
             string? untitled = backup.BackUp();
 
@@ -98,10 +98,11 @@ public class LevelAgentBackupTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
-            using TombEditorAgentSessionBackup session = CreateSession(editor, sessions);
+            using var workspace = Workspace.Create();
+        var sessions = workspace.Get<ILevelSessionHost>();
+            using TombEditorAgentSessionBackup session = CreateSession(workspace, sessions);
 
-            Level cellar = SaveAs(editor.Level, "Cellar", "Old cellar");
+            Level cellar = SaveAs(workspace.Level, "Cellar", "Old cellar");
 
             session.EnsureBackedUp();
             cellar.Rooms[0].Name = "Edited cellar";
@@ -110,9 +111,9 @@ public class LevelAgentBackupTests
             Assert.AreEqual("Old cellar", Load(Backups("Cellar").Single()).Rooms[0].Name, "The first action wrote the only backup.");
 
             // The agent, or the user, opens another level in the same session.
-            editor.Level = SaveAs(Level.CreateSimpleLevel(TRVersion.Game.TombEngine), "Attic", "Old attic");
+            workspace.Open(SaveAs(Level.CreateSimpleLevel(TRVersion.Game.TombEngine), "Attic", "Old attic"));
             session.EnsureBackedUp();
-            editor.Level.Rooms[0].Name = "Edited attic";
+            workspace.Level.Rooms[0].Name = "Edited attic";
             session.EnsureBackedUp();
 
             Assert.AreEqual("Old attic", Load(Backups("Attic").Single()).Rooms[0].Name, "The second level has a backup of its own.");
@@ -125,35 +126,36 @@ public class LevelAgentBackupTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
+            using var workspace = Workspace.Create();
+        var sessions = workspace.Get<ILevelSessionHost>();
 
-            SaveAs(editor.Level, "Cellar", "First");
-            RunSession(editor, sessions);
-            editor.Level.Rooms[0].Name = "Second";
+            SaveAs(workspace.Level, "Cellar", "First");
+            RunSession(workspace, sessions);
+            workspace.Level.Rooms[0].Name = "Second";
 
             for (int i = 0; i < 6; i++)
-                RunSession(editor, sessions);
+                RunSession(workspace, sessions);
 
             CollectionAssert.AreEqual(new[] { "First", "Second" }, Backups("Cellar").Order(StringComparer.Ordinal).Select(static path => Load(path).Rooms[0].Name).ToArray());
         });
     }
 
     // A session whose agent connects and runs one action.
-    private void RunSession(Editor editor, ILevelSessionHost sessions)
+    private void RunSession(Workspace workspace, ILevelSessionHost sessions)
     {
-        using TombEditorAgentSessionBackup session = CreateSession(editor, sessions);
+        using TombEditorAgentSessionBackup session = CreateSession(workspace, sessions);
 
         session.EnsureBackedUp();
     }
 
-    private TombEditorAgentSessionBackup CreateSession(Editor editor, ILevelSessionHost sessions)
+    private TombEditorAgentSessionBackup CreateSession(Workspace workspace, ILevelSessionHost sessions)
     {
         var bridge = new AgentBridgeHost(new CommandHost(), AgentAllowRule.None, prompt: null);
 
         return new TombEditorAgentSessionBackup(
             new TombEditorAgentSession(bridge, DescribeOnlyService.For<IUiDispatcher>()),
             sessions,
-            Create(editor),
+            Create(workspace),
             DescribeOnlyService.For<INotificationService>(),
             DescribeOnlyService.For<ILocalizationService>());
     }
@@ -172,8 +174,8 @@ public class LevelAgentBackupTests
     private string[] Backups(string name)
         => Directory.GetFiles(_folder, name + ".agent-*.backup.prj2");
 
-    private LevelAgentBackup Create(Editor editor)
-        => new(editor.Service<ICurrent<ILevelDocument>>(), new AgentSessionBackup(".prj2", Path.Combine(_folder, "Untitled")));
+    private LevelAgentBackup Create(Workspace workspace)
+        => new(workspace.Get<ICurrent<ILevelDocument>>(), new AgentSessionBackup(".prj2", Path.Combine(_folder, "Untitled")));
 
     private static Level Load(string path)
         => Prj2Loader.LoadFromPrj2(path, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings());

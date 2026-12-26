@@ -1,8 +1,6 @@
 using System.Numerics;
-using TombEditor.Documents;
 using TombEditor.Objects;
 using TombEditor.Rooms;
-using TombEditor.Selection;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -26,13 +24,13 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
         var opposite = scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0);
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal]));
 
         Assert.IsNull(portal.Room);
         Assert.IsNull(opposite.Room);
         Assert.IsNull(scenario.Room0.Sectors[PortalX, 1].WallPortal);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room0, portal.Room);
         Assert.AreSame(scenario.Room1, opposite.Room);
@@ -47,7 +45,7 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
         var opposite = scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0);
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal, opposite]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal, opposite]));
     }
 
     [TestMethod]
@@ -56,9 +54,9 @@ public class PortalDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var portal = scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room2);
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(portal, scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room2));
         Assert.AreEqual(1, scenario.Room0.Portals.Count());
@@ -71,11 +69,11 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
 
         // The camera and the light live in room 1, which the portal touches; three triggers in three rooms point at the camera.
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([scenario.Camera, portal, scenario.Light]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera, portal, scenario.Light]));
 
         Assert.IsNull(scenario.Camera.Room);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light }, scenario.Room1.Objects.ToList());
         Assert.AreSame(scenario.Room3, scenario.TriggerInRoom3.Room);
@@ -98,11 +96,11 @@ public class PortalDeleteUndoTests
         scenario.Level.Rooms[4] = outside;
         outside.AddObject(scenario.Level, camera);
         scenario.Room0.AddObject(scenario.Level, trigger);
-        scenario.Editor.UndoManager.ClearAll();
+        scenario.Workspace.Undo.ClearAll();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal, camera]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal, camera]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(outside, camera.Room);
         Assert.AreSame(scenario.Room0, trigger.Room);
@@ -116,12 +114,12 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
         var ghost = new GhostBlockInstance();
 
-        Assert.IsTrue(scenario.Editor.Service<GhostBlockPlacing>().TryPlace(scenario.Room1, new VectorInt2(8, 8), ghost));
-        scenario.Editor.UndoManager.ClearAll();
+        Assert.IsTrue(scenario.Workspace.Get<GhostBlockPlacing>().TryPlace(scenario.Room1, new VectorInt2(8, 8), ghost));
+        scenario.Workspace.Undo.ClearAll();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([ghost, portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([ghost, portal]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room1, ghost.Room);
         Assert.AreSame(ghost, scenario.Room1.Sectors[8, 8].GhostBlock);
@@ -139,11 +137,11 @@ public class PortalDeleteUndoTests
 
         Assert.IsTrue(flipPortalsToRoom0.Count > 0, "The flip room has no portal to room 0 to delete with the portal.");
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal]));
 
         Assert.IsTrue(flipPortalsToRoom0.All(candidate => candidate.Room is null), "The portals of the flip room were not deleted with the portal.");
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         CollectionAssert.AreEquivalent(flipPortals, flip.Portals.ToList());
     }
@@ -155,9 +153,9 @@ public class PortalDeleteUndoTests
         var flip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1);
         var portal = flip.Portals.First();
 
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal]));
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(flip, portal.Room);
     }
@@ -171,10 +169,10 @@ public class PortalDeleteUndoTests
 
         scenario.Camera.LuaName = "shared";
         AddOutsideTwin(scenario, "shared");
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         // An old level can hold duplicate names; the portal delete and its undo keep working there.
-        scenario.AssertRoundTrip(() => scenario.Editor.Service<ObjectDeletion>().Delete([portal]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([portal]));
 
         Assert.AreEqual(0, messages.Count, string.Join("; ", messages));
 
@@ -194,12 +192,12 @@ public class PortalDeleteUndoTests
         var portal = scenario.Room0.Portals.Single();
 
         scenario.Camera.LuaName = "unique";
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
         AddOutsideTwin(scenario, "unique");
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.IsNull(portal.Room);
         Assert.AreEqual(1, messages.Count);
@@ -222,24 +220,24 @@ public class PortalDeleteUndoTests
         var messages = new List<string>();
         var portal = scenario.Room0.Portals.Single();
 
-        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         int floor0 = scenario.Room0.Sectors[5, 5].Floor.XnZn;
         int floor1 = scenario.Room1.Sectors[5, 5].Floor.XnZn;
 
-        scenario.Editor.UndoManager.PushGeometryChanged(scenario.Room0);
+        scenario.Workspace.Undo.PushGeometryChanged(scenario.Room0);
         scenario.Room0.Sectors[5, 5].Floor.XnZn += 256;
-        scenario.Editor.UndoManager.PushGeometryChanged(scenario.Room1);
+        scenario.Workspace.Undo.PushGeometryChanged(scenario.Room1);
         scenario.Room1.Sectors[5, 5].Floor.XnZn += 256;
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
 
-        scenario.Editor.UndoManager.Undo(); // The portal.
-        scenario.Editor.UndoManager.Undo(); // Room 1.
+        scenario.Workspace.Undo.Undo(); // The portal.
+        scenario.Workspace.Undo.Undo(); // Room 1.
 
         Assert.AreEqual(floor1, scenario.Room1.Sectors[5, 5].Floor.XnZn);
 
-        scenario.Editor.UndoManager.Undo(); // Room 0.
+        scenario.Workspace.Undo.Undo(); // Room 0.
 
         Assert.AreEqual(floor0, scenario.Room0.Sectors[5, 5].Floor.XnZn);
         Assert.AreEqual(0, messages.Count, string.Join("; ", messages));
@@ -252,19 +250,19 @@ public class PortalDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var portal = scenario.Room0.Portals.Single();
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
 
         int floor = scenario.Room1.Sectors[5, 5].Floor.XnZn;
 
-        scenario.Editor.UndoManager.PushGeometryChanged(scenario.Room1);
+        scenario.Workspace.Undo.PushGeometryChanged(scenario.Room1);
         scenario.Room1.Sectors[5, 5].Floor.XnZn += 256;
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreEqual(floor, scenario.Room1.Sectors[5, 5].Floor.XnZn);
         Assert.IsNull(portal.Room);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreSame(scenario.Room0, portal.Room);
         Assert.AreEqual(floor, scenario.Room1.Sectors[5, 5].Floor.XnZn);
@@ -276,16 +274,16 @@ public class PortalDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var portal = scenario.Room0.Portals.Single();
 
-        scenario.Editor.Service<RoomDeletion>().Delete([scenario.Room3]);
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Get<RoomDeletion>().Delete([scenario.Room3]);
+        scenario.Workspace.Undo.Undo();
 
-        Assert.IsTrue(scenario.Editor.UndoManager.RedoPossible);
+        Assert.IsTrue(scenario.Workspace.Undo.RedoPossible);
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
 
         Assert.IsNull(portal.Room);
-        Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible, "The redo could bring back the deleted portal.");
-        Assert.IsTrue(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.RedoPossible, "The redo could bring back the deleted portal.");
+        Assert.IsTrue(scenario.Workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -294,12 +292,12 @@ public class PortalDeleteUndoTests
         using var scenario = new RoomStructureScenario();
         var portal = scenario.Room0.Portals.Single();
 
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
-        scenario.Editor.UndoManager.ClearAll();
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Undo.ClearAll();
 
         // The portal is gone already: a second delete of the same instance has nothing to record.
-        scenario.Editor.Service<ObjectDeletion>().Delete([portal]);
+        scenario.Workspace.Get<ObjectDeletion>().Delete([portal]);
 
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
     }
 }

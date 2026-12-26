@@ -4,7 +4,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Features.Dialogs.Operation;
 using TombEditor.LevelBuild;
@@ -55,13 +54,13 @@ public class LevelBuildCommandTests
     {
         string missingFolder = Path.Combine(Path.GetTempPath(), "te-level-build-" + Guid.NewGuid().ToString("N"));
 
-        var (before, compile, errors, nothing, reason, steps) = WithFixture(editor =>
+        var (before, compile, errors, nothing, reason, steps) = WithFixture(workspace =>
         {
-            editor.Level.Settings.GameLevelFilePath = Path.Combine(missingFolder, "fixture.ten");
-            string? expected = LevelBuildServices.GetBuildRefusal(editor.Level, out _);
-            int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            workspace.Level.Settings.GameLevelFilePath = Path.Combine(missingFolder, "fixture.ten");
+            string? expected = LevelBuildServices.GetBuildRefusal(workspace.Level, out _);
+            int history = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            using var rig = GroupHostRig.Create(editor);
+            using var rig = GroupHostRig.Create(workspace);
 
             return (
                 Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{}"),
@@ -69,7 +68,7 @@ public class LevelBuildCommandTests
                 Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"kinds\": [\"error\"]}"),
                 Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"contains\": \"no line has this text\"}"),
                 expected,
-                editor.UndoManager.Bridge.History.UndoDescriptions.Count - history);
+                workspace.Undo.Bridge.History.UndoDescriptions.Count - history);
         });
 
         Assert.IsNull(before.Compile, "No compile ran in this editor yet.");
@@ -99,28 +98,28 @@ public class LevelBuildCommandTests
         // Every check but the two of objects and triggers, which find a lot in the fixture: it has no wad and a trigger of every kind.
         const string Checks = "\"checks\": [\"lara\", \"portals\", \"reachability\", \"untextured\", \"playability\", \"seams\"]";
 
-        var (untextured, everything, noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
+        var (untextured, everything, noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static workspace =>
         {
-            LevelCheckResult untexturedResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"untextured\"]}");
+            LevelCheckResult untexturedResult = Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{\"checks\": [\"untextured\"]}");
 
-            FaceTextures.Fill(editor.Level);
+            FaceTextures.Fill(workspace.Level);
 
-            LevelCheckResult everythingResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
-            LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + "}");
+            LevelCheckResult everythingResult = Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{}");
+            LevelCheckResult noLaraResult = Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{" + Checks + "}");
 
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
-            hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+            hall.AddObject(workspace.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
 
             return (
                 untexturedResult,
                 everythingResult,
                 noLaraResult,
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + "}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"room\": " + FixtureLevel.IslandSlot + "}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"severity\": \"error\"}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"portals\"]}"),
-                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{" + Checks + ", \"limit\": 1}"),
-                HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
+                Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{" + Checks + "}"),
+                Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{" + Checks + ", \"room\": " + FixtureLevel.IslandSlot + "}"),
+                Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{" + Checks + ", \"severity\": \"error\"}"),
+                Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{\"checks\": [\"portals\"]}"),
+                Run<LevelCheckResult>(workspace, LevelBuildCommandIds.Check, "{" + Checks + ", \"limit\": 1}"),
+                HostRuns.Run(workspace, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
         });
 
         // Most faces of the fixture have no texture; with one on every face the check is quiet, as the other results show.
@@ -165,16 +164,16 @@ public class LevelBuildCommandTests
     {
         string missing = Path.Combine(Path.GetTempPath(), "te-level-build-" + Guid.NewGuid().ToString("N"), "fixture.ten");
 
-        var (first, kept, second) = WithFixture(editor =>
+        var (first, kept, second) = WithFixture(workspace =>
         {
-            using var rig = GroupHostRig.Create(editor);
+            using var rig = GroupHostRig.Create(workspace);
 
-            editor.Level.Settings.GameLevelFilePath = missing;
+            workspace.Level.Settings.GameLevelFilePath = missing;
 
             CompileLevelResult first = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
 
-            editor.Level = Level.CreateSimpleLevel();
-            editor.Level.Settings.GameLevelFilePath = missing;
+            workspace.Open(Level.CreateSimpleLevel());
+            workspace.Level.Settings.GameLevelFilePath = missing;
 
             CompileLogResult kept = Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{}");
             CompileLevelResult second = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
@@ -197,29 +196,29 @@ public class LevelBuildCommandTests
 
         try
         {
-            var (noLara, noExecutable, missingExecutable, notCompiled, fastMode) = WithFixture(editor =>
+            var (noLara, noExecutable, missingExecutable, notCompiled, fastMode) = WithFixture(workspace =>
             {
-                using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(editor, launcher));
+                using var rig = GroupHostRig.Create(workspace, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(workspace, launcher));
 
                 CommandRunResult withoutLara = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
 
-                InMemoryWad.AddLara(editor.Level.Settings);
-                FixtureLevel.PlaceLara(editor.Level);
-                editor.Level.Settings.GameExecutableFilePath = string.Empty;
+                InMemoryWad.AddLara(workspace.Level.Settings);
+                FixtureLevel.PlaceLara(workspace.Level);
+                workspace.Level.Settings.GameExecutableFilePath = string.Empty;
 
                 CommandRunResult withoutExecutable = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
 
-                editor.Level.Settings.GameExecutableFilePath = Path.Combine(folder, "missing.exe");
+                workspace.Level.Settings.GameExecutableFilePath = Path.Combine(folder, "missing.exe");
 
                 CommandRunResult missing = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
 
-                editor.Level.Settings.GameExecutableFilePath = executable;
-                editor.Level.Settings.GameLevelFilePath = Path.Combine(folder, "no-such-folder", "fixture.ten");
+                workspace.Level.Settings.GameExecutableFilePath = executable;
+                workspace.Level.Settings.GameLevelFilePath = Path.Combine(folder, "no-such-folder", "fixture.ten");
 
-                bool before = editor.Level.Settings.FastMode;
+                bool before = workspace.Level.Settings.FastMode;
                 PlayLevelResult played = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
 
-                return (withoutLara, withoutExecutable, missing, played, before == editor.Level.Settings.FastMode);
+                return (withoutLara, withoutExecutable, missing, played, before == workspace.Level.Settings.FastMode);
             });
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, noLara.Outcome);
@@ -256,25 +255,25 @@ public class LevelBuildCommandTests
 
         try
         {
-            var (compile, steps, filledIn, undone) = WithFixture(editor =>
+            var (compile, steps, filledIn, undone) = WithFixture(workspace =>
             {
-                LevelSettings settings = editor.Level.Settings;
+                LevelSettings settings = workspace.Level.Settings;
 
                 settings.GameDirectory = folder;
                 settings.GameExecutableFilePath = legacy;
                 settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
 
-                int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                int history = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-                using var rig = GroupHostRig.Create(editor);
+                using var rig = GroupHostRig.Create(workspace);
 
                 CompileLevelResult compiled = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
-                int made = editor.UndoManager.Bridge.History.UndoDescriptions.Count - history;
-                string afterCompile = editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath);
+                int made = workspace.Undo.Bridge.History.UndoDescriptions.Count - history;
+                string afterCompile = workspace.Level.Settings.MakeAbsolute(workspace.Level.Settings.GameExecutableFilePath);
 
                 rig.Run("edit.undo", null).AssertCompleted();
 
-                return (compiled, made, afterCompile, editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath));
+                return (compiled, made, afterCompile, workspace.Level.Settings.MakeAbsolute(workspace.Level.Settings.GameExecutableFilePath));
             });
 
             Assert.AreNotEqual(CompileOutcome.NotStarted, compile.Outcome, string.Join(" ", compile.Errors));
@@ -315,21 +314,21 @@ public class LevelBuildCommandTests
                 ServiceLocator.Configure(provider);
 
                 using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
-                Editor editor = scenario.Editor;
-                LevelSettings settings = editor.Level.Settings;
+                Workspace workspace = scenario.Workspace;
+                LevelSettings settings = workspace.Level.Settings;
 
                 settings.GameDirectory = folder;
                 settings.GameExecutableFilePath = legacy;
                 settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
 
-                _ = editor.Service<LevelBuildDialogs>().Build(true, null);
+                _ = workspace.Get<LevelBuildDialogs>().Build(true, null);
 
-                Assert.AreEqual(1, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
-                Assert.AreEqual(upgraded, ExecutableOf(editor));
+                Assert.AreEqual(1, workspace.Undo.Bridge.History.UndoDescriptions.Count);
+                Assert.AreEqual(upgraded, ExecutableOf(workspace));
 
-                editor.UndoManager.Undo();
+                workspace.Undo.Undo();
 
-                Assert.AreEqual(legacy, ExecutableOf(editor));
+                Assert.AreEqual(legacy, ExecutableOf(workspace));
             });
         }
         finally
@@ -354,22 +353,22 @@ public class LevelBuildCommandTests
 
         try
         {
-            var (played, replaced, fastMode) = WithFixture(editor =>
+            var (played, replaced, fastMode) = WithFixture(workspace =>
             {
-                LevelSettings settings = editor.Level.Settings;
+                LevelSettings settings = workspace.Level.Settings;
 
                 InMemoryWad.AddLara(settings);
-                FixtureLevel.PlaceLara(editor.Level);
+                FixtureLevel.PlaceLara(workspace.Level);
                 settings.GameDirectory = folder;
                 settings.GameExecutableFilePath = legacy;
                 settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
                 settings.FastMode = false;
 
-                using var rig = GroupHostRig.Create(editor, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(editor, launcher));
+                using var rig = GroupHostRig.Create(workspace, configure: services => services.AddCoresWith<ILevelBuildServices, LevelBuildServices>(workspace, launcher));
 
                 PlayLevelResult result = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
 
-                return (result, !ReferenceEquals(settings, editor.Level.Settings), editor.Level.Settings.FastMode);
+                return (result, !ReferenceEquals(settings, workspace.Level.Settings), workspace.Level.Settings.FastMode);
             });
 
             Assert.AreNotEqual(CompileOutcome.NotStarted, played.Compile.Outcome, string.Join(" ", played.Compile.Errors));
@@ -403,9 +402,9 @@ public class LevelBuildCommandTests
         return run.ReadValue<T>()!;
     }
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
 
@@ -419,12 +418,12 @@ public class LevelBuildCommandTests
             => Loaded += (_, _) => Dispatcher.BeginInvoke(() => Window.GetWindow(this)?.Close());
     }
 
-    private static string ExecutableOf(Editor editor) => editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath);
+    private static string ExecutableOf(Workspace workspace) => workspace.Level.Settings.MakeAbsolute(workspace.Level.Settings.GameExecutableFilePath);
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

@@ -4,7 +4,6 @@ using TombEditor.Commands;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Commands.LevelBuild;
@@ -90,12 +89,12 @@ public sealed class LevelBuildActionsTests
     {
         Prepare(s);
         InMemoryWad.AddLara(s.Settings);
-        s.Editor.Level.Rooms[0].AddObject(s.Editor.Level, new MoveableInstance { WadObjectId = TombLib.Wad.WadMoveableId.Lara, Position = new(5120.0f, 0.0f, 5120.0f) });
+        s.Workspace.Level.Rooms[0].AddObject(s.Workspace.Level, new MoveableInstance { WadObjectId = TombLib.Wad.WadMoveableId.Lara, Position = new(5120.0f, 0.0f, 5120.0f) });
     }
 
     private static object? Run(FileActionScenario s, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Editor.Service<LevelSession>()));
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Workspace.Get<LevelSession>()));
         return $"fast mode {s.Settings.FastMode}, sounds {s.Settings.SelectedSounds.Count > 0}";
     }
 }

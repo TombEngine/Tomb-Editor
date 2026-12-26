@@ -20,7 +20,7 @@ internal static class RegisteredGroups
             {
                 var services = new ServiceCollection();
 
-                services.AddTombEditor(static () => null);
+                services.AddTombEditor();
 
                 using var provider = services.BuildServiceProvider();
 

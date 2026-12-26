@@ -9,7 +9,6 @@ using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
@@ -48,7 +47,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new SoundSourceInstance { SoundId = 12 },
-            static (soundSource, editor) => editor.MakeWindow<SoundSourceWindowViewModel>(soundSource, new Action(static () => { })),
+            static (soundSource, workspace) => workspace.MakeWindow<SoundSourceWindowViewModel>(soundSource, new Action(static () => { })),
             static viewModel => viewModel.SelectedPlayMode = viewModel.PlayModes.First(mode => mode != viewModel.SelectedPlayMode),
             static viewModel => viewModel.ConfirmCommand.Execute(null),
             static soundSource => (soundSource.SoundId, soundSource.PlayMode));
@@ -70,9 +69,9 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new TriggerInstance(new RectangleInt2(2, 2, 3, 3)) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0), CodeBits = 31 },
-            static (trigger, editor) =>
+            static (trigger, workspace) =>
             {
-                var viewModel = new TriggerWindowViewModel(trigger, editor.Level);
+                var viewModel = new TriggerWindowViewModel(trigger, workspace.Level);
 
                 // The view gives the parameters of the trigger to the view model when it opens.
                 viewModel.LoadTrigger(trigger);
@@ -90,7 +89,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new MoveableInstance { Ocb = 1, Color = new Vector3(0.5f, 1.0f, 1.5f) },
-            static (moveable, editor) => editor.MakeWindow<MoveableWindowViewModel>(moveable),
+            static (moveable, workspace) => workspace.MakeWindow<MoveableWindowViewModel>(moveable),
             static viewModel =>
             {
                 viewModel.OcbText = "7";
@@ -105,7 +104,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new StaticInstance { Ocb = 1, Color = new Vector3(0.5f, 1.0f, 1.5f) },
-            static (staticMesh, editor) => editor.MakeWindow<StaticWindowViewModel>(staticMesh),
+            static (staticMesh, workspace) => workspace.MakeWindow<StaticWindowViewModel>(staticMesh),
             static viewModel =>
             {
                 viewModel.OcbText = "7";
@@ -120,7 +119,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new ImportedGeometryInstance { Color = new Vector3(0.3f, 1.0f, 1.5f) },
-            static (geometry, editor) => editor.MakeWindow<ImportedGeometryWindowViewModel>(geometry, editor.Level.Settings),
+            static (geometry, workspace) => workspace.MakeWindow<ImportedGeometryWindowViewModel>(geometry, workspace.Level.Settings),
             static viewModel =>
             {
                 viewModel.Hidden = true;
@@ -134,7 +133,7 @@ public sealed class ObjectWindowEditingTests
     // Edits the object in its window and cancels, accepts without an edit, and accepts the edit, and looks at the object and the history after each.
     private static void AssertIsOneStep<TInstance, TViewModel, TValues>(
         TInstance instance,
-        Func<TInstance, Editor, TViewModel> open,
+        Func<TInstance, Workspace, TViewModel> open,
         Action<TViewModel> edit,
         Action<TViewModel> confirm,
         Func<TInstance, TValues> read,
@@ -143,26 +142,26 @@ public sealed class ObjectWindowEditingTests
         where TViewModel : DialogViewModel
     {
         using var services = new DialogServiceScope { PickedColor = new Vector3(1.0f, 0.0f, 0.0f) };
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        _ = editor.SelectedRoom.AddObject(editor.Level, instance);
+        _ = workspace.Room.AddObject(workspace.Level, instance);
 
         TValues before = read(instance);
 
         Show(edit);
 
         Assert.AreEqual(before, read(instance), "Cancel keeps the object.");
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "Cancel leaves no step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "Cancel leaves no step.");
 
-        editor.HasUnsavedChanges = false;
+        workspace.Document.MarkSaved();
 
         Show(confirm);
 
         Assert.AreEqual(before, read(instance), "OK without an edit keeps the object.");
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "OK without an edit leaves no step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "OK without an edit leaves no step.");
 
         if (newSettings is null)
-            Assert.IsFalse(editor.HasUnsavedChanges, "OK without an edit does not change the level.");
+            Assert.IsFalse(workspace.Document.HasUnsavedChanges, "OK without an edit does not change the level.");
 
         Show(viewModel =>
         {
@@ -173,25 +172,25 @@ public sealed class ObjectWindowEditingTests
         TValues after = read(instance);
 
         Assert.AreNotEqual(before, after);
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
 
         for (int round = 0; round < 2; round++)
         {
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual(before, read(instance));
-            Assert.IsFalse(editor.UndoManager.UndoPossible, "The window made one step.");
+            Assert.IsFalse(workspace.Undo.UndoPossible, "The window made one step.");
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
 
             Assert.AreEqual(after, read(instance));
         }
 
         void Show(Action<TViewModel> use)
         {
-            TViewModel viewModel = open(instance, editor);
+            TViewModel viewModel = open(instance, workspace);
 
-            editor.Service<ObjectWindowEditing>().Edit(
+            workspace.Get<ObjectWindowEditing>().Edit(
                 instance,
                 viewModel,
                 () =>

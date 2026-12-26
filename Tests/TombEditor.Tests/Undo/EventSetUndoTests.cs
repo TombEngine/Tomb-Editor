@@ -3,10 +3,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Triggers;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 
@@ -19,131 +22,130 @@ public class EventSetUndoTests
     [TestMethod]
     public void DeletingAGlobalEventSetUndoesAndRedoes()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var sets = editor.Level.Settings.GlobalEventSets;
-        var first = AddGlobalSet(editor, "First");
-        var second = AddGlobalSet(editor, "Second");
-        var third = AddGlobalSet(editor, "Third");
+        using var workspace = Workspace.Create();
+        var sets = workspace.Level.Settings.GlobalEventSets;
+        var first = AddGlobalSet(workspace, "First");
+        var second = AddGlobalSet(workspace, "Second");
+        var third = AddGlobalSet(workspace, "Third");
 
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
-        editor.Service<EventSetDeletion>().Delete(second);
+        workspace.Get<EventSetDeletion>().Delete(second);
 
-        string after = EventSetFingerprint.Of(editor.Level);
+        string after = EventSetFingerprint.Of(workspace.Level);
 
         CollectionAssert.AreEqual(new[] { first, third }, sets, ReferenceComparer.Instance);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         CollectionAssert.AreEqual(new[] { first, second, third }, sets, ReferenceComparer.Instance);
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         CollectionAssert.AreEqual(new[] { first, third }, sets, ReferenceComparer.Instance);
-        Assert.AreEqual(after, EventSetFingerprint.Of(editor.Level));
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.AreEqual(after, EventSetFingerprint.Of(workspace.Level));
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void DeletingAVolumeEventSetRestoresTheVolumeReferences()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var sets = editor.Level.Settings.VolumeEventSets;
-        var first = AddVolumeSet(editor, "First");
-        var second = AddVolumeSet(editor, "Second");
+        using var workspace = Workspace.Create();
+        var sets = workspace.Level.Settings.VolumeEventSets;
+        var first = AddVolumeSet(workspace, "First");
+        var second = AddVolumeSet(workspace, "Second");
 
-        editor.Level.Settings.CollapsedVolumeEventSetFolders.Add("Folder");
+        workspace.Level.Settings.CollapsedVolumeEventSetFolders.Add("Folder");
 
-        var usesFirst = AddVolume(editor, first);
-        var usesSecond = AddVolume(editor, second);
-        var alsoUsesSecond = AddVolume(editor, second);
+        var usesFirst = AddVolume(workspace, first);
+        var usesSecond = AddVolume(workspace, second);
+        var alsoUsesSecond = AddVolume(workspace, second);
 
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
-        editor.Service<EventSetDeletion>().Delete(second);
+        workspace.Get<EventSetDeletion>().Delete(second);
 
-        string after = EventSetFingerprint.Of(editor.Level);
+        string after = EventSetFingerprint.Of(workspace.Level);
 
         Assert.IsNull(usesSecond.EventSet);
         Assert.IsNull(alsoUsesSecond.EventSet);
         Assert.AreSame(first, usesFirst.EventSet);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         CollectionAssert.AreEqual(new[] { first, second }, sets, ReferenceComparer.Instance);
         Assert.AreSame(first, usesFirst.EventSet);
         Assert.AreSame(second, usesSecond.EventSet);
         Assert.AreSame(second, alsoUsesSecond.EventSet);
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsNull(usesSecond.EventSet);
         Assert.IsNull(alsoUsesSecond.EventSet);
-        Assert.AreEqual(after, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(after, EventSetFingerprint.Of(workspace.Level));
     }
 
     [TestMethod]
     public void UndoAndRedoRaiseTheEventSetAndVolumeEvents()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var set = AddVolumeSet(editor, "Only");
-        var volume = AddVolume(editor, set);
-        var events = new EditorEventLog();
+        using var workspace = Workspace.Create();
+        var set = AddVolumeSet(workspace, "Only");
+        var volume = AddVolume(workspace, set);
 
-        editor.Service<EventSetDeletion>().Delete(set);
+        workspace.Get<EventSetDeletion>().Delete(set);
 
-        editor.EditorEventRaised += events.Add;
-        editor.UndoManager.Undo();
+        var events = new MessageLog(workspace);
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(1, events.OfType<Editor.EventSetsChangedEvent>().Count());
-        Assert.AreEqual(1, events.OfType<Editor.ObjectChangedEvent>().Count(changed => changed.Object == volume));
+        Assert.AreEqual(1, events.OfType<EventSetsChangedMessage>().Count());
+        Assert.AreEqual(1, events.OfType<ObjectChangedMessage>().Count(changed => changed.Object == volume));
 
         events.Clear();
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(1, events.OfType<Editor.EventSetsChangedEvent>().Count());
-        Assert.AreEqual(1, events.OfType<Editor.ObjectChangedEvent>().Count(changed => changed.Object == volume));
+        Assert.AreEqual(1, events.OfType<EventSetsChangedMessage>().Count());
+        Assert.AreEqual(1, events.OfType<ObjectChangedMessage>().Count(changed => changed.Object == volume));
     }
 
     [TestMethod]
     public void DeletingAnUnknownEventSetPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        AddGlobalSet(editor, "Known");
+        AddGlobalSet(workspace, "Known");
 
-        editor.Service<EventSetDeletion>().Delete(new GlobalEventSet { Name = "Stranger" });
+        workspace.Get<EventSetDeletion>().Delete(new GlobalEventSet { Name = "Stranger" });
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void EditorSessionUndoesAndRedoesEverythingAsOneStep()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var sets = editor.Level.Settings.VolumeEventSets;
-        var first = AddVolumeSet(editor, "First");
-        var second = AddVolumeSet(editor, "Second");
-        var third = AddVolumeSet(editor, "Third");
+        using var workspace = Workspace.Create();
+        var sets = workspace.Level.Settings.VolumeEventSets;
+        var first = AddVolumeSet(workspace, "First");
+        var second = AddVolumeSet(workspace, "Second");
+        var third = AddVolumeSet(workspace, "Third");
 
         first.Events[EventType.OnVolumeEnter].Nodes.Add(CreateNode("Original", "Argument"));
         first.Folder = "Folder";
-        editor.Level.Settings.CollapsedVolumeEventSetFolders.Add("Folder");
+        workspace.Level.Settings.CollapsedVolumeEventSetFolders.Add("Folder");
 
-        var volume = AddVolume(editor, second);
-        var selected = AddVolume(editor, first);
+        var volume = AddVolume(workspace, second);
+        var selected = AddVolume(workspace, first);
 
         // Opening the editor on a volume expands the folder of its set, which the undo step restores as well.
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, selected);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false, selected);
 
         // Rename, change the nodes and the activators of an existing set.
         viewModel.SelectedSet = first;
@@ -163,39 +165,39 @@ public class EventSetUndoTests
         viewModel.SelectedSet = second;
         viewModel.SelectedNode = viewModel.TreeRoots.First(node => node.Set == second);
         viewModel.DeleteSetCommand.Execute(null);
-        editor.Level.Settings.CollapsedVolumeEventSetFolders.Add("Another");
+        workspace.Level.Settings.CollapsedVolumeEventSetFolders.Add("Another");
 
         Assert.IsNull(volume.EventSet);
 
         // Closing with OK sorts the sets by their folders, so the state to redo is the one after it.
         Close(viewModel, accept: true);
 
-        string after = EventSetFingerprint.Of(editor.Level);
+        string after = EventSetFingerprint.Of(workspace.Level);
 
         Assert.AreNotEqual(before, after);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
         CollectionAssert.AreEqual(new[] { first, second, third }, sets, ReferenceComparer.Instance);
         Assert.AreSame(second, volume.EventSet);
         Assert.AreEqual("First", first.Name);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(after, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(after, EventSetFingerprint.Of(workspace.Level));
         Assert.IsNull(volume.EventSet);
         Assert.AreSame(first, sets.Single(set => set.Name == "Renamed"));
         Assert.IsNotNull(added);
         Assert.IsTrue(sets.Contains(added));
 
         // The state of the redo can be undone again.
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
         CollectionAssert.AreEqual(new[] { first, second, third }, sets, ReferenceComparer.Instance);
     }
 
@@ -203,13 +205,13 @@ public class EventSetUndoTests
     public void GlobalEditorSessionUndoesAndRedoes()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var sets = editor.Level.Settings.GlobalEventSets;
-        var first = AddGlobalSet(editor, "First");
-        var second = AddGlobalSet(editor, "Second");
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        using var workspace = Workspace.Create();
+        var sets = workspace.Level.Settings.GlobalEventSets;
+        var first = AddGlobalSet(workspace, "First");
+        var second = AddGlobalSet(workspace, "Second");
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
 
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
         viewModel.SelectedSet = first;
         viewModel.Name = "Renamed";
@@ -220,29 +222,29 @@ public class EventSetUndoTests
 
         Close(viewModel, accept: true);
 
-        string after = EventSetFingerprint.Of(editor.Level);
+        string after = EventSetFingerprint.Of(workspace.Level);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
         CollectionAssert.AreEqual(new[] { first, second }, sets, ReferenceComparer.Instance);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(after, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(after, EventSetFingerprint.Of(workspace.Level));
     }
 
     [TestMethod]
     public void CancelRestoresTheStateAndPushesNothing()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
-        var second = AddVolumeSet(editor, "Second");
-        var volume = AddVolume(editor, second);
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
+        var second = AddVolumeSet(workspace, "Second");
+        var volume = AddVolume(workspace, second);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
         viewModel.SelectedSet = first;
         viewModel.Name = "Renamed";
@@ -256,23 +258,23 @@ public class EventSetUndoTests
         Close(viewModel, accept: false);
 
         Assert.IsTrue(viewModel.Cancelled);
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
         Assert.IsNotNull(volume.EventSet);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void AFolderRowLeavesTheSetOfTheVolumeAlone_AndUnassignTakesIt()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var inFolder = AddVolumeSet(editor, "In folder");
-        var used = AddVolumeSet(editor, "Used");
-        var volume = AddVolume(editor, used);
+        using var workspace = Workspace.Create();
+        var inFolder = AddVolumeSet(workspace, "In folder");
+        var used = AddVolumeSet(workspace, "Used");
+        var volume = AddVolume(workspace, used);
 
         inFolder.Folder = "Folder";
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false, volume);
 
         viewModel.SelectedNode = viewModel.TreeRoots.First(node => node.IsFolder);
 
@@ -296,24 +298,24 @@ public class EventSetUndoTests
     public void AVolumeThatIsSelectedLaterShowsItsOptions_AndKeepsItsOwnSet()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var set = AddVolumeSet(editor, "Only");
-        var withSet = AddVolume(editor, set);
-        var withoutSet = AddVolume(editor, null);
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        using var workspace = Workspace.Create();
+        var set = AddVolumeSet(workspace, "Only");
+        var withSet = AddVolume(workspace, set);
+        var withoutSet = AddVolume(workspace, null);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
         List<string?> changed = [];
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         Assert.IsTrue(viewModel.ShowActivators);
         Assert.IsFalse(viewModel.ShowVolumeOptions);
 
-        editor.SelectedObject = withSet;
+        workspace.Selection.SelectObject(withSet);
 
         Assert.IsTrue(viewModel.ShowVolumeOptions);
         CollectionAssert.Contains(changed, nameof(viewModel.ShowVolumeOptions));
         Assert.AreSame(set, viewModel.SelectedSet);
 
-        editor.SelectedObject = withoutSet;
+        workspace.Selection.SelectObject(withoutSet);
 
         Assert.IsNull(viewModel.SelectedSet);
         Assert.IsNull(withoutSet.EventSet);
@@ -328,23 +330,23 @@ public class EventSetUndoTests
     public void CancelGivesEveryVolumeItsSetAndItsOptionsBack_AlsoOneThatWasSelectedLater()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var set = AddVolumeSet(editor, "Only");
-        var untouched = AddVolume(editor, set);
-        var edited = AddVolume(editor, null);
+        using var workspace = Workspace.Create();
+        var set = AddVolumeSet(workspace, "Only");
+        var untouched = AddVolume(workspace, set);
+        var edited = AddVolume(workspace, null);
 
         untouched.DetectInAdjacentRooms = true;
 
-        string before = EventSetFingerprint.Of(editor.Level);
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        string before = EventSetFingerprint.Of(workspace.Level);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
-        editor.SelectedObject = edited;
+        workspace.Selection.SelectObject(edited);
         viewModel.SelectedSet = set;
         viewModel.EnableVolume = false;
-        editor.SelectedObject = untouched;
+        workspace.Selection.SelectObject(untouched);
         Close(viewModel, accept: false);
 
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
         Assert.IsTrue(untouched.Enabled);
         Assert.IsTrue(untouched.DetectInAdjacentRooms);
         Assert.AreSame(set, untouched.EventSet);
@@ -356,36 +358,36 @@ public class EventSetUndoTests
     public void CancelOfTheGlobalEventSetsLeavesTheVolumesAlone()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        AddGlobalSet(editor, "Global");
-        var volume = AddVolume(editor, null);
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        using var workspace = Workspace.Create();
+        AddGlobalSet(workspace, "Global");
+        var volume = AddVolume(workspace, null);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
 
         // The volume event sets are open beside it.
-        var set = AddVolumeSet(editor, "Added meanwhile");
+        var set = AddVolumeSet(workspace, "Added meanwhile");
         volume.EventSet = set;
         Close(viewModel, accept: false);
 
         Assert.AreSame(set, volume.EventSet);
-        CollectionAssert.Contains(editor.Level.Settings.VolumeEventSets, set);
+        CollectionAssert.Contains(workspace.Level.Settings.VolumeEventSets, set);
     }
 
     [TestMethod]
     public void RemovingTheSelectedRowOfTheTreeViewLeavesTheSetOfTheVolumeAlone() => StaUiThread.Run(() =>
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        AddVolumeSet(editor, "First row");
-        var used = AddVolumeSet(editor, "Used");
-        var inFolder = AddVolumeSet(editor, "In folder");
-        var volume = AddVolume(editor, used);
+        using var workspace = Workspace.Create();
+        AddVolumeSet(workspace, "First row");
+        var used = AddVolumeSet(workspace, "Used");
+        var inFolder = AddVolumeSet(workspace, "In folder");
+        var volume = AddVolume(workspace, used);
 
         inFolder.Folder = "Folder";
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false, volume);
         var tree = CreateTreeView(viewModel);
 
-        editor.Level.Settings.VolumeEventSets.Remove(inFolder);
+        workspace.Level.Settings.VolumeEventSets.Remove(inFolder);
         SelectRow(tree, viewModel.TreeRoots.First(node => node.IsFolder));
         viewModel.TreeRoots.First(node => node.IsFolder).Children.Clear();
 
@@ -447,13 +449,13 @@ public class EventSetUndoTests
     public void ASessionWithoutChangesPushesNothing()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
 
-        AddVolumeSet(editor, "Second");
-        AddVolume(editor, first);
+        AddVolumeSet(workspace, "Second");
+        AddVolume(workspace, first);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         // Looking around and renaming a set to its own name changes nothing.
         viewModel.SelectedSet = first;
@@ -461,7 +463,7 @@ public class EventSetUndoTests
 
         Close(viewModel, accept: true);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -470,13 +472,13 @@ public class EventSetUndoTests
     public void ACancelMarksTheLevelAsChangedOnlyWhenItTookSomethingBack(bool isEdited)
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
 
-        AddVolume(editor, first);
-        editor.HasUnsavedChanges = false;
+        AddVolume(workspace, first);
+        workspace.Document.MarkSaved();
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = first;
         viewModel.SelectedEventType = EventType.OnVolumeInside;
@@ -487,27 +489,27 @@ public class EventSetUndoTests
         Close(viewModel, accept: false);
 
         Assert.AreEqual("First", first.Name);
-        Assert.AreEqual(isEdited, editor.HasUnsavedChanges);
+        Assert.AreEqual(isEdited, workspace.Document.HasUnsavedChanges);
     }
 
     [TestMethod]
     public void OlderEntriesThatHoldAVolumeStayValid()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var set = AddVolumeSet(editor, "Only");
-        var volume = AddVolume(editor, set);
+        using var workspace = Workspace.Create();
+        var set = AddVolumeSet(workspace, "Only");
+        var volume = AddVolume(workspace, set);
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         // An older step holds the volume itself.
         var oldPosition = volume.Position;
 
-        editor.UndoManager.PushObjectTransformed(volume);
+        workspace.Undo.PushObjectTransformed(volume);
         volume.Position += new Vector3(512.0f, 0.0f, 0.0f);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = set;
         viewModel.Name = "Renamed";
@@ -515,48 +517,48 @@ public class EventSetUndoTests
         Close(viewModel, accept: true);
 
         // A delete through the action is a third step.
-        var other = AddVolumeSet(editor, "Other");
+        var other = AddVolumeSet(workspace, "Other");
 
         volume.EventSet = other;
-        editor.Service<EventSetDeletion>().Delete(other);
+        workspace.Get<EventSetDeletion>().Delete(other);
 
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreSame(set, volume.EventSet);
         Assert.AreEqual("Only", set.Name);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(oldPosition, volume.Position);
         Assert.AreEqual(0, messages.Count);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void AnEntryBeforeACancelledSessionStaysUsable()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
-        var second = AddVolumeSet(editor, "Second");
-        var volume = AddVolume(editor, second);
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
+        var second = AddVolumeSet(workspace, "Second");
+        var volume = AddVolume(workspace, second);
 
-        string before = EventSetFingerprint.Of(editor.Level);
+        string before = EventSetFingerprint.Of(workspace.Level);
 
-        editor.Service<EventSetDeletion>().Delete(second);
+        workspace.Get<EventSetDeletion>().Delete(second);
 
         // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = first;
         viewModel.Name = "Renamed";
         Close(viewModel, accept: false);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
-        CollectionAssert.AreEqual(new[] { first, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
+        Assert.AreEqual(before, EventSetFingerprint.Of(workspace.Level));
+        CollectionAssert.AreEqual(new[] { first, second }, workspace.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
         Assert.AreSame(second, volume.EventSet);
     }
 
@@ -564,21 +566,21 @@ public class EventSetUndoTests
     public void ViewStateAloneIsNoUndoStepAndKeepsTheRedoStack()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
-        var second = AddVolumeSet(editor, "Second");
-        var third = AddVolumeSet(editor, "Third");
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
+        var second = AddVolumeSet(workspace, "Second");
+        var third = AddVolumeSet(workspace, "Third");
 
         first.Folder = "Folder";
         third.Folder = "Folder";
 
         // An undone step leaves something to redo.
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
-        editor.UndoManager.Undo();
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
+        workspace.Undo.Undo();
 
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         // Expand the folder, switch the event tab and pan the event. The tree shows the third set before the second one, which stays a matter of the tree.
         var folder = viewModel.TreeRoots.First(node => node.IsFolder);
@@ -589,18 +591,18 @@ public class EventSetUndoTests
         first.Events[EventType.OnVolumeEnter].NodePosition = new Vector2(10.0f, 20.0f);
         Close(viewModel, accept: true);
 
-        CollectionAssert.AreEqual(new EventSet[] { first, second, third }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        CollectionAssert.AreEqual(new EventSet[] { first, second, third }, workspace.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void ViewStateComesBackWithTheUndoOfARealChange()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var first = AddVolumeSet(editor, "First");
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        using var workspace = Workspace.Create();
+        var first = AddVolumeSet(workspace, "First");
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         viewModel.SelectedSet = first;
         viewModel.SelectedEventType = EventType.OnVolumeLeave;
@@ -608,7 +610,7 @@ public class EventSetUndoTests
         viewModel.Name = "Renamed";
         Close(viewModel, accept: true);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual("First", first.Name);
         Assert.AreEqual(EventType.OnVolumeEnter, first.LastUsedEvent);
@@ -619,32 +621,32 @@ public class EventSetUndoTests
     public void UndoAndRedoWaitWhileTheEditorIsOpen()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var messages = new System.Collections.Concurrent.ConcurrentQueue<string>();
 
-        editor.EditorEventRaised += eventObject =>
+        workspace.Hear(eventObject =>
         {
-            if (eventObject is Editor.MessageEvent message)
-                messages.Enqueue(message.Message);
-        };
+            if (eventObject is NotificationPostedMessage message)
+                messages.Enqueue(message.Text);
+        });
 
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreEqual("Entrance", workspace.Room.Name);
         Assert.AreEqual(1, messages.Count);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(2, messages.Count);
 
         Close(viewModel, accept: false);
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreNotEqual("Entrance", workspace.Room.Name);
         Assert.AreEqual(2, messages.Count);
     }
 
@@ -652,88 +654,87 @@ public class EventSetUndoTests
     public void TheBlockIsReleasedOnEveryCloseAndOnlyOnce()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
 
         // Two editors are open: undo works again only when both are closed, and a second close of one changes nothing.
-        var first = editor.MakeTool<EventSetEditorWindowViewModel>(true);
-        var second = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+        var first = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
+        var second = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
         Close(first, accept: true);
         Close(first, accept: true);
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreEqual("Entrance", workspace.Room.Name);
 
         Close(second, accept: false);
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreNotEqual("Entrance", workspace.Room.Name);
     }
 
     [TestMethod]
     public void TheBlockIsReleasedWhenShowingTheWindowFails()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
 
         Assert.ThrowsException<InvalidOperationException>(() =>
-            editor.Service<EventSetEditorTool>().Show(true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
+            workspace.Get<EventSetEditorTool>().Show(true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreNotEqual("Entrance", workspace.Room.Name);
     }
 
     [TestMethod]
     public void UndoAndRedoReportNothingPossibleWhileBlockedAndTheStackEventFires()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var stackEvents = new EditorEventLog();
+        using var workspace = Workspace.Create();
 
         // One step to undo and one to redo.
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Hall");
-        editor.UndoManager.Undo();
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Hall");
+        workspace.Undo.Undo();
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.EditorEventRaised += stackEvents.Add;
+        var stackEvents = new MessageLog(workspace);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
-        Assert.IsFalse(stackEvents.OfType<Editor.UndoStackChangedEvent>().Last().UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
+        Assert.IsFalse(stackEvents.OfType<UndoStackChangedMessage>().Last().UndoPossible);
 
         Close(viewModel, accept: false);
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
-        Assert.IsTrue(stackEvents.OfType<Editor.UndoStackChangedEvent>().Last().UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
+        Assert.IsTrue(stackEvents.OfType<UndoStackChangedMessage>().Last().UndoPossible);
     }
 
     [TestMethod]
     public void TheBlockIsReleasedWhenTheLevelChanges()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(true);
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
 
         // The editor closes itself on a level change, and the view calls OnWindowClosed only later, if at all.
-        editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
 
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
-        editor.UndoManager.Undo();
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreNotEqual("Entrance", workspace.Room.Name);
         GC.KeepAlive(viewModel);
     }
 
@@ -741,20 +742,20 @@ public class EventSetUndoTests
     public void AnotherLevelClosesTheEditorOfAVolume_AndNeitherLevelGetsItsEditsBackOrAStep()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        Level first = editor.Level;
-        VolumeEventSet set = AddVolumeSet(editor, "First");
-        BoxVolumeInstance volume = AddVolume(editor, set);
+        using var workspace = Workspace.Create();
+        Level first = workspace.Level;
+        VolumeEventSet set = AddVolumeSet(workspace, "First");
+        BoxVolumeInstance volume = AddVolume(workspace, set);
 
-        editor.SelectedObject = volume;
+        workspace.Selection.SelectObject(volume);
 
-        var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false, volume);
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false, volume);
 
         viewModel.Name = "Renamed";
         Level second = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
 
         // The volume is deselected before the editor hears of the new level, which must leave the set of the volume alone.
-        editor.Level = second;
+        workspace.Open(second);
 
         Assert.AreEqual(true, viewModel.DialogResult);
 
@@ -764,8 +765,8 @@ public class EventSetUndoTests
         Assert.AreSame(set, volume.EventSet);
         CollectionAssert.AreEqual(new[] { set }, first.Settings.VolumeEventSets);
         Assert.AreEqual(0, second.Settings.VolumeEventSets.Count);
-        Assert.IsFalse(editor.HasUnsavedChanges, "The new level is as it was opened.");
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges, "The new level is as it was opened.");
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     private static void Close(EventSetEditorWindowViewModel viewModel, bool accept)
@@ -778,27 +779,27 @@ public class EventSetUndoTests
         viewModel.OnWindowClosed();
     }
 
-    private static GlobalEventSet AddGlobalSet(Editor editor, string name)
+    private static GlobalEventSet AddGlobalSet(Workspace workspace, string name)
     {
         var set = new GlobalEventSet { Name = name };
 
-        editor.Level.Settings.GlobalEventSets.Add(set);
+        workspace.Level.Settings.GlobalEventSets.Add(set);
         return set;
     }
 
-    private static VolumeEventSet AddVolumeSet(Editor editor, string name)
+    private static VolumeEventSet AddVolumeSet(Workspace workspace, string name)
     {
         var set = new VolumeEventSet { Name = name };
 
-        editor.Level.Settings.VolumeEventSets.Add(set);
+        workspace.Level.Settings.VolumeEventSets.Add(set);
         return set;
     }
 
-    private static BoxVolumeInstance AddVolume(Editor editor, EventSet? set)
+    private static BoxVolumeInstance AddVolume(Workspace workspace, EventSet? set)
     {
-        var volume = new BoxVolumeInstance { EventSet = set, Position = new Vector3(512.0f * (editor.Level.GetAllObjects().Count + 1), 0.0f, 0.0f) };
+        var volume = new BoxVolumeInstance { EventSet = set, Position = new Vector3(512.0f * (workspace.Level.GetAllObjects().Count + 1), 0.0f, 0.0f) };
 
-        editor.SelectedRoom.AddObject(editor.Level, volume);
+        workspace.Room.AddObject(workspace.Level, volume);
         return volume;
     }
 

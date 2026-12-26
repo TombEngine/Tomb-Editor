@@ -3,10 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
-using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF;
 
@@ -27,9 +26,9 @@ public sealed class ObjectInteractiveCommandsTests
         scenario.Room0.AddObject(scenario.Level, new ImportedGeometryInstance());
         scenario.Room1.AddObject(scenario.Level, instance);
 
-        ObjectInteractiveCommands.LocateImportedGeometry(scenario.Editor, geometry);
+        scenario.Workspace.Get<ObjectSelectionCommands>().LocateImportedGeometry(geometry);
 
-        Assert.AreSame(instance, scenario.Editor.SelectedObject);
+        Assert.AreSame(instance, scenario.Workspace.Selection.Object);
     }
 
     [TestMethod]
@@ -38,9 +37,9 @@ public sealed class ObjectInteractiveCommandsTests
     public void DeleteAllLights_AsksAboutTheSelectedRoomsAndDeletesOnlyThere(bool isConfirmed) => StaUiThread.Run(() =>
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        Level level = editor.Level;
-        Room selected = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        Level level = workspace.Level;
+        Room selected = workspace.Room;
         var other = level.Rooms[1] = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, level.Settings.DefaultAmbientLight, "Room 1");
         string question = string.Empty;
 
@@ -66,7 +65,7 @@ public sealed class ObjectInteractiveCommandsTests
                 },
                 DispatcherPriority.ApplicationIdle);
 
-            editor.Service<ObjectDeletionCommands>().DeleteAllLights(owner.GetWin32Window());
+            workspace.Get<ObjectDeletionCommands>().DeleteAllLights(owner.GetWin32Window());
         }
         finally
         {

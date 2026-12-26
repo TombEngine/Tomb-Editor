@@ -8,7 +8,6 @@ using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
-using TombLib;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -116,7 +115,7 @@ public sealed class LevelFileActionsTests
             });
             Open(log, "a file that is gone", [], static s =>
             {
-                s.Editor.Settings.SetAsync(TombEditor.Settings.UiStateSettings.RecentLevelFiles, new[] { s.PathOf("other.prj2"), s.PathOf("level.prj2") }).Wait();
+                s.Workspace.Settings.SetAsync(TombEditor.Settings.UiStateSettings.RecentLevelFiles, new[] { s.PathOf("other.prj2"), s.PathOf("level.prj2") }).Wait();
                 return s.PathOf("other.prj2");
             });
             Open(log, "a level for an engine that nobody knows", ["OK"], static s => s.CreateLevel("other.prj2", static level => level.Settings.GameVersion = (TRVersion.Game)19));
@@ -197,31 +196,31 @@ public sealed class LevelFileActionsTests
 
             var drag = new PointerDragEventArgs(data.Object, 0, 0, 0, default, default);
 
-            return $"supported {DroppedFiles.AreSupported(drag)}, over the 3D view {DroppedFiles.AreSupported(drag, true)}, files left {s.Editor.Service<DroppedFiles>().Open(drag, UndoTestSupport.Owner)}";
+            return $"supported {DroppedFiles.AreSupported(drag)}, over the 3D view {DroppedFiles.AreSupported(drag, true)}, files left {s.Workspace.Get<DroppedFiles>().Open(drag, UndoTestSupport.Owner)}";
         });
     }
 
-    private static LevelFileDialogs Files(FileActionScenario s) => s.Editor.Service<LevelFileDialogs>();
+    private static LevelFileDialogs Files(FileActionScenario s) => s.Workspace.Get<LevelFileDialogs>();
 
     private static void GiveFile(FileActionScenario s)
     {
         s.Settings.LevelFilePath = s.CreateLevel("level.prj2");
-        s.Editor.Level.KnownFile = DiskFileStamp.Read(s.Settings.LevelFilePath);
+        s.Workspace.Level.KnownFile = DiskFileStamp.Read(s.Settings.LevelFilePath);
     }
 
     // An import names the file beside the old one, which it neither reads nor writes.
     private static void ImportBesideAnotherLevel(FileActionScenario s)
     {
         Change(s);
-        s.Editor.Level.KnownFile = null;
+        s.Workspace.Level.KnownFile = null;
     }
 
     // The level has a file, which is older than its last change.
     private static void Change(FileActionScenario s)
     {
         GiveFile(s);
-        s.Editor.Level.Rooms[0].Name = "Changed";
-        s.Editor.HasUnsavedChanges = true;
+        s.Workspace.Level.Rooms[0].Name = "Changed";
+        s.Workspace.Document.MarkChanged();
     }
 
     private static void AddMissingWad(Level level)
@@ -229,7 +228,7 @@ public sealed class LevelFileActionsTests
 
     private static object? Run(FileActionScenario s, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Editor.Service<LevelSession>()));
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Workspace.Get<LevelSession>()));
         return null;
     }
 }

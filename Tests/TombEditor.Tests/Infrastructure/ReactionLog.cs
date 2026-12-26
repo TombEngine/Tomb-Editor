@@ -36,6 +36,14 @@ internal sealed class ReactionLog
         (_last, _count) = (reaction, _count + 1);
     }
 
+    /// <summary>Adds several reactions.</summary>
+    /// <param name="reactions">The reactions, in their order.</param>
+    public void AddRange(IEnumerable<string> reactions)
+    {
+        foreach (string reaction in reactions)
+            Add(reaction);
+    }
+
     /// <summary>Writes what a view model announces from now on: its properties, and the changes of the lists that it shows.</summary>
     /// <param name="panel">The name that the reactions are written with.</param>
     /// <param name="model">The view model.</param>

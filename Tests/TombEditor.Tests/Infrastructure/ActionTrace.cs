@@ -14,18 +14,18 @@ namespace TombEditor.Tests.Infrastructure;
 internal static class ActionTrace
 {
     /// <summary>Runs an action and describes what it did.</summary>
-    /// <param name="editor">The editor.</param>
+    /// <param name="workspace">The workspace.</param>
     /// <param name="action">The action; what it returns is written too, unless it is <see langword="null"/>.</param>
     /// <returns>The lines, each with a line ending.</returns>
-    public static string Of(Editor editor, Func<object?> action)
+    public static string Of(Workspace workspace, Func<object?> action)
     {
         var text = new StringBuilder();
-        Dictionary<int, string> before = DescribeRooms(editor.Level);
-        int steps = CountSteps(editor);
+        Dictionary<int, string> before = DescribeRooms(workspace.Level);
+        int steps = CountSteps(workspace);
         object? result = null;
         string? failure = null;
 
-        foreach (string line in RaisedEvents.Of(editor, () =>
+        foreach (string line in HeardMessages.Of(workspace, () =>
         {
             try
             {
@@ -46,15 +46,15 @@ internal static class ActionTrace
         if (result is not null)
             text.Append("  returns ").AppendLine(Describe(result));
 
-        int pushed = CountSteps(editor) - steps;
+        int pushed = CountSteps(workspace) - steps;
 
         if (pushed != 0)
-            text.AppendLine(CultureInfo.InvariantCulture, $"  undo steps {pushed}, newest '{editor.UndoManager.Bridge.NextUndoDescription}'");
+            text.AppendLine(CultureInfo.InvariantCulture, $"  undo steps {pushed}, newest '{workspace.Undo.Bridge.NextUndoDescription}'");
 
-        text.AppendLine($"  selected rooms [{string.Join(", ", editor.SelectedRooms.Select(room => room.Name))}] object {Describe(editor.SelectedObject)}"
-            + $" sectors {(editor.SelectedSectors.Valid ? editor.SelectedSectors.Bounds.ToString() : "none")} action {editor.Action?.GetType().Name ?? "none"}");
+        text.AppendLine($"  selected rooms [{string.Join(", ", workspace.Selection.Rooms.Select(room => room.Name))}] object {Describe(workspace.Selection.Object)}"
+            + $" sectors {(workspace.Selection.Sectors.Valid ? workspace.Selection.Sectors.Bounds.ToString() : "none")} action {workspace.Modes.Action?.GetType().Name ?? "none"}");
 
-        Dictionary<int, string> after = DescribeRooms(editor.Level);
+        Dictionary<int, string> after = DescribeRooms(workspace.Level);
 
         foreach (int slot in before.Keys.Union(after.Keys).Order())
         {
@@ -70,8 +70,8 @@ internal static class ActionTrace
         return text.ToString();
     }
 
-    private static int CountSteps(Editor editor)
-        => editor.UndoManager.Bridge.CountNewestUndoStepsBy(AgentRunOrigin.UserAuthor);
+    private static int CountSteps(Workspace workspace)
+        => workspace.Undo.Bridge.CountNewestUndoStepsBy(AgentRunOrigin.UserAuthor);
 
     private static string Describe(object? value)
         => value switch

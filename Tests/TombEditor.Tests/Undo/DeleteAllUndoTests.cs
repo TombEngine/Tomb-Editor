@@ -18,7 +18,7 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, [.. scenario.Room1.Objects]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletionCommands>().DeleteInOneStep([.. scenario.Room1.Objects]));
     }
 
     [TestMethod]
@@ -26,7 +26,7 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.AssertRoundTrip(() => ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, scenario.Room1.Triggers));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletionCommands>().DeleteInOneStep(scenario.Room1.Triggers));
     }
 
     [TestMethod]
@@ -34,9 +34,9 @@ public sealed class DeleteAllUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        ObjectDeletionCommands.DeleteInOneStep(scenario.Editor, []);
+        scenario.Workspace.Get<ObjectDeletionCommands>().DeleteInOneStep([]);
 
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -47,7 +47,7 @@ public sealed class DeleteAllUndoTests
 
         Mock.Get(services.Messages).SetReturnsDefault(true);
 
-        using var viewModel = scenario.Editor.MakeTool<SearchWindowViewModel>();
+        using var viewModel = scenario.Workspace.MakeTool<SearchWindowViewModel>();
 
         viewModel.SelectedRows = [.. viewModel.Rows.Where(row => row.Target == (object)scenario.Room2 || row.Target == (object)scenario.Light || row.Target == (object)scenario.TriggerInRoom3)];
 
@@ -65,19 +65,19 @@ public sealed class DeleteAllUndoTests
         using var services = new DialogServiceScope { TriedColor = color, PickedColor = isPicked ? color : null };
         Vector3 before = scenario.Light.Color;
 
-        scenario.Editor.SelectedObject = scenario.Light;
+        scenario.Workspace.Selection.SelectObject(scenario.Light);
 
-        scenario.Editor.Service<LightEdits>().PickColor(scenario.Light);
+        scenario.Workspace.Get<LightEdits>().PickColor(scenario.Light);
 
         Assert.AreEqual(isPicked ? color * 2.0f : before, scenario.Light.Color);
-        Assert.AreEqual(isPicked, scenario.Editor.UndoManager.UndoPossible);
+        Assert.AreEqual(isPicked, scenario.Workspace.Undo.UndoPossible);
 
         if (!isPicked)
             return;
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
         Assert.AreEqual(before, scenario.Light.Color);
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
     }
 }

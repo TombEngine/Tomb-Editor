@@ -5,7 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Sessions;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -72,44 +72,44 @@ public sealed class UserAndAgentCoresTests
     [TestMethod]
     public void APortalOfTheUserEndsTheSelectionOfSectors_AndOneOfTheAgentLeavesItAlone()
     {
-        Assert.IsFalse(IsSelectionKept(static editor => editor.Service<UserSectorServices>()));
-        Assert.IsTrue(IsSelectionKept(static editor => editor.Service<AgentSectorServices>()));
+        Assert.IsFalse(IsSelectionKept(static workspace => workspace.Get<UserSectorServices>()));
+        Assert.IsTrue(IsSelectionKept(static workspace => workspace.Get<AgentSectorServices>()));
 
-        static bool IsSelectionKept(Func<Editor, SectorServices> getCores)
+        static bool IsSelectionKept(Func<Workspace, SectorServices> getCores)
         {
-            using Editor editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
+            using Workspace workspace = Workspace.Create(TRVersion.Game.TRNG);
 
-            editor.Level.Rooms[1] = new Room(editor.Level, 8, 8, Vector3.Zero, "Upper") { Position = new VectorInt3(4, 3072, 4) };
+            workspace.Level.Rooms[1] = new Room(workspace.Level, 8, 8, Vector3.Zero, "Upper") { Position = new VectorInt3(4, 3072, 4) };
 
             var selected = new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2) };
 
-            editor.SelectedSectors = selected;
-            getCores(editor).AddPortal(new AddPortalArguments(0, s_portal));
+            workspace.Selection.SelectSectors(selected);
+            getCores(workspace).AddPortal(new AddPortalArguments(0, s_portal));
 
-            Assert.AreEqual(1, editor.Level.Rooms[0].Portals.Count());
+            Assert.AreEqual(1, workspace.Level.Rooms[0].Portals.Count());
 
-            return editor.SelectedSectors == selected;
+            return workspace.Selection.Sectors == selected;
         }
     }
 
     [TestMethod]
     public void AnObjectOfTheUserIsSelected_AndOneOfTheAgentLeavesTheSelectionAlone()
     {
-        Assert.IsTrue(IsSelected(static editor => editor.Service<UserObjectServices>()));
-        Assert.IsFalse(IsSelected(static editor => editor.Service<AgentObjectServices>()));
+        Assert.IsTrue(IsSelected(static workspace => workspace.Get<UserObjectServices>()));
+        Assert.IsFalse(IsSelected(static workspace => workspace.Get<AgentObjectServices>()));
 
-        static bool IsSelected(Func<Editor, ObjectServices> getCores)
+        static bool IsSelected(Func<Workspace, ObjectServices> getCores)
         {
-            using Editor editor = UndoTestSupport.CreateEditor();
-            Room room = editor.Level.Rooms[0];
+            using Workspace workspace = Workspace.Create();
+            Room room = workspace.Level.Rooms[0];
 
-            Assert.IsNull(editor.SelectedObject);
+            Assert.IsNull(workspace.Selection.Object);
 
-            ObjectInstance added = getCores(editor).Add(room, new VectorInt2(2, 2), AddableObjectKind.Camera, null, null);
+            ObjectInstance added = getCores(workspace).Add(room, new VectorInt2(2, 2), AddableObjectKind.Camera, null, null);
 
             Assert.AreSame(added, room.Objects.Single());
 
-            return ReferenceEquals(editor.SelectedObject, added);
+            return ReferenceEquals(workspace.Selection.Object, added);
         }
     }
 
@@ -125,21 +125,21 @@ public sealed class UserAndAgentCoresTests
 
         foreach (Func<RoomServices, RoomResult> make in makes)
         {
-            Assert.IsTrue(IsSelected(static editor => editor.Service<UserRoomServices>(), make));
-            Assert.IsFalse(IsSelected(static editor => editor.Service<AgentRoomServices>(), make));
+            Assert.IsTrue(IsSelected(static workspace => workspace.Get<UserRoomServices>(), make));
+            Assert.IsFalse(IsSelected(static workspace => workspace.Get<AgentRoomServices>(), make));
         }
 
-        static bool IsSelected(Func<Editor, RoomServices> getCores, Func<RoomServices, RoomResult> make)
+        static bool IsSelected(Func<Workspace, RoomServices> getCores, Func<RoomServices, RoomResult> make)
         {
-            using Editor editor = UndoTestSupport.CreateEditor();
-            Room before = editor.SelectedRoom;
+            using Workspace workspace = Workspace.Create();
+            Room before = workspace.Room;
 
-            Room made = editor.Level.Rooms[make(getCores(editor)).Room]!;
+            Room made = workspace.Level.Rooms[make(getCores(workspace)).Room]!;
 
             Assert.AreNotSame(before, made);
-            Assert.IsTrue(editor.SelectedRoom == made || editor.SelectedRoom == before);
+            Assert.IsTrue(workspace.Selection.Room == made || workspace.Selection.Room == before);
 
-            return editor.SelectedRoom == made;
+            return workspace.Selection.Room == made;
         }
     }
 

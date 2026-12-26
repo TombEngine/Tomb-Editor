@@ -24,17 +24,17 @@ public class AgentUndoTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
             var cell = new Cell();
 
-            rig.AddSet("test.set", "Set the cell", editor, cell);
+            rig.AddSet("test.set", "Set the cell", workspace, cell);
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 1).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 2).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 3).Outcome);
 
-            var history = editor.UndoManager.Bridge.History;
+            var history = workspace.Undo.Bridge.History;
 
             CollectionAssert.AreEqual(new[] { AgentRunOrigin.AgentAuthor, AgentRunOrigin.AgentAuthor, AgentRunOrigin.UserAuthor }, history.UndoAuthors.ToArray());
             CollectionAssert.AreEqual(new[] { "Agent: Set the cell", "Agent: Set the cell", "Set the cell" }, history.UndoDescriptions.ToArray(), "The user sees in the Edit menu which steps an agent made.");
@@ -65,11 +65,11 @@ public class AgentUndoTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
             var cell = new Cell();
 
-            rig.AddSet("test.set", "Set the cell", editor, cell);
+            rig.AddSet("test.set", "Set the cell", workspace, cell);
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 1).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 2).Outcome);
@@ -78,7 +78,7 @@ public class AgentUndoTests
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
             Assert.AreEqual(2, cell.Value, "Nothing was undone.");
-            Assert.AreEqual(2, editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+            Assert.AreEqual(2, workspace.Undo.Bridge.History.UndoDescriptions.Count);
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser(TombEditorUndoContributor.UndoId).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser(TombEditorUndoContributor.UndoId).Outcome);
@@ -91,11 +91,11 @@ public class AgentUndoTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
             var cell = new Cell();
 
-            rig.AddSet("test.set", "Set the cell", editor, cell);
+            rig.AddSet("test.set", "Set the cell", workspace, cell);
 
             for (int value = 1; value <= 3; value++)
                 Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", value).Outcome);
@@ -132,25 +132,25 @@ public class AgentUndoTests
 
         public CommandHost Host { get; }
 
-        public static Rig Create(Editor editor)
+        public static Rig Create(Workspace workspace)
         {
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-            services.AddStateOf(editor);
-            services.AddTombEditor(() => editor);
+            services.AddStateOf(workspace);
+            services.AddTombEditor();
 
             return new Rig(services.BuildServiceProvider());
         }
 
         // An Action that sets the cell to the value of its argument and pushes the step that restores it.
-        public void AddSet(string id, string title, Editor editor, Cell cell)
+        public void AddSet(string id, string title, Workspace workspace, Cell cell)
             => Host.Register("test", [CommandDescriptor.Create<SetArguments, int>(id, CommandKind.Action, (arguments, _, _) =>
             {
                 int before = cell.Value;
 
                 cell.Set(arguments.Value);
-                editor.UndoManager.Push(cell.Instance(before));
+                workspace.Undo.Push(cell.Instance(before));
 
                 return Task.FromResult(arguments.Value);
             }).WithTitle(title)]);

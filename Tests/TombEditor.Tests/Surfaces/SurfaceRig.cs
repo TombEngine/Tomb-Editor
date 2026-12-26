@@ -98,6 +98,9 @@ internal sealed class SurfaceRig : IDisposable
     /// <summary>Gets the editor.</summary>
     public Editor Editor { get; }
 
+    /// <summary>Gets the services of the level.</summary>
+    public Workspace Workspace => Editor;
+
     /// <summary>Gets the context of the editor, whose posted callbacks run when the test pumps.</summary>
     public QueuedSynchronizationContext Context { get; }
 

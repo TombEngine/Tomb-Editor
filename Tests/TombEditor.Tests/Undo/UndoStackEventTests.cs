@@ -1,4 +1,6 @@
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Undo;
 
 namespace TombEditor.Tests.Undo;
 
@@ -9,16 +11,16 @@ public class UndoStackEventTests
     [TestMethod]
     public void StackEventReportsTheRedoStackForRedoReversible()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var events = new List<Editor.UndoStackChangedEvent>();
+        using var workspace = Workspace.Create();
+        var events = new List<UndoStackChangedMessage>();
 
-        editor.EditorEventRaised += eventObject =>
+        workspace.Hear(eventObject =>
         {
-            if (eventObject is Editor.UndoStackChangedEvent stackEvent)
+            if (eventObject is UndoStackChangedMessage stackEvent)
                 events.Add(stackEvent);
-        };
+        });
 
-        editor.Service<RoomNames>().Rename(editor.SelectedRoom, "Entrance");
+        workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
 
         // The undo stack holds a reversible step, the redo stack is empty.
         Assert.IsTrue(events[^1].UndoPossible);
@@ -26,7 +28,7 @@ public class UndoStackEventTests
         Assert.IsFalse(events[^1].RedoPossible);
         Assert.IsFalse(events[^1].RedoReversible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         // Now the redo stack holds the reversible step and the undo stack is empty.
         Assert.IsFalse(events[^1].UndoPossible);
