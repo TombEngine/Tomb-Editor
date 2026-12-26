@@ -65,20 +65,14 @@ internal static class WindowMouse
         Point ToClient(Point point)
             => source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point));
 
-        void MovePointer(Point point)
-        {
-            Point screen = element.PointToScreen(point);
-            SetCursorPos((int)screen.X, (int)screen.Y);
-        }
-
         GetCursorPos(out ScreenPoint previous);
-        MovePointer(from);
+        MovePointer(element, from);
         SetButton(LeftButton, isDown: true);
 
         try
         {
             Report(source, ToClient(from), "Activate, AbsoluteMove, Button1Press");
-            MovePointer(to);
+            MovePointer(element, to);
             Report(source, ToClient(to), "AbsoluteMove");
             SetButton(LeftButton, isDown: false);
             Report(source, ToClient(to), "Button1Release");
@@ -88,6 +82,50 @@ internal static class WindowMouse
             SetButton(LeftButton, isDown: false);
             SetCursorPos(previous.X, previous.Y);
         }
+    }
+
+    /// <summary>Presses a mouse button and holds it, so the moves that follow are a drag.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="point">The point on the element.</param>
+    /// <param name="right"><see langword="true"/> for the right button instead of the left one.</param>
+    public static void Press(Visual element, Point point, bool right = false)
+    {
+        MovePointer(element, point);
+        SetButton(right ? RightButton : LeftButton, isDown: true);
+        Report(element, point, right ? "Activate, AbsoluteMove, Button2Press" : "Activate, AbsoluteMove, Button1Press");
+    }
+
+    /// <summary>Moves the mouse to a point.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="point">The point on the element.</param>
+    public static void Move(Visual element, Point point)
+    {
+        MovePointer(element, point);
+        Report(element, point, "Activate, AbsoluteMove");
+    }
+
+    /// <summary>Releases a mouse button that is held.</summary>
+    /// <param name="element">The element, in a window that is shown.</param>
+    /// <param name="point">The point on the element.</param>
+    /// <param name="right"><see langword="true"/> for the right button instead of the left one.</param>
+    public static void Release(Visual element, Point point, bool right = false)
+    {
+        SetButton(right ? RightButton : LeftButton, isDown: false);
+        Report(element, point, right ? "Button2Release" : "Button1Release");
+    }
+
+    private static void MovePointer(Visual element, Point point)
+    {
+        Point screen = element.PointToScreen(point);
+
+        SetCursorPos((int)screen.X, (int)screen.Y);
+    }
+
+    private static void Report(Visual element, Point point, string actions)
+    {
+        PresentationSource source = PresentationSource.FromVisual(element);
+
+        Report(source, source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point)), actions);
     }
 
     /// <summary>Moves the mouse to a point and turns the wheel there.</summary>

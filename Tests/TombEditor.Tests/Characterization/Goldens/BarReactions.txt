@@ -1,0 +1,429 @@
+== another room is selected
+status.SelectedRoomText
+statistics.Groups Reset
+statistics.Groups Add x9
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a second room is selected with it
+event SelectedRoomsChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the first room is selected again
+status.SelectedRoomText
+statistics.Groups Reset
+statistics.Groups Add x9
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== sectors are selected
+status.SelectionAreaText
+status.SelectionSizeText
+event SelectedSectorsChangedEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a moveable is selected
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a ghost block is selected
+event SelectedObjectChangedEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a ghost block changes
+event HasUnsavedChangesChangedEvent
+event ObjectChangedEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== nothing is selected
+event SelectedObjectChangedEvent
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the name of the selected room changes
+status.SelectedRoomText
+event RoomPropertiesChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the properties of another room change
+event RoomPropertiesChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (1, 1) → (3, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the selected room moves
+status.SelectedRoomText
+status.SelectionAreaText
+timeline.CameraList Reset
+timeline.CameraList Add x2
+event RoomPositionChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== another room moves
+event RoomPositionChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the geometry of the selected room changes
+event RoomGeometryChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the geometry of another room changes
+event RoomGeometryChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the sectors of the selected room change
+event RoomSectorPropertiesChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the sectors of another room change
+event RoomSectorPropertiesChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the list of rooms changes
+event RoomListChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a saved copy is written
+status.AutosaveText
+event AutosaveEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== a saved copy cannot be written
+status.AutosaveText
+status.AutosaveFailed
+message Warning Autosave failed. Error: The disk is full. Restart Tomb Editor and continue from last valid version.
+event AutosaveEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / True
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the level gets a file name
+status.AutosaveText
+status.AutosaveFailed
+event LevelFileNameChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the level has changes
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
+timeline: 1 of 1 with 2
+
+== the step height changes
+statistics.StepHeightIndex
+event StepHeightChangedEvent
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the settings are applied
+statistics.Groups Reset
+statistics.Groups Add x9
+event ConfigurationChangedEvent
+map is drawn
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the settings of the toolbar are applied
+statistics.Groups Reset
+statistics.Groups Add x9
+event ConfigurationChangedEvent
+map is drawn
+toolbar is built
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the statistics are hidden
+statistics.Groups Reset
+statistics.Groups Add x9
+event ConfigurationChangedEvent
+map is drawn
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the map is shown
+message None 
+event ToolChangedEvent
+message Info Double click or Alt + click on the map to add or remove depth probe. Click and drag on the emptiness to start selection by area or use the middle mouse button. Selection can be changed using Ctrl or Shift. To copy rooms, press Ctrl while moving.
+statistics.Groups Reset
+statistics.Groups Add x9
+event ConfigurationChangedEvent
+event ModeChangedEvent
+map is drawn
+status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== another room is selected while the map is shown
+status.SelectionAreaText
+status.SelectionSizeText
+event SelectedSectorsChangedEvent
+status.SelectedRoomText
+statistics.Groups Reset
+statistics.Groups Add x9
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+map is drawn
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== a room moves while the map is shown
+event RoomPositionChangedEvent
+map is drawn
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the geometry of a room changes while the map is shown
+event RoomGeometryChangedEvent
+map is drawn
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the list of rooms changes while the map is shown
+event RoomListChangedEvent
+map is drawn
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== an object is selected while the map is shown
+event SelectedObjectChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== the map is hidden
+message None 
+event ToolChangedEvent
+event ModeChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== flyby cameras are added
+timeline.AvailableSequences Reset
+timeline.PlayheadSeconds
+timeline.CameraList Reset
+event SelectedObjectChangedEvent
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.AvailableSequences Add x2
+timeline.CameraList Reset
+timeline.CameraList Add x2
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+event ObjectChangedEvent x2
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1, 7 with 2
+
+== a flyby camera is selected
+timeline.CameraList Reset
+timeline.CameraList Add x2
+timeline.SelectedCamera
+timeline.CanEditProperties
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.CameraSpeed
+timeline.CameraFov
+timeline.CameraTimer
+timeline.SelectedCamera
+timeline.CanEditProperties
+timeline.PlayheadTimecode
+timeline.PlayheadSeconds
+event SelectedObjectChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 2
+
+== a flyby camera changes
+timeline.CameraList Reset
+timeline.CameraList Add x2
+timeline.CameraSpeed
+timeline.SelectedCamera
+timeline.CanEditProperties
+event ObjectChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 2
+
+== a flyby camera is removed
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+timeline.CameraList Reset
+timeline.CameraList Add
+event ObjectChangedEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 1
+
+== the preview of a flyby starts
+message Info Flyby sequence needs at least 2 cameras to play.
+event ToggleCameraPreviewEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 1
+
+== the preview of a flyby ends
+message Info Camera preview ended.
+event ToggleCameraPreviewEvent
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 1
+
+== the engine changes
+timeline.PlayheadTimecode
+timeline.PlayheadSeconds
+timeline.AvailableSequences Reset
+timeline.CameraList Reset
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.AvailableSequences Add x2
+timeline.CameraList Reset
+timeline.CameraList Add
+timeline.CameraSpeed
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.CameraList Reset
+timeline.CameraList Add
+timeline.SelectedCamera
+timeline.CanEditProperties
+statistics.Groups Reset
+statistics.Groups Add x9
+event GameVersionChangedEvent
+map is drawn
+status: Selected room: Name = Annex | Size = 6 x 6 | Pos = (8, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 7 of 1, 7 with 1
+
+== a second level opens
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+event UndoStackChangedEvent
+status.SelectedRoomText
+event SelectedLevelTextureChangedSetEvent
+timeline.AvailableSequences Reset
+timeline.CameraList Reset
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.AvailableSequences Add
+timeline.CameraList Reset
+timeline.CameraList Add x2
+timeline.CameraSpeed
+timeline.CameraFov
+timeline.CameraTimer
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.CameraList Reset
+timeline.CameraList Add x2
+timeline.SelectedCamera
+timeline.CanEditProperties
+statistics.Groups Reset
+statistics.Groups Add x9
+event LevelChangedEvent
+statistics.Groups Reset
+statistics.Groups Add x9
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+map is drawn
+status: Selected room: Name = Hall | Size = 8 x 8 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 1
+timeline: 1 of 1 with 2
+
+== a third level opens, which is almost empty
+timeline.SelectedCamera
+timeline.CanEditProperties
+event SelectedObjectChangedEvent
+event UndoStackChangedEvent
+status.SelectedRoomText
+event SelectedLevelTextureChangedSetEvent
+timeline.AvailableSequences Reset
+timeline.CameraList Reset
+timeline.SelectedSequence
+timeline.HasSequenceSelected
+timeline.CameraList Reset
+statistics.IsStepHeightVisible
+statistics.IsVisible
+statistics.Groups Reset
+statistics.Groups Add x9
+event LevelChangedEvent
+statistics.Groups Reset
+statistics.Groups Add x9
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+event RoomListChangedEvent
+event ResetCameraEvent
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+map is drawn
+status: Selected room: Name = Room 0 | Size = 18 x 18 | Pos = (0, 0, 0) | Floor = 0 | Ceiling = 12 / Area: None / Size: None /  / False
+statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / False False False 1
+timeline:  of  with 0
