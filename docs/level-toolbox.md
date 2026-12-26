@@ -279,6 +279,8 @@ stand on it. Decide first what carries her.
 - **Try many edits first:** `run_batch` with `preview`. It answers what each would do and changes nothing.
 - **Play the level** for what only the game shows: traps, timing, cameras, scripts. Do it on the side, muted, without
   disturbing the user. (guide: playing-the-level)
+- **Before you say that it is finished:** the review list.
+  (guide: before-you-say-that-a-level-is-finished)
 - **A changed wad:** save it in WadTool first, then `resources.reload`.
 
 ## Working with the user
