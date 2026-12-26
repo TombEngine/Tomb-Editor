@@ -50,8 +50,9 @@ command that does the whole job before many small steps. Each entry starts with 
   start on a level floor.
 - [TombEngine] **Fire, a torch, a jet of flame:** `FLAME_EMITTER`, switched on by a trigger. Rule: it brings its own
   sound and a flickering light, it burns Lara, and its tint (`objects.edit` `color`) colors flame and light. Add no
-  sound source, no light and no script to it. **A smaller fire:** `FLAME_EMITTER2`, OCB 0, 1, 3, 4 from large to
-  small. Rule: it burns nobody, and of these only OCB 0 has a light. (engine: objects)
+  sound source, no light and no script to it. Keep about half a sector free around it, and put none where a jump ends
+  or where she climbs up. **A smaller fire, or one that must not hurt:** `FLAME_EMITTER2`, OCB 0, 1, 3, 4 from large
+  to small. Rule: it burns nobody, and of these only OCB 0 has a light. (engine: objects)
 - [TombEngine] **Smoke, steam, bubbles, waterfall mist, shaking ground, a rope, a laser:** `SMOKE_EMITTER`,
   `WATERFALLMIST`, `EARTHQUAKE`, `ROPE` and the laser slots. Read the OCB first. (engine: objects)
 - [TombEngine] **Spikes, a rope or a fire that "is not there":** Rule: they sleep until a trigger switches them on.
@@ -69,6 +70,8 @@ command that does the whole job before many small steps. Each entry starts with 
 - [TR4, TR5] **Fire:** the flame emitter with a trigger. **Free movement:** an `ANIMATING` slot with an animation.
 - **An enemy:** place it, then wake it with a trigger that Lara meets a moment before. Check with `pathfinding.reach`
   that it can get to her.
+- **Other enemies or models in place of those that are there:** `objects.replace`. Rule: place, name and triggers stay;
+  health and damage are those of the new slot.
 
 ## Something to stand on
 
@@ -137,6 +140,8 @@ stand on it. Decide first what carries her.
 - **A sound that stays silent:** `level.check` with `sounds` tells whether its sample is missing or not selected.
 - [TombEngine] **The background of the level:** the ambient track in `Gameflow.lua`. **A sound at an exact moment of
   a scene:** the level script, called by an event set. (engine: the-lua-script-of-a-level)
+- [TombEngine] **Another background in one part of the level:** a volume on each side of its doorways whose event calls
+  `SetAmbientTrack`. (engine: ways-to-make-something-happen)
 - [TRX] **The background of the level:** `music_track` in the game flow. (engine: sound-and-music)
 - [TRNG] **The background of the level:** the track in its `Level=` line. (engine: rooms-camera-look-and-sound)
 
@@ -194,7 +199,8 @@ stand on it. Decide first what carries her.
 - **Webs, plants, bars, broken glass:** a picture with holes on a static mesh or on the faces of a portal. **Light
   beams, glass, glow:** `blendMode` `additive` where the engine has it. **Seen from both sides:** `doubleSided`.
 - **A sheet that changed on disk** is read again by itself; `resources.reload` does it at once. Rule: faces point at
-  places in the picture, so keep the places and add new tiles where it is empty.
+  places in the picture, so keep the places and add new tiles where it is empty. The sounds of
+  steps belong to places too: set them again for tiles that moved.
 - **After each change of shape:** read `newTriangles` and `untexturedFaces` in the answer, then run `level.check`
   with `untextured`. Rule: a face without a texture is a hole in the game. `textures.check` does not look for it.
 
@@ -220,7 +226,9 @@ stand on it. Decide first what carries her.
   above `opacity` `traversableFaces` (`objects.edit`), then texture it (`textures.apply` with `opening` `portal`). Do
   the same with the ceiling portal of the pool for the view from below.
 - **A window, a grate, bars, a fence:** a portal with faces. Rule: `solidFaces` is drawn and stops Lara,
-  `traversableFaces` is drawn and lets her through, `none` is open. It counts for one side: set both.
+  `traversableFaces` is drawn and lets her through, `none` is open. It counts for one side: set both. In a wall the
+  face is `wall_<Side>_Middle` (`textures.apply-faces`): texture it even when no check names it, since it can still have
+  an old tile.
 - **A current:** a sink with a trigger, see `rules.trigger-guide`. **Deadly ground:** `sectors.set-flag` `death`.
 - **Open sky:** ceiling and far walls with the invisible texture in a room with the flag `skybox` (`rooms.set-flag`),
   and a horizon in a wad. **Wind:** the flag `outside`.
@@ -271,6 +279,8 @@ stand on it. Decide first what carries her.
 - **Try many edits first:** `run_batch` with `preview`. It answers what each would do and changes nothing.
 - **Play the level** for what only the game shows: traps, timing, cameras, scripts. Do it on the side, muted, without
   disturbing the user. (guide: playing-the-level)
+- **Before you say that it is finished:** the review list.
+  (guide: before-you-say-that-a-level-is-finished)
 - **A changed wad:** save it in WadTool first, then `resources.reload`.
 
 ## Working with the user

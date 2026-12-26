@@ -5,8 +5,8 @@ takes no screen, keyboard or mouse from them, and its sound is muted. The short 
 of `rules.guide`; this guide tells how to do it.
 
 **Tried** means that more than sixty runs did it with Tomb Engine 2.0.2 on Windows. **Not tried** means that it is only an
-assumption or was only read in the source of the engine. The scripts at the end were written new after those runs. They
-were compiled and tried with stand-ins, but have **not run on Windows in this form yet**.
+assumption or was only read in the source of the engine. The scripts at the end ran as they stand here on Windows 11
+with the same engine, also for two games at the same time.
 
 ## When it is worth it
 
@@ -50,7 +50,21 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
   the last bit. Don't turn her during a jump (tried).
 - **Skipping ahead:** `Lara:SetPosition` with `false`, then the room with `Lara:SetRoomNumber`, then a standing animation (tried).
 - Each step ends with `OK` or `BAD` and has a limit of time. Without one, a robot that is stuck waits for ever.
+- **What an item of the inventory does**: call `TEN.Inventory.UseItem` with its slot while she has it. It does the same as
+  choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is
+  not used (tried).
 - `pcall` around each step writes a script error to the log. Without it the script of the level stops.
+- **It only walks.** When Lara starts in water, the test at the end of the file answers `BAD did not arrive` (tried):
+  put her on dry ground first, or write steps that swim.
+- **The name of the room in `put` must be the one that holds the place.** With another one she falls through the floor
+  and every later step fails (tried). Let a `picture` follow `put`: its line shows the height and the room.
+- **In a crawlspace** pushed keys do not turn her (tried).
+- **A key that is a letter**, pushed with `PushKey`, is not seen by `IsKeyHit` and `IsKeyHeld` (tried). When a script
+  waits for letters, let the robot write a line for each and press the real key from outside, as `play-test.ps1` does
+  for F12.
+- **To save and load in a test**: `TEN.Flow.SaveGame(slot)`, then `TEN.Flow.LoadGame(slot)`. Loading starts the script
+  and the robot from the first step again, so set a value in `LevelVars` before you save, and ask for it at the start
+  (tried).
 - After her death the game goes back to the title. Put what may kill her last, or into a run of its own.
 - Useful states of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
 
@@ -64,6 +78,8 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
 - The name of a picture is the time in seconds. Leave more than a second between two, or one is lost (tried).
 - For a view from a free place, move a camera of the level with `SetPosition` and call `Play` in each frame (tried). Give that
   camera the move timer 1 when it glides; `rules.engine-guide` says why.
+- **A dark room:** `TEN.Effects.EmitLight` beside the camera in each frame shows the shape of a model (tried). Judge its colors
+  without that light, which washes them out.
 - To see whether a camera moves evenly, write `TEN.View.GetCameraPosition()` in each frame and compare the steps.
 - `PrintWindow` gives an empty picture (tried). `SendInput` belongs to the desktop of the user: don't use it (not tried).
 - Read a long log whole by a script, and print only the lines that matter.
@@ -103,6 +119,10 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
   started at the back edge and jumped 0.1 sectors before the front edge got across. Try several take-off points and angles.
 - **False alarms.** The robot walks in a straight line, into pillars and holes. It stands a little too far from an item and reports
   that it cannot be taken. Look at a picture and try from several places before you call something a fault.
+- **A fault after a change can be older than the change.** Play the same steps with the version before it. When that one fails in
+  the same way, look at the test first.
+- **Old saved games.** After a change of the rooms, the models, the textures or the sounds the game refuses a saved game of the
+  level: make a new one for a test of loading.
 - **Skipping ahead leaves out triggers.** Spikes that a trigger in the room before switches on looked harmless. Start before that
   trigger.
 - **Picture before verdict.** A line of the log says what she did, not why.

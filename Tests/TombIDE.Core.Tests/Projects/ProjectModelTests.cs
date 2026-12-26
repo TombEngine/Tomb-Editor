@@ -268,33 +268,22 @@ public class ProjectModelTests
 	}
 
 	[TestMethod]
-	public void ListingTheLevelsAddsTheLevelsOfTheLevelsFolderThatTheProjectDoesNotList()
+	public void TheLevelsOfAProjectAreTheOnesOfItsProjectFileInTheirOrder()
 	{
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
-		ProjectDocument document = Documents.From(fixture);
 
-		// Unlisted: a folder with one .trlvl file. Skipped: no .trlvl, two of them, and one that is not XML.
 		FixtureProjects.WriteText(fixture.Root, "Levels/Found/project.trlvl", "<LevelProject><Name>Found Level</Name><StartupFile>Found.prj2</StartupFile></LevelProject>");
-		FixtureProjects.WriteText(fixture.Root, "Levels/Empty Folder/readme.txt");
-		FixtureProjects.WriteText(fixture.Root, "Levels/Two/a.trlvl", "<LevelProject><Name>A</Name></LevelProject>");
-		FixtureProjects.WriteText(fixture.Root, "Levels/Two/b.trlvl", "<LevelProject><Name>B</Name></LevelProject>");
-		FixtureProjects.WriteText(fixture.Root, "Levels/Broken/project.trlvl", "not xml");
 
-		var project = new Project(fixture.TrprojPath, document, EngineCatalog.BuiltIn.Get(EngineIds.Trle));
-		IReadOnlyList<ProjectLevel> levels = project.ListLevels();
+		IReadOnlyList<ProjectLevel> levels = Documents.ProjectOf(fixture).ListLevels();
 
-		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault", "Found Level" }, levels.Select(static level => level.Name).ToArray());
-		CollectionAssert.AreEqual(new[] { true, true, true, false }, levels.Select(static level => level.IsListed).ToArray());
-		CollectionAssert.AreEqual(new[] { false, false, true, false }, levels.Select(static level => level.IsExternal).ToArray());
-		Assert.AreEqual("Found.prj2", levels[3].StartupFile);
-		Assert.AreEqual("Levels/Found", fixture.Relative(levels[3].Directory));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, levels.Select(static level => level.Name).ToArray());
+		CollectionAssert.AreEqual(new[] { false, false, true }, levels.Select(static level => level.IsExternal).ToArray());
 	}
 
 	[TestMethod]
-	public void AListedLevelIsNotListedTwiceAndItsFileDoesNotOverrideTheProjectFile()
+	public void TheLevelFileOfAFolderDoesNotOverrideTheProjectFile()
 	{
-		// The project file wins for a level that it lists, like the legacy V1 read, which wrote its values into the level file.
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
 
@@ -322,32 +311,6 @@ public class ProjectModelTests
 		CollectionAssert.AreEqual(withoutFile, Scenarios.Snapshot(workspace.Root));
 		Assert.AreNotEqual(before.Length, withoutFile.Length);
 		Assert.IsFalse(File.Exists(fixture.Absolute("Levels/Salt Cellar/project.trlvl")), "The legacy V1 read wrote project.trlvl into the folder of every listed level.");
-	}
-
-	[TestMethod]
-	public void ALevelFileIsReadWithItsNameAndStartupFile()
-	{
-		using var workspace = new FixtureWorkspace();
-		string path = FixtureProjects.WriteText(workspace.Root, "Some Level/project.trlvl", "<?xml version=\"1.0\"?><LevelProject FileFormatVersion=\"1.0\"><Name>Tide Pool</Name><StartupFile>Tide.prj2</StartupFile></LevelProject>");
-
-		Assert.AreEqual(new LevelFile("Tide Pool", "Tide.prj2"), LevelFile.Read(path));
-
-		FixtureProjects.WriteText(workspace.Root, "Some Level/project.trlvl", "<LevelProject><StartupFile> </StartupFile></LevelProject>");
-
-		Assert.AreEqual(new LevelFile("Some Level", null), LevelFile.Read(path), "No name gives the folder name; a blank startup file is the latest file.");
-	}
-
-	[TestMethod]
-	public void ALevelFileWithADocumentTypeOrAnotherRootIsRejected()
-	{
-		using var workspace = new FixtureWorkspace();
-		string path = FixtureProjects.WriteText(workspace.Root, "L/project.trlvl", "<!DOCTYPE x [<!ENTITY e \"boom\">]><LevelProject><Name>&e;</Name></LevelProject>");
-
-		_ = Assert.ThrowsException<System.Xml.XmlException>(() => LevelFile.Read(path));
-
-		FixtureProjects.WriteText(workspace.Root, "L/project.trlvl", "<Project><Name>X</Name></Project>");
-
-		_ = Assert.ThrowsException<System.Xml.XmlException>(() => LevelFile.Read(path));
 	}
 
 	[TestMethod]

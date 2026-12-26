@@ -174,8 +174,6 @@ public sealed class LevelImporter : ILevelImporter
 			},
 			cancellationToken).ConfigureAwait(false);
 
-		LevelRecords.WriteLevelFile(folder, names.Name, startupFile);
-
 		var entry = new LevelEntry(names.Name, StoredPath.From(folder, project.Root), startupFile);
 		ProjectDocument document = await _documents.UpdateAsync(currentProject, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 

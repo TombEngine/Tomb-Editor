@@ -32,8 +32,10 @@ There are four, and they mix freely. An event runs a function of the level scrip
 - A volume has any size and turn. Its event set names who sets it off (`activators`: player, npcs, otherMoveables,
   statics, flybys). `physicalObjects` is there for later and does nothing yet.
 - A volume tests only its own room unless `detectInAdjacentRooms` is on: needed when it reaches over a portal.
-- *Enter* runs once, *inside* in every frame after it, *leave* a moment after the last contact. `callCounter` limits
-  how often an event runs; `enabled` switches it, also from a script.
+- *Enter* runs once, as soon as the box around Lara touches the volume, *inside* in every frame after it, *leave* a
+  moment after the last contact. `callCounter` limits how often an event runs; `enabled` switches it, also from a script.
+  The count belongs to the event set, not to the volume, and is kept in a saved game (`Game/control/volume.cpp`): several
+  volumes with one set and `callCounter` 1 play a piece of music once, whichever way she comes in.
 - A volume has no collision: Lara goes through it. In a room with a flip map it works only in the version that is active.
 - Without an event set, or with an event that names no function and has no nodes, nothing happens.
 - A trigger can call an event of a set too: `targetType` `volumeEvent` or `globalEvent`. The chosen event of a volume
@@ -47,6 +49,11 @@ Which to take is a suggestion, and one level can mix them:
   off: an enemy or an object that is active, a static mesh as it breaks, a flyby camera on its way.
 - It also suits what a script function does: a scene, staging, music, a camera at the right moment. Take it instead of
   asking for Lara's room or position in `OnLoop`, and instead of an object as a sign for the script (see `EARTHQUAKE`).
+- **A background of its own for a part of the level**: a volume on each side of the doorways between two parts, whose
+  *enter* event calls a function with `Sound.SetAmbientTrack` and the track of its side. The call does nothing while that
+  track is playing (`PlaySoundTrack`, `Sound/sound.cpp`), so the rooms further in need no volume.
+- **What happens only while she is in a place**, such as a camera that goes along with her or a glow, belongs in the
+  *inside* event. What waits for a clock or for the state of an object stays in `OnLoop`.
 - **The style of an old game is about look and play, not about old technique**: a level in the style of Tomb Raider 4
   can use volumes, unless the user wants classic triggers only.
 
@@ -88,8 +95,13 @@ Write a function into `LevelFuncs` with one of these names and the engine calls 
 
 - A function that an event set calls gets two arguments: the moveable that set it off, and the text of the event. The
   first is `nil` for a static mesh or a flyby camera. The name must stand directly in `LevelFuncs`.
+- **`LevelFuncs.Name` read in a script stands for the name, not for the function that is there now**
+  (`GetLevelFuncsMember`, `LogicHandler.cpp`). So a function that is kept from there and called by its own replacement
+  calls the replacement again, without end. Write it as a `local` function first and put that into `LevelFuncs`; the
+  replacement then calls the local one.
 - `Logic.AddCallback(Logic.CallbackPoint.PRE_LOOP, LevelFuncs.MyFunction)` adds further functions, `PRE_` or `POST_`,
-  for the same moments. `Logic.RemoveCallback` takes them away.
+  for the same moments. `Logic.RemoveCallback` takes them away. A saved game brings them back, so ask
+  `Logic.HasCallback` before you add one in `OnLoad`.
 - `Logic.HandleEvent(name, type, activator)` runs an event by name; `EnableEvent` and `DisableEvent` switch it.
 - For one moveable: `SetOnHit`, `SetOnKilled`, `SetOnLoop`, `SetOnCollidedWithObject`, `SetOnCollidedWithRoom`.
 
@@ -109,6 +121,8 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 
 - By name: `Objects.GetMoveableByName`, `GetStaticByName`, `GetRoomByName`, `GetVolumeByName`, `GetCameraByName`,
   `GetSinkByName`, `GetAIObjectByName`. By kind: `GetMoveablesBySlot`, `GetStaticsBySlot`, `GetRoomsByTag`.
+- Ask with the call of the right kind: `GetMoveableByName` with the name of a camera or a static mesh stops the script
+  with an error (`GetByName`, `ObjectsHandler.h`).
 - Give the names with `objects.rename` or `objects.generate-lua-names`. The object of Lara is there as `Lara`.
 - A new one: `Moveable(objectID, name, position, rotation, room, ...)`. Its slot must be in the wads of the level.
 
@@ -123,6 +137,7 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 | `GetHP`, `SetHP`, `GetOCB`, `SetOCB`, `SetItemFlags(value, index)` | health and the numbers that steer an object |
 | `SetProperty(name, value)`, `GetProperty(name)` | named settings, the newer way instead of an OCB |
 | `SetColor`, `SetScale`, `SwapMesh`, `SetMeshVisible`, `SetEffect` | looks only; a scale does not change collision |
+| `SetAdditionalJointRotation`, `SetJointOffset` | turn or move one bone, for the eye only; the bones that hang on it stay where they are, so each needs its own |
 | `GetScale` | a `Vec3`, also for a static mesh, where `SetScale` takes a number too: a script that calculates with the answer as with a number stops with an error |
 | `Shatter`, `Explode`, `Destroy` | away for good; the first two only if it is switched on, `Destroy` always |
 | `ShowInteractionHighlight([type])`, `HideInteractionHighlight()` | the action icon, for this frame only |
@@ -145,17 +160,55 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 - `Inventory`: `GiveItem`, `TakeItem`, `GetItemCount`, `SetItemCount`, `GetUsedItem`, `ClearUsedItem`. `UseItem`
   uses an item as if the player had chosen it, `LevelFuncs.OnUseItem` included; `SetUsedItem` only notes it as the last one
   that was used and calls no function.
+  For an item that only your script knows, call `ClearUsedItem` in `OnUseItem`, or Lara says "no" afterwards. With an
+  item of the engine the same call takes away what it normally does (`UseItem`, `Game/gui.cpp`).
 - `View`: `PlayFlyby(sequence)`, `FadeIn`, `FadeOut`, `SetCineBars`, `SetFOV`, `SetPostProcess`, `FlashScreen`,
   `PlayVideo`, `DisplaySprite`, `DisplayItem` (a model on the screen).
-- `Sound`: `PlayAudioTrack`, `SetAmbientTrack`, `StopAudioTracks`, `PlaySound(id, position)`.
+- `Sound`: `PlayAudioTrack`, `SetAmbientTrack`, `StopAudioTracks`, `PlaySound(id, position)`. Some sounds of the
+  catalog have a chance and stay silent now and then, without a word (`SoundEffect`, `Sound/sound.cpp`). When a sound
+  must come, ask `IsSoundPlaying(id)` and call `PlaySound` again, or play a track.
 - `Effects`: `EmitLight`, `EmitSpotLight`, `EmitParticle`, `EmitFire`, `EmitLightningArc`, `EmitShockwave`,
   `EmitWaterfallMist`, `MakeExplosion`, `MakeEarthquake` and more. The lasting ones are called in every frame.
   `EmitFire(position, size)` is only the picture of a fire for one frame: no sound, no light, no harm, no trigger, no color,
   and nothing to see in the editor. For a fire in the level place a `FLAME_EMITTER` (Traps and effects); keep `EmitFire` for what
   the object cannot do, such as a fire that a script moves.
-- `Strings.ShowString(DisplayString(...), seconds)` for text; `Input.IsKeyHit`, `IsKeyHeld`; `Collision.Probe` and
-  `Collision.Ray` to ask about floors, walls and lines of sight.
+  Many glowing particles in one place turn yellow and white, whatever their color (seen in the game): take few, and a
+  dark, pure color.
+- `Strings.ShowString(DisplayString(text, position, scale, color, translated, flags), seconds)` for text (with
+  `translated` true the text is a key of `Strings.lua`); `Input.IsKeyHit`, `IsKeyHeld`; `Collision.Probe` and `Collision.Ray` to
+  ask about floors, walls and lines of sight.
 - Ready modules: `require("Engine.Timer")`, `Engine.EventSequence`, `Engine.CustomBar`, `Engine.CustomDiary`.
+
+### A scene with a clock, and a room that changes in it
+
+For an event of a few seconds that a camera shows. Count its frames in `LevelVars`: a saved game keeps them, so the
+scene goes on after loading, while a `local` counter would be lost. Start it with the event set of a volume.
+
+```lua
+local LAST = 120  -- 30 frames are a second
+local CHANGE = 45 -- 1 hides the change in the cut of the camera, a later frame shows before and after
+
+LevelFuncs.StartScene = function()
+	if LevelVars.sceneFrame == nil then LevelVars.sceneFrame = 0 end
+end
+
+LevelFuncs.OnLoop = function()
+	local frame = LevelVars.sceneFrame
+
+	if frame == nil or frame >= LAST then return end
+
+	frame = frame + 1
+	LevelVars.sceneFrame = frame
+	TEN.Objects.GetCameraByName("scene_camera"):Play(TEN.Objects.GetMoveableByName("scene_target"))
+
+	if frame == CHANGE then TEN.Flow.FlipMap(1) end
+end
+```
+
+- The number stays at its last value, so the scene runs once and never flips the room back.
+- With the move timer 0 the camera cuts to its place. The room flips in a single frame: to hide it, flip while the
+  camera shows something else, or in the frame of the cut.
+- She can be hurt while the camera is away. Start it where nothing attacks her.
 
 ## Lara
 
@@ -170,6 +223,17 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 - **Death sectors** burn her only when her feet are on the real floor, not on a bridge above it.
 - **Room settings**: `DAMAGE` takes health all the time, `COLD` counts in water and shows the exposure bar, `WIND`
   moves hair and particles, quicksand is a room type. `Room:SetFlag` changes them while the game runs.
+
+- **Another figure or outfit for her**: `Lara:SetSkin(skin, joints, scream, hair1, hair2)` while the game runs, each a
+  slot of the wad or `nil` to leave it as it is. `Lara:GetSkin()` answers the five in a table, and a saved game keeps
+  them. (`LaraObject.cpp`)
+  - The slots have as many meshes as the ones of Lara, or the engine refuses with a line in the log. The `MESHSWAP`
+    slots are good for it. Build around her own bones, with parts that overlap a little at the joints.
+  - Give the slot of the skin for `scream` too: from there comes the head while she fires.
+  - The ponytail is tied to the corners of the head that `Hair[1].indices` of `Settings.lua` names by their numbers
+    (`mesh.getVertices` of WadTool). A new head needs its hair tie at these numbers, or other numbers there.
+  - With a weapon or a flare in her hand the engine shows the hand of that slot, such as `PISTOLS_ANIM`, with her old
+    skin. A copy of the slot with other hands and `Lara:SwapMesh` in a `POST_LOOP` callback change it.
 
 ## Objects
 
@@ -283,11 +347,17 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 - **A fire is an object, not a script.** `FLAME_EMITTER`, OCB 0 a fire, negative a jet: it brings its own sound and its own
   flickering light, sets Lara on fire, and she can light a torch at it or light it with her torch. **Place no sound source and
   no light beside it.** Its model is never drawn in the game. It burns while a trigger has it switched on, or from the start with
-  all `codeBits` set on the object (`Objects/Effects/flame_emitters.cpp`).
+  all `codeBits` set on the object (`Objects/Effects/flame_emitters.cpp`). The flame starts 64 units above the object, and with
+  OCB 0 it has one size.
+- **Lara catches fire beside a `FLAME_EMITTER`, not only in it**: her box has to come within 128 units of it. In a level
+  that was played she caught fire at up to about 0.4 sectors from the middle when she ran straight at it, and the solid bowl
+  around the flame did not protect her. Half a sector was enough. So put none where she cannot steer: where a jump or a slide
+  ends, at an edge that she climbs, beside a lever. Take a `FLAME_EMITTER2` there.
 - `FLAME_EMITTER2`: size by OCB 0, 1, 3, 4 (2 creeps along the floor, against the way it is turned); a negative number flips
   that group once. It has the sound at every size, but a light only with OCB 0 and 2, and it sets nobody on fire by itself. Turned by
   0, 90, 180 or 270 degrees, it burns a quarter of a sector ahead of its place, the way it is turned (80 units with OCB 2).
 - **A colored fire needs no script either**: the color of a `FLAME_EMITTER` or `FLAME_EMITTER2` colors its flame and its light.
+  `SetColor` changes it while the game runs.
 - `SMOKE_EMITTER`: 0 smoke, other numbers steam jets, a negative one harmless; under water bubbles.
 - `WATERFALLMIST`: the last two digits of the OCB are the size, the hundreds the width in units: 1064 is one sector
   wide. **The last two digits must not be 00** (100, 1000): the game hangs in an endless loop. OCB 0 is fine.
@@ -296,6 +366,8 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
   **Never use one as a sign for a script**: flip effect 7 (`RubbleFX`, `Game/control/flipeffect.cpp`) shakes the camera,
   but in a level with an `EARTHQUAKE` it switches on the first one instead. Doors play that effect: in the stock wad of
   TombEngine the closing animation of `DOOR_TYPE1`, `DOOR_TYPE4`, `DOOR_TYPE5` and `DOOR_TYPE8` to `DOOR_TYPE11` does.
+  Better signs: the state of the switch (`GetState`), a hole that is filled (its `GetObjectID` goes from
+  `PUZZLE_HOLE1` to `PUZZLE_DONE1`), or a value of your own in `LevelVars`.
 - `ANIMATING1` to `128` play their animation when triggered; OCB 2 hides them again after an antitrigger.
 
 ### Enemies
@@ -383,6 +455,9 @@ level script and not only into `OnStart`.
   after the script has run: a new one set later is ignored.
 - **Settings that a script changed are not in a saved game**: after a load and at the next level those of the files
   are back. Level fields (fog, sky, weather) are saved; they go back to `Gameflow.lua` only at a new level.
+- **A saved game of a level is refused after its rooms, models, textures or sounds were changed and compiled again**, and the
+  game goes back to the title. `OnLoop` runs once before that without `OnStart` or `OnLoad` (`InitializeOrLoadGame`,
+  `Game/control/control.cpp`), so a script that counts on its `LevelVars` can stop there with an error that means nothing.
 - **A flip keeps** every moveable where it is. Bridges and closed trapdoors go on being a floor. It exchanges shape,
   statics, lights, triggers and volumes.
 - **An antitrigger does not flip back.** With the target `flipMap` it does the same as a trigger; use `flipOff`.

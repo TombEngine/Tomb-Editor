@@ -199,7 +199,6 @@ public class LevelFormPagesTests
 		string folder = Path.Combine(session.Session.Project.LevelsDirectory, "Root Cellars");
 
 		Assert.IsTrue(File.Exists(Path.Combine(folder, "Root_Cellars.prj2")), "The level file is made from the template of the engine.");
-		Assert.IsTrue(File.Exists(Path.Combine(folder, "project.trlvl")));
 		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name, "The level is at the end of the list.");
 		Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId, "The page went back to the Level Manager.");
 		Assert.AreSame(levels, session.CurrentPage);

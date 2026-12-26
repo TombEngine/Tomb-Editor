@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 83 of them fixed, 13 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 84 of them fixed, 13 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -402,7 +402,7 @@ Details: [tombide.md](tombide.md)
 | 21 | "Which projects are open" is worked out four times, and compared with case | cleanup | S | open |
 | 22 | `RefuseWhileBusy()` is wrapped again in about nine classes | cleanup | S | open |
 | 23 | File names of the program are repeated and compared in different ways | cleanup | S | open |
-| 24 | Writing the .trlvl file may fail in three places and not in the fourth | minor | S | open |
+| 24 | Writing the .trlvl file may fail in three places and not in the fourth | minor | S | **fixed** (the file is not written any more) |
 | 25 | Small remains | cleanup | S | open |
 | 26 | The bags of services are handed to pages that need two of them | cleanup | M | open |
 | 27 | Closing several projects can stop half way | minor | M | open |

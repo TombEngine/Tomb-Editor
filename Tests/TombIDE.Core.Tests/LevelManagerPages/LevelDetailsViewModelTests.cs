@@ -121,7 +121,7 @@ public class LevelDetailsViewModelTests
 	}
 
 	[TestMethod]
-	public async Task ChoosingAFileWritesItsNameAndTheLevelFile()
+	public async Task ChoosingAFileWritesItsName()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
 		string folder = page.List.Items[0].Level.Directory;
@@ -135,7 +135,6 @@ public class LevelDetailsViewModelTests
 		Assert.AreEqual("Moss Garden night.prj2", StartupFileOf(session, "Moss Garden"));
 		Assert.AreEqual("Moss Garden night.prj2", page.Details.SelectedFile?.Name, "The grid shows the choice after the list was read again.");
 		Assert.AreEqual("Moss Garden", page.List.SelectedRow?.Name, "The level stays selected after the choice is written.");
-		Assert.IsTrue(File.ReadAllText(Path.Combine(folder, "project.trlvl")).Contains("Moss Garden night.prj2", StringComparison.Ordinal), "The level file has the choice as well, for the releases that read it.");
 
 		await page.Details.ChooseFileAsync(null);
 

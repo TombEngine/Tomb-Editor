@@ -74,8 +74,6 @@ public sealed class LevelCreator : ILevelCreator
 
 			await Task.Run(() => Prj2Template.Write(Path.Combine(folder, dataFileName + Prj2Files.Extension), project, dataFileName), cancellationToken).ConfigureAwait(false);
 
-			LevelFile.Write(Path.Combine(folder, LevelFile.DefaultFileName), name, null);
-
 			var entry = new LevelEntry(name, StoredPath.From(folder, project.Root), null);
 			ProjectDocument document = await _documents.UpdateAsync(currentProject, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 

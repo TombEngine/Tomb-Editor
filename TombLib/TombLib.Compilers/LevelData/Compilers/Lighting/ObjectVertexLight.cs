@@ -25,7 +25,7 @@ public abstract class ObjectVertexLight
         Room = instance.Room;
         _source = source;
         _settings = Room.Level.Settings;
-        _classicRules = CompilerChoice.IsTombEngine(Room.Level) ? null : ClassicShadeColorRules.For(_settings);
+        _classicRules = CompilerChoice.UsesTombEngineCompiler(_settings) ? null : ClassicShadeColorRules.For(_settings);
     }
 
     /// <summary>

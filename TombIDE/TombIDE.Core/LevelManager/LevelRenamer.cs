@@ -95,9 +95,6 @@ public sealed class LevelRenamer : ILevelRenamer
 			int written = LevelRecords.IndexOfFolder(document, project.Root, folder);
 			LevelEntry result = written >= 0 ? document.Levels[written] : renamed;
 
-			// The level file in the folder names the level too (the older releases read it, and the scan of the levels folder does).
-			TryWriteLevelFile(folder, newName, result.StartupFile);
-
 			Project changed = currentProject().WithDocument(document);
 
 			return new LevelRenameResult(changed, LevelRecords.ToLevel(changed, result), ChangesMade: true, ScriptRenameNeeded: nameChanged && request.RenameScriptEntries, oldName, newName);
@@ -123,18 +120,6 @@ public sealed class LevelRenamer : ILevelRenamer
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			throw new LevelOperationException(LevelProblem.FolderLocked, oldFolder, "The level folder cannot be renamed (a file in it is in use?): " + exception.Message, exception);
-		}
-	}
-
-	private static void TryWriteLevelFile(string folder, string name, string? startupFile)
-	{
-		try
-		{
-			LevelRecords.WriteLevelFile(folder, name, startupFile);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The project file has the new name; the level file only helps the releases that read it.
 		}
 	}
 }

@@ -145,15 +145,6 @@ public sealed class LevelListService : ILevelList
 			},
 			cancellationToken).ConfigureAwait(false);
 
-		try
-		{
-			LevelRecords.WriteLevelFile(level.Directory, changedEntry.Name, fileName);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The project file has the choice; the level file only helps the releases that read it.
-		}
-
 		return new LevelFileChange(changed, LevelRecords.ToLevel(changed, changedEntry));
 	}
 

@@ -169,6 +169,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.
 - **`Wad2Writer._filename` is static**: `SaveToStream` writes texture paths against the file that was saved last.
+- **The import of a 3D file leaves out faces with more than four corners and says nothing**, `mesh.import` as well as the window
+  (`AssimpImporter.ReadFaces`). Such a face could be cut into triangles, or at least be counted in the answer.
 - **The mesh export reads the live mesh on a worker** (`WadMeshFiles.ExportInBackground`). An edit during a long export
   can give a broken file; export a copy.
 
@@ -331,7 +333,13 @@ references](agents) list; the entries below are wider than one command.
 - `level.compile` answers warnings as text without room and sector, takes no output path, and `level.compile-log` does
   not know the compiles of the menu. What the compiler checks on its own is not in `level.check` (`LevelChecks`).
 - `sounds.list` answers the number of samples of a sound but not their names (small).
-- Event set nodes are replaced as whole chains (large; probably not worth it).
+- Event set nodes are replaced as whole chains (large; probably not worth it). A smaller step: `eventSets.add` could make a chain
+  of one node with its values, such as the one that plays a track. Then music needs no Lua, and the user can change it in the
+  event set window.
+- `lights.list`, `portals.list`, `triggers.list` and `volumes.list` answer two kinds of `fingerprint`: each entry has the one of
+  the object list of its room, which the objects commands take, and the answer has one of its own values
+  (`LevelInfoServices`), which they refuse with "the room changed; list again". Another name for the second, or a refusal that
+  tells the two apart, would help.
 - `lights.check`, `textures.check` and `textures.tiles` use thresholds that were chosen by judgment
   (`LightingThresholds`) and never tuned on a real level.
 - The spatial queries, `level.playability` and `pathfinding.*` do not model everything: monkey swings, ropes, poles,
@@ -393,6 +401,14 @@ The most useful first. Nothing of it is begun.
   instead is told in [seam-repair.md](seam-repair.md).
 - **Divisions that nothing needs**, as information in `level.check`: no corner of a neighbor at that height, and the same texture runs through on
   both sides. With it a command that takes one division away; today only `geometry.reset` does, and it sets back the whole sector.
+- **`volumes.add` with an area and a name.** It takes one sector and puts the volume on its middle, and `size` is only its size. So
+  each volume beside a doorway takes four calls: add, `objects.rename`, `objects.list`, `objects.move`. Two corners in parts of
+  a sector, a lower and an upper height, and the Lua name would make it one (`AddVolumeArguments`).
+- **The openings with the textures around them**: `portals.list` with the faces that touch each opening on both sides and their
+  areas, to find the doorways where one kind of wall stops dead at another. `textures.check` does not look for that.
+- **The faces that a portal shows after `opacity`**: `objects.edit` could name them with their heights, as the shape commands name
+  `untexturedFaces`. A face in a wall opening can keep a tile from before the portal, stretched over the new height, and no
+  check calls it bare.
 - **Move a strip of sectors by one**, with its portal, its heights and its textures, for example a doorway along its wall. Today that is a few hundred
   calls, because each height that `sectors.get` answers has to become a distance first (exact heights, below, are the other half of it).
 - **Whether an obstacle can be skipped**: `level.playability` with one way taken out, such as a sector or a ledge that Lara is meant to need.
@@ -418,6 +434,9 @@ The most useful first. Nothing of it is begun.
 - **One check after a change of the shape**: cracks and bare faces (`level.check` does both), squeezed tiles, and objects that now hang in the air or lie in
   the ground, for one room.
 - **An index by wish** in the building guide ("a slope around a corner", "a hidden crawl way", "a broken wall") with the commands for each.
+- **The length of a flyby sequence**, in frames, in the answer of `flybys.list`. Today the right speed is found by playing.
+- The order of that agent after the whole level: the texture kept when a wall is divided, exact heights, one check after a change of the shape,
+  tiles that belong together, objects in the air, and a picture of an object from all sides.
 - Suspected only: two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark; the next ones were right.
   It did not come back in two tries.
 - **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
@@ -438,6 +457,10 @@ The most useful first. Nothing of it is begun.
 ### WadTool
 
 - Not covered: the import of a skin mesh, moving vertices and posing with the gizmo. Fine editing is left to Blender on purpose.
+- `textures.list` names the same picture once for each import that brought it (`WadObjectEdits.GetTextures` compares references), so
+  `texture.replace` changes only the bone of one import. The wad file holds it once (`Wad2.MeshTexturesUnique`), and after it is
+  opened again the list does too. The import could take the picture that is there, with `Wad2.MergeSimilarTextures`.
+- No call imports a whole figure: `mesh.import` takes one file and one bone. A list of files with their bones would do.
 - An image file cannot be the source of an animated frame, and bones that vertices are weighted to cannot change their number:
   the save drops the first, and the skeleton editor has no code for the second.
 - The key frame tools of the animation editor do not move the animation commands, the state change ranges and the incoming
@@ -461,6 +484,8 @@ The most useful first. Nothing of it is begun.
 - `ProjectAgentReference` passes a null shell to the contributors; a narrow interface of `ShellViewModel` would end
   that.
 - No end-to-end test drives the projects bridge.
+- **A changed order of the levels** leaves old saved games that do not fit any more, because they hold the number of their level (`savegame.cpp` of
+  TombEngine), and TombIDE says nothing. A note at the build or at the move of a level would do.
 
 ## Compilers and TombLib
 

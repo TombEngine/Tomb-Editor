@@ -111,39 +111,4 @@ public class UnreadableFolderTests
 		Assert.IsNull(project.FindMainScript());
 		Assert.AreEqual(ProjectProblem.MainScriptMissing, project.FindProblem());
 	}
-
-	[TestMethod]
-	public void ALevelsFolderThatCannotBeListedHasOnlyTheLevelsThatTheProjectFileLists()
-	{
-		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
-		Project project = Documents.ProjectOf(fixture);
-
-		FixtureProjects.WriteText(fixture.Root, "Levels/Unlisted/project.trlvl", "<LevelProject><Name>Unlisted</Name></LevelProject>");
-
-		string[] listed = [.. project.Document.Levels.Select(static level => level.Name)];
-
-		CollectionAssert.Contains(project.ListLevels().Select(static level => level.Name).ToArray(), "Unlisted");
-
-		using UnreadableFolder levels = UnreadableFolder.Create(fixture.Absolute("Levels"));
-
-		CollectionAssert.AreEqual(listed, project.ListLevels().Select(static level => level.Name).ToArray());
-	}
-
-	[TestMethod]
-	public void ALevelFolderThatCannotBeListedIsNotALevel()
-	{
-		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
-
-		FixtureProjects.WriteText(fixture.Root, "Levels/Unlisted/project.trlvl", "<LevelProject><Name>Unlisted</Name></LevelProject>");
-
-		Project project = new(fixture.Absolute("Fixture Project.trproj"), new ProjectDocument { Name = "Fixture Project", Engine = EngineIds.Trle }, EngineCatalog.BuiltIn.Get(EngineIds.Trle));
-
-		CollectionAssert.Contains(project.ListLevels().Select(static level => level.Name).ToArray(), "Unlisted");
-
-		using UnreadableFolder unlisted = UnreadableFolder.Create(fixture.Absolute("Levels/Unlisted"));
-
-		CollectionAssert.DoesNotContain(project.ListLevels().Select(static level => level.Name).ToArray(), "Unlisted");
-	}
 }

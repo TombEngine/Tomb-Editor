@@ -59,7 +59,7 @@ public class LevelResourcesTests
 	{
 		Project project = CreateProject();
 		string prj2 = WriteLevelWithResources(project, "Resourceful", withWad: true);
-		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(prj2) ?? string.Empty, null, IsListed: true, IsExternal: false);
+		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(prj2) ?? string.Empty, null, IsExternal: false);
 
 		LevelResourceList resources = await LevelResources.ReadAsync(level);
 
@@ -76,7 +76,7 @@ public class LevelResourcesTests
 		Project project = CreateProject();
 		string withResources = WriteLevelWithResources(project, "Resourceful", withWad: false);
 		string empty = Prj2Fixtures.Write(Path.Combine(project.LevelsDirectory, "Resourceful", "Plain.prj2"));
-		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(withResources) ?? string.Empty, "Plain.prj2", IsListed: true, IsExternal: false);
+		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(withResources) ?? string.Empty, "Plain.prj2", IsExternal: false);
 
 		LevelResourceList ofMainFile = await LevelResources.ReadAsync(level);
 		LevelResourceList ofNamedFile = await LevelResources.ReadAsync(level, withResources);
@@ -95,8 +95,8 @@ public class LevelResourcesTests
 		_ = Directory.CreateDirectory(folder);
 		File.WriteAllText(Path.Combine(folder, "Broken.prj2"), "not a level");
 
-		var broken = new ProjectLevel("Broken", folder, null, IsListed: true, IsExternal: false);
-		var none = new ProjectLevel("None", Path.Combine(project.LevelsDirectory, "None"), null, IsListed: true, IsExternal: false);
+		var broken = new ProjectLevel("Broken", folder, null, IsExternal: false);
+		var none = new ProjectLevel("None", Path.Combine(project.LevelsDirectory, "None"), null, IsExternal: false);
 
 		Assert.IsTrue((await LevelResources.ReadAsync(broken)).IsEmpty);
 		Assert.IsTrue((await LevelResources.ReadAsync(none)).IsEmpty);
@@ -107,7 +107,7 @@ public class LevelResourcesTests
 	{
 		Project project = CreateProject();
 		string prj2 = WriteLevelWithResources(project, "Resourceful", withWad: true);
-		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(prj2) ?? string.Empty, null, IsListed: true, IsExternal: false);
+		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(prj2) ?? string.Empty, null, IsExternal: false);
 		LevelResourceListing listing = await LevelResources.ListAsync(level);
 
 		Assert.AreEqual(2, listing.Textures.Count);

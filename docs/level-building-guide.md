@@ -74,6 +74,8 @@ to write them, write the file at the path that the answer names, also when it do
    are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
 9. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
    unsaved changes out. See Playing the level.
+10. Go through "Before you say that a level is finished", the last section of this guide. Read it before you plan,
+    too: most of its points are cheaper to avoid than to repair.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
@@ -105,7 +107,9 @@ how to do it, with scripts to copy; read it before you play for the first time.
 - **Ask before you build a room again that somebody may have edited.** `rooms.build` replaces the shape of the whole
   room, work done by hand included. Read the room first (`rooms.map`), and prefer small edits to a new blueprint.
 - **Keep the places of the tiles** when you change the picture of a texture sheet: the faces and the animated textures
-  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty.
+  point at places in the picture, not at what is drawn there. Add new tiles where the sheet is empty, or make the picture
+  longer at its lower end. The sounds of the ground and the bump levels belong to places too: when a tile did move, set them
+  again (see Sounds of the ground).
 - **Some commands must not run twice**, for example when an answer did not come. Read the state first, then do what is
   still missing:
   - They add once more: `objects.add`, `objects.duplicate`, `lights.add`, `triggers.add`, `volumes.add`, `flybys.add`,
@@ -596,9 +600,9 @@ such as a pane of glass over a pool, use one of these:
 
 **Clutter must not stop Lara.** What looks as if one could walk over it gets no collision: rubble, small stones, bones,
 leaves, planks or shards on a way that she takes. She then walks through it, so keep it so low that her feet do not vanish in
-it, and out of the middle of the way when it is higher. What looks like an obstacle stays solid: a statue, a column, a crate,
-a boulder, furniture. **Whatever she shall walk on top of is made of sectors**, raised or sloped; models on it are only
-decoration, without collision and close to the surface.
+it, and out of the middle of the way and of the mouth of a crawlspace when it is higher. What looks like an obstacle stays
+solid: a statue, a column, a crate, a boulder, furniture. **Whatever she shall walk on top of is made of sectors**, raised or
+sloped; models on it are only decoration, without collision and close to the surface.
 
 - **Look for it**: `space.route` and `level.playability` do not see static meshes. `objects.list` answers where they stand, but
   not how large they are; WadTool answers `static.collisionBox` in `object.get`. Compare the two along each main way, or walk it
@@ -635,7 +639,8 @@ of a room too.
   and `wallSides`. Never choose the tile of each face by chance: two tiles that do not join make a seam at every edge.
   Variation is a patch of a few faces with a tile that joins, or a single object.
 - **A picture larger than a sector**: `alignment` stretch lays one texture `area` across several sectors or up a wall
-  that is divided into faces.
+  that is divided into faces. When you paint one for a place, such as worked stone that breaks off into rock, paint the
+  whole wall and not each face: where the tiles beside it have 64 pixels for a sector, 16 are a click.
 - **A face lower than its tile**: with the whole tile the picture is squeezed, with a cut `area` it ends in the middle.
   Cut along a line of the picture (a row of bricks, the edge of a frame), take a tile made for that height, or a plain
   one. `uvMode` fit cuts only for slopes, not for low faces.
@@ -651,6 +656,9 @@ of a room too.
 - **Look with `textured` shading for faults and with `lit` for the mood**: a dark room hides a wrong tile. `statics` false takes
   a light beam or another static mesh out of the way of the picture. Two kinds of rock with a different tint look like a hard cut
   side by side.
+- **Look the way Lara does**: a row of pictures along the way, the camera (`position` of `view.look`) about 700 units above the
+  floor and the `target` at the next point. From above a ceiling or outside of a room one sees missing walls that are no
+  fault.
 
 ## Sounds of the ground
 
@@ -661,13 +669,16 @@ The other engines have one sound for every floor.
   with the squares of the sheet. `textures.get-tile-maps` reads what is set. Without it everything sounds like stone.
 - The sound belongs to the squares of the texture (64 pixels each), not to a face or a room. Every floor with this texture
   has it, in every room.
+- It also stays at its place in the picture: after tiles changed places there, sand can sound like stone, and no check says so.
+  Read the sounds with `textures.get-tile-maps` and set them again.
 - A sector has one sound: that of the texture of its floor. On a slope or a split floor of two textures the first triangle
   decides, so take textures of the same kind there.
 - Take the standard sounds: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, old wood, old
   metal. Custom sounds need sounds of their own, so use them only when the user asks.
 - **Footprints** come with the sound. TombEngine draws them on mud, snow, sand and gravel for some seconds, when the wad has
-  the sprites for them (`MISC_SPRITES`), and not on bridges (`Game/effects/footprint.cpp`). TR3 and TR3X draw them on mud,
-  snow, sand, gravel and ice (TRX `game/fx/footprint.c`). There is nothing to place and no script to write.
+  the sprites for them (1 and 2 of `MISC_SPRITES`, left and right, the same for every floor), and not on bridges
+  (`Game/effects/footprint.cpp`). TR3 and TR3X draw them on mud, snow, sand, gravel and ice (TRX `game/fx/footprint.c`).
+  There is nothing to place and no script to write.
 
 ## Lighting
 
@@ -698,3 +709,83 @@ The other engines have one sound for every floor.
 - **Light count**: the classic engines take at most `roomLightCount` (20) dynamic lights in a room (`rules.get`).
 - **Check**: `lights.relight` bakes the rooms, `lights.levels` and `lights.check` estimate the light and report rooms
   that are too dark or flat, and `view.look` with lit shading shows the result.
+
+## Before you say that a level is finished
+
+The checks of the editor find holes and wrong numbers. What looks odd, plays badly or can be skipped shows only in
+pictures and in the game. Go through this list for each room that you built: once when it has its textures, and once
+more after the last change. What the user or the notes of the builder want otherwise is no fault.
+
+Take the pictures from the height of Lara's eyes (see Textures that run on): one from each entrance, one from the
+middle, one back to the door.
+
+**Shape**
+
+- Size: put the floor, the height and the longest view of each room beside a room with the same task in a level that
+  the user likes. In two levels that players liked, the longest view of the usual room was 6 to 10 sectors, about 40
+  percent of the floor sloped, and 100 sectors held 13 to 28 objects. A starting point, not a rule.
+- Can you say in one sentence what each room was for, and what the eye meets first in it?
+- Slopes and broken ground lie where something happened, in one movement over several sectors. A small step at every
+  corner looks like noise. What is meant to be level is level: `rooms.map` shows the odd heights.
+- The floor on both sides of a doorway is level or a stair, and the sector beside it is free of pillars.
+- Path, door and the thing at the end of the view share one axis. Walls between two rooms do not look like paper.
+- A hole in a ceiling or a wall has a reason that can be seen: rubble below it, roots, a grille.
+
+**Textures**
+
+- `level.check` with `untextured` and `seams`, then `textures.check`: read its stretched and turned faces one by one.
+- Look at whole walls with `textured` shading: stones cut off at the edge of a tile, a plain strip that looks like a
+  hole, one kind of stone that stops dead at another in a doorway.
+- A picture, a relief or a sign lies on a wall that is whole, flat and as large as the picture. Pictures on the floor
+  stand upright for somebody who comes in.
+- One room has one age: no clean floor under a worn wall. No motif so often that one starts to count it.
+- The frames of each animated texture are still on the right tiles (`textures.list`), and the ground sounds right.
+
+**Objects**
+
+- Look at every kind of model from the front, from behind and from below, for open sides and for faces seen from the
+  wrong side. After a change of one figure look at all its relatives: broken, small, as a pickup, in the inventory.
+- Objects stand on something. A lifted pickup shows only in the game.
+- In the game, watch her hands at each lever, keyhole, pushable and pickup. The wall behind a lever or a keyhole is
+  whole.
+- Watch each door halfway and fully open, from both sides: it does not flicker and does not stick out anywhere.
+- She does not walk through what is large and solid, and small clutter does not stop her (see Floors that open).
+
+**Light and water**
+
+- For each light, can you point at where it comes from? A shaft of light begins at an opening and ends in a bright
+  patch of its own color. Each room has a brightest place and a dark part (`lights.levels`).
+- A flame sits in the middle of its bowl, a waterfall starts at a mouth and ends in water, spikes and darts come from
+  holes.
+- Look at water from above, from its surface and from below, and through every opening of a room that is flooded: no
+  dry room stands beside a wall of water. Compare both versions of a flip room face by face.
+
+**The way**
+
+- Try to get the reward without the puzzle: `space.jump` from each ledge, then the longest jumps in the game, also at
+  an angle. Walk every one-way corridor from its end.
+- Leave each puzzle without its reward, or half done. Can she come back?
+- Let every timer run out once, then do it again.
+- Fall into every pit: it kills, or it has a way out and best a small reward as well.
+- Crawl through each crawlspace both ways and stand up at both ends.
+- Play the parts of the level in another order, and come back to each after all is done. Nothing starts a second time,
+  and nothing else starts it.
+- No single move goes on for much more than 6 sectors without something new, such as a view, a trap or a rest.
+- Save and load in the game at each kind of place, also in the middle of a scene.
+
+**Cameras and sound**
+
+- What a lever did is in sight or shown by a camera for 2 to 4 seconds. The lock gives a hint where its key is.
+- After each camera and each scene the view comes back to her, and she can move.
+- Each part of the level has a soft background, and music only for moments. Read the log of the game for sounds that
+  are missing. Whether a sound can be heard and fits is a question for the user.
+
+**The world outside**
+
+- From every place that she can reach, also through windows and over walls, the view ends at something: hills, trees,
+  a higher wall, the sky. Turn the camera there in the game, too.
+- Trees near the way have a body, and those made of crossed planes stand far off. No tree or lamp hangs in the air.
+- A house has the same walls, windows and roof from inside and from outside.
+
+**Then report** what was played, on which build and with which help, such as refilled health, and what nobody has
+tried. "It can be finished" and "it looks right" are two things, and each needs its own look.
