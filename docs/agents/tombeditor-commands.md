@@ -1730,7 +1730,7 @@ Reads the guide on what the engine of this level can do, once per session before
 
 **Design guide**. Query: it reads and never asks.
 
-Lists the guides on how the levels of a game are designed, or reads one: what fills a level, jumps and climbs, finding the way, rooms, keys and secrets, enemies, light and textures, with the numbers that are usual. Without guide it answers the list, each with when to use it. Read one only when the user wants a level in that style, or a classic level: the numbers show what is usual in that game, not what is right, and the wish of the user and the notes of the level come first. Answers the guide in Markdown with its sections; pass section to read one again.
+Lists the guides on how the levels of a game are designed, or reads one: what fills a level, jumps and climbs, finding the way, rooms, keys and secrets, enemies, light and textures, cameras and sound, with the numbers that are usual, and the questions to answer in the plan. Without guide it answers the list, each with when to use it. Read one only when the user wants a level in that style, or a classic level: the numbers show what is usual in that game, not what is right, and the wish of the user and the notes of the level come first. Answers the guide in Markdown with its sections; pass section to read one again. A guide with a reference (hasReference) hands out its tables of numbers with reference: true; read it only when you plan enemies, pickups, cameras or sound in detail.
 
 **Arguments**
 
@@ -1738,6 +1738,7 @@ Lists the guides on how the levels of a game are designed, or reads one: what fi
 |---|---|---|---|---|
 | `guide` | string or null | no |  | The id of the guide to read, as guides of the answer lists them, for example tomb-raider-4; without it the list only. |
 | `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them; without it the whole guide. |
+| `reference` | boolean | no | `false` | Whether to read the reference of the guide instead: the numbers behind it, table by table, for planning in detail. False by default; the guide alone is enough for most levels. |
 
 **Answer**
 
@@ -1747,7 +1748,9 @@ Lists the guides on how the levels of a game are designed, or reads one: what fi
 | `guides[].id` | string | The id of the guide, to pass as guide to read it. |
 | `guides[].title` | string | The title of the guide. |
 | `guides[].use` | string | When to use the guide. |
+| `guides[].hasReference` | boolean | Whether the guide has a reference with the numbers behind it, which reference: true reads. |
 | `guide` | string or null | The id of the guide answered, or null when only the list was asked for. |
+| `reference` | boolean | Whether sections and text are those of the reference of the guide. |
 | `sections` | array of object | The sections of the guide answered, in their order; empty without a guide. |
 | `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
 | `sections[].title` | string | The title of the section. |

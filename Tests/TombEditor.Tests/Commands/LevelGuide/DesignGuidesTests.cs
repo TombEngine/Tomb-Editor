@@ -53,6 +53,22 @@ public sealed class DesignGuidesTests
         StringAssert.Contains(noGuide, "tomb-raider-4");
         StringAssert.Contains(noSection, "jumps");
         Assert.ThrowsException<CommandInvalidArgumentsException>(static () => s_services.ReadDesign(new DesignGuideArguments(Section: "jumps")));
+        Assert.ThrowsException<CommandInvalidArgumentsException>(static () => s_services.ReadDesign(new DesignGuideArguments(Reference: true)));
+    }
+
+    [TestMethod]
+    public void TheReferenceIsReadOnlyWhenItIsAskedFor()
+    {
+        DesignGuideAnswer guide = s_services.ReadDesign(new DesignGuideArguments("tomb-raider-4"));
+        DesignGuideAnswer reference = s_services.ReadDesign(new DesignGuideArguments("tomb-raider-4", Reference: true));
+
+        Assert.IsTrue(guide.Guides.Single().HasReference);
+        Assert.AreEqual((false, true), (guide.Reference, reference.Reference));
+        StringAssert.Contains(guide.Text, "`reference`", "The guide says that there is a reference.");
+        StringAssert.StartsWith(reference.Text, "# Reference");
+        CollectionAssert.AllItemsAreUnique(reference.Sections.Select(static section => section.Id).ToList());
+        StringAssert.StartsWith(s_services.ReadDesign(new DesignGuideArguments("tomb-raider-4", "enemies", Reference: true)).Text, "## Enemies\n");
+        Assert.ThrowsException<CommandInvalidArgumentsException>(static () => s_services.ReadDesign(new DesignGuideArguments("tomb-raider-4", "jumps", Reference: true)));
     }
 
     [TestMethod]

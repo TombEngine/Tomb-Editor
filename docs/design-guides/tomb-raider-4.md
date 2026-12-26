@@ -11,18 +11,23 @@ Nothing here has to be reached: the numbers show what is usual, not what is righ
 The three things that go wrong first are the size, the platforms and the textures. So start with the order of work,
 the table and the examples below, before anything about jumps.
 
-Where the numbers come from: the sample levels by Core Design that came with the Tomb Raider level editor, measured in
-Tomb Editor. Six are levels to play: Settomb (traps, slides and puzzles), Karnak (exploring, swimming, keys), Coastal
-(exploring outdoors), Catacombs (platforming), Cleopal (puzzles with locks, traps) and City (fighting, a vehicle). The
-levels of the finished game may differ. The way through each level is the shortest one that a computer found, and
-nobody played it: a player who looks around walks more, so in play the moves lie further apart. Lengths are in sectors
-and clicks (one sector is 4 clicks wide, one click is 256 units, Lara is 3 clicks high). A step is one sector of
-walking.
+**Where the numbers come from**: the sample levels by Core Design that came with the Tomb Raider level editor,
+measured in Tomb Editor. They are a selection, not all levels of the game, and the others may differ. Six are levels
+to play: Settomb (traps, slides and puzzles), Karnak (exploring, swimming, keys), Coastal (exploring outdoors),
+Catacombs (platforming), Cleopal (puzzles with locks, traps) and City (fighting, a vehicle). The way through each
+level was walked by a script, not by a player: a player who looks around walks more, so in play the moves lie further
+apart. Lengths are in sectors and clicks (one sector is 4 clicks wide, one click is 256 units, Lara is 3 clicks high).
+A step is one sector of walking. Advice with (C) behind it is not measured: it comes from experience with classic
+levels in general.
+
+More tables, level by level, stand in the reference of this guide: `rules.design-guide` with `reference` true. Read it
+only when you plan enemies, pickups, cameras or sound in detail.
 
 ## Order of work
 
-1. **List the rooms** before building: a name, inner size, headroom, the rooms below and above. Hold the list against
-   the table. A plan with a line for each idea gives a large box for each idea: split a hall into its 3 to 7 rooms.
+1. **Plan**: answer the questions in "Questions for the plan" at the end. Then list the rooms: a name, inner size,
+   headroom, the rooms below and above. Hold the list against the table. A plan with a line for each idea gives a
+   large box for each idea: split a hall into its 3 to 7 rooms.
 2. **Build one or two bare rooms**, no more, without textures: a corridor and the hall behind it.
 3. **Look and measure.** `view.look` from the height of Lara's eyes with `lara` in the picture, then `rooms.map`,
    `rooms.section` and `level.style` with `style` tomb-raider-4. Compare with the examples here, or with an original
@@ -174,8 +179,8 @@ These make the look of a first custom level of 2001. Some people love that look;
 - The main thing is finding the way. Walking, climbing and dropping carry the level, and jumps come in a few set
   pieces that stay in the memory.
 - One main danger for each level: traps in Settomb, Coastal and Cleopal, enemies in Catacombs and City.
-- The six levels have 1,000 to 1,900 sectors where Lara stands or swims, and a shortest way of 130 to 450 steps
-  without secrets.
+- The six levels have 1,000 to 1,900 sectors where Lara stands or swims, and a way of about 290 to 490
+  steps without secrets, levers and doors walked in their order.
 - A move (jump, climb, drop, slide, ladder, rope) comes about every 10 steps, in every level between 7 and 13. Without
   drops and slides it is one in 20, and one in 12 in Catacombs. Going down is half of the rhythm: a drop or a slide
   costs little and keeps a walk from being only a walk.
@@ -223,9 +228,8 @@ These make the look of a first custom level of 2001. Some people love that look;
   bright as the room behind it, or darker.
 - Things to take lie in the normal light of the room. Strong light is kept for what is special: an altar, a plinth,
   the last door.
-- Show the closed goal early, send Lara away, and bring her back above it or behind it. A fifth to a third of the
-  steps go over known ground, so one hall of several rooms, crossed at two or three heights, is worth more than three
-  halls.
+- Show the closed goal early, send Lara away, and bring her back above it or behind it. One hall of several rooms,
+  crossed at two or three heights, is worth more than three halls.
 - A goal of one stretch comes into sight late, a few steps before Lara reaches it.
 
 ## Rooms
@@ -240,26 +244,131 @@ These make the look of a first custom level of 2001. Some people love that look;
 - Built places have floors that are level piece by piece: a step into the hall, a sunken middle, a raised end. Ruins,
   caves and landscapes slope and tilt.
 
-## Keys, switches and secrets
+## How a level is told
 
-- 2 to 4 important items, each with its own place, and the lock seen before its key. From a key to its lock it is
-  about 30 steps, seldom next to each other.
-- What a switch or a lock opens is close, 2 to 6 sectors away. When it is out of sight, a camera shows it for 2 to 6
-  seconds.
-- 0 to 5 secrets, most of them at most 20 steps from the way. Often they only need a move that the player has to
-  notice: a climb, a crawl, a dive. Many side rooms with one way in hold something to take.
+A level needs no plot. It needs a place, a goal and a row of moments.
 
-## Flip maps and cameras
+### Beats
+
+- Plan the level as 10 to 20 **beats** of 10 to 40 steps: a place, what Lara does there, what the player learns or
+  gets, what is seen and heard. (C)
+- **Tension and rest take turns.** About 35 steps lie between two groups of dangers, half of the pauses have 14 to 60,
+  and the longest of each level 57 to 145. A rest holds something too: a view, a climb, a find.
+- **Danger grows by adding, not by size.** Cleopal shows spikes alone, then the same spikes with an enemy near.
+  Catacombs begins with a block to push and no danger. Other levels start their first trap without a lesson.
+- **Start**: a corridor or a closed court with one way out, then the first wide view. The first danger comes after 11
+  to 57 steps in 5 of 6 levels; City begins under fire.
+- **End**: the last 35 to 99 steps are free of new fights in all six. After the last lock, lever or guards comes a way
+  out that feels like leaving: a slide, a current, a drop, a gate, a vehicle.
+- **Coming back** over known ground takes 16 to 28 percent of the steps, up to 37 in a row. Let something have changed
+  by then: an open door, other light, a block risen from the water, an enemy where none was. (C)
+- **One-way places** close a chapter: a drop, a slide, a current, a floor that breaks. Put a new place behind them,
+  and check that nothing needed stays behind. (C)
+
+### Puzzles
+
+- Plan each puzzle as a chain: **notice, try, understand, reward**. What is seen first, what is tried first, what says
+  that it was right? (C)
+- Two to five real puzzles in a level, most of 1 to 3 acts, and 2 to 4 important items, each with its own place.
+  Switches are in 5 of 6 levels, keys with their lock in 4, items in halves or several parts in 4. Tiles in an order,
+  a timed run and two rooms that answer each other come once each.
+- The lock is seen before its key. A key meets it 7 to 250 steps later, 64 in the middle, seldom right beside it.
+- **Success shows in the place itself first**: it turns, burns, rises, opens. Then comes a camera if it is out of
+  sight, then a sound.
+- **A mistake costs a few steps or a life, never the level.** Empty holes and burning flames count what is still
+  missing. (C)
+- One odd scene that no other level has is worth more than a third lever: a double of Lara, a figure in a glass case.
+  (C)
+
+### Staging with cameras
+
+- What a switch or a lock opens is close, 2 to 9 sectors away as a rule. Of the 24 openers in the six levels that move
+  something out of sight, 12 are shown by a camera (11 fixed, 1 flyby); most of the others add one part to a sum. Of
+  the 34 that move something in sight, 10 are shown.
+- **Fixed camera**: it is for what opens out of sight. Leave it out for what moves in front of Lara, and for the parts
+  of a sum: only the last part gets the picture.
+- It holds 2 to 4 seconds, at least as long as the thing moves (a door about 2). The thing starts at once with the
+  switch. 5 or 6 seconds are for a whole mechanism.
+- The camera stands 2.5 to 4 sectors from the door, 3 to 7 clicks above it, aimed at it with a camera target, mostly
+  near its axis. Keep the floor in front of it in the picture, so that the player knows the place again. Mostly one
+  time only.
+- **Flyby**: 15 in all, with 3 to 12 cameras each. 7 on reaching a place, 7 after an act that changes much or shows
+  the goal, 1 when enemies wake. 14 of 15 start a track on the same trigger.
+- Let it drift: 7 to 27 seconds, 3 to 33 sectors, mostly less than a sector a second. Long paths are for open land.
+- A flyby at the start (2 of 6 levels) shows one hall or one far light, not the whole way.
+- A flyby camera can set off a trigger as it passes, so a door can open just as the camera looks at it. That is a good
+  tool of the editor, but no habit of these levels: it happens once, in the training level. In the six the door starts
+  with the flyby.
+- Leave a secret, an enemy that Lara has not met and the switch itself out of the picture.
+
+### Sound
+
+- **Cues** are tracks played once: 3 to 11 triggers in a level, 45 in all. An act or a lock 10, a danger 10, a new
+  place 7, an item 5, and 13 on a plain threshold. A cue starts with the enemy, not before it.
+- **Silence is part of it**: about 30 steps between two cues, and 80 to 300 once in a level.
+- Keep one short cue for one meaning, for example "solved", in the whole level.
+- **Loops** change at the doorway between two areas, and again on the way back (4 of 6 levels).
+- **Sound sources** belong to a thing: water, a fountain, wind at an opening (4 of 6 levels).
+- An agent cannot hear. Write what each cue should say, and let a person choose the track and judge length and
+  loudness. (C)
+
+### Things that make a place live
+
+- **Heavy triggers** let something else than Lara cause a thing: a jar breaks and its content appears, a guide reaches
+  his mark, a block, a rolling ball. All six levels have some.
+- **Antitriggers** put out what is behind: fires go on ahead of Lara and off behind her.
+- **Trigger triggerers** wake a known place only after an act elsewhere (4 of 6 levels). Good for the way back.
+- **One-shot** is for cameras, flybys, cues and secrets. No trigger of an enemy has it.
+
+### World
+
+- One question for each level: who built this, what for, and what happened to it since? Then each room gets a use:
+  bath, store, garden, machine room, tomb, lane. (C)
+- **Damage has a direction.** Water, sand, roots or a quake came from somewhere, and Lara uses the breaks they left.
+  (C)
+- Few props, and each says what the room was. Set contrasts side by side with a narrow doorway between: sun and
+  flooded dark, warm and green, village and vault.
+
+## Enemies and pickups
+
+### Where enemies stand and what wakes them
+
+- At most 2 to 6 enemies in one room. All sleep until a trigger wakes them. 88 of 108 triggers wake one enemy, 16 wake
+  two; one kind each time, except where City begins.
+- **From trigger to enemy** 4 sectors in the middle. Skeletons 1.5 to 6.5, scorpions 2.5 to 4, dogs 5, flying ones 2
+  to 9, crocodiles 3 to 10, soldiers with rifles 6 to 9, guns on a stand 11 to 16. What bites stands near, what shoots
+  far.
+- 6 in 10 wait in another room than the trigger and come through a door or over an edge. About 4 in 10 come from
+  ahead, 5 from the side, 1 or 2 from behind. From behind is for a special moment, such as an item that is taken.
+- About one in four stands lower than Lara, one in six higher.
+- A fight needs little room, about 17 sectors, for skeletons 10. Leave a corridor or a step to go back to. (C)
+- An enemy guards something, marks a new place or ends a rest. One without a reason can go. (C)
+
+### Where pickups lie
+
+- At the edge: a dead end, a corner, a niche, the foot of a wall. Only 10 of 156 supplies lie in the open.
+- **Small medipack**: 2 to 6 steps beside the way, 18 of 24 seen from it, more than half in the first third of the
+  level.
+- **Large medipack**: 2 to 26 steps aside, 6 of 21 in secrets, 4 in jars. 9 of the 12 near the way lie soon after a
+  fight.
+- **Ammunition**: 1 to 18 steps aside. Half of it lies soon after a fight, a fifth soon before one.
+- **Weapon**: with time to spare. The next fight comes 13 to 61 steps later for 7 of 10, the first ammunition within
+  about 40 steps for 8 of 11. City does the opposite once: the revolver lies right before the snipers that need it.
+- **Key item**: at the end of its own room and on the way, in 3 of 6 levels 2 clicks up on a plinth, seen up to 14
+  steps before. Taking it can change something: a door, a view, an enemy.
+- **Secrets** hold ammunition and medipacks; 1 of 16 has a weapon. Most lie at most 20 steps from the way and only
+  need a move that the player has to notice: a climb, a crawl, a dive. Many side rooms with one way in hold something
+  to take too.
+- **Jars** hold supplies in 3 of 6 levels, and once a needed item. Let the first one be easy to notice.
+
+### Traps
+
+- 23 to 35 traps in a level that is about traps, none in others. One or two at a time.
+
+## Flip maps
 
 - Flip maps change the shape of a room, or only its light and textures, which is cheap and very typical. The change is
   instant, shown by a camera where it matters. In these levels none fills or drains water.
-- 0 to 6 flybys for each level, with 3 to 12 cameras each.
-
-## Enemies, traps, pickups
-
-- About one enemy for 100 sectors: 13 to 28 in a level, and at most 2 to 6 in one room. Triggers wake them.
-- 16 to 36 pickups, 4 to 12 of them medipacks.
-- 23 to 35 traps in a level that is about traps, none in others. One or two at a time.
 
 ## Light
 
@@ -291,3 +400,54 @@ These make the look of a first custom level of 2001. Some people love that look;
 - Texture one room, look at it with `view.look` in the `textured` shading from the height of Lara's eyes, and only
   then go on. Where two pictures meet that have nothing to do with each other, `textures.check` finds nothing wrong:
   look.
+
+## Examples of moments
+
+Own sketches in these proportions, to show the grain, as the rooms above.
+
+**A puzzle, two basins.** *Notice*: a dry fountain has two spouts, beside each a painted wheel, one blue, one red.
+*Try*: the blue wheel in the next room fills the basin, and a wooden float rises, one step too low. *Understand*: a
+second wheel is missing, and through a grating Lara sees it, red. *Reward*: with both turned the float reaches the
+ledge that she has looked at since the start. Two acts, 30 steps apart, and 3 seconds of camera only for the second.
+
+**A discovery, the dome.** A dark crawl of 3 sectors without a sound. Lara stands up on a broken balcony. A flyby of
+15 seconds starts at the lamp chain in the dome and sinks along it for 12 sectors to the round door in the floor, the
+goal of the level, shut. A track that is used only here, then silence. A medipack lies on the balcony, the way down is
+a broken stair, and the first enemy waits until she touches the floor.
+
+**A stretch as beats, the mill** (about 110 steps).
+
+| Steps | Place and move | Seen and heard | Light | Given |
+|---|---|---|---|---|
+| 0-15 | Lane, climb of 4 clicks | Water grows louder | One lit window | Small medipack at the wall |
+| 16-30 | Store, hole in the roof | A dog from the side door | Shaft on sacks | Shells, after the dog |
+| 31-55 | Gallery, two jumps | Rest. The lever shows below | Warm slits | View of the goal |
+| 56-70 | Drop to the lever | Wheel stops, 3 s on the hatch, cue "solved" | Green water | Way on |
+| 71-90 | Back over the lane | Silence. Two men at the gate | Window is dark | Large medipack |
+| 91-110 | Hatch, dive of 6 sectors | A new loop | Blue, then red | Next area |
+
+## Questions for the plan
+
+Answer these in the plan, before you build: each in one to three lines, with rooms and numbers. "None" is an answer
+when you say why.
+
+1. **Place**: what is this place, who built it, what happened to it, and which rooms and breaks show that?
+2. **Goal**: what is the goal, where does the player see it first, and how many steps later do they reach it?
+3. **Beats**: which 10 to 20 beats has the way? For each: steps, move, what is seen and heard, light, what is given.
+4. **Rest**: where are the pauses between dangers, how long are they, and what do they hold? Which one is the long
+   one?
+5. **Start and end**: what are the first 30 steps and the first danger? What is the last act, and how does leaving
+   feel?
+6. **Puzzles**: for each, what does the player notice, try and understand, how does the place show success, what does
+   a mistake cost?
+7. **Learning**: which danger or move comes back harder, and where does the player meet it alone first?
+8. **Openers**: for each switch, lock and item: what opens, how far away, in sight or not, and which camera shows it
+   (seconds, place, target), or why none?
+9. **Flybys**: which few moments deserve one, what does each show, in how many seconds and sectors, and with which
+   track?
+10. **Sound**: where are the cues and what does each say, how long are the silences, where do loops change, what are
+    the sources? What must a person listen to?
+11. **Enemies and pickups**: for each fight: kind, number, trigger distance, direction, why there, and where Lara can
+    step back. Where are medipacks, ammunition, weapons and secrets, how far aside, and before or after which fight?
+12. **The way back**: where does Lara cross known ground, and what has changed by then? Which places are one-way, and
+    is all that is needed on the right side?

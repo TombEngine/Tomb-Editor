@@ -17,16 +17,19 @@ namespace TombEditor.Commands.LevelGuide;
 /// </summary>
 /// <remarks>
 /// A new file in the folder is a new guide; its heading is the title, and its first paragraph says when to use it. A file with the numbers of its sample levels (<see cref="StyleNumbers"/>) can lie
-/// beside it, with the same name and the extension json.
+/// beside it, with the same name and the extension json. A longer text with more numbers can lie in the folder <c>references</c>, with the same name; it is read only when it is asked for, so the guide stays
+/// short.
 /// </remarks>
 public static class DesignGuides
 {
     private const string ResourcePrefix = "TombEditor.Commands.LevelGuide.Design.";
     private const string Extension = ".md";
+    private const string ReferencePrefix = "TombEditor.Commands.LevelGuide.DesignReference.";
     private const string NumbersPrefix = "TombEditor.Commands.LevelGuide.DesignNumbers.";
     private const string NumbersExtension = ".json";
 
-    private static readonly Lazy<IReadOnlyDictionary<string, GuideText>> s_guides = new(Load);
+    private static readonly Lazy<IReadOnlyDictionary<string, GuideText>> s_guides = new(static () => Load(ResourcePrefix));
+    private static readonly Lazy<IReadOnlyDictionary<string, GuideText>> s_references = new(static () => Load(ReferencePrefix));
 
     /// <summary>Gets what there is to read, in the order of the ids.</summary>
     public static IReadOnlyList<DesignGuideInfo> List { get; } = [.. s_guides.Value.OrderBy(static guide => guide.Key, StringComparer.Ordinal).Select(static guide => Describe(guide.Key, guide.Value))];
@@ -36,6 +39,12 @@ public static class DesignGuides
     /// <returns>The guide, or <see langword="null"/> when there is none of that id.</returns>
     public static GuideText? Find(string id)
         => s_guides.Value.GetValueOrDefault(id);
+
+    /// <summary>Finds the reference of a guide: the numbers behind it, which only a level planned in detail needs.</summary>
+    /// <param name="id">The id of the guide.</param>
+    /// <returns>The reference, or <see langword="null"/> when the guide has none.</returns>
+    public static GuideText? FindReference(string id)
+        => s_references.Value.GetValueOrDefault(id);
 
     /// <summary>Tells that there is no guide of an id, and which there are.</summary>
     /// <param name="id">The id.</param>
@@ -53,13 +62,13 @@ public static class DesignGuides
         return stream is null ? null : StyleNumbers.FromStream(stream);
     }
 
-    private static Dictionary<string, GuideText> Load()
+    private static Dictionary<string, GuideText> Load(string prefix)
     {
         Assembly assembly = typeof(DesignGuides).Assembly;
 
         return assembly.GetManifestResourceNames()
-            .Where(static name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal))
-            .ToDictionary(static name => name[ResourcePrefix.Length..^Extension.Length], name => GuideText.OfResource(assembly, name), StringComparer.Ordinal);
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal))
+            .ToDictionary(name => name[prefix.Length..^Extension.Length], name => GuideText.OfResource(assembly, name), StringComparer.Ordinal);
     }
 
     // The heading, an empty line and the paragraph that says when the guide is meant.
@@ -67,7 +76,7 @@ public static class DesignGuides
     {
         string[] parts = guide.Whole.Split("\n\n", 3);
 
-        return new DesignGuideInfo(id, parts[0].TrimStart('#', ' '), parts[1].Replace('\n', ' '));
+        return new DesignGuideInfo(id, parts[0].TrimStart('#', ' '), parts[1].Replace('\n', ' '), FindReference(id) is not null);
     }
 }
 
@@ -75,7 +84,9 @@ public static class DesignGuides
 /// <param name="Id">The id of the guide.</param>
 /// <param name="Title">The title.</param>
 /// <param name="Use">When to use it.</param>
+/// <param name="HasReference">Whether there is a reference with more numbers.</param>
 public sealed record DesignGuideInfo(
     [property: Description("The id of the guide, to pass as guide to read it.")] string Id,
     [property: Description("The title of the guide.")] string Title,
-    [property: Description("When to use the guide.")] string Use);
+    [property: Description("When to use the guide.")] string Use,
+    [property: Description("Whether the guide has a reference with the numbers behind it, which reference: true reads.")] bool HasReference);

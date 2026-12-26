@@ -266,7 +266,8 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   each checked by a second reader but not tried in a running game; only the last section of each, "Common practice",
   holds suggestions. The original games have none. The guides in [design-guides](design-guides) say how the levels of a
   game are designed (one so far, for Tomb Raider 4); `rules.design-guide` lists them and hands one over, and an agent
-  reads one only when the user wants that style. Beside a guide lies a json file with the ranges of its sample levels.
+  reads one only when the user wants that style. Longer tables lie in its folder `references` and are answered only
+  with `reference` true. Beside a guide lies a json file with the ranges of its sample levels.
   `level.style` measures the open level with the same code (`LevelProportions`) and shows both; when the way of counting
   changes, measure the sample levels again, because a test only holds the table of the guide and that file together.
   The building guide covers lighting craft too: most rooms get a subtle sun light for
