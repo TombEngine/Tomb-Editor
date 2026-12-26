@@ -51,7 +51,8 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
 - **Skipping ahead:** `Lara:SetPosition` with `false`, then the room with `Lara:SetRoomNumber`, then a standing animation (tried).
 - Each step ends with `OK` or `BAD` and has a limit of time. Without one, a robot that is stuck waits for ever.
 - **What an item of the inventory does**: call `TEN.Inventory.UseItem` with its slot while she has it. It does the same as
-  choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is not used (tried).
+  choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is
+  not used (tried).
 - `pcall` around each step writes a script error to the log. Without it the script of the level stops.
 - After her death the game goes back to the title. Put what may kill her last, or into a run of its own.
 - Useful states of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
