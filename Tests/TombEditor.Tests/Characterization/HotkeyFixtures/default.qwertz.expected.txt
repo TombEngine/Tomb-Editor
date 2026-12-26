@@ -24,6 +24,7 @@ AddTexture: -
 AddTrigger: T[84]
 AddTriggerWithBookmark: Shift+T[84]
 AddWad: -
+AnimateTextures: -
 ApplyRoomProperties: -
 AssignAndClipboardScriptId: -
 AverageCeiling: Ctrl+Alt+J[74]
@@ -92,6 +93,7 @@ FlipCeilingSplit: -
 FlipFloorSplit: -
 GenerateObjectNames: -
 GetObjectStatistics: -
+GizmoFollowsObject: -
 GridWallsIn3: Ctrl+D3[51]
 GridWallsIn3Squares: -
 GridWallsIn5: Ctrl+D5[53]
