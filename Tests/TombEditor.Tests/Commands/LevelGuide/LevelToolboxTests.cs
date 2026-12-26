@@ -127,7 +127,7 @@ public class LevelToolboxTests
 
         Assert.IsTrue(toolbox >= 0);
 
-        foreach (string id in new[] { LevelGuideCommandIds.Read, LevelGuideCommandIds.ReadEngine, LevelGuideCommandIds.ReadDesign })
+        foreach (string id in new[] { LevelGuideCommandIds.Read, LevelGuideCommandIds.ReadEngine, LevelGuideCommandIds.ReadTriggers, LevelGuideCommandIds.ReadDesign })
             Assert.IsTrue(TombEditorAgentDefinition.Instructions.IndexOf(id, StringComparison.Ordinal) > toolbox, id + " comes after the toolbox.");
     }
 

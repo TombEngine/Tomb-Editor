@@ -88,6 +88,15 @@ public class AgentNotesInGuideTests
         StringAssert.StartsWith(toolbox.Text, "## Cameras\n");
     }
 
+    [TestMethod]
+    public void TheTriggerGuideIsThatOfTheLevel()
+    {
+        TriggerGuideAnswer guide = Read<TriggerGuideAnswer>(LevelGuideCommandIds.ReadTriggers, "recipes", null, null);
+
+        Assert.AreEqual(TriggerGuide.Embedded.Of(guide.Engine).FindSection("recipes"), guide.Text);
+        Assert.AreEqual("recipes", guide.Section);
+    }
+
     private static LevelGuideAnswer Read(string? levelFile, string? gameDirectory)
         => Read<LevelGuideAnswer>(LevelGuideCommandIds.Read, "jumps", levelFile, gameDirectory);
 

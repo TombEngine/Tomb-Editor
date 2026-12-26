@@ -10,6 +10,7 @@ using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
@@ -41,7 +42,9 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
         EnsureType(type);
 
         IReadOnlyList<TriggerTargetType> targetTypes = TriggerSlots.TargetTypesOf(Settings, type);
+        ITriggerParameter? plugin = arguments.Plugin is { } pluginNumber ? Plugin(new TriggerValue(Number: pluginNumber)) : null;
         var parameters = new List<TriggerParameterInfo>();
+        IReadOnlyList<TriggerTargetTypeInfo> overview = [];
         TriggerChoicePage? page = null;
 
         if (arguments.TargetType is { } targetType)
@@ -50,7 +53,7 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
 
             ITriggerParameter? target = arguments.Target is { } targetNumber ? Number(targetNumber, "target") : null;
             ITriggerParameter? timer = arguments.Timer is { } timerNumber ? Number(timerNumber, "timer") : null;
-            TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, target, timer, null);
+            TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, target, timer, plugin);
 
             parameters.AddRange(SlotsOf(slots).Select(pair => Describe(pair.Name, pair.Slot)));
 
@@ -61,8 +64,12 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
         {
             throw new CommandInvalidArgumentsException("Give a target type with choices: the numbers of a parameter depend on it.");
         }
+        else
+        {
+            overview = [.. targetTypes.Select(candidate => Overview(type, candidate, plugin))];
+        }
 
-        TriggerOptionsResult result = new(Settings.GameVersion, types, type, targetTypes, arguments.TargetType, parameters, page, string.Empty);
+        TriggerOptionsResult result = new(Settings.GameVersion, types, type, targetTypes, overview, arguments.TargetType, parameters, page, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
@@ -271,7 +278,7 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
 
         TriggerSlot slot = TriggerSlots.For(Settings, TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null, null).Plugin;
 
-        return slot.ResolveNumber(number, Level) ?? throw new CommandInvalidArgumentsException($"The plugin {number} is not installed; triggers.options with choices plugin lists the plugins.");
+        return slot.ResolveNumber(number, Level) ?? throw new CommandInvalidArgumentsException($"The level has no plugin {number}: Script.txt of the script folder names it (Plugin=), and its .trg file lies in the Plugins folder of the game. triggers.options with targetType flipEffect and choices plugin lists the plugins.");
     }
 
     private void CheckEventSet(TriggerSlot slot, ITriggerParameter value, string name)
@@ -465,7 +472,27 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
             _ => slots.Plugin
         };
 
-    // The words of a slot for a refusal: what values it takes.
+    // A target type in the short words of the overview. A list that depends on a number, which the overview does not have, is named with that number instead of as empty.
+    private TriggerTargetTypeInfo Overview(TriggerType type, TriggerTargetType targetType, ITriggerParameter? plugin)
+    {
+        TriggerSlots slots = TriggerSlots.For(Settings, type, targetType, null, null, plugin);
+        bool isCondition = type == TriggerType.ConditionNg;
+        bool isFlipEffect = !isCondition && targetType == TriggerTargetType.FlipEffect && Settings.Engine.Triggers.FlipEffects != FlipEffectSet.AnyNumber;
+        bool isNumberedByTimer = isCondition || targetType == TriggerTargetType.ActionNg;
+        bool hasLists = Settings.Engine.Triggers.HasPlugins && (isFlipEffect || isNumberedByTimer);
+
+        const string byTarget = "depends on the target: ask with targetType and target";
+        const string byTimer = "depends on the timer: ask with targetType and timer";
+
+        return new TriggerTargetTypeInfo(
+            targetType,
+            isNumberedByTimer ? byTimer : Describe(slots.Target),
+            isFlipEffect ? byTarget : Describe(slots.Timer),
+            hasLists ? (isFlipEffect ? byTarget : byTimer) : null,
+            hasLists ? Describe(slots.Plugin) : null);
+    }
+
+    // The words of a slot, for the overview and for a refusal: what values it takes.
     private string Describe(TriggerSlot slot)
     {
         var parts = new List<string>();
