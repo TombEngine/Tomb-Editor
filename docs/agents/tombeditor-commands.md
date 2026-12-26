@@ -85,7 +85,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`objects.get-lua-properties`](#objectsget-lua-properties) | Query | runs | Read Lua properties |
 | [`placeables.list`](#placeableslist) | Query | runs | List placeable objects |
 | [`objects.rotate`](#objectsrotate) | Action | runs | Rotate object |
-| [`objects.move`](#objectsmove) | Action | runs | Move object |
+| [`objects.move`](#objectsmove) | Action | runs | Move object by a distance |
 | [`objects.move-to-room`](#objectsmove-to-room) | Action | runs | Move object to room |
 | [`objects.rename`](#objectsrename) | Action | runs | Set object Lua name |
 | [`objects.add`](#objectsadd) | Action | runs | Add object |
@@ -2622,7 +2622,7 @@ Tells whether an enemy of one kind standing in a sector can reach another sector
 
 **Build room from blueprint**. Action, recommended: Auto runs it without asking.
 
-Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. Wall cells carry no heights: the walls of a new room have their own floor at 0 and their own ceiling at 12 clicks whatever the grids say. So a wall is drawn in two pieces where the floor beside it lies below 0 or the ceiling above 12 clicks (move the qa or the ws of the wall there with geometry.raise when that division is not wanted), and in a lower room the ws of a wall starts above what is seen. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
+Builds a new room, or reshapes a room, from a text blueprint written in the grids of rooms.map, as one undo step: read a room with rooms.map (layers plan, floor and ceiling), edit the grids and write them back. The blueprint holds one or more of the plan, floor and ceiling grids. Each starts with a line that names it, then the row z\x with the x of each column, then one row per z from the highest down, each starting with its z; cells are separated by spaces. Plan cells: . floor, # wall, F 7 L J a diagonal wall in the north-west, north-east, south-west or south-east half, a letter for a portal. Floor and ceiling cells, in clicks of 256 units relative to the y of the room: h flat (2, -1.5), a>b a<b a^b avb a plane that rises from a to b toward east, west, north or south, # wall, a letter for an opening; a~b (uneven) is kept where rooms.map draws it but cannot be built: tilt such a sector afterwards with geometry.raise, whose arrow names the corner, edge or diagonal to move. Only the cells that differ from what rooms.map draws change the room, so the shapes that the text cannot spell survive a round trip, and a grid that is left out keeps what it would draw. Without room, a new room is built: the blueprint starts at x 0 and z 0, needs a plan grid, and its border is # or portal letters; x and z place its corner in world sectors and y in units, and without floor or ceiling grids the floors are at 0 and the ceilings at 12 clicks. Wall cells carry no heights: the walls of a new room have their own floor at 0 and their own ceiling at 12 clicks whatever the grids say. So a wall is drawn in two pieces where the floor beside it lies below 0 or the ceiling above 12 clicks (move the qa or the ws of the wall there with geometry.raise when that division is not wanted), and in a lower room the ws of a wall starts above what is seen. With room, the labels are the sectors of that room: a blueprint inside it reshapes those sectors, and one that covers the whole room and reaches beyond it grows the room to its own size (new sectors start at the lowest floor and the highest ceiling of the room; a room with a flip room keeps its size; rooms.crop makes a room smaller). Portals: the letters of the portals of the room stay where rooms.map draws them, and a blueprint cannot remove, move or open one (objects.delete removes a portal). A letter that no portal of the room has marks a new portal on a rectangle of sectors: on the border, a portal in that wall to the room beyond it; inside, in the plan and floor grids an opening in the floor to the room below, in the ceiling grid an opening in the ceiling to the room above, whose surface (in the room and in its flip room) takes the heights of that room so it opens. When more than one room could be connected, name one in portalRooms. A new or growing room must be smaller than the room size limit of the engine (32 by 32 sectors for the classic engines); a reshape that keeps the size of a larger room is allowed. Extra floor and ceiling splits, which the grids do not show, are kept, but a lowered floor or a raised ceiling pushes them along so they never cross it. In every engine except Tomb Engine the heights that change and the y of a new room must be whole clicks, because collision there knows no other heights: 1.5 is refused with the nearest whole clicks unless visualOffset says that the offset is wanted for its looks (deep snow that Lara's feet sink into). A bad blueprint is refused whole, with the line and the column of the problem, and nothing changes. The answer gives the slot, size and position of the room, the number of sectors changed (the sectors of new portals included), the new portals with the letters they have now, and the plan, floor and ceiling grids of the result over the area of the blueprint, with a fingerprint. Leaves the selection alone, except that a selection of sectors in a room that grew west or south moves with its sectors. Where the level is without triangles (allowed of triangles in rules.get is false), a run that would make a floor or a ceiling that is not square is refused and changes nothing; allowTriangles lets one run make them, only when the user asked for them.
 
 **Arguments**
 
@@ -4422,12 +4422,13 @@ Rotates an object around the y, x or roll axis by an angle in degrees. Name the 
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.move`
 
-**Move object**. Action, recommended: Auto runs it without asking.
+**Move object by a distance**. Action, recommended: Auto runs it without asking.
 
-Moves an object by a distance in world units (1024 units are a sector). The position may lie outside the room; the object stays in the object list of its room (use objects.move-to-room to change the room). For a light, lights.move is the command: it places the light at new coordinates inside an open sector of its room and says whether the lighting needs a relight.
+Moves an object by a distance in world units (1024 units are a sector): x, y and z are added to its position, they are not the new place as in objects.add. The position may lie outside the room, and the notes of the answer say so; the object stays in the object list of its room (use objects.move-to-room to change the room). For a light, lights.move is the command: it places the light at new coordinates inside an open sector of its room and says whether the lighting needs a relight.
 
 **Arguments**
 
@@ -4439,9 +4440,9 @@ Moves an object by a distance in world units (1024 units are a sector). The posi
 | `target.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
 | `target.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `target.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
-| `x` | number | no | `0` | The distance along x, in world units. A sector is 1024 units. |
-| `y` | number | no | `0` | The distance upwards, in world units. |
-| `z` | number | no | `0` | The distance along z, in world units. |
+| `x` | number | no | `0` | How far to move along x, in world units (a sector is 1024): a distance, not the new x. For a new x, pass it minus the present one, which objects.get tells. |
+| `y` | number | no | `0` | How far to move up, in world units; negative moves down. |
+| `z` | number | no | `0` | How far to move along z, in world units: a distance, not the new z. |
 
 **Answer**
 
@@ -4472,6 +4473,7 @@ Moves an object by a distance in world units (1024 units are a sector). The posi
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.move-to-room`
 
@@ -4520,6 +4522,7 @@ Moves an object to another room, which is given by its slot.
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.rename`
 
@@ -4568,6 +4571,7 @@ Sets the Lua name of an object (Tomb Engine and TRX levels). An empty name clear
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.add`
 
@@ -4620,6 +4624,7 @@ Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block,
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.add-ghost-blocks`
 
@@ -4689,6 +4694,7 @@ Moves the Lara object of the level to a sector of a room, or adds one when the l
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.assign-script-id`
 
@@ -4736,6 +4742,7 @@ Gives an object a script id when it has none (TRNG and TRNG Community Edition le
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.generate-lua-names`
 
@@ -4804,6 +4811,7 @@ Splits a portal, a trigger or a ghost block at the border of an area of sectors:
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.delete`
 
@@ -5222,6 +5230,7 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 | `copies[].object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `copies[].object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `copies[].fingerprint` | string |  |
+| `copies[].notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.replace`
 
@@ -5271,6 +5280,7 @@ Replaces every moveable or every static mesh of one id with another id, as Searc
 | `objects[].object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `objects[].object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `objects[].fingerprint` | string |  |
+| `objects[].notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `more` | integer | The number of replaced objects that are not listed in objects; find them with objects.list. |
 
 ### `objects.set-lua-properties`
@@ -9708,9 +9718,11 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `door.object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `door.object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `door.fingerprint` | string |  |
+| `door.notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `opener` | object or null | The new switch or key hole with its address; null for the opener trigger. |
 | `opener.object` | same shape as door.object |  |
 | `opener.fingerprint` | string |  |
+| `opener.notes` | same shape as door.notes | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `triggers` | array of object | The new triggers with their addresses, types and targets: for a switch or a key hole, a switch or key trigger on its sector for the object itself, then a trigger for the door. |
 | `triggers[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
 | `triggers[].object.room` | integer | The slot of the room of the object. |
