@@ -90,8 +90,7 @@ The triggers of a line stand on the same sectors, unless it says something else.
 - A drawn weapon that aims at an enemy, or the look key, breaks the view. `cameras.edit` with `mode` `locked`
   prevents that in TR4, TR5, TRNG, TRX and TombEngine. A `combat` trigger starts no fixed camera.
 - **`target` without a camera** makes Lara turn her head to the object, once, when it is in front of her.
-- **A flyby** needs no `target`. It runs to its end by itself. Give it `oneShot`, or it starts again whenever she
-  comes back.
+- **A flyby** needs no `target`. It runs to its end by itself. Give it `oneShot`, or it starts again while she is there.
 
 ## The common types
 
