@@ -217,7 +217,7 @@ namespace TombEditor.Controls.Panel3D
                 return false;
 
             float cameraDistance = Vector3.Distance(_displayedCameraPosition, center);
-            return ServiceObjectRenderer.HasIconCoverage(instance, level, uv, cameraDistance, Height, BilinearFilter);
+            return ServiceObjectRenderer.HasIconCoverage(instance, level, uv, cameraDistance, Height);
         }
 
         // At equal depth icons follow game sprites, with selected icons in the final overlay.

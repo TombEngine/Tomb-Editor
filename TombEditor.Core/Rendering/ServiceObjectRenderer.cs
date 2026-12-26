@@ -34,7 +34,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private readonly BufferHandle   _lineViewCb;
     private readonly TextureHandle  _iconAtlas;
     private readonly SamplerHandle _iconSampler;
-    private SamplerHandle _pointSampler;
 
     private BufferHandle _spriteVb;
     private int          _spriteVbCapacity;
@@ -218,7 +217,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
-                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
+                        bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true,
                         SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1, TextureAtlas? atlas = null)
     {
         if (visibleRooms.IsEmpty)
@@ -298,11 +297,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
         // ---- Sprite pass ----
         if (spriteN > 0)
         {
-            if (!bilinearFilter && !_pointSampler.IsValid)
-                _pointSampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
-
-            // Both the depth pass and the deferred selection overlay use this frame's filter.
-            _scratchSamp[0] = bilinearFilter ? _iconSampler : _pointSampler;
+            // The icons belong to the editor and stay smooth when the textures of the level are not filtered.
+            _scratchSamp[0] = _iconSampler;
             cl.UpdateBuffer(_spriteVb, 0, new ReadOnlySpan<byte>(_spriteVbCpu, 0, spriteN * SpriteStride));
 
             var vp = new SpriteViewParams
@@ -433,7 +429,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
         if (_lineViewCb.IsValid)     _device.Destroy(_lineViewCb);
         if (_iconAtlas.IsValid)      _device.Destroy(_iconAtlas);
         if (_iconSampler.IsValid)    _device.Destroy(_iconSampler);
-        if (_pointSampler.IsValid)   _device.Destroy(_pointSampler);
         if (_selectedIconPipeline.IsValid)
             _device.Destroy(_selectedIconPipeline);
 
@@ -446,12 +441,12 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     private static float IconDistanceStep(int viewportHeight) => 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
 
-    internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight, bool bilinear)
+    internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight)
     {
         if (!TryGetServiceIcon(instance, level, null, true, true, true, out var icon, out _))
             return false;
 
-        return ServiceIconAtlas.Shared.HasCoverage(icon, distance / IconDistanceStep(viewportHeight), uv, bilinear);
+        return ServiceIconAtlas.Shared.HasCoverage(icon, distance / IconDistanceStep(viewportHeight), uv);
     }
 
     private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN, int viewportHeight)
