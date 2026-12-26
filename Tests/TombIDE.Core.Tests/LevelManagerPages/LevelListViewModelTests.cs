@@ -316,7 +316,7 @@ public class LevelListViewModelTests
 
 		await page.List.RefreshCommand.ExecuteAsync(null);
 
-		Assert.AreEqual(4, page.List.Items.Count, _parts.StatusBar.Message + " | docs=" + session.Session.Project.Document.Levels.Count + " listLevels=" + string.Join(",", session.Session.Project.ListLevels().Select(l => l.Name + l.IsListed)));
+		Assert.AreEqual(4, page.List.Items.Count, _parts.StatusBar.Message);
 		Assert.AreEqual("Fresh Cave", page.List.Items[3].Name);
 		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.LevelManager.Scan.AddedOne");
 	}

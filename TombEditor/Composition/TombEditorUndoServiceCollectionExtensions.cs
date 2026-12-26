@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Documents;
 using TombEditor.Sessions;
 using TombEditor.Undo;
 
