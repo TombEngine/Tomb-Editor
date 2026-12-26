@@ -96,6 +96,8 @@ that does not exist answers false and writes a line to the log.
 | `TGROUP_USE_EXECUTOR_ITEM_INDEX` | the object that set off the heavy trigger |
 | `TGROUP_USE_OWNER_ANIM_ITEM_INDEX` | the object whose animation command started the group |
 
+- A43 sets all five code bits of an object at once and starts it; A44 clears them. Its extra is the time in seconds, 0
+  for no end, 64 and more for a negative time (64 = -1).
 - Put the flag on each action that needs it; it does not carry over.
 - A flip effect that speaks of the "current object" takes the object of the action or condition before it. To give it
   a found moveable, put an action or condition with the found flag in front.
@@ -227,7 +229,7 @@ counts its own ids. `IGNORE` takes the default where there is one.
 | Kind | Started by | Fields after the kind |
 |---|---|---|
 | `PARAM_MOVE_ITEM` | F167 moveable, F166 static | id, `FMOV_`, object, `DIR_`, distance, speed, two sounds, extra |
-| `PARAM_ROTATE_ITEM` | F173 moveable, F172 static | id, `FROT_`, object, `ROTH_`, angle, speed, `ROTV_`, angle, speed, two sounds |
+| `PARAM_ROTATE_ITEM` | F173 moveable, F172 static | id, `FROT_`, object, `ROTH_`, angle, speed, `ROTV_`, angle, speed |
 | `PARAM_COLOR_ITEM` | F191, statics | id, `COLTYPE_`, static id, first and second `ColorRGB`, frames for one way |
 | `PARAM_SCALE_ITEM` | F352, statics; F353 stops | id, static, `FSCA_`, percent at the start, at the end, step |
 | `PARAM_SHOW_SPRITE` | F357; F358 removes | id, `FSS_`, x, y, width, height, slot, sprite, `ColorRGB`, ... |
@@ -277,7 +279,7 @@ editor.
 | Color and duration of flares | `CUST_FLARE` |
 | Speed, rhythm, color and effect of darts | `CUST_DARTS` |
 | Dead enemies stay | `CUST_KEEP_DEAD_ENEMIES` |
-| Lara dies with an animation of its own from an enemy | `CUST_ADD_DEATH_ANIMATION` |
+| An enemy that cannot die gets an animation for its death | `CUST_ADD_DEATH_ANIMATION` |
 | More statics that break when shot | `CUST_SHATTER_RANGE`, `CUST_SHATTER_SPECIFIC` |
 | Damage of statics that hurt | `CUST_SET_STATIC_DAMAGE` |
 | An item stays after its use | `CUST_SET_INV_ITEM` |
@@ -348,3 +350,141 @@ also stand in the language file.
 
 `Key` goes to 12, `Pickup` to 4, `Examine` to 3, `KeyCombo` to 8 and `PickupCombo` to 4, with the same fields. The two
 halves join in the inventory without a trigger. For other pairs write `CombineItems= first, second, result`.
+
+## Worked setups: doors, items and counting
+
+The numbers 57, 60 and so on are script ids of objects, 175 is the slot of the first puzzle item. Read the values for
+your own level from `triggers.options`.
+
+**A door that needs three things in any order.** On each of the three sectors: F234 with timer 64 (Local Byte Alfa1)
+and extra 0, 1 and 2. Each sector sets a bit of its own, so using one twice does no harm.
+
+    TriggerGroup= 1, $8000, 64, $002C,  $8000, 64, $012C,  $8000, 64, $022C
+    TriggerGroup= 2, $5000, 57, $002B
+    GlobalTrigger= 1, FGT_SINGLE_SHOT, GT_CONDITION_GROUP, IGNORE, 1, 2, IGNORE
+
+C44 asks a bit, A43 opens door 57. Test: every order, one thing twice, and a savegame between two of them.
+
+**A door with a reason.** Without the item the first text shows, with the item but a living enemy 60 the second,
+otherwise the door opens.
+
+    TriggerGroup= 3, $8000+TGROUP_NOT, 175, $0002,  $2000, 64, $0400, >
+                     $9000+TGROUP_ELSE, 60, $020E,  $2000, 64, $0401, >
+                     $5000+TGROUP_ELSE, 57, $002B
+
+A `>` at the end of a line goes on with the command in the next line. Start it with F371. Test: all three cases.
+
+**An item used at a place starts a scene.** Object 58 marks the place.
+
+    TriggerGroup= 4, $9000, 58, $0436
+    TriggerGroup= 5, $2000, 47, 0,  $2000, 127, 1
+    GlobalTrigger= 2, IGNORE, GT_USED_INVENTORY_ITEM, 175, 4, 5, IGNORE
+
+C54 asks whether Lara is within 4 clicks of object 58, F47 takes the item, F127 starts `Organizer` 1. Test: use the
+item at the place, far from it, and use another item at the place.
+
+**Things to collect by touch.** Every object of a slot (here 412, one with a collision) disappears when Lara touches
+it, and the tenth opens the door.
+
+    TriggerGroup= 6, $5000+TGROUP_USE_FOUND_ITEM_INDEX, 0, $010E,  $2000, 231, $0140
+    GlobalTrigger= 3, IGNORE, GT_COLLIDE_SLOT, 412, IGNORE, 6, IGNORE
+    TriggerGroup= 7, $8000, 64, $0A29
+    GlobalTrigger= 4, FGT_SINGLE_SHOT, GT_CONDITION_GROUP, IGNORE, 7, 2, IGNORE
+
+A14 with extra 1 removes the object that was found, F231 adds 1, C41 asks for at least 10. Use another variable than
+the setup above when both are in one level. Test: two of the objects close together.
+
+## Worked setups: scenes, clocks and choices
+
+**An enemy whose death opens something.**
+
+    GlobalTrigger= 5, FGT_SINGLE_SHOT, GT_ENEMY_KILLED, 60, IGNORE, 2, IGNORE
+
+Test: kill it, save, load; the door stays open.
+
+**A timed run with a clock on the screen.** Group 10 starts on a sector with F371, group 11 at the goal, group 12 runs
+when the time is over.
+
+    TriggerGroup= 10, $2000, 266, $3C00,  $2000, 264, $0100,  $2000, 269, $0200,  $5000, 57, $002B
+    TriggerGroup= 11, $2000, 265, 0,  $2000, 270, 0
+    TriggerGroup= 12, $5000, 57, $002C,  $2000, 270, 0
+    GlobalTrigger= 6, IGNORE, GT_TRNG_L_TIMER_EQUALS, 0, IGNORE, 12, IGNORE
+
+F266 sets 60 seconds, F264 with extra 1 counts down, F269 shows the clock at the top in the middle; A44 closes the
+door again. The event comes once at 0, so the run can be tried again. Test: too late, in time, and a second try.
+
+**A text sequence with voices.** Each group plays one track (F129) and shows one text (F64).
+
+    TriggerGroup= 20, $2000, 129, 40,  $2000, 64, $0402
+    TriggerGroup= 21, $2000, 129, 41,  $2000, 64, $0503
+    TriggerGroup= 22, $5000, 57, $002B
+    Organizer= 1, IGNORE, IGNORE, 1, 20, 4, 21, 6, 22
+
+F127 starts it. The second text comes 4 seconds after the first, the door 6 seconds after that. Test: open the
+inventory in the middle. The organizer waits there; whether a track goes on is not proven here, try it in the game.
+
+**A keypad that picks one of several things.** A switch that is set up as a keypad (see the switches in the first
+part) gets the OCB 26384 (16384 + 10000). With a code above 9999 the keypad takes any single digit. The switch trigger
+of its sector performs F289 with timer 1.
+
+    Switch= 1, IGNORE, SWT_BASE_ZERO, 30, 31, 32
+
+Digit 0 runs group 30, 1 runs 31, 2 runs 32, the others nothing. Test: each digit, a digit without a group, and
+leaving the keypad.
+
+**One of several results at random.** The same with `Switch= 2, IGNORE, SWT_RANDOM_MODE, 40, 41, 42` and F289 with
+timer 2, once per visit.
+
+## Worked setups: movement and moves of Lara
+
+**A platform that goes up and down.** Object 70 moves 2 sectors, 16 units in each frame, for ever.
+
+    Parameters= PARAM_MOVE_ITEM, 1, FMOV_INFINITE_LOOP, 70, DIR_UP, 2048, 16, IGNORE, IGNORE, IGNORE
+    TriggerGroup= 50, $2000, 167, 1
+    TriggerGroup= 51, $5000, 70, $002F
+
+Group 50 starts it, group 51 stops it with A47. The first part of the guide says which objects give Lara a floor and
+why their sector needs a trigger. Test: ride it both ways, jump on while it moves.
+
+**A new move at an object.** Animation 500 stands in the wad for Lara. It plays when she stands still in front of an
+object of slot 412 and Action is pressed, and a group runs with the same key.
+
+    Animation= 500, KEY1_ACTION, IGNORE, FAN_SET_FREE_HANDS, ENV_ITEM_EXTRA_IN_FRONT, IGNORE, 412, 2
+
+Give the animation in WadTool a next animation that leads back to standing. When something has to happen in the
+middle, let an animation command of that animation start it. If her place has to be exact, use
+`ENV_ITEM_TEST_POSITION` with `FAN_ALIGN_TO_ENV_POS`. Test: from all sides, with a weapon drawn, and Action in front
+of other things.
+
+**A key with a function.** `Animation= 60, KEY1_ROLL+KEY1_WALK, IGNORE, FAN_PERFORM_TRIGGER_GROUP, IGNORE, IGNORE,
+IGNORE, 2` runs group 60 once each time both keys are pressed while she stands still.
+
+## What goes wrong most often
+
+| What is seen | Look at |
+|---|---|
+| Nothing happens at all | an id that does not exist (log); no script id on the object |
+| The wrong thing happens in a group | an object number that is not its script id; timer and extra exchanged |
+| An effect hits the wrong object | the found flag is missing on this action, or stands on a flip effect |
+| It worked once and never again | `TGROUP_SINGLE_SHOT` was used up by a false condition; `oneShot` on the sector |
+| It runs in every frame | F118 with extra 0; a `GlobalTrigger` without a single shot flag |
+| Both parts of an ELSE seem to run | an effect above the condition; or the group ran again after a change |
+| A condition group is always true | it holds an ELSE or only effects, or its single shot is used up |
+| An object goes the wrong way | the names of `DIR_` (see Parameters) |
+| A sector does not start a high group | F118 ends at 255: use F371 to F373 |
+| A `GlobalTrigger` runs a group that nobody named | `IGNORE` as the group for true |
+| A new move never starts | a line above it fits first; the state is not in the list; the keys are not held together |
+
+How to look for it:
+
+1. Run `script.check` and correct what it finds. It knows the names and the fields, not the meaning.
+2. Turn on the diagnostic in `[Options]`: `Diagnostic= ENABLED` and `DiagnosticType=
+   DGX_ERRORS+DGX_LOG_SCRIPT_COMMANDS, IGNORE`. The game then writes each group with its triggers and their answers to
+   its log; F9 turns this off and on. Messages such as a group that does not exist name the caller. Take both lines
+   out before the level is given away.
+3. Mark the triggers that are asked in every frame with `FGT_HIDE_IN_DEBUG`, or limit the log to one group with
+   `TGROUP_COMMAND, TCMD_LOG, 1` at its start and `..., 0` at its end.
+4. Put an F64 text in front of the effect in question: if the text shows, the start works and the fault lies behind
+   it.
+5. Take conditions out one at a time until it runs. The last one taken out is the one to look at.
+6. Save and load in the middle of the setup, and enter the level a second time if it belongs to a hub.
