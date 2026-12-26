@@ -38,7 +38,8 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
             placeable.WadCount,
             placeable.Frames,
             MeasuredSize.OfMeshes(ObjectOf(settings, placeable), laraHeight: laraHeight),
-            placeable.Mesh))];
+            placeable.Mesh,
+            placeable.Kind == PlaceableKind.Moveable ? ObjectDescriber.PurposeOf(settings.GameVersion, placeable.Id) : null))];
 
         PlaceableCategoryCount[] categories = [.. offered.GroupBy(static placeable => placeable.Category).OrderBy(static group => group.Key)
             .Select(static group => new PlaceableCategoryCount(group.Key, group.Count()))];
@@ -47,6 +48,10 @@ public sealed class PlaceablesServices(EditorAccessor editor) : IPlaceablesServi
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
+
+    /// <inheritdoc />
+    public PlaceableDescribeResult Describe(PlaceableDescribeArguments arguments)
+        => ObjectDescriber.Describe(editor.Current.Level.Settings, arguments);
 
     private static IWadObject? ObjectOf(LevelSettings settings, Placeable placeable)
         => placeable.Kind switch

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.Placeables;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -132,7 +133,9 @@ public sealed class ObjectsCommandContributor(
         Room room = objects.ResolveRoom(arguments.Room);
         ObjectInstance? after = arguments.After is { } target ? objects.Resolve(target) : null;
 
-        return objects.Describe(objects.Add(room, new VectorInt2(arguments.X, arguments.Z), arguments.Kind, arguments.ItemId, after));
+        ObjectInstance added = objects.Add(room, new VectorInt2(arguments.X, arguments.Z), arguments.Kind, arguments.ItemId, after);
+
+        return objects.Describe(added) with { Hint = ObjectDescriber.HintOf(room.Level.Settings.GameVersion, added) };
     }
 
     private AddGhostBlocksResult AddGhostBlocks(AddGhostBlocksArguments arguments)
