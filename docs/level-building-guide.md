@@ -73,10 +73,29 @@ to write them, write the file at the path that the answer names, also when it do
    the shape, because raised or split sectors get new faces. If the compile warns that sounds were left out, their samples
    are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
 9. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
-   unsaved changes out.
+   unsaved changes out. See Playing the level.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.
+
+## Playing the level
+
+The user often does something else at the computer while you play, so the game must not disturb them.
+
+- **Play on the side.** Where you can, run the game on a desktop of its own: there it takes neither the screen nor the
+  keyboard and the mouse of the user. This needs no question to them.
+- **Mention it once.** The game shows in no taskbar there, so say in one sentence, when you first play, that you test
+  the level on the side and that they can ask to see it. Then go on without waiting for an answer.
+- **Show it when the user asks.** A running game cannot change its desktop: close it and start it again in a normal
+  window, or show pictures of it.
+- **Mute the game while you play it**, unless the user asked to hear it. Mute the sound of its process in Windows, as the
+  volume mixer does (`ISimpleAudioVolume.SetMute` on its audio session, which appears when the game first opens the
+  sound). Leave the volume of the computer and of other programs alone. Don't switch the sound off in the settings of the
+  game: an engine that has no sound may play none at all, and then a check of a sound or its trigger means nothing.
+- **Leave things as they were.** Windows can remember that a program is muted, so take that back before you close the
+  game, also after a test that failed. Close every game that you started.
+- **What only an ear can judge** (is it too loud, does it fit, does it come at the right moment) goes on a list for the
+  user.
 
 ## Changing a level that is there
 
