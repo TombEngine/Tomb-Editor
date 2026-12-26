@@ -33,6 +33,8 @@ internal static class IntendedDifferences
     [
         new(null, "TRNG chunk 8002", [TRVersion.Game.TRNG],
             "The list of animated textures had an entry for each sequence of the finished level. It has one for each set now, in the order in which triggers name the sets."),
+        new(null, "* backs", [TRVersion.Game.TombEngine],
+            "The backs of faces with a texture on both sides had no normals, so moving lights on them changed with the view and bump maps did not show. They have those of the front turned around now."),
         new("Ceilings", "room 0 (Vault) sectors", [TRVersion.Game.TombEngine],
             "The flat half of a diagonal step had the slope of the other half in its collision (#805). It is as flat as it is drawn now."),
         new("Ceilings", "room 0 (Vault) effects", [TRVersion.Game.TombEngine], PoolReason),

@@ -1,0 +1,289 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using TombLib.Graphics;
+using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Compilers.Util;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TombLib.LevelData.Compilers.RoomMeshes;
+
+/// <summary>
+/// The vertices and the faces of a room in the classic level formats: those of its own geometry, of the static meshes merged into it and of its imported
+/// geometry. A face with a texture on both sides is two faces where the engine draws one side only.
+/// </summary>
+internal sealed class ClassicRoomMesh
+{
+    private readonly Room _room;
+    private readonly LevelSettings _settings;
+    private readonly EngineSpec _fileEngine;
+    private readonly ClassicFileFormat _format;
+    private readonly TexInfoManager _textures;
+    private readonly IProgressReporter _progressReporter;
+
+    /// <summary>Initializes a new instance of the <see cref="ClassicRoomMesh"/> class, without vertices and faces.</summary>
+    /// <param name="room">The room, with its geometry built and lit.</param>
+    /// <param name="textures">Receives the textures of the faces.</param>
+    /// <param name="progressReporter">Receives the warnings.</param>
+    public ClassicRoomMesh(Room room, TexInfoManager textures, IProgressReporter progressReporter)
+    {
+        _room = room;
+        _settings = room.Level.Settings;
+        _fileEngine = _settings.Engine.LevelFileEngine;
+        _format = ClassicFileFormat.Of(_settings.GameVersion);
+        _textures = textures;
+        _progressReporter = progressReporter;
+    }
+
+    /// <summary>Gets the vertices.</summary>
+    public List<tr_room_vertex> Vertices { get; } = [];
+
+    /// <summary>Gets the quads.</summary>
+    public List<tr_face4> Quads { get; } = [];
+
+    /// <summary>Gets the triangles.</summary>
+    public List<tr_face3> Triangles { get; } = [];
+
+    /// <summary>Adds the faces of the sectors.</summary>
+    public void AddOwnFaces()
+    {
+        var merger = new RoomVertexMerger<tr_room_vertex>(_room, Vertices, ClassicRoomGeometryRules.Instance);
+
+        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
+        {
+            ushort vertex0 = (ushort)merger.GetOrAdd(face.Corner0, 0);
+            ushort vertex1 = (ushort)merger.GetOrAdd(face.Corner1, 1);
+            ushort vertex2 = (ushort)merger.GetOrAdd(face.Corner2, 2);
+
+            ushort[] vertices = face.Shape == FaceShape.Quad
+                ? [vertex0, vertex1, vertex2, (ushort)merger.GetOrAdd(face.Corner3, 3)]
+                : [vertex0, vertex1, vertex2];
+
+            if (_format.HasColorInRoomVertices)
+                SetNormal(face, vertices);
+
+            AddFace(vertices, face.FrontTexture, face.BackTexture);
+        }
+    }
+
+    /// <summary>Adds the static meshes that the level settings merge into the rooms.</summary>
+    public void AddMergedStatics()
+    {
+        foreach (StaticInstance instance in _room.Objects.OfType<StaticInstance>())
+        {
+            AutoStaticMeshMergeEntry? merge = _settings.AutoStaticMeshMerges.Find(entry => entry.meshId == instance.WadObjectId.TypeId);
+
+            if (merge is not null && _settings.WadTryGetStatic(instance.WadObjectId)?.Mesh is WadMesh mesh)
+                AddMergedStatic(instance, mesh, merge);
+        }
+    }
+
+    /// <summary>Adds the imported geometry.</summary>
+    public void AddImportedGeometry()
+    {
+        foreach (ImportedGeometryInstance geometry in _room.Objects.OfType<ImportedGeometryInstance>())
+        {
+            if (geometry.Model?.LoadedModel is not { } model)
+                continue;
+
+            foreach (ImportedGeometryMesh mesh in model.Meshes)
+                AddImportedMesh(geometry, mesh);
+        }
+    }
+
+    // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
+    private void SetNormal(RoomGeometryFace face, ushort[] vertices)
+    {
+        IReadOnlyList<Vector3> positions = _room.RoomGeometry.VertexPositions;
+        Vector3 origin = positions[face.GeometryStart];
+        Vector3 normal = Vector3.Normalize(Vector3.Cross(positions[face.GeometryStart + 1] - origin, positions[face.GeometryStart + 2] - origin));
+
+        foreach (ushort index in vertices)
+        {
+            tr_room_vertex vertex = Vertices[index];
+            vertex.Normal = normal;
+            Vertices[index] = vertex;
+        }
+    }
+
+    private void AddMergedStatic(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge)
+    {
+        int firstVertex = Vertices.Count;
+
+        Matrix4x4 rotation = instance.RotationMatrix;
+        Matrix4x4 transform = rotation * Matrix4x4.CreateTranslation(instance.Position);
+
+        for (int i = 0; i < mesh.VertexPositions.Count; i++)
+        {
+            Vector3 position = MathC.HomogenousTransform(mesh.VertexPositions[i], transform);
+            Vector3 normal = Vector3.Normalize(MathC.HomogenousTransform(mesh.VertexNormals[i], rotation));
+
+            Vertices.Add(VertexOf(position, MergedColorOf(instance, mesh, merge, i, position, normal), MergedAttributesOf(mesh, merge, i)));
+        }
+
+        foreach (WadPolygon polygon in mesh.Polys)
+        {
+            ushort[] vertices =
+            [
+                (ushort)(polygon.Index0 + firstVertex),
+                (ushort)(polygon.Index1 + firstVertex),
+                (ushort)(polygon.Index2 + firstVertex),
+                (ushort)(polygon.Index3 + firstVertex)
+            ];
+
+            // A polygon with fewer than three corners shows nothing.
+            if (vertices.Distinct().Count() < 3)
+                continue;
+
+            TextureArea texture = polygon.Texture;
+            texture.ClampToBounds();
+
+            AddFace(polygon.IsTriangle ? vertices[..3] : vertices, texture);
+        }
+    }
+
+    private Vector3 MergedColorOf(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge, int index, Vector3 position, Vector3 normal)
+    {
+        bool hasShade = index < mesh.VertexColors.Count && !merge.ClearShades && !ShadesAreEffects(merge);
+        float shade = hasShade ? mesh.VertexColors[index].GetLuma() : 1.0f;
+
+        if (merge.TintAsAmbient)
+            return LightAt(position, normal, forImportedGeometry: false, instance.Color) * shade;
+
+        return LightAt(position, normal, forImportedGeometry: false, _room.Properties.AmbientLight) * shade * instance.Color;
+    }
+
+    // The effect of a vertex of a merged static mesh. The classic engines have no strength for each vertex, so any strength is the whole effect.
+    private ushort MergedAttributesOf(WadMesh mesh, AutoStaticMeshMergeEntry merge, int index)
+    {
+        if (ShadesAreEffects(merge))
+        {
+            if (index >= mesh.VertexColors.Count)
+                return 0;
+
+            return mesh.VertexColors[index].GetLuma() switch
+            {
+                < 0.5f => ClassicVertexEffects.Movement,
+                < 1.0f => ClassicVertexEffects.Glow,
+                _ => 0
+            };
+        }
+
+        if (!_fileEngine.Rooms.HasVertexEffects || !mesh.HasAttributes)
+            return 0;
+
+        VertexAttributes attributes = mesh.VertexAttributes[index];
+        ushort effects = 0;
+
+        if (attributes.Move > 0)
+            effects |= ClassicVertexEffects.Movement;
+
+        if (attributes.Glow > 0)
+            effects |= ClassicVertexEffects.Glow;
+
+        return effects;
+    }
+
+    private bool ShadesAreEffects(AutoStaticMeshMergeEntry merge)
+        => merge.InterpretShadesAsEffect && _fileEngine.Rooms.HasVertexEffects;
+
+    private void AddImportedMesh(ImportedGeometryInstance geometry, ImportedGeometryMesh mesh)
+    {
+        Matrix4x4 rotation = geometry.RotationMatrix;
+        Matrix4x4 transform = rotation * Matrix4x4.CreateScale(geometry.Scale) * Matrix4x4.CreateTranslation(geometry.Position);
+        var roomVertices = new List<int>(mesh.Vertices.Count);
+
+        foreach (ImportedGeometryVertex vertex in mesh.Vertices)
+        {
+            // The model can be a room that was exported before. Its corners must lie exactly on those of the portals, or the light is not matched there.
+            Vector3 position = MathC.HomogenousTransform(MathC.Round(vertex.Position), transform);
+            Vector3 normal = Vector3.Normalize(MathC.HomogenousTransform(vertex.Normal, rotation));
+            tr_room_vertex roomVertex = VertexOf(position, ImportedColorOf(geometry, vertex.Color, position, normal), attributes: 0);
+
+            roomVertices.Add(ImportedGeometryVertices.GetOrAdd(geometry, roomVertex, Vertices));
+        }
+
+        // The importer writes a vertex for each corner, in the order of the faces of all submeshes.
+        int corner = 0;
+
+        foreach (Submesh submesh in mesh.Submeshes.Values)
+        {
+            for (int i = 0; i < submesh.Indices.Count; i += 3, corner += 3)
+            {
+                ushort[] vertices = [(ushort)roomVertices[corner], (ushort)roomVertices[corner + 1], (ushort)roomVertices[corner + 2]];
+
+                // A face whose corners are joined shows nothing.
+                if (vertices.Distinct().Count() < 3)
+                    continue;
+
+                AddFace(vertices, ImportedGeometryTexture.Of(geometry, mesh, submesh, i, _settings.Engine.LimitOf(Limit.TexPageSize)));
+            }
+        }
+    }
+
+    private Vector3 ImportedColorOf(ImportedGeometryInstance geometry, Vector3 vertexColor, Vector3 position, Vector3 normal)
+    {
+        Vector3 ambientLight = _room.Properties.AmbientLight * geometry.Color;
+
+        return geometry.LightingModel switch
+        {
+            ImportedGeometryLightingModel.VertexColors => vertexColor * geometry.Color,
+            ImportedGeometryLightingModel.CalculateFromLightsInRoom => LightAt(position, normal, forImportedGeometry: true, ambientLight),
+            ImportedGeometryLightingModel.TintAsAmbient => geometry.Color,
+            _ => ambientLight
+        };
+    }
+
+    private Vector3 LightAt(Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
+        => MergedGeometryLight.Sum(_room, position, normal, forImportedGeometry, ambientColor * 128) * (1.0f / 128.0f);
+
+    private tr_room_vertex VertexOf(Vector3 position, Vector3 color, ushort attributes)
+    {
+        (ushort lighting1, ushort lighting2) = LevelCompilerClassicTR.PackLightColor(color, _settings);
+
+        return new tr_room_vertex
+        {
+            Position = new tr_vertex((short)position.X, (short)-(position.Y + _room.WorldPos.Y), (short)position.Z),
+            Lighting1 = lighting1,
+            Lighting2 = lighting2,
+            Attributes = attributes
+        };
+    }
+
+    private void AddFace(ushort[] vertices, TextureArea texture)
+    {
+        TextureArea backTexture = texture;
+        backTexture.Mirror(vertices.Length == 3);
+
+        AddFace(vertices, texture, backTexture);
+    }
+
+    private void AddFace(ushort[] vertices, TextureArea texture, TextureArea backTexture)
+    {
+        bool drawsBothSides = _fileEngine.Textures.HasDoubleSidedFaces;
+        AddSide(vertices, texture, texture.DoubleSided && drawsBothSides);
+
+        if (texture.DoubleSided && !drawsBothSides)
+            AddSide([.. Enumerable.Reverse(vertices)], backTexture, isDoubleSided: false);
+    }
+
+    private void AddSide(ushort[] vertices, TextureArea texture, bool isDoubleSided)
+    {
+        bool isTriangle = vertices.Length == 3;
+        FaceTexture faceTexture = _textures.AddTexture(new TextureRequest(texture, TextureDestination.RoomOrAggressive, IsForTriangle: isTriangle));
+
+        if (isTriangle)
+            faceTexture.AddTriangle(vertices, isDoubleSided, 0, Quads, Triangles);
+        else
+            Quads.Add(faceTexture.CreateFace4(vertices, isDoubleSided, 0));
+    }
+}

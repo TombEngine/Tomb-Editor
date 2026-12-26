@@ -220,6 +220,7 @@ Tomb Editor - TombEngine and TRX:
  * Changed level checks for TRX to use the higher limits of TRX instead of those of the old games.
  * Fixed wrong pathfinding boxes in TR3X levels with more than 255 rooms, and false portal errors for the last rooms in TRX.
  * Fixed missing caustics in TombEngine water rooms with the "Reflection" effect.
+ * Fixed moving lights and bump maps on the back of double-sided room faces in TombEngine.
  * Fixed "Select all but shatters" and "Shatterable" going by the slot instead of the "Shatter" option of the wad (TombEngine).
  * Changed the names of some options to say what they do, such as TR2X light effects "Flicker" and "Sunset" and flyby flag 15.
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.

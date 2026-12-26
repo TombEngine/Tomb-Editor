@@ -4,7 +4,7 @@ rooms: 4
   0 PositiveX:
     Info: {X=0 Z=0 YBottom=0 YTop=-6144}
     Vertices: n=130 fnv=9c41eec9f1bdb259
-    Buckets: n=4 fnv=36f4334897850a95
+    Buckets: n=4 fnv=7844311e10f9892e
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 11
     NumXSectors: 6
@@ -20,7 +20,7 @@ rooms: 4
   1 NegativeX:
     Info: {X=14336 Z=0 YBottom=0 YTop=-6144}
     Vertices: n=130 fnv=e3f4b4cb2191023f
-    Buckets: n=4 fnv=b9c57a298eef6326
+    Buckets: n=4 fnv=b4e8e581345a8b49
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 11
     NumXSectors: 6
@@ -36,7 +36,7 @@ rooms: 4
   2 PositiveZ:
     Info: {X=28672 Z=0 YBottom=0 YTop=-6144}
     Vertices: n=130 fnv=8fa9749505a46dc5
-    Buckets: n=4 fnv=a432671de6acf48e
+    Buckets: n=4 fnv=dc528678836964ae
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 11
@@ -52,7 +52,7 @@ rooms: 4
   3 NegativeZ:
     Info: {X=43008 Z=0 YBottom=0 YTop=-6144}
     Vertices: n=130 fnv=d56dbf76b6a023d5
-    Buckets: n=4 fnv=6877f1025b0d999e
+    Buckets: n=4 fnv=2a73b36d6dc16ad6
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 11

@@ -779,6 +779,14 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    conversion, the vertex effects, the static mesh merge, the imported geometry light, the animations, the trigger type
    codes (TombEngine has no skeleton trigger).
 
+8. **The rooms and the walls of each compiler as named steps.** `BuildRoom` of both compilers calls the same steps under the same names; the two stay
+   two families, without a shared base. The faces of a room are built by `RoomMeshes/ClassicRoomMesh` and `RoomMeshes/TombEngineRoomMesh` in the steps
+   `AddOwnFaces`, `AddMergedStatics` and `AddImportedGeometry`, and the effects of its vertices by `Lighting/ClassicVertexEffects` and
+   `Lighting/TombEngineVertexEffects`. TombEngine has two pieces more: `TombEngineRoomTextures` (blend mode, material and texture info of a face) and
+   `TombEngineRoomNormals` (normals and tangents of all rooms, after their texture coordinates are known). The room above a wall and the rooms behind it
+   are found in one place for each compiler: `Collision/ClassicWallNeighbors` and `Collision/TombEngineWallNeighbors`.
+   Status: done.
+
 Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
 formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are
 listed in the follow-up table of [pathfinding.md](pathfinding.md) and under "Left as they are" below; the places where

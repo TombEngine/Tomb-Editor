@@ -4,7 +4,7 @@ rooms: 2
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=194 fnv=2578f57beef6d09f
-    Buckets: n=6 fnv=439051498d7af3e6
+    Buckets: n=6 fnv=7022cee7557d46a4
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 8
     NumXSectors: 8
@@ -20,7 +20,7 @@ rooms: 2
   1 Store:
     Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=18 fnv=c29b1986d704eb79
-    Buckets: n=4 fnv=b7d27c7ffae8184d
+    Buckets: n=4 fnv=4f78a6856bedd3e7
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4

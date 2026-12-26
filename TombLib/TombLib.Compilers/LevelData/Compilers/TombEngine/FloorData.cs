@@ -45,59 +45,16 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                             if (sector.WallPortal == null || sector.WallPortal.Opacity == PortalOpacity.SolidFaces)
                             {
-                                var ceilingPortalAssigned = false;
+                                var position = new VectorInt2(x, z);
 
-                                for (var xAround = Math.Max(0, x - 1); !ceilingPortalAssigned && xAround <= Math.Min(room.NumXSectors - 1, x + 1); ++xAround)
+                                if (TombEngineWallNeighbors.RoomAbove(room, position) is { } roomAbove)
                                 {
-                                    for (var zAround = Math.Max(0, z - 1); !ceilingPortalAssigned && zAround <= Math.Min(room.NumZSectors - 1, z + 1); ++zAround)
-                                    {
-                                        if (xAround == x && zAround == z)
-                                            continue;
-
-                                        if (ceilingPortalAssigned)
-                                            continue;
-
-                                        var ceilingPortal = room.Sectors[xAround, zAround].CeilingPortal;
-                                        if (ceilingPortal == null)
-                                            continue;
-
-                                        var adjoiningRoom = ceilingPortal.AdjoiningRoom;
-                                        var pos = new VectorInt2(x, z);
-                                        var adjoiningSector = adjoiningRoom.GetSectorTry(pos + room.SectorPos - adjoiningRoom.SectorPos);
-
-                                        if (adjoiningSector != null)
-                                        {
-                                            compiledSector.CeilingCollision.Portals[0] = _roomRemapping[adjoiningRoom];
-                                            compiledSector.CeilingCollision.Portals[1] = compiledSector.CeilingCollision.Portals[0];
-                                            ceilingPortalAssigned = true;
-                                        }
-                                    }
+                                    compiledSector.CeilingCollision.Portals[0] = _roomRemapping[roomAbove];
+                                    compiledSector.CeilingCollision.Portals[1] = _roomRemapping[roomAbove];
                                 }
 
-                                if ((x == 0 || x == room.NumXSectors - 1) && (z == 0 || z == room.NumZSectors - 1))
-                                {
-                                    var x2 = x == 0 ? 1 : room.NumXSectors - 2;
-                                    var z2 = z == 0 ? 1 : room.NumZSectors - 2;
-                                    for (var b = 0; b < 2; ++b)
-                                    {
-                                        var neighborSector = b == 0 ? room.Sectors[x2, z] : room.Sectors[x, z2];
-
-                                        if (neighborSector.WallPortal != null && neighborSector.WallPortal.Opacity != PortalOpacity.SolidFaces)
-                                        {
-                                            var adjoiningRoom = neighborSector.WallPortal.AdjoiningRoom;
-                                            var pos = new VectorInt2(x, z);
-
-                                            // The sector comes from the room that is in the game together with this one, but the level file always names the base room.
-                                            var adjoiningSector = PortalNeighbors.RoomBehind(neighborSector.WallPortal).GetSectorTry(pos + room.SectorPos - adjoiningRoom.SectorPos);
-
-                                            if (adjoiningSector != null && (adjoiningSector.Type != SectorType.BorderWall || adjoiningSector.WallPortal != null && adjoiningSector.WallPortal.Opacity != PortalOpacity.SolidFaces))
-                                            {
-                                                compiledSector.WallPortal = _roomRemapping[adjoiningRoom];
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
+                                if (TombEngineWallNeighbors.RoomBehindCorner(room, position) is { } roomBehind)
+                                    compiledSector.WallPortal = _roomRemapping[roomBehind];
                             }
                             else
                             {

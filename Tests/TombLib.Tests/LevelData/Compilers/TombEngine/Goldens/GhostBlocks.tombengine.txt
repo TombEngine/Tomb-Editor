@@ -4,7 +4,7 @@ rooms: 1
   0 Ghosts:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=114 fnv=576c42d75523fe7a
-    Buckets: n=4 fnv=9f981a11937c56b7
+    Buckets: n=4 fnv=9e829640c9efc54e
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 12
