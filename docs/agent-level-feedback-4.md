@@ -23,6 +23,7 @@ How to read the entries:
 5. A camera with a move timer of 0 stutters when a script moves it (4.1).
 6. The base of a diagonal wall can be slanted, but no guide says so (1.6).
 7. Tiles that belong together corner by corner need a check, or a command that lays them (2.5).
+8. Fires: when to take a `FLAME_EMITTER`, when a script, and how close Lara may come (4.3).
 
 ## 1. Shape and jumps
 
@@ -99,6 +100,19 @@ How to read the entries:
   the sector behind the portal, and only the splits there count. *Editor.*
 - Raising `ws` of that wall sector moved the ceiling of the passage behind. The answer said so in a note, which
   helped. *Editor.*
+
+### 1.8 GUIDE: a barred window is a wall portal with `solidFaces`, and its face has an unexpected name
+
+- What I wanted: a window with bars between a passage and a great hall, seen through and not passable.
+- What works: a small room of 3 by 1 sectors between the two walls, a wall portal on each side, `objects.edit` with
+  `opacity: solidFaces` on the portal of the passage, and a grating with `blendMode: alphaTest` on its face.
+  *Editor, game.*
+- What happened first: `geometry.add-portal` named one untextured face, `wall_PositiveX_WS`. That was only the thin
+  strip above the opening. The face that fills the opening after `solidFaces` is `wall_PositiveX_Middle`. It had
+  kept the tile of a strip half a click high, stretched over four clicks, so the window looked like a stone slab. No
+  check called it untextured, because it had a tile. I noticed it in the game only.
+- Wish: the answer of `objects.edit` for `opacity` names the faces that are drawn now, with their heights.
+- Look through the place of a window before you build it. My first one had a pillar of the hall right behind it.
 
 ## 2. Textures
 
@@ -177,6 +191,12 @@ How to read the entries:
 
 ### 3.6 Small things
 
+- FAULT or GUIDE: the `fingerprint` of `lights.list` is another one than that of `objects.list` for the same room. A
+  light named by its index and the fingerprint of `lights.list` is refused by `objects.get` and `objects.move` with
+  "the room changed; list again", although nothing changed. Listing again does not help; `objects.list` does.
+  *Editor.*
+- `objects.rename` takes `name`, while the target is given by `luaName`. `objects.list` of WadTool takes at most 200
+  a page. *Editor.*
 - `textures.check` takes `rooms`, `seams.list` and `level.check` take `room`. *Editor.*
 - After one `triggers.edit` all other triggers of the room must be listed again. The message is clear, but six
   triggers need six lists. *Editor.*
@@ -212,6 +232,54 @@ How to read the entries:
   spikes that rise under her. That makes a good hidden way: the pit looks deadly, and only somebody who walks gets
   through. *Game.*
 
+### 4.3 GUIDE: fires, `FLAME_EMITTER` or script
+
+The engine guide has one line on `FLAME_EMITTER` ("OCB 0 a fire, negative a jet"). I replaced 27 scripted fires by
+emitters, tested them, and put the scripted ones back, because the person liked their look better. What a guide
+could say:
+
+- **It works, and needs no trigger.** Moveable 359, `ocb` 0, `objects.edit` with `codeBits` 31: it burns from the
+  start. It brings flame, embers, smoke and a flickering light (*Game*), and by the source heat haze and the fire
+  sound too (*Read*). 27 at once ran without an error.
+- **Height.** The engine lifts the flame 64 units above the place of the object. For a flame 560 above the foot of a
+  bowl the object goes to 496. *Read, looks right in the game.*
+- **Colour.** The tint colours flame and light: `color` in `objects.edit`, or `SetColor` from Lua while the game
+  runs, which acts at once. An untinted one answers 128, 128, 128. `Color(40, 105, 255)` gave a good blue.
+  `Color(255, 14, 8)` gave a red without any drawing in the flame; leave some green in it. *Game; the better red is
+  not tried.*
+
+```lua
+-- a fire that changes its colour when something has happened
+TEN.Objects.GetMoveableByName("flame_6"):SetColor(TEN.Color(40, 105, 255))
+```
+
+- **Size.** With OCB 0 it has one size (2.0 in the source, `EmitFire` in my script had 1.4). `FLAME_EMITTER2` has
+  sizes by OCB. *Read.*
+- **It burns Lara, and burning kills.** Tested with 27 bowls, Lara running straight at each from up to eight sides:
+  44 of 127 runs set her on fire, at 299 to 419 units from the middle of the flame. The solid bowl does not protect
+  her: it stops her at 297. Running past at 320, 380, 440 and 500 units to the side was safe, 8 of 8. *Game.*
+- So keep 0.5 sector free around a flame, and more where she cannot steer: **never on a ledge where a jump ends**,
+  at the edge that she climbs, at the end of a slide or next to a lever. One of my bowls stood on a landing ledge
+  one sector deep.
+- The log says "Attempted to fetch LaraInfo data from FLAME_EMITTER moveable" when she catches fire (27 warnings, 44
+  fires). It did no harm. *Game.*
+
+Which one to take:
+
+| Wish | Take |
+|---|---|
+| a normal fire, light and sound included, that burns | `FLAME_EMITTER`, OCB 0 |
+| a fire in another colour, or one that changes its colour | the same with a tint or `SetColor` |
+| a fire that must not hurt, at a landing or in a narrow way | script: `EmitFire`, `EmitLight`, `PlaySound` |
+| another size or shape, a flame that leaps up | script: `EmitParticle` with own sprites |
+| a ring that runs out from the bowl when the colour changes | `EmitShockwave`, together with either |
+
+- Ask which look the person wants, with a picture of both. More effects are not always the better picture.
+- When you take a part out of a script, look for variables that other parts share. My frame counter stood in the
+  fire part, and the sparkle of another room needed it: the whole loop stopped in the first frame. A test start of a
+  few seconds showed it.
+- Keep the old script and the old places until the person has seen the new ones. Going back took one command here.
+
 ## 5. Hints for other agents
 
 Each of these cost me time, or saved some. All were tried in this level unless marked.
@@ -232,6 +300,9 @@ Each of these cost me time, or saved some. All were tried in this level unless m
 - Run `seams.list` and the `untextured` check after each change of shape, not at the end.
 - A slope may not stop at a diagonal wall. Slant the open half too (1.6).
 - Let a script set heights to a target: read, take the difference, raise. Such a script can run twice without harm.
+- A vault that fell in looks natural when each corner of the grid has one height, shared by all four sectors around
+  it, and no two neighbours are the same. It has no cracks by itself, and needs no splits. Boxes and steps look
+  built.
 
 ### 5.3 Textures
 
@@ -240,7 +311,16 @@ Each of these cost me time, or saved some. All were tried in this level unless m
   static mesh.
 - Rock is not just rock: two tiles of different tint side by side look like a hard cut. If the sheet has none that
   fits, put a tinted copy on an empty place and leave all other places alone.
+- Tiles for a crumbling edge exist for few of the 16 ways the corners can lie. A mirrored tile gives several of the
+  others.
+- A carving fits a wall when it is made from the tiles of that wall: same stone, joints running through, worn edges,
+  and an edge that breaks off into the rock. My first one had fresh paint and looked pasted on.
 - When people say "missing texture", look for plain tiles too. A plain band between blocks looked like one.
+
+- Look at a passage the way Lara does: a row of pictures at eye height, each looking at the next point of the way. A
+  camera above a low ceiling or outside a room shows the sky and missing walls, which are no faults.
+- Look at the last pictures in the game as well. The stone slab in place of the window (1.8) was in my pictures of
+  the editor too, and I missed it there.
 
 ### 5.4 Ways, secrets and shortcuts
 
@@ -248,6 +328,8 @@ Each of these cost me time, or saved some. All were tried in this level unless m
   and every climb out of the pit. The person found such a shortcut before I did.
 - `level.playability` proves that a way is open, not that it is the only one.
 - A secret needs a small sign (some light, bones) and must not lie on the main way.
+- A small solid object at the mouth of a crawl way blocks its middle, and Lara has to look for the free side. Play
+  the way in, not only through.
 - Play each secret from the main way and back again. Some of my scenes failed only because Lara was put into the
   middle.
 
