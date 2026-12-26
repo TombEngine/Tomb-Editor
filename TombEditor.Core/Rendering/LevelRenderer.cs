@@ -543,7 +543,9 @@ public sealed class LevelRenderer : IDisposable
         _atlasLevel = level;
         // Mesh UVs depend on the atlas layout, so previously cached meshes
         // (built against the OLD atlas) become invalid the moment we swap.
+        // The animations keep places in the atlas too.
         DropRoomMeshes();
+        _animations = null;
     }
 
     // A rectangle of whole sectors needs no mask: the shader tests the bounds alone.
@@ -827,9 +829,6 @@ public sealed class LevelRenderer : IDisposable
             mesh.Dispose();
 
         _animatedMeshes.Clear();
-
-        // The places of the pictures belong to the atlas that the meshes were made for.
-        _animations = null;
         _roomGhosts.Clear();
         _visibleGhosts.Clear();
     }

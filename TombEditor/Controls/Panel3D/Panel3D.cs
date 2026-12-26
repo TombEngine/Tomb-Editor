@@ -81,6 +81,8 @@ namespace TombEditor.Controls.Panel3D
         public bool HideTransparentFaces { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool BilinearFilter { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool AnimateTextures { get; set; }
 
         // Slide directions and illegal slopes affect the cached sector colors.
 
@@ -297,6 +299,8 @@ namespace TombEditor.Controls.Panel3D
             _cameraAttachment = cameraRequests.Attach(this);
             _readerAttachment = viewReader.Attach(this);
 
+            _textureAnimation = new TextureAnimationTimer(CanAnimate, RedrawLevel);
+
             _viewProjection = Matrix4x4.Identity;
 
             _toolHandler = new ToolHandler(this);
@@ -322,6 +326,7 @@ namespace TombEditor.Controls.Panel3D
                 _cameraAttachment?.Dispose();
                 _readerAttachment?.Dispose();
 
+                _textureAnimation.Dispose();
                 _levelRenderer?.Dispose();
                 _movementTimer?.Dispose();
                 ExitFlyMode(centerCursor: false);
