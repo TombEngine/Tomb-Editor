@@ -109,7 +109,7 @@ All of this comes from reading. "Proven" means proven by the code path, not by a
 - Kind: over-engineered. Severity: none. When: after. Proven. Effort M, low risk.
 - Where: TombEditor/Commands/**/I*Services.cs, 1,283 lines. Not one is named in Tests/.
 - What: the interfaces repeat every signature and carry the docs; the classes say `<inheritdoc />`. A change to one command touches both.
-- Suggestion: move the docs into the classes, register the classes, and delete the interfaces. Largest: IObjectServices, IRoomServices, ISectorServices, ITexturingServices. Keep the interfaces with real doubles in the tests: IGameLauncher, IRecentLevelFiles, IClipboardQuery, IGraphicsDeviceSource.
+- Suggestion: move the docs into the classes, register the classes, and delete the interfaces. IObjectServices and IRoomServices are gone; 28 files with 959 lines are left. Largest: ISectorServices, ITexturingServices. Keep the interfaces with real doubles in the tests: IGameLauncher, IRecentLevelFiles, IClipboardQuery, IGraphicsDeviceSource.
 
 **19. Two ways to capture the state of the same object for undo**
 - Kind: structure. Severity: none today (no property is lost now). When: after. Proven. Effort M, medium risk (undo).

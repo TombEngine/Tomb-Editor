@@ -50,6 +50,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Importing rooms did not mark the level as changed, so closing lost them without a question | Closing asks |
 | fix | Exporting a room to a file that cannot be written closed the editor, or reported success without a file (glTF, X3D) | An error message |
 | fix | A sound catalog (`sounds.txt`) that another program had open stopped the level settings and the compile | It is read, or the message names the file |
+| fix | When you opened another level while a file of the first one was still being read, the new level was marked as changed. A room export that was still running took the texture paths of the new level | Both stay with the level that they began in. Beyond this nobody should notice that the inside of the editor was taken apart: if a panel shows the wrong level after you opened a second one, report it |
 | fix | Files in folders whose names repeat in the path were not found | They are found |
 | fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
 | fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |

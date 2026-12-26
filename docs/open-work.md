@@ -7,7 +7,7 @@ Remove it when it is done, and add one instead of leaving a note elsewhere.
 
 What comes next and everything that was put off is in [work-plan.md](work-plan.md), and only there. Also not repeated here:
 
-- the plans for large pieces: [editor-state.md](editor-state.md) (`Editor`), [god-files.md](god-files.md) (its section 4),
+- the plans for large pieces: [god-files.md](god-files.md) (its section 4),
   [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions), [geometry-plan.md](geometry-plan.md) (`Room`, `Sector`,
   `RoomGeometry` and the features on top of them), [speed-and-memory.md](speed-and-memory.md);
 - code that is hard to read, worst first, with the faults found in it: [code-cleanup.md](code-cleanup.md); moves of files and folders:
@@ -103,7 +103,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **"Remove all wads" of a level without wads asks about "ALL 0 wad files"**, and Yes marks the level as changed without an undo step
   (`LevelWadFiles.RemoveAll`).
 - **A new file for a resource in the level settings window marks the level as changed at once**, also when the window is canceled after it
-  (`ResourceReplacement.Replace` tells the editor about a copy of the settings).
+  (`ResourceReplacement.Replace` tells the document of the level about a copy of the settings).
 - **A flip effect that plays a sound but names none stops the detection of the sounds with an exception** (`UsedSounds.AddOfTriggers`),
   and so Build level of a level without selected sounds. To see it: a trigger with the flip effect 168 of a TRNG level and an empty timer.
   Not tried in the program.
@@ -133,7 +133,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A texture map that was taken off the window and shown again** (a panel that floats, another layout) no longer follows the settings and
   a new default texture until something else draws it (`WpfTextureMapView` unsubscribes in `Unloaded` and never subscribes again).
 - **`level.compile-log` answers with the log of the level before** after another level was opened, and the number of the compile goes on
-  (`LevelBuildServices` keeps both for the program and not for the level).
+  (`CompileHistory` keeps both for the program and not for the level).
 - **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers
   it; why the message is lost is not known.
 
@@ -299,13 +299,13 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
   change of its own, not part of a move.
 - `CommandHandler` still opens seven windows of feature slices for the command families; they belong behind a prompt of
   the slice. The keyboard layout dialog reads the service locator.
-- `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.
+- The pure part of `FaceTexturing` (fitting UVs) belongs in `TombEditor.Core`.
 - The settings behind the 3D view toggles are listed twice: `ViewInteractiveCommands` and `ToolbarButtonRegistry`.
 - `room.Rebuild(ShouldRelight, ...)` is still written in many places; `TombEditor/Rooms/RoomRebuild` does it.
 - `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
   `LevelAutoSave.cs` lies at the root of the project.
-- The status and statistics bars take the `Editor`. `Editor.TakeSession` starts the services of a session; that is work
-  of the session host. Nothing checks in Debug that the state services are called on the UI thread.
+- Nothing checks in Debug that the state services are called on the UI thread.
+- `PaletteViewModel` keeps the colors of the last texture palette and nobody reads them; `PaletteGridFeed` has the copy that is used.
 - `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
   it, whose sectors always have one.
 - **Follow-ups of the command palette:** the one-time changes of key bindings exist twice (`TombEditor/Commands/KeyBindingMigrations.cs` and
@@ -467,7 +467,7 @@ The most useful first. Nothing of it is begun.
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
 - Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The plan for them, and for decals, divided faces, sculpting, painting and brushes, is [geometry-plan.md](geometry-plan.md); the details of the rework are in
-  [room-geometry-rework.md](room-geometry-rework.md). The rework waits for the end of `Editor.cs`; the features are on hold without a date. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
+  [room-geometry-rework.md](room-geometry-rework.md). The rework can begin; the features are on hold without a date. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).
@@ -498,13 +498,11 @@ The most useful first. Nothing of it is begun.
 
 - **Copies of helpers** (lane L36 of [cleanup-lanes.md](cleanup-lanes.md)): a temporary folder in several test classes beside
   `TombLib.Theming.Wpf.Tests/Support/TempFolder.cs`; dispatcher pumps in about ten classes beside `StaUiThread.Wait`;
-  `ImmediateSynchronizationContext` in eight classes of TombEditor.Tests; `FakeAgentPrompt` in WadTool.Tests and
+  `FakeAgentPrompt` in WadTool.Tests and
   SoundTool.Tests beside `RecordingAgentPrompt`; readers of `ProjectReference` in four projects; the position of a
   sector corner in three.
 - `CommandNames.CamelName` (WadTool) and `EnumNames.Of` (Tomb Editor) are the same rule.
 - The start of TombIDE is not checked by `FactoryCycleGuard`, as the other three tools are.
-- The rigs of TombEditor.Tests (`GroupHostRig`, `HostRuns`, `FixtureEditor`) pair the editor with a small container of
-  its own, so a command group cannot take a state service of the program's container yet.
 - Fail now and then under load: `WadToolAgentSwitchTests.TheWindowThatServesStopsAsSoonAsTheFileSaysOff...`, three
   `LayoutTests` of the Scripting Studio (run 4, 5.2 and 5.3).
 - The tests that click, drag or turn the wheel through `WindowMouse` (`NodeEditorViewTests`, `PickedTexturePartTests`, `ImportedGeometryListTests`,

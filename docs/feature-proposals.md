@@ -183,7 +183,7 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 ## 11. Lights in the 3D view as the engine shows them
 
 Only the preview changes, never the compiled level. What the engines do, with the places in their sources, is in [light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md).
-In this order, once `Editor.cs` is gone, because that work moves the lighting and the 3D view:
+In this order:
 
 **The fade of the light at portals.** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms share
 at a portal (`PortalShadeMatcher`), so the game fades from one room to the other, and the 3D view shows a hard edge. The blend is 3/4 of the room with the lower number and 1/4 of the

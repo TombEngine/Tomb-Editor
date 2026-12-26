@@ -192,7 +192,7 @@ The plan calls them R0 to R6.
 
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 
-**When:** after the end of `Editor.cs` and before the speed work. The new features are on hold. The rework needs none of them. Crossing halves and diagonal
+**When:** before the speed work. The new features are on hold. The rework needs none of them. Crossing halves and diagonal
 ghost blocks are built already. The split of `EditorActions` is done, so the calls to adapt are in the classes of
 each area ([god-files.md](god-files.md)).
 

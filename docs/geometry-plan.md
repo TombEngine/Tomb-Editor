@@ -31,7 +31,7 @@ wrong, and so was the limit to floors and ceilings. The features and the way to 
 
 **The order**
 
-1. The end of `Editor.cs`, and the cleanup of the room building in the compilers.
+1. The cleanup of the room building in the compilers.
 2. The rework, in steps that nobody sees ([room-geometry-rework.md](room-geometry-rework.md)).
 3. Decals. They are the smallest feature and show whether the rework is good.
 4. Divided faces, then sculpting, then painting. All three without a change of the engine.

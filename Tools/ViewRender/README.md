@@ -57,7 +57,7 @@ earlier run are deleted when a run starts.
 * Size. A dialog view has the size that the window of the dialog service would give it: its natural size, or `WindowWidth` and `WindowHeight`, never below the options of the
   dialog (`EditorDialogCatalog`, `WadToolDialogCatalog`). A window has its stated size, or its content size when it sizes to content. Any other view (a docked panel, a control) is drawn at
   `--size`, 800x600 by default.
-* Tomb Editor views run against an editor over the simple level of the tests, and each view gets an editor of its own, so nothing a view does reaches the next one.
+* Tomb Editor views run against the services over the simple level of the tests, and each view gets services of its own, so nothing a view does reaches the next one.
 * A picture is taken again, with the dispatcher running in between, until two pictures in a row are identical, so a timer or a delayed binding cannot make a picture
   depend on timing. The determinism check (`-Determinism`) draws the whole set twice and compares.
 * Real user data is never read or written: `TOMBEDITOR_USERDATA_DIR` points at a folder of the process, and the theme store and the text rendering store are in memory.

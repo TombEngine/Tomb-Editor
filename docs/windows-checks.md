@@ -8,6 +8,9 @@ covered is in one list, "Windows checks still open" of [open-work.md](open-work.
 that the sections were taken from are deleted; git has them (`git ls-tree --name-only 9c3e4a14d` lists them, and
 `git show 9c3e4a14d:<file>` prints one).
 
+`EditorForwardingTests`, which older sections name, ended with the class that it tested. What it checked is in
+`TombEditor.Core.Tests` and in `ViewMessagesTests`.
+
 ## How to run the checks
 
 0. Install on a bare machine: Git for Windows and the .NET 10 SDK, x64 (`global.json`: 10.0.100 or a later 10.0
