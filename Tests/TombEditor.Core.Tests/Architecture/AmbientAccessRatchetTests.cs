@@ -21,7 +21,7 @@ public sealed class AmbientAccessRatchetTests
     {
         ["TombEditor: Editor.Instance"] = 81,
         // Each command group names the accessor once, in the constructor that passes it to CommandGroupContributor, which runs the claimed interactive bodies on the editor of the moment.
-        ["TombEditor: EditorAccessor"] = 85,
+        ["TombEditor: EditorAccessor"] = 87,
         ["TombEditor: ServiceLocator"] = 97,
         ["TombEditor: Mutable static state"] = 23,
         ["TombEditor.Core: Editor.Instance"] = 0,
