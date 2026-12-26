@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows.Threading;
+using TestSupport;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Tests.Infrastructure;
 
