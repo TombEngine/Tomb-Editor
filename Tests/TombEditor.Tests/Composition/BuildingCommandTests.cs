@@ -69,6 +69,43 @@ public class BuildingCommandTests
     }
 
     [TestMethod]
+    [DataRow("qa", SectorFace.Floor, SectorFace.Floor_Triangle2)]
+    [DataRow("ws", SectorFace.Ceiling, SectorFace.Ceiling_Triangle2)]
+    public void ASurfaceThatBecomesFlatAgainAnswersThatItKeepsTheHalfTileOfATriangle(string part, SectorFace first, SectorFace second)
+        => WithFixture(editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            string sector = "{\"room\": 1, \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"part\": \"" + part + "\", \"arrow\": \"cornerNE\", \"allowTriangles\": true, \"amount\": ";
+            string tile = "{\"room\": 1, \"faces\": [{\"x\": 3, \"z\": 3, \"face\": \"" + first + "\"}, {\"x\": 3, \"z\": 3, \"face\": \"" + second + "\"}], \"texture\": {\"texture\": 0, \"tile\": 1}}";
+            int amount = part == "qa" ? 512 : -512;
+
+            Texture();
+            Assert.IsNull(Raise(amount).ResizedFaces, "A square that is cut in two is not smeared.");
+            Texture();
+            CollectionAssert.AreEqual(new[] { new FaceAddress(3, 3, first) }, Raise(-amount).ResizedFaces?.Rooms.Single().Faces.ToArray());
+
+            // What the answer says to do puts the tile right.
+            Texture();
+            Assert.IsFalse(annex.Sectors[3, 3].GetFaceTexture(first).TextureIsTriangle);
+            return 0;
+
+            SectorEditResult Raise(int by)
+            {
+                CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Raise, sector + by + "}", asAgent: true);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+                return run.ReadValue<SectorEditResult>()!;
+            }
+
+            void Texture()
+            {
+                CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, tile, asAgent: true);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+            }
+        });
+
+    [TestMethod]
     public void AChangeOfTheShapeAnswersTheFacesWithoutATexture_AndTheWallsWhoseTextureItSqueezed()
     {
         const string Wall = "{\"room\": 1, \"area\": {\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}, \"amount\": 512, \"part\": \"qa\"}";

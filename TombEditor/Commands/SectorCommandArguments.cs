@@ -120,7 +120,7 @@ public enum SectorFlag
 /// <param name="AlsoMoved">The sectors beyond the addressed ones that <c>geometry.raise</c> or <c>geometry.smooth</c> moved, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="SectorsChanged">The number of addressed sectors whose shape changed, or <see langword="null"/> (then left out of the answer) for the commands that set a flag or a portal.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,

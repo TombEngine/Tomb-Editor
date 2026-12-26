@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Building;
 /// <param name="Limits">The movement limits the ramp was checked by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record RampAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the ramp, in the room.")] SectorRect Area,
@@ -62,7 +62,7 @@ public sealed record RampAnswer(
 /// <param name="Limits">The movement limits the pit was judged by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record PitAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the pit, in the room.")] SectorRect Area,
@@ -95,7 +95,7 @@ public sealed record PitAnswer(
 /// <param name="Limits">The movement limits the ledge was checked by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record LedgeAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the ledge, in the room.")] SectorRect Area,
@@ -129,7 +129,7 @@ public sealed record LedgeAnswer(
 /// <param name="Notes">What Lara meets at the ends, and what else to know.</param>
 /// <param name="Limits">The movement limits the corridor was checked by.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record CorridorAnswer(
     [property: Description("The new corridor room as rooms.get reads it: its slot, position, size, portals and fingerprint. It takes the room type, ambient light and flags of the first room, as rooms.create-adjoining does.")] RoomDetailsResult Corridor,
     [property: Description("The direction from the first room to the second.")] Heading Along,
@@ -159,7 +159,7 @@ public sealed record CorridorAnswer(
 /// <param name="Notes">What Lara meets at the portal, and what else to know.</param>
 /// <param name="Limits">The movement limits the portal was judged by.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record ConnectRoomsAnswer(
     [property: Description("The new portal of the first room, with its address, direction and destination.")] PortalEntry Portal,
     [property: Description("The new portal of the second room, the other side of the same opening.")] PortalEntry Opposite,

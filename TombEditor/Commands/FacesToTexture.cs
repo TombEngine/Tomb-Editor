@@ -30,8 +30,8 @@ public sealed record RoomFaces(
     [property: Description("The faces, as textures.apply-faces takes them.")] IReadOnlyList<FaceAddress> Faces);
 
 /// <summary>
-/// Finds what a change of the shape did to the textures: the faces that it added have none, and a wall that it divided shows the whole tile on the piece that keeps its name. The user sees it in the
-/// 3D view, an agent only in the answer.
+/// Finds what a change of the shape did to the textures: the faces that it added have none, and a wall that it divided shows the whole tile on the piece that keeps its name, and a
+/// floor of two triangles that became flat stretches the half tile of its first triangle over the square. The user sees it in the 3D view, an agent only in the answer.
 /// </summary>
 internal sealed class FaceTextureWatch
 {
@@ -41,8 +41,8 @@ internal sealed class FaceTextureWatch
     /// <summary>What an answer says of the faces without a texture.</summary>
     public const string UntexturedDescription = "The faces that the run left without a texture, which are holes in the game: those that it added, a new piece of a divided wall among them. Where the level has a default texture they show that. Left out when there are none, and for a room that had no textured face before.";
 
-    /// <summary>What an answer says of the walls whose texture is on another part of the wall now.</summary>
-    public const string ResizedDescription = "The wall faces that kept their texture but are smaller or larger now, so the same piece of the texture is squeezed or stretched: a division does not cut the texture of the wall. Texture them again, or give them the part of the tile that they should show. Left out when there are none.";
+    /// <summary>What an answer says of the faces that show their texture squeezed or stretched now.</summary>
+    public const string ResizedDescription = "The wall faces that kept their texture but are smaller or larger now, so the same piece of the texture is squeezed or stretched: a division does not cut the texture of the wall. Texture them again, or give them the part of the tile that they should show. Also the floors and ceilings that were two triangles and became one flat square: the square keeps the three corners of its first triangle, which smears the tile. Put the tile on floor and floor_Triangle2 (or ceiling and ceiling_Triangle2) again. Left out when there are none.";
 
     private readonly Level _level;
     private List<(Room Room, Dictionary<SectorFaceIdentity, Face> Faces)> _before;
@@ -84,10 +84,18 @@ internal sealed class FaceTextureWatch
             static (before, now) => now.IsBare && before is not { IsBare: true });
     }
 
-    /// <summary>Finds the walls that kept their texture and got another size.</summary>
+    /// <summary>Finds the walls that kept their texture and got another size, and the squares that kept the texture of a triangle.</summary>
     /// <returns>The faces, or <see langword="null"/> when there are none.</returns>
     public FacesToTexture? FindResized()
-        => List(_before, static (before, now) => !now.IsBare && !now.Texture.TextureIsInvisible && now.WallSize > 0.0f && before is { } old && old.Texture == now.Texture && Math.Abs(old.WallSize - now.WallSize) > 1.0f);
+    {
+        return List(_before, static (before, now) => !now.IsBare && !now.Texture.TextureIsInvisible && before is { } old && old.Texture == now.Texture && (IsOtherWall(old, now) || IsSquareOfTriangle(old, now)));
+
+        static bool IsOtherWall(Face before, Face now)
+            => now.WallSize > 0.0f && Math.Abs(before.WallSize - now.WallSize) > 1.0f;
+
+        static bool IsSquareOfTriangle(Face before, Face now)
+            => before.IsTriangle && !now.IsTriangle && now.Texture.TextureIsTriangle;
+    }
 
     private FacesToTexture? List(IEnumerable<(Room Room, Dictionary<SectorFaceIdentity, Face> Faces)> rooms, Func<Face?, Face, bool> isMeant)
     {
@@ -122,7 +130,7 @@ internal sealed class FaceTextureWatch
             TextureArea texture = room.GetSector(identity.Position).GetFaceTexture(identity.Face);
             bool isBare = texture.Texture is null ? UntexturedCheck.ShowsNothing(room, identity) : texture == defaultTexture;
 
-            faces.Add(identity, new Face(texture, isBare, identity.Face.IsNonWall() ? 0.0f : SizeOf(room.RoomGeometry, range)));
+            faces.Add(identity, new Face(texture, isBare, identity.Face.IsNonWall() ? 0.0f : SizeOf(room.RoomGeometry, range), range.Count == 3));
         }
 
         return faces;
@@ -142,5 +150,5 @@ internal sealed class FaceTextureWatch
         return size;
     }
 
-    private readonly record struct Face(TextureArea Texture, bool IsBare, float WallSize);
+    private readonly record struct Face(TextureArea Texture, bool IsBare, float WallSize, bool IsTriangle);
 }
