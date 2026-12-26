@@ -8,6 +8,7 @@ using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Settings;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
@@ -36,14 +37,15 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         Room room = objects.ResolveRoom(arguments.Room);
 
         LightSettingsRules.CheckFinite(arguments.Height, "height");
-        EnsureOpenSector(room, arguments.X, arguments.Z);
+        Vector3 floor = FindOpenFloor(room, arguments.X, arguments.Z);
+
         LightSettingsRules.EnsureAvailable(arguments.Type, Version);
         LightSettingsRules.Check(arguments.Settings, arguments.Type, Version);
 
         var light = new LightInstance(arguments.Type);
 
         LightSettingsRules.Apply(light, null, arguments.Settings);
-        light.Position = room.GetFloorMidpointPosition(arguments.X, arguments.Z) + new Vector3(0.0f, arguments.Height, 0.0f);
+        light.Position = floor + new Vector3(0.0f, arguments.Height, 0.0f);
 
         AddToRoom(room, light);
         Current.UpdateRoomLighting(room);
@@ -234,7 +236,18 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         => RoomLookup.GetSlot(Level, room);
 
     private LightResult Describe(LightInstance light, IReadOnlyList<string> changed)
-        => new(EntryOf(new ObjectAddressBook(Level), light), changed, LightGameSupport.Of(light.Type, Level.Settings), RoomOf(light).PendingRelight);
+        => new(EntryOf(new ObjectAddressBook(Level), light), changed, SupportOf(light), RoomOf(light).PendingRelight);
+
+    // The baking of the lights knows only whole sectors: a diagonal wall blocks its light as a full wall does, on its open side too.
+    private LightGameSupport SupportOf(LightInstance light)
+    {
+        LightGameSupport support = LightGameSupport.Of(light.Type, Level.Settings);
+
+        if (!light.IsObstructedByRoomGeometry || !LightTypeTraits.CanBeObstructed(light.Type) || RoomOf(light).GetSectorTry(light.SectorPosition) is not { IsDiagonalWall: true })
+            return support;
+
+        return support with { Notes = [.. support.Notes, "The light is in a sector with a diagonal wall. The baking takes the whole sector as solid, so the light does not reach the other sectors of the room; set obstructedByGeometry to false to light them."] };
+    }
 
     private static LightEntry EntryOf(ObjectAddressBook book, LightInstance light)
     {
@@ -246,15 +259,20 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
     private static ColorValue ToColor(Vector3 color)
         => new(color.X, color.Y, color.Z);
 
-    private static void EnsureOpenSector(Room room, int x, int z)
+    // The middle of the floor of a sector, or of the open half of a sector with a diagonal wall.
+    private static Vector3 FindOpenFloor(Room room, int x, int z)
     {
         RoomSectors.EnsureInside(room, x, z);
 
-        if (room.Sectors[x, z].IsAnyWall)
+        Sector sector = room.Sectors[x, z];
+
+        if (sector.IsFullWall)
             throw new CommandInvalidArgumentsException($"The sector ({x}, {z}) is a wall; place the light in a sector that is open.");
+
+        return sector.IsDiagonalWall ? new DiagonalWallOpening(room, new VectorInt2(x, z)).Middle : room.GetFloorMidpointPosition(x, z);
     }
 
-    // The editor keeps a dragged light inside its room and out of the walls (ObjectTransforms.MoveTo); the command refuses what the editor would not do.
+    // The editor keeps a dragged light inside its room and out of the walls (ObjectTransforms.MoveTo). It also stops at a sector with a diagonal wall, whose open half the command takes.
     private static void EnsureOpenPoint(Room room, Vector3 position)
     {
         LightSettingsRules.CheckFinite(position.X, "x");
@@ -267,7 +285,21 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         if (room.CoordinateInvalid(x, z))
             throw new CommandInvalidArgumentsException($"The point ({position.X}, {position.Z}) is outside the room, which spans 0 to {room.NumXSectors * Level.SectorSizeUnit} along x and 0 to {room.NumZSectors * Level.SectorSizeUnit} along z, in world units.");
 
-        if (room.Sectors[x, z].IsAnyWall)
+        Sector sector = room.Sectors[x, z];
+
+        if (sector.IsFullWall)
             throw new CommandInvalidArgumentsException($"The point ({position.X}, {position.Z}) is in the wall sector ({x}, {z}); give a point in a sector that is open.");
+
+        if (!sector.IsDiagonalWall)
+            return;
+
+        var opening = new DiagonalWallOpening(room, new VectorInt2(x, z));
+
+        if (!opening.Contains(position))
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The point ({position.X}, {position.Z}) is in the solid half of the sector ({x}, {z}), on its diagonal wall or behind it. "
+                + $"The open half is at the corner {EnumNames.Of(opening.Corner)}, and its middle is ({opening.Middle.X:0}, {opening.Middle.Z:0}).");
+        }
     }
 }

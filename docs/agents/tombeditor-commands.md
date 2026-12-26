@@ -6672,17 +6672,17 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 
 **Add light**. Action, recommended: Auto runs it without asking.
 
-Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open sector of a room, at the middle of the sector and a height above its floor in world units, with settings that differ from the defaults of the type: color (1 is normal, up to 2), intensity, inner and outer range in sectors, spot angles in degrees, direction in degrees, and the on, quality, obstruction, static, dynamic, imported geometry and dynamic shadow switches. A setting that the type does not use is refused, and so is a type that does nothing in the game version (a fog bulb before TR4). Answers the light with its address for the next command, what it does in the game version (baked into the rooms, lighting moveables, what the engine ignores) and whether the viewport still shows the old lighting. One undo step; leaves the selection alone.
+Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open sector of a room, at the middle of the sector (of the open half where the sector has a diagonal wall) and a height above its floor in world units, with settings that differ from the defaults of the type: color (1 is normal, up to 2), intensity, inner and outer range in sectors, spot angles in degrees, direction in degrees, and the on, quality, obstruction, static, dynamic, imported geometry and dynamic shadow switches. A setting that the type does not use is refused, and so is a type that does nothing in the game version (a fog bulb before TR4). Answers the light with its address for the next command, what it does in the game version (baked into the rooms, lighting moveables, what the engine ignores) and whether the viewport still shows the old lighting. One undo step; leaves the selection alone.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer | yes |  | The slot of the room. |
-| `x` | integer | yes |  | The sector column in the room, from 0. The light sits at the middle of the sector. |
+| `x` | integer | yes |  | The sector column in the room, from 0. The light sits at the middle of the sector, or of the open half of a sector with a diagonal wall. |
 | `z` | integer | yes |  | The sector row in the room, from 0. |
 | `type` | one of: point, shadow, spot, effect, sun, fogBulb | yes |  | The type of the light: point (a bulb that lights around it), shadow (a point light that darkens), spot (a cone with a direction), effect (a small point light that is only baked), sun (a direction that lights every face turned toward it, wherever it is) or fogBulb (volumetric fog, TR4 and later). |
-| `height` | number | no | `0` | The height of the light above the floor at the middle of the sector, in world units (256 are a click, 1024 a sector); 0 puts it on the floor as the editor does. |
+| `height` | number | no | `0` | The height of the light above the floor at that place, in world units (256 are a click, 1024 a sector); 0 puts it on the floor as the editor does. |
 | `settings` | object or null | no |  | The settings that differ from the defaults of the type (white, intensity 0.5 or -0.5 for a shadow light, ranges 1 and 5 sectors, angles 20 and 25 degrees, pointing level toward +z). |
 | `settings.color` | object or null | no |  | The color, each component from 0 to 2 where 1 is normal brightness. Every type uses it, except a fog bulb in TR4, which takes its density from the intensity. |
 | `settings.color.r` | number | yes |  | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
@@ -6766,7 +6766,7 @@ Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open 
 
 **Move light**. Action, recommended: Auto runs it without asking.
 
-Places a light at a position of its room: toX and toZ are the new coordinates in world units relative to the room, inside an open sector, and toY the new height in world units relative to the y of the room; a coordinate that is left out stays. Moves it within its room only (objects.move-to-room moves it to another room; objects.move moves it by a distance). Answers the light with its new address. One undo step.
+Places a light at a position of its room: toX and toZ are the new coordinates in world units relative to the room, inside an open sector or the open half of a sector with a diagonal wall, and toY the new height in world units relative to the y of the room; a coordinate that is left out stays. Moves it within its room only (objects.move-to-room moves it to another room; objects.move moves it by a distance). Answers the light with its new address. One undo step.
 
 **Arguments**
 
@@ -6778,9 +6778,9 @@ Places a light at a position of its room: toX and toZ are the new coordinates in
 | `target.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
 | `target.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `target.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
-| `toX` | number or null | no |  | The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays. |
+| `toX` | number or null | no |  | The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall, or in the open half of one with a diagonal wall. Left out, x stays. |
 | `toY` | number or null | no |  | The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays. |
-| `toZ` | number or null | no |  | The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays. |
+| `toZ` | number or null | no |  | The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall, or in the open half of one with a diagonal wall. Left out, z stays. |
 
 **Answer**
 
