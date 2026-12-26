@@ -31,12 +31,15 @@ public static class GizmoSettings
         "gizmo.lineThickness", PageGroup, 45.0f, 0, 1000, 1,
         "Line thickness", "The thickness of the lines of the gizmo, in world units.");
 
+    public static SettingDescriptor<bool> ArrowsFollowObject { get; } = Flag(
+        "gizmo.arrowsFollowObject", PageGroup, false,
+        "Gizmo arrows along the object", "Points the arrows of the gizmo along the axes of the object as it is turned, instead of along the grid.");
 
     /// <summary>
     /// Gets every setting of the page, in its order.
     /// </summary>
     public static IReadOnlyList<SettingDescriptor> All { get; } =
     [
-        Size, TranslationConeSize, CenterCubeSize, ScaleCubeSize, LineThickness
+        Size, TranslationConeSize, CenterCubeSize, ScaleCubeSize, LineThickness, ArrowsFollowObject
     ];
 }

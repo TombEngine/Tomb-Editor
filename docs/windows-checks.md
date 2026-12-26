@@ -1999,3 +1999,15 @@ direction turned around, for the light and the bump maps on them.
    neither side is black or lit from the wrong side. A static that is merged into the room and has double-sided faces looks right from both sides as well.
 3. A large level for Tomb Engine and one for TR4 or TRNG that an earlier version compiled: both compile without a new warning, the file of the Tomb Engine level is at most some
    percent larger, and a walk through a few rooms shows no hole, no missing wall and no wrong light.
+4. "Animate textures" (View menu, and a button of the toolbar beside the slide directions; a toolbar of an older version gets it through "Customize..." in
+   its context menu) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored face and a triangle too, at about the speed and in the direction of the game. Compare one
+   waterfall with the game: the direction counts, not the exact speed.
+   - The Task Manager shows no load of the editor while another program is in front, while the window is minimized, in the 2D map, and while the
+     camera looks at a wall without an animated face. The textures go on as soon as the editor is back in front.
+   - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
+   - A large level with many animated faces: moving the camera feels as smooth as with the option off.
+   - The button stays pressed after a restart.
+5. "Gizmo arrows along the object" (toolbar, beside the fly mode): a static turned by 30 degrees moves along its own arrows, in steps, and Undo takes the
+   whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
+   of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable
+   and without covering the arrows.

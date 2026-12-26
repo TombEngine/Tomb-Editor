@@ -127,6 +127,7 @@ public class TombEditorAgentRulesTests
         LevelGuideCommandIds.ReadToolbox,
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
+        LevelGuideCommandIds.ReadTriggers,
         LevelGuideCommandIds.ReadDesign,
         LevelGuideCommandIds.ReadPlay,
         LevelStyleCommandIds.Measure,
@@ -620,6 +621,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelGuideCommandIds.ReadToolbox, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"cameras\"}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.ReadTriggers, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"recipes\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadPlay, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"limits\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));
         runs.TryAdd(LevelStyleCommandIds.Measure, (Characterization.Selection.InRoom, (_, _) => "{\"style\": \"tomb-raider-4\"}"));

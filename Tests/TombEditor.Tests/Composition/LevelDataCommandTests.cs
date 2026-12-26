@@ -231,6 +231,114 @@ public class LevelDataCommandTests
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TRNG)]
     [DataRow(TRVersion.Game.TombEngine)]
+    public void WithoutATargetType_TheOptionsTellWhatEveryTargetTypeTakes(TRVersion.Game version)
+    {
+        WithRig(rig =>
+        {
+            rig.Workspace.Level.Settings.GameVersion = version;
+
+            foreach (TriggerType type in Options(rig, new { }).Types)
+            {
+                TriggerOptionsResult options = Options(rig, new { type = EnumNames.Of(type) });
+
+                CollectionAssert.AreEqual(options.TargetTypes.ToArray(), options.Overview.Select(static entry => entry.TargetType).ToArray(), type.ToString());
+                Assert.IsTrue(options.Overview.All(static entry => entry.Target.Length > 0 && entry.Timer.Length > 0), type.ToString());
+            }
+
+            TriggerTargetTypeInfo[] overview = [.. Options(rig, new { }).Overview];
+            TriggerTargetTypeInfo door = overview.Single(static entry => entry.TargetType == TriggerTargetType.Object);
+            TriggerTargetTypeInfo effect = overview.Single(static entry => entry.TargetType == TriggerTargetType.FlipEffect);
+
+            Assert.AreEqual("an object (moveable)", door.Target);
+            Assert.AreEqual("a number from -128 to 255", door.Timer);
+            Assert.IsNull(door.Extra);
+            Assert.IsNull(door.Plugin);
+            Assert.AreEqual(version != TRVersion.Game.TombEngine, effect.Timer.StartsWith("depends on the target", StringComparison.Ordinal), effect.Timer);
+            Assert.AreEqual(version == TRVersion.Game.TRNG, effect.Plugin is not null);
+
+            if (version == TRVersion.Game.TombEngine)
+                Assert.AreEqual("the name of a volume event set", overview.Single(static entry => entry.TargetType == TriggerTargetType.VolumeEvent).Target);
+
+            if (version == TRVersion.Game.TRNG)
+                StringAssert.StartsWith(Options(rig, new { type = "conditionNg" }).Overview.Single().Target, "depends on the timer");
+
+            Assert.AreEqual(0, Options(rig, new { targetType = "object" }).Overview.Count, "A question about one target type is answered in full instead.");
+        });
+    }
+
+    [TestMethod]
+    public void TheOptionsOfAPluginAreThoseOfItsTrgFile_AndATriggerTakesThem()
+    {
+        string folder = Directory.CreateTempSubdirectory("te-plugin-").FullName;
+
+        try
+        {
+            string game = Path.Combine(folder, "Game");
+            string script = Path.Combine(folder, "Script");
+
+            TriggerLevel.WritePlugin(game);
+            _ = Directory.CreateDirectory(script);
+
+            WithRig(rig =>
+            {
+                LevelSettings settings = rig.Workspace.Level.Settings;
+
+                settings.GameVersion = TRVersion.Game.TRNG;
+                settings.GameDirectory = game;
+                settings.ScriptDirectory = script;
+
+                string[] Names(object arguments)
+                    => [.. Options(rig, arguments).Choices!.Choices.Select(static choice => $"{choice.Number}: {choice.Name}")];
+
+                string ofThePlugin = Json(new { targetType = "flipEffect", plugin = TriggerLevel.PluginNumber });
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(TriggersCommandIds.Options, ofThePlugin).Outcome, "The script does not name the plugin yet.");
+
+                File.WriteAllLines(Path.Combine(script, "Script.txt"), ["[Options]", $"Plugin= {TriggerLevel.PluginNumber}, Plugin_Test, IGNORE"]);
+
+                CollectionAssert.AreEqual(new[] { "0: Tomb_NextGeneration", "3: Plugin_Test" }, Names(new { targetType = "flipEffect", choices = "plugin" }));
+                CollectionAssert.AreEqual(new[] { "1: Plugin effect (F1)", "2: Plugin buttons (F2)" }, Names(new { targetType = "flipEffect", plugin = 3, choices = "target" }));
+                CollectionAssert.AreEqual(new[] { "0: First timer", "4: Second timer" }, Names(new { targetType = "flipEffect", plugin = 3, target = 1, choices = "timer" }));
+                CollectionAssert.AreEqual(new[] { "1: Plugin action (A1)" }, Names(new { targetType = "actionNg", plugin = 3, choices = "timer" }));
+                CollectionAssert.AreEqual(new[] { "1: Extra one", "3: Extra three" }, Names(new { targetType = "actionNg", plugin = 3, timer = 1, choices = "extra" }));
+                CollectionAssert.AreEqual(new[] { "1: Plugin condition (C1)" }, Names(new { type = "conditionNg", targetType = "parameterNg", plugin = 3, choices = "timer" }));
+                Assert.AreNotEqual(2, Options(rig, new { targetType = "flipEffect", choices = "target" }).Choices!.Total, "Without a plugin the lists are those of TRNG itself.");
+
+                _ = rig.Run(TriggersCommandIds.Add, Json(new
+                {
+                    room = 0,
+                    area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 },
+                    type = "trigger",
+                    targetType = "flipEffect",
+                    target = new { number = 1 },
+                    timer = new { number = 4 },
+                    extra = new { number = 2 },
+                    plugin = new { number = 3 }
+                })).ReadValue<TriggerResult>()!;
+
+                TriggerInstance trigger = rig.Handles.Hall.Sectors[2, 5].Triggers.Single();
+
+                Assert.AreEqual(3, (trigger.Plugin as TriggerParameterUshort)?.Key);
+                Assert.AreEqual(4, (trigger.Timer as TriggerParameterUshort)?.Key);
+
+                settings.GameVersion = TRVersion.Game.TR4;
+
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(TriggersCommandIds.Options, ofThePlugin).Outcome, "Only TRNG has plugins.");
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static TriggerOptionsResult Options(DataRig rig, object arguments)
+        => rig.Run(TriggersCommandIds.Options, Json(arguments)).ReadValue<TriggerOptionsResult>()!;
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TombEngine)]
     public void ATimerCanBeNegative_AsInTheTriggerWindow_AndAnotherEditKeepsIt(TRVersion.Game version)
     {
         WithRig(rig =>

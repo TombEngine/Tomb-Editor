@@ -13,6 +13,7 @@
     <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
     <Compile Include="../Shared/Characterization/RandomRooms.cs" Link="Shared/RandomRooms.cs" />
     <Compile Include="../Shared/Characterization/SectorText.cs" Link="Shared/SectorText.cs" />
+    <Compile Include="../Shared/AnimatedLevel.cs" Link="Shared/AnimatedLevel.cs" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />

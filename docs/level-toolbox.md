@@ -18,7 +18,7 @@ command that does the whole job before many small steps. Each entry starts with 
   (guide: scripts-and-what-the-engine-already-does)
 - **A door, a switch, a key, a trap, an enemy, a pickup:** a trigger on the sector (`triggers.add`), a door with its
   opener in one step (`build.door`). Rule: the first target of a `switch`, `key` or `pickup` trigger is the switch,
-  the hole or the item itself; what it acts on follows. (guide: doors-and-their-triggers)
+  the hole or the item itself; what it acts on follows. **All types, sets and recipes:** `rules.trigger-guide`.
 - **Only when Lara stands on the floor:** the type `pad`. Rule: `trigger` also goes off while she jumps over.
 - **Set off by something else than Lara,** such as a pushed block or a rolling ball: the type `heavy`.
 - **Only once:** `oneShot`. **Several conditions for one door:** `codeBits`, some of the five in each trigger.
@@ -131,8 +131,9 @@ stand on it. Decide first what carries her.
   `objects.edit` with `soundName`). Read chance, volume and range in `sounds.list` first: a sound with a small chance
   plays now and then. In a room that flips, set `playMode`.
 - **Music or one long track at a moment:** a trigger with the target `playAudio`.
-- **Steps on snow, wood, metal:** `textures.set-footstep` for the tiles, where the engine has it.
-- **Echo of a cave or a hall:** `reverberation` in `rooms.edit`, where the engine has it.
+- [TR3, TR4, TR5, TRNG, TR3X, TombEngine] **Steps on snow, wood, metal:** `textures.set-footstep` for each texture of
+  the ground. (guide: sounds-of-the-ground)
+- [TombEngine, TRX] **Echo of a cave or a hall:** `reverberation` in `rooms.edit`.
 - **A sound that stays silent:** `level.check` with `sounds` tells whether its sample is missing or not selected.
 - [TombEngine] **The background of the level:** the ambient track in `Gameflow.lua`. **A sound at an exact moment of
   a scene:** the level script, called by an event set. (engine: the-lua-script-of-a-level)
@@ -220,7 +221,7 @@ stand on it. Decide first what carries her.
   the same with the ceiling portal of the pool for the view from below.
 - **A window, a grate, bars, a fence:** a portal with faces. Rule: `solidFaces` is drawn and stops Lara,
   `traversableFaces` is drawn and lets her through, `none` is open. It counts for one side: set both.
-- **A current:** a sink (`objects.add`, `sinks.edit`) with a trigger. **Deadly ground:** `sectors.set-flag` `death`.
+- **A current:** a sink with a trigger, see `rules.trigger-guide`. **Deadly ground:** `sectors.set-flag` `death`.
 - **Open sky:** ceiling and far walls with the invisible texture in a room with the flag `skybox` (`rooms.set-flag`),
   and a horizon in a wad. **Wind:** the flag `outside`.
 - **A ladder or a wall to climb:** `sectors.set-flag` on the sector in front of the wall, no object. A ladder model

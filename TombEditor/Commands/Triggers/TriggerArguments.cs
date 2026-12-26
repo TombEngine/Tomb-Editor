@@ -38,15 +38,17 @@ public sealed record TriggerValue(
 /// <param name="TargetType">The target type to ask about.</param>
 /// <param name="Target">The target number, which the timer of a flip effect depends on.</param>
 /// <param name="Timer">The timer number, which the target of a TRNG action or condition depends on.</param>
+/// <param name="Plugin">The TRNG plugin whose lists to answer.</param>
 /// <param name="Choices">The parameter whose list of numbers to answer.</param>
 /// <param name="Filter">Only choices whose words contain this text.</param>
 /// <param name="Offset">How many choices to skip.</param>
 /// <param name="Limit">The most choices to answer.</param>
 public sealed record TriggerOptionsArguments(
     [property: Description("The trigger type to ask about; without it, trigger.")] TriggerType? Type = null,
-    [property: Description("The target type to ask about; without it the answer lists the target types only and describes no parameter.")] TriggerTargetType? TargetType = null,
+    [property: Description("The target type to ask about; without it the answer tells in overview what every target type of the trigger type takes.")] TriggerTargetType? TargetType = null,
     [property: Description("The target number of a flip effect, whose timer depends on it (TR4 and TRNG).")] int? Target = null,
     [property: Description("The timer number of a TRNG action or condition, whose target depends on it.")] int? Timer = null,
+    [property: Description("The number of the TRNG plugin whose flip effects, actions and conditions to answer, as choices plugin lists them; without it, or with 0, those of TRNG itself. TRNG only.")] int? Plugin = null,
     [property: Description("The parameter whose list of numbers to answer, page by page: target, timer, extra or plugin. Without it no list is answered, only how long each list is.")] TriggerParameterName? Choices = null,
     [property: Description("Only choices whose words contain this text, ignoring case.")] string? Filter = null,
     [property: Description("How many choices to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its choices.")] int Offset = 0,

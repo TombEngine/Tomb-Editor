@@ -16,12 +16,12 @@ phases and a design that the owner approves first.
 | 3 | A panel with the problems of the level | medium | open |
 | 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
 | 6 | Fog in the 3D view | medium | open |
-| 7 | Animated textures in the 3D view | medium | planned |
+| 7 | Animated textures in the 3D view | - | built, for the faces of rooms |
 | 8 | Position key frames for every mesh | medium here, small in the engine | waits for TombEngine |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
-| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is planned |
+| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
 | 14 | Playing a level out of sight and without sound, for agents | small in the engine, medium in a library | scoped, open |
 
@@ -94,27 +94,6 @@ values of its own at first (color, start, end). Reading them from the script is 
 Classic engines treat bulbs differently (TR4 ignores the color).
 
 **Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
-
-## 7. Animated textures in the 3D view
-
-**Design.** The faces with an animated texture go into a small buffer of their own, whose texture coordinates are written
-again for each step of the animation; the rest of the room stays as it is. Two phases:
-
-1. Frame animations, on all engines.
-2. Scrolling textures (UVRotate, rivers, waterfalls), which need a wrap inside the texture tile in the shader.
-
-The 3D view draws only when something changes today. With this option on it draws all the time, so it is a toggle, it stops
-when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
-(`TexturePacking`) and must be shared, or the preview and the game will disagree about what moves.
-
-**For the user** (decided by the owner, 2026-12-25):
-
-- One toggle, "Animate textures", beside the other show and hide buttons of the 3D view, in the View menu and as a command. Off by default, so nobody
-  gets movement without asking, and remembered like the others.
-- It draws only when a picture changes, and pauses when the editor is in the background or no animated face is in view.
-- **A rough preview is enough.** Use the speed that the level stores (frames per second, scroll speed) where there is one, and one typical speed where
-  the game takes it from its script. No tables of speeds per engine and no reading of scripts.
-- Pictures for agents stay still.
 
 ## 8. Position keyframes for every mesh
 
@@ -211,10 +190,7 @@ other one, not a mean; it stays, because a change would alter existing levels, a
 
 ## 12. The gizmo
 
-**World and local axes in Tomb Editor.** A switch: the arrows follow the world, or the object as it is turned. While something is dragged, the change is shown beside the gizmo. WadTool gets both
-first; the same code (`BaseGizmo`) then serves Tomb Editor.
-
-**Only noted, because both change how it feels for everybody:**
+The switch between the axes of the world and those of the object is built. **Only noted, because both change how it feels for everybody:**
 
 - **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
   far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are

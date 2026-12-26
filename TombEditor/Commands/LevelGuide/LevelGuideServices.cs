@@ -69,15 +69,20 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
     }
 
     /// <inheritdoc />
+    public TriggerGuideAnswer ReadTriggers(LevelGuideArguments arguments)
+    {
+        TRVersion.Game game = session.Level.Settings.GameVersion;
+        GuideText guide = TriggerGuide.Embedded.Of(game);
+
+        return new TriggerGuideAnswer(game, guide.Sections, arguments.Section, TextOf(guide, arguments.Section));
+    }
+
+    /// <inheritdoc />
     public PlayTestGuideAnswer ReadPlay(LevelGuideArguments arguments)
     {
         GuideText guide = PlayTestGuide.Embedded;
 
-        string text = arguments.Section is null
-            ? guide.Whole
-            : guide.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
-
-        return new PlayTestGuideAnswer(guide.Sections, arguments.Section, text);
+        return new PlayTestGuideAnswer(guide.Sections, arguments.Section, TextOf(guide, arguments.Section));
     }
 
     /// <inheritdoc />
@@ -102,6 +107,10 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
 
         return new DesignGuideAnswer(DesignGuides.List, id, arguments.Reference, guide.Sections, arguments.Section, text);
     }
+
+    // A guide as it is written, or one section of it.
+    private static string TextOf(GuideText guide, string? section)
+        => section is null ? guide.Whole : guide.FindSection(section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(section));
 
     private static AgentNotesAnswer NotesOf(LevelSettings settings)
         => AgentNotesAnswer.OfLevel(settings.LevelFilePath, settings.MakeAbsolute(settings.GameDirectory));

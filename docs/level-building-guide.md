@@ -479,6 +479,9 @@ room alone. Never treat such a sector as one block:
   `water`. The surface is the ceiling portal between the water room and the room above it: `rooms.create-adjoining`
   with side `down` makes the pool under an area of the floor, joined by that portal; `build.connect-rooms` joins a
   room that already sits under another.
+- **The surface has to be shown**: a new portal draws no faces. Give the floor portal of the room above `opacity`
+  `traversableFaces` (`objects.edit`), so that Lara falls through, and texture it. The ceiling portal of the pool needs the
+  same for the view from below.
 - **Swimming**: Lara who wades in swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX
   `game/lara/const.h`; TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. When she falls in, 474
   units are enough in TRX, TR4 and TRNG (TRX `game/lara/control.c`). Under water she needs {{swimHeight}} of room;
@@ -504,9 +507,8 @@ room alone. Never treat such a sector as one block:
 - A switch or a key hole hangs on a wall; Lara uses it standing in the sector in front, facing the wall, and the
   trigger of the opener sits on that sector, followed by a trigger for the door. Do not put the opener on the
   sector the door closes.
-- Other triggers: `triggers.add` (`trigger` when Lara enters, `pad` when she stands, `switch`, `key`, `pickup`,
-  `heavy` and more; `triggers.options` lists what the engine has), `triggers.edit` to change one. A trigger with
-  `oneShot` works once; `codeBits` let several triggers open one object together.
+- Other triggers: `triggers.add`, and `triggers.edit` to change one. `rules.trigger-guide` tells what each type and target
+  does, what several triggers on one sector do together, and the usual setups.
 - `space.route` ignores doors and objects: make sure the opener is reachable before the door it opens.
   `level.playability` follows the doors and keys and says which door or hole stays shut and why.
 
@@ -649,6 +651,23 @@ of a room too.
 - **Look with `textured` shading for faults and with `lit` for the mood**: a dark room hides a wrong tile. `statics` false takes
   a light beam or another static mesh out of the way of the picture. Two kinds of rock with a different tint look like a hard cut
   side by side.
+
+## Sounds of the ground
+
+TR3, TR4, TR5, TRNG, TR3X and TombEngine play a sound of the ground under Lara's feet: snow, sand, wood, metal and so on.
+The other engines have one sound for every floor.
+
+- **When a level has its textures, give each texture of the ground the sound of what it shows**: `textures.set-footstep`
+  with the squares of the sheet. `textures.get-tile-maps` reads what is set. Without it everything sounds like stone.
+- The sound belongs to the squares of the texture (64 pixels each), not to a face or a room. Every floor with this texture
+  has it, in every room.
+- A sector has one sound: that of the texture of its floor. On a slope or a split floor of two textures the first triangle
+  decides, so take textures of the same kind there.
+- Take the standard sounds: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, old wood, old
+  metal. Custom sounds need sounds of their own, so use them only when the user asks.
+- **Footprints** come with the sound. TombEngine draws them on mud, snow, sand and gravel for some seconds, when the wad has
+  the sprites for them (`MISC_SPRITES`), and not on bridges (`Game/effects/footprint.cpp`). TR3 and TR3X draw them on mud,
+  snow, sand, gravel and ice (TRX `game/fx/footprint.c`). There is nothing to place and no script to write.
 
 ## Lighting
 

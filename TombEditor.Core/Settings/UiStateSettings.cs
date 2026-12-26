@@ -39,11 +39,11 @@ public static class UiStateSettings
     [
         "2D", "3D", "FaceEdit", "ObjectPlacement", "LightingMode", "DrawWhiteLighting", "|",
         "Undo", "Redo", "|",
-        "CenterCamera", "ToggleFlyMode", "|",
+        "CenterCamera", "ToggleFlyMode", "GizmoFollowsObject", "|",
         "DrawPortals", "DrawAllRooms", "DrawHorizon",
         "DrawRoomNames", "DrawCardinalDirections",
         "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "AnimateTextures", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
         "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|",
         "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror", "|",

@@ -29,6 +29,7 @@
     <HotkeySet CommandName="AddTrigger" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddTriggerWithBookmark" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddWad" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="AnimateTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ApplyRoomProperties" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AssignAndClipboardScriptId" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AverageCeiling" Hotkeys="UseDefault" />
@@ -98,6 +99,7 @@
     <HotkeySet CommandName="FlipFloorSplit" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GenerateObjectNames" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GetObjectStatistics" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="GizmoFollowsObject" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn3" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn3Squares" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn5" Hotkeys="UseDefault" />

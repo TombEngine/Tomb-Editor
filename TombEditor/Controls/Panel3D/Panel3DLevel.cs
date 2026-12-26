@@ -1,9 +1,11 @@
 #nullable enable
 
+using Size = System.Drawing.Size;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using System.Windows;
 using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombEditor.Viewport;
@@ -18,6 +20,7 @@ namespace TombEditor.Controls.Panel3D;
 internal partial class Panel3D
 {
     private readonly WadSceneGeometry _wadGeometry = new();
+    private readonly TextureAnimationTimer _textureAnimation;
     private LevelRenderer? _levelRenderer;
 
     private void DrawLevel(ICommandList commands)
@@ -29,8 +32,15 @@ internal partial class Panel3D
 
         var rooms = CollectVisibleRooms();
 
-        _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine), rooms);
+        TimeSpan? animationTime = AnimateTextures ? _textureAnimation.Time : null;
+
+        _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
+        _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
     }
+
+    // Nobody watches the textures while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
+    private bool CanAnimate()
+        => IsVisible && _modes.Mode != EditorMode.Map2D && Window.GetWindow(this) is not { WindowState: WindowState.Minimized } && ForegroundApplication.IsThisOne();
 
     /// <summary>Takes the camera of the next frame: the matrix that the frame is drawn with, and that the pointer picks with until the frame after it.</summary>
     internal void UpdateDisplayedCamera()
@@ -48,8 +58,9 @@ internal partial class Panel3D
         _displayedPivot = _displayedCameraMode is ViewCameraMode.Orbit ? Camera.Target : null;
     }
 
-    // The scene of the last camera as the settings of the view show it, for the view itself and for a picture of it in another size.
-    private RenderScene CreateScene(ReadOnlySpan<Room> rooms, Camera camera, Size size, IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine)
+    // The scene of the last camera as the settings of the view show it, for the view itself and for a picture of it in another size. The textures of a picture stand still.
+    private RenderScene CreateScene(ReadOnlySpan<Room> rooms, Camera camera, Size size, IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine,
+        TimeSpan? animationTime = null)
     {
         var view = View;
         ISelectionService selection = _selection.Value;
@@ -107,7 +118,8 @@ internal partial class Panel3D
             showRealTintForObjects: ShowRealTintForObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
-            crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f);
+            crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f,
+            animationTime: animationTime);
     }
 
     private void InvalidateRoom(Room? room)

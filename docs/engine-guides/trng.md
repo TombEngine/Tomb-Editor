@@ -5,7 +5,8 @@ there; the library adds hundreds of trigger effects, new objects and a much larg
 three things: the **level** (rooms, objects, OCBs, triggers), the **wads and sounds** (models, animations, sprites,
 samples), and the **script**, a text file (`SCRIPT.TXT`) with commands, plus the text files with the words of the game
 (`ENGLISH.TXT`). There is no Lua, and there are no volumes, event sets or nodes. The program itself is ready-made:
-everything here works without touching it. This text was read from version 1.3.1.0 of the library.
+everything here works without touching it. This text was read from version 1.3.1.0 of the library. Scripting in depth
+is a second part of this guide: ask for it with `scripting` true when a setup needs more than a few script lines.
 
 Names such as `triggers.add` are commands of Tomb Editor. Limits and sizes come from `rules.get` (`movement`, `jumps`,
 `limits`, `moves`). Rooms, doors and flip maps are built as the level-building guide (`rules.guide`) says. A frame here is
@@ -72,44 +73,76 @@ of Tomb Editor shows them for the user; they can also be written by hand:
 
 - Conditions one after another must all be true. `TGROUP_OR` joins two so that one is enough, `TGROUP_NOT` turns one
   round, `TGROUP_ELSE` starts the part that runs when the conditions before it were false.
-- `TGROUP_SINGLE_SHOT` on the first trigger lets the group run once in the level; F345 wakes it again.
+- `TGROUP_SINGLE_SHOT` on the first trigger lets the group run once in the level; F345 wakes it again. A try with
+  a false condition uses up the one time too.
 - `TGROUP_USE_TRIGGER_ITEM_INDEX`, `TGROUP_USE_FOUND_ITEM_INDEX` (what a condition or global trigger found) and
   `TGROUP_USE_ITEM_USED_BY_LARA_INDEX` say which object an effect works on when it speaks of the "current object".
+  On a flip effect the found item is a static, on an action or condition a moveable.
 - `TGROUP_COMMAND` lines steer the group itself: jump, leave, pause, or take a value from a variable.
 
 Example: Lara needs the item in puzzle slot 175 of the wad to open door 57; without it, a text shows for 4 seconds.
 
     TriggerGroup= 1, $8000, 175, $0002,  $5000, 57, $002B,  $2000+TGROUP_ELSE, 64, $0400
 
-(C2 item present, A43 activate, F64 print text 0 of `[ExtraNG]`.) Put it on a sector with F118, `timer` 1. The subject
-of C1 to C4 is not always the slot number: read it from `triggers.options`. The `extra` of F118: 0 again in every
-frame while Lara stays, 1 once, 2 on and on until F192 stops the group; F371, F372 and F373 are the same choice as
-effects of their own. C15 asks a group that holds only conditions.
+(C2 item present, A43 activate, F64 print text 0 of `[ExtraNG]`.) Put it on a sector with F118, `timer` 1. The
+subject of C1 to C4 is not always the slot number: read it from `triggers.options`. The `extra` of F118: 0 again in
+every frame while Lara stays, 1 once, 2 on and on until F192 stops the group; F371, F372 and F373 are the same choice
+as effects of their own. F118 takes only groups up to number 255, the other three any. C15 asks a group that holds
+only conditions.
 
 ### GlobalTrigger: things without a place
 
-`GlobalTrigger= Id, flags, GT_ kind, parameter, condition group, group when true, group when false` (`IGNORE` for
-none). The engine asks each one in every frame; a kind that names an event (item used, key pressed) at that event.
+`GlobalTrigger= Id, flags, GT_ kind, parameter, condition group, group when true, group when false`. `IGNORE` stands
+for no condition group and no group when false; the group when true must always be given. The engine asks each one in
+every frame; a kind that names an event (item used, key pressed) at that event.
 
 - Common kinds: `GT_USED_INVENTORY_ITEM` (slot of the item), `GT_ENEMY_KILLED`, `GT_COLLIDE_ITEM`, `GT_COLLIDE_SLOT`,
   `GT_DISTANCE_FROM_ITEM` (object id + units x 8192), `GT_LARA_HP_LESS_THAN`, `GT_LARA_HOLDS_ITEM`,
   `GT_LOADED_SAVEGAME`, `GT_FMV_COMPLETED`, `GT_KEYBOARD_CODE`, `GT_ALWAYS`, and `GT_CONDITION_GROUP`, which asks only
-  the condition group. Kind 41 is "item picked up"; the script tool has no name for it.
+  the condition group. Kind 41 is "item picked up"; the list of constants has no name for it.
 - It goes on running as long as it is true. Add `FGT_SINGLE_SHOT` for once in the level, or `FGT_SINGLE_SHOT_RESUMED`
-  for once each time it becomes true. `FGT_NOT_TRUE` turns the question round. The "false" group runs in every frame
-  too, and with `FGT_SINGLE_SHOT` it uses up the one shot if it comes first. `FGT_DISABLED` starts it asleep; F374
-  wakes one and F375 stops it.
+  for once each time it becomes true. `FGT_NOT_TRUE` turns the question round, but not for `GT_ALWAYS`,
+  `GT_CONDITION_GROUP` and the kinds of keys. The "false" group runs in every frame too, and with `FGT_SINGLE_SHOT`
+  it uses up the one shot if it comes first. Do not put one beside `FGT_SINGLE_SHOT_RESUMED`, nor for
+  `GT_USED_INVENTORY_ITEM`, where it runs for every other item. `FGT_DISABLED` starts it asleep; F374 wakes one and
+  F375 stops it.
 - A used item stays in the inventory until the group removes it with F47.
 
 ### Organizer, Switch and variables
 
 - `Organizer= Id, flags, IGNORE, time, group, time, group, ...`: each time is the wait **since the step before**, in
-  seconds, or in frames with `FO_TICK_TIME`. `FO_LOOP` starts again at the end, `FO_ENABLED` begins with the level.
-  F127 starts, F128 stops, F290 and F376 to F378 go on.
+  seconds, or in frames with `FO_TICK_TIME`. In seconds the first wait can be up to one second short. `FO_LOOP`
+  starts again at the end, `FO_ENABLED` begins with the level. F127 starts, F128 stops, F290 and F376 to F378 go on.
 - `Switch` runs one of a list of groups by the value of a variable (F289), for example the number typed on a keypad.
 - **Variables**: numbers and texts, local or global. F231 to F263 set, add and copy them, C38 to C48 test them, F264
   to F270 run a clock, shown or not. Global ones go along to the next level; local ones are there again when Lara
   comes back.
+
+## Plugin triggers
+
+A plugin is an extension that a level builder adds to the game. It brings flip effects, actions and conditions of its
+own.
+
+A plugin trigger is an ordinary trigger whose effect comes from a plugin instead of the engine. In the trigger window
+the user chooses the plugin in the field Plugin, and the lists below it then show what this plugin offers. Plugin 0,
+`Tomb_NextGeneration`, is the engine itself.
+
+1. **See what is installed:** `plugins.list` in TombIDE. A missing one is added with `plugins.install` from the zip
+   file or folder that the user names.
+2. **Find its number:** `triggers.options` with `targetType` `flipEffect` and `choices` `plugin`.
+3. **Read what it offers:** `triggers.options` with that number as `plugin`. `choices` `target` lists the flip
+   effects. For actions (`targetType` `actionNg`) and conditions (`type` `conditionNg`, `targetType` `parameterNg`)
+   `choices` `timer` lists them.
+4. **Read the other values** of the one you want: ask again with its number as `target` or `timer`, and with
+   `choices` for the parameter that is still open. The words come from the author of the plugin; its manual tells
+   more.
+5. **Place it:** `triggers.add` with the same values and `plugin` with `number`.
+
+- A plugin counts in Tomb Editor when `Script.txt` names it with a `Plugin=` line and its `.trg` file lies in the
+  folder `Plugins` of the project. `plugins.install` does both. A script that is open with unsaved changes must be
+  saved first.
+- `triggers.add` refuses a plugin that is not there. Do not take the trigger with the same number from plugin 0
+  instead: it is another effect.
 
 ## Lara
 
@@ -161,7 +194,8 @@ are OCB values, and those that are listed as bits are added together.
   right moment, 3 makes her fall. **Parallel bar**: the OCB is the force of the jump.
 - **Doors** open when triggered. 1 is lifted a little by each turn of a cog wheel and sinks again; 2 is opened with
   the crowbar. The push, pull and kick doors open by hand. **Trapdoors**: the ceiling kind opens with a jump and
-  Action, the floor kind with Action, the plain kind by trigger.
+  Action, the floor kind with Action, the plain kind by trigger. A closed one covers the opening between two rooms;
+  in mid-air it is no floor.
 - **Elevator**: with an `Elevator` command in the level, every `TWOBLOCK_PLATFORM` of that level becomes a lift with
   floors, doors and an inner keypad. A27 sends it to a floor.
 
@@ -223,7 +257,8 @@ statics in the game, F352 scales them; the saved game keeps the changes.
 
 Actions A29 to A36 and A63 to A68 move an animating by clicks or units, A1 to A12 and A18 to A25 turn it, A80 leads it
 round a circle, A47 stops it. For speed, sound, gravity, a loop or a heavy trigger at the end, use F167 (object) or
-F166 (static) with `Parameters= PARAM_MOVE_ITEM`, and F173, F172 with `PARAM_ROTATE_ITEM`. `ItemGroup` with F137 to
+F166 (static) with `Parameters= PARAM_MOVE_ITEM`, and F173, F172 with `PARAM_ROTATE_ITEM`. For a heavy trigger at the
+goal of a moveable take `FMOV_HEAVY_ALL`; `FMOV_HEAVY_AT_END` works for statics only. `ItemGroup` with F137 to
 F147 moves many together, as a cart made of several pieces. An `AddEffect` command puts smoke, flame, blood, mist or
 light on a mesh (A48, F87).
 
@@ -328,7 +363,7 @@ light on a mesh (A48, F87).
 ## Only in TRNG Community Edition
 
 The Community Edition (`rules.get` answers `engine` `trngce`) is an engine of its own that takes the place of the TRNG
-library in a TRNG project with FLEP patches. The script and the triggers are those of TRNG. Its list of changes names:
+library in a TRNG project. The script and the triggers are those of TRNG. Its list of changes names:
 
 - Mended: `NEF_SET_AS_BRIDGE_TILT1`, the pigtail of `HAIR_ONE_TR5_PONYTAIL`, `CUST_SET_JEEP_KEY_SLOT` in `[Title]`,
   texts that contain variables, the shoal of the fish after loading, `IGNORE` for the angle of `StandBy`, bodies that

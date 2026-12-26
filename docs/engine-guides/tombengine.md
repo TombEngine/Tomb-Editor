@@ -34,6 +34,8 @@ There are four, and they mix freely. An event runs a function of the level scrip
 - A volume tests only its own room unless `detectInAdjacentRooms` is on: needed when it reaches over a portal.
 - *Enter* runs once, *inside* in every frame after it, *leave* a moment after the last contact. `callCounter` limits
   how often an event runs; `enabled` switches it, also from a script.
+- A volume has no collision: Lara goes through it. In a room with a flip map it works only in the version that is active.
+- Without an event set, or with an event that names no function and has no nodes, nothing happens.
 - A trigger can call an event of a set too: `targetType` `volumeEvent` or `globalEvent`. The chosen event of a volume
   set still needs a fitting activator.
 

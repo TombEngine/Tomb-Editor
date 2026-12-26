@@ -27,6 +27,9 @@ namespace TombEditor
         // What the drag changes, as it was at the press; null once the drag has pushed it.
         private EditorUndoRedoInstance? _undoStep;
 
+        // The selected object at the press, for the way that it went since then.
+        private DragStart _dragStart;
+
         /// <summary>Initializes a new instance of the <see cref="Gizmo"/> class.</summary>
         /// <param name="selection">The selection of the open level.</param>
         /// <param name="transforms">Moves, turns and scales the objects of the open level.</param>
@@ -63,8 +66,55 @@ namespace TombEditor
                 _ => null
             };
 
+            _dragStart = new DragStart(Position, GetAngles(Selected), GetScale(Selected));
             ActivateGizmo(picking);
         }
+
+        /// <summary>Tells what the drag has changed since the press.</summary>
+        /// <returns>The words, or <see langword="null"/> while no handle is dragged.</returns>
+        internal string? DescribeDrag()
+        {
+            if (Drag is not { } drag || Selected is not { } selected)
+                return null;
+
+            char axis = "XYZ"[drag.Axis];
+
+            if (drag.IsMove)
+            {
+                if (!DragAxes.IsWorld)
+                    return $"Moved by {drag.Amount:0.##} along its own {axis}";
+
+                // The position that the view writes beside the object counts Y downward.
+                return drag.Mode == GizmoMode.TranslateY
+                    ? $"Moved {(drag.Amount < 0.0f ? "down" : "up")} by {Math.Abs(drag.Amount):0.##}"
+                    : $"Moved by {drag.Amount:0.##} along {axis}";
+            }
+
+            // The object turns and grows in steps, so the way of the pointer is not the one of the object.
+            if (drag.IsTurn)
+            {
+                float turned = GetAngles(selected)[drag.Axis] - _dragStart.Angles[drag.Axis];
+                turned -= MathF.Round(turned / 360.0f) * 360.0f;
+
+                return $"Turned by {turned:0.##} degrees around {axis}";
+            }
+
+            return selected is ISizeable sizeable
+                ? $"Size {axis} changed by {sizeable.Size[drag.Axis] - _dragStart.Scale[drag.Axis]:0.##}"
+                : $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
+        }
+
+        // The turn around X, Y and Z in degrees, as the windows of the objects show it.
+        private static Vector3 GetAngles(ObjectInstance? instance)
+            => new((instance as IRotateableYX)?.RotationX ?? 0.0f, (instance as IRotateableY)?.RotationY ?? 0.0f, (instance as IRotateableYXRoll)?.Roll ?? 0.0f);
+
+        private static Vector3 GetScale(ObjectInstance? instance) => instance switch
+        {
+            IScaleable scaleable => new Vector3(scaleable.Scale),
+            ISizeable sizeable => sizeable.Size,
+            ObjectGroup group when group.OfType<IScaleable>().FirstOrDefault() is { } member => new Vector3(member.Scale),
+            _ => Vector3.One
+        };
 
         protected override void GizmoDragged()
         {
@@ -86,7 +136,31 @@ namespace TombEditor
                 : modifiers.HasFlag(Keys.Shift) ? new Vector3(64.0f)
                 : new Vector3(512.0f, 128.0f, 512.0f);
 
+            if (Drag is { } drag && !DragAxes.IsWorld)
+                (newPos, precision) = GetStepAlong(DragAxes[drag.Axis], newPos, precision, precision[drag.Axis]);
+
             _transforms.Value.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
+        }
+
+        // The position on the way of an arrow that follows the object. Only an arrow along the grid can keep to it; any other one counts its steps from the press.
+        private (Vector3 Position, Vector3 Precision) GetStepAlong(Vector3 direction, Vector3 position, Vector3 grid, float step)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (Math.Abs(direction[i]) > 0.99999f)
+                {
+                    Vector3 alongGrid = Position;
+                    alongGrid[i] = position[i];
+                    return (alongGrid, grid);
+                }
+            }
+
+            float distance = Vector3.Dot(position - _dragStart.Position, direction);
+
+            if (step > 0.0f)
+                distance = MathF.Round(distance / step) * step;
+
+            return (_dragStart.Position + direction * distance, Vector3.Zero);
         }
 
         private float RotationQuanization(bool smoothByDefault = true)
@@ -228,6 +302,24 @@ namespace TombEditor
             }
         }
 
+        private GizmoAxes DragAxes
+            => ArrowsFollowTarget ? GizmoAxes.Of(TargetRotation) : GizmoAxes.World;
+
+        /// <inheritdoc/>
+        protected override Quaternion TargetRotation => Quaternion.CreateFromYawPitchRoll(
+            (Selected as IRotateableY)?.GetRotationYRadians() ?? 0.0f,
+            -(Selected as IRotateableYX)?.GetRotationXRadians() ?? 0.0f,
+            (Selected as IRotateableYXRoll)?.GetRotationRollRadians() ?? 0.0f);
+
+        /// <inheritdoc/>
+        /// <remarks>A light that shines in all directions stores a turn too, which nothing shows.</remarks>
+        protected override bool ArrowsFollowTarget
+            => _view().GizmoArrowsFollowObject && Selected is IRotateableY and not LightInstance { Type: not (LightType.Sun or LightType.Spot) };
+
+        /// <inheritdoc/>
+        /// <remarks>The handles of the size stand on the arrows.</remarks>
+        protected override bool ScaleFollowsTarget => ArrowsFollowTarget;
+
         protected override float CenterCubeSize => _view().GizmoCenterCubeSize;
         protected override float TranslationConeSize => _view().GizmoTranslationConeSize;
         protected override float Size => _view().GizmoSize / (Selected is GhostBlockInstance ? 2 : 1);
@@ -254,5 +346,7 @@ namespace TombEditor
         protected override bool SupportRotationY => Selected is IRotateableY;
         protected override bool SupportRotationX => Selected is IRotateableYX && !DisableCustomRotation();
         protected override bool SupportRotationZ => Selected is IRotateableYXRoll && !DisableCustomRotation();
+
+        private readonly record struct DragStart(Vector3 Position, Vector3 Angles, Vector3 Scale);
     }
 }

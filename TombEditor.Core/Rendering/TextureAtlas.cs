@@ -58,6 +58,8 @@ public sealed class TextureAtlas : IDisposable
     private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
     // Whether a region has pixels that are not solid, looked up when a room face first asks.
     private readonly Dictionary<TexRegion, bool> _transparency = [];
+    // The regions of the animations that the view plays, which no room is painted with.
+    private readonly HashSet<TexRegion> _animationRegions = [];
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;
     // Legacy V1 fallback patterns -- packed once into the atlas so the room
@@ -81,15 +83,16 @@ public sealed class TextureAtlas : IDisposable
     // anisotropic footprint at oblique angles without wasting much atlas area.
     private const int Gutter = 4;
 
-    private readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H, bool Repeat = false)
+    /// <summary>A part of a texture that lies in one piece on a layer. A part that scrolls lies there several times side by side, so that a face never shows more than what is there.</summary>
+    internal readonly record struct TexRegion(Texture Texture, int X, int Y, int W, int H, bool Repeat = false, int TilesX = 1, int TilesY = 1)
     {
         // A level texture compares by its path, and a save can rewrite the path while its region is a key here. So the object itself counts.
         public bool Equals(TexRegion other)
-            => (X, Y, W, H, Repeat) == (other.X, other.Y, other.W, other.H, other.Repeat)
+            => (X, Y, W, H, Repeat, TilesX, TilesY) == (other.X, other.Y, other.W, other.H, other.Repeat, other.TilesX, other.TilesY)
                 && (ReferenceEquals(Texture, other.Texture) || (Texture is not LevelTexture && Texture.Equals(other.Texture)));
 
         public override int GetHashCode()
-            => HashCode.Combine(Texture is LevelTexture ? RuntimeHelpers.GetHashCode(Texture) : Texture.GetHashCode(), X, Y, W, H, Repeat);
+            => HashCode.Combine(Texture is LevelTexture ? RuntimeHelpers.GetHashCode(Texture) : Texture.GetHashCode(), X, Y, W, H, HashCode.Combine(Repeat, TilesX, TilesY));
     }
 
     private readonly record struct PackJob(
@@ -399,34 +402,9 @@ public sealed class TextureAtlas : IDisposable
 
                 // If this edit fails, the packers and cached mappings must be rebuilt together.
                 _requiresRepack = true;
-                int width = Math.Min(region.W, _regionLimit);
-                int height = Math.Min(region.H, _regionLimit);
 
-                var pool = _packers.AsSpan(0, checkUnusedLayers ? layers : _packers.Length);
-
-                if (!TryPackPool(pool, width, height, ref layers, out int layer, out var origin))
-                {
-                    if (!checkUnusedLayers)
-                        return false;
-
-                    // Only scan the level when the next allocation would grow the array.
-                    checkUnusedLayers = false;
-                    ReclaimUnusedPaintLayers();
-
-                    if (!TryPackPool(_packers, width, height, ref layers, out layer, out origin))
-                        return false;
-                }
-
-                var image = region.Texture.Image;
-                var job = new PackJob(layer, origin, image.ToByteArray(), image.Width * 4,
-                    region.X, region.Y, width, height, region.W, region.H);
-                var scale = new Vector2((float)width / region.W, (float)height / region.H);
-                _regions.Add(region, (layer, origin, scale));
-
-                if (layer < LayerCount)
-                    UploadRegion(Texture, job);
-                else
-                    (pending ??= []).Add(job);
+                if (!TryAddRegion(region, ref layers, ref checkUnusedLayers, ref pending))
+                    return false;
             }
 
             _mappedRooms.Add(room);
@@ -439,6 +417,96 @@ public sealed class TextureAtlas : IDisposable
         return true;
     }
 
+    /// <summary>Appends the regions of animations without moving existing UVs. A region without room is left out (see <see cref="TryMapRegion"/>).</summary>
+    /// <param name="regions">The regions.</param>
+    internal void IncludeAnimations(IEnumerable<TexRegion> regions)
+    {
+        int layers = LayerCount;
+        bool checkUnusedLayers = layers > _initialLayers;
+        List<PackJob>? pending = null;
+
+        foreach (var region in regions)
+        {
+            _animationRegions.Add(region);
+
+            if (!_regions.ContainsKey(region) && !TryAddRegion(region, ref layers, ref checkUnusedLayers, ref pending))
+                _animationRegions.Remove(region);
+        }
+
+        if (pending is null)
+            return;
+
+        // A failure leaves regions without pixels, so the atlas must be built again.
+        _requiresRepack = true;
+        GrowArray(layers, pending);
+        _requiresRepack = false;
+    }
+
+    /// <summary>Gives the regions of animations back to the rooms.</summary>
+    internal void ForgetAnimations() => _animationRegions.Clear();
+
+    /// <summary>Gets the place of a region, unless it has none.</summary>
+    internal bool TryMapRegion(in TexRegion region, out FaceUvMapper mapper)
+    {
+        bool found = _regions.TryGetValue(region, out var entry);
+        mapper = found ? new FaceUvMapper(entry.Origin, new VectorInt2(region.X, region.Y), Size, entry.Layer, entry.Scale) : default;
+        return found;
+    }
+
+    // Finds room for a region and uploads it, or lists it when its layer does not exist yet.
+    private bool TryAddRegion(in TexRegion region, ref int layers, ref bool checkUnusedLayers, ref List<PackJob>? pending)
+    {
+        int fullWidth = region.W * region.TilesX;
+        int fullHeight = region.H * region.TilesY;
+        int width = Math.Min(fullWidth, _regionLimit);
+        int height = Math.Min(fullHeight, _regionLimit);
+
+        var pool = _packers.AsSpan(0, checkUnusedLayers ? layers : _packers.Length);
+
+        if (!TryPackPool(pool, width, height, ref layers, out int layer, out var origin))
+        {
+            if (!checkUnusedLayers)
+                return false;
+
+            // Only scan the level when the next allocation would grow the array.
+            checkUnusedLayers = false;
+            ReclaimUnusedPaintLayers();
+
+            if (!TryPackPool(_packers, width, height, ref layers, out layer, out origin))
+                return false;
+        }
+
+        var image = region.Texture.Image;
+        var job = region is { TilesX: 1, TilesY: 1 }
+            ? new PackJob(layer, origin, image.ToByteArray(), image.Width * 4, region.X, region.Y, width, height, region.W, region.H)
+            : new PackJob(layer, origin, CopyTiles(region), fullWidth * 4, 0, 0, width, height, fullWidth, fullHeight);
+
+        _regions.Add(region, (layer, origin, new Vector2((float)width / fullWidth, (float)height / fullHeight)));
+
+        if (layer < LayerCount)
+            UploadRegion(Texture, job);
+        else
+            (pending ??= []).Add(job);
+
+        return true;
+    }
+
+    private static byte[] CopyTiles(in TexRegion region)
+    {
+        var image = region.Texture.Image;
+        byte[] source = image.ToByteArray();
+        int rowBytes = region.W * 4;
+        var tiles = new byte[rowBytes * region.TilesX * region.H * region.TilesY];
+
+        for (int start = 0, row = 0; start < tiles.Length; start += rowBytes, row++)
+        {
+            int y = region.Y + row / region.TilesX % region.H;
+            Buffer.BlockCopy(source, (y * image.Width + region.X) * 4, tiles, start, rowBytes);
+        }
+
+        return tiles;
+    }
+
     private static bool TryComputeRegion(in TextureArea area, out TexRegion region)
     {
         ReadOnlySpan<Vector2> coordinates = [area.TexCoord0, area.TexCoord1, area.TexCoord2];
@@ -448,9 +516,12 @@ public sealed class TextureAtlas : IDisposable
     /// <summary>Whether the part of the texture that the triangle shows has pixels that are not solid.</summary>
     internal bool HasTransparency(in TextureArea area)
     {
-        if (!TryComputeRegion(area, out var region))
-            return false;
+        return TryComputeRegion(area, out var region) && HasTransparency(region);
+    }
 
+    /// <summary>Whether a region has pixels that are not solid.</summary>
+    internal bool HasTransparency(in TexRegion region)
+    {
         if (!_transparency.TryGetValue(region, out bool transparent))
         {
             transparent = region.Texture.Image.HasAlpha(false, region.X, region.Y, region.W, region.H) != BlendMode.Normal;
@@ -460,13 +531,19 @@ public sealed class TextureAtlas : IDisposable
         return transparent;
     }
 
-    // Only appended layers contain room paint exclusively. Check all rooms, including those
+    // Only appended layers contain nothing but room paint and animations. Check all rooms, including those
     // outside the frustum, before paying for another GPU allocation.
     private void ReclaimUnusedPaintLayers()
     {
         int remaining = LayerCount - _initialLayers;
         Span<bool> referenced = stackalloc bool[MaxLayers];
         referenced.Clear();
+
+        foreach (var region in _animationRegions)
+        {
+            if (IsFirstOnItsLayer(region, referenced) && --remaining == 0)
+                return;
+        }
 
         foreach (var room in _level.Rooms)
         {
@@ -475,18 +552,12 @@ public sealed class TextureAtlas : IDisposable
 
             foreach (var area in geometry.TriangleTextureAreas)
             {
-                if (!TryComputeRegion(area, out var region) || !_regions.TryGetValue(region, out var entry) ||
-                    entry.Layer < _initialLayers || entry.Layer >= LayerCount || referenced[entry.Layer])
-                    continue;
-
-                referenced[entry.Layer] = true;
-
-                if (--remaining == 0)
+                if (TryComputeRegion(area, out var region) && IsFirstOnItsLayer(region, referenced) && --remaining == 0)
                     return;
             }
         }
 
-        // These layers contain only room paint. Their old UVs must not be used if the
+        // Nothing in these layers is in use. Their old UVs must not be used if the
         // user later restores a previous texture through undo.
         foreach (var (region, entry) in _regions)
         {
@@ -499,6 +570,16 @@ public sealed class TextureAtlas : IDisposable
             if (!referenced[layer])
                 _packers[layer] = new RectPackerSimpleStack(Size);
         }
+    }
+
+    // Marks the appended layer of a region that is in use. False when the region has none, or when another region marked it already.
+    private bool IsFirstOnItsLayer(in TexRegion region, Span<bool> referenced)
+    {
+        if (!_regions.TryGetValue(region, out var entry) || entry.Layer < _initialLayers || entry.Layer >= LayerCount || referenced[entry.Layer])
+            return false;
+
+        referenced[entry.Layer] = true;
+        return true;
     }
 
     // One replacement per frame keeps old mesh UVs and layer indices valid, even for bulk edits.
@@ -584,8 +665,8 @@ public sealed class TextureAtlas : IDisposable
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static bool TryComputeRegion(Texture? texture, ReadOnlySpan<Vector2> faceCoords,
-                                         out TexRegion region)
+    internal static bool TryComputeRegion(Texture? texture, ReadOnlySpan<Vector2> faceCoords,
+                                          out TexRegion region)
     {
         region = default;
         if (texture == null || texture is TextureInvisible || texture.IsUnavailable
