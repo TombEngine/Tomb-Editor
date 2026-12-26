@@ -185,7 +185,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Found in a Windows run
 
-The numbers are those of `docs/windows-report-7.md` on the branch `claude/windows-checks`, unless another run is named.
+The numbers are the points of the seventh Windows run, unless another run is named.
 
 - **Thin fonts are hard to read in the 3D view** (13.2). The default font is bold and is not affected.
 - **Main windows above 880 pixels lose height** when the pointer is on the 125 percent monitor at the start: Tomb Editor and WadTool (4.1, 5.1).

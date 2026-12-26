@@ -1681,7 +1681,7 @@ In the game (TombEngine, TR4 or TRNG, TR3; TR1 and TR2 for the warnings):
 
 ## Run 11: the fixes before version 3.0
 
-Done. The report is `docs/windows-report-11.md` on the branch `claude/windows-checks`, with pictures. All points work but these:
+Done. All points work but these:
 
 - 5, TR1 and TR5: no game was there, only the files were looked at. TR1X keeps an antitrigger and an antipad apart.
 - 5, TR3 was played with tomb3 2.0.2.0, which is a changed engine.
