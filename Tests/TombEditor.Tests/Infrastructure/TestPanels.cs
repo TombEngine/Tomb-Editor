@@ -11,7 +11,7 @@ internal static class TestPanels
     /// <param name="editor">The editor, which has a level open.</param>
     /// <returns>What attaches panels.</returns>
     public static DockPanels Of(Editor editor)
-        => new(new Services(editor.Service<LevelSession>().Services), editor);
+        => new(new Services(editor.Service<LevelSession>().Services));
 
     /// <summary>Makes a part of a panel, such as its view model.</summary>
     /// <typeparam name="T">The type.</typeparam>

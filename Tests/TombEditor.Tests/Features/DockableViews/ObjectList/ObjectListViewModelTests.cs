@@ -4,6 +4,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Objects;
 using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
@@ -79,7 +80,7 @@ public class ObjectListViewModelTests
         var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, ghost, scenario.Camera, scenario.Light));
-        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("Delete").Execute(new CommandArgs(null, scenario.Editor)));
+        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("Delete").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>())));
 
         Assert.AreEqual(0, scenario.Room1.Objects.Count);
         Assert.AreEqual(0, scenario.Room1.GhostBlocks.Count());
@@ -101,7 +102,7 @@ public class ObjectListViewModelTests
         list.SelectRows(Rows(list, scenario.Camera, scenario.Light, ghost));
         ObjectEntry[] rows = [.. list.Objects];
 
-        CommandHandler.GetCommand("MoveObjectRight").Execute(new CommandArgs(null, scenario.Editor));
+        CommandHandler.GetCommand("MoveObjectRight").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>()));
 
         Assert.AreEqual(camera + step, scenario.Camera.Position);
         Assert.AreEqual(light + step, scenario.Light.Position);
@@ -198,8 +199,8 @@ public class ObjectListViewModelTests
         list.SelectRows(Rows(list, ghost, otherGhost));
         scenario.Editor.EditorEventRaised += raised => messages += raised is Editor.MessageEvent ? 1 : 0;
 
-        CommandHandler.GetCommand("Copy").Execute(new CommandArgs(null, scenario.Editor));
-        CommandHandler.GetCommand("Cut").Execute(new CommandArgs(null, scenario.Editor));
+        CommandHandler.GetCommand("Copy").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>()));
+        CommandHandler.GetCommand("Cut").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>()));
 
         Assert.AreEqual(2, messages, "Each command says why it does nothing.");
         CollectionAssert.AreEquivalent(new[] { ghost, otherGhost }, scenario.Room1.GhostBlocks.ToArray());
@@ -216,7 +217,7 @@ public class ObjectListViewModelTests
         var list = scenario.Editor.MakePanel<ObjectListViewModel>();
 
         list.SelectRows(Rows(list, ghost, otherGhost));
-        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor)));
+        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>())));
 
         Assert.AreEqual(scenario.Editor.IncrementReference, ghost.Floor.XnZn);
         Assert.AreEqual(scenario.Editor.IncrementReference, otherGhost.Floor.XnZn);
@@ -226,7 +227,7 @@ public class ObjectListViewModelTests
         float height = scenario.Light.Position.Y;
 
         list.SelectRows(Rows(list, scenario.Light, ghost));
-        CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor));
+        CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor.Service<LevelSession>()));
 
         Assert.AreEqual(height + scenario.Editor.IncrementReference, scenario.Light.Position.Y);
         Assert.AreEqual(scenario.Editor.IncrementReference, ghost.Floor.XnZn);

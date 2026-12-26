@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -98,7 +99,7 @@ public class GenerateObjectNamesUndoTests
     }
 
     private static void Execute(Editor editor)
-        => CommandHandler.GetCommand("GenerateObjectNames").Execute(new CommandArgs { Editor = editor });
+        => CommandHandler.GetCommand("GenerateObjectNames").Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
     private static (Room Room, List<PositionAndScriptBasedObjectInstance> Unnamed, CameraInstance Named) AddObjects(Editor editor)
     {

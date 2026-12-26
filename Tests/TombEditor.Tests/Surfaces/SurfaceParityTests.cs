@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
 using TombEditor.Rooms;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombLib;
@@ -86,8 +87,8 @@ public class SurfaceParityTests
             rig.Editor.Mode = EditorMode.Geometry;
             SetClipboard(rig);
         }),
-        ("a step that can be undone", static rig => CommandHandler.GetCommand("FlattenFloor").Execute(new CommandArgs { Editor = rig.Editor })),
-        ("a step that can be undone again", static rig => CommandHandler.GetCommand("FlattenCeiling").Execute(new CommandArgs { Editor = rig.Editor })),
+        ("a step that can be undone", static rig => CommandHandler.GetCommand("FlattenFloor").Execute(new CommandArgs(null, rig.Editor.Service<LevelSession>()))),
+        ("a step that can be undone again", static rig => CommandHandler.GetCommand("FlattenCeiling").Execute(new CommandArgs(null, rig.Editor.Service<LevelSession>()))),
         ("undo blocked by a tool that edits a copy", static rig => rig.UndoBlock = rig.Editor.UndoManager.BlockUndo("A tool is editing.")),
         ("the block released", static rig => rig.UndoBlock?.Dispose()),
         ("the step undone", static rig => rig.Editor.UndoManager.Undo()),

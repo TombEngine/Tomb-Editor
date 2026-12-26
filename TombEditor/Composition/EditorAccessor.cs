@@ -17,17 +17,11 @@ public sealed class EditorAccessor
     private readonly Func<Editor?> _getEditor;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="EditorAccessor"/> class over <see cref="Editor.Instance"/>.
-    /// </summary>
-    public EditorAccessor()
-        : this(static () => Editor.Instance) { }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="EditorAccessor"/> class over a source of the editor.
     /// </summary>
-    /// <param name="getEditor">Returns the editor, or <see langword="null"/> while there is none.</param>
-    public EditorAccessor(Func<Editor?> getEditor)
-        => _getEditor = getEditor;
+    /// <param name="getEditor">Returns the editor, or <see langword="null"/> while there is none; without it the editor is <see cref="Editor.Instance"/>.</param>
+    public EditorAccessor(Func<Editor?>? getEditor = null)
+        => _getEditor = getEditor ?? (static () => Editor.Instance);
 
     /// <summary>Gets a value that tells whether the editor exists.</summary>
     public bool IsAvailable

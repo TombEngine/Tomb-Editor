@@ -29,5 +29,5 @@ internal static class LevelFileInteractiveCommands
         table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(true, args.Window));
     }
 
-    private static LevelFileDialogs Files(CommandArgs args) => new(args.Editor, args.Window);
+    private static LevelFileDialogs Files(CommandArgs args) => new(CommandEditor.Of(args), args.Window);
 }

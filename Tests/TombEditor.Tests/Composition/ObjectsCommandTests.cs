@@ -878,7 +878,7 @@ public class ObjectsCommandTests
 
             rig.Editor.SelectRoom(room);
             rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(x0, z, x1, z) };
-            ObjectInteractiveCommands.AddGhostBlocksToSelection(new CommandArgs(null, rig.Editor));
+            rig.Editor.Service<ObjectPlacementCommands>().AddGhostBlocksToSelection();
 
             CollectionAssert.AreEqual(new[] { refused.Message }, shown);
         });

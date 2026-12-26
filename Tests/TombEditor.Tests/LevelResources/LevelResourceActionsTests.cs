@@ -2,6 +2,7 @@ using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -241,7 +242,7 @@ public sealed class LevelResourceActionsTests
 
     private static object? Run(FileActionScenario s, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = s.Editor, Window = UndoTestSupport.Owner });
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Editor.Service<LevelSession>()));
         return null;
     }
 }

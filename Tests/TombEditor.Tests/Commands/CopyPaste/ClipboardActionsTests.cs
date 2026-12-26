@@ -4,6 +4,7 @@ using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Undo;
@@ -105,7 +106,7 @@ public sealed class ClipboardActionsTests
 
     private static string Run(RoomStructureScenario scenario, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = scenario.Editor, Window = UndoTestSupport.Owner });
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, scenario.Editor.Service<LevelSession>()));
 
         return Describe();
     }

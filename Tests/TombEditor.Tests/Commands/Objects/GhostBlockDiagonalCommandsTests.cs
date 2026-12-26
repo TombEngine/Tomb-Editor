@@ -242,5 +242,5 @@ public class GhostBlockDiagonalCommandsTests
     }
 
     private static void Raise(Editor editor, bool floor, bool step)
-        => GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, floor ? SectorVerticalPart.QA : SectorVerticalPart.WS, 1, smooth: false, oppositeDiagonal: step);
+        => editor.Service<GeometryInteractiveCommands>().Raise(floor ? SectorVerticalPart.QA : SectorVerticalPart.WS, 1, smooth: false, oppositeDiagonal: step);
 }

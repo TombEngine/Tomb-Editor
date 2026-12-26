@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
@@ -59,7 +60,7 @@ public partial class UndoRoundTripThroughTheHostTests
         if (commandCase.Action is { } action)
             action(editor, handles);
         else
-            CommandHandler.GetCommand(commandCase.Command).Execute(new CommandArgs { Editor = editor });
+            CommandHandler.GetCommand(commandCase.Command).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
         return editor.UndoManager.Bridge.History.UndoDescriptions.Count;
     }

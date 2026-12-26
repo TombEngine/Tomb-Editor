@@ -88,7 +88,7 @@ internal sealed class ClipboardInteractiveCommands(
                     notifications.NotifyOrClear("Clipboard contains no object data.", PopupType.Error);
                 else
                 {
-                    var obj = data.MergeGetSingleObject(args.Editor, mergeSettings: false);
+                    var obj = data.MergeGetSingleObject(CommandEditor.Of(args), mergeSettings: false);
                     if (obj is TriggerInstance trigger)
                     {
                         if (selection.Sectors == SectorSelection.None)
@@ -97,7 +97,7 @@ internal sealed class ClipboardInteractiveCommands(
                             triggers.Place(room, area, [trigger]);
                     }
                     else if (obj is ISpatial)
-                        modes.SetAction(new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(args.Editor)));
+                        modes.SetAction(new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(CommandEditor.Of(args))));
                     else
                     {
                         notifications.NotifyOrClear("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
@@ -120,7 +120,7 @@ internal sealed class ClipboardInteractiveCommands(
             if (roomClipboardData == null)
                 notifications.NotifyOrClear("Clipboard contains no room data.", PopupType.Error);
             else
-                roomClipboardData.Paste(args.Window, args.Editor, new VectorInt2());
+                roomClipboardData.Paste(args.Window, CommandEditor.Of(args), new VectorInt2());
         }
     }
 
@@ -129,7 +129,7 @@ internal sealed class ClipboardInteractiveCommands(
     {
         if (modes.Mode == EditorMode.Map2D)
         {
-            ClipboardHelper.Copy(new RoomClipboardData(args.Editor));
+            ClipboardHelper.Copy(new RoomClipboardData(CommandEditor.Of(args)));
             return true;
         }
 
@@ -140,7 +140,7 @@ internal sealed class ClipboardInteractiveCommands(
         }
 
         if (selection.Object is { } selected)
-            return TryCopyObject(selected, () => new ObjectClipboardData(args.Editor));
+            return TryCopyObject(selected, () => new ObjectClipboardData(CommandEditor.Of(args)));
 
         return selection.Sectors.Valid && sectors.TryCopySelected();
     }

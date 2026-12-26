@@ -109,7 +109,7 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("AddMemo", "Add memo", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.Memo));
         table.Add("AddGhostBlock", "Add ghost block", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.GhostBlock));
         table.Add("AddSoundSource", "Add sound source", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.SoundSource));
-        table.Add("AddImportedGeometry", "Add imported geometry", CommandType.Objects, static args => BeginImportedGeometryPlacement(args));
+        table.Add("AddImportedGeometry", "Add imported geometry", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginImportedGeometryPlacement());
         table.Add("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, (ObjectPlacementCommands placement, CommandArgs args) => placement.AddBoxVolumeInSelectedArea(volume => editVolume(args, volume)));
         table.Add("AddBoxVolume", "Add box volume", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.BoxVolume));
         table.Add("AddSphereVolume", "Add sphere volume", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.SphereVolume));
@@ -133,18 +133,6 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 8, 0)));
         table.Add("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, -8, 0)));
     }
-
-    /// <summary>Starts the placement mode for the imported geometry that is chosen in the imported geometry browser, or for the first one of the level when none is chosen.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void BeginImportedGeometryPlacement(CommandArgs args)
-    {
-        args.Editor.Action = new EditorActionPlace(false, (l, r) => new ImportedGeometryInstance() { Model = GetGeometryToPlace(args.Editor) });
-    }
-
-    // A chosen item leaves no geometry chosen. The browser of the geometries shows the first one that is loaded until another one is picked.
-    private static ImportedGeometry? GetGeometryToPlace(Editor editor)
-        => editor.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault()
-            ?? editor.Level.Settings.ImportedGeometries.FirstOrDefault(static geometry => geometry.LoadException is null && geometry.LoadedModel is not null);
 
     /// <summary>Opens the color picker for the selected object when it can be colored.</summary>
     public void EditColor()
@@ -329,11 +317,6 @@ internal sealed class ObjectInteractiveCommands(
     public static void SplitOnSelection(Editor editor, SectorBasedObjectInstance? instance)
         => For(editor).SplitOnSelection(instance);
 
-    /// <summary>Moves the selected object to the selected room.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void MoveToCurrentRoom(CommandArgs args)
-        => For(args.Editor).MoveToCurrentRoom();
-
     /// <summary>Moves an object to another room, where it stays at the same place of the level.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="instance">The object.</param>
@@ -408,17 +391,6 @@ internal sealed class ObjectInteractiveCommands(
     /// <param name="geometry">The geometry, or <see langword="null"/> for none, which shows nothing.</param>
     public static void LocateImportedGeometry(Editor editor, ImportedGeometry? geometry)
         => SelectionFor(editor).LocateImportedGeometry(geometry);
-
-    /// <summary>Places a box volume over the selected area, for TombEngine levels only, and lets the user edit it.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    /// <param name="editVolume">Lets the user edit the volume.</param>
-    public static void AddBoxVolumeInSelectedArea(CommandArgs args, Action<CommandArgs, VolumeInstance> editVolume)
-        => args.Editor.Service<ObjectPlacementCommands>().AddBoxVolumeInSelectedArea(volume => editVolume(args, volume));
-
-    /// <summary>Adds ghost blocks to the selected sectors.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void AddGhostBlocksToSelection(CommandArgs args)
-        => args.Editor.Service<ObjectPlacementCommands>().AddGhostBlocksToSelection();
 
     // For the callers that still have the editor and not the services of the session.
     private static ObjectInteractiveCommands For(Editor editor)

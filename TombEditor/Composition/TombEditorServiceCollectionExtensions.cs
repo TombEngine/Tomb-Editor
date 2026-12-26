@@ -75,7 +75,7 @@ public static class TombEditorServiceCollectionExtensions
     /// The editor is never registered, and neither are the narrow interfaces that it implements (<c>TombEditor.Services</c>): a service that the container makes from a
     /// factory belongs to the container, which would dispose the editor with itself, and a contributor that took a view could not be resolved before the editor exists.
     /// A contributor takes a handle on the services of the open level (<see cref="ICurrent{T}"/>), which it asks when a command runs, and the
-    /// <see cref="InteractiveCommandRunner"/> for the commands of the menus, which still take the editor.
+    /// <see cref="InteractiveCommandRunner"/> for the commands of the menus.
     /// </para>
     /// <para>
     /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
@@ -100,10 +100,8 @@ public static class TombEditorServiceCollectionExtensions
     {
         services.AddLogging(static builder => builder.AddNLog());
 
-        services.AddSingleton(getEditor is null ? new EditorAccessor() : new EditorAccessor(getEditor));
-
         return services
-            .AddTombEditorState()
+            .AddTombEditorState(getEditor)
             .AddTombEditorAutoSave()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
             .AddTombEditorCommandHost()
@@ -126,9 +124,12 @@ public static class TombEditorServiceCollectionExtensions
     /// the program, and an editor made without them makes a small container of its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
+    /// <param name="getEditor">Returns the editor, or <see langword="null"/> for <see cref="Editor.Instance"/>.</param>
     /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTombEditorState(this IServiceCollection services)
+    public static IServiceCollection AddTombEditorState(this IServiceCollection services, Func<Editor?>? getEditor = null)
     {
+        services.AddSingleton(new EditorAccessor(getEditor));
+
         return services
             .AddTombEditorMessenger()
             .AddTombEditorNotifications()

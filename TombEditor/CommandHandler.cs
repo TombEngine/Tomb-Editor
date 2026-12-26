@@ -31,7 +31,6 @@ using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.Dialogs.Trigger;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -48,42 +47,6 @@ namespace TombEditor
                 throw new KeyNotFoundException("Command with name '" + name + "' not found.");
 
             return command;
-        }
-
-        public static System.Windows.Input.ICommand GetCommand(string name, CommandArgs args)
-        {
-            ArgumentNullException.ThrowIfNull(args);
-
-            var command = GetCommand(name);
-            return new CommunityToolkit.Mvvm.Input.RelayCommand(
-                () => command.Execute?.Invoke(ResolveCommandArgs(args)),
-                () => args.Editor is not null);
-        }
-
-        public static System.Windows.Input.ICommand GetCommand(string name, Func<CommandArgs> argsFactory)
-        {
-            ArgumentNullException.ThrowIfNull(argsFactory);
-
-            var command = GetCommand(name);
-            return new CommunityToolkit.Mvvm.Input.RelayCommand(
-                () => command.Execute?.Invoke(argsFactory()));
-        }
-
-        private static CommandArgs ResolveCommandArgs(CommandArgs args)
-        {
-            ArgumentNullException.ThrowIfNull(args);
-
-            var window = args.Window;
-
-            if (!window.IsValid())
-                window = WPFUtils.GetWindowOwner();
-
-            return new CommandArgs
-            {
-                Editor = args.Editor,
-                Window = window,
-                KeyData = args.KeyData
-            };
         }
 
         private static void AddCommand(string commandName, string friendlyName, CommandType type, Action<CommandArgs> command)

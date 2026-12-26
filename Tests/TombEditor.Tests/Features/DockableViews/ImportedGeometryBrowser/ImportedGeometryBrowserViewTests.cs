@@ -6,6 +6,7 @@ using TombEditor.Commands;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -56,7 +57,7 @@ public sealed class ImportedGeometryBrowserViewTests
                 editor.LoadedImportedGeometriesChange(false);
                 Assert.AreEqual(0, activations, "Loading a model does not bring the panel to the front, also when its model is chosen.");
 
-                CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs { Editor = editor });
+                CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs(null, editor.Service<LevelSession>()));
                 var placed = (ImportedGeometryInstance)((EditorActionPlace)editor.Action).CreateInstance(editor.Level, editor.SelectedRoom);
                 editor.Action = null;
 

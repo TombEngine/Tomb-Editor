@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -61,7 +62,7 @@ public partial class EngineAnswersTests
                 Selection.InSectors.Apply(bench.Editor, bench.Handles);
                 _ = bench.Place(new MoveableInstance { WadObjectId = new TombLib.Wad.WadMoveableId(10) });
 
-                return bench.Do(() => command.Execute(new CommandArgs { Editor = bench.Editor }));
+                return bench.Do(() => command.Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
             });
         }
 
@@ -72,7 +73,7 @@ public partial class EngineAnswersTests
                 _ = bench.Open(engine);
                 bench.Editor.SelectedObject = bench.Handles.WallPortal;
 
-                return bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = bench.Editor }));
+                return bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
             });
         }
     }

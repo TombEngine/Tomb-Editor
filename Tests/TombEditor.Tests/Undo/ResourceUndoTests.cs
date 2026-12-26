@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Texturing;
 using TombLib;
@@ -300,7 +301,7 @@ public class ResourceUndoTests
         editor.UndoManager.UndoClear();
         Assert.IsTrue(texture.IsAvailable);
 
-        CommandHandler.GetCommand("ConvertTexturesToPNG").Execute(new CommandArgs { Editor = editor });
+        CommandHandler.GetCommand("ConvertTexturesToPNG").Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
         Assert.IsTrue(texture.Path.EndsWith("source.png", StringComparison.OrdinalIgnoreCase));
         Assert.IsTrue(File.Exists(Path.ChangeExtension(source, ".png")));

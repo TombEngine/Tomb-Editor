@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -81,7 +82,7 @@ internal static partial class CommandRunner
             commandCase.Selection.Apply(editor, handles);
 
             foreach (string preparation in commandCase.Prelude ?? [])
-                CommandHandler.GetCommand(preparation).Execute(new CommandArgs { Editor = editor });
+                CommandHandler.GetCommand(preparation).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
             commandCase.Setup?.Invoke(editor, handles);
 
@@ -117,7 +118,7 @@ internal static partial class CommandRunner
                 if (commandCase.Action is { } action)
                     action(editor, handles);
                 else
-                    command.Execute(new CommandArgs { Editor = editor });
+                    command.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
             }
             catch (Exception caught)
             {

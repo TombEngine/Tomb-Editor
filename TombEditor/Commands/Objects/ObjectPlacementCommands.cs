@@ -60,6 +60,10 @@ internal sealed class ObjectPlacementCommands(
     public void BeginItemPlacement()
         => CommandRefusedException.ReportOn(notifications, clicks.BeginItemPlacement);
 
+    /// <summary>Starts the placement mode for the imported geometry that is chosen in the imported geometry browser, or for the first one of the level when none is chosen.</summary>
+    public void BeginImportedGeometryPlacement()
+        => clicks.BeginImportedGeometryPlacement();
+
     /// <summary>Places a box volume over the selected area, for TombEngine levels only, and lets the user edit it.</summary>
     /// <param name="editVolume">Lets the user edit the volume.</param>
     public void AddBoxVolumeInSelectedArea(Action<VolumeInstance> editVolume)

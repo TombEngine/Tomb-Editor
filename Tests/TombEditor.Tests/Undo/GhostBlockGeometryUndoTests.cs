@@ -73,7 +73,7 @@ public class GhostBlockGeometryUndoTests
         Sector sector = room.Sectors[s_place.X, s_place.Y];
 
         void Raise(int clicks)
-            => GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, clicks, false, false);
+            => editor.Service<GeometryInteractiveCommands>().Raise(SectorVerticalPart.QA, clicks, false, false);
 
         sector.Type = SectorType.Wall;
         editor.SelectedObject = ghostBlock;

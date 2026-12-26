@@ -43,13 +43,13 @@ public sealed class InteractiveCommandSessionTests
         CommandObj move = CommandHandler.GetCommand("MoveRoomRight");
         Room first = editor.SelectedRoom;
 
-        move.Execute(new CommandArgs(null, editor));
+        move.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
         VectorInt3 firstMoved = first.Position;
         Room second = OpenLevel(editor);
         VectorInt3 start = second.Position;
 
-        move.Execute(new CommandArgs(null, editor));
+        move.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
         Assert.AreEqual(start + new VectorInt3(1, 0, 0), second.Position);
         Assert.AreEqual(firstMoved, first.Position, "The first level is left alone.");

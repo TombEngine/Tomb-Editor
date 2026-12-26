@@ -82,8 +82,8 @@ public sealed class ObjectActionsTests
         log.Write("Lara into a level with one", static s => s.Room3.AddObject(s.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara }), static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));
         log.Write("Lara into a level without one", static s => { }, static s => ObjectInteractiveCommands.MoveLara(s.Editor, s.Room1, s_sector));
 
-        log.Write("box volume in a game without volumes", SelectArea, static s => ObjectInteractiveCommands.AddBoxVolumeInSelectedArea(new CommandArgs { Editor = s.Editor }, static (_, _) => { }));
-        log.Write("box volume without sectors", static s => { }, static s => ObjectInteractiveCommands.AddBoxVolumeInSelectedArea(new CommandArgs { Editor = s.Editor }, static (_, _) => { }), TRVersion.Game.TombEngine);
+        log.Write("box volume in a game without volumes", SelectArea, static s => s.Editor.Service<ObjectPlacementCommands>().AddBoxVolumeInSelectedArea(static _ => { }));
+        log.Write("box volume without sectors", static s => { }, static s => s.Editor.Service<ObjectPlacementCommands>().AddBoxVolumeInSelectedArea(static _ => { }), TRVersion.Game.TombEngine);
 
         log.Verify();
     }

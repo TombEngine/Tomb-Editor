@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombEditor.Composition;
 
 namespace TombEditor.Commands;
 
@@ -88,7 +89,7 @@ internal class InteractiveCommandTable
         => (args, subject) => ask(Get<TCommands>(args), args, subject);
 
     private static TCommands Get<TCommands>(CommandArgs args) where TCommands : class
-        => args.Editor.Service<TCommands>();
+        => CommandServices.Get<TCommands>(args);
 }
 
 /// <summary>The interactive command table for a family whose commands have their bodies in one class (<see cref="InteractiveCommandTable.For"/>).</summary>

@@ -102,7 +102,7 @@ public sealed class ObjectTransformActionsTests
             s.Editor.Mode = EditorMode.Lighting;
         }, static s => s.Editor.Service<ObjectTransforms>().MoveTo((ObjectGroup)s.Editor.SelectedObject, new Vector3(6000.0f, 600.0f, 6000.0f), Vector3.Zero, false));
 
-        log.Write("move by a distance out of the room", static s => { }, static s => ObjectEdits.For(s.Editor).Move(s.Camera, new Vector3(-4000.0f, 8.0f, 0.0f)));
+        log.Write("move by a distance out of the room", static s => { }, static s => s.Editor.Service<ObjectEdits>().Move(s.Camera, new Vector3(-4000.0f, 8.0f, 0.0f)));
 
         foreach (EditorMode mode in new[] { EditorMode.Geometry, EditorMode.Lighting })
         {
@@ -118,7 +118,7 @@ public sealed class ObjectTransformActionsTests
         log.Write("light to another room, in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Light, s.Room2));
         log.Write("camera to its own room", static s => { }, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Camera, s.Room1));
         log.Write("camera to a room that is gone", static s => { }, static s => ObjectInteractiveCommands.MoveToRoom(s.Editor, s.Camera, new Room(s.Level, 8, 8, Vector3.Zero)));
-        log.Write("nothing to another room", static s => { }, static s => ObjectInteractiveCommands.MoveToCurrentRoom(new CommandArgs { Editor = s.Editor }));
+        log.Write("nothing to another room", static s => { }, static s => s.Editor.Service<ObjectInteractiveCommands>().MoveToCurrentRoom());
 
         log.Verify();
     }
@@ -137,11 +137,11 @@ public sealed class ObjectTransformActionsTests
 
         foreach (ObjectRotationAxis axis in Enum.GetValues<ObjectRotationAxis>())
         {
-            log.Write($"turn by 5 degrees, axis {axis}", static s => Place(s, Turned()), s => ObjectEdits.For(s.Editor).Rotate(Placed(s), axis, 5.0f));
-            log.Write($"turn of a camera, axis {axis}", static s => { }, s => ObjectEdits.For(s.Editor).Rotate(s.Camera, axis, 5.0f));
+            log.Write($"turn by 5 degrees, axis {axis}", static s => Place(s, Turned()), s => s.Editor.Service<ObjectEdits>().Rotate(Placed(s), axis, 5.0f));
+            log.Write($"turn of a camera, axis {axis}", static s => { }, s => s.Editor.Service<ObjectEdits>().Rotate(s.Camera, axis, 5.0f));
         }
 
-        log.Write("turn of a light in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => ObjectEdits.For(s.Editor).Rotate(s.Light, ObjectRotationAxis.X, 5.0f));
+        log.Write("turn of a light in the lighting mode", static s => s.Editor.Mode = EditorMode.Lighting, static s => s.Editor.Service<ObjectEdits>().Rotate(s.Light, ObjectRotationAxis.X, 5.0f));
 
         foreach (bool isAltHeld in new[] { false, true })
         {
@@ -154,9 +154,9 @@ public sealed class ObjectTransformActionsTests
                 using var keys = new PostedKeys();
 
                 keys.Hold(alt: isAltHeld);
-                ObjectEdits.For(s.Editor).Rotate(s.Editor.SelectedObject, ObjectRotationAxis.Y, 90.0f);
+                s.Editor.Service<ObjectEdits>().Rotate(s.Editor.SelectedObject, ObjectRotationAxis.Y, 90.0f);
                 keys.Hold(alt: isAltHeld);
-                ObjectEdits.For(s.Editor).Rotate(Placed(s), ObjectRotationAxis.Y, 1.0f);
+                s.Editor.Service<ObjectEdits>().Rotate(Placed(s), ObjectRotationAxis.Y, 1.0f);
             });
         }
 

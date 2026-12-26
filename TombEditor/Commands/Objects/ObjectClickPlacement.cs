@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using TombEditor.Modes;
 using TombEditor.Objects;
 using TombEditor.Picks;
@@ -45,6 +46,10 @@ internal sealed class ObjectClickPlacement(ISelectionService selection, IModeSer
         modes.SetAction(new EditorActionPlace(false, (_, _) => ItemInstance.FromItemType(item)));
     }
 
+    /// <summary>Starts the placement mode of the editor for the imported geometry that is chosen, or for the first one of the level when none is chosen; what is chosen counts at the click.</summary>
+    public void BeginImportedGeometryPlacement()
+        => modes.SetAction(new EditorActionPlace(false, (level, _) => new ImportedGeometryInstance { Model = GetGeometryToPlace(level) }));
+
     /// <summary>Gets the item that is chosen in the item browser.</summary>
     /// <returns>The item.</returns>
     public ItemType GetChosenItem()
@@ -60,4 +65,9 @@ internal sealed class ObjectClickPlacement(ISelectionService selection, IModeSer
 
         throw new CommandRefusedException("Select an item first.", PopupType.Error);
     }
+
+    // A chosen item leaves no geometry chosen. The browser of the geometries shows the first one that is loaded until another one is picked.
+    private ImportedGeometry? GetGeometryToPlace(Level level)
+        => picks.ChosenItems.OfType<ImportedGeometry>().FirstOrDefault()
+            ?? level.Settings.ImportedGeometries.FirstOrDefault(static geometry => geometry.LoadException is null && geometry.LoadedModel is not null);
 }

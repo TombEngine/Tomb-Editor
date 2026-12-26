@@ -35,12 +35,6 @@ public sealed class ObjectEdits(
     ObjectTransforms transforms,
     ObjectDeletion deletion)
 {
-    /// <summary>Gives the changes of the open level of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <returns>The changes, which belong to the open level: ask again at each use.</returns>
-    public static ObjectEdits For(Editor editor)
-        => editor.Service<ObjectEdits>();
-
     /// <summary>Tells whether an object turns around an axis.</summary>
     /// <param name="target">The object.</param>
     /// <param name="axis">The axis.</param>

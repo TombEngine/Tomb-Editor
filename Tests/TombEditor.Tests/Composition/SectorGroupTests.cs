@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
@@ -415,10 +416,9 @@ public class SectorGroupTests
             {
                 Room twin = editor.Level.Rooms[TwinSlot];
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                GeometryInteractiveCommands.AddPortal(
-                    new CommandArgs { Editor = editor, Window = null },
+                editor.Service<GeometryInteractiveCommands>().AddPortal(
                     editor.Service<AgentSectorServices>(),
-                    (candidates, window) =>
+                    candidates =>
                     {
                         offered = candidates.Contains(twin) && candidates.Contains(editor.Level.Rooms[FixtureLevel.UpperSlot]);
 
@@ -469,7 +469,7 @@ public class SectorGroupTests
                 editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-                GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                editor.Service<GeometryInteractiveCommands>().Raise(SectorVerticalPart.QA, 1, false, false);
 
                 apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;

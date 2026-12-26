@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
@@ -94,7 +95,7 @@ public sealed class LevelBuildActionsTests
 
     private static object? Run(FileActionScenario s, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = s.Editor, Window = UndoTestSupport.Owner });
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, s.Editor.Service<LevelSession>()));
         return $"fast mode {s.Settings.FastMode}, sounds {s.Settings.SelectedSounds.Count > 0}";
     }
 }

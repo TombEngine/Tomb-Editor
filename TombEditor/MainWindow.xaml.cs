@@ -164,7 +164,7 @@ public partial class MainWindow : Window, IShellCommands
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
         itemBrowserView.ActivationRequested += (_, _) => ActivatePanel("itemBrowser");
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
-        var panels = new DockPanels(services, editor);
+        var panels = new DockPanels(services);
         panels.AttachTo(this);
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 

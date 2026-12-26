@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Texturing;
@@ -107,7 +108,7 @@ public class ClearAllTexturesUndoTests
         editor.SelectedRooms = [room];
         _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
-        CommandHandler.GetCommand("ClearAllTexturesInRoom").Execute(new CommandArgs { Editor = editor });
+        CommandHandler.GetCommand("ClearAllTexturesInRoom").Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
         Assert.IsTrue(room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor).Texture is null, "The command did not clear the texture.");
         Assert.IsFalse(room.Properties.FlagHorizon, "Clearing a texture switched the room to a skybox.");

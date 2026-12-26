@@ -1,4 +1,5 @@
 using TombEditor.Commands;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -66,7 +67,7 @@ public class RoomFlagCommandUndoTests
     }
 
     private static void Execute(Editor editor, string commandName)
-        => CommandHandler.GetCommand(commandName).Execute(new CommandArgs { Editor = editor });
+        => CommandHandler.GetCommand(commandName).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
 
     private static Func<RoomProperties, bool> GetFlag(string commandName) => commandName switch
     {

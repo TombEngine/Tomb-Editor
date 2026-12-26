@@ -47,9 +47,8 @@ internal sealed class DockPanels
 
     /// <summary>Initializes a new instance of the <see cref="DockPanels"/> class.</summary>
     /// <param name="services">The container of the program.</param>
-    /// <param name="editor">The editor that the window shows.</param>
-    public DockPanels(IServiceProvider services, Editor editor)
-        => _services = new PanelServices(services, new PanelActions(editor, services.GetRequiredService<ICurrent<LevelWindows>>(), services.GetRequiredService<ICurrent<ObjectWindows>>()));
+    public DockPanels(IServiceProvider services)
+        => _services = new PanelServices(services, ActivatorUtilities.CreateInstance<PanelActions>(services));
 
     /// <summary>
     /// Attaches the panels of the main window. The order is the one in which they hear a message, and it decides what the user sees when a panel changes the state again while it hears one.
@@ -181,11 +180,10 @@ internal sealed class DockPanels
             => serviceType == typeof(IPanelActions) ? actions : services.GetService(serviceType);
     }
 
-    // The commands still take the editor.
-    private sealed class PanelActions(Editor editor, ICurrent<LevelWindows> windows, ICurrent<ObjectWindows> objects) : IPanelActions
+    private sealed class PanelActions(ILevelSessionHost sessions, ICurrent<LevelWindows> windows, ICurrent<ObjectWindows> objects) : IPanelActions
     {
         public ICommand GetCommand(string name)
-            => HostedCommands.GetCommand(name, editor);
+            => HostedCommands.GetCommand(name, sessions);
 
         public void EditObject(ObjectInstance instance, IWindowOwner? owner)
             => objects.Value.Edit(instance, owner);

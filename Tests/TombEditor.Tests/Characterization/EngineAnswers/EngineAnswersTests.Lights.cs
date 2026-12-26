@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Lights;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.DockableViews.LightingPanel;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
@@ -48,7 +49,7 @@ public partial class EngineAnswersTests
     {
         bench.Editor.Action = null;
 
-        EngineAnswer answer = bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = bench.Editor }));
+        EngineAnswer answer = bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
 
         return bench.Editor.Action is IEditorActionPlace place ? "places a " + place.CreateInstance(bench.Level, bench.Handles.Hall).GetType().Name : answer;
     }

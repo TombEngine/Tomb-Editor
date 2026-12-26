@@ -29,7 +29,7 @@ internal static class EditorPanels
         if (Editor.Instance is not { } editor)
             return;
 
-        var panels = new DockPanels(new Services(editor.Service<LevelSession>().Services), editor);
+        var panels = new DockPanels(new Services(editor.Service<LevelSession>().Services));
 
         switch (view)
         {

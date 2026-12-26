@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Text.Json;
@@ -217,7 +218,7 @@ public class CommandGroupSeamTests
     public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
     {
         var states = new InteractiveCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
-        var runner = new InteractiveCommandRunner(new EditorAccessor(static () => null));
+        var runner = new InteractiveCommandRunner(new Mock<ILevelSessionHost>().Object);
 
         InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), runner, states));
         InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), runner, states));

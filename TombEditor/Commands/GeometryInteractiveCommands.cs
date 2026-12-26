@@ -16,7 +16,6 @@ using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
-using TombLib.Services;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -60,7 +59,7 @@ internal sealed class GeometryInteractiveCommands(
     {
         InteractiveCommandTable<GeometryInteractiveCommands> table = commands.For<GeometryInteractiveCommands>();
 
-        table.Add("AddPortal", "Add portal", CommandType.Geometry, (geometry, args) => geometry.AddPortal(args, choosePortalDestination));
+        table.Add("AddPortal", "Add portal", CommandType.Geometry, (geometry, args) => geometry.AddPortal(candidates => choosePortalDestination(args, candidates)));
         table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 1, false, false));
         table.Add("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 4, false, false));
         table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -1, false, false));
@@ -131,15 +130,6 @@ internal sealed class GeometryInteractiveCommands(
         table.Add("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, static (geometry, _) => geometry.Flatten(SectorLayer.Ceiling));
         table.Add("ResetGeometry", "Reset all geometry", CommandType.Geometry, static (geometry, _) => geometry.Reset());
     }
-
-    /// <summary>Raises or lowers the selected sectors, or the selected object (or every selected ghost block) when a spatial object is the last selection.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    /// <param name="part">The surface; a highlighted split of the editor replaces the main surface.</param>
-    /// <param name="clicks">The number of clicks of the step height; negative lowers.</param>
-    /// <param name="smooth">Whether to smooth the edges into the sectors around.</param>
-    /// <param name="oppositeDiagonal">Whether to raise the opposite corner of a diagonal step. Of the objects only a ghost block with a diagonal of its own has one.</param>
-    public static void Raise(CommandArgs args, SectorVerticalPart part, int clicks, bool smooth, bool oppositeDiagonal)
-        => For(args.Editor).Raise(part, clicks, smooth, oppositeDiagonal);
 
     /// <summary>Raises or lowers the selected sectors, or the selected object (or every selected ghost block) when a spatial object is the last selection.</summary>
     /// <param name="part">The surface; a highlighted split of the editor replaces the main surface.</param>
@@ -263,16 +253,9 @@ internal sealed class GeometryInteractiveCommands(
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,
     /// and runs the core with the chosen room as the destination, so the refusals and the toasts are the ones of the core.
     /// </summary>
-    /// <param name="args">The arguments of the command.</param>
     /// <param name="services">The cores.</param>
     /// <param name="choosePortalDestination">Asks which of several rooms the portal leads to and returns the room, or <see langword="null"/> when the user cancels; a test gives an answer.</param>
-    internal static void AddPortal(CommandArgs args, ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
-        => For(args.Editor).AddPortal(services, choosePortalDestination, args.Window);
-
-    private void AddPortal(CommandArgs args, Func<CommandArgs, IEnumerable<Room>, Room?> choosePortalDestination)
-        => AddPortal(sectors, (candidates, _) => choosePortalDestination(args, candidates), args.Window);
-
-    private void AddPortal(ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination, IWindowOwner? owner)
+    internal void AddPortal(ISectorServices services, Func<IEnumerable<Room>, Room?> choosePortalDestination)
     {
         if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || selection.Room is not { } room)
             return;
@@ -291,7 +274,7 @@ internal sealed class GeometryInteractiveCommands(
 
                 if (candidates.Count > 1)
                 {
-                    if (choosePortalDestination(candidates.Select(candidate => candidate.Item2), owner) is not { } chosen)
+                    if (choosePortalDestination(candidates.Select(candidate => candidate.Item2)) is not { } chosen)
                         return;
 
                     destination = services.GetSlot(chosen);
@@ -306,6 +289,9 @@ internal sealed class GeometryInteractiveCommands(
             notifications.NotifyOrClear("Unable to create portal. \nException: " + exception.Message, PopupType.Error);
         }
     }
+
+    private void AddPortal(Func<IEnumerable<Room>, Room?> choosePortalDestination)
+        => AddPortal(sectors, choosePortalDestination);
 
     // The commands that pass the step height of the editor to a core that takes a surface and a step height.
     private void RunWithStepHeight(SectorLayer layer, Func<SectorServices, SurfaceStepArguments, SectorEditResult> core)
@@ -406,8 +392,4 @@ internal sealed class GeometryInteractiveCommands(
                 document.AnnounceRoomSectorPropertiesChange(changed);
         }
     }
-
-    // For the callers that still have the editor and not the services of the session.
-    private static GeometryInteractiveCommands For(Editor editor)
-        => editor.Service<GeometryInteractiveCommands>();
 }
