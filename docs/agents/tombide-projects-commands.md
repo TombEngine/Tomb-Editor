@@ -683,7 +683,7 @@ Writes the release archive of a project, as Generate Archive of the Publish page
 
 **List Levels**. Query: it reads and never asks.
 
-Lists the levels of a project in the order of its list: the name, the folder, the .prj2 file that the level opens and builds, the .prj2 files of the folder, and whether the level can be used. A level folder of the levels folder with a .trlvl file joins the list.
+Lists the levels of a project in the order of its list: the name, the folder, the .prj2 file that the level opens and builds, the .prj2 files of the folder, and whether the level can be used. A new folder with a .prj2 file in the levels folder joins the list when the Level Manager reads the levels folder: when the project opens and when the list is refreshed.
 
 **Arguments**
 
@@ -706,7 +706,6 @@ Lists the levels of a project in the order of its list: the name, the folder, th
 | `levels[].startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `levels[].files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `levels[].health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `levels[].isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `levels[].isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `levels[].lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 
@@ -762,7 +761,6 @@ Creates a level as the New Level page does: a folder of the levels folder named 
 | `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 | `script` | object | What the scripts hold about the level after the command. |
@@ -809,7 +807,6 @@ Imports a level from a .prj2 file as the Import Level page does: copied into a n
 | `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 | `script` | object | What the scripts hold about the level after the command. |
@@ -876,7 +873,7 @@ Removes the script entry and the string of a level, the reverse of levels.addScr
 
 **Rename Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Renames a level as the Rename Level dialog does: its name in the project and in its level file, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.
+Renames a level as the Rename Level dialog does: its name in the project, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.
 
 **Arguments**
 
@@ -900,7 +897,6 @@ Renames a level as the Rename Level dialog does: its name in the project and in 
 | `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 | `oldName` | string | The name of the level before the rename. |
@@ -944,7 +940,6 @@ Moves a level to another position of the list of the project, as a drag in the L
 | `levels[].startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `levels[].files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `levels[].health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `levels[].isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `levels[].isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `levels[].lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 
@@ -952,7 +947,7 @@ Moves a level to another position of the list of the project, as a drag in the L
 
 **Set Level Startup File**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Chooses the .prj2 file that a level opens and builds, as the file choice of the level details of the Level Manager does: a .prj2 file of the folder of the level, or none, and the level then opens the one written last. levels.list reads the choice (startupFile and mainFile) and levels.build builds that file. The choice is written to the project file and the level file at once.
+Chooses the .prj2 file that a level opens and builds, as the file choice of the level details of the Level Manager does: a .prj2 file of the folder of the level, or none, and the level then opens the one written last. levels.list reads the choice (startupFile and mainFile) and levels.build builds that file. The choice is written to the project file at once.
 
 **Arguments**
 
@@ -974,7 +969,6 @@ Chooses the .prj2 file that a level opens and builds, as the file choice of the 
 | `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
 | `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
 | `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
-| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
 | `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
 | `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
 | `previousStartupFile` | string or null | The name of the .prj2 file that the level had chosen before, or nothing when it opened the one written last. |

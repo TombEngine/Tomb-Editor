@@ -550,7 +550,7 @@ Answers a page of the animated texture sets of either wad with their kind, speed
 
 **Replace a mesh from a 3D file**. Action, recommended: Auto runs it without asking.
 
-Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The axes and the scale come from a preset of the 3D import window, and most presets mirror z, as static.import explains; the answer names the mirrored axes (mirroredAxes). Compare the size in the answer with Lara, as for static.import.
+Replaces the mesh of a static, or of one bone of a moveable, of the destination wad with the meshes of a 3D file merged into one. The boxes of a static follow the new mesh unless fitBoxes is false. The axes and the scale come from a preset of the 3D import window, and most presets mirror z, as static.import explains; the answer names the mirrored axes (mirroredAxes). The normals of the file are kept. Without them (an .obj file without vn lines) each face is flat and shares no corner with another, which mesh.setProperties cannot smooth afterwards, so write normals into the file of a round shape. Compare the size in the answer with Lara, as for static.import.
 
 **Arguments**
 
@@ -2257,7 +2257,7 @@ Lists the sprites of a sprite sequence of either wad with the size of each image
 
 **Create an object in a slot**. Action, recommended: Auto runs it without asking.
 
-Creates an empty object in a free slot of the destination wad: a moveable with one bone and a placeholder cube mesh, a static with an empty mesh, or a sprite sequence without sprites. Answers the new object as object.get describes it.
+Creates an empty object in a free slot of the destination wad: a moveable with one bone and a placeholder cube mesh, a static with an empty mesh, or a sprite sequence without sprites. skeleton.addBone gives the moveable more bones, skeleton.setBones places and links them, and mesh.import fills the mesh of each. Answers the new object as object.get describes it.
 
 **Arguments**
 
