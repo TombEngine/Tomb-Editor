@@ -217,6 +217,7 @@ public static class TombEditorAgentRules
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
+        AgentSessionCommandIds.UnsavedChanges,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Selection,
         NavigationCommandIds.Current,

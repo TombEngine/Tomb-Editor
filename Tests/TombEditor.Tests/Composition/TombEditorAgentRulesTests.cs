@@ -88,6 +88,7 @@ public class TombEditorAgentRulesTests
     {
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
+        AgentSessionCommandIds.UnsavedChanges,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Current,
         NavigationCommandIds.Look
@@ -162,7 +163,8 @@ public class TombEditorAgentRulesTests
         NavigationCommandIds.Current,
         NavigationCommandIds.Look,
         NavigationCommandIds.Selection,
-        AgentSessionCommandIds.Summary
+        AgentSessionCommandIds.Summary,
+        AgentSessionCommandIds.UnsavedChanges
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
