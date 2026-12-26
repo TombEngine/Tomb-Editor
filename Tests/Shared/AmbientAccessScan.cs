@@ -6,7 +6,7 @@ using System.IO;
 namespace TestSupport;
 
 /// <summary>
-/// Finds the ways into the state of an application that bypass injection, in C# source as syntax (no compilation): the uses of a static member such as an editor
+/// Finds the ways into the state of an application that bypass injection, in C# source as syntax (no compilation): the uses of a static member such as a
 /// singleton, the mentions of a type, the subscriptions to an event of a hub, and mutable static state. A name in a comment, an XML documentation reference or a string is
 /// never a finding. Each application lists its rules beside its ceilings (<see cref="AmbientAccessRule"/>), and checks the count of each rule in each of its projects with
 /// <see cref="AssertAtCeiling"/>.
@@ -20,8 +20,8 @@ internal static class AmbientAccessScan
     private static readonly CSharpParseOptions s_debugBuild = CSharpParseOptions.Default.WithPreprocessorSymbols("DEBUG");
 
     /// <summary>
-    /// Finds the reads and writes of a static member, however its type is qualified: <c>Editor.Instance</c>, <c>TombEditor.Editor.Instance</c> and
-    /// <c>global::TombEditor.Editor.Instance</c>. The type's own use of its member without a qualifier is not a finding.
+    /// Finds the reads and writes of a static member, however its type is qualified: <c>DialogHost.Current</c>, <c>Dialogs.DialogHost.Current</c> and
+    /// <c>global::Dialogs.DialogHost.Current</c>. The type's own use of its member without a qualifier is not a finding.
     /// </summary>
     /// <param name="source">The C# source text.</param>
     /// <param name="type">The simple name of the type.</param>
@@ -63,6 +63,19 @@ internal static class AmbientAccessScan
             .OfType<AssignmentExpressionSyntax>()
             .Where(assignment => assignment.IsKind(SyntaxKind.AddAssignmentExpression) && LastNameOf(assignment.Left) == eventName)
             .Select(static assignment => StaticStateScan.Describe(assignment, assignment.Left.ToString() + " +="))];
+    }
+
+    /// <summary>Finds the calls of a method by its name, on any object and with any type arguments: <c>provider.GetRequiredService&lt;T&gt;()</c>.</summary>
+    /// <param name="source">The C# source text.</param>
+    /// <param name="methods">The names of the methods.</param>
+    /// <returns>A description with the line of each call.</returns>
+    public static IReadOnlyList<string> FindCalls(string source, params string[] methods)
+    {
+        return [.. Parse(source).DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Select(static call => (Call: call, Name: call.Expression as SimpleNameSyntax ?? (call.Expression as MemberAccessExpressionSyntax)?.Name ?? (call.Expression as MemberBindingExpressionSyntax)?.Name))
+            .Where(call => call.Name is { } name && methods.Contains(name.Identifier.ValueText))
+            .Select(static call => StaticStateScan.Describe(call.Name!, call.Name!.ToString()))];
     }
 
     /// <summary>Finds the mutable static state of a source (<see cref="StaticStateScan"/>), read as a Debug build compiles it.</summary>
@@ -129,6 +142,67 @@ internal static class AmbientAccessScan
             Assert.Fail($"{project} has {count} {rule.What}, fewer than its ceiling of {ceiling}: lower the ceiling \"{key}\" in {ratchet}.cs to {count}, so that the count cannot grow back.");
     }
 
+    /// <summary>
+    /// Fails when the count of a rule in a top folder of a project differs from the ceiling of that folder, as <see cref="AssertAtCeiling"/> does for a whole project. A folder
+    /// without a ceiling holds nothing that the rule counts, so a ceiling of 0 is not written down.
+    /// </summary>
+    /// <param name="project">The name of the project.</param>
+    /// <param name="rule">The rule.</param>
+    /// <param name="ceilings">The ceilings, keyed by <see cref="KeyOf"/> with the folder in place of the project (<see cref="FolderOf"/>).</param>
+    /// <param name="ratchet">The name of the test class that holds the rules and their ceilings, for the messages.</param>
+    public static void AssertAtFolderCeilings(string project, AmbientAccessRule rule, IReadOnlyDictionary<string, int> ceilings, string ratchet)
+    {
+        var perFolder = ProjectSources.SourcesOf(project)
+            .Where(file => rule.ExceptFolder is null || FolderOf(file.Path) != project + "/" + rule.ExceptFolder)
+            .Select(file => (file.Path, Findings: rule.Find(file.Source)))
+            .Where(static file => file.Findings.Count > 0)
+            .ToLookup(static file => FolderOf(file.Path));
+
+        string suffix = KeyOf("", rule.Name);
+
+        IEnumerable<string> folders = ceilings.Keys
+            .Where(key => key.EndsWith(suffix, StringComparison.Ordinal))
+            .Select(key => key[..^suffix.Length])
+            .Where(folder => folder == project || folder.StartsWith(project + "/", StringComparison.Ordinal))
+            .Union(perFolder.Select(static folder => folder.Key));
+
+        var problems = new List<string>();
+
+        foreach (string folder in folders.Order(StringComparer.Ordinal))
+        {
+            string key = KeyOf(folder, rule.Name);
+            int count = perFolder[folder].Sum(static file => file.Findings.Count);
+            int ceiling = ceilings.GetValueOrDefault(key);
+
+            if (count > ceiling)
+            {
+                string where = string.Join(Environment.NewLine, perFolder[folder].Select(static file => $"  {file.Path}: {file.Findings.Count} ({string.Join(" | ", file.Findings)})"));
+
+                problems.Add($"{folder} has {count} {rule.What}, more than its ceiling of {ceiling}. {rule.Fix}{Environment.NewLine}Where they are:{Environment.NewLine}{where}");
+            }
+            else if (count == 0)
+            {
+                problems.Add($"{folder} has no {rule.What} any more: remove the ceiling \"{key}\" from {ratchet}.cs, so that the count cannot grow back.");
+            }
+            else if (count < ceiling)
+            {
+                problems.Add($"{folder} has {count} {rule.What}, fewer than its ceiling of {ceiling}: lower the ceiling \"{key}\" in {ratchet}.cs to {count}, so that the count cannot grow back.");
+            }
+        }
+
+        Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
+    }
+
+    /// <summary>Gets the top folder of a source: the folder under its project, or the project for a source beside the project file.</summary>
+    /// <param name="path">The path of the source relative to the repository root, with forward slashes.</param>
+    /// <returns>The folder, relative to the repository root.</returns>
+    public static string FolderOf(string path)
+    {
+        string[] parts = path.Split('/');
+
+        return parts.Length > 2 ? parts[0] + "/" + parts[1] : parts[0];
+    }
+
     /// <summary>Fails when a project has no ceiling for a rule, or a ceiling names a project or a rule that is gone (it is stale).</summary>
     /// <param name="projects">The projects.</param>
     /// <param name="rules">The rules.</param>
@@ -143,7 +217,7 @@ internal static class AmbientAccessScan
     private static SyntaxNode Parse(string source)
         => CSharpSyntaxTree.ParseText(source, s_debugBuild).GetRoot();
 
-    // The right-most name of an expression: Editor in Editor, TombEditor.Editor and global::TombEditor.Editor.
+    // The right-most name of an expression: Host in Host, Dialogs.Host and global::Dialogs.Host.
     private static string? LastNameOf(ExpressionSyntax expression) => expression switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
@@ -172,7 +246,8 @@ internal static class AmbientAccessScan
 /// <param name="What">What the rule counts, for the messages.</param>
 /// <param name="Fix">What to do instead, for the message of a count that grew.</param>
 /// <param name="Find">Finds the uses in one source, with the line of each.</param>
-internal sealed record AmbientAccessRule(string Name, string What, string Fix, Func<string, IReadOnlyList<string>> Find)
+/// <param name="ExceptFolder">The top folder of a project where the rule does not hold, or <see langword="null"/>; only <see cref="AmbientAccessScan.AssertAtFolderCeilings"/> reads it.</param>
+internal sealed record AmbientAccessRule(string Name, string What, string Fix, Func<string, IReadOnlyList<string>> Find, string? ExceptFolder = null)
 {
     /// <inheritdoc />
     public override string ToString()

@@ -25,41 +25,33 @@ public class StatusBarViewThemeTests
         {
             DarkUiTestApplication.Install(Application.Current);
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
 
-            var previous = Editor.Instance;
-            Editor.Instance = editor;
-
-            try
+            foreach (var theme in new[] { Theme.Dark, Theme.Light, Theme.Black, Theme.WinRoomEdit })
             {
-                foreach (var theme in new[] { Theme.Dark, Theme.Light, Theme.Black, Theme.WinRoomEdit })
-                {
-                    ThemeManager.Apply(theme);
+                ThemeManager.Apply(theme);
 
-                    // A view outside a window does not follow a theme change, so each theme gets its own view.
-                    var view = new StatusBarView();
+                // A view outside a window does not follow a theme change, so each theme gets its own view.
+                var view = new StatusBarView();
 
-                    var band = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Background")).Color;
-                    var text = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Text")).Color;
+                TestPanels.Of(workspace).Attach(view);
 
-                    view.Measure(new Size(400, 40));
-                    view.Arrange(new Rect(0, 0, 400, view.DesiredSize.Height));
-                    view.UpdateLayout();
+                var band = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Background")).Color;
+                var text = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Text")).Color;
 
-                    // The right end of the band holds no text, below the top rule.
-                    Assert.AreEqual(band, PixelAt(view, 390, (int)view.DesiredSize.Height - 3), theme + " band");
+                view.Measure(new Size(400, 40));
+                view.Arrange(new Rect(0, 0, 400, view.DesiredSize.Height));
+                view.UpdateLayout();
 
-                    var texts = Descendants<TextBlock>(view).ToList();
+                // The right end of the band holds no text, below the top rule.
+                Assert.AreEqual(band, PixelAt(view, 390, (int)view.DesiredSize.Height - 3), theme + " band");
 
-                    Assert.IsTrue(texts.Count >= 4, theme + " texts");
-                    Assert.IsTrue(texts.All(textBlock => ((SolidColorBrush)textBlock.Foreground).Color == text), theme + " text colour");
+                var texts = Descendants<TextBlock>(view).ToList();
 
-                    view.Cleanup();
-                }
-            }
-            finally
-            {
-                Editor.Instance = previous;
+                Assert.IsTrue(texts.Count >= 4, theme + " texts");
+                Assert.IsTrue(texts.All(textBlock => ((SolidColorBrush)textBlock.Foreground).Color == text), theme + " text colour");
+
+                view.Cleanup();
             }
         });
     }
@@ -90,14 +82,5 @@ public class StatusBarViewThemeTests
         bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
 
         return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Post(SendOrPostCallback d, object? state)
-            => d(state);
-
-        public override void Send(SendOrPostCallback d, object? state)
-            => d(state);
     }
 }

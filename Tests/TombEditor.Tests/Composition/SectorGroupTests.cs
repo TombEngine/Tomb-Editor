@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
@@ -164,13 +164,13 @@ public class SectorGroupTests
     public void AFlagThatIsSetStaysOn_WhenItIsSetAgain()
     {
         List<bool> states = [];
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
+            Sector sector = workspace.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
 
             foreach (string on in new[] { ", \"on\": true", ", \"on\": true", string.Empty, ", \"on\": false" })
             {
-                HostRuns.Run(editor, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"flag\": \"box\"" + on + "}", asAgent: true);
+                HostRuns.Run(workspace, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"flag\": \"box\"" + on + "}", asAgent: true);
                 states.Add(sector.HasFlag(SectorFlags.Box));
             }
         });
@@ -197,14 +197,14 @@ public class SectorGroupTests
         int[]? after = null;
         CommandRunResult? run = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
+            Sector sector = workspace.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
 
             // The sloped half of the step XpZn has its right angle at XpZn and reads every corner but XnZp, the corner of the level half.
             sector.Floor.DiagonalSplit = DiagonalSplit.XpZn;
             before = [.. Enumerable.Range(0, 4).Select(corner => sector.Floor.GetHeight((SectorEdge)corner))];
-            run = HostRuns.Run(editor, SectorCommandIds.Raise, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"amount\": 256, \"part\": \"qa\", \"halves\": [{\"x\": 3, \"z\": 3, \"corner\": \"xpZn\"}]}", asAgent: true);
+            run = HostRuns.Run(workspace, SectorCommandIds.Raise, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"amount\": 256, \"part\": \"qa\", \"halves\": [{\"x\": 3, \"z\": 3, \"corner\": \"xpZn\"}]}", asAgent: true);
             after = [.. Enumerable.Range(0, 4).Select(corner => sector.Floor.GetHeight((SectorEdge)corner))];
         });
         Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
@@ -314,9 +314,9 @@ public class SectorGroupTests
         ];
 
         var answers = new List<(CommandRunResult Run, bool Changed)>();
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+            Sector sector = workspace.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
 
             sector.Type = SectorType.Wall;
             sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
@@ -324,9 +324,9 @@ public class SectorGroupTests
 
             foreach (string json in runs.Select(static run => run.Json))
             {
-                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+                string before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-                answers.Add((HostRuns.Run(editor, SectorCommandIds.Raise, json, asAgent: true), before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+                answers.Add((HostRuns.Run(workspace, SectorCommandIds.Raise, json, asAgent: true), before != LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState)));
             }
         });
 
@@ -482,18 +482,18 @@ public class SectorGroupTests
     {
         var runs = new List<CoreRun>(cores.Length);
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
             foreach ((string id, string json) in cores)
             {
-                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                CommandRunResult result = HostRuns.Run(editor, id, json, asAgent: true);
+                string before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
+                int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
+                CommandRunResult result = HostRuns.Run(workspace, id, json, asAgent: true);
 
-                runs.Add(new CoreRun(result, editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore, before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+                runs.Add(new CoreRun(result, workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore, before != LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState)));
             }
 
-            inspect(editor.Level);
+            inspect(workspace.Level);
         });
         Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
 
@@ -537,21 +537,21 @@ public class SectorGroupTests
             "SwitchTool3",
             string.Empty,
             CommandCases.Find("AddPortal").Selection,
-            Setup: (editor, _) =>
+            Setup: (workspace, _) =>
             {
-                Room twin = editor.Level.Rooms[FixtureLevel.UpperSlot].Clone(editor.Level);
+                Room twin = workspace.Level.Rooms[FixtureLevel.UpperSlot].Clone(workspace.Level);
 
-                Assert.AreEqual(TwinSlot, editor.Level.AssignRoomToFree(twin), "The copy of the upper room takes the first free slot.");
+                Assert.AreEqual(TwinSlot, workspace.Level.AssignRoomToFree(twin), "The copy of the upper room takes the first free slot.");
             },
-            Action: (editor, _) =>
+            Action: (workspace, _) =>
             {
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
                 string json = "{" + Hall + ", " + PortalArea + (rest.Length == 0 ? string.Empty : ", " + rest) + "}";
 
-                result = HostRuns.Run(editor, SectorCommandIds.AddPortal, json, asAgent: true);
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-                portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == editor.Level.Rooms[TwinSlot]);
-                portalToUpper = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == editor.Level.Rooms[FixtureLevel.UpperSlot] && portal.Area.X0 == 6);
+                result = HostRuns.Run(workspace, SectorCommandIds.AddPortal, json, asAgent: true);
+                steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                portalToTwin = workspace.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == workspace.Level.Rooms[TwinSlot]);
+                portalToUpper = workspace.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == workspace.Level.Rooms[FixtureLevel.UpperSlot] && portal.Area.X0 == 6);
             });
 
         return CharacterizationRunner.Run(
@@ -607,23 +607,22 @@ public class SectorGroupTests
             "SwitchTool3",
             string.Empty,
             CommandCases.Find("AddPortal").Selection,
-            Setup: (editor, _) => Assert.AreEqual(TwinSlot, editor.Level.AssignRoomToFree(editor.Level.Rooms[FixtureLevel.UpperSlot].Clone(editor.Level))),
-            Action: (editor, _) =>
+            Setup: (workspace, _) => Assert.AreEqual(TwinSlot, workspace.Level.AssignRoomToFree(workspace.Level.Rooms[FixtureLevel.UpperSlot].Clone(workspace.Level))),
+            Action: (workspace, _) =>
             {
-                Room twin = editor.Level.Rooms[TwinSlot];
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                GeometryInteractiveCommands.AddPortal(
-                    new CommandArgs { Editor = editor, Window = null },
-                    new SectorServices(new EditorAccessor(() => editor)),
-                    (candidates, window) =>
+                Room twin = workspace.Level.Rooms[TwinSlot];
+                int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
+                workspace.Get<GeometryInteractiveCommands>().AddPortal(
+                    workspace.Get<AgentSectorServices>(),
+                    candidates =>
                     {
-                        offered = candidates.Contains(twin) && candidates.Contains(editor.Level.Rooms[FixtureLevel.UpperSlot]);
+                        offered = candidates.Contains(twin) && candidates.Contains(workspace.Level.Rooms[FixtureLevel.UpperSlot]);
 
                         return answer(twin);
                     });
 
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-                portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == twin);
+                steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                portalToTwin = workspace.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == twin);
             });
 
         return CharacterizationRunner.Run(commandCase, execution => new ChooserRun(offered, execution.DumpBefore != execution.DumpAfter, portalToTwin, steps, execution.Messages.Count));
@@ -661,15 +660,15 @@ public class SectorGroupTests
             int apex = int.MinValue;
             int steps = -1;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
             {
-                editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                workspace.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
+                int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-                GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                workspace.Get<GeometryInteractiveCommands>().Raise(SectorVerticalPart.QA, 1, false, false);
 
-                apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                apex = workspace.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
+                steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
             });
             Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
 
@@ -766,18 +765,18 @@ public class SectorGroupTests
         CommandRunResult? result = null;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.RoomSectorPropertiesChangedEvent)
+                if (eventObject is RoomSectorPropertiesChangedMessage)
                     throw new InvalidOperationException("The view failed.");
-            };
+            });
 
-            result = HostRuns.Run(editor, SectorCommandIds.SetKind, json, asAgent: true);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            result = HostRuns.Run(workspace, SectorCommandIds.SetKind, json, asAgent: true);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
         });
 
         using var strict = new DialogServiceScope(strict: true);
@@ -809,18 +808,18 @@ public class SectorGroupTests
         string undone = string.Empty;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
-            before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            HostRuns.RunToCompletion(editor, id, json);
-            changed = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            HostRuns.RunToCompletion(workspace, id, json);
+            changed = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
 
-            HostRuns.RunToCompletion(editor, "edit.undo");
-            undone = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            HostRuns.RunToCompletion(workspace, "edit.undo");
+            undone = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
         });
 
         Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);

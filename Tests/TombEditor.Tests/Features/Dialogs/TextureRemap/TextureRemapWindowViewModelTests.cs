@@ -1,7 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombEditor.Features.Dialogs.TextureRemap;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -21,8 +21,8 @@ public sealed class TextureRemapWindowViewModelTests
     public void Undo_BringsTheFacesAndTheFramesBack(bool face, bool frame, bool step)
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create();
+        var settings = workspace.Level.Settings;
         var source = new LevelTexture(settings, "source.png");
         var destination = new LevelTexture(settings, "destination.png");
         var set = new AnimatedTextureSet { Name = "Water" };
@@ -35,45 +35,44 @@ public sealed class TextureRemapWindowViewModelTests
             TextureArea tile = FaceTextures.Tile;
 
             tile.Texture = source;
-            editor.SelectedRoom.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, tile);
+            workspace.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, tile);
         }
 
         if (frame)
             set.Frames.Add(new AnimatedTextureFrame { Texture = source, TexCoord1 = new Vector2(64.0f, 0.0f), TexCoord2 = new Vector2(64.0f, 64.0f), TexCoord3 = new Vector2(0.0f, 64.0f) });
 
-        var viewModel = new TextureRemapWindowViewModel(editor)
-        {
-            SourceTexture = source,
-            DestinationTexture = destination,
-            SourceStart = Vector2.Zero,
-            SourceEnd = new Vector2(64.0f, 64.0f),
-            DestinationStart = Vector2.Zero
-        };
+        var viewModel = workspace.MakeWindow<TextureRemapWindowViewModel>();
+
+        viewModel.SourceTexture = source;
+        viewModel.DestinationTexture = destination;
+        viewModel.SourceStart = Vector2.Zero;
+        viewModel.SourceEnd = new Vector2(64.0f, 64.0f);
+        viewModel.DestinationStart = Vector2.Zero;
 
         viewModel.ApplyRemapCommand.Execute(null);
 
         AssertTextures(destination);
-        Assert.AreEqual(step, editor.UndoManager.UndoPossible);
+        Assert.AreEqual(step, workspace.Undo.UndoPossible);
 
         if (!step)
             return;
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         AssertTextures(source);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         AssertTextures(destination);
 
         void AssertTextures(LevelTexture expected)
         {
             if (face)
-                Assert.AreSame(expected, editor.SelectedRoom.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+                Assert.AreSame(expected, workspace.Room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
 
             if (frame)
-                Assert.AreSame(expected, editor.Level.Settings.AnimatedTextureSets.Single().Frames.Single().Texture);
+                Assert.AreSame(expected, workspace.Level.Settings.AnimatedTextureSets.Single().Frames.Single().Texture);
         }
     }
 }

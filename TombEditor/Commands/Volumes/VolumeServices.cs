@@ -7,8 +7,9 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Objects;
+using TombEditor.Sessions;
 using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -16,12 +17,14 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Volumes;
 
 /// <summary>
-/// The cores of the Volumes command group (see <see cref="IVolumeServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the Volumes command group (see <see cref="IVolumeServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-/// <param name="objects">Finds the rooms and the objects that the arguments name.</param>
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
 /// <param name="levelInfo">Reads the event sets back for the answers.</param>
-public sealed class VolumeServices(EditorAccessor editor, IObjectServices objects, ILevelInfoServices levelInfo) : IVolumeServices
+public sealed class VolumeServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ObjectLookup lookup, ILevelInfoServices levelInfo) : IVolumeServices
 {
     // The limits of the size of a box volume: BoxVolumeInstance.Size clamps each axis to them.
     private const float MinBoxSize = 32.0f;
@@ -31,11 +34,8 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
     private const float SphereUnit = 128.0f;
     private const float MaxSphereScale = 128.0f;
 
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     private LevelSettings Settings
         => Level.Settings;
@@ -45,7 +45,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
     {
         EnsureTombEngine();
 
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.ResolveRoom(arguments.Room);
 
         RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
@@ -65,12 +65,10 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
 
         volume.Position = room.GetFloorMidpointPosition(arguments.X, arguments.Z) + new Vector3(0.0f, height, 0.0f);
 
-        Editor current = Current;
-
-        room.AddObject(current.Level, volume);
-        NewObjectIds.Give(current.Level, [volume]);
-        current.ObjectChange(volume, ObjectChangeType.Add);
-        current.UndoManager.PushObjectCreated(volume);
+        room.AddObject(Level, volume);
+        NewObjectIds.Give(Level, [volume]);
+        document.AnnounceObjectChange(volume, ObjectChangeType.Add);
+        history.PushObjectCreated(volume);
 
         List<string> changed = ["shape", volume is BoxVolumeInstance ? "size" : "diameter"];
 
@@ -87,7 +85,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
     {
         EnsureTombEngine();
 
-        VolumeInstance volume = objects.Resolve(arguments.Volume) as VolumeInstance
+        VolumeInstance volume = lookup.Resolve(arguments.Volume) as VolumeInstance
             ?? throw new CommandInvalidArgumentsException("The object is no volume; volumes.list gives the addresses of the volumes.");
 
         if (arguments.ClearEventSet && arguments.EventSet is not null)
@@ -134,9 +132,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         if (changed.Count == 0)
             return Describe(volume, changed);
 
-        Editor current = Current;
-
-        current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, volume, ObjectStateCaptures.Volume(volume)));
+        history.Push(new ObjectStateUndoInstance(history, volume, ObjectStateCaptures.Volume(volume)));
 
         if (box is not null)
         {
@@ -153,7 +149,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         volume.Enabled = enabled;
         volume.DetectInAdjacentRooms = detect;
 
-        current.ObjectChange(volume, ObjectChangeType.Change);
+        document.AnnounceObjectChange(volume, ObjectChangeType.Change);
 
         return Describe(volume, changed);
     }
@@ -184,12 +180,11 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         foreach (EventScript script in events)
             Apply(set.Events[script.Type], script);
 
-        Editor current = Current;
-        EventSetsSnapshot before = EventSetsSnapshot.Capture(current.Level);
+        EventSetsSnapshot before = EventSetsSnapshot.Capture(Level);
 
         list.Add(set);
-        current.UndoManager.PushEventSetsChanged(before);
-        current.EventSetsChange();
+        history.PushEventSetsChanged(before);
+        document.AnnounceEventSetsChange();
 
         List<string> changed = ["name", "folder"];
 
@@ -245,8 +240,7 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         if (changed.Count == 0)
             return Answer(arguments.Kind, index, changed, []);
 
-        Editor current = Current;
-        EventSetsSnapshot before = EventSetsSnapshot.Capture(current.Level);
+        EventSetsSnapshot before = EventSetsSnapshot.Capture(Level);
 
         if (name != oldName)
         {
@@ -263,13 +257,13 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         foreach (EventScript script in events)
             Apply(set.Events[script.Type], script);
 
-        current.UndoManager.PushEventSetsChanged(before);
-        current.EventSetsChange();
+        history.PushEventSetsChanged(before);
+        document.AnnounceEventSetsChange();
 
         if (changed.Contains("name"))
         {
-            foreach (VolumeInstance volume in current.Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => ReferenceEquals(volume.EventSet, set)))
-                current.ObjectChange(volume, ObjectChangeType.Change);
+            foreach (VolumeInstance volume in Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => ReferenceEquals(volume.EventSet, set)))
+                document.AnnounceObjectChange(volume, ObjectChangeType.Change);
         }
 
         IReadOnlyList<TriggerEntry> stale = name != oldName ? TriggersNaming(arguments.Kind, oldName) : [];
@@ -286,9 +280,8 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         (EventSet set, int index) = FindSet(arguments.Kind, arguments.Set);
         EventSetInfo removed = InfoOf(arguments.Kind, index);
 
-        Editor current = Current;
-        EventSetsSnapshot before = EventSetsSnapshot.Capture(current.Level);
-        List<VolumeInstance> volumes = [.. current.Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => ReferenceEquals(volume.EventSet, set))];
+        EventSetsSnapshot before = EventSetsSnapshot.Capture(Level);
+        List<VolumeInstance> volumes = [.. Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => ReferenceEquals(volume.EventSet, set))];
 
         // The event set editor removes a set in the same way (EventSetDeletion): the volumes that ran it run none.
         list.RemoveAt(index);
@@ -296,11 +289,11 @@ public sealed class VolumeServices(EditorAccessor editor, IObjectServices object
         foreach (VolumeInstance volume in volumes)
         {
             volume.EventSet = null;
-            current.ObjectChange(volume, ObjectChangeType.Change);
+            document.AnnounceObjectChange(volume, ObjectChangeType.Change);
         }
 
-        current.UndoManager.PushEventSetsChanged(before);
-        current.EventSetsChange();
+        history.PushEventSetsChanged(before);
+        document.AnnounceEventSetsChange();
 
         EventSetListResult sets = levelInfo.ListEventSets();
 

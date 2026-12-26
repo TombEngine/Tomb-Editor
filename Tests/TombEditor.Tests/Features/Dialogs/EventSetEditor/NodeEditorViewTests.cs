@@ -68,7 +68,7 @@ public class NodeEditorViewTests
     [DataRow(1.5)]
     [DataRow(1.75)]
     public void NoControlLosesAPixelAtItsEnd_AtAnyScaleOfTheScreen(double scale)
-        => WithModel((model, set) =>
+        => WithModel((model, set, workspace) =>
         {
             var view = new EventSetEditorWindow { DataContext = model };
             var screen = new Border { Child = view, UseLayoutRounding = true };
@@ -256,9 +256,9 @@ public class NodeEditorViewTests
         });
 
     private static void Run(double width, double height, int listWidth, Action<EventSetEditorWindow, NodeEditorViewModel, NodeEditorView> body)
-        => WithModel((model, set) =>
+        => WithModel((model, set, workspace) =>
         {
-            _ = Editor.Instance.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, listWidth);
+            _ = workspace.Settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, listWidth);
 
             var window = new EventSetEditorWindow();
 
@@ -274,7 +274,7 @@ public class NodeEditorViewTests
             }
         });
 
-    private static void WithModel(Action<EventSetEditorWindowViewModel, VolumeEventSet> body)
+    private static void WithModel(Action<EventSetEditorWindowViewModel, VolumeEventSet, Workspace> body)
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
@@ -284,13 +284,13 @@ public class NodeEditorViewTests
             foreach (Event entry in set.Events.Values)
                 entry.Mode = EventSetMode.NodeEditor;
 
-            rig.Editor.Level.Settings.VolumeEventSets.Clear();
-            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
-            rig.Editor.SelectedObject = null;
+            rig.Workspace.Level.Settings.VolumeEventSets.Clear();
+            rig.Workspace.Level.Settings.VolumeEventSets.Add(set);
+            rig.Workspace.Selection.SelectObject(null);
 
-            var model = new EventSetEditorWindowViewModel(rig.Editor, global: false);
+            var model = rig.Workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
-            body(model, set);
+            body(model, set, rig.Workspace);
             model.OnWindowClosed();
         });
 }

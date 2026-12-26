@@ -3,7 +3,6 @@ using System;
 
 using System.Windows;
 using System.Windows.Threading;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.TextureRemap;
@@ -15,8 +14,6 @@ public partial class TextureRemapWindow : DialogView
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "TextureRemap");
-
             // The maps need their final size to place the top of the texture at the top of the view.
             Dispatcher.BeginInvoke(new Action(ResetMaps), DispatcherPriority.Loaded);
         };
@@ -33,6 +30,8 @@ public partial class TextureRemapWindow : DialogView
 
         if (e.NewValue is TextureRemapWindowViewModel vm)
         {
+            SourceMapView.Attach(vm.MapSource);
+            DestinationMapView.Attach(vm.MapSource);
             SourceMapView.DataContext = vm;
             DestinationMapView.DataContext = vm;
             SourceMapView.ResetVisibleTexture(vm.SourceTexture);

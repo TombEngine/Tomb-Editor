@@ -1,5 +1,6 @@
 using TestSupport;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
@@ -24,7 +25,7 @@ public partial class EngineAnswersTests
     private static void AskTheRoomPanel(EngineTable table, EngineBench bench)
     {
         void Ask(string question, Func<RoomOptionsViewModel, object?> read, Action<LevelSettings>? change = null)
-            => table.Ask(question, Of(bench, static bench => new RoomOptionsViewModel(bench.Editor), static panel => panel.Cleanup(), read, change));
+            => table.Ask(question, Of(bench, static bench => bench.Workspace.MakePanel<RoomOptionsViewModel>(), static panel => panel.Cleanup(), read, change));
 
         Ask("room types that the room panel offers", static panel => panel.RoomTypes);
         Ask("skybox: enabled in the room panel", static panel => panel.SupportsHorizon);
@@ -54,7 +55,7 @@ public partial class EngineAnswersTests
     {
         bench.Handles.Hall.Properties.Type = type;
 
-        var panel = new RoomOptionsViewModel(bench.Editor);
+        var panel = bench.Workspace.MakePanel<RoomOptionsViewModel>();
 
         try
         {

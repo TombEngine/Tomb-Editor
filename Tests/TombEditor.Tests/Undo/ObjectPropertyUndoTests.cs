@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Reflection;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -13,18 +14,18 @@ public class ObjectPropertyUndoTests
     [TestMethod]
     public void TheColorOfARoomSprite_ComesBack()
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var sprite = new SpriteInstance { Sequence = 3, Frame = 1, Color = new Vector3(1.0f, 0.5f, 0.25f) };
 
-        editor.SelectedRoom.AddObject(editor.Level, sprite);
-        editor.UndoManager.PushObjectPropertyChanged(sprite);
+        workspace.Room.AddObject(workspace.Level, sprite);
+        workspace.Undo.PushObjectPropertyChanged(sprite);
         sprite.Color = new Vector3(0.1f, 0.2f, 0.3f);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(new Vector3(1.0f, 0.5f, 0.25f), sprite.Color);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(new Vector3(0.1f, 0.2f, 0.3f), sprite.Color);
     }
@@ -43,16 +44,16 @@ public class ObjectPropertyUndoTests
     {
         string[] properties = propertyNames.Split(' ');
 
-        using Editor editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         PositionBasedObjectInstance instance = type == typeof(LightInstance) ? new LightInstance(LightType.Point)
             : type == typeof(FlybyCameraInstance) ? new FlybyCameraInstance(null)
             : (PositionBasedObjectInstance)Activator.CreateInstance(type)!;
 
-        editor.SelectedRoom.AddObject(editor.Level, instance);
+        workspace.Room.AddObject(workspace.Level, instance);
 
         object?[] before = Read(instance, properties);
 
-        editor.UndoManager.PushObjectPropertyChanged(instance);
+        workspace.Undo.PushObjectPropertyChanged(instance);
 
         foreach (PropertyInfo property in properties.Select(name => PropertyOf(instance, name)))
             property.SetValue(instance, OtherThan(property.GetValue(instance)));
@@ -62,10 +63,10 @@ public class ObjectPropertyUndoTests
         for (int i = 0; i < properties.Length; i++)
             Assert.AreNotEqual(before[i], after[i], properties[i]);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
         CollectionAssert.AreEqual(before, Read(instance, properties));
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
         CollectionAssert.AreEqual(after, Read(instance, properties));
     }
 

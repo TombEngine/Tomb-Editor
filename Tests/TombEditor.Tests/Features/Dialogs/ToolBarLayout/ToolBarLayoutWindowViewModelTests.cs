@@ -67,9 +67,9 @@ public class ToolBarLayoutWindowViewModelTests
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
 
-            _ = rig.Editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, s_buttons).Result;
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, s_buttons).Result;
 
-            var viewModel = new ToolBarLayoutWindowViewModel(rig.Editor, s_buttons.Where(static token => token != "|"));
+            var viewModel = rig.Workspace.MakeWindow<ToolBarLayoutWindowViewModel>(s_buttons.Where(static token => token != "|"));
             var view = new ToolBarLayoutWindow();
 
             using (new ShownView(view, viewModel, 560.0, 460.0))
@@ -85,7 +85,7 @@ public class ToolBarLayoutWindowViewModelTests
                 {
                     viewModel.ApplyCommand.Execute(null);
 
-                    return string.Join(' ', rig.Editor.Settings.Get(UiStateSettings.ToolbarButtons));
+                    return string.Join(' ', rig.Workspace.Settings.Get(UiStateSettings.ToolbarButtons));
                 });
             }
         });

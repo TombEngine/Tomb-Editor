@@ -1,3 +1,4 @@
+using TombEditor.Modes;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -25,7 +26,7 @@ public class RoomStructureMemoryTests
 
         // Warm the static field layout cache, so that its one-time cost is not part of the measurement. Relighting is off
         // (the editor is not in lighting mode), so no relight work runs while the memory is measured.
-        Assert.IsFalse(scenario.Editor.ShouldRelight);
+        Assert.IsFalse(scenario.Workspace.Modes.ShouldRelight());
         GC.KeepAlive(RoomStructureSnapshot.Capture(scenario.Level, [scenario.Room1]));
 
         GC.Collect();

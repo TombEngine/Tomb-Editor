@@ -6,6 +6,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Controls;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
@@ -20,9 +23,10 @@ namespace TombEditor.Features.Dialogs.FootStepSounds;
 /// The Texture sounds window: assigns footstep sounds to the squares of the textures of the level, which the level shows at once. The changes of one opening of the
 /// window are one undo step, pushed when the window closes, whatever the way, and only when they changed anything.
 /// </summary>
-public partial class FootStepSoundsWindowViewModel : DialogViewModel
+internal partial class FootStepSoundsWindowViewModel : DialogViewModel
 {
-    private readonly Editor _editor;
+    private readonly LevelSession _session;
+    private readonly ILevelDocument _document;
     private readonly TextureTileMapsUndoStep _undoStep;
 
     [ObservableProperty]
@@ -32,6 +36,9 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAssign))]
     private int _selectedSoundIndex;
+
+    /// <summary>Gets what the texture map of the window reads.</summary>
+    public TextureMapSource MapSource { get; }
 
     public ObservableCollection<LevelTexture> Textures { get; } = new();
     public IReadOnlyList<string> SoundTypes { get; }
@@ -46,17 +53,22 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
     public Func<TextureArea>? MapSelectionProvider { get; set; }
 
     public FootStepSoundsWindowViewModel(
-        LevelTexture? texture,
-        Editor? editor = null,
-        ILocalizationService? localizationService = null)
+        LevelSession session,
+        ILevelDocument document,
+        EditorUndoManager undo,
+        TextureMapSource mapSource,
+        ILocalizationService? localizationService = null,
+        LevelTexture? texture = null)
     {
-        _editor = editor ?? Editor.Instance;
-        _undoStep = new TextureTileMapsUndoStep(_editor.UndoManager);
+        _session = session;
+        _document = document;
+        _undoStep = new TextureTileMapsUndoStep(undo);
+        MapSource = mapSource;
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        SoundTypes = TextureFootStep.GetNames(_editor.Level.Settings).ToList();
+        SoundTypes = TextureFootStep.GetNames(_session.Level.Settings).ToList();
 
-        foreach (var tex in _editor.Level.Settings.Textures)
+        foreach (var tex in _session.Level.Settings.Textures)
             Textures.Add(tex);
 
         _selectedTexture = texture ?? Textures.FirstOrDefault();
@@ -84,7 +96,7 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
         TextureTileMaps.SetFootStepSounds(texture, TextureTileRange.Of(selected, LevelTexture.FootStepSoundGranularity), sound);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
-        _editor.TextureSoundsChange();
+        _document.AnnounceTextureSoundsChange();
     }
 
     [RelayCommand]

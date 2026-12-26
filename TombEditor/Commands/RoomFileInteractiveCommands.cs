@@ -4,11 +4,14 @@ using Microsoft.Win32;
 using System.Collections.Generic;
 using System.Threading;
 using TombEditor.LevelResources;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
@@ -16,53 +19,58 @@ using TombLib.WPF.ViewModels;
 namespace TombEditor.Commands;
 
 /// <summary>The bodies of the interactive commands that export rooms to a geometry file and import them from one (<see cref="RoomGeometryFiles"/>), which the Rooms group claims.</summary>
-internal static class RoomFileInteractiveCommands
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="settings">The settings of the editor.</param>
+/// <param name="files">Reads and writes the geometry files.</param>
+internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelectionService selection, ISettings settings, RoomGeometryFiles files)
 {
-    /// <summary>Asks for a file and for the settings of its format, and exports rooms on a thread of its own.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="rooms">The rooms.</param>
+    /// <summary>Asks for a file and for the settings of its format, and exports the selected rooms on a thread of its own.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public static void Export(Editor editor, IEnumerable<Room> rooms, IWindowOwner? owner)
+    public void ExportSelected(IWindowOwner? owner)
+        => Export(selection.Rooms, owner);
+
+    private void Export(IEnumerable<Room> rooms, IWindowOwner? owner)
     {
-        if (AskForExportFile(editor, owner) is not { } fileName)
+        if (AskForExportFile(owner) is not { } fileName)
             return;
 
         var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryExportSettingsPresets, new() { Export = true, ExportRoom = true });
 
-        viewModel.SelectPreset(editor.Settings.Get(UiStateSettings.GeometryExportPreset));
+        viewModel.SelectPreset(settings.Get(UiStateSettings.GeometryExportPreset));
         DialogHost.Show(viewModel, owner);
 
         if (viewModel.DialogResult != true)
             return;
 
-        _ = editor.Settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
+        _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
         BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(
             fileName,
             viewModel.GetCurrentSettings(),
-            texture => texture is LevelTexture levelTexture ? editor.Level.Settings.MakeAbsolute(levelTexture.Path) : string.Empty);
+            texture => texture is LevelTexture levelTexture ? session.Level.Settings.MakeAbsolute(levelTexture.Path) : string.Empty);
 
-        new Thread(() => new RoomGeometryFiles(editor).Export(rooms, exporter, fileName)).Start();
+        // The level can be closed while the thread writes, so the thread works with what this class has already and asks the session for nothing.
+        new Thread(() => files.Export(rooms, exporter, fileName)).Start();
     }
 
     /// <summary>Asks for a file and imports the rooms that it holds.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the dialog.</param>
-    public static void Import(Editor editor, IWindowOwner? owner)
+    public void Import(IWindowOwner? owner)
     {
         var dialog = new OpenFileDialog
         {
             Title = "Import rooms",
             Filter = BaseGeometryImporter.FileExtensions.GetFilter(),
-            FileName = editor.SelectedRoom.Name
+            FileName = selection.Room?.Name ?? string.Empty
         };
 
         if (dialog.ShowDialog(owner) == true)
-            new RoomGeometryFiles(editor).Import(dialog.FileName);
+            files.Import(dialog.FileName);
     }
 
     // Asks until the path has only characters that the exporters can write.
-    private static string? AskForExportFile(Editor editor, IWindowOwner? owner)
+    private string? AskForExportFile(IWindowOwner? owner)
     {
         while (true)
         {
@@ -72,7 +80,7 @@ internal static class RoomFileInteractiveCommands
                 Filter = BaseGeometryExporter.FileExtensions.GetFilter(true),
                 AddExtension = true,
                 DefaultExt = "dae",
-                FileName = editor.SelectedRoom.Name
+                FileName = selection.Room?.Name ?? string.Empty
             };
 
             if (dialog.ShowDialog(owner) != true)

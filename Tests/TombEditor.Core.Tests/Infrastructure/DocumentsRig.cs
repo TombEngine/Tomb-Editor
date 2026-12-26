@@ -1,11 +1,14 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 
@@ -17,12 +20,16 @@ internal sealed class DocumentsRig : IDisposable
     private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
     private readonly ServiceProvider _services;
 
-    public DocumentsRig(Level? level = null)
+    public DocumentsRig(Level? level = null, IUiDispatcher? dispatcher = null)
     {
         var services = new ServiceCollection();
 
+        if (dispatcher is not null)
+            services.AddSingleton(dispatcher);
+
         services.AddSingleton(Settings);
-        _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorDocuments()
+        _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+            .AddTombEditorLighting().AddTombEditorDocuments()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Host = _services.GetRequiredService<ILevelSessionHost>();
         Opener = _services.GetRequiredService<ILevelOpener>();
@@ -56,7 +63,7 @@ internal sealed class DocumentsRig : IDisposable
         return messages;
     }
 
-    // Records the messages of the document, the opener and the action, in the order in which they are sent.
+    // Records the messages that the document and the opener send, the one of the action and those of the services that they ask, in the order in which they are sent.
     public List<object> RecordAll()
     {
         var messages = new List<object>();
@@ -66,6 +73,46 @@ internal sealed class DocumentsRig : IDisposable
         Register<LevelSettingsReplacedMessage>(messages);
         Register<LevelOpenedMessage>(messages);
         Register<ActionChangedMessage>(messages);
+        Register<RoomSelectionChangedMessage>(messages);
+        Register<CameraResetMessage>(messages);
+        Register<RoomsRelitMessage>(messages);
+        Register<LevelFileNameChangedMessage>(messages);
+        Register<RoomListChangedMessage>(messages);
+        Register<ObjectChangedMessage>(messages);
+        Register<LoadedImportedGeometriesChangedMessage>(messages);
+        Register<LoadedTexturesChangedMessage>(messages);
+        Register<LoadedWadsChangedMessage>(messages);
+        Register<LoadedSoundCatalogsChangedMessage>(messages);
+        Register<AnimatedTexturesChangedMessage>(messages);
+        Register<MergedStaticsChangedMessage>(messages);
+        Register<GameVersionChangedMessage>(messages);
+
+        return messages;
+    }
+
+    // Records every change of the level (ILevelChange), in the order in which they are announced.
+    public List<object> RecordEveryChange()
+    {
+        var messages = new List<object>();
+
+        Register<ObjectChangedMessage>(messages);
+        Register<RoomListChangedMessage>(messages);
+        Register<RoomPropertiesChangedMessage>(messages);
+        Register<RoomSectorPropertiesChangedMessage>(messages);
+        Register<RoomGeometryChangedMessage>(messages);
+        Register<RoomTextureChangedMessage>(messages);
+        Register<RoomPositionChangedMessage>(messages);
+        Register<LoadedWadsChangedMessage>(messages);
+        Register<LoadedSoundCatalogsChangedMessage>(messages);
+        Register<LoadedTexturesChangedMessage>(messages);
+        Register<LoadedImportedGeometriesChangedMessage>(messages);
+        Register<LoadedScriptsChangedMessage>(messages);
+        Register<AnimatedTexturesChangedMessage>(messages);
+        Register<TextureSoundsChangedMessage>(messages);
+        Register<BumpmapsChangedMessage>(messages);
+        Register<EventSetsChangedMessage>(messages);
+        Register<MergedStaticsChangedMessage>(messages);
+        Register<GameVersionChangedMessage>(messages);
 
         return messages;
     }

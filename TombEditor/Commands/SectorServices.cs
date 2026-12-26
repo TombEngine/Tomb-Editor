@@ -5,10 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Texturing;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
-using TombEditor.Services;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -33,16 +33,16 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
-/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is made by
-/// <see cref="RoomPortals"/>.
+/// The cores are made for each level session, once for the user (<see cref="UserSectorServices"/>) and once for an agent (<see cref="AgentSectorServices"/>): a class names the ones it runs, so
+/// a registration cannot give it the others. The document of the level (<see cref="ILevelDocument"/>) announces the changes. The geometry is rebuilt by <see cref="RoomRebuild"/>, and a portal is
+/// made by <see cref="RoomPortals"/>.
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
 /// interactive commands, which use a new <see cref="Random"/> each time.
 /// </para>
 /// </remarks>
-public sealed class SectorServices : ISectorServices
+public abstract class SectorServices : ISectorServices
 {
     /// <summary>The most sectors that <c>sectors.get</c> reads in one call, of any shape (16 by 16, or a strip of 256 by 1), so that an answer stays small.</summary>
     public const int MaxReadSectors = 256;
@@ -56,45 +56,43 @@ public sealed class SectorServices : ISectorServices
     /// <summary>The refusal of a portal that has no room to lead to.</summary>
     public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
 
-    private readonly EditorAccessor _editor;
+    private readonly LevelSession _session;
+    private readonly EditorUndoManager _history;
+    private readonly ILevelDocument _document;
+    private readonly ISettings _settings;
+    private readonly RoomRebuild _rebuild;
+    private readonly RoomPortals _portals;
     private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorServices"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the cores change.</param>
+    /// <param name="session">The level session whose level the cores change.</param>
+    /// <param name="history">The undo history of the level.</param>
+    /// <param name="document">Announces the changes of the level.</param>
+    /// <param name="settings">Gives the options of the user.</param>
+    /// <param name="rebuild">Rebuilds the geometry of rooms.</param>
+    /// <param name="portals">Makes the portals.</param>
     /// <param name="selectResults">
-    /// Whether the cores reset the selection and the tool action of the user, as the commands of the menu and the keys do (the portal command does). The agent leaves them alone (the default).
+    /// Whether the cores reset the selection and the tool action of the user, as the commands of the menu and the keys do (the portal command does), or leave them alone, as those of an agent do.
     /// </param>
-    public SectorServices(EditorAccessor editor, bool selectResults = false)
+    protected SectorServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ISettings settings, RoomRebuild rebuild, RoomPortals portals, bool selectResults)
     {
-        _editor = editor;
+        _session = session;
+        _history = history;
+        _document = document;
+        _settings = settings;
+        _rebuild = rebuild;
+        _portals = portals;
         _selectResults = selectResults;
     }
 
-    /// <summary>
-    /// Creates the cores over an editor for the interactive commands, which have no container: they reset the selection as the commands of the menu and the keys do.
-    /// </summary>
-    /// <param name="editor">The editor.</param>
-    /// <returns>The cores.</returns>
-    public static SectorServices For(Editor editor)
-        => new(new EditorAccessor(() => editor), selectResults: true);
-
     private Level Level
-        => _editor.Current.Level;
-
-    private EditorUndoManager UndoManager
-        => ((IUndoService)_editor.Current).UndoManager;
-
-    private IEditorChanges Changes
-        => _editor.Current;
-
-    private ISettings Settings
-        => _editor.Current.Settings;
+        => _session.Level;
 
     // The option of the user that a raise of the whole face also moves the halves of split sectors that meet the sectors around them.
     private bool RaisesConnectedHalves
-        => Settings.Get(ViewportSettings.RaiseConnectedDiagonalHalves);
+        => _settings.Get(ViewportSettings.RaiseConnectedDiagonalHalves);
 
     /// <inheritdoc />
     public int GetSlot(Room room)
@@ -228,7 +226,7 @@ public sealed class SectorServices : ISectorServices
         MovedSectorsFinder? moved = FindMoved(room, region, touched);
 
         if (Record(touched, () => SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight), triangles).Count > 0)
-            new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
+            _rebuild.RebuildArea(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells, addressed) with { AlsoMoved = moved?.Find(), NewTriangles = triangles.Made };
     }
@@ -265,7 +263,7 @@ public sealed class SectorServices : ISectorServices
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
         AddressedSectors? addressed = Addressed(room, region);
 
-        int stepHeight = ((ILevelContext)_editor.Current).IncrementReference;
+        int stepHeight = _document.IncrementReference;
 
         if (arguments.Squares)
             EditRoomGeometry(room, region, () => WallGrid.GridSquares(room, region, arguments.FiveDivisions, stepHeight));
@@ -367,7 +365,7 @@ public sealed class SectorServices : ISectorServices
 
         FaceTextureWatch? textures = _selectResults ? null : new FaceTextureWatch(Level, room, candidates[0].Item2);
 
-        new RoomPortals(_editor.Current).Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
+        _portals.Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area, UntexturedFaces: textures?.FindUntextured(), ResizedFaces: textures?.FindResized());
     }
@@ -388,7 +386,7 @@ public sealed class SectorServices : ISectorServices
         };
 
         if (changed)
-            Changes.RoomSectorPropertiesChange(room);
+            _document.AnnounceRoomSectorPropertiesChange(room);
 
         return Result(arguments.Room, region, arguments.Cells, addressed) with { NewTriangles = triangles.Made };
     }
@@ -407,7 +405,7 @@ public sealed class SectorServices : ISectorServices
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
 
-        bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+        bool probeThroughPortals = _settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
         void Edit()
@@ -415,14 +413,14 @@ public sealed class SectorServices : ISectorServices
             if (arguments.On is { } isOn)
                 SectorFlagEdits.Set(room, region, flag, isOn, probeThroughPortals);
             else
-                SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
+                SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, _settings.Get(InterfaceSettings.SetAttributesAtOnce));
         }
 
-        if (UndoManager.RecordGeometry(rooms, Edit).Count == 0)
+        if (_history.RecordGeometry(rooms, Edit).Count == 0)
             return Result(arguments.Room, region, arguments.Cells);
 
         foreach (Room changed in rooms)
-            Changes.RoomSectorPropertiesChange(changed);
+            _document.AnnounceRoomSectorPropertiesChange(changed);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -443,7 +441,7 @@ public sealed class SectorServices : ISectorServices
 
             case DiagonalTarget.Wall:
                 if (EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region), triangles))
-                    Changes.RoomSectorPropertiesChange(room);
+                    _document.AnnounceRoomSectorPropertiesChange(room);
 
                 break;
 
@@ -462,8 +460,8 @@ public sealed class SectorServices : ISectorServices
 
         if (EditRoomGeometry(room, region, () => SectorFlagEdits.ToggleForceFloorSolid(room, region)))
         {
-            Changes.RoomGeometryChange(room);
-            Changes.RoomSectorPropertiesChange(room);
+            _document.AnnounceRoomGeometryChange(room);
+            _document.AnnounceRoomSectorPropertiesChange(room);
         }
 
         return Result(arguments.Room, region, arguments.Cells, addressed);
@@ -492,11 +490,9 @@ public sealed class SectorServices : ISectorServices
     private void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, TriangleGuard triangles, bool oppositeDiagonalCorner = false,
         bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
     {
-        var rebuild = new RoomRebuild(_editor.Current);
-
         if (disableUndo)
         {
-            Apply(rebuild.RebuildArea);
+            Apply(_rebuild.RebuildArea);
             return;
         }
 
@@ -506,7 +502,7 @@ public sealed class SectorServices : ISectorServices
         if (Record(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth), () => Apply((changed, area) => changedAreas.Add((changed, area))), triangles).Count > 0)
         {
             foreach ((Room changed, RectangleInt2 area) in changedAreas)
-                rebuild.RebuildArea(changed, area);
+                _rebuild.RebuildArea(changed, area);
         }
 
         void Apply(Action<Room, RectangleInt2> areaChanged)
@@ -530,7 +526,7 @@ public sealed class SectorServices : ISectorServices
         if (Record([room], edit, triangles ?? TriangleGuard.None).Count == 0)
             return false;
 
-        new RoomRebuild(_editor.Current).RebuildArea(room, region.Bounds);
+        _rebuild.RebuildArea(room, region.Bounds);
         return true;
     }
 
@@ -542,7 +538,7 @@ public sealed class SectorServices : ISectorServices
 
         triangles.Watch(touched);
 
-        return UndoManager.RecordGeometry(touched, edit, triangles.Check);
+        return _history.RecordGeometry(touched, edit, triangles.Check);
     }
 
     // The commands of the menu and the keys make every shape; only an agent is held to the rule of the level.

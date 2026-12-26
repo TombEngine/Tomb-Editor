@@ -4,7 +4,7 @@ Two files of Tomb Editor held the work of every area at once: `Command.cs` (2,19
 their bodies, and `EditorActions.cs` (6,378 lines, 202 static methods), what they and the views called. Both are gone. This document
 describes what took their place, where new logic goes, and where each of the old methods is now. Paths are relative to the repository root.
 
-Related: [editor-state.md](editor-state.md) (the state of `Editor`), [agents.md](agents.md) (the rules every agent command follows),
+Related: [editor-state.md](editor-state.md) (the state of the program and of the open level), [agents.md](agents.md) (the rules every agent command follows),
 [tomblib-architecture.md](tomblib-architecture.md), section 7 (where new pure code goes).
 
 ## 1. How a command runs
@@ -15,15 +15,15 @@ Related: [editor-state.md](editor-state.md) (the state of `Editor`), [agents.md]
 `SwitchLayout1` to `SwitchLayout10`, so the table holds 346 entries at run time (the count in the first line of
 `Tests/TombEditor.Tests/Characterization/Goldens/CommandCatalog.txt`). The constructor sorts the table by type with a
 stable sort, so the commands of one type keep the order in which they are declared; the keyboard layout dialog, the
-default hotkeys (`Hotkey.cs`) and the key contributor list them in that order. `CommandArgs` carries the `Editor`, the
-owner window of the dialogs and the key. The name is the id that everything else uses: the menu
+default hotkeys (`Hotkey.cs`) and the key contributor list them in that order. `CommandArgs` carries the session of
+the open level and the owner window of the dialogs. The name is the id that everything else uses: the menu
 (`editor:EditorMenu.Command` in MainWindow.xaml), the toolbar (`ToolbarButtonRegistry`), the hotkeys and the key
 bindings, the command palette, the view models that call `CommandHandler.GetCommand("Name")`, and the
 characterization goldens.
 
 **How an entry reaches the host.** Every entry of the table is claimed by exactly one command group (or the undo
 contributor), which gives it to the command host of the workbench as an Interactive descriptor
-(`InteractiveCommandDescriptors.Create`), run with the editor of `EditorAccessor` and the window of the moment. An entry
+(`InteractiveCommandDescriptors.Create`), run by `InteractiveCommandRunner` with the open level and the window of the moment. An entry
 that no group claims would be in no catalog, so its menu item, button and key would run nothing;
 `InteractiveCommandHostTests.EveryInteractiveCommandIsClaimedByExactlyOneGroup` guards that. Whether a menu item or a
 toolbar button is enabled, shown or checked comes from `InteractiveCommandStates`, which gates the surfaces only, so a
@@ -38,8 +38,8 @@ and Queries with `area.action` ids (`<Area>CommandIds.cs`), a typed arguments re
 (`<Area>Arguments.cs`, `<Area>Results.cs`), made with `Core`, `CancellableCore` and `Query`. A core shows nothing: a bad
 argument throws `CommandInvalidArgumentsException`, a state that cannot take the change throws `CommandRefusedException`
 (the run ends as unavailable). The agent bridge reaches a core only when `TombEditor/Agent/TombEditorAgentRules.cs`
-allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
-`I<Area>Services`.
+allows it. `AddTombEditorCommandGroups` registers each group with `AddCommandGroup<T>()`, once for the program, and
+`AddTombEditorCommandServices` the services of the cores, once for each open level; a group takes them as `ICurrent<T>`.
 
 Fifteen groups and the undo contributor claim the entries of the table, all 346 of the catalog golden: Geometry and Sectors (every entry of
 their type; Sectors also `ToggleClassicPortalMirror` and the three portal opacity toggles, the commands of the selected portal), Rooms (every entry of its type but `EditAmbientLight` and `ToggleClassicPortalMirror`),
@@ -56,17 +56,18 @@ but those of View, Shell and the undo contributor; it has no cores) and the undo
 `Undo` and `Redo`, beside `edit.undo` and `edit.redo`). No entry is left unclaimed. The other groups
 (Triggers, Cameras, FlipMaps, ...) pass `CommandGroupClaim.None` and declare cores only.
 
-**Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors), `IRoomServices`,
-`IObjectServices` (`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices` (`Commands/Texturing`) and the others
-in their group folders. A service takes `EditorAccessor` and reads `_editor.Current` when a method runs. Where a core changes the level
-the way an interactive command does, it calls the same class of the area (section 2), so both push the same undo steps and raise the same
-events.
+**Services.** The cores call a service of their area: `SectorServices` (Geometry and Sectors), `RoomServices`, `ObjectServices`
+(`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices` (`Commands/Texturing`) and the others in their group
+folders. The first three exist twice: the one of the user selects what it made (`UserRoomServices`), the one of an agent leaves the
+selection of the user alone (`AgentRoomServices`). A service belongs to the level session and takes what it uses by constructor
+([editor-state.md](editor-state.md)). Where a core changes the level the way an interactive command does, it calls the same class of the
+area (section 2), so both push the same undo steps and send the same messages.
 
 **Interactive bodies.** A claimed interactive command keeps a body that reads the selection, asks the user, calls the core or the class of
 the area, and turns a `CommandRefusedException` into a toast (`CommandRefusedException.ReportOn`). Every family declares its entries in a
 block of its own (`<Family>InteractiveCommands.AddTo`), one line each, in the folder of the group that owns most of it;
-`ObjectInteractiveCommands` is the pattern to follow. The command table has no container, so a body builds the service over the editor that
-it is given (`SectorServices.For(editor)`). A body that opens a window of a feature slice is passed to the block by `CommandHandler`, so
+`ObjectInteractiveCommands` is the pattern to follow. The command table has no container, so a body names the class that does the
+work (`InteractiveCommandTable.Body<T>`), which comes from the session of the level that the command runs on. A body that opens a window of a feature slice is passed to the block by `CommandHandler`, so
 that the command folders gain no new reference to the feature slices (AGENTS.md); that is why `CommandHandler` sits at the root of the
 project and not in `Commands/`.
 
@@ -78,14 +79,14 @@ all entries for both ways to run them.
 
 There are three layers.
 
-1. *Pure rules over the level data* (no editor, no undo, no WPF) go in `TombEditor.Core/<Area>/`, as small classes with plain results,
+1. *Pure rules over the level data* (no services, no undo, no WPF) go in `TombEditor.Core/<Area>/`, as small classes with plain results,
    tested on Linux in the folder of `Tests/TombEditor.Core.Tests` that mirrors theirs. A rule that another program or the compilers need too
    goes to TombLib.Data (`LevelData/<Feature>/`, or `Analysis/` for a read-only question).
 2. *The classes of the area* push the undo step and raise the change notices: a small class for each family of methods in a folder at the
-   top of the `TombEditor` project (`Rooms/`, `Objects/`, `LevelResources/`, ...), which takes the `Editor` by constructor. The 3D view, the
-   2D map, the undo steps and the services of the command groups call the same class. What only a core of an agent needs stays in the
-   service of its group. A caller without a container makes the class with the editor that it holds (`new RoomRebuild(editor)`), never
-   with a new `Editor.Instance`; a caller of the mouse movement keeps it in a field.
+   top of the `TombEditor` project (`Rooms/`, `Objects/`, `LevelResources/`, ...). Each is a service of the level session and takes the
+   services that it uses by constructor. The 3D view, the 2D map, the undo steps and the services of the command groups call the same
+   class. What only a core of an agent needs stays in the service of its group. A caller never makes such a class: a service of the level
+   takes it by constructor, and what outlives the level takes `ICurrent<T>`.
 3. *Questions and windows* come before the change: the interactive body, or a class for the windows of the area (`LevelFileDialogs`,
    `ObjectWindows`, `RoomCropDialog`), asks and passes the answer as an argument. The resources and the level files ask in the middle of
    their work, with the shared boxes (`UserDialogs`). There are no interfaces for the prompts: a test answers the real boxes
@@ -152,15 +153,23 @@ The pure rules have their tests on Linux. Methods without a caller were deleted.
 
 ## 4. What is left
 
-- The classes of layer 2 stay in the WPF project while the undo history (`EditorUndoManager`) and the change notices are types of it. When
-  those are in TombEditor.Core, the classes can follow, one area at a time, and get tests on Linux.
+- The classes of layer 2 stay in the WPF project while the undo history (`EditorUndoManager`) is a type of it. When
+  it is in TombEditor.Core, the classes can follow, one area at a time, and get tests on Linux.
 - `LevelFiles/LevelFileDialogs` and `LevelBuild/LevelBuildDialogs` name two windows of the feature slices, the progress window
   (`Features/Dialogs/Operation`) and the options of the import (`Features/Dialogs/ImportPrj`), as `EditorActions.cs` did. The progress
   window belongs to no feature and could move to a folder at the top of the project.
+- `TombEditor/MainWindow.xaml.cs` (1,141 lines) still does several jobs: the window, the dock layouts (about 300 lines), the panel of the
+  flyby timeline, updates, recent files, messages and the title. The dock layouts and the flyby panel can leave first, each with its own
+  state.
+- `TombEditor/Undo.cs` (1,038 lines) is many classes in one file: ten kinds of undo steps and `EditorUndoManager`. One file for each class
+  is enough; nothing has to change in them. The history shows the steps more services than it should (`SessionServiceAccessTests` keeps
+  others from using them).
+- `EditorGeometryRenderer.cs` (1,319 lines) and `LevelRenderer.cs` (1,025) in `TombEditor.Core/Rendering` are long and have one job each.
+  The ghost blocks and the flyby path, and the table of the arrows and the selection mask, could be classes of their own.
 
 ## 5. WadTool
 
-WadTool had the same shape on a smaller scale: `WadTool/WadToolClass.cs`, the counterpart of `Editor`;
+WadTool had the same shape on a smaller scale: `WadTool/WadToolClass.cs`, which held all of its state;
 `WadTool/WadActions.cs`, the counterpart of the static class; and the largest view models of the suite
 (`MeshEditorWindowViewModel`, the partials of `AnimationEditorWindowViewModel`). Its design is in
 [wadtool-architecture.md](wadtool-architecture.md): what each held, the options for its lifetimes (an app scope, a

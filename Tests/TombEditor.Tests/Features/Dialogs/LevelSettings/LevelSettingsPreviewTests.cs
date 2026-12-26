@@ -1,10 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Controls;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
@@ -45,8 +45,9 @@ public class LevelSettingsPreviewTests
     public void APreviewThatLosesTheFocus_ClosesOnlyAfterTheOtherWindowHasIt()
         => StaUiThread.Run(() =>
         {
+            using Workspace workspace = Workspace.Create();
             var other = new Window { Width = 200.0, Height = 100.0, ShowInTaskbar = false };
-            var preview = new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel() };
+            var preview = new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel(null, workspace.Get<TextureMapSource>()) };
             bool isClosed = false;
             bool? wasClosedInside = null;
 
@@ -99,8 +100,8 @@ public class LevelSettingsPreviewTests
     public void APictureThatCannotBeLoaded_SaysWhy()
     {
         using var scope = new DialogServiceScope();
-        using Editor editor = UndoTestSupport.CreateEditor();
-        using var viewModel = new LevelSettingsWindowViewModel(editor);
+        using Workspace workspace = Workspace.Create();
+        using var viewModel = workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
         Assert.AreEqual(string.Empty, viewModel.Font.PreviewError);
 

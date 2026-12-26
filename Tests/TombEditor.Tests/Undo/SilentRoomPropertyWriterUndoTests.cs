@@ -1,8 +1,11 @@
 using Nickelony.Toolkit.MessageBox;
 using TombEditor.Commands;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -18,8 +21,8 @@ public class SilentRoomPropertyWriterUndoTests
     [TestMethod]
     public void UnlockingRoomsUndoesAsOneStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var level = editor.Level;
+        using var workspace = Workspace.Create();
+        var level = workspace.Level;
 
         level.Rooms[1] = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, level.Settings.DefaultAmbientLight, "Room 1");
 
@@ -31,18 +34,18 @@ public class SilentRoomPropertyWriterUndoTests
         first.Properties.Locked = true;
         second.Properties.Locked = true;
 
-        new LockedRooms(editor).Unlock([first, second, open]);
+        workspace.Get<LockedRooms>().Unlock([first, second, open]);
 
         Assert.IsFalse(first.Properties.Locked);
         Assert.IsFalse(second.Properties.Locked);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(level.Rooms[0].Properties.Locked);
         Assert.IsTrue(level.Rooms[1].Properties.Locked);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsFalse(level.Rooms[0].Properties.Locked);
         Assert.IsFalse(level.Rooms[1].Properties.Locked);
@@ -51,30 +54,42 @@ public class SilentRoomPropertyWriterUndoTests
     [TestMethod]
     public void AMoveThatUnlocksTheRoomFirst_IsTakenBackBeforeTheUnlock()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        Room room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        Room room = workspace.Room;
         VectorInt3 before = room.Position;
 
         room.Properties.Locked = true;
-        new RoomInteractiveCommands(editor, new RoomServices(new EditorAccessor(() => editor)), static _ => MessageBoxOutcome.Yes).MoveSelected(new VectorInt3(1, 0, 0));
+
+        var commands = new RoomInteractiveCommands(
+            workspace.Get<ISelectionService>(),
+            workspace.Get<INotificationService>(),
+            workspace.Get<ILevelDocument>(),
+            workspace.Get<LockedRooms>(),
+            workspace.Get<UserRoomServices>(),
+            workspace.Get<RoomShapeServices>(),
+            workspace.Get<RoomPropertyServices>(),
+            workspace.Get<RoomSelectionServices>(),
+            static _ => MessageBoxOutcome.Yes);
+
+        commands.MoveSelected(new VectorInt3(1, 0, 0));
 
         VectorInt3 moved = room.Position;
 
         Assert.AreNotEqual(before, moved);
         Assert.IsFalse(room.Properties.Locked);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(before, room.Position);
         Assert.IsFalse(room.Properties.Locked);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(room.Properties.Locked);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(moved, room.Position);
         Assert.IsFalse(room.Properties.Locked);
@@ -83,103 +98,103 @@ public class SilentRoomPropertyWriterUndoTests
     [TestMethod]
     public void UnlockingUnlockedRoomsPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        new LockedRooms(editor).Unlock([editor.SelectedRoom]);
+        workspace.Get<LockedRooms>().Unlock([workspace.Room]);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void AutoSkyboxOnInvisibleTextureUndoesTheFlag()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
-        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
+        _ = workspace.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
+        workspace.Get<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
         // One undo restores the texture and the flag.
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsFalse(room.Properties.FlagHorizon);
         Assert.IsNull(room.GetSector(new VectorInt2(3, 3)).GetFaceTexture(SectorFace.Floor).Texture);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
         Assert.AreSame(TextureInvisible.Instance, room.GetSector(new VectorInt2(3, 3)).GetFaceTexture(SectorFace.Floor).Texture);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void AutoSkyboxOnTexturizeAllUndoesTheFlagWithTheTextures()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
-        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
+        _ = workspace.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
+        workspace.Get<FaceTexturing>().TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsFalse(room.Properties.FlagHorizon);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void AutoSkyboxAppliedBeforeDoesNotAddAStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
-        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
+        _ = workspace.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
         room.Properties.FlagHorizon = true;
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
-        editor.UndoManager.Undo();
+        workspace.Get<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
+        workspace.Undo.Undo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void AutoSkyboxPushesOnlyOnceForARoom()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
-        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
+        _ = workspace.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
-        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
+        workspace.Get<FaceTexturing>().ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
+        workspace.Get<FaceTexturing>().ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsFalse(room.Properties.FlagHorizon);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 }

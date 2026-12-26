@@ -1,8 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Features.ContextMenus;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.ContextMenus;
@@ -21,11 +22,11 @@ public class ImportedGeometryContextMenuTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             var geometry = new ImportedGeometryInstance { Model = hasModel ? new ImportedGeometry() : null };
-            editor.Level.Rooms[0].AddObject(editor.Level, geometry);
+            workspace.Room.AddObject(workspace.Level, geometry);
 
-            ContextMenu menu = MaterialObjectWpfContextMenu.Show(editor, null!, geometry, null);
+            ContextMenu menu = workspace.MakePanel<MaterialObjectWpfContextMenu>(workspace.MakePanel<ObjectClipboard>()).Show(null!, geometry, null);
             menu.IsOpen = false;
 
             MenuItem reload = menu.Items.OfType<MenuItem>().Single(static item => item.Header as string == "Reload imported geometry");

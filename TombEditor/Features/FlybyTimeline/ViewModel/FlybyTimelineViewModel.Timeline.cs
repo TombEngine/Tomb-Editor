@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using TombEditor.Features.FlybyTimeline.Sequence;
 using TombEditor.Features.FlybyTimeline.UI;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
@@ -14,7 +15,7 @@ using TombLib.Utils;
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
 // Preview playback, timeline scrubbing, and timecode calculation.
-public partial class FlybyTimelineViewModel
+internal partial class FlybyTimelineViewModel
 {
     #region Preview and playback
 
@@ -35,9 +36,6 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void StartSequencePreviewFromBeginning(FlybyCameraInstance flyby)
     {
-        if (_editor.Level is null)
-            return;
-
         if (SelectedSequence != flyby.Sequence)
             SelectedSequence = flyby.Sequence;
 
@@ -45,7 +43,7 @@ public partial class FlybyTimelineViewModel
 
         if (cameras.Count < 2)
         {
-            _editor.SendMessage("Flyby sequence needs at least 2 cameras to play.", PopupType.Info);
+            _notifications.NotifyOrClear("Flyby sequence needs at least 2 cameras to play.", PopupType.Info);
             return;
         }
 
@@ -75,16 +73,16 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     public void UpdateSelectedRoomByPosition(Vector3 worldPosition)
     {
-        if (_editor.Level is null || !worldPosition.IsFinite())
+        if (!worldPosition.IsFinite())
             return;
 
-        var room = RoomAtPosition.Find(_editor.Level, worldPosition, _editor.SelectedRoom);
+        var room = RoomAtPosition.Find(_level.Level, worldPosition, _level.SelectedRoom);
 
-        if (room is null || room == _editor.SelectedRoom)
+        if (room is null || room == _level.SelectedRoom)
             return;
 
-        _editor.SelectedRoom = room;
-        _editor.ResetCamera(false, room);
+        _level.SelectRoom(room);
+        _camera.ResetCamera(false, room);
     }
 
     /// <summary>
@@ -121,7 +119,7 @@ public partial class FlybyTimelineViewModel
         try
         {
             previousCamera.Speed = newSpeed;
-            _editor.ObjectChange(previousCamera, ObjectChangeType.Change);
+            _level.Announce(previousCamera, ObjectChangeType.Change);
         }
         finally
         {

@@ -4,15 +4,15 @@ using System;
 using System.Drawing;
 using System.Linq;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib.LevelData;
-using TombLib;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private class ToolHandler
         {
@@ -308,7 +308,7 @@ namespace TombEditor.Controls.Panel3D
                     _referencePosition = new Point((int)(refX * _parent.View.DragMouseSensitivity), (int)(refY * _parent.View.DragMouseSensitivity));
                     _newPosition = _referencePosition;
                     ReferencePicking = refPicking;
-                    ReferenceRoom = refRoom ?? _parent._editor.SelectedRoom;
+                    ReferenceRoom = refRoom ?? _parent._selection.Value.Room!;
 
                     // Relocate picking may be not needed for texture operations (e.g. wall 4x4 painting)
                     if (relocatePicking)
@@ -324,7 +324,7 @@ namespace TombEditor.Controls.Panel3D
                     ++randomHeightMapSize;
                     RandomHeightMap = new float[randomHeightMapSize, randomHeightMapSize];
 
-                    if (_parent._editor.Tool.Tool == EditorToolType.Terrain)
+                    if (_parent._modes.Tool.Tool == EditorToolType.Terrain)
                         GenerateNewTerrain();
                 }
             }
@@ -335,14 +335,16 @@ namespace TombEditor.Controls.Panel3D
                 {
                     Engaged = false;
                     Dragged = false;
-                    _parent._editor.HighlightedSectors = SectorSelection.None;
+                    _parent._selection.Value.HighlightSectors(SectorSelection.None);
                     _parent.InvalidateRoom(ReferenceRoom);
                 }
             }
 
             public bool Process(int x, int y)
             {
-                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Region.Contains(x, y) || _parent._editor.SelectedSectors.Empty) && !_processedSectors[x, y])
+                SectorSelection sectors = _parent._selection.Value.Sectors;
+
+                if ((sectors.Valid && sectors.Region.Contains(x, y) || sectors.Empty) && !_processedSectors[x, y])
                 {
                     _processedSectors[x, y] = true;
                     return true;
@@ -365,7 +367,12 @@ namespace TombEditor.Controls.Panel3D
                     _newPosition = newPosition;
                     Dragged = true;
                     if (highlightSelection)
-                        _parent._editor.HighlightedSectors = _parent._editor.SelectedSectors;
+                    {
+                        ISelectionService selection = _parent._selection.Value;
+
+                        selection.HighlightSectors(selection.Sectors);
+                    }
+
                     _parent.InvalidateRoom(ReferenceRoom);
                     return delta;
                 }

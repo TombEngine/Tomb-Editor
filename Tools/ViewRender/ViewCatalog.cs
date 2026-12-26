@@ -134,6 +134,7 @@ internal static class ViewCatalog
             ? ViewFactories.Create(entry.Type)
             : (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true) ?? throw new InvalidOperationException("The constructor returned nothing."));
 
+        EditorPanels.Attach(element);
         dataContext = "-";
 
         if (element.DataContext is null && TryCreateViewModel(entry.Type) is { } viewModel)

@@ -1,7 +1,6 @@
 using Nickelony.Toolkit.Commands;
 using System.Text.RegularExpressions;
 using TombEditor.Commands.LevelGuide;
-using TombEditor.Composition;
 using TombLib.AgentGuides;
 
 namespace TombEditor.Tests.Commands.LevelGuide;
@@ -11,7 +10,7 @@ namespace TombEditor.Tests.Commands.LevelGuide;
 public sealed class PlayTestGuideTests
 {
     // The answers depend on no level, so there is no editor to give.
-    private static readonly LevelGuideServices s_services = new(new EditorAccessor(static () => throw new InvalidOperationException("The play test guide needs no level.")));
+    private static readonly LevelGuideServices s_services = new(null!);
 
     [TestMethod]
     public void TheGuideReadsWhole_OrOneSectionAtATime()

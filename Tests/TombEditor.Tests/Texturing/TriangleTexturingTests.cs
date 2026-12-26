@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombEditor.Commands.Texturing;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
 using TombLib;
@@ -79,19 +80,19 @@ public class TriangleTexturingTests
     private static void AssertTriangles(Level level, Room room, bool isFloor, int expectedTriangles, string name)
     {
         using var rig = SurfaceRig.Create();
-        rig.Editor.Level = level;
+        rig.Workspace.Open(level);
 
         SectorFace first = isFloor ? SectorFace.Floor : SectorFace.Ceiling;
         SectorFace second = isFloor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
 
-        Dictionary<SectorEdge, Vector2> square = Texture(rig.Editor, room, s_square, first);
+        Dictionary<SectorEdge, Vector2> square = Texture(rig.Workspace, room, s_square, first);
         Assert.AreEqual(4, square.Values.Distinct().Count());
 
         int triangles = 0;
 
         foreach (SectorFace face in new[] { first, second })
         {
-            Dictionary<SectorEdge, Vector2> triangle = Texture(rig.Editor, room, s_triangles, face);
+            Dictionary<SectorEdge, Vector2> triangle = Texture(rig.Workspace, room, s_triangles, face);
 
             if (triangle.Count == 0)
                 continue;
@@ -106,10 +107,10 @@ public class TriangleTexturingTests
         Assert.AreEqual(expectedTriangles, triangles, name);
     }
 
-    private static Dictionary<SectorEdge, Vector2> Texture(Editor editor, Room room, VectorInt2 position, SectorFace face)
+    private static Dictionary<SectorEdge, Vector2> Texture(Workspace workspace, Room room, VectorInt2 position, SectorFace face)
     {
         if (room.GetFaceShape(position.X, position.Y, face) != FaceShape.Unknown)
-            Assert.IsTrue(new FaceTexturing(editor).ApplyTextureToFace(room, position, face, FaceTextures.Tile, options: new FaceTexturingOptions(UvFixer: true, WarnAboutAttributes: false)));
+            Assert.IsTrue(workspace.Get<FaceTexturing>().ApplyTextureToFace(room, position, face, FaceTextures.Tile, options: new FaceTexturingOptions(UvFixer: true, WarnAboutAttributes: false)));
 
         return FaceTextureCorners.Of(room, position, face);
     }

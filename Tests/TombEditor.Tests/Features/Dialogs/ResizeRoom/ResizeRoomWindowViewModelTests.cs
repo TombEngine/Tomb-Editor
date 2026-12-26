@@ -1,5 +1,5 @@
 using TombEditor.Features.Dialogs.ResizeRoom;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -14,9 +14,9 @@ public class ResizeRoomWindowViewModelTests
     public void SwitchingLargeRoomsOff_CutsTheNumbersToTheLimit()
     {
         using var scope = new DialogServiceScope();
-        using Editor editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR2);
-        Room room = editor.SelectedRoom;
-        var viewModel = Create(editor, room);
+        using Workspace workspace = Workspace.Create(TRVersion.Game.TR2);
+        Room room = workspace.Room;
+        var viewModel = Create(workspace, room);
 
         viewModel.AllowOversizedRooms = true;
         viewModel.ExpandXPositive = 60;
@@ -37,12 +37,12 @@ public class ResizeRoomWindowViewModelTests
     public void ARoomThatIsTooLargeAlready_KeepsItsSizeAndSaysSo()
     {
         using var scope = new DialogServiceScope();
-        using Editor editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR2);
-        Room room = editor.SelectedRoom;
+        using Workspace workspace = Workspace.Create(TRVersion.Game.TR2);
+        Room room = workspace.Room;
 
-        room.Resize(editor.Level, new RectangleInt2(0, 0, 69, room.NumZSectors - 1), 0, 12);
+        room.Resize(workspace.Level, new RectangleInt2(0, 0, 69, room.NumZSectors - 1), 0, 12);
 
-        var viewModel = Create(editor, room);
+        var viewModel = Create(workspace, room);
 
         Assert.IsTrue(viewModel.AllowOversizedRooms);
         Assert.IsTrue(viewModel.IsOversized);
@@ -55,6 +55,6 @@ public class ResizeRoomWindowViewModelTests
         Assert.AreEqual(viewModel.MaxXPositive, viewModel.ExpandXPositive);
     }
 
-    private static ResizeRoomWindowViewModel Create(Editor editor, Room room)
-        => new(editor, room, new RectangleInt2(0, 0, room.NumXSectors - 1, room.NumZSectors - 1));
+    private static ResizeRoomWindowViewModel Create(Workspace workspace, Room room)
+        => workspace.MakeWindow<ResizeRoomWindowViewModel>(room, new RectangleInt2(0, 0, room.NumXSectors - 1, room.NumZSectors - 1));
 }

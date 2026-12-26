@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombEditor.Texturing;
 using TombLib.GeometryIO;
 using TombLib.Input;
@@ -15,7 +16,11 @@ using TombLib.Wad;
 namespace TombEditor.LevelFiles;
 
 /// <summary>The files that the user drags from another program onto a window of the editor.</summary>
-internal static class DroppedFiles
+/// <param name="dialogs">Opens the level files.</param>
+/// <param name="session">The session of the open level, whose folder the paths are relative to.</param>
+/// <param name="wads">The wads of the open level.</param>
+/// <param name="textures">The textures of the open level.</param>
+internal sealed class DroppedFiles(LevelFileDialogs dialogs, ICurrent<LevelSession> session, ICurrent<LevelWadFiles> wads, ICurrent<LevelTextureFiles> textures)
 {
     private const string LevelExtension = ".prj2";
     private const string OldLevelExtension = ".prj";
@@ -32,35 +37,37 @@ internal static class DroppedFiles
             || HasExtension(file, LevelExtension));
 
     /// <summary>Opens the first level, the old one before the new one, or adds all wads and textures when no level is among the files.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="drag">What was dropped.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <returns>The number of files that were left alone, or -1 when no files were dropped.</returns>
-    public static int Open(Editor editor, PointerDragEventArgs drag, IWindowOwner? owner)
+    public int Open(PointerDragEventArgs drag, IWindowOwner? owner)
     {
         if (GetFiles(drag) is not { } files)
             return -1;
 
         if (files.FirstOrDefault(static file => HasExtension(file, OldLevelExtension)) is { } oldLevel)
         {
-            new LevelFileDialogs(editor, owner).Import(oldLevel);
+            dialogs.Import(owner, oldLevel);
             return files.Length - 1;
         }
 
         if (files.FirstOrDefault(static file => HasExtension(file, LevelExtension)) is { } level)
         {
-            new LevelFileDialogs(editor, owner).Open(level);
+            dialogs.Open(owner, level);
             return files.Length - 1;
         }
 
-        string[] wads = [.. files.Where(static file => Wad2.FileExtensions.Matches(file))];
-        string[] textures = [.. files.Where(static file => ImageC.FileExtensions.Matches(file))];
+        string[] wadFiles = [.. files.Where(static file => Wad2.FileExtensions.Matches(file))];
+        string[] textureFiles = [.. files.Where(static file => ImageC.FileExtensions.Matches(file))];
 
-        new LevelWadFiles(editor).Add(owner, wads.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
-        new LevelTextureFiles(editor).Add(owner, textures.Select(file => editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
+        wads.Value.Add(owner, wadFiles.Select(MakeRelative));
+        textures.Value.Add(owner, textureFiles.Select(MakeRelative));
 
-        return files.Length - wads.Length - textures.Length;
+        return files.Length - wadFiles.Length - textureFiles.Length;
     }
+
+    private string MakeRelative(string file)
+        => session.Value.Level.Settings.MakeRelative(file, VariableType.LevelDirectory);
 
     private static string[]? GetFiles(PointerDragEventArgs drag)
         => drag.Data.GetDataPresent(DataFormats.FileDrop) ? (string[])drag.Data.GetData(DataFormats.FileDrop) : null;

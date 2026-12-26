@@ -110,4 +110,32 @@ internal static class RoomLookup
 
         return slot >= 0 ? slot : throw new CommandInvalidArgumentsException($"The room {room.Name} is not a room of the level.");
     }
+
+    /// <summary>
+    /// Gets the rooms in slots.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="slots">The slots in <c>Level.Rooms</c>, at least one and none twice.</param>
+    /// <returns>The rooms, in the order of the slots.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">There is no slot, a slot is named twice, is outside the list or has no room.</exception>
+    public static List<Room> GetAll(Level level, int[] slots)
+    {
+        if (slots.Length == 0)
+            throw new CommandInvalidArgumentsException("Pass the slot of at least one room.");
+
+        if (slots.Distinct().Count() != slots.Length)
+            throw new CommandInvalidArgumentsException("A slot is named twice.");
+
+        return [.. slots.Select(slot => Get(level, slot))];
+    }
+
+    /// <summary>
+    /// Gets the slots of rooms.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="rooms">The rooms.</param>
+    /// <returns>The slots in <c>Level.Rooms</c>, in the order of the rooms.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">A room is not a room of the level.</exception>
+    public static int[] GetSlots(Level level, IEnumerable<Room> rooms)
+        => [.. rooms.Select(room => GetSlot(level, room))];
 }

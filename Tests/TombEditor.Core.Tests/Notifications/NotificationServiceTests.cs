@@ -1,15 +1,17 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Composition;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Tests.Notifications;
 
 /// <summary>
-/// The notifications of the program: what they announce on the messenger, and that the whole program shares one, whichever level is open.
+/// The notifications of the program: what they announce on the messenger and on which thread, and that the whole program shares one, whichever level is open.
 /// </summary>
 [TestClass]
 public sealed class NotificationServiceTests
@@ -97,6 +99,27 @@ public sealed class NotificationServiceTests
 
         CollectionAssert.AreEqual(new[] { new NotificationPostedMessage("Undo is blocked.", PopupType.Warning, false) }, posted);
         Assert.AreEqual(2, cleared.Count);
+    }
+
+    [TestMethod]
+    public void AMessageFromAnotherThreadIsAnnouncedOnTheUiThread_BeforeItsSenderGoesOn_AndIsDroppedAfterTheProgramEnded()
+    {
+        using var uiThread = new UiThread();
+        using ServiceProvider services = new ServiceCollection().AddSingleton<IUiDispatcher>(uiThread).AddTombEditorMessenger().AddTombEditorNotifications().BuildServiceProvider();
+        var service = services.GetRequiredService<INotificationService>();
+        var threads = new List<int>();
+
+        services.GetRequiredService<IMessenger>().Register<List<int>, NotificationPostedMessage>(threads, static (log, _) => log.Add(Environment.CurrentManagedThreadId));
+
+        service.Notify("Exporting...", PopupType.Info);
+        uiThread.Invoke(() => service.Notify("Clicked.", PopupType.Info));
+
+        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id }, threads);
+
+        uiThread.Dispose();
+        service.Notify("Exported.", PopupType.Info);
+
+        Assert.AreEqual(2, threads.Count);
     }
 
     private static List<TMessage> Record<TMessage>(IMessenger messenger) where TMessage : class

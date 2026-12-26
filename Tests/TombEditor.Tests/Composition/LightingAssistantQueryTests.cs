@@ -9,6 +9,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Lighting;
 
@@ -46,14 +47,14 @@ public class LightingAssistantQueryTests
     [TestMethod]
     public void TheHallLitByAPointLightIsFlat_AndTheSuggestedSunPlacedAsItIsGivesItTheDepthItPromised()
     {
-        (RoomLightLevelsResult before, CommandRunResult placed, RoomLightLevelsResult after) = WithFixture(static editor =>
+        (RoomLightLevelsResult before, CommandRunResult placed, RoomLightLevelsResult after) = WithFixture(static workspace =>
         {
-            RoomLightLevelsResult first = Run<RoomLightLevelsResult>(editor, LightingAssistantCommandIds.Levels, "{\"room\": " + FixtureLevel.HallSlot + "}");
+            RoomLightLevelsResult first = Run<RoomLightLevelsResult>(workspace, LightingAssistantCommandIds.Levels, "{\"room\": " + FixtureLevel.HallSlot + "}");
             SunSuggestionEntry suggestion = first.Summary.Suggestion ?? throw new AssertFailedException("The flat hall gets a sun light.");
             string arguments = JsonSerializer.Serialize(new { rooms = new[] { FixtureLevel.HallSlot }, settings = suggestion.Settings }, s_json);
-            CommandRunResult run = HostRuns.Run(editor, suggestion.Command, arguments, asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, suggestion.Command, arguments, asAgent: true);
 
-            return (first, run, Run<RoomLightLevelsResult>(editor, LightingAssistantCommandIds.Levels, "{\"room\": " + FixtureLevel.HallSlot + "}"));
+            return (first, run, Run<RoomLightLevelsResult>(workspace, LightingAssistantCommandIds.Levels, "{\"room\": " + FixtureLevel.HallSlot + "}"));
         });
 
         Assert.IsTrue(before.Summary.Problems.Contains(LightingProblem.Flat), "A point light lights every face of the hall alike.");
@@ -72,11 +73,11 @@ public class LightingAssistantQueryTests
     [TestMethod]
     public void TheCheckAnswersTheRoomsWithAProblem_OrEveryRoomWithAll_AndARoomMeantToBeDarkHasNone()
     {
-        (int rooms, LightingCheckResult problems, LightingCheckResult darkAnnex, LightingCheckResult page) = WithFixture(static editor => (
-            editor.Level.ExistingRooms.Count(),
-            Run<LightingCheckResult>(editor, LightingAssistantCommandIds.Check, "{}"),
-            Run<LightingCheckResult>(editor, LightingAssistantCommandIds.Check, "{\"darkRooms\": [" + FixtureLevel.AnnexSlot + "]}"),
-            Run<LightingCheckResult>(editor, LightingAssistantCommandIds.Check, "{\"all\": true, \"offset\": 1, \"limit\": 2}")));
+        (int rooms, LightingCheckResult problems, LightingCheckResult darkAnnex, LightingCheckResult page) = WithFixture(static workspace => (
+            workspace.Level.ExistingRooms.Count(),
+            Run<LightingCheckResult>(workspace, LightingAssistantCommandIds.Check, "{}"),
+            Run<LightingCheckResult>(workspace, LightingAssistantCommandIds.Check, "{\"darkRooms\": [" + FixtureLevel.AnnexSlot + "]}"),
+            Run<LightingCheckResult>(workspace, LightingAssistantCommandIds.Check, "{\"all\": true, \"offset\": 1, \"limit\": 2}")));
 
         Assert.AreEqual(rooms, problems.Checked);
         Assert.IsTrue(problems.Rooms.All(static room => room.Problems.Count > 0), "Without all, only the rooms with a problem are answered.");
@@ -97,15 +98,15 @@ public class LightingAssistantQueryTests
     [TestMethod]
     public void TheQueriesRefuseARoomAnAreaAListAndAPageThatDoNotExist()
     {
-        CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
+        CommandRunOutcome[] outcomes = WithFixture(static workspace => new[]
         {
-            HostRuns.Run(editor, LightingAssistantCommandIds.Levels, "{\"room\": 99}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Levels, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Check, "{\"rooms\": []}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Check, "{\"rooms\": [99]}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Check, "{\"darkRooms\": [99]}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Check, "{\"limit\": 0}", asAgent: true).Outcome,
-            HostRuns.Run(editor, LightingAssistantCommandIds.Check, "{\"offset\": -1}", asAgent: true).Outcome
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Levels, "{\"room\": 99}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Levels, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Check, "{\"rooms\": []}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Check, "{\"rooms\": [99]}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Check, "{\"darkRooms\": [99]}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Check, "{\"limit\": 0}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, LightingAssistantCommandIds.Check, "{\"offset\": -1}", asAgent: true).Outcome
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 7).ToArray(), outcomes);
@@ -114,35 +115,35 @@ public class LightingAssistantQueryTests
     [TestMethod]
     public void TheQueriesMakeNoUndoStep_AndLeaveTheLightingThatTheEditorShows()
     {
-        (int steps, bool sameColors) = WithFixture(static editor =>
+        (int steps, bool sameColors) = WithFixture(static workspace =>
         {
-            RoomGeometry geometry = editor.Level.Rooms[FixtureLevel.HallSlot]!.RoomGeometry;
+            RoomGeometry geometry = workspace.Level.Rooms[FixtureLevel.HallSlot]!.RoomGeometry;
             Vector3[] colors = [.. geometry.VertexColors];
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            _ = Run<RoomLightLevelsResult>(editor, LightingAssistantCommandIds.Levels, "{\"room\": 0}");
-            _ = Run<LightingCheckResult>(editor, LightingAssistantCommandIds.Check, "{\"all\": true}");
+            _ = Run<RoomLightLevelsResult>(workspace, LightingAssistantCommandIds.Levels, "{\"room\": 0}");
+            _ = Run<LightingCheckResult>(workspace, LightingAssistantCommandIds.Check, "{\"all\": true}");
 
-            return (editor.UndoManager.Bridge.History.UndoDescriptions.Count - before, colors.SequenceEqual(geometry.VertexColors));
+            return (workspace.Undo.Bridge.History.UndoDescriptions.Count - before, colors.SequenceEqual(geometry.VertexColors));
         });
 
         Assert.AreEqual(0, steps, "The lighting assistant only reads the level.");
         Assert.IsTrue(sameColors, "The estimate computes the baking apart and leaves the colors of the room alone.");
     }
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
 
         return run.ReadValue<T>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

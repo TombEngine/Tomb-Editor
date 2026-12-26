@@ -1,6 +1,6 @@
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Rooms;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -14,13 +14,13 @@ public class FlipMapListTests
     [TestMethod]
     public void AFlipMapThatIsNotOffered_StandsBehindTheOthers_UntilTheRoomGetsAnotherOne()
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+        using Workspace workspace = Workspace.Create();
+        workspace.Level.Settings.GameVersion = TRVersion.Game.TR4;
 
-        Room room = editor.SelectedRoom;
-        new FlipRooms(editor).Make(room, 12);
+        Room room = workspace.Room;
+        workspace.Get<FlipRooms>().Make(room, 12);
 
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(12).Select(static flipMap => flipMap.ToString()).ToArray(), viewModel.FlipMaps.Skip(1).ToArray());
         Assert.AreEqual("12", viewModel.FlipMaps[viewModel.SelectedFlipMap]);
@@ -41,10 +41,10 @@ public class FlipMapListTests
     [DataRow(TRVersion.Game.TR1X, 16, false)]
     public void AnEngineThatFlipsAllRoomsTogether_HasOneFlipMap_AndThePanelSaysWhy(TRVersion.Game version, int entries, bool hasTooltip)
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        editor.Level.Settings.GameVersion = version;
+        using Workspace workspace = Workspace.Create();
+        workspace.Level.Settings.GameVersion = version;
 
-        var viewModel = new RoomOptionsViewModel(editor, new LocalizationService());
+        var viewModel = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         Assert.AreEqual(entries, viewModel.FlipMaps.Count);
         Assert.AreEqual(hasTooltip, viewModel.FlipMapsTooltip?.Length > 0);

@@ -4,7 +4,6 @@ using TombEditor.Features.Dialogs.LevelSettings;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;

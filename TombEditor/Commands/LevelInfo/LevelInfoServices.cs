@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -13,13 +14,14 @@ using TombLib.LevelData.Analysis;
 namespace TombEditor.Commands.LevelInfo;
 
 /// <summary>
-/// The Queries of the Level info group (<see cref="ILevelInfoServices"/>). The service holds no state: it reads the editor of the accessor when a query runs.
+/// The Queries of the Level info group (<see cref="ILevelInfoServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoServices
+/// <param name="session">The level session whose level the queries read.</param>
+/// <param name="document">Tells whether the level has unsaved changes.</param>
+public sealed class LevelInfoServices(LevelSession session, ILevelDocument document) : ILevelInfoServices
 {
     private Level Level
-        => editor.Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public LevelSummaryResult Summary()
@@ -37,7 +39,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
 
         LevelSummaryResult summary = new(
             settings.GameVersion,
-            editor.Current.HasUnsavedChanges,
+            document.HasUnsavedChanges,
             rooms.Count,
             level.Rooms.Length,
             [.. rooms.Where(static room => room.Alternated && room.AlternateGroup >= 0).Select(static room => (int)room.AlternateGroup).Distinct().Order()],

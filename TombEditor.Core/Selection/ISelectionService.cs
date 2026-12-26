@@ -10,7 +10,7 @@ namespace TombEditor.Selection;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
+/// A change is committed first and then announced on the messenger of the program (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
 /// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
 /// is one step: a recipient of the room message already reads the sectors as cleared. The values can be read on any thread; the changes are made on the UI thread.
 /// </para>
@@ -69,8 +69,8 @@ public interface ISelectionService
     /// Selects an object, or none. A spatial object (<see cref="ISpatial"/>) makes <see cref="LastKind"/> <see cref="LastSelectionType.SpatialObject"/>, also when it is already
     /// selected, because selecting it again after sectors makes it the target of the next raise. The sectors stay selected.
     /// </summary>
-    /// <param name="instance">The object, which is inside a room, or <see langword="null"/> for none.</param>
-    /// <exception cref="System.ArgumentException">The object is not inside a room.</exception>
+    /// <param name="instance">The object, which is inside a room of the level, or <see langword="null"/> for none.</param>
+    /// <exception cref="System.ArgumentException">The object is not inside a room of the level.</exception>
     void SelectObject(ObjectInstance? instance);
 
     /// <summary>

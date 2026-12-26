@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
@@ -21,7 +22,7 @@ public class NodeArgumentListTests
         {
             StaticInstance added = AddStatic(rig, "brand_new_static");
 
-            rig.Editor.ObjectChange(added, ObjectChangeType.Add);
+            rig.Workspace.Document.AnnounceObjectChange(added, ObjectChangeType.Add);
             NodeEditor(viewModel).CreateNodeForObject(added, new Point(300.0, 300.0));
 
             Assert.AreEqual("\"brand_new_static\"", StaticOf(viewModel).Value);
@@ -49,7 +50,7 @@ public class NodeArgumentListTests
 
             StaticInstance added = AddStatic(rig, "brand_new_static");
 
-            rig.Editor.ObjectChange(added, ObjectChangeType.Add);
+            rig.Workspace.Document.AnnounceObjectChange(added, ObjectChangeType.Add);
             SurfaceRig.Pump();
 
             Assert.IsTrue(argument.Items.Any(static item => item.Value == "\"brand_new_static\""), "The new object is in the list.");
@@ -59,8 +60,8 @@ public class NodeArgumentListTests
             // The entry goes with its object. The node keeps the name until the user picks another object, and shows that nothing is chosen.
             Room room = rig.Handles.Statue.Room;
 
-            room.RemoveObject(rig.Editor.Level, rig.Handles.Statue);
-            rig.Editor.ObjectChange(rig.Handles.Statue, ObjectChangeType.Remove, room);
+            room.RemoveObject(rig.Workspace.Level, rig.Handles.Statue);
+            rig.Workspace.Document.AnnounceObjectChange(rig.Handles.Statue, ObjectChangeType.Remove, room);
             SurfaceRig.Pump();
 
             Assert.IsNull(argument.SelectedItem);
@@ -85,10 +86,10 @@ public class NodeArgumentListTests
             foreach (uint id in new uint[] { 0, 433, 1004 })
                 wad.Moveables.Add(new WadMoveableId(id), new WadMoveable(new WadMoveableId(id)));
 
-            rig.Editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+            rig.Workspace.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
 
             List<TriggerNodeArgument> arguments = [new TriggerNodeArgument { Name = "slot", Value = prefix + savedName }];
-            var argument = new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.WadSlots }, new ArgumentDataProvider(rig.Editor, []));
+            var argument = new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.WadSlots }, new ArgumentDataProvider(rig.Workspace.Get<EventSetEditorLevel>(), []));
 
             Assert.AreEqual(name, argument.SelectedItem?.Display);
             Assert.AreEqual(prefix + name, arguments[0].Value);
@@ -128,14 +129,14 @@ public class NodeArgumentListTests
     private static (ArgumentViewModel ViewModel, List<TriggerNodeArgument> Arguments) OpenStatic(SurfaceRig rig, string value)
     {
         List<TriggerNodeArgument> arguments = [new TriggerNodeArgument { Name = "static", Value = value }];
-        return (new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.Statics }, new ArgumentDataProvider(rig.Editor, [])), arguments);
+        return (new ArgumentViewModel(arguments, 0, new ArgumentLayout { Type = ArgumentType.Statics }, new ArgumentDataProvider(rig.Workspace.Get<EventSetEditorLevel>(), [])), arguments);
     }
 
     private static StaticInstance AddStatic(SurfaceRig rig, string name)
     {
         var instance = new StaticInstance { WadObjectId = rig.Handles.Statue.WadObjectId, LuaName = name };
 
-        rig.Handles.Hall.AddObject(rig.Editor.Level, instance);
+        rig.Handles.Hall.AddObject(rig.Workspace.Level, instance);
 
         return instance;
     }
@@ -162,10 +163,12 @@ public class NodeArgumentListTests
             if (string.IsNullOrEmpty(rig.Handles.Statue.LuaName))
                 rig.Handles.Statue.LuaName = "statue";
 
-            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
-            rig.Editor.SelectedObject = null;
+            rig.Workspace.Level.Settings.VolumeEventSets.Add(set);
+            rig.Workspace.Selection.SelectObject(null);
 
-            var viewModel = new EventSetEditorWindowViewModel(rig.Editor, global: false) { SelectedSet = set };
+            var viewModel = rig.Workspace.MakeTool<EventSetEditorWindowViewModel>(false);
+
+            viewModel.SelectedSet = set;
 
             try
             {

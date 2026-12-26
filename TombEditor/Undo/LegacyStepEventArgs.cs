@@ -6,7 +6,7 @@ using TombLib.Utils;
 
 namespace TombEditor;
 
-/// <summary>What happened to a step of the history of the editor (<see cref="LegacyUndoBridge.StepChanged"/>).</summary>
+/// <summary>What happened to a step of the history of the open level (<see cref="LegacyUndoBridge.StepChanged"/>).</summary>
 public enum LegacyStepChange
 {
     /// <summary>The step was recorded as the newest step of the undo list.</summary>
@@ -22,7 +22,7 @@ public enum LegacyStepChange
     Removed
 }
 
-/// <summary>Tells what happened to one step of the history of the editor.</summary>
+/// <summary>Tells what happened to one step of the history of the open level.</summary>
 public sealed class LegacyStepEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the <see cref="LegacyStepEventArgs"/> class.</summary>

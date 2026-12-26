@@ -4,6 +4,8 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LuaProperties;
@@ -15,11 +17,13 @@ namespace TombEditor.Commands.Objects;
 /// Reads and sets the Lua properties of a moveable or a static mesh for <c>objects.get-lua-properties</c> and <c>objects.set-lua-properties</c>, with the rules of the item properties panel:
 /// the properties that the catalog of the slot defines, their types, ranges and defaults, and the properties that a nonzero OCB overrides. A change is one undo step of the object.
 /// </summary>
-/// <param name="editor">The editor whose level holds the object.</param>
-internal sealed class ObjectLuaProperties(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+public sealed class ObjectLuaProperties(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     private LevelSettings Settings
-        => editor.Level.Settings;
+        => session.Level.Settings;
 
     /// <summary>Reads every property that the catalog defines for an object, with its value.</summary>
     /// <param name="target">The object.</param>
@@ -83,12 +87,12 @@ internal sealed class ObjectLuaProperties(Editor editor)
         if (changed.Length == 0)
             return changed;
 
-        editor.UndoManager.Push(new ObjectStateUndoInstance(editor.UndoManager, item, ObjectStateCaptures.LuaProperties(item)));
+        history.Push(new ObjectStateUndoInstance(history, item, ObjectStateCaptures.LuaProperties(item)));
 
         foreach ((LuaPropertyDefinition definition, string? value) in resolved)
             ItemLuaProperties.Set(values, definition, value, wadDefaults);
 
-        editor.ObjectChange(item, ObjectChangeType.Change);
+        document.AnnounceObjectChange(item, ObjectChangeType.Change);
 
         return changed;
     }

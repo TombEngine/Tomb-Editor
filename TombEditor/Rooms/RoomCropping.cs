@@ -3,14 +3,26 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Documents;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Rooms;
 
 /// <summary>Crops or grows rooms, each as one structure step of the undo history.</summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-public sealed class RoomCropping(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+public sealed class RoomCropping(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    RoomRebuild roomRebuild)
 {
     /// <summary>
     /// Gives a room and its flip room the size of an area. What lies outside goes (<see cref="TombLib.LevelData.RoomEditing.RoomResize.RemovesPortalsOrTriggers"/> tells whether there is
@@ -21,24 +33,24 @@ public sealed class RoomCropping(Editor editor)
     /// <param name="useFloor">Whether a side that grows continues the floor and the ceiling; otherwise the new sectors are walls.</param>
     public void Crop(Room room, RectangleInt2 area, bool useFloor)
     {
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
+        using var undo = new RoomStructureUndoInstance(history, [room]);
 
         HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
 
         if (room.AlternateOpposite is { } flipRoom)
-            flipRoom.Resize(editor.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
+            flipRoom.Resize(session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
 
-        room.Resize(editor.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
-        Room.FixupNeighborPortals(editor.Level, [room], [room], ref changed);
-        Parallel.ForEach(changed, new RoomRebuild(editor).Rebuild);
+        room.Resize(session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
+        Room.FixupNeighborPortals(session.Level, [room], [room], ref changed);
+        Parallel.ForEach(changed, roomRebuild.Rebuild);
 
-        if ((editor.SelectedRoom == room || editor.SelectedRoom == room.AlternateOpposite) && editor.SelectedSectors.Valid)
+        if ((selection.Room == room || selection.Room == room.AlternateOpposite) && selection.Sectors.Valid)
             KeepSelectedSectors(area);
 
         foreach (Room changedRoom in changed)
         {
-            editor.RoomPropertiesChange(changedRoom);
-            editor.RoomSectorPropertiesChange(changedRoom);
+            document.AnnounceRoomPropertiesChange(changedRoom);
+            document.AnnounceRoomSectorPropertiesChange(changedRoom);
         }
 
         undo.Push();
@@ -46,17 +58,17 @@ public sealed class RoomCropping(Editor editor)
 
     private void KeepSelectedSectors(RectangleInt2 area)
     {
-        SectorSelection selection = editor.SelectedSectors;
-        SectorRegion kept = selection.Region.Intersect(area).Translate(-area.Start);
+        SectorSelection sectors = selection.Sectors;
+        SectorRegion kept = sectors.Region.Intersect(area).Translate(-area.Start);
 
         if (kept.IsEmpty)
         {
-            editor.SelectedSectors = SectorSelection.None;
+            selection.SelectSectors(SectorSelection.None);
         }
         else
         {
-            selection.Region = kept;
-            editor.SelectedSectors = selection;
+            sectors.Region = kept;
+            selection.SelectSectors(sectors);
         }
     }
 }

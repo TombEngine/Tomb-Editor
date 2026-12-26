@@ -1,6 +1,11 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.Navigation;
+using TombEditor.Notifications;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -15,102 +20,102 @@ public class LevelSettingsUndoTests
     [TestMethod]
     public void NonDestructiveChangeUndoesAndRedoes()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var ambient = new Vector3(0.5f, 0.25f, 0.125f);
 
-        string before = Describe(editor.Level.Settings);
+        string before = Describe(workspace.Level.Settings);
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.FastMode = true;
         settings.TenLuaScriptFile = "Scripts/Other.lua";
         settings.DefaultAmbientLight = ambient;
         settings.SelectedSounds.Add(42);
 
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
-        string after = Describe(editor.Level.Settings);
+        string after = Describe(workspace.Level.Settings);
 
         Assert.AreNotEqual(before, after);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, Describe(editor.Level.Settings));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.AreEqual(before, Describe(workspace.Level.Settings));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(after, Describe(editor.Level.Settings));
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.AreEqual(after, Describe(workspace.Level.Settings));
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void ApplyingEqualSettingsPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        AddEveryKindOfSetting(editor);
+        AddEveryKindOfSetting(workspace);
 
-        editor.UpdateLevelSettingsWithUndo(editor.Level.Settings.Clone());
+        workspace.Undo.UpdateLevelSettingsWithUndo(workspace.Level.Settings.Clone());
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void GameVersionChangeUndoesAndRaisesTheEvent()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var versionEvents = 0;
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.GameVersion = TRVersion.Game.TR4;
-        editor.UpdateLevelSettingsWithUndo(settings);
-        editor.EditorEventRaised += eventObject => versionEvents += eventObject is Editor.GameVersionChangedEvent ? 1 : 0;
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
+        workspace.Hear(eventObject => versionEvents += eventObject is GameVersionChangedMessage ? 1 : 0);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(TRVersion.Game.TombEngine, editor.Level.Settings.GameVersion);
+        Assert.AreEqual(TRVersion.Game.TombEngine, workspace.Level.Settings.GameVersion);
         Assert.AreEqual(1, versionEvents);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(TRVersion.Game.TR4, editor.Level.Settings.GameVersion);
+        Assert.AreEqual(TRVersion.Game.TR4, workspace.Level.Settings.GameVersion);
         Assert.AreEqual(2, versionEvents);
     }
 
     [TestMethod]
     public void AChangeToAnEngineWithScriptIds_GivesTheObjectsTheIdsThatTheyLack()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
-        Room room = editor.SelectedRoom;
+        using var workspace = Workspace.Create(TRVersion.Game.TR4);
+        Room room = workspace.Room;
         PositionAndScriptBasedObjectInstance[] objects = [new CameraInstance(), new SinkInstance { ScriptId = 0 }, new CameraInstance()];
 
         foreach (PositionAndScriptBasedObjectInstance instance in objects)
-            room.AddObject(editor.Level, instance);
+            room.AddObject(workspace.Level, instance);
 
         string Ids() => string.Join(", ", objects.Select(static instance => instance.ScriptId?.ToString() ?? "none"));
 
-        LevelSettings settings = editor.Level.Settings.Clone();
+        LevelSettings settings = workspace.Level.Settings.Clone();
         settings.GameVersion = TRVersion.Game.TRNG;
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         Assert.AreEqual("1, 0, 2", Ids(), "An ID that an object has already stays.");
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual((TRVersion.Game.TR4, "none, 0, none"), (editor.Level.Settings.GameVersion, Ids()));
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "The change is one step.");
+        Assert.AreEqual((TRVersion.Game.TR4, "none, 0, none"), (workspace.Level.Settings.GameVersion, Ids()));
+        Assert.IsFalse(workspace.Undo.UndoPossible, "The change is one step.");
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual((TRVersion.Game.TRNG, "1, 0, 2"), (editor.Level.Settings.GameVersion, Ids()));
+        Assert.AreEqual((TRVersion.Game.TRNG, "1, 0, 2"), (workspace.Level.Settings.GameVersion, Ids()));
 
-        settings = editor.Level.Settings.Clone();
+        settings = workspace.Level.Settings.Clone();
         settings.GameVersion = TRVersion.Game.TR4;
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         Assert.AreEqual("1, 0, 2", Ids(), "The way back takes no ID.");
     }
@@ -118,162 +123,159 @@ public class LevelSettingsUndoTests
     [TestMethod]
     public void AChangeToAnEngineWithScriptIds_TellsWhichObjectsGotNone_WhenTheIdsRunOut()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
-        int places = editor.Level.GlobalScriptingIdsTable.Length;
+        using var workspace = Workspace.Create(TRVersion.Game.TR4);
+        int places = workspace.Level.GlobalScriptingIdsTable.Length;
 
         for (int index = 0; index < places + 2; index++)
-            editor.SelectedRoom.AddObject(editor.Level, new CameraInstance());
+            workspace.Room.AddObject(workspace.Level, new CameraInstance());
 
-        var events = new EditorEventLog();
-        editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(workspace);
 
-        LevelSettings settings = editor.Level.Settings.Clone();
+        LevelSettings settings = workspace.Level.Settings.Clone();
         settings.GameVersion = TRVersion.Game.TRNG;
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
-        Assert.AreEqual(2, editor.SelectedRoom.Objects.OfType<CameraInstance>().Count(static camera => camera.ScriptId is null));
-        StringAssert.Contains(events.OfType<Editor.MessageEvent>().Single().Message, "2 objects got none");
+        Assert.AreEqual(2, workspace.Room.Objects.OfType<CameraInstance>().Count(static camera => camera.ScriptId is null));
+        StringAssert.Contains(events.OfType<NotificationPostedMessage>().Single().Text, "2 objects got none");
     }
 
     [TestMethod]
     public void RemovedTextureComesBackWithItsFaces()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
-        var texture = AddTexture(editor);
-        var kept = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
+        var texture = AddTexture(workspace);
+        var kept = AddTexture(workspace);
 
         PaintFace(room, 2, 2, SectorFace.Floor, texture);
         PaintFace(room, 3, 2, SectorFace.Ceiling, texture);
         PaintFace(room, 4, 2, SectorFace.Floor, kept);
 
-        var before = Describe(editor.Level, room);
-        var events = new EditorEventLog();
+        var before = Describe(workspace.Level, room);
 
-        RemoveTexture(editor, texture);
+        RemoveTexture(workspace, texture);
 
-        var after = Describe(editor.Level, room);
+        var after = Describe(workspace.Level, room);
 
         Assert.IsNull(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
         Assert.IsNull(room.Sectors[3, 2].GetFaceTexture(SectorFace.Ceiling).Texture);
         Assert.AreSame(kept, room.Sectors[4, 2].GetFaceTexture(SectorFace.Floor).Texture);
-        Assert.IsFalse(editor.Level.Settings.Textures.Any(item => ReferenceEquals(item, texture)));
+        Assert.IsFalse(workspace.Level.Settings.Textures.Any(item => ReferenceEquals(item, texture)));
 
-        editor.EditorEventRaised += events.Add;
-        editor.UndoManager.Undo();
+        var events = new MessageLog(workspace);
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, Describe(editor.Level, room));
+        Assert.AreEqual(before, Describe(workspace.Level, room));
         Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
         Assert.AreSame(texture, room.Sectors[3, 2].GetFaceTexture(SectorFace.Ceiling).Texture);
-        Assert.IsTrue(editor.Level.Settings.Textures.Any(item => ReferenceEquals(item, texture)));
-        Assert.IsTrue(events.OfType<Editor.LoadedTexturesChangedEvent>().Any());
-        Assert.IsTrue(events.OfType<Editor.RoomTextureChangedEvent>().Any(changed => changed.Room == room));
+        Assert.IsTrue(workspace.Level.Settings.Textures.Any(item => ReferenceEquals(item, texture)));
+        Assert.IsTrue(events.OfType<LoadedTexturesChangedMessage>().Any());
+        Assert.IsTrue(events.OfType<RoomTextureChangedMessage>().Any(changed => changed.Room == room));
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(after, Describe(editor.Level, room));
+        Assert.AreEqual(after, Describe(workspace.Level, room));
 
         // The redo made the same destruction again, so it can be undone again.
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(before, Describe(editor.Level, room));
+        Assert.AreEqual(before, Describe(workspace.Level, room));
         Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
     }
 
     [TestMethod]
     public void EditedTextureGetsItsOldValuesBack()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var texture = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var texture = AddTexture(workspace);
 
         texture.BumpPath = "old.png";
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.Textures[0].BumpPath = "new.png";
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         // The live texture object keeps its identity and takes the values of the new settings.
-        Assert.AreSame(texture, editor.Level.Settings.Textures[0]);
+        Assert.AreSame(texture, workspace.Level.Settings.Textures[0]);
         Assert.AreEqual("new.png", texture.BumpPath);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreSame(texture, editor.Level.Settings.Textures[0]);
+        Assert.AreSame(texture, workspace.Level.Settings.Textures[0]);
         Assert.AreEqual("old.png", texture.BumpPath);
     }
 
     [TestMethod]
     public void OlderGeometryEntryStaysValidAfterTheTextureComesBack()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
-        var texture = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
+        var texture = AddTexture(workspace);
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         PaintFace(room, 2, 2, SectorFace.Floor, texture);
         PaintFace(room, 3, 3, SectorFace.Floor, texture);
 
         // An older step that holds the textured sectors, and the action it protects.
-        editor.UndoManager.PushGeometryChanged(room);
+        workspace.Undo.PushGeometryChanged(room);
         room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, TextureArea.None);
 
-        RemoveTexture(editor, texture);
+        RemoveTexture(workspace, texture);
 
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(0, messages.Count);
         Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
         Assert.AreSame(texture, room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor).Texture);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void RemovedImportedGeometryComesBackWithItsInstances()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
         var geometry = new ImportedGeometry();
         var other = new ImportedGeometry();
 
-        editor.Level.Settings.ImportedGeometries.Add(geometry);
-        editor.Level.Settings.ImportedGeometries.Add(other);
+        workspace.Level.Settings.ImportedGeometries.Add(geometry);
+        workspace.Level.Settings.ImportedGeometries.Add(other);
 
-        var using1 = AddGeometryInstance(editor, room, geometry);
-        var using2 = AddGeometryInstance(editor, room, geometry);
-        var unrelated = AddGeometryInstance(editor, room, other);
-        var events = new EditorEventLog();
+        var using1 = AddGeometryInstance(workspace, room, geometry);
+        var using2 = AddGeometryInstance(workspace, room, geometry);
+        var unrelated = AddGeometryInstance(workspace, room, other);
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.ImportedGeometries.RemoveAll(item => item.UniqueID == geometry.UniqueID);
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         Assert.IsNull(using1.Model);
         Assert.IsNull(using2.Model);
         Assert.AreSame(other, unrelated.Model);
 
-        editor.EditorEventRaised += events.Add;
-        editor.UndoManager.Undo();
+        var events = new MessageLog(workspace);
+        workspace.Undo.Undo();
 
         Assert.AreSame(geometry, using1.Model);
         Assert.AreSame(geometry, using2.Model);
         Assert.AreSame(other, unrelated.Model);
-        Assert.IsTrue(editor.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, geometry)));
-        Assert.IsTrue(editor.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, other)));
-        Assert.IsTrue(events.OfType<Editor.LoadedImportedGeometriesChangedEvent>().Any());
-        Assert.AreEqual(2, events.OfType<Editor.ObjectChangedEvent>().Count(changed => changed.Object == using1 || changed.Object == using2));
+        Assert.IsTrue(workspace.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, geometry)));
+        Assert.IsTrue(workspace.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, other)));
+        Assert.IsTrue(events.OfType<LoadedImportedGeometriesChangedMessage>().Any());
+        Assert.AreEqual(2, events.OfType<ObjectChangedMessage>().Count(changed => changed.Object == using1 || changed.Object == using2));
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsNull(using1.Model);
         Assert.IsNull(using2.Model);
         Assert.AreSame(other, unrelated.Model);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreSame(geometry, using1.Model);
         Assert.AreSame(geometry, using2.Model);
@@ -282,126 +284,126 @@ public class LevelSettingsUndoTests
     [TestMethod]
     public void OlderGeometryInstanceEntryStaysValid()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
         var geometry = new ImportedGeometry();
 
-        editor.Level.Settings.ImportedGeometries.Add(geometry);
+        workspace.Level.Settings.ImportedGeometries.Add(geometry);
 
-        var instance = AddGeometryInstance(editor, room, geometry);
+        var instance = AddGeometryInstance(workspace, room, geometry);
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
         // An older step that holds the instance and its model.
-        editor.UndoManager.PushObjectPropertyChanged(instance);
+        workspace.Undo.PushObjectPropertyChanged(instance);
         instance.Scale = 2.0f;
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.ImportedGeometries.Clear();
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(0, messages.Count);
         Assert.AreSame(geometry, instance.Model);
         Assert.AreEqual(1.0f, instance.Scale);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void CompanionStepsAreUndoneWithTheSettings()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
         var oldGeometry = new ImportedGeometry();
         var newGeometry = new ImportedGeometry();
 
-        editor.Level.Settings.ImportedGeometries.Add(oldGeometry);
+        workspace.Level.Settings.ImportedGeometries.Add(oldGeometry);
 
-        var instance = AddGeometryInstance(editor, room, oldGeometry);
-        var companion = new ChangeObjectPropertyUndoInstance(editor.UndoManager, instance);
-        var settings = editor.Level.Settings.Clone();
+        var instance = AddGeometryInstance(workspace, room, oldGeometry);
+        var companion = new ChangeObjectPropertyUndoInstance(workspace.Undo, instance);
+        var settings = workspace.Level.Settings.Clone();
 
         // What the imported geometry dialog does: it adds a model, assigns it and applies the settings.
         settings.ImportedGeometries.Add(newGeometry);
         instance.Model = newGeometry;
-        editor.UpdateLevelSettingsWithUndo(settings, companion);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings, companion);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreSame(oldGeometry, instance.Model);
-        Assert.IsFalse(editor.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, newGeometry)));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, newGeometry)));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreSame(newGeometry, instance.Model);
-        Assert.IsTrue(editor.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, newGeometry)));
+        Assert.IsTrue(workspace.Level.Settings.ImportedGeometries.Any(item => ReferenceEquals(item, newGeometry)));
     }
 
     [TestMethod]
     public void ResourcesAddedAfterTheStepSurviveItsUndo()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
-        var removed = AddTexture(editor);
-        var changed = editor.Level.Settings.Clone();
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
+        var removed = AddTexture(workspace);
+        var changed = workspace.Level.Settings.Clone();
 
         changed.FastMode = true;
         changed.Textures.Clear();
-        editor.UpdateLevelSettingsWithUndo(changed);
+        workspace.Undo.UpdateLevelSettingsWithUndo(changed);
 
         // Pasting adds resources without an undo step. Undoing the older step must not remove them again.
         var pasted = new LevelTexture();
 
-        editor.Level.Settings.Textures.Add(pasted);
+        workspace.Level.Settings.Textures.Add(pasted);
         PaintFace(room, 2, 2, SectorFace.Floor, pasted);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.IsFalse(editor.Level.Settings.FastMode);
-        Assert.IsTrue(editor.Level.Settings.Textures.Any(item => ReferenceEquals(item, removed)));
-        Assert.IsTrue(editor.Level.Settings.Textures.Any(item => ReferenceEquals(item, pasted)));
+        Assert.IsFalse(workspace.Level.Settings.FastMode);
+        Assert.IsTrue(workspace.Level.Settings.Textures.Any(item => ReferenceEquals(item, removed)));
+        Assert.IsTrue(workspace.Level.Settings.Textures.Any(item => ReferenceEquals(item, pasted)));
         Assert.AreSame(pasted, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
     }
 
     [TestMethod]
     public void ValuesThatOtherPartsOwnSurviveTheUndo()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var settings = editor.Level.Settings.Clone();
+        using var workspace = Workspace.Create();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.FastMode = true;
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
-        editor.Level.Settings.LevelFilePath = "Saved.prj2";
-        editor.Level.Settings.Favorites.Add("Favorite");
-        editor.Level.Settings.GlobalEventSets.Add(new GlobalEventSet { Name = "Set" });
+        workspace.Level.Settings.LevelFilePath = "Saved.prj2";
+        workspace.Level.Settings.Favorites.Add("Favorite");
+        workspace.Level.Settings.GlobalEventSets.Add(new GlobalEventSet { Name = "Set" });
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.IsFalse(editor.Level.Settings.FastMode);
-        Assert.AreEqual("Saved.prj2", editor.Level.Settings.LevelFilePath);
-        Assert.IsTrue(editor.Level.Settings.Favorites.Contains("Favorite"));
-        Assert.AreEqual(1, editor.Level.Settings.GlobalEventSets.Count);
+        Assert.IsFalse(workspace.Level.Settings.FastMode);
+        Assert.AreEqual("Saved.prj2", workspace.Level.Settings.LevelFilePath);
+        Assert.IsTrue(workspace.Level.Settings.Favorites.Contains("Favorite"));
+        Assert.AreEqual(1, workspace.Level.Settings.GlobalEventSets.Count);
     }
 
     [TestMethod]
     public void PlainUpdatePushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var texture = AddTexture(editor);
-        var settings = editor.Level.Settings.Clone();
+        using var workspace = Workspace.Create();
+        var texture = AddTexture(workspace);
+        var settings = workspace.Level.Settings.Clone();
 
         settings.FastMode = true;
         settings.Textures.Clear();
-        editor.UpdateLevelSettings(settings);
+        workspace.Document.UpdateLevelSettings(settings);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.Level.Settings.Textures.Contains(texture));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Level.Settings.Textures.Contains(texture));
     }
 
     [TestMethod]
@@ -409,35 +411,35 @@ public class LevelSettingsUndoTests
     {
         ObjectClipboardData clipboard;
 
-        using (var source = UndoTestSupport.CreateEditor())
+        using (var source = Workspace.Create())
         {
             var geometry = new ImportedGeometry();
 
             source.Level.Settings.ImportedGeometries.Add(geometry);
-            source.SelectedObject = AddGeometryInstance(source, source.SelectedRoom, geometry);
-            clipboard = new ObjectClipboardData(source);
+            source.Selection.SelectObject(AddGeometryInstance(source, source.Room, geometry));
+            clipboard = source.Get<LevelClipboard>().Copy(source.Selected<ObjectInstance>());
         }
 
-        using var target = UndoTestSupport.CreateEditor();
+        using var target = Workspace.Create();
 
         // A look at the clipboard, which tells whether the user has to choose a place.
-        Assert.IsNotNull(clipboard.MergeGetSingleObject(target, mergeSettings: false));
+        Assert.IsNotNull(target.Get<LevelClipboard>().MakeObject(clipboard, mergeSettings: false));
         Assert.AreEqual(0, target.Level.Settings.ImportedGeometries.Count);
-        Assert.IsFalse(target.UndoManager.UndoPossible);
+        Assert.IsFalse(target.Undo.UndoPossible);
 
-        ObjectPlacement.Place(target, new EditorActionPlace(false, (_, _) => clipboard.MergeGetSingleObject(target)), target.SelectedRoom, new VectorInt2(3, 3));
+        target.Get<ObjectPlacement>().Place(new EditorActionPlace(false, (_, _) => target.Get<LevelClipboard>().MakeObject(clipboard) ?? throw new AssertFailedException("The clipboard makes no object.")), target.Room, new VectorInt2(3, 3));
 
         AssertPasted(1);
-        target.UndoManager.Undo();
+        target.Undo.Undo();
         AssertPasted(0);
-        Assert.IsFalse(target.UndoManager.UndoPossible);
-        target.UndoManager.Redo();
+        Assert.IsFalse(target.Undo.UndoPossible);
+        target.Undo.Redo();
         AssertPasted(1);
 
         void AssertPasted(int count)
         {
             Assert.AreEqual(count, target.Level.Settings.ImportedGeometries.Count);
-            Assert.AreEqual(count, target.SelectedRoom.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == target.Level.Settings.ImportedGeometries[0]));
+            Assert.AreEqual(count, target.Room.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == target.Level.Settings.ImportedGeometries[0]));
         }
     }
 
@@ -446,29 +448,29 @@ public class LevelSettingsUndoTests
     {
         RoomClipboardData clipboard;
 
-        using (var source = UndoTestSupport.CreateEditor())
+        using (var source = Workspace.Create())
         {
             var texture = AddTexture(source);
 
-            PaintFace(source.SelectedRoom, 2, 2, SectorFace.Floor, texture);
+            PaintFace(source.Room, 2, 2, SectorFace.Floor, texture);
 
             var events = new VolumeEventSet { Name = "Pasted set" };
 
             source.Level.Settings.VolumeEventSets.Add(events);
-            _ = source.SelectedRoom.AddObject(source.Level, new BoxVolumeInstance { EventSet = events });
-            source.SelectRoom(source.SelectedRoom);
-            clipboard = new RoomClipboardData(source);
+            _ = source.Room.AddObject(source.Level, new BoxVolumeInstance { EventSet = events });
+            source.Get<RoomNavigation>().SelectRoom(source.Room);
+            clipboard = source.Get<LevelClipboard>().CopyRooms();
         }
 
-        using var target = UndoTestSupport.CreateEditor();
+        using var target = Workspace.Create();
 
-        clipboard.MergeInto(target, new VectorInt2(20, 0));
+        target.Get<LevelClipboard>().AddRooms(clipboard, new VectorInt2(20, 0));
 
         AssertPasted(1);
-        target.UndoManager.Undo();
+        target.Undo.Undo();
         AssertPasted(0);
-        Assert.IsFalse(target.UndoManager.UndoPossible);
-        target.UndoManager.Redo();
+        Assert.IsFalse(target.Undo.UndoPossible);
+        target.Undo.Redo();
         AssertPasted(1);
 
         void AssertPasted(int count)
@@ -532,19 +534,19 @@ public class LevelSettingsUndoTests
     public void EditsMadeElsewhereSurviveTheUndo()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var texture = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var texture = AddTexture(workspace);
 
-        editor.Level.Settings.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Water", Frames = [new AnimatedTextureFrame { Texture = texture }] });
+        workspace.Level.Settings.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Water", Frames = [new AnimatedTextureFrame { Texture = texture }] });
 
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        var viewModel = workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
         viewModel.TenLuaScriptFile = "Scripts/Changed.lua";
         viewModel.OkCommand.Execute(null);
 
         // The animated texture window edits the sets in place, the texture map menu sets the default texture, the material menu adds
         // merge entries and the compiler adds sounds.
-        var live = editor.Level.Settings;
+        var live = workspace.Level.Settings;
 
         live.AnimatedTextureSets[0].Fps = 30.0f;
         live.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Lava" });
@@ -552,201 +554,199 @@ public class LevelSettingsUndoTests
         live.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(9, true, false, true, false, live));
         live.SelectedSounds.Add(99);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Scripts/Changed.lua", editor.Level.Settings.TenLuaScriptFile);
-        AssertOutsideEditsSurvive(editor.Level.Settings);
+        Assert.AreNotEqual("Scripts/Changed.lua", workspace.Level.Settings.TenLuaScriptFile);
+        AssertOutsideEditsSurvive(workspace.Level.Settings);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual("Scripts/Changed.lua", editor.Level.Settings.TenLuaScriptFile);
-        AssertOutsideEditsSurvive(editor.Level.Settings);
+        Assert.AreEqual("Scripts/Changed.lua", workspace.Level.Settings.TenLuaScriptFile);
+        AssertOutsideEditsSurvive(workspace.Level.Settings);
     }
 
     [TestMethod]
     public void AnimatedTextureFramesComeBackWithTheRemovedTexture()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var removed = AddTexture(editor);
-        var kept = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var removed = AddTexture(workspace);
+        var kept = AddTexture(workspace);
 
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Kept", kept));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Kept", kept));
 
-        RemoveTexture(editor, removed);
+        RemoveTexture(workspace, removed);
 
-        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
 
         // The animated texture window edits a set after the removal. The undo keeps that edit and still puts the frames back.
-        editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
-        editor.UndoManager.Undo();
+        workspace.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
-        Assert.AreEqual(30.0f, editor.Level.Settings.AnimatedTextureSets[0].Fps);
+        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
+        Assert.AreEqual(30.0f, workspace.Level.Settings.AnimatedTextureSets[0].Fps);
     }
 
     [TestMethod]
     public void RedoAfterAnEditDoesNotBringBackFramesOfTheRemovedTexture()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var removed = AddTexture(editor);
-        var kept = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var removed = AddTexture(workspace);
+        var kept = AddTexture(workspace);
 
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
 
-        RemoveTexture(editor, removed);
-        editor.UndoManager.Undo();
+        RemoveTexture(workspace, removed);
+        workspace.Undo.Undo();
 
         // The animated texture window edits a set, which is no undo step. The redo keeps the live sets and strips the texture again.
-        editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
-        editor.UndoManager.Redo();
+        workspace.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
+        workspace.Undo.Redo();
 
-        Assert.AreEqual("Both:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
-        Assert.AreEqual(30.0f, editor.Level.Settings.AnimatedTextureSets[0].Fps);
-        AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+        Assert.AreEqual("Both:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
+        Assert.AreEqual(30.0f, workspace.Level.Settings.AnimatedTextureSets[0].Fps);
+        AssertNoFrameOfAMissingTexture(workspace.Level.Settings);
     }
 
     [TestMethod]
     public void NoFrameEverReferencesAMissingTextureThroughUndoAndRedoWithEdits()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var removed = AddTexture(editor);
-        var kept = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var removed = AddTexture(workspace);
+        var kept = AddTexture(workspace);
 
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
-        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        workspace.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
 
-        RemoveTexture(editor, removed);
+        RemoveTexture(workspace, removed);
 
         for (int round = 0; round < 3; round++)
         {
-            editor.UndoManager.Undo();
-            AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+            workspace.Undo.Undo();
+            AssertNoFrameOfAMissingTexture(workspace.Level.Settings);
 
             // An edit between the steps makes the next restore keep the live sets.
             if (round != 1)
-                editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f + round;
+                workspace.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f + round;
 
-            editor.UndoManager.Redo();
-            AssertNoFrameOfAMissingTexture(editor.Level.Settings);
-            Assert.AreEqual("Both:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+            workspace.Undo.Redo();
+            AssertNoFrameOfAMissingTexture(workspace.Level.Settings);
+            Assert.AreEqual("Both:K", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
         }
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Both:RK|Only:R", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
-        AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+        Assert.AreEqual("Both:RK|Only:R", DescribeAnimatedSets(workspace.Level.Settings, removed, kept));
+        AssertNoFrameOfAMissingTexture(workspace.Level.Settings);
     }
 
     [TestMethod]
     public void KeptValuesAreReportedWhenNothingElseWasRestored()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var events = new EditorEventLog();
-        var settings = editor.Level.Settings.Clone();
+        using var workspace = Workspace.Create();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.TenLuaScriptFile = "Scripts/Step.lua";
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         // Something else changes the same value afterwards.
-        editor.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
-        editor.EditorEventRaised += events.Add;
-        editor.UndoManager.Undo();
+        workspace.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
+        var events = new MessageLog(workspace);
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Scripts/Elsewhere.lua", editor.Level.Settings.TenLuaScriptFile);
-        Assert.AreEqual(1, events.OfType<Editor.MessageEvent>().Count(message => message.Message.Contains("changed elsewhere")));
+        Assert.AreEqual("Scripts/Elsewhere.lua", workspace.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual(1, events.OfType<NotificationPostedMessage>().Count(message => message.Text.Contains("changed elsewhere")));
     }
 
     [TestMethod]
     public void KeptValuesAreNotReportedWhenOtherValuesWereRestored()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var events = new EditorEventLog();
-        var settings = editor.Level.Settings.Clone();
+        using var workspace = Workspace.Create();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.TenLuaScriptFile = "Scripts/Step.lua";
         settings.FastMode = true;
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
-        editor.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
-        editor.EditorEventRaised += events.Add;
-        editor.UndoManager.Undo();
+        workspace.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
+        var events = new MessageLog(workspace);
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Scripts/Elsewhere.lua", editor.Level.Settings.TenLuaScriptFile);
-        Assert.IsFalse(editor.Level.Settings.FastMode);
-        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+        Assert.AreEqual("Scripts/Elsewhere.lua", workspace.Level.Settings.TenLuaScriptFile);
+        Assert.IsFalse(workspace.Level.Settings.FastMode);
+        Assert.AreEqual(0, events.OfType<NotificationPostedMessage>().Count());
     }
 
     [TestMethod]
     public void OriginalResourceComesBackWhenItWasRemovedWithoutAStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var texture = AddTexture(editor);
+        using var workspace = Workspace.Create();
+        var texture = AddTexture(workspace);
 
         texture.BumpPath = "old.png";
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.Textures[0].BumpPath = "new.png";
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         // RemoveTexture and RemoveWads have no undo step. Older entries still hold the original object.
-        editor.Level.Settings.Textures.Remove(texture);
+        workspace.Level.Settings.Textures.Remove(texture);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual(1, editor.Level.Settings.Textures.Count);
-        Assert.AreSame(texture, editor.Level.Settings.Textures[0]);
+        Assert.AreEqual(1, workspace.Level.Settings.Textures.Count);
+        Assert.AreSame(texture, workspace.Level.Settings.Textures[0]);
         Assert.AreEqual("old.png", texture.BumpPath);
     }
 
     [TestMethod]
     public void RestoredResourcesKeepTheirPlaceInTheList()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var wads = new[] { new ReferencedWad(), new ReferencedWad(), new ReferencedWad() };
-        var textures = new[] { AddTexture(editor), AddTexture(editor), AddTexture(editor) };
+        var textures = new[] { AddTexture(workspace), AddTexture(workspace), AddTexture(workspace) };
 
-        editor.Level.Settings.Wads.AddRange(wads);
+        workspace.Level.Settings.Wads.AddRange(wads);
 
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.Wads.RemoveAt(1);
         settings.Textures.RemoveAt(0);
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
 
         // A resource that arrives later is appended.
-        var later = AddTexture(editor);
+        var later = AddTexture(workspace);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        CollectionAssert.AreEqual(wads, editor.Level.Settings.Wads, ReferenceComparer.Instance);
-        CollectionAssert.AreEqual(new[] { textures[0], textures[1], textures[2], later }, editor.Level.Settings.Textures, ReferenceComparer.Instance);
+        CollectionAssert.AreEqual(wads, workspace.Level.Settings.Wads, ReferenceComparer.Instance);
+        CollectionAssert.AreEqual(new[] { textures[0], textures[1], textures[2], later }, workspace.Level.Settings.Textures, ReferenceComparer.Instance);
     }
 
     [TestMethod]
     public void CompanionStepIsPushedWhenTheSettingsDidNotChange()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
         var first = new ImportedGeometry();
         var second = new ImportedGeometry();
 
-        editor.Level.Settings.ImportedGeometries.Add(first);
-        editor.Level.Settings.ImportedGeometries.Add(second);
+        workspace.Level.Settings.ImportedGeometries.Add(first);
+        workspace.Level.Settings.ImportedGeometries.Add(second);
 
-        var instance = AddGeometryInstance(editor, room, first);
-        var companion = new ChangeObjectPropertyUndoInstance(editor.UndoManager, instance);
+        var instance = AddGeometryInstance(workspace, room, first);
+        var companion = new ChangeObjectPropertyUndoInstance(workspace.Undo, instance);
 
         // The dialog picks a model that is loaded already, so the settings stay as they are.
         instance.Model = second;
@@ -754,20 +754,20 @@ public class LevelSettingsUndoTests
         instance.Hidden = true;
         instance.SharpEdges = true;
         instance.UseAlphaTestInsteadOfAlphaBlend = true;
-        editor.UpdateLevelSettingsWithUndo(editor.Level.Settings.Clone(), companion);
+        workspace.Undo.UpdateLevelSettingsWithUndo(workspace.Level.Settings.Clone(), companion);
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreSame(first, instance.Model);
         Assert.AreEqual(ImportedGeometryLightingModel.CalculateFromLightsInRoom, instance.LightingModel);
         Assert.IsFalse(instance.Hidden);
         Assert.IsFalse(instance.SharpEdges);
         Assert.IsFalse(instance.UseAlphaTestInsteadOfAlphaBlend);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreSame(second, instance.Model);
         Assert.AreEqual(ImportedGeometryLightingModel.VertexColors, instance.LightingModel);
@@ -827,54 +827,54 @@ public class LevelSettingsUndoTests
     public void SettingsWindowApplyAndOkAreUndoable()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        editor.Level.Settings.SelectedSounds.Add(7);
-        AddEveryKindOfSetting(editor);
+        workspace.Level.Settings.SelectedSounds.Add(7);
+        AddEveryKindOfSetting(workspace);
 
         // The window keeps only the merge entries of static meshes that a wad holds.
-        editor.Level.Settings.AutoStaticMeshMerges.Clear();
+        workspace.Level.Settings.AutoStaticMeshMerges.Clear();
 
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        var viewModel = workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
         // Apply and OK without a change push nothing, whatever the level holds.
         viewModel.ApplyCommand.Execute(null);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
         viewModel.TenLuaScriptFile = "Scripts/Applied.lua";
         viewModel.ApplyCommand.Execute(null);
 
-        Assert.AreEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.AreEqual("Scripts/Applied.lua", workspace.Level.Settings.TenLuaScriptFile);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
         // Apply again without a change and then change once more: only the change makes a step.
         viewModel.ApplyCommand.Execute(null);
 
-        Assert.AreEqual(1, CountUndoSteps(editor));
+        Assert.AreEqual(1, CountUndoSteps(workspace));
 
         viewModel.TenLuaScriptFile = "Scripts/Confirmed.lua";
         viewModel.OkCommand.Execute(null);
 
-        Assert.AreEqual(2, CountUndoSteps(editor));
-        Assert.AreEqual("Scripts/Confirmed.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual(2, CountUndoSteps(workspace));
+        Assert.AreEqual("Scripts/Confirmed.lua", workspace.Level.Settings.TenLuaScriptFile);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual("Scripts/Applied.lua", workspace.Level.Settings.TenLuaScriptFile);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreNotEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
-        CollectionAssert.AreEqual(new[] { 7 }, editor.Level.Settings.SelectedSounds);
+        Assert.AreNotEqual("Scripts/Applied.lua", workspace.Level.Settings.TenLuaScriptFile);
+        CollectionAssert.AreEqual(new[] { 7 }, workspace.Level.Settings.SelectedSounds);
     }
 
     [TestMethod]
     public void SettingsWindowKeepsItsOwnSettingsAfterApply()
     {
         using var scope = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var viewModel = new LevelSettingsWindowViewModel(editor);
+        using var workspace = Workspace.Create();
+        var viewModel = workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
         viewModel.TenLuaScriptFile = "Scripts/Applied.lua";
         viewModel.ApplyCommand.Execute(null);
@@ -882,23 +882,23 @@ public class LevelSettingsUndoTests
         // Edits after Apply reach the level only with the next Apply, because Apply passes a copy.
         viewModel.TenLuaScriptFile = "Scripts/Later.lua";
 
-        Assert.AreEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual("Scripts/Applied.lua", workspace.Level.Settings.TenLuaScriptFile);
 
         viewModel.ApplyCommand.Execute(null);
 
-        Assert.AreEqual("Scripts/Later.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual("Scripts/Later.lua", workspace.Level.Settings.TenLuaScriptFile);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
-        Assert.AreEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual("Scripts/Applied.lua", workspace.Level.Settings.TenLuaScriptFile);
     }
 
     // A wad, a sound catalog, an animated texture set, an automatic merge entry, a default texture and sound paths, so that the
     // comparison of every kind of setting is part of the test.
-    private static void AddEveryKindOfSetting(Editor editor)
+    private static void AddEveryKindOfSetting(Workspace workspace)
     {
-        var settings = editor.Level.Settings;
-        var texture = AddTexture(editor);
+        var settings = workspace.Level.Settings;
+        var texture = AddTexture(workspace);
 
         settings.Wads.Add(new ReferencedWad());
         settings.SoundCatalogs.Add(new ReferencedSoundCatalog());
@@ -913,43 +913,43 @@ public class LevelSettingsUndoTests
         });
     }
 
-    private static int CountUndoSteps(Editor editor)
+    private static int CountUndoSteps(Workspace workspace)
     {
         int steps = 0;
 
-        while (editor.UndoManager.UndoPossible)
+        while (workspace.Undo.UndoPossible)
         {
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
             steps++;
         }
 
-        while (editor.UndoManager.RedoPossible)
-            editor.UndoManager.Redo();
+        while (workspace.Undo.RedoPossible)
+            workspace.Undo.Redo();
 
         return steps;
     }
 
-    private static void RemoveTexture(Editor editor, LevelTexture texture)
+    private static void RemoveTexture(Workspace workspace, LevelTexture texture)
     {
-        var settings = editor.Level.Settings.Clone();
+        var settings = workspace.Level.Settings.Clone();
 
         settings.Textures.RemoveAll(item => item.UniqueID == texture.UniqueID);
-        editor.UpdateLevelSettingsWithUndo(settings);
+        workspace.Undo.UpdateLevelSettingsWithUndo(settings);
     }
 
-    private static LevelTexture AddTexture(Editor editor)
+    private static LevelTexture AddTexture(Workspace workspace)
     {
         var texture = new LevelTexture();
 
-        editor.Level.Settings.Textures.Add(texture);
+        workspace.Level.Settings.Textures.Add(texture);
         return texture;
     }
 
-    private static ImportedGeometryInstance AddGeometryInstance(Editor editor, Room room, ImportedGeometry geometry)
+    private static ImportedGeometryInstance AddGeometryInstance(Workspace workspace, Room room, ImportedGeometry geometry)
     {
         var instance = new ImportedGeometryInstance { Model = geometry };
 
-        room.AddObject(editor.Level, instance);
+        room.AddObject(workspace.Level, instance);
         return instance;
     }
 

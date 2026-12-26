@@ -1,7 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Documents;
+using TombEditor.Modes;
+using TombEditor.Picks;
+using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Undo;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Surfaces;
@@ -37,13 +43,14 @@ internal sealed class LegacyMenuStateOracle : IDisposable
     private static readonly string[] TextureCommands = ["RemapTexture", "RemoveTextures", "UnloadTextures", "ReloadTextures", "ConvertTexturesToPNG"];
     private static readonly string[] WadCommands = ["RemoveWads", "ReloadWads"];
 
-    private readonly Editor _editor;
+    private readonly Workspace _workspace;
     private readonly IClipboardQuery _clipboard;
     private readonly Dictionary<string, List<MenuItem>> _items = [];
+    private readonly IDisposable _listening;
 
-    public LegacyMenuStateOracle(Editor editor, IClipboardQuery clipboard, IEnumerable<string> commands)
+    public LegacyMenuStateOracle(Workspace workspace, IClipboardQuery clipboard, IEnumerable<string> commands)
     {
-        _editor = editor;
+        _workspace = workspace;
         _clipboard = clipboard;
 
         foreach (string command in commands)
@@ -51,7 +58,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
 
         StepHeightSeparator = new Separator();
         UpdateAll();
-        editor.EditorEventRaised += Handle;
+        _listening = workspace.Hear(Handle);
     }
 
     /// <summary>Gets the separator that follows the step height items.</summary>
@@ -62,53 +69,53 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         => _items[command][0];
 
     public void Dispose()
-        => _editor.EditorEventRaised -= Handle;
+        => _listening.Dispose();
 
-    public void Handle(IEditorEvent obj)
+    public void Handle(object obj)
     {
-        if (obj is Editor.SelectedObjectChangedEvent or Editor.ModeChangedEvent or Editor.SelectedSectorsChangedEvent)
+        if (obj is ObjectSelectionChangedMessage or ModeChangedMessage or SectorSelectionChangedMessage)
             UpdateSelectionState();
 
-        if (obj is Editor.InitEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.ConfigurationChangedEvent)
+        if (obj is GameVersionChangedMessage or LevelOpenedMessage or SettingsAppliedMessage)
             UpdateVersionVisibility();
 
-        if (obj is Editor.UndoStackChangedEvent undo)
+        if (obj is UndoStackChangedMessage undo)
         {
             SetEnabled(undo.UndoPossible, "Undo");
             SetEnabled(undo.RedoPossible, "Redo");
         }
 
-        if (obj is Editor.SelectedSectorsChangedEvent)
+        if (obj is SectorSelectionChangedMessage)
         {
-            SetEnabled(_editor.SelectedSectors.Valid, SectorCommands);
-            SetEnabled(_editor.SelectedSectors.Valid, NewSectorCommands);
+            SetEnabled(_workspace.Selection.Sectors.Valid, SectorCommands);
+            SetEnabled(_workspace.Selection.Sectors.Valid, NewSectorCommands);
         }
 
-        if (obj is Editor.HasUnsavedChangesChangedEvent or Editor.InitEvent)
-            SetEnabled(_editor.HasUnsavedChanges, "SaveLevel");
+        if (obj is UnsavedChangesChangedMessage)
+            SetEnabled(_workspace.Document.HasUnsavedChanges, "SaveLevel");
 
-        if (obj is Editor.LoadedTexturesChangedEvent or Editor.LevelChangedEvent)
-            SetEnabled(_editor.Level.Settings.Textures.Count > 0, TextureCommands);
+        if (obj is LoadedTexturesChangedMessage or LevelOpenedMessage)
+            SetEnabled(_workspace.Level.Settings.Textures.Count > 0, TextureCommands);
 
-        if (obj is Editor.LoadedWadsChangedEvent or Editor.LevelChangedEvent)
-            SetEnabled(_editor.Level.Settings.Wads.Count > 0, WadCommands);
+        if (obj is LoadedWadsChangedMessage or LevelOpenedMessage)
+            SetEnabled(_workspace.Level.Settings.Wads.Count > 0, WadCommands);
 
-        if (obj is Editor.LoadedSoundsCatalogsChangedEvent or Editor.LevelChangedEvent)
-            SetEnabled(_editor.Level.Settings.SoundCatalogs.Count > 0, "ReloadSounds");
+        if (obj is LoadedSoundCatalogsChangedMessage or LevelOpenedMessage)
+            SetEnabled(_workspace.Level.Settings.SoundCatalogs.Count > 0, "ReloadSounds");
 
-        if (obj is Editor.BookmarkedObjectChanged bookmark)
+        if (obj is BookmarkChangedMessage bookmark)
             SetEnabled(bookmark.Current is not null, "SelectBookmarkedObject");
     }
 
     /// <summary>The Edit menu opened: the paste item is read again.</summary>
     public void UpdatePaste()
-        => SetEnabled(_clipboard.CanPaste(_editor.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+        => SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
 
     /// <summary>The View menu opened: the check marks of its two toggles.</summary>
     public void OpenViewMenu()
     {
-        SetChecked("DrawWhiteTextureLightingOnly", _editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly));
-        SetChecked("ShowRealTintForObjects", _editor.Settings.Get(ViewportSettings.ShowRealTintForObjects));
+        SetChecked("DrawWhiteTextureLightingOnly", _workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly));
+        SetChecked("ShowRealTintForObjects", _workspace.Settings.Get(ViewportSettings.ShowRealTintForObjects));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
@@ -128,34 +135,34 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         UpdatePaste();
 
         SetEnabled(false, "Undo", "Redo");
-        SetEnabled(_editor.SelectedSectors.Valid, SectorCommands);
-        SetEnabled(_editor.SelectedSectors.Valid, NewSectorCommands);
-        SetEnabled(_editor.HasUnsavedChanges, "SaveLevel");
-        SetEnabled(_editor.Level.Settings.Textures.Count > 0, TextureCommands);
-        SetEnabled(_editor.Level.Settings.Wads.Count > 0, WadCommands);
-        SetEnabled(_editor.Level.Settings.SoundCatalogs.Count > 0, "ReloadSounds");
-        SetEnabled(_editor.BookmarkedObject is not null, "SelectBookmarkedObject");
+        SetEnabled(_workspace.Selection.Sectors.Valid, SectorCommands);
+        SetEnabled(_workspace.Selection.Sectors.Valid, NewSectorCommands);
+        SetEnabled(_workspace.Document.HasUnsavedChanges, "SaveLevel");
+        SetEnabled(_workspace.Level.Settings.Textures.Count > 0, TextureCommands);
+        SetEnabled(_workspace.Level.Settings.Wads.Count > 0, WadCommands);
+        SetEnabled(_workspace.Level.Settings.SoundCatalogs.Count > 0, "ReloadSounds");
+        SetEnabled(_workspace.Picks.Bookmark is not null, "SelectBookmarkedObject");
     }
 
     private void UpdateSelectionState()
     {
-        var selected = _editor.SelectedObject;
-        bool map2D = _editor.Mode == EditorMode.Map2D;
-        bool cutCopy = map2D || selected is PositionBasedObjectInstance || _editor.SelectedSectors.Valid;
+        var selected = _workspace.Selection.Object;
+        bool map2D = _workspace.Modes.Mode == EditorMode.Map2D;
+        bool cutCopy = map2D || selected is PositionBasedObjectInstance || _workspace.Selection.Sectors.Valid;
 
         SetEnabled(cutCopy, "Copy", "Cut");
         SetEnabled(map2D || selected is not null, "Delete");
         SetEnabled(selected is PositionBasedObjectInstance, "StampObject", "SelectFloorBelowObject");
         SetEnabled(selected is not null, "BookmarkObject", "EditObject");
-        SetEnabled(selected is SectorBasedObjectInstance && _editor.SelectedSectors.Valid, "SplitSectorObjectOnSelection");
+        SetEnabled(selected is SectorBasedObjectInstance && _workspace.Selection.Sectors.Valid, "SplitSectorObjectOnSelection");
         UpdatePaste();
     }
 
     private void UpdateVersionVisibility()
     {
-        var level = _editor.Level;
+        var level = _workspace.Level;
         bool tombEngine = level.IsTombEngine;
-        bool stepHeight = tombEngine || _editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
+        bool stepHeight = tombEngine || _workspace.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
         SetVisible(level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "AddSprite");
         SetVisible(level.IsNG, "MakeQuickItemGroup");

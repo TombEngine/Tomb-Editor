@@ -1,6 +1,8 @@
 using System.IO;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.LevelResources;
+using TombEditor.Notifications;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -24,13 +26,13 @@ public sealed class RoomGeometryFilesTests
     {
         using var scenario = new RoomStructureScenario();
         DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
-        var messages = new List<Editor.MessageEvent>();
+        var messages = new List<NotificationPostedMessage>();
 
-        scenario.Editor.EditorEventRaised += raised =>
+        scenario.Workspace.Hear(raised =>
         {
-            if (raised is Editor.MessageEvent message)
+            if (raised is NotificationPostedMessage message)
                 messages.Add(message);
-        };
+        });
 
         try
         {
@@ -52,8 +54,37 @@ public sealed class RoomGeometryFilesTests
         }
 
         CollectionAssert.AreEqual(new[] { PopupType.Info, PopupType.Error }, messages.Select(static message => message.Type).ToArray(),
-            string.Join('\n', messages.Select(static message => message.Message)));
+            string.Join('\n', messages.Select(static message => message.Text)));
     }
+
+    [TestMethod]
+    public void AnExportOnAThreadOfItsOwn_TellsTheUserOnTheUiThread()
+        => StaUiThread.Run(() =>
+        {
+            using var scenario = new RoomStructureScenario(context: new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+            var heard = new List<(PopupType Type, int Thread)>();
+
+            scenario.Workspace.Hear(raised =>
+            {
+                if (raised is NotificationPostedMessage message)
+                    heard.Add((message.Type, Environment.CurrentManagedThreadId));
+            });
+
+            try
+            {
+                string path = Path.Combine(folder.FullName, "room.obj");
+
+                TextureFloor(scenario, folder.FullName);
+                StaUiThread.Wait(Task.Factory.StartNew(() => Export(scenario, path), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default), TimeSpan.FromSeconds(30));
+            }
+            finally
+            {
+                folder.Delete(recursive: true);
+            }
+
+            Assert.AreEqual((PopupType.Info, Environment.CurrentManagedThreadId), heard.Single(), "The message is shown before the thread of the export goes on.");
+        });
 
     [TestMethod]
     public void AnImportOfRooms_LeavesUnsavedChangesAndIsOneUndoStep()
@@ -68,8 +99,8 @@ public sealed class RoomGeometryFilesTests
             ImageC.CreateNew(4, 4).SaveToFile(Path.Combine(folder.FullName, "texture.png"));
             File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
             File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
-            scenario.Editor.HasUnsavedChanges = false;
-            new RoomGeometryFiles(scenario.Editor).Import(path);
+            scenario.Workspace.Document.MarkSaved();
+            scenario.Workspace.Get<RoomGeometryFiles>().Import(path);
         }
         finally
         {
@@ -77,7 +108,7 @@ public sealed class RoomGeometryFilesTests
         }
 
         Assert.IsTrue(scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Any());
-        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+        Assert.IsTrue(scenario.Workspace.Document.HasUnsavedChanges);
 
         AssertOneStep(scenario, instances: 1);
     }
@@ -87,31 +118,31 @@ public sealed class RoomGeometryFilesTests
     {
         using var scenario = new RoomStructureScenario();
 
-        scenario.Editor.HasUnsavedChanges = false;
-        new RoomGeometryFiles(scenario.Editor).Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+        scenario.Workspace.Document.MarkSaved();
+        scenario.Workspace.Get<RoomGeometryFiles>().Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
-        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+        Assert.IsTrue(scenario.Workspace.Document.HasUnsavedChanges);
 
         AssertOneStep(scenario, instances: 0);
     }
 
     private static void AssertOneStep(RoomStructureScenario scenario, int instances)
     {
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
 
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
         Assert.AreEqual(0, scenario.Level.Settings.ImportedGeometries.Count);
         Assert.AreEqual(0, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count());
 
-        scenario.Editor.UndoManager.Redo();
+        scenario.Workspace.Undo.Redo();
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
         Assert.AreEqual(instances, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == scenario.Level.Settings.ImportedGeometries[0]));
     }
 
     private static void Export(RoomStructureScenario scenario, string path)
-        => new RoomGeometryFiles(scenario.Editor).Export([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
+        => scenario.Workspace.Get<RoomGeometryFiles>().Export([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
 
     // Only rooms with a texture are exported.
     private static void TextureFloor(RoomStructureScenario scenario, string folder)

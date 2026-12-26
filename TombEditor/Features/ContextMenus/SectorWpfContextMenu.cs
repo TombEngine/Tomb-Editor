@@ -3,74 +3,92 @@
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows;
 using System.Windows.Controls;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
 
 namespace TombEditor.Features.ContextMenus;
 
-internal static class SectorWpfContextMenu
+/// <summary>The menu of a sector of the 3D view.</summary>
+/// <param name="selection">The selection of the open level.</param>
+/// <param name="document">The document of the open level.</param>
+/// <param name="placement">Puts new objects on a sector.</param>
+/// <param name="placementCommands">The placement commands, which move Lara.</param>
+/// <param name="objects">Selects objects.</param>
+/// <param name="objectCommands">Renames and moves objects.</param>
+/// <param name="clipboard">The object of the clipboard.</param>
+internal sealed class SectorWpfContextMenu(
+    ICurrent<ISelectionService> selection,
+    ICurrent<ILevelDocument> document,
+    ICurrent<ObjectPlacement> placement,
+    ICurrent<ObjectPlacementCommands> placementCommands,
+    ICurrent<ObjectSelectionCommands> objects,
+    ICurrent<ObjectInteractiveCommands> objectCommands,
+    ObjectClipboard clipboard)
 {
-    public static ContextMenu Show(Editor editor, IWindowOwner owner,
-                                   Room targetRoom, VectorInt2 targetSector,
-                                   UIElement? target)
+    public ContextMenu Show(IWindowOwner owner,
+                            Room targetRoom, VectorInt2 targetSector,
+                            UIElement? target)
     {
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Paste object", "General/paste",
-            () => ObjectPlacement.Paste(editor, targetRoom, targetSector),
+            () => clipboard.Paste(targetRoom, targetSector),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
         menu.Items.Add(Item("Select objects", null,
-            () => ObjectInteractiveCommands.SelectInArea(editor, editor.SelectedSectors)));
+            () => objects.Value.SelectInArea(selection.Value.Sectors)));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Move Lara", null,
-            () => ObjectInteractiveCommands.MoveLara(editor, targetRoom, targetSector)));
+            () => placementCommands.Value.MoveLara(targetRoom, targetSector)));
 
         menu.Items.Add(Item("Move Object", "General/target",
             () =>
             {
-                if (editor.SelectedObject is PositionBasedObjectInstance obj)
-                    ObjectInteractiveCommands.MoveToSector(editor, obj, targetRoom, targetSector);
+                if (selection.Value.Object is PositionBasedObjectInstance obj)
+                    objectCommands.Value.MoveToSector(obj, targetRoom, targetSector);
             },
-            enabled: editor.SelectedObject is PositionBasedObjectInstance
-                     && editor.SelectedObject is not ObjectGroup));
+            enabled: selection.Value.Object is PositionBasedObjectInstance and not ObjectGroup));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Add camera", "Objects/Camera",
-            () => ObjectPlacement.Place(editor, new CameraInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new CameraInstance(), targetRoom, targetSector)));
 
-        if (editor.Level.Settings.Engine.Objects.HasRoomSprites)
+        if (document.Value.Level.Settings.Engine.Objects.HasRoomSprites)
             menu.Items.Add(Item("Add room sprite", "Objects/Sprite",
-                () => ObjectPlacement.Place(editor, new SpriteInstance(), targetRoom, targetSector)));
+                () => placement.Value.Place(new SpriteInstance(), targetRoom, targetSector)));
 
-        menu.Items.Add(FlybyCameraItem(editor, targetRoom, targetSector));
+        menu.Items.Add(FlybyCameraItem(placement, targetRoom, targetSector));
 
         menu.Items.Add(Item("Add sink", "Objects/tornado",
-            () => ObjectPlacement.Place(editor, new SinkInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new SinkInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add sound source", "Objects/speaker",
-            () => ObjectPlacement.Place(editor, new SoundSourceInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new SoundSourceInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add ghost block", "Objects/geometry-override",
-            () => ObjectPlacement.Place(editor, new GhostBlockInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new GhostBlockInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add imported geometry", "Objects/custom-geometry",
-            () => ObjectPlacement.Place(editor, new ImportedGeometryInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new ImportedGeometryInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Item("Add memo", "Objects/Memo",
-            () => ObjectPlacement.Place(editor, new MemoInstance(), targetRoom, targetSector)));
+            () => placement.Value.Place(new MemoInstance(), targetRoom, targetSector)));
 
-        if (editor.Level.Settings.Engine.Objects.HasVolumes)
+        if (document.Value.Level.Settings.Engine.Objects.HasVolumes)
         {
             menu.Items.Add(Item("Add box volume", "Objects/volume-box",
-                () => ObjectPlacement.Place(editor, new BoxVolumeInstance(), targetRoom, targetSector)));
+                () => placement.Value.Place(new BoxVolumeInstance(), targetRoom, targetSector)));
             menu.Items.Add(Item("Add sphere volume", "Objects/volume-sphere",
-                () => ObjectPlacement.Place(editor, new SphereVolumeInstance(), targetRoom, targetSector)));
+                () => placement.Value.Place(new SphereVolumeInstance(), targetRoom, targetSector)));
         }
 
         Open(menu, target);

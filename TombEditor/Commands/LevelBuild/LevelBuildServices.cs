@@ -8,8 +8,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using TombEditor.Composition;
 using TombEditor.LevelBuild;
+using TombEditor.Sessions;
+using TombEditor.Statistics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
@@ -33,17 +34,17 @@ namespace TombEditor.Commands.LevelBuild;
 /// is an undo step, for the user and for an agent.
 /// </para>
 /// <para>
-/// The service keeps the log of the last compile that it ran, for <c>level.compile-log</c>; a compile of the user from the menu shows its log in its window and is not kept.
+/// The log of the last compile stays in the <see cref="CompileHistory"/>, for <c>level.compile-log</c>; a compile of the user from the menu shows its log in its window and is not kept.
 /// </para>
 /// </remarks>
-/// <param name="editor">Gives the editor whose level the cores compile and check.</param>
+/// <param name="session">The session of the level that the cores compile and check.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="statistics">The statistics of the level, which hear what a compile made.</param>
+/// <param name="compiles">The compiles of the program run.</param>
 /// <param name="launcher">Starts the game for <c>level.play</c>.</param>
-public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher launcher) : ILevelBuildServices
+public sealed class LevelBuildServices(LevelSession session, EditorUndoManager history, ILevelStatistics statistics, CompileHistory compiles, IGameLauncher launcher) : ILevelBuildServices
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
-
-    private LastCompile? _last;
-    private int _compiles;
 
     /// <summary>
     /// Tells why a level cannot be compiled, with the checks and the words of Build level of the menu: a wad or a texture that is not loaded, a folder of the game level file that does not exist,
@@ -73,19 +74,14 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         return null;
     }
 
-    /// <summary>Tells the editor that a compile succeeded, with its numbers, as Build level of the menu does.</summary>
-    /// <param name="current">The editor.</param>
-    /// <param name="statistics">The numbers that the compiler gave.</param>
-    public static void RaiseCompleted(Editor current, CompilerStatistics statistics)
-    {
-        current.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-        {
-            BoxCount = statistics.BoxCount,
-            OverlapCount = statistics.OverlapCount,
-            TextureCount = statistics.ObjectTextureCount,
-            InfoString = statistics.ToString()
-        });
-    }
+    /// <summary>Tells the statistics of the level that a compile succeeded, with its numbers, as Build level of the menu and the compile of an agent do.</summary>
+    /// <param name="level">The statistics of the level.</param>
+    /// <param name="numbers">The numbers that the compiler gave.</param>
+    public static void RaiseCompleted(ILevelStatistics level, CompilerStatistics numbers)
+        => level.CompilationCompleted(CountsOf(numbers));
+
+    private static CompiledLevelCounts CountsOf(CompilerStatistics numbers)
+        => new(numbers.BoxCount, numbers.OverlapCount, numbers.ObjectTextureCount);
 
     /// <inheritdoc />
     public CompileLevelResult Compile(CompileLevelArguments arguments, CancellationToken cancellationToken)
@@ -97,12 +93,11 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         if (arguments.WarningLimit is < 0 or > CompileLevelArguments.MaxWarningLimit)
             throw new CommandInvalidArgumentsException($"The warning limit is {arguments.WarningLimit}; it must be from 0 to {CompileLevelArguments.MaxWarningLimit}.");
 
-        Editor current = editor.Current;
-        Level level = current.Level;
+        Level level = session.Level;
         var log = new CompileLog();
         var watch = Stopwatch.StartNew();
         string[] prepared = [];
-        CompilerStatistics? statistics = null;
+        CompilerStatistics? numbers = null;
         CompileOutcome outcome;
 
         string? refusal = GetBuildRefusal(level, out string fileName);
@@ -115,28 +110,26 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         }
         else
         {
-            prepared = Prepare(current);
+            prepared = Prepare(level, history);
 
             foreach (string line in prepared)
                 log.ReportInfo(line);
 
-            (outcome, statistics) = Run(current, level, fileName, log, fastMode, cancellationToken);
+            (outcome, numbers) = Run(level, fileName, log, fastMode, cancellationToken);
         }
 
         watch.Stop();
 
         IReadOnlyList<CompileLogEntry> entries = log.Entries;
         CompileLogEntry[] warnings = [.. entries.Where(static entry => entry.Kind == CompileLogKind.Warning)];
-        int number = ++_compiles;
-
-        _last = new LastCompile(number, outcome, entries);
+        int number = compiles.Add(outcome, entries);
 
         return new CompileLevelResult(
             outcome,
             number,
             outputFile,
             watch.ElapsedMilliseconds,
-            statistics is null ? null : new CompileStatistics(statistics.BoxCount, statistics.OverlapCount, statistics.ObjectTextureCount),
+            numbers is null ? null : new CompileStatistics(numbers.BoxCount, numbers.OverlapCount, numbers.ObjectTextureCount),
             [.. entries.Where(static entry => entry.Kind == CompileLogKind.Error).Select(static entry => entry.Message)],
             [.. warnings.Take(arguments.WarningLimit)],
             warnings.Length,
@@ -148,7 +141,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// <inheritdoc />
     public PlayLevelResult Play(PlayLevelArguments arguments, CancellationToken cancellationToken)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         LevelSettings settings = level.Settings;
 
         if (!LaraStart.IsPlayable(level))
@@ -181,10 +174,11 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// <inheritdoc />
     public CompileLogResult ReadLog(CompileLogArguments arguments)
     {
-        CompileLogEntry[] matches = _last is null ? [] : [.. _last.Entries.Where(entry => Matches(entry, arguments))];
+        CompileHistory.Compile? last = compiles.Last;
+        CompileLogEntry[] matches = last is null ? [] : [.. last.Entries.Where(entry => Matches(entry, arguments))];
         (IReadOnlyList<CompileLogEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit, CompileLogArguments.MaxLimit);
 
-        var result = new CompileLogResult(_last?.Number, _last?.Outcome, page, matches.Length, arguments.Offset, remaining, string.Empty);
+        var result = new CompileLogResult(last?.Number, last?.Outcome, page, matches.Length, arguments.Offset, remaining, string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
@@ -195,7 +189,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         // The page is checked before the checks run, so a refused call does not pay for them.
         AnswerPage.Check(arguments.Offset, arguments.Limit);
 
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         HashSet<Room>? rooms = RoomLookup.GetAsked(level, arguments.Room, arguments.Rooms)?.Select(static room => room.Room).ToHashSet();
         IReadOnlyList<ILevelCheck> checks = arguments.Checks is { Count: > 0 } ids ? [.. ids.Select(FindCheck)] : LevelChecks.All;
         IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level, checks);
@@ -214,18 +208,19 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
     /// Fills in what the level needs to be compiled and does not have, as an undo step of the run, for Build level of the menu and for an agent: the settings are filled in on a copy,
     /// which replaces them only when something was filled in.
     /// </summary>
-    /// <param name="current">The editor.</param>
+    /// <param name="level">The level.</param>
+    /// <param name="history">The undo history of the level.</param>
     /// <returns>What was filled in, one line each.</returns>
     /// <exception cref="CommandRefusedException">A resource of the level is still being reloaded.</exception>
-    internal static string[] Prepare(Editor current)
+    internal static string[] Prepare(Level level, EditorUndoManager history)
     {
-        LevelSettings filled = current.Level.Settings.Clone();
-        string[] prepared = [.. BuildPreparation.FillIn(filled, current.Level)];
+        LevelSettings filled = level.Settings.Clone();
+        string[] prepared = [.. BuildPreparation.FillIn(filled, level)];
 
         if (prepared.Length > 0)
         {
-            CommandResources.EnsureNoChangePending(current);
-            current.UpdateLevelSettingsWithUndo(filled);
+            CommandResources.EnsureNoChangePending(history);
+            history.UpdateLevelSettingsWithUndo(filled);
         }
 
         return prepared;
@@ -233,7 +228,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
 
     // The compile of Build level of the menu, with the words of its window for an error: the message of the exception and of its inner exception. A fast mode, when given, holds for the
     // compiler alone.
-    private static (CompileOutcome Outcome, CompilerStatistics? Statistics) Run(Editor current, Level level, string fileName, CompileLog log, bool? fastMode, CancellationToken cancellationToken)
+    private (CompileOutcome Outcome, CompilerStatistics? Numbers) Run(Level level, string fileName, CompileLog log, bool? fastMode, CancellationToken cancellationToken)
     {
         LevelSettings settings = level.Settings;
         bool keptFastMode = settings.FastMode;
@@ -242,10 +237,10 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
 
         try
         {
-            CompilerStatistics statistics = LevelCompilation.Compile(level, fileName, log, cancellationToken);
-            RaiseCompleted(current, statistics);
+            CompilerStatistics numbers = LevelCompilation.Compile(level, fileName, log, cancellationToken);
+            RaiseCompleted(statistics, numbers);
 
-            return (CompileOutcome.Succeeded, statistics);
+            return (CompileOutcome.Succeeded, numbers);
         }
         catch (OperationCanceledException)
         {
@@ -313,7 +308,4 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
 
         return string.IsNullOrEmpty(arguments.Contains) || entry.Message.Contains(arguments.Contains, StringComparison.OrdinalIgnoreCase);
     }
-
-    // The log of the last compile, which level.compile-log reads.
-    private sealed record LastCompile(int Number, CompileOutcome Outcome, IReadOnlyList<CompileLogEntry> Entries);
 }

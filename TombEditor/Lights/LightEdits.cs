@@ -2,6 +2,10 @@
 
 using System;
 using System.Numerics;
+using TombEditor.Documents;
+using TombEditor.Lighting;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Services;
@@ -10,8 +14,17 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Lights;
 
 /// <summary>Changes the values of a light of the level.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class LightEdits(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="lighting">Lights the room of a changed light again.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class LightEdits(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ILevelLighting lighting,
+    INotificationService notifications)
 {
     /// <summary>Gives a light another value. Nothing happens when it has the value already.</summary>
     /// <typeparam name="T">The type of the value.</typeparam>
@@ -27,14 +40,14 @@ public sealed class LightEdits(Editor editor)
             return;
 
         if (recordUndo)
-            editor.UndoManager.PushObjectPropertyChanged(light);
+            history.PushObjectPropertyChanged(light);
 
         set(light, value);
 
         if (relight)
-            editor.UpdateRoomLighting(light.Room);
+            lighting.UpdateRoom(light.Room);
 
-        editor.ObjectChange(light, ObjectChangeType.Change);
+        document.AnnounceObjectChange(light, ObjectChangeType.Change);
     }
 
     /// <summary>
@@ -44,21 +57,21 @@ public sealed class LightEdits(Editor editor)
     /// <param name="light">The light.</param>
     public void PickColor(LightInstance light)
     {
-        if (light.Type == LightType.FogBulb && !editor.Level.Settings.Engine.Lights.HasFogBulbColor)
+        if (light.Type == LightType.FogBulb && !session.Level.Settings.Engine.Lights.HasFogBulbColor)
         {
-            editor.SendMessage("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
+            notifications.NotifyOrClear("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
             return;
         }
 
         Vector3 before = light.Color;
-        var step = new ChangeObjectPropertyUndoInstance(editor.UndoManager, light);
+        var step = new ChangeObjectPropertyUndoInstance(history, light);
 
         // The picker shows a color half as bright as the light stores it.
         Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(before * 0.5f, tried => SetColor(light, tried * 2.0f));
         Vector3 color = picked * 2.0f ?? before;
 
         if (color != before)
-            editor.UndoManager.Push(step);
+            history.Push(step);
 
         SetColor(light, color);
     }

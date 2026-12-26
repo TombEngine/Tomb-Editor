@@ -1,6 +1,6 @@
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -51,12 +51,12 @@ public class EventSetNameTests
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
-            var viewModel = new EventSetEditorWindowViewModel(editor, global: false);
+            using var workspace = Workspace.Create();
+            var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
             try
             {
-                body(viewModel, editor.Level.Settings.VolumeEventSets);
+                body(viewModel, workspace.Level.Settings.VolumeEventSets);
             }
             finally
             {

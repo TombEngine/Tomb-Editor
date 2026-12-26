@@ -26,8 +26,8 @@ public sealed record CameraRules
     public const int FlybyFlagCount = 16;
 
     /// <summary>
-    /// The highest field of view of a flyby camera, in degrees: the most that the flyby camera window takes (<c>TombEditor/Features/FlybyTimeline/FlybyConstants.cs</c>,
-    /// <c>MaxFlybyFieldOfViewDegrees</c>), just under the 180 degrees at which the view would have no depth.
+    /// The highest field of view of a flyby camera, in degrees: the most that the flyby camera window takes (<c>TombEditor.Core/FlybyCameras/FlybyFieldOfView.cs</c>,
+    /// <c>MaxDegrees</c>), just under the 180 degrees at which the view would have no depth.
     /// </summary>
     public const float MaxFlybyFov = 179.99f;
 

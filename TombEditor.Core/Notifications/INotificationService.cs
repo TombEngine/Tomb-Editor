@@ -7,7 +7,7 @@ namespace TombEditor.Notifications;
 /// whole program, whichever level is open.
 /// </summary>
 /// <remarks>
-/// A notification is announced on the messenger of the editor (<see cref="NotificationPostedMessage"/>, <see cref="NotificationsClearedMessage"/>) and kept nowhere: the same text
+/// A notification is announced on the messenger of the program (<see cref="NotificationPostedMessage"/>, <see cref="NotificationsClearedMessage"/>) and kept nowhere: the same text
 /// posted twice is shown twice. The recipients run on the thread that posts, so post on the UI thread.
 /// </remarks>
 public interface INotificationService

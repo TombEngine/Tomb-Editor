@@ -2,9 +2,8 @@ using System.IO;
 using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands.LevelGuide;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.AgentNotes;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -99,11 +98,11 @@ public class AgentNotesInGuideTests
 
         StaUiThread.Run(() =>
         {
-            using Editor editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using Workspace workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
-            editor.Level.Settings.LevelFilePath = levelFile;
-            editor.Level.Settings.GameDirectory = gameDirectory;
+            workspace.Level.Settings.LevelFilePath = levelFile;
+            workspace.Level.Settings.GameDirectory = gameDirectory;
 
             CommandRunResult run = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(commandId, $"{{\"section\": \"{section}\"}}")).GetAwaiter().GetResult();
 

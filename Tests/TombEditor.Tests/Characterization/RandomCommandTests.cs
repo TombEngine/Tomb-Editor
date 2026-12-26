@@ -65,7 +65,7 @@ public partial class RandomCommandTests
             var commandCase = new CommandCase(command, string.Empty, Selection.InSectors);
 
             if (throughTheHost)
-                commandCase = commandCase with { Action = (editor, _) => HostRuns.RunToCompletion(editor, command) };
+                commandCase = commandCase with { Action = (workspace, _) => HostRuns.RunToCompletion(workspace, command) };
 
             bool changed = CommandRunner.Run(commandCase, execution =>
             {
@@ -79,9 +79,9 @@ public partial class RandomCommandTests
 
                 int undoSteps = 0;
 
-                while (execution.Editor.UndoManager.UndoPossible && undoSteps < 10)
+                while (execution.Workspace.Undo.UndoPossible && undoSteps < 10)
                 {
-                    execution.Editor.UndoManager.Undo();
+                    execution.Workspace.Undo.Undo();
                     undoSteps++;
                 }
 

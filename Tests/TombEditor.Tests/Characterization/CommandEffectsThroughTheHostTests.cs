@@ -39,7 +39,7 @@ public class CommandEffectsThroughTheHostTests
         CommandCase commandCase = CommandCases.Find(command, caseName);
         string expected = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.CommandGoldens, commandCase.GoldenName + ".txt"));
 
-        (string text, string[] refused) = CommandRunner.Run(commandCase with { Action = (editor, _) => HostRuns.RunToCompletion(editor, command) }, execution => (CommandReport.Create(execution), execution.RefusedWindows));
+        (string text, string[] refused) = CommandRunner.Run(commandCase with { Action = (workspace, _) => HostRuns.RunToCompletion(workspace, command) }, execution => (CommandReport.Create(execution), execution.RefusedWindows));
 
         Assert.AreEqual(0, refused.Length, $"The command {command} tried to open a window ({string.Join("; ", refused)}) when the host ran it.");
 

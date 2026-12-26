@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Volumes;
@@ -14,18 +12,16 @@ namespace TombEditor.Commands.Volumes;
 /// Under their interactive ids (Interactive wrappers) the group declares the two commands of the Edit menu that open the event set editor, for the event sets of the volumes and for the global
 /// event sets (<c>EditVolumeEventSets</c> and <c>EditGlobalEventSets</c>, typed <see cref="CommandType.Edit"/>).
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class VolumesCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IVolumeServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None.Including("EditVolumeEventSets", "EditGlobalEventSets"), editor, states, text, getWindowOwner)
+    ICurrent<IVolumeServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None.Including("EditVolumeEventSets", "EditGlobalEventSets"), runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "volumes";
@@ -36,10 +32,10 @@ public sealed class VolumesCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<AddVolumeArguments, VolumeResult>(VolumesCommandIds.Add, "Volumes.Add", services.Add);
-        yield return Core<EditVolumeArguments, VolumeResult>(VolumesCommandIds.Edit, "Volumes.Edit", services.Edit);
-        yield return Core<AddEventSetArguments, EventSetResult>(VolumesCommandIds.AddEventSet, "Volumes.AddEventSet", services.AddEventSet);
-        yield return Core<EditEventSetArguments, EventSetResult>(VolumesCommandIds.EditEventSet, "Volumes.EditEventSet", services.EditEventSet);
-        yield return Core<RemoveEventSetArguments, RemoveEventSetResult>(VolumesCommandIds.RemoveEventSet, "Volumes.RemoveEventSet", services.RemoveEventSet);
+        yield return Core<AddVolumeArguments, VolumeResult>(VolumesCommandIds.Add, "Volumes.Add", arguments => services.Value.Add(arguments));
+        yield return Core<EditVolumeArguments, VolumeResult>(VolumesCommandIds.Edit, "Volumes.Edit", arguments => services.Value.Edit(arguments));
+        yield return Core<AddEventSetArguments, EventSetResult>(VolumesCommandIds.AddEventSet, "Volumes.AddEventSet", arguments => services.Value.AddEventSet(arguments));
+        yield return Core<EditEventSetArguments, EventSetResult>(VolumesCommandIds.EditEventSet, "Volumes.EditEventSet", arguments => services.Value.EditEventSet(arguments));
+        yield return Core<RemoveEventSetArguments, RemoveEventSetResult>(VolumesCommandIds.RemoveEventSet, "Volumes.RemoveEventSet", arguments => services.Value.RemoveEventSet(arguments));
     }
 }

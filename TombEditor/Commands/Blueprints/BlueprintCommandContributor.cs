@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Blueprints;
@@ -13,18 +11,16 @@ namespace TombEditor.Commands.Blueprints;
 /// The Blueprints command group: <c>rooms.build</c>, which builds or reshapes a room from a text blueprint (<see cref="IBlueprintServices"/>). It sits in the Rooms category of
 /// the palette and claims no interactive command.
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class BlueprintCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    IBlueprintServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ICurrent<IBlueprintServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "blueprints";
@@ -35,6 +31,6 @@ public sealed class BlueprintCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Core<BuildRoomArguments, BuildRoomResult>(BlueprintCommandIds.Build, "Blueprints.Build", services.Build);
+        yield return Core<BuildRoomArguments, BuildRoomResult>(BlueprintCommandIds.Build, "Blueprints.Build", arguments => services.Value.Build(arguments));
     }
 }

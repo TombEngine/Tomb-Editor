@@ -1,18 +1,13 @@
 #nullable enable
 
 using Keys = TombLib.Input.EditorKey;
-using Microsoft.Extensions.DependencyInjection;
-using System;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
-using TombEditor.Commands.Objects;
-using TombEditor.Rooms;
+using TombEditor.Notifications;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
-using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Texturing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -24,23 +19,24 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private void OnMouseButtonDownLeft(Point location)
         {
             // Do picking on the scene
-            bool skipObjectPicking = _editor.Mode == EditorMode.ObjectPlacement && _editor.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
-            var newPicking = DoPicking(GetRay(location.X, location.Y), _editor.Settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
+            bool skipObjectPicking = _modes.Mode == EditorMode.ObjectPlacement && _modes.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
+            var newPicking = DoPicking(GetRay(location.X, location.Y), _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
+
+            ISelectionService selection = _selection.Value;
 
             if (newPicking is PickingResultSector)
             {
                 var newSectorPicking = (PickingResultSector)newPicking;
 
                 // Move camera to selected sector
-                if (_editor.Action is EditorActionRelocateCamera)
+                if (_modes.Action is EditorActionRelocateCamera)
                 {
-                    if (newSectorPicking.Room != _editor.SelectedRoom)
-                        _editor.SelectedRoom = newSectorPicking.Room;
+                    SelectRoom(newSectorPicking.Room);
                     MoveCameraToSector(newSectorPicking.Pos);
                     return;
                 }
@@ -48,59 +44,60 @@ namespace TombEditor.Controls.Panel3D
                 // Ignore sector picking if it's not from current room.
                 // Alternately, if room autoswitch is active, switch and select it.
 
-                if (newSectorPicking.Room != _editor.SelectedRoom)
+                if (newSectorPicking.Room != selection.Room)
                 {
-                    if (_editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom))
-                        _editor.SelectedRoom = newSectorPicking.Room;
+                    if (_settings.Get(ViewportSettings.AutoswitchCurrentRoom))
+                        SelectRoom(newSectorPicking.Room);
                     else
                         return;
                 }
 
+                Room room = selection.Room!;
+
                 // Place objects
-                if (_editor.Action is IEditorActionPlace)
+                if (_modes.Action is IEditorActionPlace action)
                 {
-                    var action = (IEditorActionPlace)_editor.Action;
-                    ObjectPlacement.Place(_editor, action, _editor.SelectedRoom, newSectorPicking.Pos);
+                    _edits.Placement.Place(action, room, newSectorPicking.Pos);
                     _objectPlaced = true;
                     if (!action.ShouldBeActive)
-                        _editor.Action = null;
+                        _modes.SetAction(null);
                     return;
                 }
 
                 VectorInt2 pos = newSectorPicking.Pos;
                 SectorPart picked = PickedPart(newSectorPicking);
-                bool insideSelection = _editor.SelectedSectors.Valid && SectorSelectionGestures.IsSelected(_editor.SelectedSectors.Region, pos, picked);
+                bool insideSelection = selection.Sectors.Valid && SectorSelectionGestures.IsSelected(selection.Sectors.Region, pos, picked);
 
                 // Add the sector (or the picked half) to the selection or take it out; a drag goes on with the rectangle.
-                if (SectorSelectionGestures.StartsMultiSelect(_editor.Mode, _editor.Tool.Tool, ModifierKeys, insideSelection))
+                if (SectorSelectionGestures.StartsMultiSelect(_modes.Mode, _modes.Tool.Tool, ModifierKeys, insideSelection))
                 {
-                    var drag = SectorRegionDrag.BeginAddOrRemove(_editor.SelectedSectors, pos, picked);
+                    var drag = SectorRegionDrag.BeginAddOrRemove(selection.Sectors, pos, picked);
                     _sectorRegionDrag = drag;
                     _sectorClick = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
-                    _editor.SelectedSectors = drag.SelectionAt(pos);
+                    selection.SelectSectors(drag.SelectionAt(pos));
                     _doSectorSelection = true;
                     return;
                 }
 
                 // Handle face selection
-                if (SectorSelectionGestures.ToolSelectsSectors(_editor.Mode, _editor.Tool.Tool) &&
+                if (SectorSelectionGestures.ToolSelectsSectors(_modes.Mode, _modes.Tool.Tool) &&
                     (ModifierKeys == Keys.None || ModifierKeys == Keys.Control))
                 {
                     if (!insideSelection)
                     {
                         // Select rectangle
-                        if (_editor.Tool.Tool == EditorToolType.Selection && ModifierKeys.HasFlag(Keys.Control))
+                        if (_modes.Tool.Tool == EditorToolType.Selection && ModifierKeys.HasFlag(Keys.Control))
                         {
                             // Multiple object selection
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking);
-                            _editor.HighlightedSectors = new SectorSelection { Start = pos, End = pos };
+                            selection.HighlightSectors(new SectorSelection { Start = pos, End = pos });
                         }
                         else
                         {
                             // Normal face selection: the picked half of a split sector until the press turns into a drag.
                             var click = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
                             _sectorClick = click;
-                            _editor.SelectedSectors = click.Selection();
+                            selection.SelectSectors(click.Selection());
                         }
                         _doSectorSelection = true;
                         return;
@@ -110,62 +107,62 @@ namespace TombEditor.Controls.Panel3D
                 // Act based on editor mode
                 bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                switch (_editor.Mode)
+                switch (_modes.Mode)
                 {
                     case EditorMode.Geometry:
-                        if (_editor.Tool.Tool != EditorToolType.Selection && _editor.Tool.Tool != EditorToolType.PortalDigger)
+                        if (_modes.Tool.Tool != EditorToolType.Selection && _modes.Tool.Tool != EditorToolType.PortalDigger)
                         {
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking);
 
-                            if (_editor.Tool.Tool == EditorToolType.Brush || _editor.Tool.Tool == EditorToolType.Shovel)
-                                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom.AndAdjoiningRooms);
-                            else if (_editor.Tool.Tool < EditorToolType.Drag)
-                                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                            if (_modes.Tool.Tool == EditorToolType.Brush || _modes.Tool.Tool == EditorToolType.Shovel)
+                                _undo.Value.PushGeometryChanged(room.AndAdjoiningRooms);
+                            else if (_modes.Tool.Tool < EditorToolType.Drag)
+                                _undo.Value.PushGeometryChanged(room);
 
                             // HACK: Clear bulldozer's initial sector heights
-                            if (_editor.Tool.Tool == EditorToolType.Flatten)
+                            if (_modes.Tool.Tool == EditorToolType.Flatten)
                                 OnMouseMovedLeft(location);
 
                             if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                             {
-                                if (_editor.Tool.Tool == EditorToolType.Smooth)
-                                    _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: true);
-                                else if (_editor.Tool.Tool < EditorToolType.Flatten)
+                                if (_modes.Tool.Tool == EditorToolType.Smooth)
+                                    _edits.Gestures.Smooth(room, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _document.Value.IncrementReference, record: true);
+                                else if (_modes.Tool.Tool < EditorToolType.Flatten)
                                 {
                                     int increment =
-                                        (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
-                                        ? _editor.IncrementReference : -_editor.IncrementReference;
+                                        (_modes.Tool.Tool == EditorToolType.Shovel || (_modes.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
+                                        ? _document.Value.IncrementReference : -_document.Value.IncrementReference;
 
-                                    _sectors.EditGeometry(_editor.SelectedRoom,
+                                    _edits.Sectors.EditGeometry(room,
                                         new RectangleInt2(pos, pos),
                                         ArrowType.EntireFace,
                                         belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
                                         increment,
-                                        _editor.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
+                                        _modes.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
                                         false, false, true, true);
                                 }
                             }
                         }
-                        else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
+                        else if (_modes.Tool.Tool == EditorToolType.PortalDigger && selection.Sectors.Valid && selection.Sectors.Region.Contains(pos))
                         {
                             PortalDirection direction = newSectorPicking.IsVerticalPlane
                                 ? PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection()))
                                 : newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling;
 
-                            int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4;
+                            int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _document.Value.IncrementReference : _document.Value.IncrementReference * 4;
                             Room? newRoom = null;
 
-                            CommandRefusedException.ReportOn(_editor, () => newRoom = new AdjoiningRooms(_editor).Make(_editor.SelectedRoom, _editor.SelectedSectors, direction, false, depth,
+                            CommandRefusedException.ReportOn(_notifications, () => newRoom = _edits.AdjoiningRooms.Make(room, selection.Sectors, direction, false, depth,
                                 !ModifierKeys.HasFlag(Keys.Control), !newSectorPicking.IsVerticalPlane && ModifierKeys.HasFlag(Keys.Alt)));
 
                             if (newRoom != null)
                             {
                                 if (!ModifierKeys.HasFlag(Keys.Control))
-                                    _editor.HighlightedSectors = new SectorSelection() { Region = newRoom.LocalArea };
+                                    selection.HighlightSectors(new SectorSelection() { Region = newRoom.LocalArea });
                                 _toolHandler.Engage(location.X, location.Y, newSectorPicking, false, newRoom);
 
                                 if (!ShowPortals && !ShowAllRooms)
-                                    _editor.SendMessage("Parent is invisible. Turn on Draw Portals mode.", TombLib.Utils.PopupType.Info);
+                                    _notifications.NotifyOrClear("Parent is invisible. Turn on Draw Portals mode.", TombLib.Utils.PopupType.Info);
                             }
                             return;
                         }
@@ -175,60 +172,60 @@ namespace TombEditor.Controls.Panel3D
                     case EditorMode.FaceEdit:
 
                         // Disable texturing in lighting mode, if option is set
-                        if (_editor.Mode == EditorMode.Lighting &&
+                        if (_modes.Mode == EditorMode.Lighting &&
                             !View.AllowTexturingInLightingMode)
                             break;
 
                         // Do texturing
-                        if (_editor.Tool.Tool != EditorToolType.Group && _editor.Tool.Tool != EditorToolType.GridPaint)
+                        if (_modes.Tool.Tool != EditorToolType.Group && _modes.Tool.Tool != EditorToolType.GridPaint)
                         {
                             if (ModifierKeys == Keys.Shift)
                             {
-                                new FaceTextureClicks(_editor).Rotate(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                _edits.TextureClicks.Rotate(room, pos, newSectorPicking.Face);
                                 break;
                             }
                             else if (ModifierKeys == Keys.Control)
                             {
-                                new FaceTextureClicks(_editor).Mirror(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                                _edits.TextureClicks.Mirror(room, pos, newSectorPicking.Face);
                                 break;
                             }
                         }
 
                         if (ModifierKeys.HasFlag(Keys.Alt))
                         {
-                            new FaceTextureClicks(_editor).Pick(_editor.SelectedRoom, pos, newSectorPicking.Face);
+                            _edits.TextureClicks.Pick(room, pos, newSectorPicking.Face);
                         }
-                        else if (_editor.Tool.Tool == EditorToolType.GridPaint && !_editor.HighlightedSectors.Empty)
+                        else if (_modes.Tool.Tool == EditorToolType.GridPaint && !selection.HighlightedSectors.Empty)
                         {
-                            new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
-                                _editor.HighlightedSectors,
-                                _editor.SelectedSectors,
-                                _editor.SelectedTexture,
+                            _edits.Texturing.TexturizeGroup(room,
+                                selection.HighlightedSectors,
+                                selection.Sectors,
+                                _picks.Value.Texture,
                                 newSectorPicking.Face,
                                 ModifierKeys.HasFlag(Keys.Control),
                                 !ModifierKeys.HasFlag(Keys.Shift),
                                 rows: GetGridPaintRows(newSectorPicking));
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                         }
-                        else if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) || _editor.SelectedSectors.Empty)
+                        else if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) || selection.Sectors.Empty)
                         {
-                            switch (_editor.Tool.Tool)
+                            switch (_modes.Tool.Tool)
                             {
                                 case EditorToolType.Fill:
                                     if (newSectorPicking.IsFloorHorizontalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Floor);
+                                        _edits.Texturing.TexturizeAll(room, selection.Sectors, _picks.Value.Texture, SectorFaceType.Floor);
                                     else if (newSectorPicking.IsCeilingHorizontalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Ceiling);
+                                        _edits.Texturing.TexturizeAll(room, selection.Sectors, _picks.Value.Texture, SectorFaceType.Ceiling);
                                     else if (newSectorPicking.IsVerticalPlane)
-                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Wall);
+                                        _edits.Texturing.TexturizeAll(room, selection.Sectors, _picks.Value.Texture, SectorFaceType.Wall);
                                     break;
 
                                 case EditorToolType.Group:
-                                    if (_editor.SelectedSectors.Valid)
-                                        new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
-                                            _editor.SelectedSectors,
-                                            _editor.SelectedSectors,
-                                            _editor.SelectedTexture,
+                                    if (selection.Sectors.Valid)
+                                        _edits.Texturing.TexturizeGroup(room,
+                                            selection.Sectors,
+                                            selection.Sectors,
+                                            _picks.Value.Texture,
                                             newSectorPicking.Face,
                                             ModifierKeys.HasFlag(Keys.Control),
                                             !ModifierKeys.HasFlag(Keys.Shift));
@@ -236,7 +233,7 @@ namespace TombEditor.Controls.Panel3D
 
                                 case EditorToolType.Brush:
                                 case EditorToolType.Pencil:
-                                    new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture);
+                                    _edits.Texturing.ApplyTexture(room, pos, newSectorPicking.Face, _picks.Value.Texture);
                                     _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                                     break;
 
@@ -248,7 +245,7 @@ namespace TombEditor.Controls.Panel3D
                         break;
 
                     case EditorMode.ObjectPlacement:
-                        if (_editor.Tool.Tool != EditorToolType.Selection)
+                        if (_modes.Tool.Tool != EditorToolType.Selection)
                             HandleObjectPlacementMouseDown(location);
                         break;
                 }
@@ -264,51 +261,45 @@ namespace TombEditor.Controls.Panel3D
             {
                 var obj = ((PickingResultObject)newPicking).ObjectInstance;
 
-                if (obj.Room != _editor.SelectedRoom && _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom))
-                    _editor.SelectedRoom = obj.Room;
+                if (obj.Room != selection.Room && _settings.Get(ViewportSettings.AutoswitchCurrentRoom))
+                    SelectRoom(obj.Room);
 
                 // Auto-bookmark any object
-                if (_editor.Settings.Get(ViewportSettings.AutoBookmarkSelectedObject) && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
-                    ObjectInteractiveCommands.Bookmark(_editor, obj);
+                if (_settings.Get(ViewportSettings.AutoBookmarkSelectedObject) && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
+                    _edits.Objects.Bookmark(obj);
 
                 if (ModifierKeys.HasFlag(Keys.Alt)) // Pick item or imported geo without selection
                 {
                     if (obj is ItemInstance itemInstance)
                     {
-                        var wadObj = itemInstance.ItemType.ToIWadObject(_editor.Level.Settings);
+                        var wadObj = itemInstance.ItemType.ToIWadObject(_document.Value.Level.Settings);
                         if (wadObj != null)
-                            _editor.ChosenItems = new[] { wadObj };
+                            _picks.Value.ChooseItems(new[] { wadObj });
                     }
                     else if (obj is ImportedGeometryInstance geoInstance)
                     {
-                        _editor.ChosenItems = new IWadObject[] { geoInstance.Model };
+                        _picks.Value.ChooseItems(new IWadObject[] { geoInstance.Model });
                     }
                 }
                 else if (!ModifierKeys.HasFlag(Keys.Control)) // User is not attempting to multi-select
                 {
                     // Animate objects about to be selected
-                    if (_editor.SelectedObject != obj && obj is GhostBlockInstance && _editor.Settings.Get(ViewportSettings.AnimateGhostBlockUnfolding))
+                    if (selection.Object != obj && obj is GhostBlockInstance && _settings.Get(ViewportSettings.AnimateGhostBlockUnfolding))
                         _movementTimer.Animate(AnimationMode.GhostBlockUnfold, 0.4f);
 
                     // Also for the object that is selected already: the objects that are selected beside it are deselected.
-                    _editor.SelectedObject = obj;
+                    selection.SelectObject(obj);
                 }
-                else if (_editor.SelectedObject != obj) // User is attempting to multi-select
+                else if (selection.Object != obj) // User is attempting to multi-select
                 {
-                    ObjectInteractiveCommands.ToggleSelection(_editor, obj);
+                    _edits.Objects.ToggleSelection(obj);
                 }
 
                 if (obj is ItemInstance || obj is CameraInstance || obj is SinkInstance)
                     _dragObjectPicked = true; // Prepare for drag-n-drop
 
                 if (obj is ISpatial)
-                {
-                    // An object was picked, so the editor has a level, and the editor and this view share one session host.
-                    LevelSession session = _sessions.Current
-                        ?? throw new InvalidOperationException("The 3D view has no level session: the editor and the view must share one level session host.");
-
-                    session.Services.GetRequiredService<ISelectionService>().NoteObjectSelected();
-                }
+                    selection.NoteObjectSelected();
             }
             else if (newPicking == null)
             {
@@ -326,7 +317,7 @@ namespace TombEditor.Controls.Panel3D
         // The part of a sector that a click picks: the half of a split sector under the pointer when the option asks for halves, else the whole sector.
         private SectorPart PickedPart(PickingResultSector picking)
         {
-            if (!_editor.Settings.Get(ViewportSettings.SelectSplitSectorHalves))
+            if (!_settings.Get(ViewportSettings.SelectSplitSectorHalves))
                 return SectorPart.Whole;
 
             return SectorHalf.FromFace(picking.Room.Sectors[picking.Pos.X, picking.Pos.Y], picking.Face);

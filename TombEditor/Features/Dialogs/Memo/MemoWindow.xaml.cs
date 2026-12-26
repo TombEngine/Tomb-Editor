@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Windows;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Memo;
@@ -32,8 +31,6 @@ public partial class MemoWindow : DialogView
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Memo");
-
         // The dialog opens with the whole text selected.
         memoTextBox.Focus();
         memoTextBox.SelectAll();

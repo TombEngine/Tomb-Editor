@@ -4,7 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using TombEditor.Commands.Spatial;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -12,18 +12,16 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Rules;
 
 /// <summary>
-/// The cores of the Rules group (see <see cref="IRulesServices"/>). The service holds no state: it reads the level of the editor when a core runs.
+/// The cores of the Rules group (see <see cref="IRulesServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the cores read and change.</param>
-public sealed class RulesServices(EditorAccessor editor) : IRulesServices
+/// <param name="session">The level session whose level the cores read and change.</param>
+/// <param name="history">The undo history of the level, which takes the changes of its settings.</param>
+public sealed class RulesServices(LevelSession session, EditorUndoManager history) : IRulesServices
 {
-    private Editor Current
-        => editor.Current;
-
     /// <inheritdoc />
     public RulesAnswer Get()
     {
-        LevelSettings settings = Current.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
         TRVersion.Game game = settings.GameVersion;
 
         var answer = new RulesAnswer(
@@ -48,7 +46,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
         if (arguments == new SetMovementArguments())
             throw new CommandInvalidArgumentsException("Give at least one limit to change.");
 
-        LevelSettings settings = Current.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
 
         bool? crawls = ChooseCrawling(settings, arguments);
 
@@ -69,7 +67,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
     /// <inheritdoc />
     public OnlySquaresResult SetOnlySquares(SetOnlySquaresArguments arguments)
     {
-        LevelSettings settings = Current.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
 
         if (!settings.Engine.Sectors.HasTriangles)
         {
@@ -138,7 +136,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
     // Puts the movement limits into the level settings, unless the level has them already.
     private MovementResult Change(MovementProfile profile, bool? crawls)
     {
-        LevelSettings settings = Current.Level.Settings;
+        LevelSettings settings = session.Level.Settings;
         List<string> changed = Differences(settings.MovementProfile, profile);
 
         if (crawls != settings.LaraCanCrawl)
@@ -162,15 +160,13 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
     // Changes the level settings as one undo step.
     private void Replace(Action<LevelSettings> change)
     {
-        Editor current = Current;
-
-        if (!current.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
 
-        LevelSettings replacement = current.Level.Settings.Clone();
+        LevelSettings replacement = session.Level.Settings.Clone();
 
         change(replacement);
-        current.UpdateLevelSettingsWithUndo(replacement);
+        history.UpdateLevelSettingsWithUndo(replacement);
     }
 
     private static List<string> Differences(MovementProfile before, MovementProfile after)

@@ -5,9 +5,9 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Composition;
 
@@ -40,17 +40,17 @@ public class WholeClicksTests
     {
         foreach ((string id, string arguments, string nearest) in s_offTheClicks)
         {
-            WithEditor(FixtureKind.Tr2, (editor, _) =>
+            WithWorkspace(FixtureKind.Tr2, (workspace, _) =>
             {
-                string before = Dump(editor);
-                int steps = Steps(editor);
-                CommandRunResult run = HostRuns.Run(editor, id, arguments, asAgent: true);
+                string before = Dump(workspace);
+                int steps = Steps(workspace);
+                CommandRunResult run = HostRuns.Run(workspace, id, arguments, asAgent: true);
 
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, run.Outcome, id + ": " + run.Message);
                 StringAssert.Contains(run.Message, "nearest whole clicks are " + nearest + " units", id);
                 StringAssert.Contains(run.Message, "visualOffset", id);
-                Assert.AreEqual(before, Dump(editor), id + " changed nothing.");
-                Assert.AreEqual(steps, Steps(editor), id + " made no step.");
+                Assert.AreEqual(before, Dump(workspace), id + " changed nothing.");
+                Assert.AreEqual(steps, Steps(workspace), id + " made no step.");
             });
         }
     }
@@ -60,40 +60,40 @@ public class WholeClicksTests
     {
         foreach ((string id, string arguments, _) in s_offTheClicks)
         {
-            WithEditor(FixtureKind.Tr2, (editor, _) => Completes(editor, id, arguments[..^1] + ", \"visualOffset\": true}"));
-            WithEditor(FixtureKind.TombEngine, (editor, _) => Completes(editor, id, arguments));
+            WithWorkspace(FixtureKind.Tr2, (workspace, _) => Completes(workspace, id, arguments[..^1] + ", \"visualOffset\": true}"));
+            WithWorkspace(FixtureKind.TombEngine, (workspace, _) => Completes(workspace, id, arguments));
         }
     }
 
     [TestMethod]
     public void WholeClicksAndTheSplitsOfAWallNeedNoArgument()
     {
-        WithEditor(FixtureKind.Tr2, static (editor, _) =>
+        WithWorkspace(FixtureKind.Tr2, static (workspace, _) =>
         {
-            Completes(editor, SectorCommandIds.Raise, "{" + HallArea + ", \"amount\": -512}");
-            Completes(editor, SectorCommandIds.Raise, "{\"room\": 0, \"area\": {\"x0\": 4, \"z0\": 2, \"x1\": 4, \"z1\": 2}, \"amount\": 100, \"part\": \"floor2\"}");
+            Completes(workspace, SectorCommandIds.Raise, "{" + HallArea + ", \"amount\": -512}");
+            Completes(workspace, SectorCommandIds.Raise, "{\"room\": 0, \"area\": {\"x0\": 4, \"z0\": 2, \"x1\": 4, \"z1\": 2}, \"amount\": 100, \"part\": \"floor2\"}");
 
             // The hall has a floor corner at 128 already: a blueprint that leaves it alone is not refused for it.
-            Completes(editor, BlueprintCommandIds.Build, "{\"room\": 0, \"blueprint\": \"ceiling\\nz\\\\x 6\\n6 11\"}");
+            Completes(workspace, BlueprintCommandIds.Build, "{\"room\": 0, \"blueprint\": \"ceiling\\nz\\\\x 6\\n6 11\"}");
         });
     }
 
     [TestMethod]
     public void TheCornersOfAGhostBlockFollowTheSameRule()
     {
-        WithEditor(FixtureKind.Tr2, static (editor, handles) =>
+        WithWorkspace(FixtureKind.Tr2, static (workspace, handles) =>
         {
             Room room = handles.Ghost.Room!;
             List<ObjectInstance> objects = [.. ObjectList.Of(room)];
-            string target = JsonSerializer.Serialize(new { room = Array.IndexOf(editor.Level.Rooms, room), index = objects.IndexOf(handles.Ghost), fingerprint = ObjectList.Fingerprint(objects) });
+            string target = JsonSerializer.Serialize(new { room = Array.IndexOf(workspace.Level.Rooms, room), index = objects.IndexOf(handles.Ghost), fingerprint = ObjectList.Fingerprint(objects) });
             string arguments = "{\"target\": " + target + ", \"floorCorners\": {\"xnZn\": 128}";
 
-            CommandRunResult refused = HostRuns.Run(editor, ObjectsCommandIds.Edit, arguments + "}", asAgent: true);
+            CommandRunResult refused = HostRuns.Run(workspace, ObjectsCommandIds.Edit, arguments + "}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
             StringAssert.Contains(refused.Message, "0 and 256 units");
 
-            Completes(editor, ObjectsCommandIds.Edit, arguments + ", \"visualOffset\": true}");
+            Completes(workspace, ObjectsCommandIds.Edit, arguments + ", \"visualOffset\": true}");
             Assert.AreEqual(128, handles.Ghost.Floor.XnZn);
         });
     }
@@ -101,18 +101,18 @@ public class WholeClicksTests
     [TestMethod]
     public void ARoomThatIsOffTheClicksCanBeMovedBackToThem()
     {
-        WithEditor(FixtureKind.Tr2, static (editor, _) =>
+        WithWorkspace(FixtureKind.Tr2, static (workspace, _) =>
         {
-            Room room = editor.Level.Rooms[4];
+            Room room = workspace.Level.Rooms[4];
             int whole = room.Position.Y;
 
             room.Position = new VectorInt3(room.Position.X, whole + 128, room.Position.Z);
 
-            CommandRunResult refused = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -64}", asAgent: true);
+            CommandRunResult refused = HostRuns.Run(workspace, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -64}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
 
-            Completes(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -128}");
+            Completes(workspace, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -128}");
             Assert.AreEqual(whole, room.Position.Y);
         });
     }
@@ -120,30 +120,30 @@ public class WholeClicksTests
     [TestMethod]
     public void TheCommandsOfTheWindowTakeAnyStepHeight()
     {
-        WithEditor(FixtureKind.Tr2, static (editor, handles) =>
+        WithWorkspace(FixtureKind.Tr2, static (workspace, handles) =>
         {
             int before = handles.Hall.Sectors[6, 2].Floor.XnZn;
 
-            SectorServices.For(editor).Raise(new RaiseArguments(0, new SectorRect(6, 2, 6, 2), 64));
+            workspace.Get<UserSectorServices>().Raise(new RaiseArguments(0, new SectorRect(6, 2, 6, 2), 64));
 
             Assert.AreEqual(before + 64, handles.Hall.Sectors[6, 2].Floor.XnZn);
         });
     }
 
-    private static void Completes(Editor editor, string id, string arguments)
+    private static void Completes(Workspace workspace, string id, string arguments)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, arguments, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, arguments, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + " " + arguments + ": " + run.Message);
     }
 
-    private static string Dump(Editor editor)
-        => LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+    private static string Dump(Workspace workspace)
+        => LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-    private static int Steps(Editor editor)
-        => editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+    private static int Steps(Workspace workspace)
+        => workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-    private static void WithEditor(FixtureKind kind, Action<Editor, FixtureHandles> body)
+    private static void WithWorkspace(FixtureKind kind, Action<Workspace, FixtureHandles> body)
     {
         StaWorker.Run(
             "A whole clicks test",
@@ -151,10 +151,10 @@ public class WholeClicksTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+                (Workspace workspace, FixtureHandles handles) = FixtureWorkspace.Create(kind);
 
-                using (editor)
-                    body(editor, handles);
+                using (workspace)
+                    body(workspace, handles);
 
                 return 0;
             });

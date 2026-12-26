@@ -1,0 +1,1962 @@
+== the pointer moves over the floor
+
+== a sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 3> to <2, 3>, 1 sectors, EntireFace
+
+== the selected sector is clicked again
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <2, 3> to <2, 3>, 1 sectors, EdgeN
+
+== and again
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <2, 3> to <2, 3>, 1 sectors, EdgeE
+
+== the pointer trembles during a click
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <4, 6> to <4, 6>, 1 sectors, EntireFace
+
+== a rectangle is dragged
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 5> to <5, 8>, 16 sectors, EntireFace
+
+== a sector is added with Ctrl and Shift
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 3> to <7, 8>, 17 sectors, EntireFace
+
+== a sector is taken out with Ctrl and Shift
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 3> to <7, 8>, 16 sectors, EntireFace
+
+== sectors are added by a drag with Ctrl and Shift
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 3> to <8, 8>, 22 sectors, EntireFace
+
+== a sector outside is clicked with Shift
+(a frame)
+
+== a sector outside is clicked with Alt
+(a frame)
+
+== a sector is selected for the next ones
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <2, 3> to <8, 8>, 22 sectors, EdgeN
+
+== the selected sector is clicked with Shift
+UndoStackChangedMessage
+RenderingSuspendedMessage
+UnsavedChangesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+
+== the selected sector is clicked with Alt
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== that is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+
+== objects are selected by a drag with Ctrl
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+ObjectSelectionChangedMessage x11
+SectorHighlightChangedMessage
+(a frame)
+  object: a group of MoveableInstance, StaticInstance, LightInstance, CameraInstance, SinkInstance, SoundSourceInstance, BoxVolumeInstance, FlybyCameraInstance, FlybyCameraInstance, MemoInstance, ImportedGeometryInstance
+
+== the place beside the room is clicked
+SectorSelectionChangedMessage
+ObjectSelectionChangedMessage
+(a frame)
+  sectors: none
+  object: none
+
+== a sector is selected
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <6, 6> to <6, 6>, 1 sectors, EntireFace
+
+== the place beside the room is pressed and left again
+(a frame)
+
+== the pointer leaves the room during a drag
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <3, 7> to <5, 7>, 3 sectors, EntireFace
+
+== the right button is used during a drag
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 6> to <4, 7>, 6 sectors, EntireFace
+
+== the right button turns the camera
+(a frame) x2
+  camera: at 5627.7 15986.3 8672.1, turned 1.4 0.1
+
+== the right button with Shift moves the camera
+(a frame) x2
+  camera: at 6161 15986.3 8708.2, turned 1.4 0
+
+== the right button with Ctrl zooms
+(a frame) x2
+  camera: at 5120 12662 7962.1, turned 1.4 0
+
+== the middle button moves the camera
+(a frame) x2
+  camera: at 6161 15986.3 8708.2, turned 1.4 0
+
+== the wheel zooms
+(a frame)
+  camera: at 5120 12473.6 7919.8, turned 1.4 0
+
+== the right button is clicked twice
+(a frame) x2
+no menu
+  camera: at 5120 9291.7 -6216.5, turned 0.6 3.1
+
+== a selected sector is clicked with the right button
+SectorSelectionChangedMessage
+(a frame) x2
+menu: Paste object, disabled
+menu: Select objects
+menu: Move Lara
+menu: Move Object, disabled
+menu: Add trigger
+menu: Add portal
+menu: Detach floor halves
+menu: Join floor halves
+menu: Detach ceiling halves
+menu: Join ceiling halves
+menu: Add camera
+menu: Add flyby camera
+menu: Add sink
+menu: Add sound source
+menu: Add imported geometry
+menu: Add memo
+menu: Crop room
+menu: Split room
+  sectors: <2, 6> to <4, 7>, 6 sectors, EdgeN
+
+== a sector that is not selected is clicked with the right button
+(a frame) x2
+menu: Paste object, disabled
+menu: Select objects
+menu: Move Lara
+menu: Move Object, disabled
+menu: Add camera
+menu: Add flyby camera
+menu: Add sink
+menu: Add sound source
+menu: Add ghost block
+menu: Add imported geometry
+menu: Add memo
+menu: Add box volume
+menu: Add sphere volume
+  camera: at 5170.9 15986.3 8707.8, turned 1.4 0
+
+== the right button is dragged a little more
+(a frame) x2
+no menu
+  camera: at 5255.8 15986.3 8705.6, turned 1.4 0
+
+== another room is clicked
+(a frame)
+
+== another room is clicked twice with Shift
+(a frame)
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+(a frame) x2
+  rooms: Hall, Annex
+  sectors: none
+
+== another room is clicked twice
+(a frame)
+RoomSelectionChangedMessage
+(a frame) x2
+  rooms: Annex
+
+== the room is clicked twice
+SectorSelectionChangedMessage
+(a frame) x2
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 5> to <5, 5>, 1 sectors, EdgeN
+
+== another room is clicked, which selects it with the option
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage x2
+(a frame) x2
+  rooms: Upper
+  sectors: <1, 2> to <1, 2>, 1 sectors, EntireFace
+
+== an object is clicked
+BookmarkChangedMessage
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame) x2
+  rooms: Hall
+  sectors: none
+  object: SinkInstance
+  bookmark: SinkInstance
+
+== another object is clicked with Ctrl
+BookmarkChangedMessage
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame) x2
+  object: a group of SinkInstance, CameraInstance
+  bookmark: CameraInstance
+
+== it is clicked with Ctrl again
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame) x2
+  object: SinkInstance
+
+== an object is clicked with Alt
+(a frame)
+
+== an object is clicked twice
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame) x2
+NotificationPostedMessage
+the window of CameraInstance opens
+(a frame)
+  object: CameraInstance
+
+== an object is clicked twice with Shift
+NotificationPostedMessage
+(a frame)
+NotificationPostedMessage
+(a frame)
+
+== an object is clicked with the right button
+(a frame)
+menu: Rename object
+menu: Edit object
+menu: Preview camera
+menu: Copy
+menu: Clone
+menu: Delete
+menu: Bookmark object
+menu: Select floor below current object
+menu: Edit object transform
+menu: Copy position to clipboard
+menu: Copy Lua name to clipboard
+menu: Trigger in room Hall
+
+== the place beside the room is clicked with an object selected
+ObjectSelectionChangedMessage
+(a frame)
+  object: none
+
+== Brush: sectors are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  tool: Brush
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/256/0/0 56:0/256/256/0 57:0/0/256/0 65:256/512/0/0 66:256/768/512/384 67:0/256/768/256 68:0/0/256/0 75:512/256/0/0 76:768/512/256/512 77:256/256/512/768 78:0/0/256/256 85:256/0/0/0 86:512/0/0/256 87:256/0/0/512 88:0/0/0/256 | ceilings 1228288
+
+== Brush: sectors are painted with Ctrl
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/512/0/0 56:0/512/512/0 57:0/0/512/0 65:512/1024/0/0 66:512/1280/1024/640 67:0/256/1280/512 68:0/0/256/0 75:1024/512/0/0 76:1280/768/512/1024 77:256/256/768/1280 78:0/0/256/256 85:512/0/0/0 86:768/0/0/512 87:256/0/0/768 88:0/0/0/256 | ceilings 1228288
+
+== Brush: a sector is clicked with Alt
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== Brush: a sector is clicked with Shift
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/512/0/0 56:0/512/512/0 57:0/0/512/0 65:512/1024/0/0 66:512/1280/1024/640 67:512/0/256/1280 68:0/0/256/0 75:1024/512/0/0 76:1280/768/512/1024 77:256/256/768/1280 78:0/0/256/256 85:512/0/0/0 86:768/0/0/512 87:256/0/0/768 88:0/0/0/256 | ceilings 1228288
+
+== Brush: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Pencil: sectors are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  tool: Pencil
+  heights: 22:256/256/0/0 32:512/0/0/0 66:256/256/256/384 76:256/256/256/256 77:256/256/256/256 | ceilings 1228288
+
+== Pencil: sectors are painted with Ctrl
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 77:256/256/256/256 | ceilings 1228288
+
+== Pencil: a sector is clicked with Alt
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== Pencil: a sector is clicked with Shift
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+
+== Pencil: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Shovel: sectors are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  tool: Shovel
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/-256/0/0 56:0/-256/-256/0 57:0/0/-256/0 65:-256/-512/0/0 66:-256/-768/-512/-128 67:0/-256/-768/-256 68:0/0/-256/0 75:-512/-256/0/0 76:-768/-512/-256/-512 77:-256/-256/-512/-768 78:0/0/-256/-256 85:-256/0/0/0 86:-512/0/0/-256 87:-256/0/0/-512 88:0/0/0/-256 | ceilings 1228288
+
+== Shovel: sectors are painted with Ctrl
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/-512/0/0 56:0/-512/-512/0 57:0/0/-512/0 65:-512/-1024/0/0 66:-512/-1280/-1024/-384 67:0/-256/-1280/-512 68:0/0/-256/0 75:-1024/-512/0/0 76:-1280/-768/-512/-1024 77:-256/-256/-768/-1280 78:0/0/-256/-256 85:-512/0/0/0 86:-768/0/0/-512 87:-256/0/0/-768 88:0/0/0/-256 | ceilings 1228288
+
+== Shovel: a sector is clicked with Alt
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== Shovel: a sector is clicked with Shift
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 55:0/-512/0/0 56:0/-512/-512/0 57:0/0/-512/0 65:-512/-1024/0/0 66:-512/-1280/-1024/-384 67:-512/0/-256/-1280 68:0/0/-256/0 75:-1024/-512/0/0 76:-1280/-768/-512/-1024 77:-256/-256/-768/-1280 78:0/0/-256/-256 85:-512/0/0/0 86:-768/0/0/-512 87:-256/0/0/-768 88:0/0/0/-256 | ceilings 1228288
+
+== Shovel: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Smooth: sectors are painted
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  tool: Smooth
+  heights: 22:256/256/0/0 32:512/0/0/0 | ceilings 1228288
+
+== Smooth: sectors are painted with Ctrl
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+
+== Smooth: a sector is clicked with Alt
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== Smooth: a sector is clicked with Shift
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+
+== Smooth: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Flatten: sectors are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  tool: Flatten
+  heights: 22:256/256/0/0 32:512/0/0/0 | ceilings 1228288
+
+== Flatten: sectors are painted with Ctrl
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+
+== Flatten: a sector is clicked with Alt
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+
+== Flatten: a sector is clicked with Shift
+UndoStackChangedMessage x2
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+RoomGeometryChangedMessage
+(a frame)
+
+== Flatten: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+(a frame) x3
+
+== Drag: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Drag
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 56:768/768/768/768 57:768/768/768/768 58:768/768/768/768 66:768/768/768/896 67:768/768/768/768 68:768/768/768/768 76:768/768/768/768 77:768/768/768/768 78:768/768/768/768 | ceilings 1228288
+
+== Drag: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== Drag: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== Drag: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== Drag: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Ramp: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Ramp
+  heights: 22:256/256/0/0 32:512/0/0/0 56:256/256/0/0 57:768/768/256/256 58:1024/1024/768/768 66:256/256/0/128 67:768/768/256/256 68:1024/1024/768/768 76:256/256/0/0 77:768/768/256/256 78:1024/1024/768/768 | ceilings 1228288
+
+== Ramp: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== Ramp: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== Ramp: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== Ramp: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== QuarterPipe: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: QuarterPipe
+  heights: 22:256/256/0/0 32:512/0/0/0 57:256/256/0/0 58:1024/1024/256/256 66:0/0/0/128 67:256/256/0/0 68:1024/1024/256/256 77:256/256/0/0 78:1024/1024/256/256 | ceilings 1228288
+
+== QuarterPipe: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== QuarterPipe: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== QuarterPipe: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== QuarterPipe: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== HalfPipe: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: HalfPipe
+  heights: 22:256/256/0/0 32:512/0/0/0 56:1024/1024/0/0 57:1024/1024/1024/1024 58:0/0/1024/1024 66:1024/1024/0/128 67:1024/1024/1024/1024 68:0/0/1024/1024 76:1024/1024/0/0 77:1024/1024/1024/1024 78:0/0/1024/1024 | ceilings 1228288
+
+== HalfPipe: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== HalfPipe: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== HalfPipe: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== HalfPipe: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Bowl: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Bowl
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/1024/0/0 57:0/1024/1024/0 58:0/0/1024/0 66:1024/1024/0/128 67:1024/1024/1024/1024 68:0/0/1024/1024 76:1024/0/0/0 77:1024/0/0/1024 78:0/0/0/1024 | ceilings 1228288
+
+== Bowl: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== Bowl: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== Bowl: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== Bowl: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Pyramid: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Pyramid
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/768/0/0 57:0/768/768/0 58:0/0/768/0 66:768/768/0/128 67:768/768/768/768 68:0/0/768/768 76:768/0/0/0 77:768/0/0/768 78:0/0/0/768 | ceilings 1228288
+
+== Pyramid: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== Pyramid: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== Pyramid: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== Pyramid: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== Terrain: the selected sectors are dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Terrain
+
+== Terrain: they are dragged with Ctrl
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+
+== Terrain: a split is dragged
+HighlightedSplitChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+HighlightedSplitChangedMessage
+(a frame)
+
+== Terrain: another sector is clicked
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <2, 7> to <2, 7>, 1 sectors, EntireFace
+
+== Terrain: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <5, 6> to <7, 8>, 9 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== the tool is switched during a drag
+ToolChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+ToolChangedMessage
+(a frame) x2
+  tool: Ramp
+  heights: 22:256/256/0/0 32:512/0/0/0 56:256/256/256/256 57:256/256/256/256 58:256/256/256/256 66:256/256/256/384 67:256/256/256/256 68:256/256/256/256 76:256/256/256/256 77:256/256/256/256 78:256/256/256/256 | ceilings 1228288
+
+== the mode is switched during a drag
+ToolChangedMessage
+(a frame)
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+ToolChangedMessage
+ModeChangedMessage
+(a frame) x2
+ToolChangedMessage
+ModeChangedMessage
+(a frame)
+  tool: Drag
+  heights: 22:256/256/0/0 32:512/0/0/0 56:512/512/512/512 57:512/512/512/512 58:512/512/512/512 66:512/512/512/640 67:512/512/512/512 68:512/512/512/512 76:512/512/512/512 77:512/512/512/512 78:512/512/512/512 | ceilings 1228288
+
+== the focus is lost during a drag
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:768/768/768/768 57:768/768/768/768 58:768/768/768/768 66:768/768/768/896 67:768/768/768/768 68:768/768/768/768 76:768/768/768/768 77:768/768/768/768 78:768/768/768/768 | ceilings 1228288
+
+== that is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== a room is dug
+ToolChangedMessage
+SectorSelectionChangedMessage
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: PortalDigger
+  rooms: Room 5 (dug below)
+  sectors: none
+
+== that is undone
+RenderingSuspendedMessage
+ObjectChangedMessage x3
+RoomSelectionChangedMessage
+RoomListChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+SectorSelectionChangedMessage
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  rooms: Hall
+  sectors: <6, 7> to <7, 8>, 4 sectors, EntireFace
+
+== Brush: the pointer moves over the floor
+  mode: FaceEdit
+  tool: Brush
+  sectors: none
+
+== Brush: faces are painted
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame)
+RoomTextureChangedMessage
+(a frame)
+RoomTextureChangedMessage
+(a frame) x2
+  textured faces: 8
+
+== Brush: a face is clicked with Shift
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Brush: a face is clicked with Ctrl
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Brush: a face is clicked with Alt
+(a frame)
+
+== Brush: the pointer leaves the room
+
+== Brush: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== Pencil: the pointer moves over the floor
+  tool: Pencil
+
+== Pencil: faces are painted
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+  textured faces: 6
+
+== Pencil: a face is clicked with Shift
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Pencil: a face is clicked with Ctrl
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Pencil: a face is clicked with Alt
+(a frame)
+
+== Pencil: the pointer leaves the room
+
+== Pencil: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== Fill: the pointer moves over the floor
+  tool: Fill
+
+== Fill: faces are painted
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+  textured faces: 128
+
+== Fill: a face is clicked with Shift
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Fill: a face is clicked with Ctrl
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Fill: a face is clicked with Alt
+(a frame)
+
+== Fill: the pointer leaves the room
+
+== Fill: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== Group: the pointer moves over the floor
+  tool: Group
+
+== Group: faces are painted
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame)
+SectorSelectionChangedMessage
+(a frame) x2
+  sectors: <6, 6> to <8, 8>, 9 sectors, EntireFace
+
+== Group: a face is clicked with Shift
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+  textured faces: 23
+
+== Group: a face is clicked with Ctrl
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame) x2
+
+== Group: a face is clicked with Alt
+SelectedTextureChangedMessage
+(a frame)
+
+== Group: the pointer leaves the room
+
+== Group: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== GridPaint: the pointer moves over the floor
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: GridPaint
+  highlighted sectors: <7, 6> to <8, 7>
+
+== GridPaint: faces are painted
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+RoomTextureChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+RoomTextureChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  highlighted sectors: none
+  textured faces: 19
+
+== GridPaint: a face is clicked with Shift
+(a frame)
+
+== GridPaint: a face is clicked with Ctrl
+(a frame)
+
+== GridPaint: a face is clicked with Alt
+SelectedTextureChangedMessage
+(a frame)
+
+== GridPaint: the pointer leaves the room
+
+== GridPaint: it is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== faces are painted in the lighting mode, which the option forbids
+(a frame)
+  mode: Lighting
+  tool: Brush
+
+== faces are painted in the lighting mode, which the option allows
+UndoStackChangedMessage
+RoomTextureChangedMessage
+(a frame)
+RoomTextureChangedMessage
+(a frame) x2
+  textured faces: 7
+
+== that is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  textured faces: 5
+
+== an object is waiting for its place
+ActionChangedMessage
+  mode: Geometry
+  tool: Selection
+  action: EditorActionPlace
+  cursor: Cross
+
+== it is placed
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+ActionChangedMessage
+(a frame) x2
+  action: none
+  object: SinkInstance
+  cursor: Arrow
+  objects: 12
+
+== objects are placed one after the other
+ActionChangedMessage
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+(a frame) x2
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+(a frame) x2
+ActionChangedMessage
+  objects: 14
+
+== they are undone
+ObjectSelectionChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+(a frame)
+  object: none
+  objects: 11
+
+== the camera is waiting for its place
+ActionChangedMessage
+  action: EditorActionRelocateCamera
+  cursor: Cross
+
+== it is placed
+(a frame)
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <6, 6> to <8, 8>, 9 sectors, EdgeN
+  camera: at 6656 17522.2 10244.2, turned 1.4 0
+
+== Pencil: the pointer moves over the floor
+(a frame) x2
+  mode: ObjectPlacement
+  tool: Pencil
+  action: none
+  items: 1
+  cursor: Arrow
+
+== Pencil: a stroke is made
+(a frame)
+ObjectChangedMessage
+(a frame)
+ObjectChangedMessage
+(a frame)
+ObjectChangedMessage
+(a frame)
+UndoStackChangedMessage
+(a frame)
+  objects: 14
+
+== Pencil: a stroke starts beside the room
+(a frame) x2
+
+== Line: the pointer moves over the floor
+(a frame) x2
+  tool: Line
+
+== Line: a stroke is made
+(a frame) x2
+ObjectChangedMessage
+(a frame)
+ObjectChangedMessage
+(a frame)
+UndoStackChangedMessage
+(a frame)
+  objects: 16
+
+== Line: a stroke starts beside the room
+(a frame) x2
+
+== ObjectSelection: the pointer moves over the floor
+(a frame) x2
+  tool: ObjectSelection
+
+== ObjectSelection: a stroke is made
+(a frame)
+ObjectSelectionChangedMessage x2
+(a frame)
+ObjectSelectionChangedMessage x2
+(a frame)
+ObjectSelectionChangedMessage
+(a frame) x2
+  object: a group of StaticInstance, StaticInstance, StaticInstance, StaticInstance, StaticInstance
+
+== ObjectSelection: a stroke starts beside the room
+(a frame) x2
+
+== ObjectDeselection: the pointer moves over the floor
+(a frame) x2
+  tool: ObjectDeselection
+
+== ObjectDeselection: a stroke is made
+(a frame)
+ObjectSelectionChangedMessage
+(a frame)
+ObjectSelectionChangedMessage
+(a frame)
+ObjectSelectionChangedMessage
+(a frame) x2
+  object: none
+
+== ObjectDeselection: a stroke starts beside the room
+(a frame) x2
+
+== Eraser: the pointer moves over the floor
+(a frame) x2
+  tool: Eraser
+
+== Eraser: a stroke is made
+(a frame)
+ObjectChangedMessage
+(a frame)
+ObjectChangedMessage
+(a frame)
+ObjectChangedMessage
+(a frame)
+UndoStackChangedMessage
+(a frame)
+  objects: 13
+
+== Eraser: a stroke starts beside the room
+(a frame) x2
+
+== the strokes are undone
+ObjectChangedMessage x11
+ObjectSelectionChangedMessage x4
+UndoStackChangedMessage x3
+(a frame)
+  objects: 11
+
+== the radius follows the pointer with Shift
+ObjectBrushSettingsChangedMessage
+(a frame)
+ObjectBrushSettingsChangedMessage
+(a frame)
+  tool: Pencil
+  brush: 1437.7 1 0
+
+== the pointer goes on without a key
+(a frame)
+
+== the density follows the pointer with Ctrl and Shift
+ObjectBrushSettingsChangedMessage
+(a frame)
+ObjectBrushSettingsChangedMessage
+(a frame)
+  brush: 1437.7 0.8 0
+
+== the pointer goes on without a key
+(a frame)
+
+== the rotation follows the pointer with Alt
+ObjectBrushSettingsChangedMessage
+(a frame)
+ObjectBrushSettingsChangedMessage
+(a frame)
+  brush: 1437.7 0.8 16.2
+
+== the pointer goes on without a key
+(a frame)
+
+== the wheel is turned with Alt
+ObjectBrushSettingsChangedMessage
+(a frame)
+  brush: 1437.7 0.8 20
+
+== the wheel is turned with Shift
+ObjectBrushSettingsChangedMessage
+(a frame)
+  brush: 1501.7 0.8 20
+
+== the wheel is turned with Ctrl and Shift
+ObjectBrushSettingsChangedMessage
+(a frame)
+  brush: 1501.7 0.9 20
+
+== the wheel is turned a little with Alt
+
+== the highlight of a split ends with its key
+HighlightedSplitChangedMessage
+(a frame)
+  mode: Geometry
+  tool: Selection
+  split: 2
+
+== the highlight of a split ends with the focus
+HighlightedSplitChangedMessage
+(a frame)
+  split: 0
+
+== a camera is previewed
+CameraPreviewChangedMessage
+NotificationPostedMessage
+CameraPreviewToggledMessage
+(a frame)
+  camera: at 6656 1024 6656, turned -0 0
+
+== the pointer moves during the preview
+
+== a click ends the preview
+CameraPreviewChangedMessage
+NotificationPostedMessage
+(a frame)
+  camera: at 5120 15986.3 8708.2, turned 1.4 0
+
+== the flight starts
+FlyModeChangedMessage
+FlyModeToggledMessage
+  camera: at 5120 15986.3 8708.2, turned 1.4 3.1
+
+== the mouse does nothing during the flight
+(a frame)
+
+== the flight ends
+FlyModeChangedMessage
+FlyModeToggledMessage
+(a frame)
+  camera: at 5120 15986.3 8708.2, turned 1.4 6.3
+
+== the camera goes to a sector
+(a frame)
+  camera: at 3584 17522.2 8196.2, turned 1.4 0
+
+== the camera is reset
+CameraResetMessage
+(a frame)
+  camera: at 5120 9291.7 -6216.5, turned 0.6 3.1

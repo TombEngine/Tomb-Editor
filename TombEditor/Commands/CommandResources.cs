@@ -46,11 +46,11 @@ internal static class CommandResources
     /// <summary>
     /// Refuses a change of the level resources while another one still runs in the background, because the late undo step of that change would land on top of this one.
     /// </summary>
-    /// <param name="editor">The editor.</param>
+    /// <param name="history">The undo history of the level.</param>
     /// <exception cref="CommandRefusedException">A resource is still being reloaded.</exception>
-    public static void EnsureNoChangePending(Editor editor)
+    public static void EnsureNoChangePending(EditorUndoManager history)
     {
-        if (!editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             throw new CommandRefusedException("A level resource is still being reloaded; try again when it finishes.", PopupType.Info);
     }
 }

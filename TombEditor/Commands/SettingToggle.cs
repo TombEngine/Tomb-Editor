@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Settings;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands;
@@ -10,11 +11,12 @@ namespace TombEditor.Commands;
 internal static class SettingToggle
 {
     /// <summary>Turns a setting on or off and tells the views that the configuration changed.</summary>
-    /// <param name="editor">The editor.</param>
+    /// <param name="settings">The settings of the editor.</param>
+    /// <param name="announcer">Tells the views.</param>
     /// <param name="setting">The setting.</param>
-    public static void Toggle(Editor editor, SettingDescriptor<bool> setting)
+    public static void Toggle(ISettings settings, ISettingsAnnouncer announcer, SettingDescriptor<bool> setting)
     {
-        _ = editor.Settings.SetAsync(setting, !editor.Settings.Get(setting));
-        editor.ConfigurationChange();
+        _ = settings.SetAsync(setting, !settings.Get(setting));
+        announcer.AnnounceApplied();
     }
 }

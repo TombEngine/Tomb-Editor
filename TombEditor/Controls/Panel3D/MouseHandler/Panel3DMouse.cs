@@ -9,9 +9,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
-using TombEditor.Commands.Objects;
 using TombEditor.LevelFiles;
-using TombEditor.LevelResources;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
@@ -23,7 +22,7 @@ using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private const float RightClickThresholdSquared = 4.0f * 4.0f;
         private bool _rightClickPending;
@@ -53,8 +52,10 @@ namespace TombEditor.Controls.Panel3D
             // Click outside room
             if (_noSelectionConfirm)
             {
-                _editor.SelectedSectors = SectorSelection.None;
-                _editor.SelectedObject = null;
+                ISelectionService selection = _selection.Value;
+
+                selection.SelectSectors(SectorSelection.None);
+                selection.SelectObject(null);
 
                 // It gets already set on MouseMove, but it's better
                 // to prevent obscure errors and unwanted behavior later on.
@@ -201,7 +202,7 @@ namespace TombEditor.Controls.Panel3D
             if (HandleBrushWheelScroll(delta, location, ModifierKeys))
                 return;
 
-            Camera.Zoom(-delta * _editor.Settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
+            Camera.Zoom(-delta * _settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
             Invalidate();
         }
 
@@ -218,22 +219,24 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseDragAndDrop(DragEventArgs e)
         {
             // Check if we are done with all common file tasks
-            var filesToProcess = DroppedFiles.Open(_editor, e, this);
+            var filesToProcess = _droppedFiles.Open(e, this);
 
             if (filesToProcess == 0)
                 return;
 
             // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
-            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom));
+            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
             {
                 var newSectorPicking = (PickingResultSector)newPicking;
 
                 // Switch room if needed
-                if (newSectorPicking.Room != _editor.SelectedRoom)
-                    _editor.SelectedRoom = newSectorPicking.Room;
+                SelectRoom(newSectorPicking.Room);
+
+                Room room = _selection.Value.Room!;
+                LevelSettings settings = _document.Value.Level.Settings;
 
                 // Check for a single IWadObject.
                 var obj = e.Data.GetData(e.Data.GetFormats()[0]) as IWadObject;
@@ -248,13 +251,13 @@ namespace TombEditor.Controls.Panel3D
                     if (obj is ImportedGeometry)
                         instance = new ImportedGeometryInstance { Model = (ImportedGeometry)obj };
                     else if (obj is WadMoveable)
-                        instance = ItemInstance.FromItemType(new ItemType(((WadMoveable)obj).Id, _editor?.Level?.Settings));
+                        instance = ItemInstance.FromItemType(new ItemType(((WadMoveable)obj).Id, settings));
                     else if (obj is WadStatic)
-                        instance = ItemInstance.FromItemType(new ItemType(((WadStatic)obj).Id, _editor?.Level?.Settings));
+                        instance = ItemInstance.FromItemType(new ItemType(((WadStatic)obj).Id, settings));
 
                     // Put item from object browser
                     if (instance != null)
-                        ObjectPlacement.Place(_editor, instance, _editor.SelectedRoom, newSectorPicking.Pos);
+                        _edits.Placement.Place(instance, room, newSectorPicking.Pos);
                 }
                 else if (objArray != null && objArray.Length > 0)
                 {
@@ -267,18 +270,18 @@ namespace TombEditor.Controls.Panel3D
                         if (wadObj is ImportedGeometry importedGeo)
                             instance = new ImportedGeometryInstance { Model = importedGeo };
                         else if (wadObj is WadMoveable moveable)
-                            instance = ItemInstance.FromItemType(new ItemType(moveable.Id, _editor?.Level?.Settings));
+                            instance = ItemInstance.FromItemType(new ItemType(moveable.Id, settings));
                         else if (wadObj is WadStatic staticMesh)
-                            instance = ItemInstance.FromItemType(new ItemType(staticMesh.Id, _editor?.Level?.Settings));
+                            instance = ItemInstance.FromItemType(new ItemType(staticMesh.Id, settings));
 
                         if (instance != null)
                             instances.Add(instance);
                     }
 
                     if (instances.Count == 1)
-                        ObjectPlacement.Place(_editor, instances[0], _editor.SelectedRoom, newSectorPicking.Pos);
+                        _edits.Placement.Place(instances[0], room, newSectorPicking.Pos);
                     else if (instances.Count > 1)
-                        ObjectPlacement.Place(_editor, new ObjectGroup(instances), _editor.SelectedRoom, newSectorPicking.Pos);
+                        _edits.Placement.Place(new ObjectGroup(instances), room, newSectorPicking.Pos);
                 }
                 else if (filesToProcess != -1)
                 {
@@ -296,7 +299,7 @@ namespace TombEditor.Controls.Panel3D
                             continue;
                         }
 
-                        new ImportedGeometryFiles(_editor).Place(this, newSectorPicking.Pos, file);
+                        _edits.GeometryFiles.Place(this, newSectorPicking.Pos, file);
                     }
                 }
             }

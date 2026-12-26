@@ -5,13 +5,13 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
-using TombLib.Rendering;
 using TombLib.Wad;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Tests.Features.DockableViews.ContentBrowser;
 
@@ -26,9 +26,9 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(workspace).Attach(view, _ => { });
 
             try
             {
@@ -38,19 +38,19 @@ public sealed class ContentBrowserViewTests
 
                 void LoadWad()
                 {
-                    var settings = editor.Level.Settings;
+                    var settings = workspace.Level.Settings;
                     var wad = new Wad2 { GameVersion = settings.GameVersion };
                     wad.Statics.Add(id, new WadStatic(id));
                     settings.Wads.Clear();
                     settings.Wads.Add(InMemoryWad.Create(wad));
-                    editor.LoadedWadsChange(false);
+                    workspace.Document.AnnounceLoadedWadsChange(false);
                 }
 
                 LoadWad();
                 var item = model.AllItems.Single();
                 model.SetThumbnail(item, pixels);
-                editor.Settings.SetAsync(ViewportSettings.ShowExtraBlendingModes, !editor.Settings.Get(ViewportSettings.ShowExtraBlendingModes)).Wait();
-                editor.ConfigurationChange();
+                workspace.Settings.SetAsync(ViewportSettings.ShowExtraBlendingModes, !workspace.Settings.Get(ViewportSettings.ShowExtraBlendingModes)).Wait();
+                workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
                 Assert.AreSame(pixels, model.AllItems.Single().Thumbnail);
 
                 LoadWad();
@@ -58,8 +58,8 @@ public sealed class ContentBrowserViewTests
                 Assert.AreNotSame(item.WadObject, replacement.WadObject);
                 Assert.IsNull(replacement.Thumbnail);
                 model.SetThumbnail(replacement, pixels);
-                editor.Settings.SetAsync(ThemeSettings.Background3D, "#102030").Wait();
-                editor.ConfigurationChange();
+                workspace.Settings.SetAsync(ThemeSettings.Background3D, "#102030").Wait();
+                workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
                 Assert.IsNull(model.AllItems.Single().Thumbnail);
                 Assert.IsFalse(model.HasCachedThumbnail(replacement));
             }
@@ -76,9 +76,9 @@ public sealed class ContentBrowserViewTests
         StaUiThread.Run(() =>
         {
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-            var model = new ContentBrowserViewModel();
-            LevelSettings settings = editor.Level.Settings;
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
+            var model = workspace.MakePanel<ContentBrowserViewModel>();
+            LevelSettings settings = workspace.Level.Settings;
 
             settings.Wads.Clear();
             model.RefreshAssets(settings);
@@ -99,9 +99,9 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(workspace).Attach(view, _ => { });
             var model = (ContentBrowserViewModel)view.DataContext;
             var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
 
@@ -120,7 +120,7 @@ public sealed class ContentBrowserViewTests
 
                 string[] Selected() => [.. view.AssetListBox.SelectedItems.Cast<AssetItemViewModel>().Select(static item => item.Name).Order()];
                 void AssertChosen(string when) =>
-                    CollectionAssert.AreEqual(new[] { model.AllItems[1].WadObject, model.AllItems[2].WadObject }, editor.ChosenItems.ToArray(), when);
+                    CollectionAssert.AreEqual(new[] { model.AllItems[1].WadObject, model.AllItems[2].WadObject }, workspace.Picks.ChosenItems.ToArray(), when);
 
                 AssertChosen("Selected");
 
@@ -158,9 +158,9 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
-            view.AttachToEditor(editor, _ => { });
+            TestPanels.Of(workspace).Attach(view, _ => { });
             var model = (ContentBrowserViewModel)view.DataContext;
             var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
 
@@ -221,7 +221,7 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            var view = new ContentBrowserView { DataContext = new ContentBrowserViewModel { TileWidth = 100 } };
+            var view = new ContentBrowserView { DataContext = new ContentBrowserViewModel(new LocalizationService()) { TileWidth = 100 } };
             var items = Enumerable.Range(0, 100).Select(i => new AssetItemViewModel(
                 new WadStatic(new WadStaticId((uint)i)), $"Item {i}", AssetCategory.Statics, "Statics", "Test", false)).ToArray();
             var list = view.AssetListBox;

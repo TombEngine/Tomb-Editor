@@ -7,14 +7,13 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Windows.Interop;
 using TombEditor.Agent;
+using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.DependencyInjection;
-using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Composition;
@@ -68,14 +67,15 @@ public static class TombEditorAgentServiceCollectionExtensions
 
         services.AddSingleton(static provider => new TombEditorAgentSession(provider.GetRequiredService<AgentBridgeHost>(), provider.GetRequiredService<IUiDispatcher>()));
 
-        // The journal of the steps of an agent session, which edit.session-summary reads. The undo contributor attaches the history of the editor the first time it sees it, and the start of the
+        // The journal of the steps of an agent session, which edit.session-summary reads. The undo contributor attaches the history of the open level the first time it sees it, and the start of the
         // bridge makes the journal follow the session (the session depends on the command host, so it cannot be a dependency of a contributor).
         services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
         services.AddSingleton(static provider => new TombEditorAgentSteps(
             provider.GetRequiredService<AgentSessionJournal<UndoStepChanges>>(),
-            provider.GetRequiredService<EditorAccessor>()));
+            provider.GetRequiredService<ILevelSessionHost>()));
+
         // The backup of each level that an agent works on.
-        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
+        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<ICurrent<ILevelDocument>>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
             provider.GetRequiredService<ILevelSessionHost>(),

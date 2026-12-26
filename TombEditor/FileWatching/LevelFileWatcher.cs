@@ -12,17 +12,18 @@ namespace TombEditor.FileWatching;
 
 /// <summary>
 /// Watches the files that the settings of the level of one level session reference (textures, wads, sound catalogs and imported geometry) while the settings ask for files to be
-/// reloaded (<see cref="GeneralSettings.ReloadFilesAutomaticallyWhenChanged"/>), loads a changed file again and announces it with <see cref="LevelFileReloadedMessage"/> on the UI
-/// thread.
+/// reloaded (<see cref="GeneralSettings.ReloadFilesAutomaticallyWhenChanged"/>), loads a changed file again and announces the change of its list through the level document on
+/// the UI thread.
 /// </summary>
 /// <remarks>
 /// It is a service of the level session: the scope of a session makes one, which watches the files of its level from then on, and it ends with the session, which drops a reload
 /// that was still on its way. It follows the lists of the settings when new settings are applied (<see cref="LevelSettingsAppliedMessage"/>) and when the level document announces
-/// a change of a list that asks for its files to be watched (<see cref="LoadedTexturesChangedMessage.WatchFiles"/> and the like, heard on the channel of the session).
+/// a change of a list that asks for its files to be watched (<see cref="LoadedTexturesChangedMessage.WatchFiles"/> and the like), both heard on the channel of the session.
 /// </remarks>
 public sealed class LevelFileWatcher : IDisposable
 {
     private readonly LevelSession _session;
+    private readonly ILevelDocument _document;
     private readonly IMessenger _messenger;
     private readonly Action<Action>? _post;
     private readonly IDisposable _settingSubscription;
@@ -34,16 +35,18 @@ public sealed class LevelFileWatcher : IDisposable
     /// Initializes a new instance of the <see cref="LevelFileWatcher"/> class, which watches the files of the level at once when the settings ask for it.
     /// </summary>
     /// <param name="session">The level session, whose level settings name the files.</param>
+    /// <param name="document">The level document of the session, which announces a reload as a change of the level.</param>
     /// <param name="settings">The settings, whose switch turns the watching on and off.</param>
-    /// <param name="messenger">The messenger of the editor, on which a reload is announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes of the lists of files are heard.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, to which a reload is passed; without one, a reload runs on the thread of the watcher.</param>
-    public LevelFileWatcher(LevelSession session, ISettings settings, IMessenger messenger, IUiDispatcher? dispatcher = null)
+    public LevelFileWatcher(LevelSession session, ILevelDocument document, ISettings settings, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {
         _session = session;
+        _document = document;
         _messenger = messenger;
         _post = dispatcher is null ? null : action => dispatcher.Post(action);
 
-        _messenger.Register<LevelFileWatcher, LevelSettingsAppliedMessage>(this, static (watcher, message) => watcher.FollowAppliedSettings(message));
+        _messenger.RegisterInSession<LevelFileWatcher, LevelSettingsAppliedMessage>(this, session, static (watcher, message) => watcher.FollowAppliedSettings(message));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedTexturesChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedWadsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedSoundCatalogsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
@@ -83,10 +86,10 @@ public sealed class LevelFileWatcher : IDisposable
         }
 
         _watcher = new LevelSettingsWatcher(
-            (_, _) => Reloaded(LevelFileKind.Texture),
-            (_, _) => Reloaded(LevelFileKind.Wad),
-            (_, _) => Reloaded(LevelFileKind.SoundCatalog),
-            (_, _) => Reloaded(LevelFileKind.ImportedGeometry),
+            (_, _) => Announce(new LoadedTexturesChangedMessage(TextureToSelect: null, WatchFiles: false)),
+            (_, _) => Announce(new LoadedWadsChangedMessage(WatchFiles: false)),
+            (_, _) => Announce(new LoadedSoundCatalogsChangedMessage(WatchFiles: false)),
+            (_, _) => Announce(new LoadedImportedGeometriesChangedMessage(WatchFiles: true)), // The model may name other textures now.
             _post);
         Watch();
     }
@@ -107,9 +110,9 @@ public sealed class LevelFileWatcher : IDisposable
             Watch();
     }
 
-    private void Reloaded(LevelFileKind kind)
+    private void Announce<TChange>(TChange change) where TChange : class, ILevelChange
     {
         if (!_isDisposed)
-            _messenger.Send(new LevelFileReloadedMessage(kind));
+            _document.Announce(change);
     }
 }

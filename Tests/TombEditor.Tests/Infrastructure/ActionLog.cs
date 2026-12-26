@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
 using TestSupport;
+using TombEditor.Modes;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib.LevelData;
 
@@ -33,15 +34,15 @@ internal sealed class ActionLog(string folder, [CallerMemberName] string name = 
     public void Write(string title, Action<RoomStructureScenario> prepare, Func<RoomStructureScenario, object?> action, TRVersion.Game game = TRVersion.Game.TRNG)
     {
         using var scenario = new RoomStructureScenario(game);
-        Editor editor = scenario.Editor;
+        Workspace workspace = scenario.Workspace;
 
         prepare(scenario);
 
         foreach (Room room in scenario.Level.ExistingRooms)
-            room.Rebuild(!editor.ShouldRelight);
+            room.Rebuild(!workspace.Modes.ShouldRelight());
 
         _text.Append("== ").AppendLine(title);
-        _text.Append(ActionTrace.Of(editor, () => action(scenario)));
+        _text.Append(ActionTrace.Of(workspace, () => action(scenario)));
     }
 
     /// <summary>Compares what was written with the golden.</summary>

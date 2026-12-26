@@ -51,7 +51,7 @@ internal static class StrictCoreRuns
         using var strict = new DialogServiceScope(strict: true);
 
         CommandRunResult? result = null;
-        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure, asAgent: true));
+        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (workspace, _) => result = HostRuns.Run(workspace, id, argumentsJson, configure, asAgent: true));
 
         return CommandRunner.Run(
             commandCase,

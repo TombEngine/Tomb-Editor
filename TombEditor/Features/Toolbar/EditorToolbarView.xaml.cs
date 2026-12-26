@@ -4,10 +4,13 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using TombEditor.Composition;
+using TombEditor.Events;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.Icons;
-using TombLib.WPF.Dialogs;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Toolbar;
 
@@ -19,6 +22,10 @@ namespace TombEditor.Features.Toolbar;
 /// </summary>
 public partial class EditorToolbarView : UserControl
 {
+    private ISettings? _settings;
+    private ViewMessages? _messages;
+    private ICurrent<LevelWindows>? _windows;
+
     public EditorToolbarView()
     {
         InitializeComponent();
@@ -26,27 +33,41 @@ public partial class EditorToolbarView : UserControl
         Unloaded += OnUnloaded;
     }
 
+    /// <summary>Gives the toolbar its services. It builds its buttons and hears the messages each time that it is loaded, until it is unloaded.</summary>
+    /// <param name="settings">The settings, which hold the buttons.</param>
+    /// <param name="messages">Hands the messages to the toolbar.</param>
+    /// <param name="windows">Opens the window that chooses the buttons.</param>
+    internal void Attach(ISettings settings, ViewMessages messages, ICurrent<LevelWindows> windows)
+    {
+        _settings = settings;
+        _messages = messages;
+        _windows = windows;
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Editor.Instance.EditorEventRaised -= OnEditorEventRaised;
-        Editor.Instance.EditorEventRaised += OnEditorEventRaised;
+        // A move to another place of the layout loads the toolbar again.
+        _messages?.Stop(this);
+        _messages?.For(this).On<SettingsAppliedMessage>(static (toolbar, message) =>
+        {
+            if (message.UpdateToolbarLayout)
+                toolbar.BuildToolbar();
+        });
+
         BuildToolbar();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
-        => Editor.Instance.EditorEventRaised -= OnEditorEventRaised;
-
-    private void OnEditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.ConfigurationChangedEvent { UpdateToolbarLayout: true })
-            BuildToolbar();
-    }
+        => _messages?.Stop(this);
 
     /// <summary>Gets the dropdown that draws objects, once the toolbar was built with its button, or <see langword="null"/>.</summary>
     internal ContextMenu? DrawObjectsMenu { get; private set; }
 
     internal void BuildToolbar()
     {
+        if (_settings is null)
+            return;
+
         ToolBarTray.ToolBars.Clear();
         DrawObjectsMenu = null;
 
@@ -54,7 +75,7 @@ public partial class EditorToolbarView : UserControl
         var toolBar = new ToolBar();
         ToolBarTray.ToolBars.Add(toolBar);
 
-        foreach (var token in Editor.Instance.Settings.Get(UiStateSettings.ToolbarButtons))
+        foreach (var token in _settings.Get(UiStateSettings.ToolbarButtons))
         {
             if (token == ToolbarButtonRegistry.SeparatorToken)
             {
@@ -124,9 +145,10 @@ public partial class EditorToolbarView : UserControl
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
     {
-        // Edit the live UI_ToolbarButtons. Applying raises ConfigurationChangedEvent(UpdateToolbarLayout:
-        // true), which rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
-        var vm = new ToolBarLayoutWindowViewModel(Editor.Instance, ToolbarButtonRegistry.AllTokens.ToList());
-        DialogHost.Show(vm, Window.GetWindow(this));
+        // Edits the setting of the toolbar buttons; the message of the applied settings rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
+        if (_windows?.Value is not { } windows)
+            return;
+
+        windows.Show(windows.Create<ToolBarLayoutWindowViewModel>(ToolbarButtonRegistry.AllTokens.ToList()), Window.GetWindow(this));
     }
 }

@@ -92,7 +92,7 @@ public partial class TombEditorKeyContributorTests
             string file = Path.Combine(Path.GetTempPath(), "te-keys-" + Guid.NewGuid().ToString("N") + ".json");
             var services = new ServiceCollection();
 
-            services.AddTombEditor(static () => null, file);
+            services.AddTombEditor(keyBindingsFile: file);
 
             // The service is built from the declarations of the layout of the test, not of the contributor that the container has for the layout of this machine.
             using ServiceProvider provider = services.BuildServiceProvider();
@@ -116,7 +116,7 @@ public partial class TombEditorKeyContributorTests
             string file = Path.Combine(Path.GetTempPath(), "te-keys-" + Guid.NewGuid().ToString("N") + ".json");
             var services = new ServiceCollection();
 
-            services.AddTombEditor(static () => null, file);
+            services.AddTombEditor(keyBindingsFile: file);
 
             using ServiceProvider provider = services.BuildServiceProvider();
 

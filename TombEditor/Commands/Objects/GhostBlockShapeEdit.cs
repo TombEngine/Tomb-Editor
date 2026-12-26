@@ -1,9 +1,10 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
@@ -13,8 +14,10 @@ using TombLib.LevelData.SectorStructs;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>Changes the corner offsets and the diagonal of a ghost block for <c>objects.edit</c>. Every value is checked before anything changes, and the change is one undo step.</summary>
-/// <param name="editor">The editor whose level holds the ghost block.</param>
-internal sealed class GhostBlockShapeEdit(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+public sealed class GhostBlockShapeEdit(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     /// <summary>The names of the arguments that this edit takes.</summary>
     public static IReadOnlyList<string> ArgumentNames { get; } = ["floorCorners", "ceilingCorners", "floorSplit", "ceilingSplit", "floorStepHalf", "ceilingStepHalf", "wallHalf"];
@@ -22,6 +25,7 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
     /// <summary>Changes what the arguments give.</summary>
     /// <param name="ghostBlock">The ghost block.</param>
     /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <param name="triangles">Refuses new triangles that the arguments do not allow.</param>
     /// <returns>The names of the values that changed; empty when nothing did, and then no undo step was made.</returns>
     /// <exception cref="CommandInvalidArgumentsException">
     /// A height is not whole clicks in an engine that needs them, a step half is given for a surface without a diagonal, or a wall half has no diagonal or two that differ.
@@ -52,12 +56,12 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
         CheckTriangles(ghostBlock, floor, ceiling, wallHalf, triangles);
 
         // The step of the corner handles of the 3D view.
-        editor.UndoManager.PushGhostBlockTransformed(ghostBlock);
+        history.PushGhostBlockTransformed(ghostBlock);
         ghostBlock.SetShape(floor, ceiling, wallHalf);
-        editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
+        document.AnnounceObjectChange(ghostBlock, ObjectChangeType.Change);
 
         if (ghostBlock.Room is { } room)
-            editor.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
 
         return changed;
     }
@@ -156,6 +160,6 @@ internal sealed class GhostBlockShapeEdit(Editor editor)
     private void RequireWholeClicks(IEnumerable<int> offsets, string what, bool visualOffset)
     {
         foreach (int offset in offsets)
-            WholeClicks.Require(editor.Level, offset, what, visualOffset);
+            WholeClicks.Require(session.Level, offset, what, visualOffset);
     }
 }

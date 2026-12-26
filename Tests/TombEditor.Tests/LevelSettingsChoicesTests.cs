@@ -1,10 +1,9 @@
 using System.Windows;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.DockableViews.PalettePanel;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -19,63 +18,63 @@ public sealed class LevelSettingsChoicesTests
     [TestMethod]
     public void TheDefaultTexture_MarksTheLevelWhenItChanges()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var texture = new TextureArea { Texture = new LevelTexture(), TexCoord1 = new(64.0f, 0.0f), TexCoord2 = new(64.0f, 64.0f) };
 
-        AssertMarks(editor, false, () => editor.SetDefaultTexture(TextureArea.None));
-        AssertMarks(editor, true, () => editor.SetDefaultTexture(texture));
-        Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
-        AssertMarks(editor, false, () => editor.SetDefaultTexture(texture));
-        AssertMarks(editor, true, () => editor.SetDefaultTexture(TextureArea.None));
+        AssertMarks(workspace, false, () => workspace.Get<LevelSettingsChoices>().SetDefaultTexture(TextureArea.None));
+        AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetDefaultTexture(texture));
+        Assert.AreEqual(texture, workspace.Level.Settings.DefaultTexture);
+        AssertMarks(workspace, false, () => workspace.Get<LevelSettingsChoices>().SetDefaultTexture(texture));
+        AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetDefaultTexture(TextureArea.None));
     }
 
     [TestMethod]
     public void ThePalette_MarksTheLevelWhenItsColorsChange()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        List<ColorC> colors = [.. editor.Level.Settings.Palette];
+        using var workspace = Workspace.Create();
+        List<ColorC> colors = [.. workspace.Level.Settings.Palette];
 
-        AssertMarks(editor, false, () => editor.SetPalette([.. colors]));
+        AssertMarks(workspace, false, () => workspace.Get<LevelSettingsChoices>().SetPalette([.. colors]));
 
         colors[0] = new ColorC(1, 2, 3);
 
-        AssertMarks(editor, true, () => editor.SetPalette(colors));
-        Assert.AreEqual(new ColorC(1, 2, 3), editor.Level.Settings.Palette[0]);
+        AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetPalette(colors));
+        Assert.AreEqual(new ColorC(1, 2, 3), workspace.Level.Settings.Palette[0]);
     }
 
     [TestMethod]
     public void TheDefaultTextureAndThePalette_AreUndoSteps()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var texture = new TextureArea { Texture = new LevelTexture(), TexCoord1 = new(64.0f, 0.0f), TexCoord2 = new(64.0f, 64.0f) };
-        ColorC[] before = [.. editor.Level.Settings.Palette];
+        ColorC[] before = [.. workspace.Level.Settings.Palette];
         ColorC[] after = [new ColorC(1, 2, 3), .. before.Skip(1)];
 
-        editor.Level.Settings.Textures.Add((LevelTexture)texture.Texture);
-        editor.SetDefaultTexture(texture);
-        editor.SetPalette([.. after]);
+        workspace.Level.Settings.Textures.Add((LevelTexture)texture.Texture);
+        workspace.Get<LevelSettingsChoices>().SetDefaultTexture(texture);
+        workspace.Get<LevelSettingsChoices>().SetPalette([.. after]);
 
-        AssertMarks(editor, true, editor.UndoManager.Undo);
-        CollectionAssert.AreEqual(before, editor.Level.Settings.Palette);
-        Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
+        AssertMarks(workspace, true, workspace.Undo.Undo);
+        CollectionAssert.AreEqual(before, workspace.Level.Settings.Palette);
+        Assert.AreEqual(texture, workspace.Level.Settings.DefaultTexture);
 
-        AssertMarks(editor, true, editor.UndoManager.Undo);
-        Assert.AreEqual(TextureArea.None, editor.Level.Settings.DefaultTexture);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        AssertMarks(workspace, true, workspace.Undo.Undo);
+        Assert.AreEqual(TextureArea.None, workspace.Level.Settings.DefaultTexture);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
+        workspace.Undo.Redo();
 
-        Assert.AreEqual(texture, editor.Level.Settings.DefaultTexture);
-        CollectionAssert.AreEqual(after, editor.Level.Settings.Palette);
+        Assert.AreEqual(texture, workspace.Level.Settings.DefaultTexture);
+        CollectionAssert.AreEqual(after, workspace.Level.Settings.Palette);
 
         // The values are there already, so there is no step to undo but the two.
-        editor.SetDefaultTexture(texture);
-        editor.SetPalette([.. after]);
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
+        workspace.Get<LevelSettingsChoices>().SetDefaultTexture(texture);
+        workspace.Get<LevelSettingsChoices>().SetPalette([.. after]);
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -83,16 +82,17 @@ public sealed class LevelSettingsChoicesTests
     {
         DarkUiTestApplication.Install(Application.Current);
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var view = new PaletteView();
+        TestPanels.Of(workspace).Attach(view);
 
         try
         {
-            ColorC[] before = [.. editor.Level.Settings.Palette];
+            ColorC[] before = [.. workspace.Level.Settings.Palette];
 
             view.PaletteGridControl.LoadPalette([new ColorC(1, 2, 3), .. before.Skip(1)]);
-            editor.SetPalette(view.PaletteGridControl.Palette);
-            editor.UndoManager.Undo();
+            workspace.Get<LevelSettingsChoices>().SetPalette(view.PaletteGridControl.Palette);
+            workspace.Undo.Undo();
 
             CollectionAssert.AreEqual(before, view.PaletteGridControl.Palette.ToArray());
         }
@@ -107,18 +107,19 @@ public sealed class LevelSettingsChoicesTests
     {
         DarkUiTestApplication.Install(Application.Current);
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var view = new PaletteView();
+        TestPanels.Of(workspace).Attach(view);
 
         try
         {
-            AssertMarks(editor, false, () => editor.RaiseEvent(new Editor.ResetPaletteEvent()));
+            AssertMarks(workspace, false, view.ResetPalette);
 
             var other = Level.CreateSimpleLevel();
             other.Settings.Palette = [new ColorC(1, 2, 3), .. other.Settings.Palette];
 
-            AssertMarks(editor, false, () => editor.Level = other);
-            AssertMarks(editor, true, () => editor.RaiseEvent(new Editor.ResetPaletteEvent()));
+            AssertMarks(workspace, false, () => workspace.Open(other));
+            AssertMarks(workspace, true, view.ResetPalette);
             CollectionAssert.AreEqual(LevelSettings.LoadPalette(), other.Settings.Palette);
         }
         finally
@@ -132,28 +133,28 @@ public sealed class LevelSettingsChoicesTests
     {
         DarkUiTestApplication.Install(Application.Current);
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var view = new ContentBrowserView();
 
-        view.AttachToEditor(editor, static _ => { });
+        TestPanels.Of(workspace).Attach(view, static _ => { });
 
         try
         {
             var model = (ContentBrowserViewModel)view.DataContext;
-            var wad = new Wad2 { GameVersion = editor.Level.Settings.GameVersion };
+            var wad = new Wad2 { GameVersion = workspace.Level.Settings.GameVersion };
             var id = new WadStaticId(1);
 
             wad.Statics.Add(id, new WadStatic(id));
-            editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
-            editor.LoadedWadsChange(false);
+            workspace.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+            workspace.Document.AnnounceLoadedWadsChange(false);
 
             AssetItemViewModel item = model.AllItems.Single();
 
-            AssertMarks(editor, true, () => model.ToggleFavorite(item));
-            Assert.IsTrue(editor.Level.Settings.Favorites.Contains(item.FavoriteKey));
-            AssertMarks(editor, true, () => model.ToggleFavorite(item));
-            Assert.AreEqual(0, editor.Level.Settings.Favorites.Count);
-            AssertMarks(editor, false, () => editor.SetFavorite(item.FavoriteKey, false));
+            AssertMarks(workspace, true, () => model.ToggleFavorite(item));
+            Assert.IsTrue(workspace.Level.Settings.Favorites.Contains(item.FavoriteKey));
+            AssertMarks(workspace, true, () => model.ToggleFavorite(item));
+            Assert.AreEqual(0, workspace.Level.Settings.Favorites.Count);
+            AssertMarks(workspace, false, () => workspace.Get<LevelSettingsChoices>().SetFavorite(item.FavoriteKey, false));
         }
         finally
         {
@@ -164,29 +165,29 @@ public sealed class LevelSettingsChoicesTests
     [TestMethod]
     public void ANewLuaName_MarksTheLevelAndIsOneUndoStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var moveable = new MoveableInstance();
 
-        _ = editor.SelectedRoom.AddObject(editor.Level, moveable);
+        _ = workspace.Room.AddObject(workspace.Level, moveable);
 
-        AssertMarks(editor, true, () => LuaNamesUndoInstance.GenerateMissing(editor, moveable));
+        AssertMarks(workspace, true, () => LuaNamesUndoInstance.GenerateMissing(workspace.Undo, moveable));
 
         string name = moveable.LuaName;
 
         Assert.IsFalse(string.IsNullOrEmpty(name));
-        AssertMarks(editor, false, () => LuaNamesUndoInstance.GenerateMissing(editor, moveable));
+        AssertMarks(workspace, false, () => LuaNamesUndoInstance.GenerateMissing(workspace.Undo, moveable));
         Assert.AreEqual(name, moveable.LuaName);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(string.IsNullOrEmpty(moveable.LuaName));
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
-    private static void AssertMarks(Editor editor, bool expected, Action action)
+    private static void AssertMarks(Workspace workspace, bool expected, Action action)
     {
-        editor.HasUnsavedChanges = false;
+        workspace.Document.MarkSaved();
         action();
-        Assert.AreEqual(expected, editor.HasUnsavedChanges);
+        Assert.AreEqual(expected, workspace.Document.HasUnsavedChanges);
     }
 }

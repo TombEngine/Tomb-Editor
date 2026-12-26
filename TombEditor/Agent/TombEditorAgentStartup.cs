@@ -5,7 +5,7 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
-using TombEditor.Composition;
+using TombEditor.LevelFiles;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 
@@ -59,8 +59,8 @@ public static class TombEditorAgentStartup
         session.Attach();
 
         // The entry of this window in the list of the running instances names its level from the first write on.
-        if (provider.GetRequiredService<EditorAccessor>() is { IsAvailable: true } editor)
-            FollowLevelFile(controller.Bridge, editor.Current);
+        if (provider.GetRequiredService<OpenLevelFile>() is { IsLevelOpen: true } level)
+            FollowLevelFile(controller.Bridge, level);
 
         // The agent settings file of the suite is shared with the other tools and the other windows: their writes reach this window through the watcher.
         controller.Settings.StartWatching();
@@ -70,19 +70,8 @@ public static class TombEditorAgentStartup
     }
 
     // The list of the running instances shows the level file of this window, so an agent can tell two editors apart. A new level has no file until it is saved.
-    private static void FollowLevelFile(AgentBridgeHost bridge, Editor editor)
-    {
-        void Update()
-            => bridge.Document = editor.Level?.Settings.LevelFilePath is { Length: > 0 } path ? path : null;
-
-        Update();
-
-        editor.EditorEventRaised += change =>
-        {
-            if (change is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
-                Update();
-        };
-    }
+    private static void FollowLevelFile(AgentBridgeHost bridge, OpenLevelFile level)
+        => level.Follow(path => bridge.Document = path is { Length: > 0 } ? path : null);
 
     private static async Task StopAsync(AgentToolController controller)
     {

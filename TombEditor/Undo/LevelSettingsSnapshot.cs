@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using NLog;
+using TombEditor.Documents;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -283,7 +284,7 @@ public sealed class LevelSettingsSnapshot
     }
 
     /// <summary>
-    /// Applies the settings of the snapshot to the editor, raising the same events as a change of the level settings, and then puts
+    /// Applies the settings of the snapshot to the level, with the same messages as a change of the level settings, and then puts
     /// back the faces, models and animated texture frames that were destroyed.
     /// </summary>
     /// <param name="undo">The undo history of the level, whose level document applies the settings and announces what came back.</param>
@@ -299,7 +300,7 @@ public sealed class LevelSettingsSnapshot
             cleared.Instance.Model = cleared.Model;
 
             if (cleared.Instance.Room is not null)
-                undo.Changes.ObjectChange(cleared.Instance, ObjectChangeType.Change);
+                undo.Document.AnnounceObjectChange(cleared.Instance, ObjectChangeType.Change);
         }
 
         RestoreFaces(undo);
@@ -365,7 +366,7 @@ public sealed class LevelSettingsSnapshot
             Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (var room in restoredRooms)
-                undo.Changes.RoomTextureChange(room);
+                undo.Document.AnnounceRoomTextureChange(room);
         }
         finally
         {
@@ -402,7 +403,7 @@ public sealed class LevelSettingsSnapshot
         }
 
         if (changed)
-            undo.Changes.AnimatedTexturesChange();
+            undo.Document.AnnounceAnimatedTexturesChange();
     }
 
     // Puts the original object back wherever it is not live any more, with the values of its copy. The copy of a live resource stays,

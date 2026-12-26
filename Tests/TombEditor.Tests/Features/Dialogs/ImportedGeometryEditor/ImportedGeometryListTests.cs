@@ -11,7 +11,6 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.WPF.Services.Abstract;
-using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.Features.Dialogs.ImportedGeometryEditor;
 
@@ -26,13 +25,13 @@ public class ImportedGeometryListTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var settings = rig.Editor.Level.Settings;
+            var settings = rig.Workspace.Level.Settings;
             var geometry = new ImportedGeometry();
 
             settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Before", Path = "missing.obj" });
             settings.ImportedGeometries.Add(geometry);
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance { Model = geometry }, settings, editor: rig.Editor);
+            var viewModel = rig.Workspace.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance { Model = geometry }, settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -52,14 +51,14 @@ public class ImportedGeometryListTests
 
             Assert.AreEqual("Before", settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name, "The level changes with OK only.");
 
-            rig.Editor.UpdateLevelSettingsWithUndo(viewModel.NewLevelSettings);
+            rig.Workspace.Undo.UpdateLevelSettingsWithUndo(viewModel.NewLevelSettings);
 
-            Assert.AreEqual("After", rig.Editor.Level.Settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name);
+            Assert.AreEqual("After", rig.Workspace.Level.Settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name);
 
-            rig.Editor.UndoManager.Undo();
+            rig.Workspace.Undo.Undo();
 
-            Assert.AreEqual("Before", rig.Editor.Level.Settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name);
-            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
+            Assert.AreEqual("Before", rig.Workspace.Level.Settings.ImportedGeometryFromID(geometry.UniqueID).Info.Name);
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
 
             viewModel.Dispose();
         });
@@ -73,7 +72,7 @@ public class ImportedGeometryListTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var settings = rig.Editor.Level.Settings;
+            var settings = rig.Workspace.Level.Settings;
 
             settings.ImportedGeometries.Clear();
 
@@ -85,7 +84,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Workspace.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -115,7 +114,7 @@ public class ImportedGeometryListTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var settings = rig.Editor.Level.Settings;
+            var settings = rig.Workspace.Level.Settings;
 
             Mock.Get(scope.Messages).SetReturnsDefault(true);
             settings.ImportedGeometries.Clear();
@@ -128,7 +127,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Workspace.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -153,7 +152,7 @@ public class ImportedGeometryListTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var settings = rig.Editor.Level.Settings;
+            var settings = rig.Workspace.Level.Settings;
 
             for (int index = 0; index < 200; index++)
             {
@@ -163,7 +162,7 @@ public class ImportedGeometryListTests
                 settings.ImportedGeometries.Add(geometry);
             }
 
-            var viewModel = new ImportedGeometryWindowViewModel(new ImportedGeometryInstance(), settings, editor: rig.Editor);
+            var viewModel = rig.Workspace.MakeWindow<ImportedGeometryWindowViewModel>(new ImportedGeometryInstance(), settings);
             var view = new ImportedGeometryWindow();
 
             using (new ShownView(view, viewModel))
@@ -188,17 +187,17 @@ public class ImportedGeometryListTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            var settings = rig.Editor.Level.Settings.Clone();
+            var settings = rig.Workspace.Level.Settings.Clone();
             var geometry = new ImportedGeometry();
 
             settings.ImportedGeometries.Clear();
             settings.ImportedGeometryUpdate(geometry, ImportedGeometryInfo.Default with { Name = "Model", Path = "missing.obj" });
             settings.ImportedGeometries.Add(geometry);
 
-            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, new ResourceReplacement(rig.Editor))];
+            ObservableCollection<ImportedGeometryRow> rows = [new ImportedGeometryRow(settings, geometry, rig.Workspace.Get<ResourceReplacement>())];
             var messages = new AnsweringMessageService(yes);
 
-            new ImportedGeometryListEditor(settings, rows, rig.Editor, new Mock<IDialogService>().Object, messages).Delete(rows.ToList());
+            new ImportedGeometryListEditor(settings, rows, rig.Workspace.Settings, rig.Workspace.Get<ResourceReplacement>(), new Mock<IDialogService>().Object, messages).Delete(rows.ToList());
 
             Assert.AreEqual(1, messages.Questions);
             Assert.AreEqual(yes ? 0 : 1, rows.Count);

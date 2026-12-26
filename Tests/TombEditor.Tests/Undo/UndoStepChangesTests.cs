@@ -1,6 +1,6 @@
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Undo;
 
@@ -15,18 +15,18 @@ public class UndoStepChangesTests
     [TestMethod]
     public void AnObjectThatTheStepCreatedOrDeletedIsCountedByTheDirectionOfItsInstance_AndABatchIsReadInstanceByInstance()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        Room room = editor.Level.Rooms[0]!;
+        using var workspace = Workspace.Create();
+        Room room = workspace.Level.Rooms[0]!;
         var added = new MoveableInstance();
         var deleted = new MoveableInstance();
 
-        room.AddObject(editor.Level, added);
-        room.AddObject(editor.Level, deleted);
+        room.AddObject(workspace.Level, added);
+        room.AddObject(workspace.Level, deleted);
 
-        var batch = new EditorUndoRedoBatch(editor.UndoManager, [new TransformObjectUndoInstance(editor.UndoManager, added)]);
+        var batch = new EditorUndoRedoBatch(workspace.Undo, [new TransformObjectUndoInstance(workspace.Undo, added)]);
         UndoStepChanges changes = UndoStepChanges.Of(
-            [[new AddRemoveObjectUndoInstance(editor.UndoManager, added, created: true)], [new AddRemoveObjectUndoInstance(editor.UndoManager, deleted, created: false), batch]],
-            editor.Level);
+            [[new AddRemoveObjectUndoInstance(workspace.Undo, added, created: true)], [new AddRemoveObjectUndoInstance(workspace.Undo, deleted, created: false), batch]],
+            workspace.Level);
 
         CollectionAssert.AreEqual(
             new[] { new UndoChangeCount(UndoChangeKind.ObjectsAdded, 1), new UndoChangeCount(UndoChangeKind.ObjectsDeleted, 1), new UndoChangeCount(UndoChangeKind.ObjectsMoved, 1) },
@@ -37,8 +37,8 @@ public class UndoStepChangesTests
     [TestMethod]
     public void TheRoomsOfAMoveAreListedInTheOrderOfTheirSlots_AndARoomThatIsNotInTheLevelComesLastWithoutASlot()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        Level level = editor.Level;
+        using var workspace = Workspace.Create();
+        Level level = workspace.Level;
         Room first = level.Rooms[0]!;
         var second = new Room(level, 4, 4, level.Settings.DefaultAmbientLight, "Second") { Position = new VectorInt3(20, 0, 20) };
         var outside = new Room(level, 4, 4, level.Settings.DefaultAmbientLight, "Outside");
@@ -46,7 +46,7 @@ public class UndoStepChangesTests
         level.AssignRoomToFree(second);
 
         UndoStepChanges changes = UndoStepChanges.Of(
-            [[new GeometryUndoInstance(editor.UndoManager, outside), new MoveRoomsUndoInstance(editor.UndoManager, [second, first], new VectorInt3(1, 0, 0))]],
+            [[new GeometryUndoInstance(workspace.Undo, outside), new MoveRoomsUndoInstance(workspace.Undo, [second, first], new VectorInt3(1, 0, 0))]],
             level);
 
         CollectionAssert.AreEqual(

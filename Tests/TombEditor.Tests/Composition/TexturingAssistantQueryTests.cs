@@ -9,6 +9,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData.Analysis.Texturing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -57,11 +58,11 @@ public class TexturingAssistantQueryTests
     {
         string path = Save("tiles.png", TexturePictures.ColoredTiles(256, 128, 64));
 
-        (TextureTilesResult tiles, string fingerprint) = WithFixture(editor =>
+        (TextureTilesResult tiles, string fingerprint) = WithFixture(workspace =>
         {
-            int texture = Load(editor, path);
+            int texture = Load(workspace, path);
 
-            return (Run<TextureTilesResult>(editor, TexturingAssistantCommandIds.Tiles, "{\"texture\": " + texture + "}"), TextureListFingerprint(editor));
+            return (Run<TextureTilesResult>(workspace, TexturingAssistantCommandIds.Tiles, "{\"texture\": " + texture + "}"), TextureListFingerprint(workspace));
         });
 
         Assert.AreEqual((64, TileSizeSource.Detected), (tiles.TileSize, tiles.TileSizeSource));
@@ -77,13 +78,13 @@ public class TexturingAssistantQueryTests
     {
         string path = Save("paged.png", TexturePictures.ColoredTiles(256, 128, 64));
 
-        (TextureTilesResult page, TextureTilesResult listed) = WithFixture(editor =>
+        (TextureTilesResult page, TextureTilesResult listed) = WithFixture(workspace =>
         {
-            int texture = Load(editor, path);
+            int texture = Load(workspace, path);
             string start = "{\"texture\": " + texture + ", \"tileSize\": 64, \"joins\": false";
 
-            return (Run<TextureTilesResult>(editor, TexturingAssistantCommandIds.Tiles, start + ", \"offset\": 2, \"limit\": 3}"),
-                Run<TextureTilesResult>(editor, TexturingAssistantCommandIds.Tiles, start + ", \"tiles\": [5, 1], \"offset\": 4}"));
+            return (Run<TextureTilesResult>(workspace, TexturingAssistantCommandIds.Tiles, start + ", \"offset\": 2, \"limit\": 3}"),
+                Run<TextureTilesResult>(workspace, TexturingAssistantCommandIds.Tiles, start + ", \"tiles\": [5, 1], \"offset\": 4}"));
         });
 
         Assert.AreEqual((8, 2, 3), (page.Total, page.Offset, page.Remaining));
@@ -97,23 +98,23 @@ public class TexturingAssistantQueryTests
     {
         string path = Save("pattern.png", TexturePictures.Patterned(64, 64, 64));
 
-        (TextureCheckResult first, TextureCheckResult second, int steps, int texture) = WithFixture(editor =>
+        (TextureCheckResult first, TextureCheckResult second, int steps, int texture) = WithFixture(workspace =>
         {
-            int index = Load(editor, path);
+            int index = Load(workspace, path);
             string tile = "{\"texture\": " + index + ", \"tile\": 0";
 
-            _ = Run<TexturingResult>(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5) + "], \"texture\": " + tile + "}, \"uvMode\": \"raw\"}");
-            _ = Run<TexturingResult>(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(3, 3) + "], \"texture\": " + tile + ", \"quarterTurns\": 1}, \"uvMode\": \"raw\"}");
+            _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5) + "], \"texture\": " + tile + "}, \"uvMode\": \"raw\"}");
+            _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(3, 3) + "], \"texture\": " + tile + ", \"quarterTurns\": 1}, \"uvMode\": \"raw\"}");
 
             // The second triangle of a flat floor is no face of its own, so what it stores is not checked.
-            _ = Run<TexturingResult>(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5).Replace("\"floor\"", "\"floor_Triangle2\"", StringComparison.Ordinal) + "], \"texture\": " + tile + ", \"quarterTurns\": 3}, \"uvMode\": \"raw\"}");
+            _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5).Replace("\"floor\"", "\"floor_Triangle2\"", StringComparison.Ordinal) + "], \"texture\": " + tile + ", \"quarterTurns\": 3}, \"uvMode\": \"raw\"}");
 
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
             const string Arguments = "{\"rooms\": [0], \"area\": {\"x0\": 1, \"z0\": 8, \"x1\": 5, \"z1\": 8}, \"kinds\": [\"turned\"]}";
-            TextureCheckResult check = Run<TextureCheckResult>(editor, TexturingAssistantCommandIds.Check, Arguments);
-            TextureCheckResult again = Run<TextureCheckResult>(editor, TexturingAssistantCommandIds.Check, Arguments);
+            TextureCheckResult check = Run<TextureCheckResult>(workspace, TexturingAssistantCommandIds.Check, Arguments);
+            TextureCheckResult again = Run<TextureCheckResult>(workspace, TexturingAssistantCommandIds.Check, Arguments);
 
-            return (check, again, editor.UndoManager.Bridge.History.UndoDescriptions.Count - before, index);
+            return (check, again, workspace.Undo.Bridge.History.UndoDescriptions.Count - before, index);
         });
 
         TextureFindingInfo finding = first.Findings.Single();
@@ -129,14 +130,14 @@ public class TexturingAssistantQueryTests
     [TestMethod]
     public void TheQueriesRefuseATextureARoomAnAreaOfSeveralRoomsAndRatiosThatDoNotExist()
     {
-        CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
+        CommandRunOutcome[] outcomes = WithFixture(static workspace => new[]
         {
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Tiles, "{\"texture\": 99}", asAgent: true).Outcome,
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Tiles, "{\"texture\": 0, \"tiles\": [1000]}", asAgent: true).Outcome,
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Check, "{\"rooms\": [99]}", asAgent: true).Outcome,
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Check, "{\"rooms\": [0, 1], \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Check, "{\"stretchRatio\": 1.0}", asAgent: true).Outcome,
-            HostRuns.Run(editor, TexturingAssistantCommandIds.Check, "{\"kinds\": []}", asAgent: true).Outcome
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Tiles, "{\"texture\": 99}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Tiles, "{\"texture\": 0, \"tiles\": [1000]}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Check, "{\"rooms\": [99]}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Check, "{\"rooms\": [0, 1], \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Check, "{\"stretchRatio\": 1.0}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, TexturingAssistantCommandIds.Check, "{\"kinds\": []}", asAgent: true).Outcome
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 6).ToArray(), outcomes);
@@ -146,9 +147,9 @@ public class TexturingAssistantQueryTests
     private static string Floors(int x0, int x1)
         => string.Join(", ", Enumerable.Range(x0, x1 - x0 + 1).Select(static x => "{\"x\": " + x + ", \"z\": " + FloorRow + ", \"face\": \"floor\"}"));
 
-    private static int Load(Editor editor, string path)
+    private static int Load(Workspace workspace, string path)
     {
-        LoadTexturesResult loaded = Run<LoadTexturesResult>(editor, TexturingCommandIds.Load, "{\"paths\": [" + JsonSerializer.Serialize(path) + "]}");
+        LoadTexturesResult loaded = Run<LoadTexturesResult>(workspace, TexturingCommandIds.Load, "{\"paths\": [" + JsonSerializer.Serialize(path) + "]}");
 
         return loaded.Loaded.Single().Index;
     }
@@ -163,22 +164,22 @@ public class TexturingAssistantQueryTests
         return path;
     }
 
-    private static string TextureListFingerprint(Editor editor)
-        => Run<TextureListResult>(editor, LevelInfoCommandIds.ListTextures, null).Fingerprint;
+    private static string TextureListFingerprint(Workspace workspace)
+        => Run<TextureListResult>(workspace, LevelInfoCommandIds.ListTextures, null).Fingerprint;
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
 
         return run.ReadValue<T>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

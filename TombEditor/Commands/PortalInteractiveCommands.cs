@@ -1,34 +1,39 @@
 #nullable enable
 
 using System;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
 
 /// <summary>The bodies of the interactive commands that change the selected portal, which the Sectors group claims. Without a selected portal they ask for one.</summary>
-internal static class PortalInteractiveCommands
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+/// <param name="portals">Changes portals.</param>
+internal sealed class PortalInteractiveCommands(LevelSession session, ISelectionService selection, INotificationService notifications, RoomPortals portals)
 {
     /// <summary>Sets the opacity of the selected portal.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="opacity">The opacity.</param>
-    public static void SetOpacity(Editor editor, PortalOpacity opacity)
-        => Change(editor, portal => new RoomPortals(editor).SetOpacity(portal, opacity));
+    public void SetOpacity(PortalOpacity opacity)
+        => Change(portal => portals.SetOpacity(portal, opacity));
 
     /// <summary>Makes the selected portal a classic mirror, or no mirror when it is one, in a game that has the effect.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ToggleClassicMirror(Editor editor)
+    public void ToggleClassicMirror()
     {
-        if (InteractiveChecks.IsSupported(editor, editor.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
-            Change(editor, new RoomPortals(editor).ToggleClassicMirror);
+        if (InteractiveChecks.IsSupported(notifications, session.Level.Settings.Engine.Objects.HasPortalMirror, "Classic mirror effect"))
+            Change(portals.ToggleClassicMirror);
     }
 
-    private static void Change(Editor editor, Action<PortalInstance> change)
+    private void Change(Action<PortalInstance> change)
     {
-        if (editor.SelectedObject is PortalInstance portal)
+        if (selection.Object is PortalInstance portal)
             change(portal);
         else
-            editor.SendMessage("No portal selected.", PopupType.Error);
+            notifications.NotifyOrClear("No portal selected.", PopupType.Error);
     }
 }

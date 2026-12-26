@@ -6,9 +6,9 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -76,7 +76,7 @@ public class BlueprintCommandTests
         WithRig(rig =>
         {
             BuildRoomResult built = rig.Run(BlueprintCommandIds.Build, Json(new { blueprint = NewRoom, x = 40, y = 512, z = 40, name = "Built" })).ReadValue<BuildRoomResult>()!;
-            Room room = rig.Editor.Level.Rooms[built.Room]!;
+            Room room = rig.Workspace.Level.Rooms[built.Room]!;
 
             Assert.IsTrue(built.Built);
             Assert.AreEqual("Built", room.Name);
@@ -145,7 +145,7 @@ public class BlueprintCommandTests
     {
         WithRig(rig =>
         {
-            Level level = rig.Editor.Level;
+            Level level = rig.Workspace.Level;
             int slot = Array.FindIndex(level.Rooms, static room => room is null);
 
             // 33 sectors on x, over the limit of 32 of the classic engines, as an old level or a merge of rooms can have.
@@ -207,11 +207,11 @@ public class BlueprintCommandTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+                (Workspace workspace, FixtureHandles handles) = FixtureWorkspace.Create(kind);
 
                 try
                 {
-                    using var rig = new BlueprintRig(editor, handles);
+                    using var rig = new BlueprintRig(workspace, handles);
 
                     body(rig);
 
@@ -219,28 +219,28 @@ public class BlueprintCommandTests
                 }
                 finally
                 {
-                    editor.Dispose();
+                    workspace.Dispose();
                 }
             });
 
-    /// <summary>An editor over the fixture with a command host: the agent runner for the commands and the runner of the surfaces for the undo.</summary>
+    /// <summary>A workspace over the fixture with a command host: the agent runner for the commands and the runner of the surfaces for the undo.</summary>
     private sealed class BlueprintRig : IDisposable
     {
         private readonly GroupHostRig _rig;
 
-        public BlueprintRig(Editor editor, FixtureHandles handles)
+        public BlueprintRig(Workspace workspace, FixtureHandles handles)
         {
-            Editor = editor;
+            Workspace = workspace;
             Handles = handles;
-            _rig = GroupHostRig.Create(editor);
+            _rig = GroupHostRig.Create(workspace);
         }
 
-        public Editor Editor { get; }
+        public Workspace Workspace { get; }
 
         public FixtureHandles Handles { get; }
 
         public int UndoSteps
-            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            => Workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         public CommandRunResult Run(string id, string? argumentsJson = null)
             => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
@@ -249,7 +249,7 @@ public class BlueprintCommandTests
             => _rig.Run(id, argumentsJson);
 
         public string Dump()
-            => LevelTextDump.Create(Editor.Level, LevelDumpOptions.WithoutUiState);
+            => LevelTextDump.Create(Workspace.Level, LevelDumpOptions.WithoutUiState);
 
         public void Dispose()
             => _rig.Dispose();

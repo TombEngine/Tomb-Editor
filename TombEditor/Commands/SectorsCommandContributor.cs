@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
@@ -17,18 +15,17 @@ namespace TombEditor.Commands;
 /// </summary>
 public sealed class SectorsCommandContributor : CommandGroupContributor
 {
-    private readonly ISectorServices _services;
+    private readonly ICurrent<AgentSectorServices> _services;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorsCommandContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
+    /// <param name="runner">Runs the interactive commands.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-    /// <param name="services">The cores of the sector commands.</param>
+    /// <param name="services">The cores of the sector commands for an agent, of the level that is open when a command runs.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
-    public SectorsCommandContributor(EditorAccessor editor, InteractiveCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : base(CommandGroupClaim.OfTypes(CommandType.Sectors).Including(["ToggleClassicPortalMirror", .. PortalOpacityCommandIds]), editor, states, text, getWindowOwner)
+    public SectorsCommandContributor(InteractiveCommandRunner runner, InteractiveCommandStates states, ICurrent<AgentSectorServices> services, ILocalizationService? text = null)
+        : base(CommandGroupClaim.OfTypes(CommandType.Sectors).Including(["ToggleClassicPortalMirror", .. PortalOpacityCommandIds]), runner, states, text)
         => _services = services;
 
     /// <summary>
@@ -46,10 +43,10 @@ public sealed class SectorsCommandContributor : CommandGroupContributor
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<GetSectorsArguments, SectorsResult>(SectorCommandIds.Get, "Sectors.Get", _services.Get);
-        yield return Core<SetSectorKindArguments, SectorEditResult>(SectorCommandIds.SetKind, "Sectors.SetKind", _services.SetKind);
-        yield return Core<SetSectorFlagArguments, SectorEditResult>(SectorCommandIds.SetFlag, "Sectors.SetFlag", _services.SetFlag);
-        yield return Core<SetDiagonalArguments, SectorEditResult>(SectorCommandIds.SetDiagonal, "Sectors.SetDiagonal", _services.SetDiagonal);
-        yield return Core<SectorAreaArguments, SectorEditResult>(SectorCommandIds.ToggleForceFloorSolid, "Sectors.ToggleForceFloorSolid", _services.ToggleForceFloorSolid);
+        yield return Query<GetSectorsArguments, SectorsResult>(SectorCommandIds.Get, "Sectors.Get", arguments => _services.Value.Get(arguments));
+        yield return Core<SetSectorKindArguments, SectorEditResult>(SectorCommandIds.SetKind, "Sectors.SetKind", arguments => _services.Value.SetKind(arguments));
+        yield return Core<SetSectorFlagArguments, SectorEditResult>(SectorCommandIds.SetFlag, "Sectors.SetFlag", arguments => _services.Value.SetFlag(arguments));
+        yield return Core<SetDiagonalArguments, SectorEditResult>(SectorCommandIds.SetDiagonal, "Sectors.SetDiagonal", arguments => _services.Value.SetDiagonal(arguments));
+        yield return Core<SectorAreaArguments, SectorEditResult>(SectorCommandIds.ToggleForceFloorSolid, "Sectors.ToggleForceFloorSolid", arguments => _services.Value.ToggleForceFloorSolid(arguments));
     }
 }

@@ -5,7 +5,10 @@ using System;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Documents;
 using TombEditor.Objects;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
@@ -13,30 +16,50 @@ using TombLib.WPF.Input;
 
 namespace TombEditor
 {
-    public class Gizmo : BaseGizmo
+    internal class Gizmo : BaseGizmo
     {
-        private readonly Editor _editor;
-        private readonly ObjectTransforms _transforms;
+        private readonly ICurrent<ISelectionService> _selection;
+        private readonly ICurrent<ObjectTransforms> _transforms;
+        private readonly ICurrent<EditorUndoManager> _history;
+        private readonly ICurrent<ILevelDocument> _document;
         private readonly Func<Panel3DSettings> _view;
 
         // What the drag changes, as it was at the press; null once the drag has pushed it.
         private EditorUndoRedoInstance? _undoStep;
 
-        internal Gizmo(Editor editor, Func<Panel3DSettings> view)
+        /// <summary>Initializes a new instance of the <see cref="Gizmo"/> class.</summary>
+        /// <param name="selection">The selection of the open level.</param>
+        /// <param name="transforms">Moves, turns and scales the objects of the open level.</param>
+        /// <param name="history">The undo history of the open level.</param>
+        /// <param name="document">The document of the open level, with the step height.</param>
+        /// <param name="view">Reads the settings of the view.</param>
+        public Gizmo(
+            ICurrent<ISelectionService> selection,
+            ICurrent<ObjectTransforms> transforms,
+            ICurrent<EditorUndoManager> history,
+            ICurrent<ILevelDocument> document,
+            Func<Panel3DSettings> view)
         {
-            _editor = editor;
-            _transforms = new ObjectTransforms(editor);
+            _selection = selection;
+            _transforms = transforms;
+            _history = history;
+            _document = document;
             _view = view;
         }
+
+        private ObjectInstance? Selected
+            => _selection.Value.Object;
 
         /// <summary>Starts a drag of the selected object. The drag is one undo step, which is pushed when the object changes for the first time: a click on the gizmo leaves none.</summary>
         /// <param name="picking">The picked part of the gizmo.</param>
         internal void BeginDrag(PickingResultGizmo picking)
         {
-            _undoStep = _editor.SelectedObject switch
+            EditorUndoManager history = _history.Value;
+
+            _undoStep = Selected switch
             {
-                PositionBasedObjectInstance instance => _editor.UndoManager.CreateObjectTransformed(instance),
-                GhostBlockInstance ghost => new TransformGhostBlockUndoInstance(_editor.UndoManager, ghost),
+                PositionBasedObjectInstance instance => history.CreateObjectTransformed(instance),
+                GhostBlockInstance ghost => new TransformGhostBlockUndoInstance(history, ghost),
                 _ => null
             };
 
@@ -49,12 +72,12 @@ namespace TombEditor
                 return;
 
             _undoStep = null;
-            _editor.UndoManager.Push(step);
+            _history.Value.Push(step);
         }
 
         protected override void GizmoMove(Vector3 newPos)
         {
-            if (_editor.SelectedObject is not PositionBasedObjectInstance instance)
+            if (Selected is not PositionBasedObjectInstance instance)
                 return;
 
             Keys modifiers = KeyboardState.ModifierKeys;
@@ -63,7 +86,7 @@ namespace TombEditor
                 : modifiers.HasFlag(Keys.Shift) ? new Vector3(64.0f)
                 : new Vector3(512.0f, 128.0f, 512.0f);
 
-            _transforms.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
+            _transforms.Value.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
         }
 
         private float RotationQuanization(bool smoothByDefault = true)
@@ -98,21 +121,21 @@ namespace TombEditor
 
         private bool DisableCustomRotation()
         {
-            if (_editor.SelectedObject is MoveableInstance obj)
+            if (Selected is MoveableInstance obj)
             {
-                return !TrCatalog.IsFreelyRotateable(_editor.Level.Settings.GameVersion, obj.WadObjectId.TypeId);
+                return !TrCatalog.IsFreelyRotateable(_document.Value.Level.Settings.GameVersion, obj.WadObjectId.TypeId);
             }
             else
                 return false;
         }
 
-        private bool DisableCustomScale => (_editor.SelectedObject is StaticInstance || (_editor.SelectedObject is ObjectGroup grp && grp.Any(o => o is StaticInstance))) &&
-                                           !_editor.Level.Settings.Engine.Objects.HasStaticScale;
+        private static bool HasStatic(ObjectInstance? selected)
+            => selected is StaticInstance || (selected is ObjectGroup grp && grp.Any(o => o is StaticInstance));
 
-        private bool SmoothRotationPreference => !(_editor.SelectedObject is ObjectGroup ||
-                                                   _editor.SelectedObject is MoveableInstance ||
-                                                   _editor.SelectedObject is StaticInstance ||
-                                                   _editor.SelectedObject is VolumeInstance);
+        private bool DisableCustomScale(ObjectInstance? selected)
+            => HasStatic(selected) && !_document.Value.Level.Settings.Engine.Objects.HasStaticScale;
+
+        private bool SmoothRotationPreference => Selected is not (ObjectGroup or MoveableInstance or StaticInstance or VolumeInstance);
 
         protected override void GizmoRotateY(float newAngle)
             => TurnTo(RotationAxis.Y, newAngle);
@@ -124,7 +147,7 @@ namespace TombEditor
             => TurnTo(RotationAxis.Roll, newAngle);
 
         private void TurnTo(RotationAxis axis, float radians)
-            => _transforms.TurnTo(_editor.SelectedObject, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
+            => _transforms.Value.TurnTo(Selected, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
 
         protected override void GizmoScaleX(float scale)
             => ScaleTo(scale, static (size, edge) => size with { X = edge });
@@ -138,19 +161,19 @@ namespace TombEditor
         // An object with a scale gets the same one along all axes; one with a size changes along the dragged axis alone.
         private void ScaleTo(float scale, Func<Vector3, float, Vector3> setEdge)
         {
-            switch (_editor.SelectedObject)
+            switch (Selected)
             {
                 case IScaleable scaleable:
-                    _transforms.ScaleTo(scaleable, scale, ScaleQuantization());
+                    _transforms.Value.ScaleTo(scaleable, scale, ScaleQuantization());
                     break;
 
                 case ISizeable sizeable:
-                    _transforms.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
+                    _transforms.Value.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
                     break;
 
                 case ObjectGroup group:
                     foreach (IScaleable member in group.OfType<IScaleable>())
-                        _transforms.ScaleTo(member, scale, ScaleQuantization());
+                        _transforms.Value.ScaleTo(member, scale, ScaleQuantization());
 
                     break;
             }
@@ -158,45 +181,47 @@ namespace TombEditor
 
         protected override void GizmoMoveDelta(Vector3 delta)
         {
-            if (_editor.SelectedObject is GhostBlockInstance)
-                ((GhostBlockInstance)_editor.SelectedObject).Move((int)(delta.Y / 256) * _editor.IncrementReference);
+            if (Selected is GhostBlockInstance ghost)
+                ghost.Move((int)(delta.Y / 256) * _document.Value.IncrementReference);
         }
 
         protected override Vector3 Position
         {
             get
             {
-                if (_editor.SelectedObject is GhostBlockInstance)
-                {
-                    var ghost = (GhostBlockInstance)_editor.SelectedObject;
+                ObjectInstance? selected = Selected;
 
+                if (selected is GhostBlockInstance ghost)
+                {
                     if (ghost.SelectedCorner.HasValue)
                         return ghost.GetHandlePosition(ghost.SelectedFloor, ghost.SelectedCorner.Value, ghost.SelectedHalf);
                     else
                         return new Vector3();
                 }
-                else if (_editor.SelectedObject is PositionBasedObjectInstance)
+                else if (selected is PositionBasedObjectInstance instance)
                 {
-                    if (_editor.SelectedObject.Room == null)
+                    if (instance.Room == null)
                         return new Vector3();
                     else
-                        return ((PositionBasedObjectInstance)_editor.SelectedObject).Position + _editor.SelectedObject.Room.WorldPos;
+                        return instance.Position + instance.Room.WorldPos;
                 }
                 else
                     return new Vector3();
             }
         }
 
-        protected override float RotationY => (float)(((IRotateableY)_editor.SelectedObject).RotationY * (Math.PI / 180));
-        protected override float RotationX => (float)(((IRotateableYX)_editor.SelectedObject).RotationX * -(Math.PI / 180));
-        protected override float RotationZ => (float)(((IRotateableYXRoll)_editor.SelectedObject).Roll * (Math.PI / 180));
+        protected override float RotationY => (float)(((IRotateableY)Selected!).RotationY * (Math.PI / 180));
+        protected override float RotationX => (float)(((IRotateableYX)Selected!).RotationX * -(Math.PI / 180));
+        protected override float RotationZ => (float)(((IRotateableYXRoll)Selected!).Roll * (Math.PI / 180));
         protected override Vector3 Scale
         {
             get
             {
-                if (_editor.SelectedObject is IScaleable scalable)
+                ObjectInstance? selected = Selected;
+
+                if (selected is IScaleable scalable)
                     return new Vector3(scalable.Scale);
-                else if (_editor.SelectedObject is ISizeable sizeable)
+                else if (selected is ISizeable sizeable)
                     return sizeable.Size;
                 else
                     return new Vector3(1.0f);
@@ -205,24 +230,29 @@ namespace TombEditor
 
         protected override float CenterCubeSize => _view().GizmoCenterCubeSize;
         protected override float TranslationConeSize => _view().GizmoTranslationConeSize;
-        protected override float Size => _view().GizmoSize / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
+        protected override float Size => _view().GizmoSize / (Selected is GhostBlockInstance ? 2 : 1);
         protected override float ScaleCubeSize => _view().GizmoScaleCubeSize;
         protected override float LineThickness => _view().GizmoLineThickness;
 
-        protected override GizmoOrientation Orientation => (_editor.SelectedObject is GhostBlockInstance &&
-                                                           !((GhostBlockInstance)_editor.SelectedObject).SelectedFloor) ? GizmoOrientation.UpsideDown : GizmoOrientation.Normal;
+        protected override GizmoOrientation Orientation => Selected is GhostBlockInstance { SelectedFloor: false } ? GizmoOrientation.UpsideDown : GizmoOrientation.Normal;
 
-        protected override bool SupportTranslateX => _editor.SelectedObject is PositionBasedObjectInstance;
-        protected override bool SupportTranslateZ => _editor.SelectedObject is PositionBasedObjectInstance;
+        protected override bool SupportTranslateX => Selected is PositionBasedObjectInstance;
+        protected override bool SupportTranslateZ => Selected is PositionBasedObjectInstance;
 
-        protected override bool SupportTranslateY => _editor.SelectedObject is PositionBasedObjectInstance ||
-                                                    (_editor.SelectedObject is GhostBlockInstance && ((GhostBlockInstance)_editor.SelectedObject).SelectedCorner.HasValue);
+        protected override bool SupportTranslateY => Selected is PositionBasedObjectInstance or GhostBlockInstance { SelectedCorner: not null };
 
-        protected override bool SupportScale => (_editor.SelectedObject is IScaleable || _editor.SelectedObject is ISizeable ||
-                                                 (_editor.SelectedObject is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale;
+        protected override bool SupportScale
+        {
+            get
+            {
+                ObjectInstance? selected = Selected;
 
-        protected override bool SupportRotationY => _editor.SelectedObject is IRotateableY;
-        protected override bool SupportRotationX => _editor.SelectedObject is IRotateableYX && !DisableCustomRotation();
-        protected override bool SupportRotationZ => _editor.SelectedObject is IRotateableYXRoll && !DisableCustomRotation();
+                return (selected is IScaleable or ISizeable || (selected is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale(selected);
+            }
+        }
+
+        protected override bool SupportRotationY => Selected is IRotateableY;
+        protected override bool SupportRotationX => Selected is IRotateableYX && !DisableCustomRotation();
+        protected override bool SupportRotationZ => Selected is IRotateableYXRoll && !DisableCustomRotation();
     }
 }

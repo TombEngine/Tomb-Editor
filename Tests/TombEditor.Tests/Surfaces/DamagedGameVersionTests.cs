@@ -1,6 +1,7 @@
 using System.IO;
 using TestSupport;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Navigation;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 
@@ -34,21 +35,21 @@ public class DamagedGameVersionTests
                 Level level = Prj2Loader.LoadFromPrj2(path, null!, CancellationToken.None, new Prj2Loader.Settings());
 
                 Assert.IsNull(LevelFileServices.GetIncompatibility(level));
-                _ = LevelFileServices.For(rig.Editor).Install(level, path);
+                _ = rig.Workspace.Get<LevelFileServices>().Install(level, path);
                 SurfaceRig.Pump();
 
                 foreach (Room room in level.ExistingRooms)
                 {
-                    rig.Editor.SelectRoom(room);
+                    rig.Workspace.Get<RoomNavigation>().SelectRoom(room);
 
                     foreach (ObjectInstance instance in room.AnyObjects.ToList())
                     {
-                        rig.Editor.SelectedObject = instance;
+                        rig.Workspace.Selection.SelectObject(instance);
                         SurfaceRig.Pump();
                     }
                 }
 
-                Assert.AreSame(level, rig.Editor.Level);
+                Assert.AreSame(level, rig.Workspace.Level);
                 Assert.AreEqual((TRVersion.Game)number, level.Settings.GameVersion);
             });
         }

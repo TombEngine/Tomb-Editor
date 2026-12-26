@@ -20,7 +20,7 @@ public class RedoOfRemovedObjectsTests
 
         Assert.AreEqual(2, removedPortals.Count);
 
-        scenario.AssertRoundTrip(() => new RoomDeletion(scenario.Editor).Delete([scenario.Room1]));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<RoomDeletion>().Delete([scenario.Room1]));
 
         // The state after the last redo: room 1 is gone with everything in it and every trigger that pointed at its camera.
         Assert.IsNull(scenario.Level.Rooms[1]);
@@ -41,10 +41,10 @@ public class RedoOfRemovedObjectsTests
         using var scenario = new RoomStructureScenario();
         var trigger = scenario.TriggerInRoom1;
 
-        scenario.Editor.SelectedObject = trigger;
-        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) };
+        scenario.Workspace.Selection.SelectObject(trigger);
+        scenario.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) });
 
-        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, trigger));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectInteractiveCommands>().SplitOnSelection(trigger));
 
         Assert.IsNull(trigger.Room, "The old trigger was replaced by pieces and is part of no room.");
         CollectionAssert.DoesNotContain(scenario.Room1.Triggers.ToList(), trigger);
@@ -57,11 +57,11 @@ public class RedoOfRemovedObjectsTests
         var portal = scenario.Room0.Portals.Single();
         var oppositePortal = scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0);
 
-        scenario.Editor.SelectedRooms = [scenario.Room0];
-        scenario.Editor.SelectedObject = portal;
-        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) };
+        scenario.Workspace.Selection.SelectRooms([scenario.Room0]);
+        scenario.Workspace.Selection.SelectObject(portal);
+        scenario.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) });
 
-        scenario.AssertRoundTrip(() => ObjectInteractiveCommands.SplitOnSelection(scenario.Editor, portal));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectInteractiveCommands>().SplitOnSelection(portal));
 
         Assert.IsNull(portal.Room);
         Assert.IsNull(oppositePortal.Room);

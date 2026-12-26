@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 
@@ -15,10 +15,10 @@ namespace TombEditor.Commands.Spatial;
 
 /// <summary>
 /// The Queries of the Space group (<see cref="ISpatialServices"/>): thin answers over the spatial analysis of <c>TombLib.LevelData.Analysis.Spatial</c>.
-/// The service holds no state: it reads the level of the editor when a query runs.
+/// The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
+/// <param name="session">The level session whose level the queries read.</param>
+public sealed class SpatialServices(LevelSession session) : ISpatialServices
 {
     private const int MaxLegs = 100;
     private const string Reader = "The spatial queries read";
@@ -26,7 +26,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public PointAnswer At(WorldPoint point)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         var space = new LevelSpace(level);
         var slots = new RoomSlots(level);
         PointProbe probe = space.Probe(new Vector3(point.X, point.Y, point.Z));
@@ -56,7 +56,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public SectorAnswer Sector(SectorAddress sector)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         MovementRules rules = RulesOf(level, sector);
         var slots = new RoomSlots(level);
         SectorReport report = SectorReport.Read(rules, CellOf(rules, sector));
@@ -80,7 +80,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public ConnectionAnswer Connection(ConnectionArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         Room from = BaseRoomOf(level, arguments.From);
         Room to = BaseRoomOf(level, arguments.To);
 
@@ -107,7 +107,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public RouteAnswer Route(RouteArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         MovementRules rules = RulesOf(level, arguments.From, arguments.To);
         var slots = new RoomSlots(level);
         RouteResult route = new RouteFinder(rules).Find(CellOf(rules, arguments.From), CellOf(rules, arguments.To));
@@ -133,7 +133,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public JumpAnswer Jump(JumpArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         MovementRules rules = RulesOf(level, arguments.From, arguments.To);
         var slots = new RoomSlots(level);
         RoomCell from = CellOf(rules, arguments.From);
@@ -170,7 +170,7 @@ public sealed class SpatialServices(EditorAccessor editor) : ISpatialServices
     /// <inheritdoc />
     public SightAnswer LineOfSight(SightArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
         var slots = new RoomSlots(level);
         SightResult sight = TombLib.LevelData.Analysis.Spatial.LineOfSight.Check(
             new LevelSpace(level),

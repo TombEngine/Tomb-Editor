@@ -1,11 +1,17 @@
 #nullable enable
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Features.Toolbar;
+using TombEditor.Modes;
+using TombEditor.Picks;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
+using TombEditor.Undo;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 
@@ -18,7 +24,7 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// This is the one table of the rules that the old menu updater (<c>MainMenuStateUpdater</c>) and the old toolbar rules (<c>ToolbarEnableRules</c>, and the toggle bindings of <c>EditorToolButton</c>) held, as questions
-/// instead of as the last answer of an event handler. Each rule also names the editor events after which its answer can change, so that <see cref="CommandStateRelay"/> can tell the surfaces of
+/// instead of as the last answer of an event handler. Each rule also names the messages after which its answer can change, so that <see cref="CommandStateRelay"/> can tell the surfaces of
 /// exactly the commands that are concerned (<see cref="GetAffectedCommands"/>).
 /// </para>
 /// <para>
@@ -55,32 +61,61 @@ public sealed class InteractiveCommandStates
         "ShowTexturePanel", "ShowObjectList", "ShowItemProperties", "ShowStatistics", "ShowToolPalette", "ShowFlybyTimeline"
     ];
 
-    private static readonly Type[] s_selectionEvents =
-        [typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.ModeChangedEvent), typeof(Editor.SelectedSectorsChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)];
+    private static readonly Type[] s_selectionMessages =
+        [typeof(ObjectSelectionChangedMessage), typeof(ModeChangedMessage), typeof(SectorSelectionChangedMessage), typeof(LevelOpenedMessage)];
 
-    private static readonly Type[] s_versionEvents =
-        [typeof(Editor.GameVersionChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.ConfigurationChangedEvent), typeof(Editor.InitEvent)];
+    private static readonly Type[] s_versionMessages =
+        [typeof(GameVersionChangedMessage), typeof(LevelOpenedMessage), typeof(SettingsAppliedMessage)];
 
-    private static readonly Type[] s_portalEvents =
-        [typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.ObjectChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)];
+    private static readonly Type[] s_portalMessages =
+        [typeof(ObjectSelectionChangedMessage), typeof(ObjectChangedMessage), typeof(LevelOpenedMessage)];
 
-    private static readonly Type[] s_roomEvents =
-        [typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.RoomPropertiesChangedEvent), typeof(Editor.RoomListChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)];
+    private static readonly Type[] s_roomMessages =
+        [typeof(RoomSelectionChangedMessage), typeof(RoomPropertiesChangedMessage), typeof(RoomListChangedMessage), typeof(LevelOpenedMessage)];
 
-    private readonly EditorAccessor _editor;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ILevelDocument> _document;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ICurrent<EditorUndoManager> _history;
+    private readonly IModeService _modes;
+    private readonly IViewportService _viewport;
+    private readonly ISettings _settings;
     private readonly IClipboardQuery _clipboard;
     private readonly Dictionary<string, Rules> _rules = new(StringComparer.Ordinal);
     private readonly Dictionary<Type, HashSet<string>> _triggers = [];
-    private readonly ConcurrentDictionary<Type, string[]> _affectedByType = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteractiveCommandStates"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor whose state the rules read.</param>
+    /// <param name="sessions">Tells whether a level is open.</param>
+    /// <param name="document">The document of the open level.</param>
+    /// <param name="selection">The selection of the open level.</param>
+    /// <param name="picks">What the user picked to work with, which holds the bookmark.</param>
+    /// <param name="history">The undo history of the open level.</param>
+    /// <param name="modes">The mode.</param>
+    /// <param name="viewport">Tells whether the camera of the 3D view flies.</param>
+    /// <param name="settings">The settings, which hold the switches of the 3D view.</param>
     /// <param name="clipboard">Tells what the clipboard holds.</param>
-    public InteractiveCommandStates(EditorAccessor editor, IClipboardQuery clipboard)
+    public InteractiveCommandStates(
+        ILevelSessionHost sessions,
+        ICurrent<ILevelDocument> document,
+        ICurrent<ISelectionService> selection,
+        ICurrent<IPickService> picks,
+        ICurrent<EditorUndoManager> history,
+        IModeService modes,
+        IViewportService viewport,
+        ISettings settings,
+        IClipboardQuery clipboard)
     {
-        _editor = editor;
+        _sessions = sessions;
+        _document = document;
+        _selection = selection;
+        _picks = picks;
+        _history = history;
+        _modes = modes;
+        _viewport = viewport;
+        _settings = settings;
         _clipboard = clipboard;
 
         AddMenuRules();
@@ -106,15 +141,15 @@ public sealed class InteractiveCommandStates
     /// <summary>Tells whether the item of a command on a surface is enabled now.</summary>
     /// <param name="commandId">The id of the command.</param>
     /// <param name="surface">The surface that shows the command.</param>
-    /// <returns><see langword="true"/> unless the surface has a rule for the command that the editor does not meet now, or there is no editor.</returns>
+    /// <returns><see langword="true"/> unless the surface has a rule for the command that is not met now, or no level is open.</returns>
     public bool IsEnabled(string commandId, CommandSurface surface)
     {
         if (!_rules.TryGetValue(commandId, out Rules? rules))
             return true;
 
-        Func<Editor, bool>? rule = surface is CommandSurface.Menu ? rules.MenuEnabled : rules.ToolbarEnabled;
+        Func<bool>? rule = surface is CommandSurface.Menu ? rules.MenuEnabled : rules.ToolbarEnabled;
 
-        return rule is null || (_editor.IsAvailable && rule(_editor.Current));
+        return rule is null || (IsLevelOpen && rule());
     }
 
     /// <summary>Tells whether the surface has a rule that can disable the item of a command.</summary>
@@ -128,7 +163,7 @@ public sealed class InteractiveCommandStates
     /// <param name="commandId">The id of the command.</param>
     /// <returns><see langword="true"/> unless a rule hides the command now.</returns>
     public bool IsVisible(string commandId)
-        => !_rules.TryGetValue(commandId, out Rules? rules) || rules.Visible is null || !_editor.IsAvailable || rules.Visible(_editor.Current);
+        => !_rules.TryGetValue(commandId, out Rules? rules) || rules.Visible is null || !IsLevelOpen || rules.Visible();
 
     /// <summary>Tells whether a rule can hide the menu item of a command.</summary>
     /// <param name="commandId">The id of the command.</param>
@@ -146,7 +181,7 @@ public sealed class InteractiveCommandStates
     /// <param name="commandId">The id of the command.</param>
     /// <returns><see langword="true"/> when the command is a toggle that is on; otherwise <see langword="false"/>.</returns>
     public bool IsChecked(string commandId)
-        => _rules.TryGetValue(commandId, out Rules? rules) && rules.Checked is not null && _editor.IsAvailable && rules.Checked(_editor.Current);
+        => _rules.TryGetValue(commandId, out Rules? rules) && rules.Checked is not null && IsLevelOpen && rules.Checked();
 
     /// <summary>
     /// Gives the key of the icon that the toolbar button of a command shows now, for the commands whose icon follows the state of the editor.
@@ -155,139 +190,143 @@ public sealed class InteractiveCommandStates
     /// <returns>The icon key, or <see langword="null"/> when the icon of the button does not change.</returns>
     public string? GetToolbarIconKey(string commandId)
     {
-        if (commandId != "Undo" || !_editor.IsAvailable)
+        if (commandId != "Undo" || !IsLevelOpen)
             return null;
 
-        EditorUndoManager? undo = _editor.Current.UndoManager;
-
-        return undo is { UndoPossible: true, UndoReversible: false } ? "General/undo_irreversible" : "General/undo";
+        return _history.Value is { UndoPossible: true, UndoReversible: false } ? "General/undo_irreversible" : "General/undo";
     }
 
-    /// <summary>Gets the commands whose state can change after an editor event.</summary>
-    /// <param name="editorEvent">The event.</param>
-    /// <returns>The ids of the commands, which may be empty.</returns>
-    public IReadOnlyCollection<string> GetAffectedCommands(IEditorEvent editorEvent)
-        => _affectedByType.GetOrAdd(editorEvent.GetType(), ResolveAffected);
+    /// <summary>Gets the types of the messages after which a rule can have another answer.</summary>
+    internal IEnumerable<Type> MessageTypes
+        => _triggers.Keys;
 
-    private string[] ResolveAffected(Type eventType)
-    {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>Gets the commands whose state can change after a message.</summary>
+    /// <param name="messageType">The type of the message.</param>
+    /// <returns>The ids of the commands, which may be none.</returns>
+    public IReadOnlyCollection<string> GetAffectedCommands(Type messageType)
+        => _triggers.TryGetValue(messageType, out HashSet<string>? affected) ? affected : [];
 
-        for (Type? type = eventType; type is not null; type = type.BaseType)
-        {
-            if (_triggers.TryGetValue(type, out HashSet<string>? triggered))
-                ids.UnionWith(triggered);
-        }
+    private bool IsLevelOpen
+        => _sessions.Current is not null;
 
-        return [.. ids];
-    }
+    private Level Level
+        => _document.Value.Level;
+
+    private Room SelectedRoom
+        => _selection.Value.Room;
+
+    private ObjectInstance? SelectedObject
+        => _selection.Value.Object;
+
+    private SectorSelection SelectedSectors
+        => _selection.Value.Sectors;
 
     private void AddMenuRules()
     {
-        Type[] undoEvents = [typeof(Editor.UndoStackChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)];
+        Type[] undoMessages = [typeof(UndoStackChangedMessage), typeof(LevelOpenedMessage)];
 
-        Add(RuleKind.MenuEnabled, static editor => editor.UndoManager?.UndoPossible ?? false, undoEvents, "Undo");
-        Add(RuleKind.MenuEnabled, static editor => editor.UndoManager?.RedoPossible ?? false, undoEvents, "Redo");
+        Add(RuleKind.MenuEnabled, () => _history.Value.UndoPossible, undoMessages, "Undo");
+        Add(RuleKind.MenuEnabled, () => _history.Value.RedoPossible, undoMessages, "Redo");
 
-        Add(RuleKind.MenuEnabled, static editor => editor.Mode == EditorMode.Map2D || editor.SelectedObject is PositionBasedObjectInstance || editor.SelectedSectors.Valid, s_selectionEvents, "Copy", "Cut");
-        Add(RuleKind.MenuEnabled, static editor => editor.Mode == EditorMode.Map2D || editor.SelectedObject is not null, s_selectionEvents, "Delete");
-        Add(RuleKind.MenuEnabled, static editor => editor.SelectedObject is PositionBasedObjectInstance, s_selectionEvents, "StampObject", "SelectFloorBelowObject");
-        Add(RuleKind.MenuEnabled, static editor => editor.SelectedObject is not null, s_selectionEvents, "BookmarkObject", "EditObject");
-        Add(RuleKind.MenuEnabled, static editor => editor.SelectedObject is SectorBasedObjectInstance && editor.SelectedSectors.Valid, s_selectionEvents, "SplitSectorObjectOnSelection");
-        Add(RuleKind.MenuEnabled, editor => _clipboard.CanPaste(editor.Mode == EditorMode.Map2D, includeSectors: true), s_selectionEvents, "Paste");
+        Add(RuleKind.MenuEnabled, () => _modes.Mode == EditorMode.Map2D || SelectedObject is PositionBasedObjectInstance || SelectedSectors.Valid, s_selectionMessages, "Copy", "Cut");
+        Add(RuleKind.MenuEnabled, () => _modes.Mode == EditorMode.Map2D || SelectedObject is not null, s_selectionMessages, "Delete");
+        Add(RuleKind.MenuEnabled, () => SelectedObject is PositionBasedObjectInstance, s_selectionMessages, "StampObject", "SelectFloorBelowObject");
+        Add(RuleKind.MenuEnabled, () => SelectedObject is not null, s_selectionMessages, "BookmarkObject", "EditObject");
+        Add(RuleKind.MenuEnabled, () => SelectedObject is SectorBasedObjectInstance && SelectedSectors.Valid, s_selectionMessages, "SplitSectorObjectOnSelection");
+        Add(RuleKind.MenuEnabled, () => _clipboard.CanPaste(_modes.Mode == EditorMode.Map2D, includeSectors: true), s_selectionMessages, "Paste");
 
-        Add(RuleKind.MenuEnabled, static editor => editor.SelectedSectors.Valid, [typeof(Editor.SelectedSectorsChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], s_sectorCommands);
+        Add(RuleKind.MenuEnabled, () => SelectedSectors.Valid, [typeof(SectorSelectionChangedMessage), typeof(LevelOpenedMessage)], s_sectorCommands);
 
-        Add(RuleKind.MenuEnabled, static editor => editor.HasUnsavedChanges, [typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.InitEvent)], "SaveLevel");
+        Add(RuleKind.MenuEnabled, () => _document.Value.HasUnsavedChanges, [typeof(UnsavedChangesChangedMessage)], "SaveLevel");
 
-        Add(RuleKind.MenuEnabled, static editor => editor.Level.Settings.Textures.Count > 0, [typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], s_textureCommands);
-        Add(RuleKind.MenuEnabled, static editor => editor.Level.Settings.Wads.Count > 0, [typeof(Editor.LoadedWadsChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], s_wadCommands);
-        Add(RuleKind.MenuEnabled, static editor => editor.Level.Settings.SoundCatalogs.Count > 0, [typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], "ReloadSounds");
-        Add(RuleKind.MenuEnabled, static editor => editor.BookmarkedObject is not null, [typeof(Editor.BookmarkedObjectChanged), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], "SelectBookmarkedObject");
+        Add(RuleKind.MenuEnabled, () => Level.Settings.Textures.Count > 0, [typeof(LoadedTexturesChangedMessage), typeof(LevelOpenedMessage)], s_textureCommands);
+        Add(RuleKind.MenuEnabled, () => Level.Settings.Wads.Count > 0, [typeof(LoadedWadsChangedMessage), typeof(LevelOpenedMessage)], s_wadCommands);
+        Add(RuleKind.MenuEnabled, () => Level.Settings.SoundCatalogs.Count > 0, [typeof(LoadedSoundCatalogsChangedMessage), typeof(LevelOpenedMessage)], "ReloadSounds");
+        Add(RuleKind.MenuEnabled, () => _picks.Value.Bookmark is not null, [typeof(BookmarkChangedMessage), typeof(LevelOpenedMessage)], "SelectBookmarkedObject");
 
         // The dropdown of the toolbar that draws objects is a menu: the volumes only exist in levels of the new engine.
-        Add(RuleKind.MenuEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasVolumes ?? false, s_versionEvents, "DrawVolumes");
+        Add(RuleKind.MenuEnabled, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "DrawVolumes");
     }
 
     private void AddToolbarRules()
     {
-        Type[] undoEvents = [typeof(Editor.UndoStackChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)];
+        Type[] undoMessages = [typeof(UndoStackChangedMessage), typeof(LevelOpenedMessage)];
 
-        Add(RuleKind.ToolbarEnabled, static editor => editor.UndoManager?.UndoPossible ?? false, undoEvents, "Undo");
-        Add(RuleKind.ToolbarEnabled, static editor => editor.UndoManager?.RedoPossible ?? false, undoEvents, "Redo");
+        Add(RuleKind.ToolbarEnabled, () => _history.Value.UndoPossible, undoMessages, "Undo");
+        Add(RuleKind.ToolbarEnabled, () => _history.Value.RedoPossible, undoMessages, "Redo");
 
-        Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is ISpatial, [typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.InitEvent)], "Copy", "StampObject");
-        Add(RuleKind.ToolbarEnabled, editor => editor.Mode != EditorMode.Map2D && _clipboard.CanPaste(roomMode: false, includeSectors: false), s_selectionEvents, "Paste");
-        Add(RuleKind.ToolbarEnabled, static editor => editor.Mode != EditorMode.Map2D, [typeof(Editor.ModeChangedEvent), typeof(Editor.InitEvent)], "ResetCamera");
-        Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedRoom?.Alternated ?? false, s_roomEvents, "ToggleFlipMap");
+        Add(RuleKind.ToolbarEnabled, () => SelectedObject is ISpatial, [typeof(ObjectSelectionChangedMessage), typeof(LevelOpenedMessage)], "Copy", "StampObject");
+        Add(RuleKind.ToolbarEnabled, () => _modes.Mode != EditorMode.Map2D && _clipboard.CanPaste(roomMode: false, includeSectors: false), s_selectionMessages, "Paste");
+        Add(RuleKind.ToolbarEnabled, () => _modes.Mode != EditorMode.Map2D, [typeof(ModeChangedMessage)], "ResetCamera");
+        Add(RuleKind.ToolbarEnabled, () => SelectedRoom.Alternated, s_roomMessages, "ToggleFlipMap");
 
-        Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasVolumes ?? false, s_versionEvents, "AddBoxVolume", "AddSphereVolume");
-        Add(RuleKind.ToolbarEnabled, static editor => editor.Level?.Settings.Engine.Objects.HasRoomSprites ?? false, s_versionEvents, "AddSprite");
+        Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "AddBoxVolume", "AddSphereVolume");
+        Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Objects.HasRoomSprites, s_versionMessages, "AddSprite");
 
         // The buttons of the portal: they act on the selected portal, and the mirror only exists where the engine has one.
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
         {
             if (spec.PortalOpacity is not null)
-                Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is PortalInstance, s_portalEvents, spec.Command);
+                Add(RuleKind.ToolbarEnabled, () => SelectedObject is PortalInstance, s_portalMessages, spec.Command);
 
             if (spec.PortalEffect is not null)
-                Add(RuleKind.ToolbarEnabled, static editor => editor.SelectedObject is PortalInstance && (editor.Level?.Settings.Engine.Objects.HasPortalMirror ?? false), [.. s_portalEvents, .. s_versionEvents], spec.Command);
+                Add(RuleKind.ToolbarEnabled, () => SelectedObject is PortalInstance && Level.Settings.Engine.Objects.HasPortalMirror, [.. s_portalMessages, .. s_versionMessages], spec.Command);
         }
     }
 
     private void AddVisibilityRules()
     {
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasRoomSprites, s_versionEvents, "AddSprite");
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasItemGroups, s_versionEvents, "MakeQuickItemGroup");
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasVolumes, s_versionEvents, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasLuaNames, s_versionEvents, "GenerateObjectNames");
-        Add(RuleKind.Visible, static editor => ShowsStepHeight(editor), s_versionEvents, "IncreaseStepHeight", "DecreaseStepHeight");
+        Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasRoomSprites, s_versionMessages, "AddSprite");
+        Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasItemGroups, s_versionMessages, "MakeQuickItemGroup");
+        Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
+        Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasLuaNames, s_versionMessages, "GenerateObjectNames");
+        Add(RuleKind.Visible, () => ShowsStepHeight(), s_versionMessages, "IncreaseStepHeight", "DecreaseStepHeight");
     }
 
     private void AddCheckedRules()
     {
-        Type[] configurationEvents = [typeof(Editor.ConfigurationChangedEvent), typeof(Editor.InitEvent)];
+        Type[] settingsMessages = [typeof(SettingsAppliedMessage)];
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
         {
             if (spec.Flag is { } flag)
-                Add(RuleKind.Checked, CreateFlagRule(flag), configurationEvents, spec.Command);
+                Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, spec.Command);
 
             if (spec.ActiveMode is { } mode)
-                Add(RuleKind.Checked, editor => editor.Mode == mode, [typeof(Editor.ModeChangedEvent), typeof(Editor.InitEvent)], spec.Command);
+                Add(RuleKind.Checked, () => _modes.Mode == mode, [typeof(ModeChangedMessage)], spec.Command);
 
             if (spec.PortalOpacity is { } opacity)
-                Add(RuleKind.Checked, editor => editor.SelectedObject is PortalInstance portal && portal.Opacity == opacity, s_portalEvents, spec.Command);
+                Add(RuleKind.Checked, () => SelectedObject is PortalInstance portal && portal.Opacity == opacity, s_portalMessages, spec.Command);
 
             if (spec.PortalEffect is { } effect)
-                Add(RuleKind.Checked, editor => editor.SelectedObject is PortalInstance portal && portal.Effect == effect, [.. s_portalEvents, .. s_versionEvents], spec.Command);
+                Add(RuleKind.Checked, () => SelectedObject is PortalInstance portal && portal.Effect == effect, [.. s_portalMessages, .. s_versionMessages], spec.Command);
         }
 
         foreach ((string command, SettingDescriptor<bool> flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            Add(RuleKind.Checked, CreateFlagRule(flag), configurationEvents, command);
+            Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, command);
 
-        Add(RuleKind.Checked, static editor => editor.SelectedRoom?.AlternateBaseRoom is not null, s_roomEvents, "ToggleFlipMap");
+        Add(RuleKind.Checked, () => SelectedRoom.AlternateBaseRoom is not null, s_roomMessages, "ToggleFlipMap");
 
-        // The end of a flight has no editor event of its own: CommandStateRelay hears it from the viewport.
-        Add(RuleKind.Checked, static editor => editor.FlyMode, [typeof(Editor.InitEvent)], "ToggleFlyMode");
+        // The 3D view can end a flight itself.
+        Add(RuleKind.Checked, () => _viewport.FlyMode, [typeof(FlyModeChangedMessage)], "ToggleFlyMode");
 
-        Type[] panelEvents = [typeof(Editor.ToolWindowToggleEvent), typeof(Editor.ConfigurationChangedEvent), typeof(Editor.SwitchLayoutEvent), typeof(Editor.InitEvent)];
+        Type[] panelMessages = [typeof(ToolWindowToggleRequestedMessage), typeof(SettingsAppliedMessage), typeof(LayoutSwitchRequestedMessage)];
 
         foreach (string command in s_panelCommands)
         {
             string panel = command;
 
-            Add(RuleKind.Checked, _ => PanelShown?.Invoke(panel) ?? false, panelEvents, command);
+            Add(RuleKind.Checked, () => PanelShown?.Invoke(panel) ?? false, panelMessages, command);
         }
     }
 
-    private static bool ShowsStepHeight(Editor editor)
-        => editor.Level.Settings.Engine.Sectors.HasFineHeights || editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
+    private bool ShowsStepHeight()
+        => Level.Settings.Engine.Sectors.HasFineHeights || _settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
-    private static Func<Editor, bool> CreateFlagRule(SettingDescriptor<bool> flag)
-        => editor => editor.Settings.Get(flag);
+    private Func<bool> CreateFlagRule(SettingDescriptor<bool> flag)
+        => () => _settings.Get(flag);
 
-    private void Add(RuleKind kind, Func<Editor, bool> rule, Type[] events, params string[] commands)
+    private void Add(RuleKind kind, Func<bool> rule, Type[] messages, params string[] commands)
     {
         foreach (string command in commands)
         {
@@ -313,7 +352,7 @@ public sealed class InteractiveCommandStates
                     break;
             }
 
-            foreach (Type type in events)
+            foreach (Type type in messages)
             {
                 if (!_triggers.TryGetValue(type, out HashSet<string>? triggered))
                     _triggers.Add(type, triggered = new HashSet<string>(StringComparer.Ordinal));
@@ -333,12 +372,12 @@ public sealed class InteractiveCommandStates
 
     private sealed class Rules
     {
-        public Func<Editor, bool>? MenuEnabled { get; set; }
+        public Func<bool>? MenuEnabled { get; set; }
 
-        public Func<Editor, bool>? ToolbarEnabled { get; set; }
+        public Func<bool>? ToolbarEnabled { get; set; }
 
-        public Func<Editor, bool>? Visible { get; set; }
+        public Func<bool>? Visible { get; set; }
 
-        public Func<Editor, bool>? Checked { get; set; }
+        public Func<bool>? Checked { get; set; }
     }
 }

@@ -1,0 +1,902 @@
+== another room is selected
+rooms.SelectedRoom
+roomOptions.TagsAutoCompleteData
+roomOptions.SelectedRoom
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+triggerList.Triggers Reset
+objectList.Objects Reset
+objectList.Objects Add x3
+objectList.SelectedItems
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== a second room is selected with it
+event SelectedRoomsChangedEvent
+
+== the first room is selected again
+rooms.SelectedRoom
+roomOptions.TagsAutoCompleteData
+roomOptions.SelectedRoom
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+triggerList.Triggers Reset
+objectList.Objects Reset
+objectList.Objects Add x12
+objectList.SelectedItems
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== sectors are selected
+triggerList.Triggers Reset
+event SelectedSectorsChangedEvent
+
+== a moveable is selected
+objectList.SelectedItems
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+palette.CanEditColor
+itemProperties.Title
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+itemProperties.StatusMessage
+event SelectedObjectChangedEvent
+
+== a light is selected
+objectList.SelectedItems
+lighting.HasLight
+lighting.CanEditInRange
+lighting.CanEditOutRange
+lighting.CanCastShadows
+lighting.CanCastDynamicShadows
+lighting.CanIlluminateGeometry
+lighting.CanEditQuality
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+itemProperties.Title
+itemProperties.StatusMessage
+event SelectedObjectChangedEvent
+
+== a trigger is selected
+objectList.SelectedItems
+lighting.HasLight
+lighting.CanEditInRange
+lighting.CanEditOutRange
+lighting.CanCastShadows
+lighting.CanCastDynamicShadows
+lighting.CanIlluminateGeometry
+lighting.CanEditQuality
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+palette.CanEditColor
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+
+== a portal is selected
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+
+== nothing is selected
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+
+== a light changes
+objectList.SelectedItems
+lighting.HasLight
+lighting.CanEditInRange
+lighting.CanEditOutRange
+lighting.CanCastShadows
+lighting.CanCastDynamicShadows
+lighting.CanIlluminateGeometry
+lighting.CanEditQuality
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+palette.CanEditColor
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+event HasUnsavedChangesChangedEvent
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+event ObjectChangedEvent
+
+== the properties of a room change
+rooms.Rooms Remove
+rooms.SelectedRoom
+rooms.Rooms Add
+rooms.SelectedRoom
+roomOptions.TagsAutoCompleteData
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+event RoomPropertiesChangedEvent
+
+== the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== the sectors of a room change
+triggerList.Triggers Reset
+event RoomSectorPropertiesChangedEvent
+
+== the list of rooms changes
+rooms.Rooms Reset
+rooms.SelectedRoom
+rooms.Rooms Add x5
+rooms.SelectedRoom
+roomOptions.Rooms
+roomOptions.SelectedRoom
+roomOptions.TagsAutoCompleteData
+event RoomListChangedEvent
+
+== a texture is picked
+texturePanel.SelectedTexture
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+texturePanel.IsDoubleSided
+toolPalette.IsTextureEraserChecked
+event SelectedTexturesChangedEvent
+
+== the settings are applied
+event ConfigurationChangedEvent
+
+== the wads are loaded again
+itemBrowser.Items Reset
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedWadsChangedEvent
+
+== the textures are loaded again
+texturePanel.Textures Reset
+texturePanel.Textures Add
+texturePanel.SelectedEntry
+event LoadedTexturesChangedEvent
+
+== the imported geometry is loaded again
+importedGeometryBrowser.Geometries Reset
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedImportedGeometriesChangedEvent
+
+== the engine changes
+roomOptions.RoomTypes
+roomOptions.ReverbValues
+roomOptions.Effects
+roomOptions.PortalShades
+roomOptions.FlipMaps
+roomOptions.FlipMapsTooltip
+roomOptions.SelectedFlipMap
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+itemBrowser.Items Reset
+importedGeometryBrowser.Geometries Reset
+objectList.Objects Reset
+objectList.Objects Add x12
+objectList.SelectedItems
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+texturePanel.BlendModeNames Reset
+texturePanel.SelectedBlendModeIndex
+texturePanel.BlendModeNames Add x8
+texturePanel.SelectedBlendModeIndex
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+objectList.SelectedItems
+lighting.HasLight
+lighting.CanEditInRange
+lighting.CanEditOutRange
+lighting.CanCastShadows
+lighting.CanCastDynamicShadows
+lighting.CanIlluminateGeometry
+lighting.CanEditQuality
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+palette.CanEditColor
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+objectList.SelectedItems
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== a second level opens
+objectList.SelectedItems
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+texturePanel.IsDoubleSided
+toolPalette.IsTextureEraserChecked
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+rooms.Rooms Reset
+rooms.SelectedRoom
+rooms.Rooms Add x5
+rooms.SelectedRoom
+roomOptions.RoomTypes
+roomOptions.ReverbValues
+roomOptions.Effects
+roomOptions.PortalShades
+roomOptions.FlipMaps
+roomOptions.FlipMapsTooltip
+roomOptions.SelectedFlipMap
+roomOptions.Rooms
+roomOptions.SelectedRoom
+roomOptions.TagsAutoCompleteData
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+itemBrowser.Items Reset
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+texturePanel.BlendModeNames Reset
+texturePanel.SelectedBlendModeIndex
+texturePanel.BlendModeNames Add x8
+texturePanel.SelectedBlendModeIndex
+texturePanel.Textures Reset
+texturePanel.SelectedEntry
+texturePanel.SelectedTexture
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+texturePanel.Textures Add
+texturePanel.SelectedTexture
+texturePanel.SelectedEntry
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedObjectChangedEvent
+event LevelChangedEvent
+roomOptions.TagsAutoCompleteData
+roomOptions.SelectedRoom
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+triggerList.Triggers Reset
+objectList.Objects Reset
+objectList.Objects Add x12
+objectList.SelectedItems
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+rooms.Rooms Reset
+rooms.SelectedRoom
+rooms.Rooms Add x5
+rooms.SelectedRoom
+roomOptions.Rooms
+roomOptions.SelectedRoom
+roomOptions.TagsAutoCompleteData
+event RoomListChangedEvent
+event ResetCameraEvent
+itemBrowser.Items Reset
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+texturePanel.Textures Reset
+texturePanel.SelectedEntry
+texturePanel.SelectedTexture
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+texturePanel.Textures Add
+texturePanel.SelectedTexture
+texturePanel.SelectedEntry
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+event LoadedTexturesChangedEvent
+importedGeometryBrowser.Geometries Reset
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+
+== a third level opens, which is almost empty
+objectList.SelectedItems
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+itemProperties.StatusMessage
+event SelectedObjectChangedEvent
+event UndoStackChangedEvent
+rooms.Rooms Reset
+rooms.SelectedRoom
+rooms.Rooms Add
+rooms.SelectedRoom
+roomOptions.SupportsFlagCold
+roomOptions.SupportsFlagDamage
+roomOptions.SupportsNoCaustics
+roomOptions.RoomTypes
+roomOptions.ReverbValues
+roomOptions.Effects
+roomOptions.PortalShades
+roomOptions.FlipMaps
+roomOptions.FlipMapsTooltip
+roomOptions.SelectedFlipMap
+roomOptions.Rooms
+roomOptions.SelectedRoom
+roomOptions.TagsAutoCompleteData
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+itemBrowser.Items Reset
+triggerList.Title
+lighting.SelectedLightType
+lighting.SelectedLightQuality
+lighting.LightColor
+lighting.Intensity
+lighting.InnerRange
+lighting.OuterRange
+lighting.InnerAngle
+lighting.OuterAngle
+lighting.DirectionY
+lighting.DirectionX
+lighting.LightEnabled
+lighting.ObstructedByGeometry
+lighting.CastsShadow
+lighting.StaticallyUsed
+lighting.DynamicallyUsed
+lighting.UsedForImportedGeometry
+texturePanel.BlendModeNames Reset
+texturePanel.SelectedBlendModeIndex
+texturePanel.BlendModeNames Add x2
+texturePanel.SelectedBlendModeIndex
+texturePanel.IsMaterialsVisible
+texturePanel.Textures Reset
+texturePanel.SelectedEntry
+texturePanel.SelectedTexture
+texturePanel.AreMainButtonsEnabled
+texturePanel.IsTextureSoundsEnabled
+texturePanel.IsBumpMapsEnabled
+event SelectedLevelTextureChangedSetEvent
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LevelChangedEvent
+roomOptions.TagsAutoCompleteData
+roomOptions.SelectedRoom
+roomOptions.Tags
+roomOptions.Skybox
+roomOptions.Wind
+roomOptions.Damage
+roomOptions.Cold
+roomOptions.NoPathfinding
+roomOptions.NoLensflare
+roomOptions.NoCaustics
+roomOptions.SelectedRoomType
+roomOptions.SelectedFlipMap
+roomOptions.SelectedReverb
+roomOptions.ReverbTooltip
+roomOptions.SelectedPortalShade
+roomOptions.SelectedEffect
+roomOptions.EffectStrength
+roomOptions.Hidden
+roomOptions.AmbientLightColor
+triggerList.Triggers Reset
+objectList.Objects Reset
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+rooms.Rooms Reset
+rooms.SelectedRoom
+rooms.Rooms Add
+rooms.SelectedRoom
+roomOptions.Rooms
+roomOptions.SelectedRoom
+roomOptions.TagsAutoCompleteData
+event RoomListChangedEvent
+event ResetCameraEvent
+itemBrowser.Items Reset
+itemProperties.Properties Reset
+itemProperties.IsEmpty
+itemProperties.GroupedProperties
+itemProperties.Categories
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+texturePanel.Textures Reset
+event LoadedTexturesChangedEvent
+importedGeometryBrowser.Geometries Reset
+contentBrowser.FilteredItems Reset x2
+contentBrowser.AllItems Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.FilterOptions Reset
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilterOptions Add x6
+contentBrowser.FilteredItems Reset
+contentBrowser.SelectedFilter
+contentBrowser.FilteredItems Reset
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+
+== the mode of the objects starts
+toolPalette.IsSelectionChecked
+toolPalette.IsBrushChecked
+objectBrush.IsDensityEnabled
+objectBrush.IsAdjacentRoomsEnabled
+objectBrush.IsOrthogonalEnabled
+objectBrush.IsRandomRotationEnabled
+objectBrush.IsFollowMouseDirectionEnabled
+objectBrush.IsFitToGroundEnabled
+objectBrush.IsRandomScaleEnabled
+event ToolChangedEvent
+toolPalette.CurrentMode
+toolPalette.IsGeometryToolsVisible
+toolPalette.IsFaceEditToolsVisible
+toolPalette.IsObjectPlacementToolsVisible
+toolPalette.IsFillVisible
+toolPalette.IsSeparator2Visible
+toolPalette.IsToolboxVisible
+event ModeChangedEvent
+
+== the eraser of the objects is taken
+toolPalette.IsBrushChecked
+toolPalette.IsObjectEraserChecked
+toolPalette.GridSize
+toolPalette.GridPaintTooltip
+toolPalette.GridPaintIconSource
+objectBrush.IsOrthogonalEnabled
+objectBrush.IsRandomRotationEnabled
+objectBrush.IsFollowMouseDirectionEnabled
+objectBrush.IsFitToGroundEnabled
+objectBrush.IsRandomScaleEnabled
+event ToolChangedEvent
+
+== the brush changes
+toolPalette.IsBrushShapeCircleChecked
+toolPalette.IsBrushShapeSquareChecked
+objectBrush.Radius
+event ObjectBrushSettingsChangedEvent
+
+== the user changes the brush
+event ObjectBrushSettingsChangedEvent
+objectBrush.IsRandomRotation
+
+== the texture is erased

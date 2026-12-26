@@ -9,7 +9,6 @@ using TombEditor.Commands.Lights;
 using TombEditor.Settings;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Tests.Agent;
@@ -110,8 +109,8 @@ public class FirstLevelWalkthroughTests
             StaUiThread.Run(() =>
             {
                 // The history keeps every step of the walkthrough, so each edit shows as a step of its own.
-                using var editor = UndoTestSupport.CreateEditor(TestSettings.With(GeneralSettings.UndoDepth, 100));
-                using var rig = GroupHostRig.Create(editor);
+                using var workspace = Workspace.Create(settings: TestSettings.With(GeneralSettings.UndoDepth, 100));
+                using var rig = GroupHostRig.Create(workspace);
 
                 // The gate of the runner marks its runs as the agent bridge does, so the steps are steps of an agent.
                 CommandRunner runner = rig.Host.CreateRunner(static _ => AgentRunOrigin.BeginAgentRun());
@@ -121,11 +120,11 @@ public class FirstLevelWalkthroughTests
                     Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(call.Id, out CommandDescriptor? descriptor), call.Where + " is registered.");
                     Assert.AreEqual(call.IsQuery, descriptor.Kind == CommandKind.Query, call.Where + " goes to the tool of its kind.");
 
-                    int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                    int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
                     CommandRunResult result = runner.RunAsync(GroupHostRig.CreateRequest(call.Id, call.ReadArguments(values))).GetAwaiter().GetResult();
 
                     Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, call.Where + ": " + result.Message);
-                    CheckUndoSteps(call, descriptor, editor.UndoManager.Bridge.History, stepsBefore);
+                    CheckUndoSteps(call, descriptor, workspace.Undo.Bridge.History, stepsBefore);
 
                     if (call.AnswerText is null)
                         continue;

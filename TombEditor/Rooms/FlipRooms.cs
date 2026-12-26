@@ -1,38 +1,50 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombEditor.Documents;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Rooms;
 
 /// <summary>Makes and deletes the flip room of a room, each as one structure step of the undo history.</summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-public sealed class FlipRooms(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+public sealed class FlipRooms(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    RoomRebuild roomRebuild)
 {
     /// <summary>Makes the flip room of a room: a copy with the objects that a flip room takes over. It is not locked, also when the room is.</summary>
     /// <param name="room">The room, which has no flip room.</param>
     /// <param name="group">The number of the flip map.</param>
     public void Make(Room room, short group)
     {
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
+        using var undo = new RoomStructureUndoInstance(history, [room]);
 
-        Room flipRoom = room.Clone(editor.Level, static instance => instance.CopyToAlternateRooms);
+        Room flipRoom = room.Clone(session.Level, static instance => instance.CopyToAlternateRooms);
 
         // A locked flip room would keep its room from moving after the room was unlocked.
         flipRoom.Properties.Locked = false;
         flipRoom.Name = room + " (Flipped)";
-        new RoomRebuild(editor).Rebuild(flipRoom);
+        roomRebuild.Rebuild(flipRoom);
 
-        editor.Level.AssignRoomToFree(flipRoom);
-        editor.RoomListChange();
+        session.Level.AssignRoomToFree(flipRoom);
+        document.AnnounceRoomListChange();
 
         room.AlternateGroup = group;
         room.AlternateRoom = flipRoom;
         flipRoom.AlternateGroup = group;
         flipRoom.AlternateBaseRoom = room;
 
-        editor.RoomPropertiesChange(room);
-        editor.RoomPropertiesChange(flipRoom);
+        document.AnnounceRoomPropertiesChange(room);
+        document.AnnounceRoomPropertiesChange(flipRoom);
 
         undo.Push();
     }
@@ -46,24 +58,24 @@ public sealed class FlipRooms(Editor editor)
         if (room.AlternateRoom is not { } flipRoom)
             return;
 
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
+        using var undo = new RoomStructureUndoInstance(history, [room]);
 
-        if (editor.SelectedRoom == flipRoom)
-            editor.SelectedRoom = room;
+        if (selection.Room == flipRoom)
+            selection.SelectRooms([room]);
 
-        List<Room> roomsWithoutTriggers = editor.Level.DeleteRoom(flipRoom);
+        List<Room> roomsWithoutTriggers = session.Level.DeleteRoom(flipRoom);
 
         room.AlternateRoom = null;
         room.AlternateGroup = -1;
 
         foreach (Room changed in roomsWithoutTriggers)
         {
-            editor.RoomPropertiesChange(changed);
-            editor.RoomSectorPropertiesChange(changed);
+            document.AnnounceRoomPropertiesChange(changed);
+            document.AnnounceRoomSectorPropertiesChange(changed);
         }
 
-        editor.RoomListChange();
-        editor.RoomPropertiesChange(room);
+        document.AnnounceRoomListChange();
+        document.AnnounceRoomPropertiesChange(room);
 
         undo.Push();
     }

@@ -1,12 +1,10 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelInfo;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelFiles;
@@ -20,20 +18,18 @@ namespace TombEditor.Commands.LevelFiles;
 /// <remarks>
 /// None of the four is an undo step: a new, opened or imported level ends the undo history of the old one, and a save changes no level data.
 /// </remarks>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="files">The cores.</param>
-/// <param name="levelInfo">Reads the level back for the answers.</param>
+/// <param name="levelInfo">Reads the level back for the answers: the level that is open after the command.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelFilesCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
     ILevelFileServices files,
-    ILevelInfoServices levelInfo,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.File).Excluding([.. LevelBuildCommandContributor.InteractiveCommandIds]), editor, states, text, getWindowOwner)
+    ICurrent<ILevelInfoServices> levelInfo,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.File).Excluding([.. LevelBuildCommandContributor.InteractiveCommandIds]), runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "level-files";
@@ -54,27 +50,27 @@ public sealed class LevelFilesCommandContributor(
     {
         files.CreateNew(arguments.GameVersion, arguments.DiscardUnsavedChanges);
 
-        return new LevelFileResult(levelInfo.Summary(), []);
+        return new LevelFileResult(levelInfo.Value.Summary(), []);
     }
 
     private LevelFileResult Open(OpenLevelArguments arguments)
     {
         IReadOnlyList<string> warnings = files.Open(arguments.Path, arguments.DiscardUnsavedChanges);
 
-        return new LevelFileResult(levelInfo.Summary(), warnings);
+        return new LevelFileResult(levelInfo.Value.Summary(), warnings);
     }
 
     private LevelFileResult Import(ImportLevelArguments arguments)
     {
         IReadOnlyList<string> warnings = files.Import(arguments.Path, arguments.DiscardUnsavedChanges);
 
-        return new LevelFileResult(levelInfo.Summary(), warnings);
+        return new LevelFileResult(levelInfo.Value.Summary(), warnings);
     }
 
     private LevelFileResult Save(SaveLevelArguments arguments)
     {
         files.Save(arguments.Path, arguments.Overwrite, arguments.ReplaceChangedFile);
 
-        return new LevelFileResult(levelInfo.Summary(), []);
+        return new LevelFileResult(levelInfo.Value.Summary(), []);
     }
 }

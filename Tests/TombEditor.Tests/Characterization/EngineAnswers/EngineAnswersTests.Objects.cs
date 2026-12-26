@@ -1,10 +1,12 @@
 using TestSupport;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.DockableViews.ContentBrowser;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -40,7 +42,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
+                return bench.Do(() => bench.Workspace.Get<ObjectWindows>().Edit(instance, null));
             });
         }
 
@@ -48,10 +50,10 @@ public partial class EngineAnswersTests
         {
             var instance = bench.Open(engine, static settings => settings.AddStatic(3, WadMeshLightingType.VertexColors)).Place(new StaticInstance { WadObjectId = new WadStaticId(3) });
 
-            return bench.Do(() => ObjectWindows.Edit(bench.Editor, instance, null));
+            return bench.Do(() => bench.Workspace.Get<ObjectWindows>().Edit(instance, null));
         });
 
-        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => ObjectWindows.Edit(bench.Editor, bench.Handles.WallPortal, null)));
+        table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => bench.Workspace.Get<ObjectWindows>().Edit(bench.Handles.WallPortal, null)));
 
         AskAboutObjectNames(table, bench);
         AskAboutObjectProperties(table, bench);
@@ -67,7 +69,8 @@ public partial class EngineAnswersTests
             {
                 var instance = (PositionAndScriptBasedObjectInstance)create();
 
-                ObjectPlacement.Place(bench.Editor, instance, bench.Open(engine).Handles.Hall, new VectorInt2(6, 2));
+                Room hall = bench.Open(engine).Handles.Hall;
+                bench.Workspace.Get<ObjectPlacement>().Place(instance, hall, new VectorInt2(6, 2));
 
                 return Identity(instance);
             });
@@ -76,7 +79,7 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return bench.Do(() => ObjectInteractiveCommands.Rename(bench.Editor, instance, null));
+                return bench.Do(() => bench.Workspace.Get<ObjectInteractiveCommands>().Rename(instance, null));
             });
 
             table.Ask($"objects.rename: {name}", engine =>
@@ -169,22 +172,22 @@ public partial class EngineAnswersTests
         foreach ((string name, uint slot) in new[] { ("moveable of slot 10", 10u), ("moveable of slot 341, the teeth spikes of TombEngine", 341u) })
         {
             table.Ask($"axes that the transform window can turn a {name} around", engine =>
-                Axes(new TransformWindowViewModel(bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(slot) }), bench.Editor)));
+                Axes(bench.Workspace.MakeWindow<TransformWindowViewModel>(bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(slot) }))));
         }
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects.Where(static item => item.Name is "static mesh" or "imported geometry" or "sphere volume" or "flyby camera"))
         {
             table.Ask($"scale enabled in the transform window: {name}", engine =>
-                new TransformWindowViewModel(bench.Open(engine).Place((PositionBasedObjectInstance)create()), bench.Editor).IsScaleEnabled);
+                bench.Workspace.MakeWindow<TransformWindowViewModel>(bench.Open(engine).Place((PositionBasedObjectInstance)create())).IsScaleEnabled);
         }
 
         table.Ask("replace window: a static mesh can be searched and replaced by its OCB", engine =>
         {
             _ = bench.Open(engine).Place(new StaticInstance { WadObjectId = new WadStaticId(3), Ocb = 6 });
 
-            using var window = new ReplaceObjectWindowViewModel(bench.Editor);
+            using var window = bench.Workspace.MakeTool<ReplaceObjectWindowViewModel>();
 
-            window.ToggleItem((PositionBasedObjectInstance?)bench.Editor.SelectedObject, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
+            window.ToggleItem((PositionBasedObjectInstance?)bench.Workspace.Selection.Object, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
 
             return new[] { window.IsSearchTypeEnabled, window.IsReplaceTypeEnabled };
         });
@@ -193,9 +196,9 @@ public partial class EngineAnswersTests
         {
             _ = bench.Open(engine).Place(new StaticInstance { WadObjectId = new WadStaticId(3), Ocb = 6 });
 
-            using var window = new ReplaceObjectWindowViewModel(bench.Editor);
+            using var window = bench.Workspace.MakeTool<ReplaceObjectWindowViewModel>();
 
-            window.ToggleItem((PositionBasedObjectInstance?)bench.Editor.SelectedObject, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
+            window.ToggleItem((PositionBasedObjectInstance?)bench.Workspace.Selection.Object, ReplaceObjectWindowViewModel.ObjectSelectionType.Source);
 
             return window.SourceText;
         });
@@ -216,7 +219,7 @@ public partial class EngineAnswersTests
                 {
                     _ = bench.Open(engine, settings => settings.AddStatic(slot, shatter: shatter));
 
-                    var browser = new ContentBrowserViewModel();
+                    var browser = bench.Workspace.MakePanel<ContentBrowserViewModel>();
 
                     browser.RefreshAssets(bench.LevelSettings);
 
@@ -252,7 +255,7 @@ public partial class EngineAnswersTests
     }
 
     private static MoveableWindowViewModel MoveableWindow(EngineBench bench)
-        => new(bench.Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) }), bench.Editor);
+        => bench.Workspace.MakeWindow<MoveableWindowViewModel>(bench.Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) }));
 
     private static string Axes(TransformWindowViewModel window)
         => (window.IsRotationYEnabled ? "Y" : string.Empty) + (window.IsRotationXEnabled ? "X" : string.Empty) + (window.IsRotationZEnabled ? "Z" : string.Empty);
@@ -268,9 +271,9 @@ public partial class EngineAnswersTests
 
     private static Room CopyOfTheHall(EngineBench bench)
     {
-        var copy = new RoomClipboardData(bench.Editor, new System.Numerics.Vector2(40.0f, 40.0f));
+        var copy = bench.Workspace.Get<LevelClipboard>().CopyRooms(new System.Numerics.Vector2(40.0f, 40.0f));
 
-        copy.MergeInto(bench.Editor, new VectorInt2(40, 40));
+        bench.Workspace.Get<LevelClipboard>().AddRooms(copy, new VectorInt2(40, 40));
 
         return bench.Level.ExistingRooms.Single(static room => room.Name.StartsWith("Hall", StringComparison.Ordinal) && room.Name.EndsWith("(Copy)", StringComparison.Ordinal));
     }

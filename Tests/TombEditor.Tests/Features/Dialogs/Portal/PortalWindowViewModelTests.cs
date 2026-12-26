@@ -1,5 +1,6 @@
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.Portal;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -17,9 +18,9 @@ public class PortalWindowViewModelTests
     public void OkIsOneStepNamedAfterTheWindow_ThatRestoresTheEffectAndTheReflections_AndRedoesThem()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
-        var viewModel = new PortalWindowViewModel(portal, editor.UndoManager);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
+        var viewModel = new PortalWindowViewModel(portal, workspace.Undo);
 
         viewModel.SelectedEffect = viewModel.Effects.Single(item => item.Effect == PortalEffectType.ClassicMirror);
         // A new portal reflects everything.
@@ -30,16 +31,16 @@ public class PortalWindowViewModelTests
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
         Assert.IsFalse(portal.Properties.ReflectMoveables);
         Assert.IsFalse(string.IsNullOrEmpty(viewModel.Title));
-        Assert.AreEqual(viewModel.Title, editor.UndoManager.Bridge.NextUndoDescription);
+        Assert.AreEqual(viewModel.Title, workspace.Undo.Bridge.NextUndoDescription);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(PortalEffectType.None, portal.Effect);
         Assert.IsTrue(portal.Properties.ReflectMoveables);
         Assert.IsTrue(portal.Properties.ReflectLights);
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "The window made one step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "The window made one step.");
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
         Assert.IsFalse(portal.Properties.ReflectMoveables);
@@ -50,28 +51,28 @@ public class PortalWindowViewModelTests
     public void TheStepOfTheWindowIsUndoneBeforeAnOlderToggleOfTheOpacity_SoEachUndoTakesBackOnlyItsOwnChange()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
-        PortalInteractiveCommands.SetOpacity(editor, PortalOpacity.TraversableFaces);
+        workspace.Get<PortalInteractiveCommands>().SetOpacity(PortalOpacity.TraversableFaces);
 
-        var viewModel = new PortalWindowViewModel(portal, editor.UndoManager);
+        var viewModel = new PortalWindowViewModel(portal, workspace.Undo);
 
         viewModel.ReflectStatics = false;
         viewModel.ConfirmCommand.Execute(null);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(portal.Properties.ReflectStatics, "The newest step is the one of the window.");
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(PortalOpacity.None, portal.Opacity);
         Assert.IsTrue(portal.Properties.ReflectStatics);
 
-        editor.UndoManager.Redo();
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
         Assert.IsFalse(portal.Properties.ReflectStatics);
@@ -81,16 +82,16 @@ public class PortalWindowViewModelTests
     public void OkWithoutAChangeAndCancelMakeNoStep()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var portal = UndoTestSupport.CreateSelectedPortal(editor);
+        using var workspace = Workspace.Create();
+        var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
-        new PortalWindowViewModel(portal, editor.UndoManager).ConfirmCommand.Execute(null);
+        new PortalWindowViewModel(portal, workspace.Undo).ConfirmCommand.Execute(null);
 
-        var canceled = new PortalWindowViewModel(portal, editor.UndoManager) { ReflectSprites = false };
+        var canceled = new PortalWindowViewModel(portal, workspace.Undo) { ReflectSprites = false };
 
         canceled.CancelCommand.Execute(null);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
         Assert.IsTrue(portal.Properties.ReflectSprites);
     }
 }

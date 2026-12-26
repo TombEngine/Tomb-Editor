@@ -1,12 +1,15 @@
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using TombLib.Utils;
 
 namespace TombEditor.Shell;
 
 /// <summary>
-/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is.
+/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. Each request but the one for a
+/// texture is also announced on the messenger before the window hears of it, with or without a window.
 /// </summary>
-public sealed class ShellCommands : IShellCommands
+/// <param name="messenger">The messenger of the program, on which the requests are announced.</param>
+public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 {
     private readonly RequestTarget<IShellCommands> _window = new();
 
@@ -18,33 +21,61 @@ public sealed class ShellCommands : IShellCommands
 
     /// <inheritdoc/>
     public void Quit()
-        => _window.Current?.Quit();
+    {
+        messenger.Send(new QuitRequestedMessage());
+        _window.Current?.Quit();
+    }
 
     /// <inheritdoc/>
     public void ToggleToolWindow(string name)
-        => _window.Current?.ToggleToolWindow(name);
+    {
+        messenger.Send(new ToolWindowToggleRequestedMessage(name));
+        _window.Current?.ToggleToolWindow(name);
+    }
 
     /// <inheritdoc/>
     public void SwitchLayout(int layoutIndex)
-        => _window.Current?.SwitchLayout(layoutIndex);
+    {
+        messenger.Send(new LayoutSwitchRequestedMessage(layoutIndex));
+        _window.Current?.SwitchLayout(layoutIndex);
+    }
 
     /// <inheritdoc/>
     public void ActivateDefaultControl(string containerName)
-        => _window.Current?.ActivateDefaultControl(containerName);
+    {
+        messenger.Send(new DefaultControlRequestedMessage(containerName));
+        _window.Current?.ActivateDefaultControl(containerName);
+    }
 
     /// <inheritdoc/>
     public void ShowCommandPalette()
-        => _window.Current?.ShowCommandPalette();
+    {
+        messenger.Send(new CommandPaletteRequestedMessage());
+        _window.Current?.ShowCommandPalette();
+    }
 
     /// <inheritdoc/>
     public void SuspendRendering()
-        => _window.Current?.SuspendRendering();
+    {
+        messenger.Send(new RenderingSuspendedMessage());
+        _window.Current?.SuspendRendering();
+    }
 
     /// <inheritdoc/>
     public void ResumeRendering()
-        => _window.Current?.ResumeRendering();
+    {
+        messenger.Send(new RenderingResumedMessage());
+        _window.Current?.ResumeRendering();
+    }
 
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)
         => _window.Current?.ShowTexture(texture);
+
+    /// <inheritdoc/>
+    public void ResetPalette()
+    {
+        messenger.Send(new PaletteResetRequestedMessage());
+        _window.Current?.ResetPalette();
+    }
 }

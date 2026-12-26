@@ -1,5 +1,4 @@
 using System.Windows.Controls;
-using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombLib.LevelData;
 
@@ -15,7 +14,7 @@ public class LevelSettingsGameplayPageTests
 
     [TestMethod]
     public void BothBoxesAreOneUndoStepOfTheLevelSettings()
-        => ShownLevelSettings.Run((view, viewModel, editor) =>
+        => ShownLevelSettings.Run((view, viewModel, workspace) =>
         {
             CheckBox crawl = Box(view, Crawl);
             CheckBox squares = Box(view, Squares);
@@ -27,25 +26,25 @@ public class LevelSettingsGameplayPageTests
             squares.IsChecked = true;
             viewModel.OkCommand.Execute(null);
 
-            Assert.AreEqual((true, true), (editor.Level.Settings.LaraCanCrawl, editor.Level.Settings.OnlySquareSurfaces));
+            Assert.AreEqual((true, true), (workspace.Level.Settings.LaraCanCrawl, workspace.Level.Settings.OnlySquareSurfaces));
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
-            Assert.AreEqual((null, false), (editor.Level.Settings.LaraCanCrawl, editor.Level.Settings.OnlySquareSurfaces));
-            Assert.IsFalse(editor.UndoManager.UndoPossible);
-        }, static editor => editor.Level.Settings.GameVersion = TRVersion.Game.TR1X);
+            Assert.AreEqual((null, false), (workspace.Level.Settings.LaraCanCrawl, workspace.Level.Settings.OnlySquareSurfaces));
+            Assert.IsFalse(workspace.Undo.UndoPossible);
+        }, static workspace => workspace.Level.Settings.GameVersion = TRVersion.Game.TR1X);
 
     [TestMethod]
     public void AGameWithoutCrawlingAndTrianglesHasNothingToChoose()
-        => ShownLevelSettings.Run((view, viewModel, editor) =>
+        => ShownLevelSettings.Run((view, viewModel, workspace) =>
         {
             Assert.AreEqual((false, false), (Box(view, Crawl).IsEnabled, Box(view, Crawl).IsChecked));
             Assert.AreEqual((false, true), (Box(view, Squares).IsEnabled, Box(view, Squares).IsChecked), "Agents make no triangles there.");
 
             viewModel.OkCommand.Execute(null);
 
-            Assert.IsFalse(editor.Level.Settings.OnlySquareSurfaces, "The page showed the rule of the engine, not a choice.");
-        }, static editor => editor.Level.Settings.GameVersion = TRVersion.Game.TR2);
+            Assert.IsFalse(workspace.Level.Settings.OnlySquareSurfaces, "The page showed the rule of the engine, not a choice.");
+        }, static workspace => workspace.Level.Settings.GameVersion = TRVersion.Game.TR2);
 
     private static CheckBox Box(LevelSettingsWindow view, string property)
         => ShownLevelSettings.Show<CheckBox>(view, box => box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path == property);

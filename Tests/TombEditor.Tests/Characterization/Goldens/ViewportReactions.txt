@@ -1,0 +1,840 @@
+== geometry: SettingsAppliedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+the camera has another field of view
+a frame
+
+== geometry: RoomGeometryChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry: RoomTextureChangedMessage
+drops the meshes: Texturing of Hall, Lighting of Hall
+the level is 1 revisions further
+a frame
+
+== geometry: RoomPositionChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry: RoomPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: Hall
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry: RoomSectorPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: all
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry: RoomsRelitMessage
+drops the meshes: Lighting of Hall, Lighting of Annex
+the level is 2 revisions further
+a frame
+
+== geometry: RoomsRelitMessage, no room
+
+== geometry: RoomListChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+the level is 1 revisions further
+
+== geometry: ObjectChangedMessage, a sink
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a light
+drops the meshes: Lighting of Hall
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a removed light
+drops the meshes: Lighting of Annex
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a portal
+drops the portals: all
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a memo
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a new memo
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry: ObjectChangedMessage, a ghost block
+drops the ghost blocks: Hall
+the level is 1 revisions further
+a frame
+
+== geometry: LoadedWadsChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry: LoadedTexturesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry: LoadedImportedGeometriesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry: LoadedSoundCatalogsChangedMessage
+
+== geometry: AnimatedTexturesChangedMessage
+
+== geometry: MergedStaticsChangedMessage
+a frame
+
+== geometry: EventSetsChangedMessage
+a frame
+
+== geometry: GameVersionChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+other objects are highlighted
+a frame
+
+== geometry: RoomSelectionChangedMessage, another room
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+a frame
+
+== geometry: RoomSelectionChangedMessage, one more room
+a frame
+
+== geometry: ObjectSelectionChangedMessage
+other objects are highlighted
+a frame
+
+== geometry: SectorSelectionChangedMessage
+a frame
+
+== geometry: SectorHighlightChangedMessage
+a frame
+
+== geometry: ModeChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+the rest of the wheel is gone
+a frame
+
+== geometry: ToolChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+a frame
+
+== geometry: HighlightedSplitChangedMessage
+a frame
+
+== geometry: ActionChangedMessage, place
+the cursor is Cross
+
+== geometry: ActionChangedMessage, relocate the camera
+the cursor is Cross
+
+== geometry: ActionChangedMessage, none
+the cursor is Arrow
+
+== geometry: ObjectBrushSettingsChangedMessage
+a frame
+
+== geometry: SelectionHiddenChangedMessage
+a frame
+
+== geometry: SectorColoringChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+a frame
+
+== geometry: FlyModeToggledMessage
+the rest of the wheel is gone
+
+== geometry: ShellActivatedMessage
+a frame
+
+== the selected room moved
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: SettingsAppliedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+the camera has another field of view
+a frame
+
+== geometry with the seam cracks: RoomGeometryChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: RoomTextureChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: RoomPositionChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: RoomPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: RoomSectorPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: all
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: RoomsRelitMessage
+drops the meshes: Lighting of Hall, Lighting of Annex
+the level is 2 revisions further
+a frame
+
+== geometry with the seam cracks: RoomsRelitMessage, no room
+
+== geometry with the seam cracks: RoomListChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+the level is 1 revisions further
+
+== geometry with the seam cracks: ObjectChangedMessage, a sink
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a light
+drops the meshes: Lighting of Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a removed light
+drops the meshes: Lighting of Annex
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a portal
+drops the portals: all
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a memo
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a new memo
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: ObjectChangedMessage, a ghost block
+drops the ghost blocks: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the seam cracks: LoadedWadsChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the seam cracks: LoadedTexturesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the seam cracks: LoadedImportedGeometriesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the seam cracks: LoadedSoundCatalogsChangedMessage
+
+== geometry with the seam cracks: AnimatedTexturesChangedMessage
+
+== geometry with the seam cracks: MergedStaticsChangedMessage
+a frame
+
+== geometry with the seam cracks: EventSetsChangedMessage
+a frame
+
+== geometry with the seam cracks: GameVersionChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+other objects are highlighted
+a frame
+
+== geometry with the seam cracks: RoomSelectionChangedMessage, another room
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+a frame
+
+== geometry with the seam cracks: RoomSelectionChangedMessage, one more room
+a frame
+
+== geometry with the seam cracks: ObjectSelectionChangedMessage
+other objects are highlighted
+a frame
+
+== geometry with the seam cracks: SectorSelectionChangedMessage
+a frame
+
+== geometry with the seam cracks: SectorHighlightChangedMessage
+a frame
+
+== geometry with the seam cracks: ModeChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+the rest of the wheel is gone
+a frame
+
+== geometry with the seam cracks: ToolChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+a frame
+
+== geometry with the seam cracks: HighlightedSplitChangedMessage
+a frame
+
+== geometry with the seam cracks: ActionChangedMessage, place
+the cursor is Cross
+
+== geometry with the seam cracks: ActionChangedMessage, relocate the camera
+the cursor is Cross
+
+== geometry with the seam cracks: ActionChangedMessage, none
+the cursor is Arrow
+
+== geometry with the seam cracks: ObjectBrushSettingsChangedMessage
+a frame
+
+== geometry with the seam cracks: SelectionHiddenChangedMessage
+a frame
+
+== geometry with the seam cracks: SectorColoringChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+a frame
+
+== geometry with the seam cracks: FlyModeToggledMessage
+the rest of the wheel is gone
+
+== geometry with the seam cracks: ShellActivatedMessage
+a frame
+
+== the selected room moved
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== 2D map: SettingsAppliedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+the camera has another field of view
+
+== 2D map: RoomGeometryChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+
+== 2D map: RoomTextureChangedMessage
+drops the meshes: Texturing of Hall, Lighting of Hall
+the level is 1 revisions further
+
+== 2D map: RoomPositionChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+
+== 2D map: RoomPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: Hall
+drops the memos: Hall
+the level is 1 revisions further
+
+== 2D map: RoomSectorPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: all
+drops the memos: Hall
+the level is 1 revisions further
+
+== 2D map: RoomsRelitMessage
+drops the meshes: Lighting of Hall, Lighting of Annex
+the level is 2 revisions further
+
+== 2D map: RoomsRelitMessage, no room
+
+== 2D map: RoomListChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a sink
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a light
+drops the meshes: Lighting of Hall
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a removed light
+drops the meshes: Lighting of Annex
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a portal
+drops the portals: all
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a memo
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a new memo
+drops the memos: Hall
+the level is 1 revisions further
+
+== 2D map: ObjectChangedMessage, a ghost block
+drops the ghost blocks: Hall
+the level is 1 revisions further
+
+== 2D map: LoadedWadsChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+
+== 2D map: LoadedTexturesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+
+== 2D map: LoadedImportedGeometriesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+
+== 2D map: LoadedSoundCatalogsChangedMessage
+
+== 2D map: AnimatedTexturesChangedMessage
+
+== 2D map: MergedStaticsChangedMessage
+
+== 2D map: EventSetsChangedMessage
+
+== 2D map: GameVersionChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+other objects are highlighted
+
+== 2D map: RoomSelectionChangedMessage, another room
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+
+== 2D map: RoomSelectionChangedMessage, one more room
+
+== 2D map: ObjectSelectionChangedMessage
+other objects are highlighted
+
+== 2D map: SectorSelectionChangedMessage
+
+== 2D map: SectorHighlightChangedMessage
+
+== 2D map: ModeChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+the rest of the wheel is gone
+the camera has another field of view
+
+== 2D map: ToolChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+
+== 2D map: HighlightedSplitChangedMessage
+a frame
+
+== 2D map: ActionChangedMessage, place
+the cursor is Cross
+
+== 2D map: ActionChangedMessage, relocate the camera
+the cursor is Cross
+
+== 2D map: ActionChangedMessage, none
+the cursor is Arrow
+
+== 2D map: ObjectBrushSettingsChangedMessage
+a frame
+
+== 2D map: SelectionHiddenChangedMessage
+
+== 2D map: SectorColoringChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+
+== 2D map: FlyModeToggledMessage
+the rest of the wheel is gone
+
+== 2D map: ShellActivatedMessage
+
+== the selected room moved
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the camera moves by <2048, 0, 0>
+the level is 1 revisions further
+
+== geometry with the portal digger: SettingsAppliedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+the camera has another field of view
+a frame
+
+== geometry with the portal digger: RoomGeometryChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: RoomTextureChangedMessage
+drops the meshes: Texturing of Hall, Lighting of Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: RoomPositionChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: RoomPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: Hall
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: RoomSectorPropertiesChangedMessage
+drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
+drops the ghost blocks: Hall
+drops the bounds: Hall
+drops the portals: all
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: RoomsRelitMessage
+drops the meshes: Lighting of Hall, Lighting of Annex
+the level is 2 revisions further
+a frame
+
+== geometry with the portal digger: RoomsRelitMessage, no room
+
+== geometry with the portal digger: RoomListChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+the level is 1 revisions further
+
+== geometry with the portal digger: ObjectChangedMessage, a sink
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a light
+drops the meshes: Lighting of Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a removed light
+drops the meshes: Lighting of Annex
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a portal
+drops the portals: all
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a memo
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a new memo
+drops the memos: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: ObjectChangedMessage, a ghost block
+drops the ghost blocks: Hall
+the level is 1 revisions further
+a frame
+
+== geometry with the portal digger: LoadedWadsChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the portal digger: LoadedTexturesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the portal digger: LoadedImportedGeometriesChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+a frame
+
+== geometry with the portal digger: LoadedSoundCatalogsChangedMessage
+
+== geometry with the portal digger: AnimatedTexturesChangedMessage
+
+== geometry with the portal digger: MergedStaticsChangedMessage
+a frame
+
+== geometry with the portal digger: EventSetsChangedMessage
+a frame
+
+== geometry with the portal digger: GameVersionChangedMessage
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+other objects are highlighted
+a frame
+
+== geometry with the portal digger: RoomSelectionChangedMessage, another room
+a frame
+
+== geometry with the portal digger: RoomSelectionChangedMessage, one more room
+a frame
+
+== geometry with the portal digger: ObjectSelectionChangedMessage
+other objects are highlighted
+a frame
+
+== geometry with the portal digger: SectorSelectionChangedMessage
+a frame
+
+== geometry with the portal digger: SectorHighlightChangedMessage
+a frame
+
+== geometry with the portal digger: ModeChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+the rest of the wheel is gone
+a frame
+
+== geometry with the portal digger: ToolChangedMessage
+drops the meshes: Geometry of Island, Texturing of Island, Lighting of Island
+drops the ghost blocks: Island
+drops the bounds: Island
+drops the portals: Island
+drops the memos: Island
+the drag ends
+a frame
+
+== geometry with the portal digger: HighlightedSplitChangedMessage
+a frame
+
+== geometry with the portal digger: ActionChangedMessage, place
+the cursor is Cross
+
+== geometry with the portal digger: ActionChangedMessage, relocate the camera
+the cursor is Cross
+
+== geometry with the portal digger: ActionChangedMessage, none
+the cursor is Arrow
+
+== geometry with the portal digger: ObjectBrushSettingsChangedMessage
+a frame
+
+== geometry with the portal digger: SelectionHiddenChangedMessage
+a frame
+
+== geometry with the portal digger: SectorColoringChangedMessage
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
+a frame
+
+== geometry with the portal digger: FlyModeToggledMessage
+the rest of the wheel is gone
+
+== geometry with the portal digger: ShellActivatedMessage
+a frame
+
+== the selected room moved
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
+drops the portals: Hall, Annex, Upper
+drops the memos: Hall, Annex, Upper
+the level is 1 revisions further
+a frame
+
+== another level
+drops the meshes: all
+drops the ghost blocks: all
+drops the bounds: all
+drops the portals: all
+drops the memos: all
+the drag ends
+other objects are highlighted
+the camera has another field of view
+the level is 2 revisions further
+a frame

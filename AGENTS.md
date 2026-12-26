@@ -118,15 +118,11 @@ mention the fallback when it materially limits repository context.
     and preserve the existing behavior.
 - Prefer dependency injection seams for new code. Use the temporary
     `TombLib.WPF` service locator only at existing composition boundaries.
-- `Editor` (`TombEditor/Editor.cs`, reached through `Editor.Instance`) is a god
-    object that is being emptied one slice of state at a time into injectable
-    services. Do not add state, events, or members to it, and do not add new
-    uses of `Editor.Instance`. New code takes the services it needs by
-    injection. When a change reworks state that still lives in `Editor`, move
-    that slice into a service as part of the change and leave `Editor`
-    forwarding to it until its last caller has moved. Do not move unrelated
-    slices in the same change. The slices, their order, the level session and
-    the checklist for moving one are in `docs/editor-state.md`.
+- The state of Tomb Editor lives in injectable services, some for the program
+    and some for each open level. New code takes the services it needs by
+    injection. Do not add a class or a static member that gives access to all
+    of them. The services, the level session, the messages and how new code
+    gets its services are in `docs/editor-state.md`.
 - TombLib is three projects: `TombLib.Data` (the level and wad data, plain
     .NET, usable alone), `TombLib.Compilers` (the classic and TombEngine level
     compilers and the pathfinding generators, on `TombLib.Data` alone) and
@@ -169,7 +165,7 @@ mention the fallback when it materially limits repository context.
     uses is not a feature. Put it in a top-level domain folder of the project.
     Features depend on the core; the core does not depend on `Features`. Only the
     composition code (catalogs and service registration) references every slice.
-    Some older code, such as `Editor.cs` and `Controls/Panel3D`, still references
+    Some older code, such as `Controls/Panel3D`, still references
     `Features` types: do not add references of that kind.
 - Libraries group by capability (`Hover/`, `Documents/`, `Navigation/`) or by
     reusable component, not by feature. Put a new shared dialog in a slice

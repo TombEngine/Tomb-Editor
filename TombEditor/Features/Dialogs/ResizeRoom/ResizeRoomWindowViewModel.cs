@@ -2,24 +2,33 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TombEditor.Sessions;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
 
-public partial class ResizeRoomWindowViewModel : DialogViewModel
+internal partial class ResizeRoomWindowViewModel : DialogViewModel
 {
     private readonly ILocalizationService _localizationService;
 
     private bool _updatingBounds;
 
     public Room Room { get; }
-    public Editor Editor { get; }
+
+    /// <summary>Gets the settings of the user, which the preview of the room draws with.</summary>
+    public ISettings Settings { get; }
+
+    /// <summary>Gets the coloring of the sectors, which the preview of the room draws with.</summary>
+    public ISectorColoring Coloring { get; }
+
     public int RecommendedDimensions { get; }
     public string VisibleDimensions { get; }
 
@@ -64,16 +73,19 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
     public event System.Action? AreaChanged;
 
     public ResizeRoomWindowViewModel(
-        Editor editor,
         Room roomToResize,
         RectangleInt2 newArea,
+        LevelSession session,
+        ISettings settings,
+        ISectorColoring coloring,
         ILocalizationService? localizationService = null)
     {
-        Editor = editor;
         Room = roomToResize;
+        Settings = settings;
+        Coloring = coloring;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        RecommendedDimensions = editor.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
+        RecommendedDimensions = session.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
         VisibleDimensions = $"{RecommendedDimensions - 2}x{RecommendedDimensions - 2}";
 
         _updatingBounds = true;

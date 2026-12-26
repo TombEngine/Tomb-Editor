@@ -1,20 +1,19 @@
 #nullable enable
 
 using System;
-using TombEditor.Composition;
-using TombEditor.Services;
+using TombEditor.Sessions;
 using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
 
 /// <summary>
 /// Keeps the journal of the undo steps that agents make in a session of Tomb Editor (<see cref="AgentSessionJournal{TChanges}"/>), which <c>edit.session-summary</c> reads: it follows the
-/// history of the editor (<see cref="LegacyUndoBridge.StepChanged"/>) and the agent session (<see cref="TombEditorAgentSession"/>).
+/// history of the open level (<see cref="LegacyUndoBridge.StepChanged"/>) and the agent session (<see cref="TombEditorAgentSession"/>).
 /// </summary>
 /// <remarks>
 /// <para>
 /// A step of an agent is recorded with what it changed (<see cref="UndoStepChanges"/>, read against the level when the step is recorded); an undo or a redo of any step and a step that
-/// leaves the history are passed on, and the journal ignores the steps that it did not record. The history of the editor is attached by the undo contributor the first time it sees it
+/// leaves the history are passed on, and the journal ignores the steps that it did not record. The history of the open level is attached by the undo contributor the first time it sees it
 /// (<see cref="Attach"/>), before the first run of a command makes a step.
 /// </para>
 /// <para>
@@ -25,21 +24,21 @@ namespace TombEditor.Agent;
 public sealed class TombEditorAgentSteps : IDisposable
 {
     private readonly AgentSessionJournal<UndoStepChanges> _journal;
-    private readonly EditorAccessor _editor;
+    private readonly ILevelSessionHost _sessions;
 
     private LegacyUndoBridge? _bridge;
     private TombEditorAgentSession? _session;
 
     /// <summary>Initializes a new instance of the <see cref="TombEditorAgentSteps"/> class.</summary>
     /// <param name="journal">The journal of the steps.</param>
-    /// <param name="editor">Gives the editor, whose level gives the slots of the rooms of a step.</param>
-    public TombEditorAgentSteps(AgentSessionJournal<UndoStepChanges> journal, EditorAccessor editor)
+    /// <param name="sessions">Gives the open level, which gives the slots of the rooms of a step.</param>
+    public TombEditorAgentSteps(AgentSessionJournal<UndoStepChanges> journal, ILevelSessionHost sessions)
     {
         _journal = journal;
-        _editor = editor;
+        _sessions = sessions;
     }
 
-    /// <summary>Follows the history of an editor; the history that was followed before is left.</summary>
+    /// <summary>Follows the history of a level; the history that was followed before is left.</summary>
     /// <param name="bridge">The history.</param>
     public void Attach(LegacyUndoBridge bridge)
     {
@@ -93,15 +92,11 @@ public sealed class TombEditorAgentSteps : IDisposable
         _session = null;
     }
 
-    // The rooms of the step are given by their slots in the level of the editor that holds the history.
+    // The rooms of the step are given by their slots in the open level, to which the history belongs.
     private void Record(LegacyStepEventArgs e)
     {
-        if (!_editor.IsAvailable)
-            return;
-
-        ILevelContext context = _editor.Current;
-
-        _journal.Record(e.Step, e.Description, e.CommandId, UndoStepChanges.Of(e.Instances, context.Level));
+        if (_sessions.Current is { } session)
+            _journal.Record(e.Step, e.Description, e.CommandId, UndoStepChanges.Of(e.Instances, session.Level));
     }
 
     private void HandleStarted(object? sender, EventArgs e)

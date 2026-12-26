@@ -8,7 +8,6 @@ using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor.Tests.Texturing;
@@ -27,7 +26,7 @@ public sealed class FaceTextureClicksTests
     public void AFaceTurnsAndMirrors_AsOneUndoStepEach(bool isTriangle)
     {
         using var scenario = new RoomStructureScenario();
-        (Editor editor, Room room) = (scenario.Editor, scenario.Room1);
+        (Workspace workspace, Room room) = (scenario.Workspace, scenario.Room1);
         Sector sector = room.Sectors[s_sector.X, s_sector.Y];
         TextureArea texture = Quad(new InMemoryTexture(scenario.Level.Settings));
 
@@ -47,7 +46,7 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual(isTriangle ? FaceShape.Triangle : FaceShape.Quad, room.GetFaceShape(s_sector.X, s_sector.Y, SectorFace.Floor));
 
         CollectionAssert.AreEqual(new[] { "UndoStackChanged", "HasUnsavedChangesChanged", "RoomTextureChanged Room 1" },
-            RaisedEvents.Of(editor, () => new FaceTextureClicks(editor).Rotate(room, s_sector, SectorFace.Floor)));
+            HeardMessages.Of(workspace, () => workspace.Get<FaceTextureClicks>().Rotate(room, s_sector, SectorFace.Floor)));
 
         TextureArea turned = OnFace();
 
@@ -55,11 +54,11 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual((BlendMode.Additive, true), (turned.BlendMode, turned.DoubleSided));
         AssertTheGeometryIsCurrent(room);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
         Assert.AreEqual(texture, OnFace());
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "More than one step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "More than one step.");
 
-        new FaceTextureClicks(editor).Mirror(room, s_sector, SectorFace.Floor);
+        workspace.Get<FaceTextureClicks>().Mirror(room, s_sector, SectorFace.Floor);
 
         TextureArea mirrored = OnFace();
 
@@ -67,9 +66,9 @@ public sealed class FaceTextureClicksTests
         Assert.AreEqual((BlendMode.Additive, true), (mirrored.BlendMode, mirrored.DoubleSided));
         AssertTheGeometryIsCurrent(room);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
         Assert.AreEqual(texture, OnFace());
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "More than one step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "More than one step.");
 
         TextureArea OnFace()
             => sector.GetFaceTexture(SectorFace.Floor);
@@ -82,20 +81,20 @@ public sealed class FaceTextureClicksTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            Editor editor = rig.Editor;
-            Sector sector = editor.SelectedRoom.Sectors[s_sector.X, s_sector.Y];
-            TextureArea texture = Quad(new InMemoryTexture(editor.Level.Settings));
+            Workspace workspace = rig.Workspace;
+            Sector sector = workspace.Room.Sectors[s_sector.X, s_sector.Y];
+            TextureArea texture = Quad(new InMemoryTexture(workspace.Level.Settings));
 
-            editor.Settings.SetAsync(TextureMapSettings.PickTextureWithoutAttributes, keepsAttributes).Wait();
+            workspace.Settings.SetAsync(TextureMapSettings.PickTextureWithoutAttributes, keepsAttributes).Wait();
             texture.BlendMode = BlendMode.Subtract;
 
             TextureArea Pick(SectorFace face, TextureArea onFace)
             {
-                editor.SelectedTexture = new TextureArea { Texture = texture.Texture, TexCoord1 = Vector2.One, BlendMode = BlendMode.Screen, DoubleSided = true };
+                workspace.Picks.SelectTexture(new TextureArea { Texture = texture.Texture, TexCoord1 = Vector2.One, BlendMode = BlendMode.Screen, DoubleSided = true });
                 sector.SetFaceTexture(face, onFace);
-                new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_sector, face);
+                workspace.Get<FaceTextureClicks>().Pick(workspace.Room, s_sector, face);
 
-                return editor.SelectedTexture;
+                return workspace.Picks.Texture;
             }
 
             (BlendMode, bool) attributes = keepsAttributes ? (BlendMode.Screen, true) : (BlendMode.Subtract, false);

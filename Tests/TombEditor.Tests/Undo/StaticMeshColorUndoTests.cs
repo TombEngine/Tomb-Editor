@@ -3,6 +3,7 @@ using Moq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -16,49 +17,49 @@ public class StaticMeshColorUndoTests
     [TestMethod]
     public void RoomLightColorUndoesAndRedoesAsOneStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
         room.Properties.AmbientLight = new Vector3(0.5f, 0.25f, 0.125f);
 
-        var first = AddStatic(editor, room, new Vector3(1.0f, 0.0f, 0.0f));
-        var second = AddStatic(editor, room, new Vector3(0.0f, 1.0f, 0.0f));
+        var first = AddStatic(workspace, room, new Vector3(1.0f, 0.0f, 0.0f));
+        var second = AddStatic(workspace, room, new Vector3(0.0f, 1.0f, 0.0f));
 
-        ObjectInteractiveCommands.ColorStaticMeshes(editor, null);
+        workspace.Get<ObjectInteractiveCommands>().ColorStaticMeshes(null);
 
         Assert.AreEqual(room.Properties.AmbientLight, first.Color);
         Assert.AreEqual(room.Properties.AmbientLight, second.Color);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(new Vector3(1.0f, 0.0f, 0.0f), first.Color);
         Assert.AreEqual(new Vector3(0.0f, 1.0f, 0.0f), second.Color);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(room.Properties.AmbientLight, first.Color);
         Assert.AreEqual(room.Properties.AmbientLight, second.Color);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
     public void MeshesThatAlreadyHaveTheColorAreNotPartOfTheStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
         room.Properties.AmbientLight = new Vector3(0.5f);
 
-        var unchanged = AddStatic(editor, room, room.Properties.AmbientLight);
-        var changed = AddStatic(editor, room, new Vector3(1.0f));
+        var unchanged = AddStatic(workspace, room, room.Properties.AmbientLight);
+        var changed = AddStatic(workspace, room, new Vector3(1.0f));
 
-        ObjectInteractiveCommands.ColorStaticMeshes(editor, null);
+        workspace.Get<ObjectInteractiveCommands>().ColorStaticMeshes(null);
         unchanged.Color = new Vector3(0.1f);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(new Vector3(0.1f), unchanged.Color);
         Assert.AreEqual(new Vector3(1.0f), changed.Color);
@@ -67,42 +68,42 @@ public class StaticMeshColorUndoTests
     [TestMethod]
     public void NothingToChangePushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
         room.Properties.AmbientLight = new Vector3(0.5f);
-        AddStatic(editor, room, room.Properties.AmbientLight);
+        AddStatic(workspace, room, room.Properties.AmbientLight);
 
-        ObjectInteractiveCommands.ColorStaticMeshes(editor, null);
+        workspace.Get<ObjectInteractiveCommands>().ColorStaticMeshes(null);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void PushingNoObjectsPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        ObjectInteractiveCommands.ColorStaticMeshes(editor, null);
-        editor.UndoManager.PushObjectPropertiesChanged([]);
-        editor.UndoManager.PushRoomPropertiesChanged(Array.Empty<Room>());
+        workspace.Get<ObjectInteractiveCommands>().ColorStaticMeshes(null);
+        workspace.Undo.PushObjectPropertiesChanged([]);
+        workspace.Undo.PushRoomPropertiesChanged(Array.Empty<Room>());
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void EmptyPushDoesNotClearTheRedoStack()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var room = workspace.Room;
 
-        new RoomNames(editor).Rename(room, "Entrance");
-        editor.UndoManager.Undo();
+        workspace.Get<RoomNames>().Rename(room, "Entrance");
+        workspace.Undo.Undo();
 
-        editor.UndoManager.PushObjectPropertiesChanged([]);
-        editor.UndoManager.PushRoomPropertiesChanged(Array.Empty<Room>());
+        workspace.Undo.PushObjectPropertiesChanged([]);
+        workspace.Undo.PushRoomPropertiesChanged(Array.Empty<Room>());
 
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
     }
 
     [TestMethod]
@@ -118,20 +119,20 @@ public class StaticMeshColorUndoTests
 
             ServiceLocator.Configure(new ServiceCollection().AddSingleton(picker.Object).BuildServiceProvider());
 
-            using var editor = UndoTestSupport.CreateEditor();
-            var room = editor.SelectedRoom;
-            var mesh = AddStatic(editor, room, new Vector3(1.0f));
+            using var workspace = Workspace.Create();
+            var room = workspace.Room;
+            var mesh = AddStatic(workspace, room, new Vector3(1.0f));
 
-            ObjectInteractiveCommands.PickColorOfStaticMeshes(editor);
+            workspace.Get<ObjectInteractiveCommands>().PickColorOfStaticMeshes();
 
             Assert.AreEqual(new Vector3(0.2f, 0.4f, 0.6f), mesh.Color);
-            Assert.IsTrue(editor.UndoManager.UndoPossible);
+            Assert.IsTrue(workspace.Undo.UndoPossible);
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual(new Vector3(1.0f), mesh.Color);
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
 
             Assert.AreEqual(new Vector3(0.2f, 0.4f, 0.6f), mesh.Color);
         }
@@ -142,10 +143,10 @@ public class StaticMeshColorUndoTests
         }
     }
 
-    private static StaticInstance AddStatic(Editor editor, Room room, Vector3 color)
+    private static StaticInstance AddStatic(Workspace workspace, Room room, Vector3 color)
     {
         var mesh = new StaticInstance { Color = color };
-        room.AddObject(editor.Level, mesh);
+        room.AddObject(workspace.Level, mesh);
         return mesh;
     }
 }

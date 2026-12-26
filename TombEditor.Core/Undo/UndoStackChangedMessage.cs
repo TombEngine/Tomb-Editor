@@ -1,7 +1,7 @@
 namespace TombEditor.Undo;
 
 /// <summary>
-/// Sent on the messenger of the editor after the undo history of the current level changed: a step was recorded, undone, redone or dropped, the history was cleared or got
+/// Sent on the messenger of the program after the undo history of the current level changed: a step was recorded, undone, redone or dropped, the history was cleared or got
 /// another depth, or undo was blocked or released. One message is sent for each such change, also when the values that it carries stay the same, as the menus and the toolbar
 /// read the history again on every change. A history whose level session ended sends nothing.
 /// </summary>

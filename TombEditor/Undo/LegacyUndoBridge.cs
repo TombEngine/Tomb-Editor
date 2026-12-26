@@ -50,7 +50,7 @@ namespace TombEditor;
 /// </para>
 /// <para>
 /// <b>UI thread only.</b> The bridge is not synchronized and does not marshal: the pushes, the runs, the undo and the redo all belong to the UI thread (as the legacy manager's did), because the
-/// undo actions change the level and raise editor events, and the history has no dispatcher. A push from another thread is not collected by a run and becomes an entry of its own, which is a defense
+/// undo actions change the level and send messages, and the history has no dispatcher. A push from another thread is not collected by a run and becomes an entry of its own, which is a defense
 /// and no supported use. A change that a background task finishes (a resource reload) posts its push to the UI thread, and it joins a run only when it began in that run (<see cref="CaptureRun"/>).
 /// </para>
 /// <para>
@@ -385,7 +385,7 @@ public sealed class LegacyUndoBridge
     }
 
     // Only ExecuteAsync acts on this flag, so it is the one path that keeps the legacy rule. A play that something else starts (a direct History.RedoAsync, a palette of the Toolkit) would
-    // leave the half-redone entry on the undo list; the editor registers no such caller, and the flag is reset before every play of this bridge, so it never goes stale.
+    // leave the half-redone entry on the undo list; the program has no such caller, and the flag is reset before every play of this bridge, so it never goes stale.
     internal void EndUndoListAfterPlay()
         => _endUndoListAfterPlay = true;
 

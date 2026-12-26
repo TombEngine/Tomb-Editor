@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombEditor.Notifications;
+using TombEditor.Selection;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -8,26 +10,27 @@ namespace TombEditor.Commands;
 internal static class InteractiveChecks
 {
     /// <summary>Checks that sectors of a room are selected.</summary>
-    /// <param name="editor">The editor whose selection is read.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="notifications">Shows the message.</param>
     /// <returns><see langword="true"/> when they are; otherwise the user was asked to select some.</returns>
-    public static bool AreSectorsSelected(Editor editor)
+    public static bool AreSectorsSelected(ISelectionService selection, INotificationService notifications)
     {
-        if (editor.SelectedRoom is not null && editor.SelectedSectors.Valid)
+        if (selection.Room is not null && selection.Sectors.Valid)
             return true;
 
-        editor.SendMessage("Please select a valid group of sectors.", PopupType.Error);
+        notifications.NotifyOrClear("Please select a valid group of sectors.", PopupType.Error);
         return false;
     }
 
     /// <summary>Checks that the game version of the level has a feature.</summary>
-    /// <param name="editor">The editor that shows the message.</param>
+    /// <param name="notifications">Shows the message.</param>
     /// <param name="isSupported">Whether the game has the feature.</param>
     /// <param name="feature">The name of the feature, as the start of the message.</param>
     /// <returns><paramref name="isSupported"/>.</returns>
-    public static bool IsSupported(Editor editor, bool isSupported, string feature)
+    public static bool IsSupported(INotificationService notifications, bool isSupported, string feature)
     {
         if (!isSupported)
-            editor.SendMessage(feature + " is not supported in current game version.", PopupType.Info);
+            notifications.NotifyOrClear(feature + " is not supported in current game version.", PopupType.Info);
 
         return isSupported;
     }

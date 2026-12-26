@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Playability;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
@@ -37,7 +38,7 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void WithoutLaraNothingIsReached_AndEveryRoomSaysWhy()
     {
-        PlayabilityResult result = WithFixture(static editor => Run(editor, "{\"kinds\": [\"room\"]}"));
+        PlayabilityResult result = WithFixture(static workspace => Run(workspace, "{\"kinds\": [\"room\"]}"));
 
         Assert.IsNull(result.Start);
         Assert.IsTrue(result.Entries.All(static entry => !entry.Reached && entry.Message == PlayabilityText.NoStart.Message));
@@ -46,14 +47,14 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void FromTheHallLaraReachesTheHallAndTheAnnex_ButNotTheWaterAboveOrTheIsland()
     {
-        (PlayabilityResult rooms, PlayabilityResult unreachedSectors, PlayabilityResult nextPage) = WithFixture(static editor =>
+        (PlayabilityResult rooms, PlayabilityResult unreachedSectors, PlayabilityResult nextPage) = WithFixture(static workspace =>
         {
-            FixtureLevel.PlaceLara(editor.Level);
+            FixtureLevel.PlaceLara(workspace.Level);
 
             return (
-                Run(editor, "{\"kinds\": [\"room\"]}"),
-                Run(editor, "{\"kinds\": [\"sector\"], \"room\": " + FixtureLevel.UpperSlot + ", \"limit\": 2}"),
-                Run(editor, "{\"kinds\": [\"sector\"], \"room\": " + FixtureLevel.UpperSlot + ", \"limit\": 2, \"offset\": 2}"));
+                Run(workspace, "{\"kinds\": [\"room\"]}"),
+                Run(workspace, "{\"kinds\": [\"sector\"], \"room\": " + FixtureLevel.UpperSlot + ", \"limit\": 2}"),
+                Run(workspace, "{\"kinds\": [\"sector\"], \"room\": " + FixtureLevel.UpperSlot + ", \"limit\": 2, \"offset\": 2}"));
         });
 
         Assert.AreEqual((FixtureLevel.HallSlot, 7, 7), (rooms.Start?.Room, rooms.Start?.X, rooms.Start?.Z));
@@ -78,24 +79,24 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void ALevelThatNoTriggerFinishesGetsAHint_WhichGoesWithTheFirstFinishTrigger()
     {
-        (PlayabilityResult without, PlayabilityResult with) = WithFixture(static editor =>
+        (PlayabilityResult without, PlayabilityResult with) = WithFixture(static workspace =>
         {
-            FixtureLevel.PlaceLara(editor.Level);
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            FixtureLevel.PlaceLara(workspace.Level);
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
 
             foreach (TriggerInstance finish in hall.Triggers.Where(static trigger => trigger.TargetType == TriggerTargetType.FinishLevel).ToArray())
-                hall.RemoveObject(editor.Level, finish);
+                hall.RemoveObject(workspace.Level, finish);
 
-            PlayabilityResult before = Run(editor, null);
+            PlayabilityResult before = Run(workspace, null);
 
-            hall.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(7, 7, 7, 7))
+            hall.AddObject(workspace.Level, new TriggerInstance(new RectangleInt2(7, 7, 7, 7))
             {
                 TargetType = TriggerTargetType.FinishLevel,
                 Target = new TriggerParameterUshort(0),
                 Timer = new TriggerParameterUshort(0)
             });
 
-            return (before, Run(editor, null));
+            return (before, Run(workspace, null));
         });
 
         Assert.IsNull(without.Finishable);
@@ -107,13 +108,13 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void TheQueryRefusesAFlipRoomAMissingRoomAndAPageThatDoNotFit()
     {
-        CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
+        CommandRunOutcome[] outcomes = WithFixture(static workspace => new[]
         {
-            HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"room\": " + FixtureLevel.FlippedSlot + "}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"room\": 99}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"limit\": 0}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"limit\": 201}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"offset\": -1}", asAgent: true).Outcome
+            HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"room\": " + FixtureLevel.FlippedSlot + "}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"room\": 99}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"limit\": 0}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"limit\": 201}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"offset\": -1}", asAgent: true).Outcome
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 5).ToArray(), outcomes);
@@ -122,15 +123,15 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void WithItsFlipMapOnTheFlipRoomIsAnswered_AndItsBaseRoomAndAFlipRoomThatIsNotThereAreRefused()
     {
-        (PlayabilityResult flipped, CommandRunOutcome both, CommandRunOutcome wrongLink) = WithFixture(static editor =>
+        (PlayabilityResult flipped, CommandRunOutcome both, CommandRunOutcome wrongLink) = WithFixture(static workspace =>
         {
-            int group = editor.Level.Rooms[FixtureLevel.FlippedSlot].AlternateGroup;
+            int group = workspace.Level.Rooms[FixtureLevel.FlippedSlot].AlternateGroup;
             string flipMaps = "\"flipMaps\": [" + group + "]";
-            int baseSlot = Array.IndexOf(editor.Level.Rooms, editor.Level.Rooms[FixtureLevel.FlippedSlot].AlternateBaseRoom);
+            int baseSlot = Array.IndexOf(workspace.Level.Rooms, workspace.Level.Rooms[FixtureLevel.FlippedSlot].AlternateBaseRoom);
 
-            return (Run(editor, "{" + flipMaps + ", \"room\": " + FixtureLevel.FlippedSlot + "}"),
-                HostRuns.Run(editor, PlayabilityCommandIds.Check, "{" + flipMaps + ", \"room\": " + baseSlot + "}", asAgent: true).Outcome,
-                HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"links\": [{\"from\": {\"room\": " + FixtureLevel.FlippedSlot + ", \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 1}}]}", asAgent: true).Outcome);
+            return (Run(workspace, "{" + flipMaps + ", \"room\": " + FixtureLevel.FlippedSlot + "}"),
+                HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{" + flipMaps + ", \"room\": " + baseSlot + "}", asAgent: true).Outcome,
+                HostRuns.Run(workspace, PlayabilityCommandIds.Check, "{\"links\": [{\"from\": {\"room\": " + FixtureLevel.FlippedSlot + ", \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 1}}]}", asAgent: true).Outcome);
         });
 
         Assert.IsTrue(flipped.Entries.Count > 0 && flipped.Entries.All(static entry => entry.Room == FixtureLevel.FlippedSlot));
@@ -141,32 +142,32 @@ public class PlayabilityQueryTests
     [TestMethod]
     public void TheQueryMakesNoStepOfTheUndoHistory()
     {
-        int steps = WithFixture(static editor =>
+        int steps = WithFixture(static workspace =>
         {
-            FixtureLevel.PlaceLara(editor.Level);
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            FixtureLevel.PlaceLara(workspace.Level);
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            _ = Run(editor, null);
+            _ = Run(workspace, null);
 
-            return editor.UndoManager.Bridge.History.UndoDescriptions.Count - before;
+            return workspace.Undo.Bridge.History.UndoDescriptions.Count - before;
         });
 
         Assert.AreEqual(0, steps, "The check only reads the level.");
     }
 
-    private static PlayabilityResult Run(Editor editor, string? argumentsJson)
+    private static PlayabilityResult Run(Workspace workspace, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, PlayabilityCommandIds.Check, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, PlayabilityCommandIds.Check, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
         return run.ReadValue<PlayabilityResult>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

@@ -8,9 +8,9 @@ using System.Linq;
 using System.Numerics;
 using System.Security.Cryptography;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
 using TombEditor.Navigation;
 using TombEditor.Rendering;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib;
@@ -23,18 +23,19 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The core of <c>view.look</c> over the editor. The camera is framed without the renderer (<see cref="LookCamera"/>, from the same <see cref="ViewFocus"/> as <c>view.focus</c>), and the
+/// The core of <c>view.look</c>. The camera is framed without the renderer (<see cref="LookCamera"/>, from the same <see cref="ViewFocus"/> as <c>view.focus</c>), and the
 /// picture is drawn by a <see cref="LevelLookRenderer"/> on the device of the views of the editor, on the UI thread that runs the command.
 /// </summary>
 /// <remarks>
 /// A look reads the level, the color scheme and the rendering options of the user (portal depth, grid lines, object texture quality, safe mode, sprites for service objects, antialiasing), and nothing else of the
 /// editor: not the selection, not the mode, not the camera of the 3D view. It changes nothing and makes no undo step.
 /// </remarks>
-/// <param name="editor">Gives the editor whose level is shown.</param>
-/// <param name="objects">Resolves the address of an object.</param>
+/// <param name="session">The session of the level.</param>
+/// <param name="settings">Gives the options of the user.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
 /// <param name="devices">Gives the graphics device of the calling thread.</param>
 /// <param name="coloring">The coloring of the sectors of the program, which the picture draws the sectors with.</param>
-public sealed class LookServices(EditorAccessor editor, IObjectServices objects, IGraphicsDeviceSource devices, ISectorColoring coloring) : ILookServices
+public sealed class LookServices(LevelSession session, ISettings settings, ObjectLookup lookup, IGraphicsDeviceSource devices, ISectorColoring coloring) : ILookServices
 {
     /// <summary>The most rooms that an answer lists.</summary>
     public const int MaxListedRooms = 64;
@@ -44,9 +45,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
     /// <inheritdoc />
     public LookAnswer Look(LookArguments arguments)
     {
-        Editor current = editor.Current;
-        Level level = current.Level;
-        ISettings settings = current.Settings;
+        Level level = session.Level;
 
         CheckEdge("width", arguments.Width);
         CheckEdge("height", arguments.Height);
@@ -164,7 +163,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
         {
             if (arguments.Object is { } target)
             {
-                ObjectInstance instance = objects.Resolve(target);
+                ObjectInstance instance = lookup.Resolve(target);
                 Room room = instance.Room ?? throw new CommandInvalidArgumentsException("The object is not part of a room.");
 
                 return new Framing(Orbit(ViewFocus.OfObject(instance, room), arguments), room, null, instance);

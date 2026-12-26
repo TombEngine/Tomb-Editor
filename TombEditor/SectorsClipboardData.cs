@@ -120,7 +120,10 @@ namespace TombEditor
             ClipboardHelper.WriteByteArray(writer, _data);
         }
 
-        public Sector[,] GetSectors()
+        /// <summary>Makes the copied sectors anew.</summary>
+        /// <param name="textures">The textures of the level that gets the sectors, in which the ones of the faces are looked up by their file.</param>
+        /// <returns>The sectors.</returns>
+        public Sector[,] GetSectors(IReadOnlyList<LevelTexture> textures)
         {
             var sectors = new Sector[Width, Height];
 
@@ -172,7 +175,7 @@ namespace TombEditor
 
                                 var texture = new TextureArea
                                 {
-                                    Texture = Editor.Instance.Level.Settings.Textures.Find(t => t.Image.FileName == textureFileName),
+                                    Texture = textures.FirstOrDefault(t => t.Image.FileName == textureFileName),
 
                                     TexCoord0 = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
                                     TexCoord1 = new Vector2(reader.ReadSingle(), reader.ReadSingle()),

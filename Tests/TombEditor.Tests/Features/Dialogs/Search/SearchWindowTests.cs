@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TestSupport;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Objects;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -42,13 +43,41 @@ public class SearchWindowTests
             grid.SelectedItem = RowOf(viewModel, rig.Handles.Camera);
             ShownView.Pump();
 
-            Assert.AreSame(rig.Handles.Camera, rig.Editor.SelectedObject);
+            Assert.AreSame(rig.Handles.Camera, rig.Workspace.Selection.Object);
 
             _ = grid.SelectedItems.Add(RowOf(viewModel, rig.Handles.Sink));
             ShownView.Pump();
 
             Assert.AreEqual(2, grid.SelectedItems.Count);
-            Assert.AreSame(rig.Handles.Sink, rig.Editor.SelectedObject);
+            Assert.AreSame(rig.Handles.Sink, rig.Workspace.Selection.Object);
+        });
+
+    [TestMethod]
+    public void AnObjectThatIsDeletedElsewhereLeavesTheResults_AndNoOtherResultIsShownInstead()
+        => Run((rig, viewModel, grid) =>
+        {
+            grid.SelectedItem = RowOf(viewModel, rig.Handles.Light);
+            ShownView.Pump();
+
+            Assert.AreSame(rig.Handles.Light, rig.Workspace.Selection.Object);
+
+            rig.Workspace.Get<ObjectDeletion>().Delete([rig.Handles.Light]);
+            SurfaceRig.Pump();
+
+            Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Light)));
+            Assert.IsNull(viewModel.SelectedRow);
+            Assert.IsNull(rig.Workspace.Selection.Object, "The selection of the editor is empty, and the results do not fill it again.");
+
+            SearchWindowViewModel.SearchResultRow selected = RowOf(viewModel, rig.Handles.Camera);
+
+            grid.SelectedItem = selected;
+            ShownView.Pump();
+            rig.Workspace.Get<ObjectDeletion>().Delete([rig.Handles.Sink]);
+            SurfaceRig.Pump();
+
+            Assert.IsFalse(viewModel.Rows.Any(row => ReferenceEquals(row.Target, rig.Handles.Sink)));
+            Assert.AreSame(selected, grid.SelectedItem);
+            Assert.AreSame(rig.Handles.Camera, rig.Workspace.Selection.Object);
         });
 
     private static SearchWindowViewModel.SearchResultRow RowOf(SearchWindowViewModel viewModel, ObjectInstance target)
@@ -62,7 +91,9 @@ public class SearchWindowTests
 
             messages.SetReturnsDefault(true);
 
-            var viewModel = new SearchWindowViewModel(rig.Editor) { Scope = SearchWindowViewModel.ScopeMode.AllObjects };
+            var viewModel = rig.Workspace.MakeTool<SearchWindowViewModel>();
+
+            viewModel.Scope = SearchWindowViewModel.ScopeMode.AllObjects;
             var view = new SearchWindow();
 
             using (new ShownView(view, viewModel))

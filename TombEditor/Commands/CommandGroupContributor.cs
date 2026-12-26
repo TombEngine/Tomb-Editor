@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TombEditor.Composition;
-using TombLib.Services;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
@@ -38,28 +36,25 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     private readonly IReadOnlyList<CommandObj> _commands;
     private readonly string[] _claimedIds;
-    private readonly EditorAccessor _editor;
+    private readonly InteractiveCommandRunner _runner;
     private readonly InteractiveCommandStates _states;
     private readonly ILocalizationService? _text;
-    private readonly Func<IWindowOwner?> _getWindowOwner;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandGroupContributor"/> class.
     /// </summary>
     /// <param name="claim">The interactive commands that the group declares.</param>
-    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
+    /// <param name="runner">Runs the interactive commands.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment (see <see cref="InteractiveCommandDescriptors.GetWindowOwnerSource"/>).</param>
     /// <exception cref="InvalidOperationException">The claim names a command that is not in the command table.</exception>
-    protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, InteractiveCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
+    protected CommandGroupContributor(CommandGroupClaim claim, InteractiveCommandRunner runner, InteractiveCommandStates states, ILocalizationService? text)
     {
         _commands = claim.Resolve();
         _claimedIds = [.. _commands.Select(static command => command.Name)];
-        _editor = editor;
+        _runner = runner;
         _states = states;
         _text = text;
-        _getWindowOwner = InteractiveCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
     }
 
     /// <inheritdoc />
@@ -71,7 +66,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
-        => [.. _commands.Select(command => InteractiveCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
+        => [.. _commands.Select(command => InteractiveCommandDescriptors.Create(command, _states, _runner.Run)), .. CreateCores()];
 
     /// <summary>
     /// Creates the descriptors of the cores of the group.
@@ -227,7 +222,4 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     private static TResult Invoke<TArguments, TResult>(TArguments arguments, Func<TArguments, TResult> run)
         => Invoke(() => run(arguments));
-
-    private void Run(CommandObj command)
-        => InteractiveCommandDescriptors.Run(command, _editor, _getWindowOwner);
 }

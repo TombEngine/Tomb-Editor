@@ -1,14 +1,17 @@
 #nullable enable
 
 using System;
+using TombEditor.Features.Dialogs.AnimatedTextures;
+using TombEditor.Picks;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
-using TombLib.WPF;
-using TombLib.WPF.Dialogs;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Texturing;
 
@@ -22,173 +25,144 @@ namespace TombEditor.Commands.Texturing;
 /// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives. The three settings of the opacity of the selected portal are of this type too, but the
 /// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their body is <see cref="PortalInteractiveCommands.SetOpacity"/>.
 /// </remarks>
-internal static class TexturingInteractiveCommands
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="picks">What the user picked: the texture, the items, the bookmark and the color.</param>
+/// <param name="settings">The settings of the editor.</param>
+/// <param name="announcer">Tells the views that the settings changed.</param>
+/// <param name="faces">Textures the faces of rooms.</param>
+/// <param name="files">The texture files of the level.</param>
+internal sealed class TexturingInteractiveCommands(
+    LevelSession session,
+    ISelectionService selection,
+    IPickService picks,
+    ISettings settings,
+    ISettingsAnnouncer announcer,
+    FaceTexturing faces,
+    LevelTextureFiles files)
 {
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.Textures"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The command table.</param>
+    /// <param name="commands">The command table.</param>
     /// <param name="remapTexture">The body of the texture remap command, which opens the window of a feature slice.</param>
     /// <param name="searchTextures">The body of the texture search command, which opens the tool window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> remapTexture, Action<CommandArgs> searchTextures)
+    public static void AddTo(InteractiveCommandTable commands, Action<CommandArgs> remapTexture, Action<CommandArgs> searchTextures)
     {
-        table.Add("SwitchBlendMode", "Switch blending mode", CommandType.Textures, args => CycleBlendMode(args.Editor));
-        table.Add("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Normal));
-        table.Add("SetBlendModeAdd", "Set blending mode: Add", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Additive));
-        table.Add("SetBlendModeSubtract", "Set blending mode: Subtract", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Subtract));
-        table.Add("SetBlendModeExclude", "Set blending mode: Exclude", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Exclude));
-        table.Add("SetBlendModeScreen", "Set blending mode: Screen", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Screen));
-        table.Add("SetBlendModeLighten", "Set blending mode: Lighten", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Lighten));
-        table.Add("SetTextureDoubleSided", "Set double-sided attribute", CommandType.Textures, args => ToggleDoubleSided(args.Editor));
-        table.Add("SetTextureInvisible", "Set invisibility attribute", CommandType.Textures, args => SelectInvisible(args.Editor));
-        table.Add("ChangeTextureSelectionTileSize", "Change texture selection tile size", CommandType.Textures, args => ChangeTileSelectionSize(args.Editor));
-        table.Add("RotateTexture", "Rotate selected texture", CommandType.Textures, args => RotateSelected(args.Editor));
-        table.Add("MirrorTexture", "Mirror selected texture", CommandType.Textures, args => MirrorSelected(args.Editor));
-        table.Add("AddTexture", "Add texture...", CommandType.Textures, args => Add(args.Editor, args.Window));
-        table.Add("RemoveTextures", "Remove all textures", CommandType.Textures, args => RemoveAll(args.Editor, args.Window));
-        table.Add("UnloadTextures", "Unload all textures", CommandType.Textures, args => UnloadAll(args.Editor, args.Window));
-        table.Add("ReloadTextures", "Reload all textures", CommandType.Textures, args => ReloadAll(args.Editor));
-        table.Add("ConvertTexturesToPNG", "Convert all textures to PNG", CommandType.Textures, args => ConvertAllToPng(args.Editor, args.Window));
+        InteractiveCommandTable<TexturingInteractiveCommands> table = commands.For<TexturingInteractiveCommands>();
+
+        table.Add("SwitchBlendMode", "Switch blending mode", CommandType.Textures, static (texturing, _) => texturing.CycleBlendMode());
+        table.Add("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Normal));
+        table.Add("SetBlendModeAdd", "Set blending mode: Add", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Additive));
+        table.Add("SetBlendModeSubtract", "Set blending mode: Subtract", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Subtract));
+        table.Add("SetBlendModeExclude", "Set blending mode: Exclude", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Exclude));
+        table.Add("SetBlendModeScreen", "Set blending mode: Screen", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Screen));
+        table.Add("SetBlendModeLighten", "Set blending mode: Lighten", CommandType.Textures, static (texturing, _) => texturing.SetBlendMode(BlendMode.Lighten));
+        table.Add("SetTextureDoubleSided", "Set double-sided attribute", CommandType.Textures, static (texturing, _) => texturing.ToggleDoubleSided());
+        table.Add("SetTextureInvisible", "Set invisibility attribute", CommandType.Textures, static (texturing, _) => texturing.SelectInvisible());
+        table.Add("ChangeTextureSelectionTileSize", "Change texture selection tile size", CommandType.Textures, static (texturing, _) => texturing.ChangeTileSelectionSize());
+        table.Add("RotateTexture", "Rotate selected texture", CommandType.Textures, static (texturing, _) => texturing.RotateSelected());
+        table.Add("MirrorTexture", "Mirror selected texture", CommandType.Textures, static (texturing, _) => texturing.MirrorSelected());
+        table.Add("AddTexture", "Add texture...", CommandType.Textures, static (texturing, args) => texturing.Add(args.Window));
+        table.Add("RemoveTextures", "Remove all textures", CommandType.Textures, static (texturing, args) => texturing.RemoveAll(args.Window));
+        table.Add("UnloadTextures", "Unload all textures", CommandType.Textures, static (texturing, args) => texturing.UnloadAll(args.Window));
+        table.Add("ReloadTextures", "Reload all textures", CommandType.Textures, static (texturing, _) => texturing.ReloadAll());
+        table.Add("ConvertTexturesToPNG", "Convert all textures to PNG", CommandType.Textures, static (texturing, args) => texturing.ConvertAllToPng(args.Window));
         table.Add("RemapTexture", "Remap texture...", CommandType.Textures, remapTexture);
         table.Add("SearchTextures", "Search textures...", CommandType.Textures, searchTextures);
-        table.Add("TextureFloor", "Texture floor", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Floor));
-        table.Add("TextureCeiling", "Texture ceiling", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Ceiling));
-        table.Add("TextureWalls", "Texture walls", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Wall));
-        table.Add("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, args => ClearSelection(args.Editor));
-        table.Add("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, args => ClearLevel(args.Editor));
-        table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, args => EditAnimationRanges(args.Editor));
-        table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.None));
-        table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.SolidFaces));
-        table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, args => PortalInteractiveCommands.SetOpacity(args.Editor, PortalOpacity.TraversableFaces));
+        table.Add("TextureFloor", "Texture floor", CommandType.Textures, static (texturing, _) => texturing.TextureSelection(SectorFaceType.Floor));
+        table.Add("TextureCeiling", "Texture ceiling", CommandType.Textures, static (texturing, _) => texturing.TextureSelection(SectorFaceType.Ceiling));
+        table.Add("TextureWalls", "Texture walls", CommandType.Textures, static (texturing, _) => texturing.TextureSelection(SectorFaceType.Wall));
+        table.Add("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, static (texturing, _) => texturing.ClearSelection());
+        table.Add("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, static (texturing, _) => texturing.ClearLevel());
+        table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, static (AnimatedTexturesTool tool, CommandArgs _) => tool.Open());
+        table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.None));
+        table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.SolidFaces));
+        table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, static (PortalInteractiveCommands portals, CommandArgs _) => portals.SetOpacity(PortalOpacity.TraversableFaces));
     }
 
     /// <summary>Gives the selected texture the next blend mode of the cycle (<see cref="SelectedTextureEdits.NextBlendMode"/>).</summary>
-    /// <param name="editor">The editor.</param>
-    public static void CycleBlendMode(Editor editor)
+    public void CycleBlendMode()
     {
-        TextureArea texture = editor.SelectedTexture;
+        TextureArea texture = picks.Texture;
 
-        editor.SelectedTexture = SelectedTextureEdits.WithBlendMode(texture, SelectedTextureEdits.NextBlendMode(texture.BlendMode));
+        picks.SelectTexture(SelectedTextureEdits.WithBlendMode(texture, SelectedTextureEdits.NextBlendMode(texture.BlendMode)));
     }
 
     /// <summary>Gives the selected texture a blend mode.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="mode">The mode.</param>
-    public static void SetBlendMode(Editor editor, BlendMode mode)
-        => editor.SelectedTexture = SelectedTextureEdits.WithBlendMode(editor.SelectedTexture, mode);
+    public void SetBlendMode(BlendMode mode)
+        => picks.SelectTexture(SelectedTextureEdits.WithBlendMode(picks.Texture, mode));
 
     /// <summary>Turns the double-sided flag of the selected texture on or off.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ToggleDoubleSided(Editor editor)
-        => editor.SelectedTexture = SelectedTextureEdits.ToggleDoubleSided(editor.SelectedTexture);
+    public void ToggleDoubleSided()
+        => picks.SelectTexture(SelectedTextureEdits.ToggleDoubleSided(picks.Texture));
 
     /// <summary>Selects the invisible texture.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void SelectInvisible(Editor editor)
-        => editor.SelectedTexture = TextureArea.Invisible;
+    public void SelectInvisible()
+        => picks.SelectTexture(TextureArea.Invisible);
 
     /// <summary>Turns the selected texture by one corner.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void RotateSelected(Editor editor)
-        => editor.SelectedTexture = SelectedTextureEdits.Rotate(editor.SelectedTexture);
+    public void RotateSelected()
+        => picks.SelectTexture(SelectedTextureEdits.Rotate(picks.Texture));
 
     /// <summary>Mirrors the selected texture.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void MirrorSelected(Editor editor)
-        => editor.SelectedTexture = SelectedTextureEdits.Mirror(editor.SelectedTexture);
+    public void MirrorSelected()
+        => picks.SelectTexture(SelectedTextureEdits.Mirror(picks.Texture));
 
     /// <summary>Doubles the size of the tile that a click selects in the texture map, or starts over at the smallest (<see cref="TileSelectionSize.Next"/>).</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ChangeTileSelectionSize(Editor editor)
+    public void ChangeTileSelectionSize()
     {
-        _ = editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Next(editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)));
-        editor.ConfigurationChange();
+        _ = settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Next(settings.Get(UiStateSettings.TextureMapTileSelectionSize)));
+        announcer.AnnounceApplied();
     }
 
     /// <summary>Applies the selected texture to the floors, the ceilings or the walls of the selected sectors, or of the selected room when no sector is selected.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="type">The floors, the ceilings or the walls.</param>
-    public static void TextureSelection(Editor editor, SectorFaceType type)
-        => new FaceTexturing(editor).TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, editor.SelectedTexture, type);
+    public void TextureSelection(SectorFaceType type)
+    {
+        if (selection.Room is { } room)
+            faces.TexturizeAll(room, selection.Sectors, picks.Texture, type);
+    }
 
     /// <summary>Removes the textures of the floors, the ceilings and the walls of the selected sectors, or of the selected room; each kind of face is its own undo step.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ClearSelection(Editor editor)
+    public void ClearSelection()
     {
-        var texturing = new FaceTexturing(editor);
+        if (selection.Room is not { } room)
+            return;
+
         var emptyTexture = new TextureArea() { Texture = null };
 
-        texturing.TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, emptyTexture, SectorFaceType.Floor);
-        texturing.TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, emptyTexture, SectorFaceType.Ceiling);
-        texturing.TexturizeAll(editor.SelectedRoom, editor.SelectedSectors, emptyTexture, SectorFaceType.Wall);
+        faces.TexturizeAll(room, selection.Sectors, emptyTexture, SectorFaceType.Floor);
+        faces.TexturizeAll(room, selection.Sectors, emptyTexture, SectorFaceType.Ceiling);
+        faces.TexturizeAll(room, selection.Sectors, emptyTexture, SectorFaceType.Wall);
     }
 
     /// <summary>Removes the textures of every face of the level.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ClearLevel(Editor editor)
-        => new FaceTexturing(editor).ClearAll(editor.Level);
-
-    /// <summary>Opens the window of the animated texture sets, or brings it to the front.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void EditAnimationRanges(Editor editor)
-    {
-        DialogHost dialogs = DialogHost.Current;
-        TombEditorAnimatedTexturesContext? context = null;
-        System.Windows.Window? mainWindow = System.Windows.Application.Current.MainWindow;
-
-        // The window can stay open while the level is saved or replaced or the editor closes, which a user starts in the main window. The main window is also activated in the
-        // middle of the close of the window, before Cancel has put the old sets back, so the look at the sets waits for the end of that.
-        void RecordChanges(object? sender, EventArgs e) => mainWindow?.Dispatcher.BeginInvoke(() => context?.RecordChanges());
-
-        dialogs.ShowOrActivateTool(
-            () =>
-            {
-                context = new TombEditorAnimatedTexturesContext(editor, AppLocalization.Instance["TombLib.AnimatedTextures.Title"]);
-
-                if (mainWindow is not null)
-                    mainWindow.Activated += RecordChanges;
-
-                return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, new Controls.WpfAnimatedTextureMapView());
-            },
-            mainWindow,
-            // The window is modeless; the context listens to editor events and must be released on close.
-            closed: () =>
-            {
-                if (mainWindow is not null)
-                    mainWindow.Activated -= RecordChanges;
-
-                context?.RecordChanges();
-                context?.Dispose();
-            },
-            placement: new DialogPlacement(new SettingsWindowPlacementStore(editor.Settings), "AnimatedTextures"));
-    }
+    public void ClearLevel()
+        => faces.ClearAll(session.Level);
 
     /// <summary>Asks for image files and loads them as level textures.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public static void Add(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).Add(owner);
+    public void Add(IWindowOwner? owner)
+        => files.Add(owner);
 
     /// <summary>Asks the user, then removes every texture.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public static void RemoveAll(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).RemoveAll(owner);
+    public void RemoveAll(IWindowOwner? owner)
+        => files.RemoveAll(owner);
 
     /// <summary>Asks the user, then unloads every texture.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public static void UnloadAll(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).UnloadAll(owner);
+    public void UnloadAll(IWindowOwner? owner)
+        => files.UnloadAll(owner);
 
     /// <summary>Reads every texture file again.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void ReloadAll(Editor editor)
-        => new LevelTextureFiles(editor).ReloadAll();
+    public void ReloadAll()
+        => files.ReloadAll();
 
     /// <summary>Converts every texture to a PNG file.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="owner">The window that owns the confirmations.</param>
-    public static void ConvertAllToPng(Editor editor, IWindowOwner? owner)
-        => new LevelTextureFiles(editor).ConvertAllToPng(owner);
+    public void ConvertAllToPng(IWindowOwner? owner)
+        => files.ConvertAllToPng(owner);
 }

@@ -5,17 +5,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Texturing;
+using TombEditor.Documents;
+using TombEditor.Modes;
+using TombEditor.Notifications;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
-using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Texturing;
 
@@ -29,11 +32,23 @@ namespace TombEditor.Texturing;
 /// and raises the change of the textures of the room once. Applying the invisible texture can switch the room to a skybox (an option of the configuration), in the same undo step.
 /// </para>
 /// <para>
-/// The toast about a double-sided texture on a face that is not a portal is shown once and then again every twentieth time, over all the instances: a drag applies many faces, each through a
-/// new instance.
+/// The toast about a double-sided texture on a face that is not a portal is shown once and then again every twentieth time. The count is kept for the whole program, so it goes on when another
+/// level is opened.
 /// </para>
 /// </remarks>
-public sealed class FaceTexturing
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selectionService">The selection of the user.</param>
+/// <param name="modes">Holds the tool of the user, which says whether the UV fixer of the toolbar is on.</param>
+/// <param name="settings">The settings, which say whether to warn about attributes and whether the invisible texture makes a skybox.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class FaceTexturing(
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selectionService,
+    IModeService modes,
+    ISettings settings,
+    INotificationService notifications)
 {
     // The two triangles of a floor and of a ceiling, which texturing a whole sector covers both of.
     private static readonly SectorFace[] s_floorTriangles = [SectorFace.Floor, SectorFace.Floor_Triangle2];
@@ -41,15 +56,6 @@ public sealed class FaceTexturing
 
     private static bool s_attributeWarningShown;
     private static int s_attributeWarningCount;
-
-    private readonly Editor _editor;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="FaceTexturing"/> class.
-    /// </summary>
-    /// <param name="editor">The editor whose undo, toolbar, configuration and change events the texturing uses.</param>
-    public FaceTexturing(Editor editor)
-        => _editor = editor;
 
     /// <summary>
     /// Removes the textures of every face of every room of a level, as one undo step for the rooms that had a textured face.
@@ -65,7 +71,7 @@ public sealed class FaceTexturing
             .ToList();
 
         if (texturedRooms.Count > 0)
-            _editor.UndoManager.PushGeometryChanged(texturedRooms);
+            history.PushGeometryChanged(texturedRooms);
 
         foreach (var room in level.Rooms)
         {
@@ -96,7 +102,7 @@ public sealed class FaceTexturing
 
     private void CheckTextureAttributes(Room room, VectorInt2 pos, SectorFace face, TextureArea texture)
     {
-        if (!_editor.Settings.Get(TextureMapSettings.WarnAboutIncorrectAttributes))
+        if (!settings.Get(TextureMapSettings.WarnAboutIncorrectAttributes))
             return;
 
         // Identify if double-sided texture is applied to non-double-sided face
@@ -104,8 +110,8 @@ public sealed class FaceTexturing
         if (texture.DoubleSided && !FaceIsPortal(room, pos, face))
         {
             if (!s_attributeWarningShown)
-                _editor.SendMessage("Double-sided texture is applied to a single-sided face.\n" +
-                                    "Check if it's intentional.", PopupType.Warning);
+                notifications.NotifyOrClear("Double-sided texture is applied to a single-sided face.\n" +
+                                            "Check if it's intentional.", PopupType.Warning);
 
             // Increase message count and reset it every 20th time to make sure user is aware of the message.
 
@@ -124,13 +130,13 @@ public sealed class FaceTexturing
     }
 
     private bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
-        => _editor.Settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
+        => settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
             !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
     private void SwitchToSkybox(Room room)
     {
         room.Properties.FlagHorizon = true;
-        _editor.RoomPropertiesChange(room);
+        document.AnnounceRoomPropertiesChange(room);
     }
 
     /// <summary>
@@ -143,11 +149,11 @@ public sealed class FaceTexturing
     {
         if (!ShouldAutoSwitchToSkybox(room, texture))
         {
-            _editor.UndoManager.PushGeometryChanged(room);
+            history.PushGeometryChanged(room);
             return;
         }
 
-        _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
+        history.PushGeometryAndRoomPropertiesChanged(room, room);
         SwitchToSkybox(room);
     }
 
@@ -163,14 +169,14 @@ public sealed class FaceTexturing
     /// <returns><see langword="true"/> when the face changed.</returns>
     public bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true, FaceTexturingOptions? options = null)
     {
-        bool uvFixer = options?.UvFixer ?? _editor.Tool.TextureUVFixer;
+        bool uvFixer = options?.UvFixer ?? modes.Tool.TextureUVFixer;
         bool warn = options?.WarnAboutAttributes ?? true;
 
         // Callers that push their own undo step switch the room before this point. Only callers that disabled
         // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
         if (ShouldAutoSwitchToSkybox(room, texture))
         {
-            _editor.UndoManager.PushRoomPropertiesChanged(room);
+            history.PushRoomPropertiesChanged(room);
             SwitchToSkybox(room);
         }
 
@@ -214,7 +220,7 @@ public sealed class FaceTexturing
         bool textureApplied = ApplyTextureToFace(room, pos, face, texture);
 
         if (textureApplied)
-            _editor.RoomTextureChange(room);
+            document.AnnounceRoomTextureChange(room);
 
         return textureApplied;
     }
@@ -606,7 +612,7 @@ public sealed class FaceTexturing
             PushTextureUndo(room, texture);
 
         if (pickedFace.IsCeiling()) texture.Mirror();
-        RectangleInt2 area = selection != SectorSelection.None ? selection.Bounds : _editor.SelectedRoom.LocalArea;
+        RectangleInt2 area = selection != SectorSelection.None ? selection.Bounds : (selectionService.Room ?? room).LocalArea;
 
         if (pickedFace.IsWall())
         {
@@ -667,7 +673,7 @@ public sealed class FaceTexturing
             }
         }
 
-        _editor.RoomTextureChange(room);
+        document.AnnounceRoomTextureChange(room);
     }
 
     /// <summary>
@@ -684,7 +690,7 @@ public sealed class FaceTexturing
             PushTextureUndo(room, texture);
 
         if (type == SectorFaceType.Ceiling) texture.Mirror();
-        SectorRegion region = selection.Valid ? selection.Region : _editor.SelectedRoom.LocalArea;
+        SectorRegion region = selection.Valid ? selection.Region : (selectionService.Room ?? room).LocalArea;
         RectangleInt2 area = region.Bounds;
 
         texture = KeepParentAreaOfPart(texture);
@@ -722,6 +728,6 @@ public sealed class FaceTexturing
 
             }
 
-        _editor.RoomTextureChange(room);
+        document.AnnounceRoomTextureChange(room);
     }
 }

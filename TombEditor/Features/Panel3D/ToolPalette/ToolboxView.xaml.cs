@@ -1,7 +1,6 @@
 #nullable enable
 
 using System;
-using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -12,24 +11,29 @@ namespace TombEditor.Features.Panel3D.ToolPalette;
 public partial class ToolboxView : UserControl
 {
     private readonly DispatcherTimer _contextMenuTimer;
-    private readonly ToolboxViewModel? _viewModel;
+    private ToolboxViewModel? _viewModel;
+    private GridPaintWpfContextMenu? _gridPaintMenuItems;
     private ContextMenu? _gridPaintMenu;
 
     public ToolboxView()
     {
         InitializeComponent();
 
-        if (!DesignerProperties.GetIsInDesignMode(this))
-        {
-            _viewModel = new ToolboxViewModel();
-            DataContext = _viewModel;
-        }
-
         _contextMenuTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _contextMenuTimer.Tick += OnContextMenuTimerTick;
     }
 
-    /// <summary>Stops pending interaction and releases editor subscriptions.</summary>
+    /// <summary>Shows the tools of the mode from now on.</summary>
+    /// <param name="viewModel">The view model, which the palette ends.</param>
+    /// <param name="gridPaintMenu">The menu of the grid paint tool.</param>
+    internal void Attach(ToolboxViewModel viewModel, GridPaintWpfContextMenu gridPaintMenu)
+    {
+        _viewModel = viewModel;
+        _gridPaintMenuItems = gridPaintMenu;
+        DataContext = viewModel;
+    }
+
+    /// <summary>Stops pending interaction and hears no message afterwards.</summary>
     public void Cleanup()
     {
         _contextMenuTimer.Stop();
@@ -57,7 +61,10 @@ public partial class ToolboxView : UserControl
 
     private void ShowGridPaintContextMenu()
     {
-        _gridPaintMenu = GridPaintWpfContextMenu.Create(Editor.Instance);
+        if (_gridPaintMenuItems is null)
+            return;
+
+        _gridPaintMenu = _gridPaintMenuItems.Create();
         _gridPaintMenu.PlacementTarget = this;
         _gridPaintMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         _gridPaintMenu.IsOpen = true;

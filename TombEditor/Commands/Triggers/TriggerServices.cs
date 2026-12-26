@@ -5,7 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
@@ -15,19 +16,18 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Triggers;
 
 /// <summary>
-/// The cores of the Triggers command group (see <see cref="ITriggerServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the Triggers command group (see <see cref="ITriggerServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-/// <param name="objects">Finds the rooms and the objects that the arguments name.</param>
-public sealed class TriggerServices(EditorAccessor editor, IObjectServices objects) : ITriggerServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
+public sealed class TriggerServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ObjectLookup lookup) : ITriggerServices
 {
     private const int MaxListedWalls = 8;
 
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     private LevelSettings Settings
         => Level.Settings;
@@ -70,7 +70,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     /// <inheritdoc />
     public TriggerResult Add(AddTriggerArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.ResolveRoom(arguments.Room);
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
         byte codeBits = CheckCodeBits(arguments.CodeBits);
         Composed composed = Compose(arguments.Type, arguments.TargetType, arguments.Target, arguments.Timer, arguments.Extra, arguments.Plugin, null);
@@ -93,12 +93,10 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
         AllocateScriptIds(composed, notes);
 
-        Editor current = Current;
-
-        room.AddObject(current.Level, trigger);
-        current.ObjectChange(trigger, ObjectChangeType.Add);
-        current.RoomSectorPropertiesChange(room);
-        current.UndoManager.PushSectorObjectCreated(trigger);
+        room.AddObject(Level, trigger);
+        document.AnnounceObjectChange(trigger, ObjectChangeType.Add);
+        document.AnnounceRoomSectorPropertiesChange(room);
+        history.PushSectorObjectCreated(trigger);
 
         NoteWalls(room, area, notes);
         NoteMisreadValues(room, trigger, notes);
@@ -109,7 +107,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
     /// <inheritdoc />
     public TriggerResult Edit(EditTriggerArguments arguments)
     {
-        TriggerInstance trigger = objects.Resolve(arguments.Trigger) as TriggerInstance
+        TriggerInstance trigger = lookup.Resolve(arguments.Trigger) as TriggerInstance
             ?? throw new CommandInvalidArgumentsException("The object is no trigger; triggers.list gives the addresses of the triggers.");
 
         Room room = trigger.Room ?? throw new CommandRefusedException("The trigger is not part of a room.", PopupType.Warning);
@@ -128,9 +126,7 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
 
         AllocateScriptIds(composed, notes);
 
-        Editor current = Current;
-
-        current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, trigger, ObjectStateCaptures.Trigger(trigger)));
+        history.Push(new ObjectStateUndoInstance(history, trigger, ObjectStateCaptures.Trigger(trigger)));
 
         if (area != trigger.Area)
             ObjectStateCaptures.MoveTrigger(room, trigger, area);
@@ -144,8 +140,8 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         trigger.OneShot = oneShot;
         trigger.CodeBits = codeBits;
 
-        current.ObjectChange(trigger, ObjectChangeType.Change);
-        current.RoomSectorPropertiesChange(room);
+        document.AnnounceObjectChange(trigger, ObjectChangeType.Change);
+        document.AnnounceRoomSectorPropertiesChange(room);
 
         NoteWalls(room, trigger.Area, notes);
         NoteMisreadValues(room, trigger, notes);
@@ -249,9 +245,9 @@ public sealed class TriggerServices(EditorAccessor editor, IObjectServices objec
         }
 
         if (value.Object is { } target)
-            return objects.Resolve(target);
+            return lookup.Resolve(target);
 
-        return objects.ResolveRoom(value.Room ?? 0);
+        return lookup.ResolveRoom(value.Room ?? 0);
     }
 
     private static TriggerParameterUshort Number(int number, string name)

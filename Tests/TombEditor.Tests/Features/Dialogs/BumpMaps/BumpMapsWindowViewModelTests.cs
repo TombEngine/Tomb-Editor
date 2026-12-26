@@ -1,6 +1,5 @@
 using TombEditor.Features.Dialogs.BumpMaps;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -18,12 +17,12 @@ public class BumpMapsWindowViewModelTests
     public void RemovingTheCustomFileAndAssigningLevelsIsOneStepNamedAfterTheWindow_ThatUndoesAndRedoesBoth()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
 
         texture.BumpPath = "bump.png";
 
-        var viewModel = new BumpMapsWindowViewModel(texture, editor);
+        var viewModel = workspace.MakeWindow<BumpMapsWindowViewModel>(texture);
 
         viewModel.ToggleCustomFileCommand.Execute(null);
 
@@ -39,15 +38,15 @@ public class BumpMapsWindowViewModelTests
         viewModel.OnClosed();
 
         Assert.IsFalse(string.IsNullOrEmpty(viewModel.Title));
-        Assert.AreEqual(viewModel.Title, editor.UndoManager.Bridge.NextUndoDescription);
+        Assert.AreEqual(viewModel.Title, workspace.Undo.Bridge.NextUndoDescription);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual("bump.png", texture.BumpPath);
         Assert.AreEqual(BumpMappingLevel.None, texture.GetBumpMapLevel(2, 2));
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "The window made one step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "The window made one step.");
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.IsTrue(string.IsNullOrEmpty(texture.BumpPath));
         Assert.AreEqual(BumpMappingLevel.Level2, texture.GetBumpMapLevel(1, 1));
@@ -57,32 +56,31 @@ public class BumpMapsWindowViewModelTests
     public void RemovingTheCustomFileLeavesTheLevelUnsaved()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
 
         texture.BumpPath = "bump.png";
-        editor.HasUnsavedChanges = false;
+        workspace.Document.MarkSaved();
 
-        new BumpMapsWindowViewModel(texture, editor).ToggleCustomFileCommand.Execute(null);
+        workspace.MakeWindow<BumpMapsWindowViewModel>(texture).ToggleCustomFileCommand.Execute(null);
 
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 
     [TestMethod]
     public void ClosingTheWindowWithoutAChangeMakesNoStep()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
-        var viewModel = new BumpMapsWindowViewModel(texture, editor)
-        {
-            SelectedLevel = BumpMappingLevel.None,
-            MapSelectionProvider = () => TextureSquares.Select(texture, 0, 0, 4, 4)
-        };
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
+        var viewModel = workspace.MakeWindow<BumpMapsWindowViewModel>(texture);
+
+        viewModel.SelectedLevel = BumpMappingLevel.None;
+        viewModel.MapSelectionProvider = () => TextureSquares.Select(texture, 0, 0, 4, 4);
 
         viewModel.AssignBumpMapCommand.Execute(null);
         viewModel.OnClosed();
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 }

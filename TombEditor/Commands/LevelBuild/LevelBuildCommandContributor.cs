@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelBuild;
@@ -19,18 +17,16 @@ namespace TombEditor.Commands.LevelBuild;
 /// <c>level.compile</c> writes the game files, which no undo takes back. What it fills in that the level did not have (the default sound catalog, the sounds) is one undo step of the
 /// run, which <c>edit.undo-own</c> takes back, and Build level of the menu makes the same step.
 /// </remarks>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The cores.</param>
+/// <param name="services">The cores, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelBuildCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILevelBuildServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None.Including([.. InteractiveCommandIds]), editor, states, text, getWindowOwner)
+    ICurrent<ILevelBuildServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None.Including([.. InteractiveCommandIds]), runner, states, text)
 {
     /// <summary>Gets the interactive commands that the group claims: the three of the type File that build the level. The Level files group leaves them out of its claim.</summary>
     internal static IReadOnlyList<string> InteractiveCommandIds { get; } = ["BuildLevel", "BuildAndPlay", "BuildAndPlayPreview"];
@@ -44,9 +40,9 @@ public sealed class LevelBuildCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", services.Compile);
-        yield return CancellableCore<PlayLevelArguments, PlayLevelResult>(LevelBuildCommandIds.Play, "LevelBuild.Play", services.Play);
-        yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", services.ReadLog);
-        yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", services.Check);
+        yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", (arguments, cancellationToken) => services.Value.Compile(arguments, cancellationToken));
+        yield return CancellableCore<PlayLevelArguments, PlayLevelResult>(LevelBuildCommandIds.Play, "LevelBuild.Play", (arguments, cancellationToken) => services.Value.Play(arguments, cancellationToken));
+        yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", arguments => services.Value.ReadLog(arguments));
+        yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", arguments => services.Value.Check(arguments));
     }
 }

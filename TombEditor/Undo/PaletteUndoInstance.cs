@@ -20,7 +20,7 @@ public sealed class PaletteUndoInstance : EditorUndoRedoInstance
         {
             Parent.Level.Settings.Palette = [.. colors];
             Parent.Document.MarkChanged();
-            Parent.Changes.RaiseEvent(new Editor.PaletteChangedEvent());
+            Parent.AnnouncePalette();
         };
 
         RedoInstance = () => new PaletteUndoInstance(Parent);

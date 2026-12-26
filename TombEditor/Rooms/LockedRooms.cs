@@ -4,15 +4,21 @@ using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Notifications;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Rooms;
 
 /// <summary>The rooms whose position is locked, which a move of the user does not take along.</summary>
-/// <param name="editor">The editor whose level holds the rooms, and whose settings say whether a locked room is a question or only a message.</param>
-public sealed class LockedRooms(Editor editor)
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="settings">The settings, which say whether a locked room is a question or only a message.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class LockedRooms(ILevelDocument document, EditorUndoManager history, ISettings settings, INotificationService notifications)
 {
     /// <summary>Tells whether locked rooms stop a move, and tells the user. The user can unlock them, which is an undo step of its own.</summary>
     /// <param name="rooms">The rooms to move.</param>
@@ -25,9 +31,9 @@ public sealed class LockedRooms(Editor editor)
 
         string locked = "Locked rooms: " + string.Join(" ,", rooms.Where(static room => room.Properties.Locked).Select(static room => room.Name));
 
-        if (editor.Settings.Get(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked))
+        if (settings.Get(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked))
         {
-            editor.SendMessage("Can't move rooms because some rooms are locked.\n" + locked, PopupType.Info);
+            notifications.NotifyOrClear("Can't move rooms because some rooms are locked.\n" + locked, PopupType.Info);
             return true;
         }
 
@@ -48,12 +54,12 @@ public sealed class LockedRooms(Editor editor)
         if (locked.Count == 0)
             return;
 
-        editor.UndoManager.PushRoomPropertiesChanged(locked);
+        history.PushRoomPropertiesChanged(locked);
 
         foreach (Room room in locked)
         {
             room.Properties.Locked = false;
-            editor.RoomPropertiesChange(room);
+            document.AnnounceRoomPropertiesChange(room);
         }
     }
 }

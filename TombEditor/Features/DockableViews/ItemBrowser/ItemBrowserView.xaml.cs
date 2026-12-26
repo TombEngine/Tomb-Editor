@@ -2,67 +2,62 @@
 
 using System.Windows.Controls;
 using TombEditor.Controls;
-using TombEditor.Settings;
-using TombLib.Rendering;
 using TombLib.Wad;
 
 namespace TombEditor.Features.DockableViews.ItemBrowser;
 
 public partial class ItemBrowserView : UserControl
 {
-    private readonly ItemBrowserViewModel _viewModel;
-    private readonly EditorItemPreview _panelItem;
+    private ItemBrowserViewModel? _viewModel;
+    private EditorItemPreview? _panelItem;
 
     public ItemBrowserView()
+        => InitializeComponent();
+
+    /// <summary>Shows the items of the loaded wads from now on.</summary>
+    /// <param name="viewModel">The view model, which the panel ends.</param>
+    /// <param name="preview">The preview of the chosen entry, which the panel ends.</param>
+    internal void Attach(ItemBrowserViewModel viewModel, EditorItemPreview preview)
     {
-        InitializeComponent();
+        _viewModel = viewModel;
+        _panelItem = preview;
+        PreviewView.Preview = preview;
 
-        _panelItem = new EditorItemPreview(Editor.Instance);
-        PreviewView.Preview = _panelItem;
+        viewModel.SelectedItemChanged += OnSelectedItemChanged;
+        viewModel.ResetCameraRequested += (_, _) => preview.ResetCamera();
+        viewModel.ActivationRequested += (_, _) => ActivationRequested?.Invoke(this, System.EventArgs.Empty);
+        viewModel.PreviewSettingsChanged += (_, _) => preview.AnimatePreview = viewModel.AnimatesPreview;
 
-        _viewModel = new ItemBrowserViewModel(Editor.Instance);
-        _viewModel.SelectedItemChanged += OnSelectedItemChanged;
-        _viewModel.ResetCameraRequested += (_, _) => _panelItem.ResetCamera();
-
-        DataContext = _viewModel;
-        Editor.Instance.EditorEventRaised += OnEditorEvent;
+        DataContext = viewModel;
+        viewModel.ShowLevel();
     }
 
     /// <summary>Raised when the panel asks to be brought to the front (the chosen item changed elsewhere).</summary>
     public event System.EventHandler? ActivationRequested;
 
-    private void OnEditorEvent(IEditorEvent editorEvent)
-    {
-        if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
-        else if (editorEvent is Editor.ChosenItemsChangedEvent && !_viewModel.IsChoosingShownItem && Editor.Instance.GetFirstWadObject() is not null)
-            ActivationRequested?.Invoke(this, System.EventArgs.Empty);
-    }
-
     public void InitializeRendering()
     {
+        if (_viewModel is null || _panelItem is null)
+            return;
+
         _panelItem.InitializePreview();
-        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
+        _panelItem.AnimatePreview = _viewModel.AnimatesPreview;
     }
 
     public void FocusSearch() => ItemsCombo.OpenAndFocusSearch();
 
     public void Cleanup()
     {
-        Editor.Instance.EditorEventRaised -= OnEditorEvent;
-        _viewModel.Cleanup();
-        _panelItem.Dispose();
+        _viewModel?.Cleanup();
+        _panelItem?.Dispose();
     }
 
     private void OnSelectedItemChanged(object? sender, IWadObject? wadObject)
     {
-        // For WadMoveable we delegate to WadObjectRenderHelper so Lara skin/joints are stitched
-        // together correctly.
-        if (wadObject is WadMoveable moveable && Editor.Instance.Level?.Settings is { } settings)
-            _panelItem.CurrentObject = WadObjectRenderHelper.GetRenderObject(moveable, settings);
-        else
-            _panelItem.CurrentObject = wadObject;
+        if (_viewModel is null || _panelItem is null)
+            return;
 
+        _panelItem.CurrentObject = _viewModel.GetRenderObject(wadObject);
         _panelItem.ResetCamera();
     }
 }

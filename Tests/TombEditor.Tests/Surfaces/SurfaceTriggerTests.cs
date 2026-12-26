@@ -14,7 +14,6 @@ using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Viewport;
-using TombLib.Rendering;
 
 namespace TombEditor.Tests.Surfaces;
 
@@ -95,7 +94,7 @@ public class SurfaceTriggerTests
             EditorMenu.SetCommand(select, "SelectBookmarkedObject");
             menu.Items.Add(select);
 
-            rig.Editor.BookmarkedObject = rig.Handles.Door;
+            rig.Workspace.Picks.SetBookmark(rig.Handles.Door);
 
             Window window = OffscreenWindow.Create(menu);
 
@@ -119,7 +118,7 @@ public class SurfaceTriggerTests
                 // notice comes, so the item still looks enabled, and WPF asks the command again at the click.
                 LevelSession session = rig.Provider.GetRequiredService<ILevelSessionHost>().Current ?? throw new InvalidOperationException("The editor has no level.");
 
-                rig.Provider.GetRequiredService<IMessenger>().Unregister<BookmarkChangedMessage>(rig.Editor);
+                rig.Provider.GetRequiredService<IMessenger>().Unregister<BookmarkChangedMessage>(rig.Workspace);
                 session.Services.GetRequiredService<IPickService>().SetBookmark(null);
                 completed.Clear();
 

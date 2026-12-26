@@ -7,12 +7,17 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
-using TombEditor.Commands;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.DockableViews.ItemBrowser;
 
@@ -28,9 +33,12 @@ public sealed class ItemBrowserEntry
     }
 }
 
-public partial class ItemBrowserViewModel : ObservableObject
+internal partial class ItemBrowserViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ISettings _settings;
     private bool _suppressEditorSync;
     private bool _disposed;
     private bool _hideInternalObjects;
@@ -62,7 +70,7 @@ public partial class ItemBrowserViewModel : ObservableObject
                 return;
 
             if (value?.WadObject is { } wadObject)
-                _editor.ChosenItems = new[] { wadObject };
+                _picks.Value.ChooseItems([wadObject]);
         }
     }
 
@@ -93,22 +101,53 @@ public partial class ItemBrowserViewModel : ObservableObject
     /// <summary>Raised when the chosen item changed elsewhere so the preview camera is reset even if the item is the same.</summary>
     public event EventHandler? ResetCameraRequested;
 
+    /// <summary>Raised when the panel asks to be brought to the front, because an item was chosen elsewhere.</summary>
+    public event EventHandler? ActivationRequested;
+
+    /// <summary>Raised when the settings of the preview may have changed.</summary>
+    public event EventHandler? PreviewSettingsChanged;
+
+    /// <summary>Gets a value indicating whether the preview turns the item that it shows.</summary>
+    public bool AnimatesPreview => _settings.Get(ItemPreviewSettings.Animate);
+
     public ICommand AddCommand { get; }
     public ICommand LocateCommand { get; }
     public ICommand PreviousCommand { get; }
     public ICommand NextCommand { get; }
 
-    public ItemBrowserViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="ItemBrowserViewModel"/> class, which follows the open level until <see cref="Cleanup"/>.</summary>
+    /// <param name="preview">The state of the preview, which ends with this view model.</param>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="picks">The items that the user chose.</param>
+    /// <param name="settings">The settings of the editor.</param>
+    /// <param name="actions">Gives the commands.</param>
+    public ItemBrowserViewModel(
+        ResourcePreviewViewModel preview,
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<IPickService> picks,
+        ISettings settings,
+        IPanelActions actions)
     {
-        _editor = editor;
-        Preview = new ResourcePreviewViewModel(editor, importedGeometry: false);
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        Preview = preview;
+        _messages = messages;
+        _sessions = sessions;
+        _picks = picks;
+        _settings = settings;
 
-        ICommand place = HostedCommands.GetCommand("AddItem", _editor);
+        messages.For(this)
+            .On<LoadedWadsChangedMessage>(static (browser, _) => browser.OnItemsChanged())
+            .On<GameVersionChangedMessage>(static (browser, _) => browser.OnItemsChanged())
+            .On<LevelOpenedMessage>(static (browser, _) => browser.RebuildList()) // The wads of a new level are announced after the level.
+            .On<ChosenItemsChangedMessage>(static (browser, _) => browser.OnChosenItemsChanged())
+            .On<SettingsAppliedMessage>(static (browser, _) => browser.OnSettingsApplied());
+
+        ICommand place = actions.GetCommand("AddItem");
 
         AddCommand = new RelayCommand(() => PlaceSelected(place));
 
-        LocateCommand = HostedCommands.GetCommand("LocateItem", _editor);
+        LocateCommand = actions.GetCommand("LocateItem");
 
         PreviousCommand = new RelayCommand(SelectPrevious, () => Items.Count > 0);
         NextCommand = new RelayCommand(SelectNext, () => Items.Count > 0);
@@ -120,50 +159,64 @@ public partial class ItemBrowserViewModel : ObservableObject
             return;
         _disposed = true;
         Preview.Dispose();
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    /// <summary>Shows the items of the open level. The panel calls it when it listens to <see cref="SelectedItemChanged"/>.</summary>
+    public void ShowLevel()
     {
-        bool hideInternalObjectsChanged = obj is Editor.ConfigurationChangedEvent &&
-                                          _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects) != _hideInternalObjects;
+        RebuildList();
+        ShowFromWad = _settings.Get(ItemPreviewSettings.ShowMultipleWadsPrompt);
+    }
 
-        if (obj is Editor.LoadedWadsChangedEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.InitEvent
-            || hideInternalObjectsChanged)
+    /// <summary>Gets what the preview draws for an item: the mesh of Lara with her skin and joints put together, and every other object as it is.</summary>
+    /// <param name="wadObject">The item.</param>
+    /// <returns>The object to draw.</returns>
+    public IWadObject? GetRenderObject(IWadObject? wadObject)
+        => wadObject is WadMoveable moveable && _sessions.Current is { } session ? WadObjectRenderHelper.GetRenderObject(moveable, session.Level.Settings) : wadObject;
+
+    private void OnItemsChanged()
+    {
+        RebuildList();
+        ChooseShownItem();
+    }
+
+    private void OnSettingsApplied()
+    {
+        if (_settings.Get(ItemPreviewSettings.HideInternalObjects) != _hideInternalObjects)
+            OnItemsChanged();
+
+        ShowFromWad = _settings.Get(ItemPreviewSettings.ShowMultipleWadsPrompt);
+        PreviewSettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnChosenItemsChanged()
+    {
+        if (_picks.Value.GetFirstWadObject() is { } wadObject)
+            ShowChosenItem(wadObject);
+
+        if (!IsChoosingShownItem && _picks.Value.GetFirstWadObject() is not null)
+            ActivationRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowChosenItem(IWadObject wadObject)
+    {
+        if (Equals(SelectedItem?.WadObject, wadObject))
         {
-            RebuildList();
-
-            // The wads of a new level are announced after the level.
-            if (obj is not (Editor.LevelChangedEvent or Editor.InitEvent))
-                ChooseShownItem();
+            ResetCameraRequested?.Invoke(this, EventArgs.Empty);
+            return;
         }
 
-        if (obj is Editor.ChosenItemsChangedEvent)
+        _suppressEditorSync = true;
+
+        try
         {
-            var wadObject = _editor.GetFirstWadObject();
-            if (wadObject is null)
-                return;
-
-            if (Equals(SelectedItem?.WadObject, wadObject))
-            {
-                ResetCameraRequested?.Invoke(this, EventArgs.Empty);
-                return;
-            }
-
-            _suppressEditorSync = true;
-
-            try
-            {
-                SelectedItem = Items.FirstOrDefault(i => Equals(i.WadObject, wadObject));
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
+            SelectedItem = Items.FirstOrDefault(i => Equals(i.WadObject, wadObject));
         }
-
-        if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
-            ShowFromWad = _editor.Settings.Get(ItemPreviewSettings.ShowMultipleWadsPrompt);
+        finally
+        {
+            _suppressEditorSync = false;
+        }
     }
 
     private void RebuildList()
@@ -171,16 +224,16 @@ public partial class ItemBrowserViewModel : ObservableObject
         _suppressEditorSync = true;
         try
         {
-            if (_editor.Level?.Settings is not { } settings)
+            if (_sessions.Current?.Level.Settings is not { } settings)
             {
                 Items.Clear();
                 SelectedItem = null;
                 return;
             }
 
-            var previousObject = SelectedItem?.WadObject ?? _editor.GetFirstWadObject();
+            var previousObject = SelectedItem?.WadObject ?? _picks.Value.GetFirstWadObject();
             var gameVersion = settings.GameVersion;
-            var hideInternal = _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects);
+            var hideInternal = _settings.Get(ItemPreviewSettings.HideInternalObjects);
             _hideInternalObjects = hideInternal;
 
             Items.Clear();
@@ -219,16 +272,16 @@ public partial class ItemBrowserViewModel : ObservableObject
         if (SelectedItem?.WadObject is not { } shown)
             return;
 
-        var chosen = _editor.GetFirstWadObject();
+        var chosen = _picks.Value.GetFirstWadObject();
 
-        if (chosen is null ? _editor.ChosenItems.Count > 0 : Items.Any(item => Equals(item.WadObject, chosen)))
+        if (chosen is null ? _picks.Value.ChosenItems.Count > 0 : Items.Any(item => Equals(item.WadObject, chosen)))
             return;
 
         IsChoosingShownItem = true;
 
         try
         {
-            _editor.ChosenItems = new[] { shown };
+            _picks.Value.ChooseItems([shown]);
         }
         finally
         {
@@ -238,7 +291,7 @@ public partial class ItemBrowserViewModel : ObservableObject
 
     private void UpdateFromWadLabel(IWadObject? wadObject)
     {
-        if (wadObject is null || _editor.Level?.Settings is not { } settings)
+        if (wadObject is null || _sessions.Current?.Level.Settings is not { } settings)
         {
             FromWadText = string.Empty;
             FromWadTooltip = string.Empty;
@@ -277,8 +330,8 @@ public partial class ItemBrowserViewModel : ObservableObject
     // leaves the selection of the list as it is, so the item that the panel shows is chosen first.
     private void PlaceSelected(ICommand place)
     {
-        if (SelectedItem?.WadObject is { } wadObject && !_editor.ChosenItems.Contains(wadObject))
-            _editor.ChosenItems = new[] { wadObject };
+        if (SelectedItem?.WadObject is { } wadObject && !_picks.Value.ChosenItems.Contains(wadObject))
+            _picks.Value.ChooseItems([wadObject]);
 
         place.Execute(null);
     }

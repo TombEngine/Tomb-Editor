@@ -34,11 +34,13 @@ namespace TombEditor.Features.Map2D
 
         protected override void OnRender(DrawingContext dc)
         {
-            if (_editor?.Level == null || _editor.SelectedRoom == null)
+            if (_disposed || _rooms?.Selected is not [{ } firstSelected, ..] selected)
             {
                 DrawDesignPlaceholder(dc);
                 return;
             }
+
+            _drawnSelection = selected;
 
             try
             {
@@ -52,9 +54,9 @@ namespace TombEditor.Features.Map2D
                 dc.DrawRectangle(_palette.Sheet, null, fullRect);
 
                 // Draw hidden rooms
-                float currentRangeMin = Clicks.FromWorld(_editor.SelectedRoom.Position.Y) + Clicks.FromWorld(_editor.SelectedRoom.GetLowestCorner());
-                float currentRangeMax = Clicks.FromWorld(_editor.SelectedRoom.Position.Y) + Clicks.FromWorld(_editor.SelectedRoom.GetHighestCorner());
-                List<Room> sortedRoomList = _editor.Level.GetVerticallyAscendingRoomList(room =>
+                float currentRangeMin = Clicks.FromWorld(firstSelected.Position.Y) + Clicks.FromWorld(firstSelected.GetLowestCorner());
+                float currentRangeMax = Clicks.FromWorld(firstSelected.Position.Y) + Clicks.FromWorld(firstSelected.GetHighestCorner());
+                List<Room> sortedRoomList = _rooms.Level.GetVerticallyAscendingRoomList(room =>
                     room.Position.X + room.NumXSectors >= visibleArea.Start.X && room.Position.X <= visibleArea.End.X &&
                     room.Position.Z + room.NumZSectors >= visibleArea.Start.Y && room.Position.Z <= visibleArea.End.Y).ToList();
 
@@ -122,6 +124,10 @@ namespace TombEditor.Features.Map2D
             catch (Exception exc)
             {
                 logger.Error(exc, "An exception occured while drawing the 2D map.");
+            }
+            finally
+            {
+                _drawnSelection = null;
             }
         }
 
@@ -295,7 +301,7 @@ namespace TombEditor.Features.Map2D
 
             // Handle room selection
             HashSet<Room> currentlySelectedRooms = _selectionArea?.GetRoomSelection(this);
-            bool isSelected = _editor.SelectedRoomsContains(room);
+            bool isSelected = _drawnSelection.Contains(room);
             bool willBeSelected = currentlySelectedRooms?.Contains(room) ?? isSelected;
             if (isSelected != willBeSelected)
             {

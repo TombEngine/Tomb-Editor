@@ -3,7 +3,6 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
@@ -15,8 +14,6 @@ public partial class BumpMapsWindow : DialogView
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "BumpMaps");
-
             // The map needs its final size to place the top of the texture at the top of the view.
             Dispatcher.BeginInvoke(new Action(ResetMap), DispatcherPriority.Loaded);
         };
@@ -40,6 +37,7 @@ public partial class BumpMapsWindow : DialogView
 
         if (e.NewValue is BumpMapsWindowViewModel vm)
         {
+            mapView.Attach(vm.MapSource);
             vm.RequestResetVisibleTexture += OnResetVisible;
             vm.RequestInvalidate += OnInvalidate;
             vm.MapSelectionProvider = () => mapView.SelectedTexture;

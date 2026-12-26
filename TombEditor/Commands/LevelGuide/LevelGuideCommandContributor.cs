@@ -1,11 +1,9 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.AgentGuides;
-using TombLib.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelGuide;
@@ -17,18 +15,16 @@ namespace TombEditor.Commands.LevelGuide;
 /// <remarks>
 /// The guides are served as commands because the MCP layer of the bridge serves tools only; the texts live in <c>docs/level-toolbox.md</c>, <c>docs/level-building-guide.md</c>, <c>docs/engine-guides</c>, <c>docs/design-guides</c> and <c>docs/play-test-guide.md</c>.
 /// </remarks>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The core.</param>
+/// <param name="services">The core, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelGuideCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILevelGuideServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ICurrent<ILevelGuideServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "level-guide";
@@ -39,10 +35,10 @@ public sealed class LevelGuideCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<ToolboxArguments, ToolboxAnswer>(LevelGuideCommandIds.ReadToolbox, "LevelGuide.ReadToolbox", services.ReadToolbox);
-        yield return Query<LevelGuideArguments, LevelGuideAnswer>(LevelGuideCommandIds.Read, "LevelGuide.Read", services.Read);
-        yield return Query<LevelGuideArguments, EngineGuideAnswer>(LevelGuideCommandIds.ReadEngine, "LevelGuide.ReadEngine", services.ReadEngine);
-        yield return Query<LevelGuideArguments, PlayTestGuideAnswer>(LevelGuideCommandIds.ReadPlay, "LevelGuide.ReadPlay", services.ReadPlay);
-        yield return Query<DesignGuideArguments, DesignGuideAnswer>(LevelGuideCommandIds.ReadDesign, "LevelGuide.ReadDesign", services.ReadDesign);
+        yield return Query<ToolboxArguments, ToolboxAnswer>(LevelGuideCommandIds.ReadToolbox, "LevelGuide.ReadToolbox", arguments => services.Value.ReadToolbox(arguments));
+        yield return Query<LevelGuideArguments, LevelGuideAnswer>(LevelGuideCommandIds.Read, "LevelGuide.Read", arguments => services.Value.Read(arguments));
+        yield return Query<LevelGuideArguments, EngineGuideAnswer>(LevelGuideCommandIds.ReadEngine, "LevelGuide.ReadEngine", arguments => services.Value.ReadEngine(arguments));
+        yield return Query<LevelGuideArguments, PlayTestGuideAnswer>(LevelGuideCommandIds.ReadPlay, "LevelGuide.ReadPlay", arguments => services.Value.ReadPlay(arguments));
+        yield return Query<DesignGuideArguments, DesignGuideAnswer>(LevelGuideCommandIds.ReadDesign, "LevelGuide.ReadDesign", arguments => services.Value.ReadDesign(arguments));
     }
 }

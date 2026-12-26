@@ -4,6 +4,7 @@ using System.Reflection;
 using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelBuild;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -39,7 +40,9 @@ public partial class EngineAnswersTests
         // A selection would bring up the question whether to clear it.
         bench.LevelSettings.SelectedSounds.Clear();
 
-        using var window = new LevelSettingsWindowViewModel(bench.Editor) { GameVersion = engine };
+        using var window = bench.Workspace.MakeWindow<LevelSettingsWindowViewModel>();
+
+        window.GameVersion = engine;
 
         detect(window);
 

@@ -3,14 +3,29 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Navigation;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Rooms;
 
 /// <summary>Turns and mirrors rooms, each time as one structure step of the undo history.</summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-public sealed class RoomTransforms(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="navigation">Selects rooms for the user.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+public sealed class RoomTransforms(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    RoomNavigation navigation,
+    RoomRebuild roomRebuild)
 {
     /// <summary>Turns or mirrors rooms together with their flip rooms. New rooms take the place of the old ones.</summary>
     /// <param name="rooms">The rooms.</param>
@@ -28,9 +43,9 @@ public sealed class RoomTransforms(Editor editor)
         bool select = true)
     {
         // The state is recorded before the question, because the portals that go after it change the rooms outside too, and the undo has to bring those portals back.
-        using var undo = new RoomStructureUndoInstance(editor.UndoManager, rooms);
+        using var undo = new RoomStructureUndoInstance(history, rooms);
 
-        if (!Room.RemoveOutsidePortals(editor.Level, rooms, confirmOutsidePortalRemoval))
+        if (!Room.RemoveOutsidePortals(session.Level, rooms, confirmOutsidePortalRemoval))
         {
             undo.Discard();
             return null;
@@ -38,28 +53,27 @@ public sealed class RoomTransforms(Editor editor)
 
         // The rooms that the level replaces, in the order in which it gives the new ones.
         Room[] oldRooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
-        IReadOnlyList<Room> newRooms = editor.Level.TransformRooms(rooms, transformation);
-        var roomRebuild = new RoomRebuild(editor);
+        IReadOnlyList<Room> newRooms = session.Level.TransformRooms(rooms, transformation);
 
         foreach (Room room in newRooms)
             roomRebuild.Rebuild(room);
 
         if (select)
-            editor.SelectRoomsAndResetCamera(newRooms);
+            navigation.SelectRoomsAndResetCamera(newRooms);
         else
             ReplaceInSelection(oldRooms, newRooms);
 
-        editor.RoomListChange();
+        document.AnnounceRoomListChange();
 
         foreach (Room room in newRooms)
         {
-            editor.RoomGeometryChange(room);
-            editor.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomGeometryChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
         }
 
         // The triggers of the other rooms that hold a transformed room point at the new room now.
-        foreach (Room room in editor.Level.FindTriggersPointingAt([], newRooms).Select(static trigger => trigger.Room).Distinct().Except(newRooms))
-            editor.RoomSectorPropertiesChange(room);
+        foreach (Room room in session.Level.FindTriggersPointingAt([], newRooms).Select(static trigger => trigger.Room).Distinct().Except(newRooms))
+            document.AnnounceRoomSectorPropertiesChange(room);
 
         undo.Push();
 
@@ -68,9 +82,9 @@ public sealed class RoomTransforms(Editor editor)
 
     private void ReplaceInSelection(Room[] oldRooms, IReadOnlyList<Room> newRooms)
     {
-        IReadOnlyList<Room> selected = editor.SelectedRooms;
+        IReadOnlyList<Room> selected = selection.Rooms;
 
         if (selected.Any(oldRooms.Contains))
-            editor.SelectRooms([.. selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room)]);
+            navigation.SelectRooms([.. selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room)]);
     }
 }

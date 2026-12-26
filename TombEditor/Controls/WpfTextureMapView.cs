@@ -1,10 +1,10 @@
 #nullable enable
 
 using System.Windows.Input;
-using TombEditor.LevelResources;
+using TombEditor.Documents;
 using TombEditor.Settings;
-using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Controls;
 using TombLib.WPF.Services;
@@ -12,20 +12,31 @@ using TombLib.WPF.Services;
 namespace TombEditor.Controls;
 
 /// <summary>
-/// WPF texture-map view backed by the global editor's configuration. Per-dialog subclasses
+/// WPF texture-map view with the settings of the editor. Per-dialog subclasses
 /// override only the behavioral hooks.
 /// </summary>
+/// <remarks>A map reads what it shows from the source that its window or its panel gives it (<see cref="Attach"/>). Without one it draws with the default settings.</remarks>
 public class WpfTextureMapView : TextureMapBase
 {
-    protected readonly Editor _editor;
     private readonly LocalizationService _localization = new();
+    private TextureMapSource? _source;
 
-    public WpfTextureMapView()
+    /// <summary>Lets the map read the settings and the open level from now on, and hear their changes until it is unloaded.</summary>
+    /// <param name="source">What the map reads.</param>
+    internal void Attach(TextureMapSource source)
     {
-        _editor = Editor.Instance;
-        _editor.EditorEventRaised += OnEditorEventRaised;
-        Unloaded += (_, _) => _editor.EditorEventRaised -= OnEditorEventRaised;
+        _source = source;
+
+        source.Messages.For(this)
+            // The map marks the default texture of the level settings.
+            .On<SettingsAppliedMessage>(static (map, _) => map.InvalidateVisual())
+            .On<LevelSettingsReplacedMessage>(static (map, _) => map.InvalidateVisual());
+
+        Unloaded += (_, _) => source.Messages.Stop(this);
     }
+
+    /// <summary>Gets the open level, or <see langword="null"/> before the first one.</summary>
+    protected Level? Level => _source?.Level;
 
     public new LevelTexture? VisibleTexture
     {
@@ -33,24 +44,20 @@ public class WpfTextureMapView : TextureMapBase
         set => base.VisibleTexture = value;
     }
 
-    protected override float TileSelectionSize => _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
-    protected override bool ResetAttributesOnNewSelection => _editor.Settings.Get(TextureMapSettings.ResetAttributesOnNewSelection);
+    protected override float TileSelectionSize => GetSetting(UiStateSettings.TextureMapTileSelectionSize);
+    protected override bool ResetAttributesOnNewSelection => GetSetting(TextureMapSettings.ResetAttributesOnNewSelection);
     protected override bool ResetParentAreaOnNewSelection => true;
-    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Settings.Get(TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming);
-    protected override float NavigationSpeedKeyMove => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyMove);
-    protected override float NavigationSpeedKeyZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyZoom);
-    protected override float NavigationSpeedMouseZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseZoom);
-    protected override float NavigationSpeedMouseWheelZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseWheelZoom);
-    protected override float NavigationMaxZoom => _editor.Settings.Get(TextureMapSettings.NavigationMaxZoom);
-    protected override float NavigationMinZoom => _editor.Settings.Get(TextureMapSettings.NavigationMinZoom);
-    protected override bool DrawSelectionDirectionIndicators => _editor.Settings.Get(TextureMapSettings.DrawSelectionDirectionIndicators);
+    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => GetSetting(TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming);
+    protected override float NavigationSpeedKeyMove => GetSetting(TextureMapSettings.NavigationSpeedKeyMove);
+    protected override float NavigationSpeedKeyZoom => GetSetting(TextureMapSettings.NavigationSpeedKeyZoom);
+    protected override float NavigationSpeedMouseZoom => GetSetting(TextureMapSettings.NavigationSpeedMouseZoom);
+    protected override float NavigationSpeedMouseWheelZoom => GetSetting(TextureMapSettings.NavigationSpeedMouseWheelZoom);
+    protected override float NavigationMaxZoom => GetSetting(TextureMapSettings.NavigationMaxZoom);
+    protected override float NavigationMinZoom => GetSetting(TextureMapSettings.NavigationMinZoom);
+    protected override bool DrawSelectionDirectionIndicators => GetSetting(TextureMapSettings.DrawSelectionDirectionIndicators);
 
-    private void OnEditorEventRaised(IEditorEvent obj)
-    {
-        // The map marks the default texture of the level settings.
-        if (obj is Editor.ConfigurationChangedEvent or Editor.LevelSettingsReplacedEvent)
-            InvalidateVisual();
-    }
+    private T GetSetting<T>(SettingDescriptor<T> setting)
+        => _source is null ? setting.Default : _source.Settings.Get(setting);
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
@@ -59,12 +66,11 @@ public class WpfTextureMapView : TextureMapBase
         if (!(base.VisibleTexture is { IsAvailable: true }))
         {
             var owner = WPFUtils.GetWindowOwner();
-            var current = base.VisibleTexture as LevelTexture;
 
-            if (current is not null)
-                new ResourceReplacement(_editor).Ask(owner, _editor.Level.Settings, current);
+            if (VisibleTexture is { } current)
+                _source?.Requests.Replace(owner, current);
             else
-                new LevelTextureFiles(_editor).Add(owner);
+                _source?.Requests.Add(owner);
 
             return;
         }
@@ -86,7 +92,7 @@ public class WpfTextureMapView : TextureMapBase
     }
 
     protected override string GetMissingTextureMessage()
-        => _editor.Level is { } level
+        => Level is { } level
             ? ResourceLoadHint.For(_localization, ReloadableResourceType.Texture, base.VisibleTexture as LevelTexture, level.Settings)
             : string.Empty;
 }

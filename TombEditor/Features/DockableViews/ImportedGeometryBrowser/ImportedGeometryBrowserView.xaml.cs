@@ -1,58 +1,55 @@
 #nullable enable
 
-using System.Linq;
 using System.Windows.Controls;
 using TombEditor.Controls;
-using TombEditor.Settings;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
 public partial class ImportedGeometryBrowserView : UserControl
 {
-    private readonly ImportedGeometryBrowserViewModel _viewModel;
-    private readonly EditorItemPreview _panelItem;
+    private ImportedGeometryBrowserViewModel? _viewModel;
+    private EditorItemPreview? _panelItem;
 
     public ImportedGeometryBrowserView()
+        => InitializeComponent();
+
+    /// <summary>Shows the loaded models from now on.</summary>
+    /// <param name="viewModel">The view model, which the panel ends.</param>
+    /// <param name="preview">The preview of the chosen entry, which the panel ends.</param>
+    internal void Attach(ImportedGeometryBrowserViewModel viewModel, EditorItemPreview preview)
     {
-        InitializeComponent();
+        _viewModel = viewModel;
+        _panelItem = preview;
+        PreviewView.Preview = preview;
 
-        _panelItem = new EditorItemPreview(Editor.Instance);
-        PreviewView.Preview = _panelItem;
-
-        _viewModel = new ImportedGeometryBrowserViewModel(Editor.Instance);
-        _viewModel.SelectedGeometryChanged += (_, geo) =>
+        viewModel.SelectedGeometryChanged += (_, geo) =>
         {
-            _panelItem.CurrentObject = geo;
-            _panelItem.ResetCamera();
+            preview.CurrentObject = geo;
+            preview.ResetCamera();
         };
+        viewModel.ActivationRequested += (_, _) => ActivationRequested?.Invoke(this, System.EventArgs.Empty);
+        viewModel.PreviewSettingsChanged += (_, _) => preview.AnimatePreview = viewModel.AnimatesPreview;
 
-        DataContext = _viewModel;
-        Editor.Instance.EditorEventRaised += OnEditorEvent;
+        DataContext = viewModel;
     }
 
     /// <summary>Raised when the panel asks to be brought to the front (the chosen item changed elsewhere).</summary>
     public event System.EventHandler? ActivationRequested;
 
-    private void OnEditorEvent(IEditorEvent editorEvent)
-    {
-        if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
-        else if (!_viewModel.IsChoosingShownGeometry && editorEvent is Editor.ChosenItemsChangedEvent { Current: { } chosen } && chosen.OfType<TombLib.LevelData.ImportedGeometry>().Any())
-            ActivationRequested?.Invoke(this, System.EventArgs.Empty);
-    }
-
     public void InitializeRendering()
     {
+        if (_viewModel is null || _panelItem is null)
+            return;
+
         _panelItem.InitializePreview();
-        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
+        _panelItem.AnimatePreview = _viewModel.AnimatesPreview;
     }
 
     public void FocusSearch() => GeometriesCombo.OpenAndFocusSearch();
 
     public void Cleanup()
     {
-        Editor.Instance.EditorEventRaised -= OnEditorEvent;
-        _viewModel.Cleanup();
-        _panelItem.Dispose();
+        _viewModel?.Cleanup();
+        _panelItem?.Dispose();
     }
 }

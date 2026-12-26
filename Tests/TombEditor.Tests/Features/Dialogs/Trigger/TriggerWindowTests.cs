@@ -6,13 +6,11 @@ using TestSupport;
 using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.Features.Dialogs.Trigger;
@@ -31,8 +29,8 @@ public class TriggerWindowTests
             var camera = new CameraInstance();
 
             NgCatalogLoader.EnsureLoaded();
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
-            rig.Handles.Hall.AddObject(rig.Editor.Level, camera);
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+            rig.Handles.Hall.AddObject(rig.Workspace.Level, camera);
 
             var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.Camera, Target = camera };
             string line = $"$2000,{NgCatalog.Instance.FlipEffectTrigger.MainList.Keys.First()},0";
@@ -42,7 +40,7 @@ public class TriggerWindowTests
                 .Callback((INotifyPropertyChanged owner, IDialogViewModel<bool> box, DialogOptions? options) => ((InputBoxWindowViewModel)box).Value = line)
                 .ReturnsAsync(true);
 
-            var viewModel = new TriggerWindowViewModel(trigger, rig.Editor.Level);
+            var viewModel = new TriggerWindowViewModel(trigger, rig.Workspace.Level);
             int imported = 0;
 
             viewModel.TriggerImported += _ => imported++;
@@ -76,7 +74,7 @@ public class TriggerWindowTests
     public void ANumberField_StepsByThePackedByteWithShift()
         => StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             using var scope = new DialogServiceScope();
             var view = new TriggerParameterView();
 

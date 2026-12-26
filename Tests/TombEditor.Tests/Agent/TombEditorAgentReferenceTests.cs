@@ -24,7 +24,7 @@ public partial class TombEditorAgentReferenceTests
     {
         StaUiThread.Run(() =>
         {
-            using var rig = GroupHostRig.Create(editor: null, localized: true);
+            using var rig = GroupHostRig.Create(workspace: null, localized: true);
 
             var program = new AgentToolReference(
                 AgentTools.TombEditor,

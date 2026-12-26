@@ -5,48 +5,59 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Selection;
-using TombEditor.Services;
+using TombEditor.Sessions;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The cores of the Navigation commands over the editor. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as an editor event
-/// (<see cref="FocusViewEvent"/>), which the view applies to its camera.
+/// The cores of the Navigation commands. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as a request
+/// (<see cref="ICameraRequests.FocusCamera"/>), which the view applies to its camera.
 /// </summary>
 /// <remarks>
 /// A focus selects what it shows: the room becomes the selected room (the editor clears the sector selection when the selected room changes), an area becomes the sector selection, and an
 /// object becomes the selected object. It changes no level data and makes no undo step. The editor mode stays as the user set it. <see cref="Selection"/> reads the selection of the user
-/// through <see cref="ISelection"/> and changes nothing.
+/// through <see cref="ISelectionService"/> and changes nothing.
 /// </remarks>
-/// <param name="editor">Gives the editor whose view moves.</param>
-/// <param name="objects">Resolves the address of an object.</param>
-public sealed class NavigationServices(EditorAccessor editor, IObjectServices objects) : INavigationServices
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="navigation">Selects rooms for the user.</param>
+/// <param name="camera">Moves the camera of the 3D view.</param>
+/// <param name="modes">The mode of the editor, which tells whether the 3D view is shown.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
+public sealed class NavigationServices(
+    LevelSession session,
+    ISelectionService selection,
+    RoomNavigation navigation,
+    ICameraRequests camera,
+    IModeService modes,
+    ObjectLookup lookup)
+    : INavigationServices
 {
     /// <inheritdoc />
     public FocusResult Focus(FocusArguments arguments)
     {
-        Editor current = editor.Current;
-        Level level = current.Level;
+        Level level = session.Level;
 
         if (arguments.Object is { } target)
         {
             if (arguments.Room is not null || arguments.Area is not null)
                 throw new CommandInvalidArgumentsException("Give either object, or room with an optional area, not both: the object names its room.");
 
-            ObjectInstance instance = objects.Resolve(target);
+            ObjectInstance instance = lookup.Resolve(target);
             Room objectRoom = instance.Room ?? throw new CommandInvalidArgumentsException("The object is not part of a room.");
 
-            current.SelectRoom(objectRoom);
-            current.SelectedObject = instance;
+            navigation.SelectRoom(objectRoom);
+            selection.SelectObject(instance);
 
             ObjectSummary? summary = new ObjectAddressBook(level).Find(instance)?.Summary;
 
-            return Show(current, objectRoom, ViewFocus.OfObject(instance, objectRoom), null, summary);
+            return Show(objectRoom, ViewFocus.OfObject(instance, objectRoom), null, summary);
         }
 
         if (arguments.Room is not { } slot)
@@ -54,32 +65,30 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
 
         Room room = RoomLookup.Get(level, slot);
 
-        current.SelectRoom(room);
+        navigation.SelectRoom(room);
 
         if (arguments.Area is not { } rectangle)
-            return Show(current, room, ViewFocus.OfRoom(room), null, null);
+            return Show(room, ViewFocus.OfRoom(room), null, null);
 
         RectangleInt2 area = rectangle.ToArea(slot, room);
 
-        current.SelectedSectors = new SectorSelection { Region = area };
+        selection.SelectSectors(new SectorSelection { Region = area });
 
-        return Show(current, room, ViewFocus.OfArea(room, area), SectorRect.From(area), null);
+        return Show(room, ViewFocus.OfArea(room, area), SectorRect.From(area), null);
     }
 
     /// <inheritdoc />
     public SelectionResult Selection()
     {
-        Editor current = editor.Current;
-        ISelection selection = current;
-        Level level = current.Level;
-        Room? room = selection.SelectedRoom;
+        Level level = session.Level;
+        Room? room = selection.Room;
 
-        int[] rooms = [.. selection.SelectedRooms.Select(selected => Array.IndexOf(level.Rooms, selected)).Where(static index => index >= 0)];
+        int[] rooms = [.. selection.Rooms.Select(selected => Array.IndexOf(level.Rooms, selected)).Where(static index => index >= 0)];
         int index = room is null ? -1 : Array.IndexOf(level.Rooms, room);
         int? slot = index >= 0 ? index : null;
 
         // The sectors belong to the selected room; without it they mean nothing.
-        SectorSelection sectors = selection.SelectedSectors;
+        SectorSelection sectors = selection.Sectors;
         bool hasSectors = slot is not null && sectors.Valid;
         IReadOnlyList<SectorRect>? allCells = hasSectors ? SectorRect.CellsOf(sectors.Region) : null;
         (IReadOnlyList<SectorRect>? cells, int moreCells) = allCells is null ? (null, 0) : AnswerPage.Take(allCells, 0, SectorRect.MaxCells, SectorRect.MaxCells);
@@ -89,7 +98,7 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
         IReadOnlyList<ObjectSummary>? group = null;
         int moreGrouped = 0;
 
-        IReadOnlyList<ObjectInstance> selectedObjects = current.UndoManager.Selection.GetSingleObjects();
+        IReadOnlyList<ObjectInstance> selectedObjects = selection.GetSingleObjects();
 
         if (selectedObjects.Count > 1)
         {
@@ -114,23 +123,23 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
             selected?.Fingerprint,
             group,
             moreGrouped,
-            current.Mode is not EditorMode.Map2D,
+            modes.Mode is not EditorMode.Map2D,
             string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
-    private static FocusResult Show(Editor current, Room room, ViewFocus focus, SectorRect? area, ObjectSummary? selected)
+    private FocusResult Show(Room room, ViewFocus focus, SectorRect? area, ObjectSummary? selected)
     {
-        current.RaiseEvent(new FocusViewEvent(focus));
+        camera.FocusCamera(focus);
 
         return new FocusResult(
-            RoomLookup.GetSlot(current.Level, room),
+            RoomLookup.GetSlot(session.Level, room),
             room.Name,
             area,
             selected,
             new WorldPoint(focus.Target.X, focus.Target.Y, focus.Target.Z),
             focus.Distance,
-            current.Mode is not EditorMode.Map2D);
+            modes.Mode is not EditorMode.Map2D);
     }
 }

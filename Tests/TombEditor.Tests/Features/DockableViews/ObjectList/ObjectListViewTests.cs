@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ObjectList;
+using TombEditor.Navigation;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
@@ -25,27 +26,27 @@ public class ObjectListViewTests
         {
             list.SelectAll();
 
-            var group = (ObjectGroup)scenario.Editor.SelectedObject;
+            var group = scenario.Workspace.Selected<ObjectGroup>();
             CollectionAssert.AreEquivalent(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light }, group.ToArray());
             Assert.AreEqual(2, list.SelectedItems.Count);
 
-            scenario.Editor.SelectedObject = scenario.Light;
+            scenario.Workspace.Selection.SelectObject(scenario.Light);
 
             Assert.AreSame(scenario.Light, ((ObjectEntry)list.SelectedItems[0]!).Instance);
             Assert.AreEqual(1, list.SelectedItems.Count);
 
-            ObjectInteractiveCommands.ToggleSelection(scenario.Editor, scenario.Camera);
+            scenario.Workspace.Get<ObjectSelectionCommands>().ToggleSelection(scenario.Camera);
 
             Assert.AreEqual(2, list.SelectedItems.Count);
-            Assert.AreEqual(2, ((ObjectGroup)scenario.Editor.SelectedObject).Count());
+            Assert.AreEqual(2, scenario.Workspace.Selected<ObjectGroup>().Count());
 
             list.SelectedItems.Remove(list.Items[0]);
 
-            Assert.AreSame(scenario.Light, scenario.Editor.SelectedObject);
+            Assert.AreSame(scenario.Light, scenario.Workspace.Selection.Object);
 
             list.UnselectAll();
 
-            Assert.IsNull(scenario.Editor.SelectedObject);
+            Assert.IsNull(scenario.Workspace.Selection.Object);
         });
 
     [TestMethod]
@@ -58,7 +59,7 @@ public class ObjectListViewTests
             Assert.AreEqual(0, list.Items.Count);
             Assert.AreEqual(0, list.SelectedItems.Count);
 
-            scenario.Editor.UndoManager.Undo();
+            scenario.Workspace.Undo.Undo();
 
             Assert.AreEqual(2, list.Items.Count);
         });
@@ -68,18 +69,18 @@ public class ObjectListViewTests
         => Run((scenario, list) =>
         {
             list.SelectAll();
-            ObjectInstance group = scenario.Editor.SelectedObject;
+            ObjectInstance group = scenario.Workspace.Selected<ObjectInstance>();
 
-            scenario.Editor.SelectRoom(scenario.Room2);
+            scenario.Workspace.Get<RoomNavigation>().SelectRoom(scenario.Room2);
 
             Assert.AreEqual(1, list.Items.Count);
             Assert.AreEqual(0, list.SelectedItems.Count);
-            Assert.AreSame(group, scenario.Editor.SelectedObject);
+            Assert.AreSame(group, scenario.Workspace.Selection.Object);
 
-            scenario.Editor.SelectRoom(scenario.Room1);
+            scenario.Workspace.Get<RoomNavigation>().SelectRoom(scenario.Room1);
 
             Assert.AreEqual(2, list.SelectedItems.Count);
-            Assert.AreSame(group, scenario.Editor.SelectedObject);
+            Assert.AreSame(group, scenario.Workspace.Selection.Object);
         });
 
     [TestMethod]
@@ -104,9 +105,10 @@ public class ObjectListViewTests
         {
             using var scenario = new RoomStructureScenario();
 
-            _ = scenario.Editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
+            _ = scenario.Workspace.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
 
             var view = new ObjectListView();
+            TestPanels.Of(scenario.Workspace).Attach(view);
 
             // The bindings of a view get their values when the dispatcher has the time.
             view.Dispatcher.Invoke(static () => { }, DispatcherPriority.Loaded);

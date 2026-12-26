@@ -21,7 +21,9 @@ using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombEditor.Settings;
+using TombLib.LevelData;
 using TombLib.NG;
+using TombLib.Services;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
@@ -146,25 +148,33 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
+            var start = provider.GetRequiredService<EditorStart>();
+
+            start.Start(synchronizationContext, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)));
+
+            try
             {
-                settingsWatcher.Attach(editor);
+                start.Follow(settingsWatcher);
                 provider.GetRequiredService<LevelAutoSave>().Start();
 
                 if (batchFile is not null && batchReport is not null)
                 {
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
-                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, ActivatorUtilities.CreateInstance<EditorLevelBuilder>(provider), pumpDispatcher: true);
                 }
                 else
                 {
-                    RunEditor(application, editor, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, settings, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
+            finally
+            {
+                start.Stop();
+            }
 
-            // The editor has stopped its watchers; the services end, the autosave among them, before the log says that the program exited.
+            // The level files are watched no longer; the services end, the autosave among them, before the log says that the program exited.
             EndServices(provider);
         }
         else if (!answered)
@@ -334,14 +344,15 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
-            var mainWindow = new MainWindow(editor);
+            var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();
 
-            MarkOpenLevel(openLevel, editor);
+            // The other windows see which level file this one has open.
+            services.GetRequiredService<OpenLevelFile>().Follow(openLevel.Set);
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
@@ -349,14 +360,13 @@ public static class Program
             mainWindow.ContentRendered += (_, _) =>
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
-                ServiceLocator.ResolveService<AppThemeService>().StartWatching();
+                services.GetRequiredService<AppThemeService>().StartWatching();
 
                 // The agent bridge starts when the user turned it on in Options or in the Tools menu; a failure is logged and the editor works without it.
-                if (ServiceLocator.Current is { } services)
-                    TombEditorAgentStartup.Start(services, mainWindow);
+                TombEditorAgentStartup.Start(services, mainWindow);
 
                 HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
-                OpenStartupLevel(mainWindow, editor, startFile);
+                OpenStartupLevel(services.GetRequiredService<LevelFileDialogs>(), settings, mainWindow.GetWin32Window(), startFile);
             };
             application.Run(mainWindow);
         }
@@ -369,42 +379,25 @@ public static class Program
         application.Shutdown();
     }
 
-    private static void OpenStartupLevel(MainWindow mainWindow, Editor editor, string? startFile)
+    private static void OpenStartupLevel(LevelFileDialogs levelFiles, ISettings settings, IWindowOwner owner, string? startFile)
     {
-        var levelFiles = new LevelFileDialogs(editor, mainWindow.GetWin32Window());
-
         if (startFile is not null)
         {
             if (startFile.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
-                levelFiles.Import(startFile);
+                levelFiles.Import(owner, startFile);
             else
-                levelFiles.Open(startFile);
+                levelFiles.Open(owner, startFile);
 
             return;
         }
 
-        var recentProjects = editor.Settings.Get(UiStateSettings.RecentLevelFiles);
+        var recentProjects = settings.Get(UiStateSettings.RecentLevelFiles);
 
         // A second window starts with a new level instead of asking about the level that the first one has open.
-        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0])
+        if (settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0])
             && !OpenLevelMark.IsOpenInAnotherWindow(recentProjects[0], ownPath: null))
         {
-            levelFiles.Open(recentProjects[0]);
+            levelFiles.Open(owner, recentProjects[0]);
         }
-    }
-
-    // The other windows see which level file this one has open.
-    private static void MarkOpenLevel(OpenLevelMark mark, Editor editor)
-    {
-        void Update()
-            => mark.Set(editor.Level?.Settings.LevelFilePath);
-
-        Update();
-
-        editor.EditorEventRaised += change =>
-        {
-            if (change is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
-                Update();
-        };
     }
 }

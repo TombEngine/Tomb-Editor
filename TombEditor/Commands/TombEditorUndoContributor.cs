@@ -10,8 +10,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Agent;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
@@ -19,7 +18,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the editor (<see cref="LegacyUndoBridge"/>), and makes every command run one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the open level (<see cref="LegacyUndoBridge"/>), and makes every command run one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -49,8 +48,7 @@ namespace TombEditor.Commands;
 /// bridge shows the reason to the user as a warning, as the legacy manager did, and the run still ends as completed.
 /// </para>
 /// <para>
-/// The editor does not exist when the host builds its catalog, and every level has a history of its own, so every use of the history reads the history of the current level of
-/// the editor when it is asked, and the surfaces are told of a change of a history from its first use on.
+/// No level is open when the host builds its catalog, and every level has a history of its own, so every use of the history reads the history of the level that is open when it is asked, and the surfaces are told of a change of a history from its first use on.
 /// </para>
 /// </remarks>
 public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGroup, IDisposable
@@ -71,9 +69,10 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
 
     private static readonly string[] s_notifiedIds = [UndoId, RedoId];
 
-    private readonly EditorAccessor _editor;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<EditorUndoManager> _history;
+    private readonly InteractiveCommandRunner _runner;
     private readonly InteractiveCommandStates _states;
-    private readonly Func<IWindowOwner?> _getWindowOwner;
     private readonly UserRunActivity? _activity;
     private readonly TombEditorAgentSteps? _agentSteps;
     private readonly LegacyUndoTexts _texts;
@@ -84,7 +83,9 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// <summary>
     /// Initializes a new instance of the <see cref="TombEditorUndoContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor whose history the commands act on.</param>
+    /// <param name="sessions">Tells whether a level is open.</param>
+    /// <param name="history">Gives the history of the level that is open, which the commands act on.</param>
+    /// <param name="runner">Runs the interactive commands.</param>
     /// <param name="states">Tells which interactive commands are toggles and whether they are on, for the descriptors of <c>Undo</c> and <c>Redo</c>.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the English words.</param>
     /// <param name="activity">Counts the runs of the user, which the agent bridge reads, or <see langword="null"/> when nothing reads them.</param>
@@ -93,19 +94,20 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// The words of the histories of the program, which take the language of the user here, so a history speaks it from its first step; or <see langword="null"/> for words of
     /// the commands alone.
     /// </param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment (see <see cref="InteractiveCommandDescriptors.GetWindowOwnerSource"/>).</param>
     public TombEditorUndoContributor(
-        EditorAccessor editor,
+        ILevelSessionHost sessions,
+        ICurrent<EditorUndoManager> history,
+        InteractiveCommandRunner runner,
         InteractiveCommandStates states,
         ILocalizationService? text = null,
         UserRunActivity? activity = null,
         TombEditorAgentSteps? agentSteps = null,
-        LegacyUndoTexts? texts = null,
-        Func<IWindowOwner?>? getWindowOwner = null)
+        LegacyUndoTexts? texts = null)
     {
-        _editor = editor;
+        _sessions = sessions;
+        _history = history;
+        _runner = runner;
         _states = states;
-        _getWindowOwner = InteractiveCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
         _activity = activity;
         _agentSteps = agentSteps;
         _texts = texts ?? new();
@@ -116,7 +118,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     }
 
     /// <summary>
-    /// Stops listening to the history of the editor, which outlives the host when the container is disposed first (a test builds one host for each case).
+    /// Stops listening to the history of the open level, which outlives the host when the container is disposed first (a test builds one host for each case).
     /// </summary>
     public void Dispose()
     {
@@ -173,13 +175,9 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
             CreateCommand(isUndo: true),
             CreateCommand(isUndo: false),
             CreateAgentUndoCommand(),
-            .. InteractiveCommandIds.Select(id => InteractiveCommandDescriptors.Create(CommandHandler.GetCommand(id), _states, RunInteractive))
+            .. InteractiveCommandIds.Select(id => InteractiveCommandDescriptors.Create(CommandHandler.GetCommand(id), _states, _runner.Run))
         ];
     }
-
-    // The arguments of the main menu: the editor, and the window that owns the dialogs of the moment.
-    private void RunInteractive(CommandObj command)
-        => InteractiveCommandDescriptors.Run(command, _editor, _getWindowOwner);
 
     private CommandDescriptor CreateCommand(bool isUndo)
     {
@@ -220,7 +218,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
             : bridge.BeginRun(title, AgentRunOrigin.UserAuthor, descriptor.Id);
     }
 
-    // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an editor there is no history to hold it.
+    // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an open level there is no history to hold it.
     private ICommandUndoHandle? BeginBatch(string title)
     {
         if (GetBridge() is not { } bridge)
@@ -321,12 +319,14 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
         return next is null ? null : _texts.Format(isUndo ? "EditUndoNext" : "EditRedoNext", next);
     }
 
-    // The editor is read when it is asked for, never when the commands are created. The first time that the bridge of a level is seen, the host starts to hear of its changes (and stops
+    // The history is read when it is asked for, never when the commands are created. The first time that the bridge of a level is seen, the host starts to hear of its changes (and stops
     // hearing the history of the level before), the bridge takes the words of the user's language and the journal of the agent session starts to follow its steps.
     private LegacyUndoBridge? GetBridge()
     {
-        if (!_editor.IsAvailable || _editor.Current.UndoManager?.Bridge is not { } bridge)
+        if (_sessions.Current is null)
             return null;
+
+        LegacyUndoBridge bridge = _history.Value.Bridge;
 
         if (!ReferenceEquals(bridge, _listening))
         {

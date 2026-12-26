@@ -46,7 +46,7 @@ internal sealed class LevelAutoSave : IDisposable
     /// </summary>
     /// <param name="sessions">The level session host, whose current level is saved.</param>
     /// <param name="settings">The settings of the autosave.</param>
-    /// <param name="messenger">The messenger of the editor, on which the unsaved changes of the level are heard and each backup is announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the unsaved changes of the level are heard and each backup is announced.</param>
     public LevelAutoSave(ILevelSessionHost sessions, ISettings settings, IMessenger messenger)
     {
         _sessions = sessions;

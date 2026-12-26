@@ -6,7 +6,7 @@ using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.KeyboardLayout;
-using TombEditor.Tests.Characterization;
+using TombEditor.Notifications;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -149,29 +149,20 @@ public class KeyboardDialogLauncherTests
 
     private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show, Mock<IMessageService>? messageMock = null, List<(string Key, object[] Args)>? formats = null)
     {
-        Editor? previous = Editor.Instance;
+        using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
+        var messages = messageMock ?? new Mock<IMessageService>();
+        var localization = new Mock<ILocalizationService>();
 
-        try
+        localization.Setup(static service => service.WithKeysFor(It.IsAny<System.ComponentModel.INotifyPropertyChanged>())).Returns(localization.Object);
+        localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
+        localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns((string key, object[] args) =>
         {
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-            var messages = messageMock ?? new Mock<IMessageService>();
-            var localization = new Mock<ILocalizationService>();
+            formats?.Add((key, args));
 
-            localization.Setup(static service => service.WithKeysFor(It.IsAny<System.ComponentModel.INotifyPropertyChanged>())).Returns(localization.Object);
-            localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
-            localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns((string key, object[] args) =>
-            {
-                formats?.Add((key, args));
+            return "text";
+        });
 
-                return "text";
-            });
-
-            UiPump.Await(KeyboardDialogLauncher.ShowAsync(editor, new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
-        }
-        finally
-        {
-            Editor.Instance = previous;
-        }
+        UiPump.Await(KeyboardDialogLauncher.ShowAsync(workspace.Get<INotificationService>(), new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
     }
 
     private static void WriteUndoKey(string file, string key)

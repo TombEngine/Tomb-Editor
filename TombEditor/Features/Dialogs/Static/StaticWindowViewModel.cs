@@ -14,10 +14,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Static;
 
-public partial class StaticWindowViewModel : DialogViewModel
+internal partial class StaticWindowViewModel : DialogViewModel
 {
     private readonly StaticInstance _staticMesh;
-    private readonly Editor _editor;
+    private readonly ObjectColors _colors;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
@@ -57,12 +57,12 @@ public partial class StaticWindowViewModel : DialogViewModel
 
     public StaticWindowViewModel(
         StaticInstance staticMesh,
-        Editor? editor = null,
+        ObjectColors colors,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
         _staticMesh = staticMesh;
-        _editor = editor ?? Editor.Instance;
+        _colors = colors;
         _newOcb = staticMesh.Ocb;
         _ocbText = staticMesh.Ocb.ToString();
         _originalColor = staticMesh.Color;
@@ -183,11 +183,11 @@ public partial class StaticWindowViewModel : DialogViewModel
     public override void OnClosed()
     {
         if (DialogResult is not true && _staticMesh.Color != _originalColor)
-            new ObjectColors(_editor).Apply(_staticMesh, _originalColor);
+            _colors.Apply(_staticMesh, _originalColor);
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
     [RelayCommand]
     private void PickColor()
-        => new ObjectColors(_editor).Pick(_staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
+        => _colors.Pick(_staticMesh, newColor => DisplayColor = newColor.ToWPFColor(), recordUndo: false);
 }

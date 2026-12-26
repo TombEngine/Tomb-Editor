@@ -11,11 +11,15 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelResources;
 using TombEditor.Objects;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -33,10 +37,11 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
     /// on a clone of the settings. On OK the caller applies <see cref="NewLevelSettings"/> and the
     /// modified instance.
     /// </summary>
-    public partial class ImportedGeometryWindowViewModel : DialogViewModel, IDisposable
+    internal partial class ImportedGeometryWindowViewModel : DialogViewModel, IDisposable
     {
         private readonly ImportedGeometryInstance _instance;
-        private readonly Editor _editor;
+        private readonly ViewMessages _messages;
+        private readonly ObjectColors _colors;
         private readonly IMessageService _messageService;
         private readonly ImportedGeometryListEditor _geometryListEditor;
         private readonly ILocalizationService _localizationService;
@@ -77,12 +82,17 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         public ImportedGeometryWindowViewModel(
             ImportedGeometryInstance instance,
             LevelSettingsData levelSettings,
+            ViewMessages messages,
+            ISettings settings,
+            ResourceReplacement resources,
+            ObjectColors colors,
             IDialogService? dialogService = null,
-            ILocalizationService? localizationService = null,
-            Editor? editor = null)
+            ILocalizationService? localizationService = null)
         {
             _instance = instance;
-            _editor = editor ?? Editor.Instance;
+            _messages = messages;
+            _colors = colors;
+            WindowPlaces = new SettingsWindowPlacementStore(settings);
             _messageService = ServiceLocator.ResolveService<IMessageService>();
             _localizationService = ServiceLocator.ResolveService(localizationService)
                 .WithKeysFor(this);
@@ -100,30 +110,31 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
 
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
-                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, new ResourceReplacement(_editor)));
+                Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, resources));
 
-            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, _editor, ServiceLocator.ResolveService(dialogService), _messageService);
+            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, settings, resources, ServiceLocator.ResolveService(dialogService), _messageService);
 
             if (_currentModel != null)
                 SelectedGeometry = Geometries.FirstOrDefault(g => g.Object.UniqueID == _currentModel);
 
             UpdateAssignedModelDisplay();
-            _editor.EditorEventRaised += OnEditorEvent;
+
+            // Reloading a geometry from its row sends this message; the rows are refreshed.
+            messages.For(this).On<LoadedImportedGeometriesChangedMessage>(static (window, _) => window.RefreshRows());
         }
 
         /// <summary>Gets or sets every highlighted row of the geometry list (see DataGridSelection).</summary>
         [ObservableProperty]
         private IList? _selectedGeometries;
 
-        /// <summary>Stops listening to editor events once the dialog is closed.</summary>
-        public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+        /// <summary>Gets what keeps the places of the windows that this one opens.</summary>
+        public SettingsWindowPlacementStore WindowPlaces { get; }
 
-        // Reloading a geometry from its row raises this event; the rows are refreshed.
-        private void OnEditorEvent(IEditorEvent editorEvent)
+        /// <summary>Stops listening once the dialog is closed.</summary>
+        public void Dispose() => _messages.Stop(this);
+
+        private void RefreshRows()
         {
-            if (editorEvent is not Editor.LoadedImportedGeometriesChangedEvent)
-                return;
-
             foreach (var row in Geometries.ToList())
                 row.Refresh();
         }
@@ -152,7 +163,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
         // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.
         [RelayCommand]
-        private void PickColor() => new ObjectColors(_editor).Pick(_instance, pickedColor => Color = pickedColor.ToWPFColor(), recordUndo: false);
+        private void PickColor() => _colors.Pick(_instance, pickedColor => Color = pickedColor.ToWPFColor(), recordUndo: false);
 
         [RelayCommand]
         private void EditMaterials()
@@ -199,7 +210,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         public override void OnClosed()
         {
             if (DialogResult is not true && _instance.Color != _oldColor)
-                new ObjectColors(_editor).Apply(_instance, _oldColor);
+                _colors.Apply(_instance, _oldColor);
         }
 
         private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

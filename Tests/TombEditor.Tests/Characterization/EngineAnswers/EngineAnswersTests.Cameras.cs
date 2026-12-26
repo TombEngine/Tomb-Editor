@@ -1,11 +1,10 @@
-using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.FlybyCamera;
 using TombEditor.Features.FlybyTimeline;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
-using TombLib.Services;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
 
@@ -50,12 +49,12 @@ public partial class EngineAnswersTests
             table.Ask($"flybys.list: the game plays flybys, with the conversion to cinematic frames {setting}",
                 engine => Opened(engine).Result("flybys.list", new { }, static result => result.GetProperty("available").GetBoolean()));
             table.Ask($"flybys.add, with the conversion to cinematic frames {setting}", engine => Opened(engine).Command("flybys.add", new { room = 0, x = 6, z = 2, sequence = 9 }));
-            table.Ask($"flyby window: the flags are shown, with the conversion to cinematic frames {setting}", engine => new FlybyCameraWindowViewModel(Opened(engine).Handles.FlybyFirst, bench.Editor).ShowFlags);
+            table.Ask($"flyby window: the flags are shown, with the conversion to cinematic frames {setting}", engine => bench.Workspace.MakeWindow<FlybyCameraWindowViewModel>(Opened(engine).Handles.FlybyFirst).ShowFlags);
         }
 
         table.Ask("menu: Add flyby camera", engine => PlacedBy(bench.Open(engine), "AddFlybyCamera"));
-        table.Ask("flyby window: the depth of field is shown", engine => new FlybyCameraWindowViewModel(bench.Open(engine).Handles.FlybyFirst, bench.Editor).HasDepthOfField);
-        table.Ask("flyby window: the texts of the flags", engine => new FlybyCameraWindowViewModel(bench.Open(engine).Handles.FlybyFirst, bench.Editor).Flags.Select(static flag => flag.Label));
+        table.Ask("flyby window: the depth of field is shown", engine => bench.Workspace.MakeWindow<FlybyCameraWindowViewModel>(bench.Open(engine).Handles.FlybyFirst).HasDepthOfField);
+        table.Ask("flyby window: the texts of the flags", engine => bench.Workspace.MakeWindow<FlybyCameraWindowViewModel>(bench.Open(engine).Handles.FlybyFirst).Flags.Select(static flag => flag.Label));
 
         foreach (int flag in new[] { 1, 4, 12, 13 })
         {
@@ -80,9 +79,9 @@ public partial class EngineAnswersTests
 
         camera.DofMode = DofMode.Full;
         camera.DofStrength = 1.0f;
-        bench.Editor.SelectedObject = camera;
+        bench.Workspace.Selection.SelectObject(camera);
 
-        using var panel = ActivatorUtilities.CreateInstance<Panel3D>(bench.Services, static (ObjectInstance _, IWindowOwner _) => { });
+        using Panel3D panel = TestPanels.Of(bench.Workspace).CreateViewport();
 
         return panel.BuildDofOverlay() is not null;
     }

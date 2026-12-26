@@ -6,8 +6,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Objects;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Flybys;
 using TombLib.LevelData.Cameras;
@@ -17,17 +18,16 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Cameras;
 
 /// <summary>
-/// The cores of the Cameras command group (see <see cref="ICameraServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the Cameras command group (see <see cref="ICameraServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-/// <param name="objects">Finds the rooms and the objects that the arguments name.</param>
-public sealed class CameraServices(EditorAccessor editor, IObjectServices objects) : ICameraServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
+public sealed class CameraServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ObjectLookup lookup) : ICameraServices
 {
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     private TRVersion.Game Version
         => Level.Settings.GameVersion;
@@ -35,7 +35,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     /// <inheritdoc />
     public CameraResult EditCamera(EditCameraArguments arguments)
     {
-        CameraInstance camera = objects.Resolve(arguments.Camera) as CameraInstance
+        CameraInstance camera = lookup.Resolve(arguments.Camera) as CameraInstance
             ?? throw new CommandInvalidArgumentsException("The object is no camera; objects.list with the kind camera gives the addresses of the cameras.");
 
         TRVersion.Game version = Version;
@@ -71,15 +71,13 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (changed.Count > 0)
         {
-            Editor current = Current;
-
-            current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, camera, ObjectStateCaptures.Camera(camera)));
+            history.Push(new ObjectStateUndoInstance(history, camera, ObjectStateCaptures.Camera(camera)));
 
             camera.CameraMode = arguments.Mode ?? camera.CameraMode;
             camera.MoveTimer = arguments.MoveTimer is { } timer ? (byte)timer : camera.MoveTimer;
             camera.GlideOut = arguments.GlideOut ?? camera.GlideOut;
 
-            current.ObjectChange(camera, ObjectChangeType.Change);
+            document.AnnounceObjectChange(camera, ObjectChangeType.Change);
         }
 
         var notes = new List<string>();
@@ -98,7 +96,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     /// <inheritdoc />
     public SinkResult EditSink(EditSinkArguments arguments)
     {
-        SinkInstance sink = objects.Resolve(arguments.Sink) as SinkInstance
+        SinkInstance sink = lookup.Resolve(arguments.Sink) as SinkInstance
             ?? throw new CommandInvalidArgumentsException("The object is no sink; objects.list with the kind sink gives the addresses of the sinks.");
 
         // The sink window shows the stored strength plus one (SinkWindowViewModel).
@@ -112,12 +110,10 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (changed)
         {
-            Editor current = Current;
-
             // The property step of the editor already holds the strength of a sink.
-            current.UndoManager.PushObjectPropertyChanged(sink);
+            history.PushObjectPropertyChanged(sink);
             sink.Strength = stored;
-            current.ObjectChange(sink, ObjectChangeType.Change);
+            document.AnnounceObjectChange(sink, ObjectChangeType.Change);
         }
 
         ObjectAddressBook.Entry entry = Find(sink);
@@ -169,7 +165,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (!level.Settings.Engine.Cameras.HasFlybys(level.Settings))
             throw new CommandRefusedException($"{Version} plays no flyby sequences; they are from TR4 on, and in TRX when the level does not convert its flyby cameras to cinematic frames.", PopupType.Info);
 
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.ResolveRoom(arguments.Room);
 
         RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
@@ -224,20 +220,18 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
         if (arguments.Flags is { } flags)
             camera.Flags = CheckFlags(flags);
 
-        Editor current = Current;
-
         foreach (FlybyCameraInstance moved in shifted)
         {
-            current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, moved, ObjectStateCaptures.Flyby(moved)));
+            history.Push(new ObjectStateUndoInstance(history, moved, ObjectStateCaptures.Flyby(moved)));
             moved.Number++;
-            current.ObjectChange(moved, ObjectChangeType.Change);
+            document.AnnounceObjectChange(moved, ObjectChangeType.Change);
         }
 
         camera.Position = room.GetFloorMidpointPosition(arguments.X, arguments.Z) + new Vector3(0.0f, arguments.Height, 0.0f);
         room.AddObject(level, camera);
-        NewObjectIds.Give(current.Level, [camera]);
-        current.ObjectChange(camera, ObjectChangeType.Add);
-        current.UndoManager.PushObjectCreated(camera);
+        NewObjectIds.Give(Level, [camera]);
+        document.AnnounceObjectChange(camera, ObjectChangeType.Add);
+        history.PushObjectCreated(camera);
 
         List<string> changed = ["sequence", "number", "timer", "speed", "fov", "rotation", "flags"];
 
@@ -250,7 +244,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
     /// <inheritdoc />
     public FlybyResult EditFlyby(EditFlybyArguments arguments)
     {
-        FlybyCameraInstance camera = objects.Resolve(arguments.Camera) as FlybyCameraInstance
+        FlybyCameraInstance camera = lookup.Resolve(arguments.Camera) as FlybyCameraInstance
             ?? throw new CommandInvalidArgumentsException("The object is no flyby camera; flybys.list gives the addresses of the flyby cameras.");
 
         if (arguments.Flags is not null && (arguments.SetFlags is not null || arguments.ClearFlags is not null))
@@ -305,9 +299,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
 
         if (changed.Count > 0)
         {
-            Editor current = Current;
-
-            current.UndoManager.Push(new ObjectStateUndoInstance(current.UndoManager, camera, ObjectStateCaptures.Flyby(camera)));
+            history.Push(new ObjectStateUndoInstance(history, camera, ObjectStateCaptures.Flyby(camera)));
 
             camera.Sequence = (ushort)sequence;
             camera.Number = (ushort)number;
@@ -325,7 +317,7 @@ public sealed class CameraServices(EditorAccessor editor, IObjectServices object
                 camera.DofStrength = dof.Strength;
             }
 
-            current.ObjectChange(camera, ObjectChangeType.Change);
+            document.AnnounceObjectChange(camera, ObjectChangeType.Change);
         }
 
         return new FlybyResult(Entry(camera, new ObjectAddressBook(Level)), changed, 0, NotesOf(camera));

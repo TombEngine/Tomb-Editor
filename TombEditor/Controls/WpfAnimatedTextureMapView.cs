@@ -29,7 +29,7 @@ public class WpfAnimatedTextureMapView : WpfTextureMapView, IAnimatedTextureMap
 
     protected override void OnPaintSelection(DrawingContext drawingContext)
     {
-        AnimatedTextureSetsPainter.Paint(drawingContext, _editor.Level.Settings.AnimatedTextureSets, _selectedSet,
+        AnimatedTextureSetsPainter.Paint(drawingContext, Level!.Settings.AnimatedTextureSets, _selectedSet,
             ((TextureMapBase)this).VisibleTexture, ToVisualCoord, VisualTreeHelper.GetDpi(this).PixelsPerDip);
 
         // Current selection (handles, quad) on top.

@@ -131,15 +131,14 @@ public class EventSetEditorWindowTests
     [DataRow(EventSetMode.NodeEditor)]
     [DataRow(EventSetMode.LevelScript)]
     public void TheEnableBox_ShowsAndSwitchesTheEvent_AndOkMakesItOneUndoStep(EventSetMode mode)
-        => Run((view, viewModel) =>
+        => Run((view, viewModel, workspace) =>
         {
             Event entry = viewModel.CurrentEvent ?? throw new InvalidOperationException("The set has an event.");
-            Editor editor = Editor.Instance;
 
             viewModel.IsLevelScriptMode = mode is EventSetMode.LevelScript;
             viewModel.IsNodeEditorMode = mode is EventSetMode.NodeEditor;
             ShownView.Pump();
-            editor.HasUnsavedChanges = false;
+            workspace.Document.MarkSaved();
 
             CheckBox box = ShownView.Find<CheckBox>(view).Single(static box => box.IsVisible && box.GetBindingExpression(ToggleButton.IsCheckedProperty)
                 is { ParentBinding.Path.Path: "DataContext.CurrentEventEnabled" });
@@ -153,13 +152,13 @@ public class EventSetEditorWindowTests
             viewModel.OkCommand.Execute(null);
             viewModel.OnWindowClosed();
 
-            Assert.IsTrue(editor.HasUnsavedChanges, "The level has to be saved.");
+            Assert.IsTrue(workspace.Document.HasUnsavedChanges, "The level has to be saved.");
             Assert.IsFalse(entry.Enabled);
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
             Assert.IsTrue(entry.Enabled);
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
             Assert.IsFalse(entry.Enabled);
         });
 
@@ -176,11 +175,14 @@ public class EventSetEditorWindowTests
     }
 
     private static void Run(Action<EventSetEditorWindow, EventSetEditorWindowViewModel> body)
+        => Run((view, viewModel, _) => body(view, viewModel));
+
+    private static void Run(Action<EventSetEditorWindow, EventSetEditorWindowViewModel, Workspace> body)
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            List<EventSet> sets = rig.Editor.Level.Settings.VolumeEventSets;
+            List<EventSet> sets = rig.Workspace.Level.Settings.VolumeEventSets;
 
             sets.Clear();
 
@@ -194,16 +196,16 @@ public class EventSetEditorWindowTests
                 sets.Add(set);
             }
 
-            rig.Editor.SelectedObject = null;
+            rig.Workspace.Selection.SelectObject(null);
 
-            var viewModel = new EventSetEditorWindowViewModel(rig.Editor, global: false);
+            var viewModel = rig.Workspace.MakeTool<EventSetEditorWindowViewModel>(false);
             var view = new EventSetEditorWindow();
 
             using (new ShownView(view, viewModel, 1100.0, 700.0))
             {
                 viewModel.SelectedSet = sets[0];
                 ShownView.Pump();
-                body(view, viewModel);
+                body(view, viewModel, rig.Workspace);
             }
 
             viewModel.OnWindowClosed();

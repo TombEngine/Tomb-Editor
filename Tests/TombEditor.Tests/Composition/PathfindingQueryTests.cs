@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
@@ -43,7 +44,7 @@ public class PathfindingQueryTests
     [TestMethod]
     public void TheSummaryNamesTheKindsOfTombEngine_AndTheirRulesAndZones()
     {
-        PathfindingSummaryResult summary = WithFixture(static editor => Run<PathfindingSummaryResult>(editor, PathfindingCommandIds.Summary, null));
+        PathfindingSummaryResult summary = WithFixture(static workspace => Run<PathfindingSummaryResult>(workspace, PathfindingCommandIds.Summary, null));
 
         Assert.AreEqual(TRVersion.Game.TombEngine, summary.GameVersion);
         CollectionAssert.AreEqual(new[] { EnemyZone.Skeleton, EnemyZone.Basic, EnemyZone.Water, EnemyZone.Amphibious, EnemyZone.Human, EnemyZone.Flyer }, summary.Kinds.Select(static kind => kind.Kind).ToArray());
@@ -55,9 +56,9 @@ public class PathfindingQueryTests
     [TestMethod]
     public void TheMapOfTheHallDrawsTheZonesOnTheGridOfTheTextMap()
     {
-        (PathfindingMapResult map, RoomMapView plan) = WithFixture(static editor => (
-            Run<PathfindingMapResult>(editor, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.HallSlot + ", \"kinds\": [\"basic\", \"human\"]}"),
-            RoomTextMap.Render(editor.Level.Rooms[FixtureLevel.HallSlot]!, null, [RoomMapLayer.Plan])));
+        (PathfindingMapResult map, RoomMapView plan) = WithFixture(static workspace => (
+            Run<PathfindingMapResult>(workspace, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.HallSlot + ", \"kinds\": [\"basic\", \"human\"]}"),
+            RoomTextMap.Render(workspace.Level.Rooms[FixtureLevel.HallSlot]!, null, [RoomMapLayer.Plan])));
 
         Assert.AreEqual((FixtureLevel.HallSlot, false), (map.ReadRoom, map.Flipped));
         CollectionAssert.AreEqual(plan.Layers[0].Rows.ToArray(), map.Plan.Rows.ToArray(), "The plan is the one of rooms.map.");
@@ -77,10 +78,10 @@ public class PathfindingQueryTests
     [TestMethod]
     public void AFlipRoomIsDrawnWithTheFlipMapsOn_AndRefusedWithThemOff()
     {
-        (PathfindingMapResult flipRoom, PathfindingMapResult baseFlipped, CommandRunOutcome refused) = WithFixture(static editor => (
-            Run<PathfindingMapResult>(editor, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.FlippedSlot + ", \"kinds\": [\"basic\"]}"),
-            Run<PathfindingMapResult>(editor, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.HallSlot + ", \"kinds\": [\"basic\"], \"flipped\": true}"),
-            HostRuns.Run(editor, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.FlippedSlot + ", \"flipped\": false}", asAgent: true).Outcome));
+        (PathfindingMapResult flipRoom, PathfindingMapResult baseFlipped, CommandRunOutcome refused) = WithFixture(static workspace => (
+            Run<PathfindingMapResult>(workspace, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.FlippedSlot + ", \"kinds\": [\"basic\"]}"),
+            Run<PathfindingMapResult>(workspace, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.HallSlot + ", \"kinds\": [\"basic\"], \"flipped\": true}"),
+            HostRuns.Run(workspace, PathfindingCommandIds.Map, "{\"room\": " + FixtureLevel.FlippedSlot + ", \"flipped\": false}", asAgent: true).Outcome));
 
         Assert.AreEqual((FixtureLevel.FlippedSlot, true), (flipRoom.ReadRoom, flipRoom.Flipped));
         Assert.AreEqual(FixtureLevel.FlippedSlot, baseFlipped.ReadRoom, "With the flip maps on the hall is read as its flip room.");
@@ -90,9 +91,9 @@ public class PathfindingQueryTests
     [TestMethod]
     public void TheSectorAnswersItsBoxZonesAndOverlaps_AndAWallHasNoBox()
     {
-        (PathfindingSectorResult floor, PathfindingSectorResult wall) = WithFixture(static editor => (
-            Run<PathfindingSectorResult>(editor, PathfindingCommandIds.Sector, "{\"room\": " + FixtureLevel.HallSlot + ", \"x\": 1, \"z\": 1}"),
-            Run<PathfindingSectorResult>(editor, PathfindingCommandIds.Sector, "{\"room\": " + FixtureLevel.HallSlot + ", \"x\": 2, \"z\": 4}")));
+        (PathfindingSectorResult floor, PathfindingSectorResult wall) = WithFixture(static workspace => (
+            Run<PathfindingSectorResult>(workspace, PathfindingCommandIds.Sector, "{\"room\": " + FixtureLevel.HallSlot + ", \"x\": 1, \"z\": 1}"),
+            Run<PathfindingSectorResult>(workspace, PathfindingCommandIds.Sector, "{\"room\": " + FixtureLevel.HallSlot + ", \"x\": 2, \"z\": 4}")));
 
         Assert.IsNotNull(floor.Box);
         Assert.AreEqual(FixtureLevel.HallSlot, floor.Box.Room);
@@ -105,11 +106,11 @@ public class PathfindingQueryTests
     [TestMethod]
     public void AReachAcrossTheHallFailsOnceARaisedWallOfFloorCutsIt_BecauseTheDataFollowsTheLevel()
     {
-        (PathfindingReachResult before, PathfindingReachResult after, PathfindingReachResult island) = WithFixture(static editor =>
+        (PathfindingReachResult before, PathfindingReachResult after, PathfindingReachResult island) = WithFixture(static workspace =>
         {
             const string Across = "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 8, \"z\": 8}}";
-            PathfindingReachResult first = Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach, Across);
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            PathfindingReachResult first = Run<PathfindingReachResult>(workspace, PathfindingCommandIds.Reach, Across);
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
 
             // A row of floor four clicks high from wall to wall at z 5: basic enemies climb one click.
             for (int x = 1; x <= 8; x++)
@@ -118,8 +119,8 @@ public class PathfindingQueryTests
                 sector.Floor.XnZn = sector.Floor.XnZp = sector.Floor.XpZn = sector.Floor.XpZp = 1024;
             }
 
-            PathfindingReachResult second = Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach, Across);
-            PathfindingReachResult toIsland = Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach,
+            PathfindingReachResult second = Run<PathfindingReachResult>(workspace, PathfindingCommandIds.Reach, Across);
+            PathfindingReachResult toIsland = Run<PathfindingReachResult>(workspace, PathfindingCommandIds.Reach,
                 "{\"kind\": \"human\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": " + FixtureLevel.IslandSlot + ", \"x\": 2, \"z\": 2}}");
 
             return (first, second, toIsland);
@@ -140,7 +141,7 @@ public class PathfindingQueryTests
     [TestMethod]
     public void AFlyerReachesTheWaterRoomAboveTheHall_BecauseTheEngineIgnoresTheZoneOfFlyers()
     {
-        PathfindingReachResult flyer = WithFixture(static editor => Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach,
+        PathfindingReachResult flyer = WithFixture(static workspace => Run<PathfindingReachResult>(workspace, PathfindingCommandIds.Reach,
             "{\"kind\": \"flyer\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": " + FixtureLevel.UpperSlot + ", \"x\": 2, \"z\": 2}}"));
 
         Assert.AreEqual(EnemySearch.EveryBox, flyer.Search);
@@ -153,16 +154,16 @@ public class PathfindingQueryTests
     [TestMethod]
     public void TheQueriesRefuseArgumentsThatDoNotFit()
     {
-        CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
+        CommandRunOutcome[] outcomes = WithFixture(static workspace => new[]
         {
-            HostRuns.Run(editor, PathfindingCommandIds.Summary, "{\"kinds\": [\"crocodile\"]}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Summary, "{\"kinds\": []}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Map, "{\"room\": 99}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Map, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Sector, "{\"room\": 0, \"x\": 10, \"z\": 1}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Reach, "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Reach, "{\"kind\": \"crocodile\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 2, \"z\": 2}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, PathfindingCommandIds.Reach, "{\"kind\": \"basic\", \"from\": {\"room\": 3, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 2, \"z\": 2}}", asAgent: true).Outcome
+            HostRuns.Run(workspace, PathfindingCommandIds.Summary, "{\"kinds\": [\"crocodile\"]}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Summary, "{\"kinds\": []}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Map, "{\"room\": 99}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Map, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Sector, "{\"room\": 0, \"x\": 10, \"z\": 1}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Reach, "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Reach, "{\"kind\": \"crocodile\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 2, \"z\": 2}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, PathfindingCommandIds.Reach, "{\"kind\": \"basic\", \"from\": {\"room\": 3, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 2, \"z\": 2}}", asAgent: true).Outcome
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 8).ToArray(), outcomes);
@@ -171,34 +172,34 @@ public class PathfindingQueryTests
     [TestMethod]
     public void TheQueriesMakeNoStepOfTheUndoHistory()
     {
-        int steps = WithFixture(static editor =>
+        int steps = WithFixture(static workspace =>
         {
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            _ = Run<PathfindingSummaryResult>(editor, PathfindingCommandIds.Summary, null);
-            _ = Run<PathfindingMapResult>(editor, PathfindingCommandIds.Map, "{\"room\": 0}");
-            _ = Run<PathfindingSectorResult>(editor, PathfindingCommandIds.Sector, "{\"room\": 0, \"x\": 1, \"z\": 1}");
-            _ = Run<PathfindingReachResult>(editor, PathfindingCommandIds.Reach, "{\"kind\": \"flyer\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 3, \"z\": 3}}");
+            _ = Run<PathfindingSummaryResult>(workspace, PathfindingCommandIds.Summary, null);
+            _ = Run<PathfindingMapResult>(workspace, PathfindingCommandIds.Map, "{\"room\": 0}");
+            _ = Run<PathfindingSectorResult>(workspace, PathfindingCommandIds.Sector, "{\"room\": 0, \"x\": 1, \"z\": 1}");
+            _ = Run<PathfindingReachResult>(workspace, PathfindingCommandIds.Reach, "{\"kind\": \"flyer\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 3, \"z\": 3}}");
 
-            return editor.UndoManager.Bridge.History.UndoDescriptions.Count - before;
+            return workspace.Undo.Bridge.History.UndoDescriptions.Count - before;
         });
 
         Assert.AreEqual(0, steps, "The queries only read the level.");
     }
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
         return run.ReadValue<T>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

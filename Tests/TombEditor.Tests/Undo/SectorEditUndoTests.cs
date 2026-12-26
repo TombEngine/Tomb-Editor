@@ -1,11 +1,11 @@
 using TombEditor.Commands;
+using TombEditor.Documents;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Undo;
 
@@ -27,21 +27,21 @@ public sealed class SectorEditUndoTests
     public void AnEditThatChangesNothing_IsNoStep(string edit)
     {
         using var scenario = new RoomStructureScenario();
-        Editor editor = scenario.Editor;
-        var services = SectorServices.For(editor);
+        Workspace workspace = scenario.Workspace;
+        var services = workspace.Get<UserSectorServices>();
         const int Hall = 0;
 
         // A step that can be redone, on a flat room.
-        editor.UndoManager.PushGeometryChanged(scenario.Room0);
+        workspace.Undo.PushGeometryChanged(scenario.Room0);
         scenario.Room0.Sectors[8, 8].Floor.SetHeight(SectorEdge.XnZn, 512);
-        editor.UndoManager.Undo();
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        workspace.Undo.Undo();
+        Assert.IsTrue(workspace.Undo.RedoPossible);
 
         string before = scenario.Fingerprint;
         var events = new List<string>();
 
-        editor.HasUnsavedChanges = false;
-        editor.EditorEventRaised += raised => events.Add(raised.GetType().Name);
+        workspace.Document.MarkSaved();
+        workspace.Hear(raised => events.Add(raised.GetType().Name));
 
         switch (edit)
         {
@@ -55,17 +55,17 @@ public sealed class SectorEditUndoTests
         }
 
         Assert.AreEqual(before, scenario.Fingerprint);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.UndoManager.RedoPossible);
-        Assert.IsFalse(editor.HasUnsavedChanges);
-        CollectionAssert.DoesNotContain(events, nameof(Editor.RoomGeometryChangedEvent));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Undo.RedoPossible);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
+        CollectionAssert.DoesNotContain(events, nameof(RoomGeometryChangedMessage));
     }
 
     [TestMethod]
     public void AStepHoldsOnlyTheRoomsThatChanged()
     {
         using var scenario = new RoomStructureScenario();
-        EditorUndoManager undo = scenario.Editor.UndoManager;
+        EditorUndoManager undo = scenario.Workspace.Undo;
 
         CollectionAssert.AreEqual(new[] { scenario.Room1 }, undo.RecordGeometry([scenario.Room0, scenario.Room1, scenario.Room2], () => scenario.Room1.Sectors[4, 4].Floor.SetHeight(SectorEdge.XnZn, 512)).ToArray());
         Assert.AreSame(scenario.Room1, undo.Bridge.NewestUndoStep!.Cast<EditorUndoRedoInstance>().Single().Room);
@@ -80,7 +80,7 @@ public sealed class SectorEditUndoTests
     public void WhatAnEditChangedBeforeItFailed_IsAStep()
     {
         using var scenario = new RoomStructureScenario();
-        EditorUndoManager undo = scenario.Editor.UndoManager;
+        EditorUndoManager undo = scenario.Workspace.Undo;
 
         Assert.ThrowsException<InvalidOperationException>(() => undo.RecordGeometry([scenario.Room1], () =>
         {

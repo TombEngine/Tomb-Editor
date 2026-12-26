@@ -5,8 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Modes;
 using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -17,6 +20,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Blueprints;
 
@@ -31,18 +35,28 @@ namespace TombEditor.Commands.Blueprints;
 /// and the step then puts the level back as it was.
 /// </para>
 /// <para>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when the command runs. The rooms that a new portal can lead to come from
-/// <see cref="PortalCandidates.Find"/> on the level of that editor.
+/// The rooms that a new portal can lead to come from <see cref="PortalCandidates.Find"/> on the level of the session.
 /// </para>
 /// </remarks>
-/// <param name="editor">Gives the editor whose level the command changes.</param>
-public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="modes">The mode of the editor, which tells whether a rebuilt room is lit.</param>
+/// <param name="settings">Gives the options of the user.</param>
+public sealed class BlueprintServices(
+    LevelSession session,
+    EditorUndoManager history,
+    ILevelDocument document,
+    ISelectionService selection,
+    IModeService modes,
+    ISettings settings)
+    : IBlueprintServices
 {
     /// <inheritdoc />
     public BuildRoomResult Build(BuildRoomArguments arguments)
     {
-        Editor current = editor.Current;
-        Level level = current.Level;
+        Level level = session.Level;
         Room? room = arguments.Room is { } slot ? RoomLookup.Get(level, slot) : null;
 
         CheckNewRoomArguments(arguments, room);
@@ -73,7 +87,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         // The step records the room and, when the blueprint adds portals, every room that one could lead to, so a refusal on the way leaves no trace.
         Room[] recorded = plan.Portals.Count == 0 ? [] : [.. level.ExistingRooms.Where(other => other != room && other.WorldArea.Intersects(world))];
 
-        using var undo = new RoomStructureUndoInstance(current.UndoManager, room is null ? recorded : [room, .. recorded]);
+        using var undo = new RoomStructureUndoInstance(history, room is null ? recorded : [room, .. recorded]);
 
         HashSet<Room> changed;
 
@@ -105,7 +119,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
             changed.UnionWith(portalInstances.Select(static instance => instance.Room));
         }
 
-        Refresh(current, room, plan, changed, instances);
+        Refresh(room, plan, changed, instances);
         undo.Push();
         textures?.Shift(room, plan.Offset);
 
@@ -261,33 +275,33 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         };
     }
 
-    private static void Refresh(Editor editor, Room room, RoomBlueprintPlan plan, HashSet<Room> changed, IReadOnlyList<PortalInstance> portals)
+    private void Refresh(Room room, RoomBlueprintPlan plan, HashSet<Room> changed, IReadOnlyList<PortalInstance> portals)
     {
-        Parallel.ForEach(changed, other => other.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+        Parallel.ForEach(changed, other => other.Rebuild(modes.ShouldRelight(), settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         if (plan.IsNew)
-            editor.RoomListChange();
+            document.AnnounceRoomListChange();
 
         // A selection of sectors in a room that grew west or south would point at other sectors, so it moves with them.
-        if (plan.Resizes && (editor.SelectedRoom == room) && editor.SelectedSectors.Valid)
+        if (plan.Resizes && (selection.Room == room) && selection.Sectors.Valid)
         {
-            SectorSelection selection = editor.SelectedSectors;
+            SectorSelection sectors = selection.Sectors;
 
-            selection.Region = selection.Region.Translate(plan.Offset);
-            editor.SelectedSectors = selection;
+            sectors.Region = sectors.Region.Translate(plan.Offset);
+            selection.SelectSectors(sectors);
         }
 
         foreach (Room other in changed)
         {
-            editor.RoomGeometryChange(other);
-            editor.RoomSectorPropertiesChange(other);
+            document.AnnounceRoomGeometryChange(other);
+            document.AnnounceRoomSectorPropertiesChange(other);
         }
 
         if (plan.Resizes)
-            editor.RoomPropertiesChange(room);
+            document.AnnounceRoomPropertiesChange(room);
 
         foreach (PortalInstance portal in portals)
-            editor.ObjectChange(portal, ObjectChangeType.Add);
+            document.AnnounceObjectChange(portal, ObjectChangeType.Add);
     }
 
     private static BuildRoomResult Answer(

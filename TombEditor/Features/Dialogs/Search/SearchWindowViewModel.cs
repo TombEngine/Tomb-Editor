@@ -6,8 +6,12 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using TombEditor.Objects;
-using TombEditor.Rooms;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Navigation;
+using TombEditor.Picks;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -16,7 +20,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Search;
 
-public partial class SearchWindowViewModel : DialogViewModel, IDisposable
+internal partial class SearchWindowViewModel : DialogViewModel, IDisposable
 {
     public enum ScopeMode
     {
@@ -42,7 +46,12 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         public double TextOpacity => Rate < 1 * 256 ? 1.0 : Rate < 3 * 256 ? 0.8 : 0.6;
     }
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<RoomNavigation> _navigation;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ICurrent<SearchResultDeletion> _deletion;
     private bool _suppressNavigation;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
@@ -57,11 +66,21 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
     public IReadOnlyList<ScopeItem> Scopes { get; }
 
     public SearchWindowViewModel(
-        Editor editor,
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<RoomNavigation> navigation,
+        ICurrent<IPickService> picks,
+        ICurrent<SearchResultDeletion> deletion,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
-        _editor = editor;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _navigation = navigation;
+        _picks = picks;
+        _deletion = deletion;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
@@ -75,9 +94,16 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
             new(ScopeMode.Triggers, _localizationService["ScopeTriggers"])
         };
 
-        _editor.EditorEventRaised += OnEditorEvent;
+        messages.For(this)
+            .On<LoadedWadsChangedMessage>(static (window, _) => window.OnWadsChanged())
+            .On<RoomListChangedMessage>(static (window, _) => window.Rebuild())
+            .On<RoomSelectionChangedMessage>(static (window, message) => window.OnRoomSelectionChanged(message))
+            .On<ObjectChangedMessage>(static (window, message) => window.OnObjectChanged(message));
+
         Rebuild();
     }
+
+    private Level Level => _sessions.Current!.Level;
 
     partial void OnScopeChanged(ScopeMode value) => Rebuild();
     partial void OnKeywordChanged(string value) => Rebuild();
@@ -97,55 +123,60 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         switch (row.Target)
         {
             case Room r:
-                _editor.SelectedRoom = r;
+                if (_selection.Value.Room != r)
+                    _selection.Value.SelectRooms([r]);
+
                 break;
             case ObjectInstance oi:
-                _editor.ShowObject(oi);
+                _navigation.Value.ShowObject(oi);
                 break;
             case ItemType itemType:
-                var wadObj = itemType.ToIWadObject(_editor.Level.Settings);
+                var wadObj = itemType.ToIWadObject(Level.Settings);
                 if (wadObj is not null)
-                    _editor.ChosenItems = new[] { wadObj };
+                    _picks.Value.ChooseItems([wadObj]);
                 break;
         }
     }
 
-    private void OnEditorEvent(IEditorEvent obj)
+    private void OnWadsChanged()
     {
-        switch (obj)
-        {
-            case Editor.LoadedWadsChangedEvent when Scope is ScopeMode.ItemTypes or ScopeMode.Everything:
-            case Editor.RoomListChangedEvent:
-            case Editor.SelectedRoomChangedEvent when Scope == ScopeMode.ObjectsInSelectedRooms:
-                Rebuild();
-                break;
-            case Editor.ObjectChangedEvent objectEvent when IsObjectEventRelevant(objectEvent):
-                ApplyObjectEvent(objectEvent);
-                break;
-        }
+        if (Scope is ScopeMode.ItemTypes or ScopeMode.Everything)
+            Rebuild();
     }
 
-    private bool IsObjectEventRelevant(Editor.ObjectChangedEvent objectEvent) => Scope switch
+    private void OnRoomSelectionChanged(RoomSelectionChangedMessage message)
+    {
+        if (message.IsOtherRoom && Scope == ScopeMode.ObjectsInSelectedRooms)
+            Rebuild();
+    }
+
+    private void OnObjectChanged(ObjectChangedMessage message)
+    {
+        if (IsObjectChangeRelevant(message))
+            ApplyObjectChange(message);
+    }
+
+    private bool IsObjectChangeRelevant(ObjectChangedMessage message) => Scope switch
     {
         ScopeMode.AllObjects or ScopeMode.Everything => true,
-        ScopeMode.ObjectsInSelectedRooms => _editor.SelectedRooms.Contains(objectEvent.Room),
-        ScopeMode.Triggers => objectEvent.Object is TriggerInstance,
+        ScopeMode.ObjectsInSelectedRooms => _selection.Value.Rooms.Contains(message.Room),
+        ScopeMode.Triggers => message.Object is TriggerInstance,
         _ => false
     };
 
-    private void ApplyObjectEvent(Editor.ObjectChangedEvent objectEvent)
+    private void ApplyObjectChange(ObjectChangedMessage message)
     {
-        switch (objectEvent.ChangeType)
+        switch (message.ChangeType)
         {
             case ObjectChangeType.Add:
-                AddObject(objectEvent.Object);
+                AddObject(message.Object);
                 break;
             case ObjectChangeType.Change:
-                RemoveObject(objectEvent.Object);
-                AddObject(objectEvent.Object);
+                RemoveObject(message.Object);
+                AddObject(message.Object);
                 break;
             case ObjectChangeType.Remove:
-                RemoveObject(objectEvent.Object);
+                RemoveObject(message.Object);
                 break;
         }
     }
@@ -221,7 +252,7 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         var room = GetRoom(target);
         string roomLabel = room is null
             ? _localizationService["UnknownRoom"]
-            : _editor.Level.Rooms.ReferenceIndexOf(room) + ":   " + room.Name;
+            : Level.Rooms.ReferenceIndexOf(room) + ":   " + room.Name;
 
         string name = target switch
         {
@@ -243,32 +274,32 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
     private IEnumerable<object> GetRelevant(ScopeMode scope)
     {
         if (scope is ScopeMode.Everything or ScopeMode.Rooms)
-            foreach (var room in _editor.Level.ExistingRooms)
+            foreach (var room in Level.ExistingRooms)
                 yield return room;
 
         if (scope is ScopeMode.Everything or ScopeMode.AllObjects)
         {
-            foreach (var room in _editor.Level.ExistingRooms)
+            foreach (var room in Level.ExistingRooms)
                 foreach (var instance in room.AnyObjects)
                     yield return instance;
         }
         else if (scope == ScopeMode.ObjectsInSelectedRooms)
         {
-            foreach (var instance in _editor.SelectedRooms.SelectMany(r => r.AnyObjects))
+            foreach (var instance in _selection.Value.Rooms.SelectMany(r => r.AnyObjects))
                 yield return instance;
         }
 
         if (scope is ScopeMode.Everything or ScopeMode.ItemTypes)
         {
-            foreach (var obj in _editor.Level.Settings.WadGetAllMoveables().Values)
-                yield return new ItemType(obj.Id, _editor.Level.Settings);
-            foreach (var obj in _editor.Level.Settings.WadGetAllStatics().Values)
-                yield return new ItemType(obj.Id, _editor.Level.Settings);
+            foreach (var obj in Level.Settings.WadGetAllMoveables().Values)
+                yield return new ItemType(obj.Id, Level.Settings);
+            foreach (var obj in Level.Settings.WadGetAllStatics().Values)
+                yield return new ItemType(obj.Id, Level.Settings);
         }
 
         if (scope == ScopeMode.Triggers)
         {
-            foreach (var room in _editor.Level.ExistingRooms)
+            foreach (var room in Level.ExistingRooms)
                 foreach (var trigger in room.AnyObjects.OfType<TriggerInstance>())
                     yield return trigger;
         }
@@ -332,18 +363,12 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         {
             // The question names how many triggers go with the selection, so the deletes below do not tell the user again.
             var versions = roomsToDelete.SelectMany(room => room.Versions).Distinct().ToList();
-            int pointingTriggers = DeletionNotice.Count(_editor.Level, objectsToDelete, versions);
+            int pointingTriggers = DeletionNotice.Count(Level, objectsToDelete, versions);
             string message = BuildDeleteQuestion(_localizationService, _localizationService["DeleteConfirmationMessage"], pointingTriggers,
                 DeletionNotice.CountPointable(objectsToDelete) + roomsToDelete.Count);
 
             if (_messageService.ShowConfirmation(message, _localizationService["DeleteConfirmationTitle"]))
-            {
-                using IDisposable? step = _editor.UndoManager.BeginNamedStep(_localizationService["DeleteConfirmationTitle"]);
-
-                // Triggers go first to avoid clashes with the objects they reference.
-                new ObjectDeletion(_editor).Delete([.. objectsToDelete.OrderBy(o => o is not TriggerInstance)], announceTriggers: false);
-                new RoomDeletion(_editor).Delete(roomsToDelete, announceTriggers: false);
-            }
+                _deletion.Value.Delete(objectsToDelete, roomsToDelete, _localizationService["DeleteConfirmationTitle"]);
         }
 
         if (illegalOperation)
@@ -366,5 +391,5 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
     [RelayCommand]
     private void Close() => RequestClose(false);
 
-    public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+    public void Dispose() => _messages.Stop(this);
 }

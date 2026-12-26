@@ -7,8 +7,8 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Tests.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
-using TombEditor.Tests.Undo;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Workbench.Palette;
@@ -27,8 +27,8 @@ public class CommandPaletteIconTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+            using var rig = GroupHostRig.Create(workspace, localized: true);
             var palette = rig.Services.GetRequiredService<PaletteHost>();
             var content = new Grid();
             var window = new Window { Content = content, Width = 700, Height = 500, Left = 0, Top = 0, ShowInTaskbar = false };

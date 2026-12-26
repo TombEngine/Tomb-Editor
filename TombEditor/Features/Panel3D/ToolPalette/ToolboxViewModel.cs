@@ -3,10 +3,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using TombEditor.Events;
+using TombEditor.Modes;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.Utils;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Panel3D.ToolPalette;
 
@@ -15,29 +19,54 @@ namespace TombEditor.Features.Panel3D.ToolPalette;
 /// Manages tool selection state, mode-based visibility, and brush/texture settings.
 /// Icon assignment and DPI measurement remain in code-behind.
 /// </summary>
-public partial class ToolboxViewModel : ObservableObject
+internal partial class ToolboxViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly IModeService _modes;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ISettings _settings;
+    private readonly ISettingsAnnouncer _announcer;
+    private readonly ViewMessages _messages;
     private readonly ILocalizationService _localizationService;
 
     private static readonly System.Windows.Media.ImageSource GridPaintIcon2x2 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint2x2");
     private static readonly System.Windows.Media.ImageSource GridPaintIcon3x3 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint3x3");
     private static readonly System.Windows.Media.ImageSource GridPaintIcon4x4 = TombLib.Icons.IconSources.LoadLive("Toolbox/GridPaint4x4");
 
-    public ToolboxViewModel(ILocalizationService? localizationService = null)
+    /// <summary>Initializes a new instance of the <see cref="ToolboxViewModel"/> class.</summary>
+    /// <param name="modes">The mode, the tool and the action of the editor.</param>
+    /// <param name="picks">What the user picked in the open level: the texture.</param>
+    /// <param name="settings">The settings of the editor.</param>
+    /// <param name="announcer">Announces the settings of the object brush.</param>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="localizationService">The texts.</param>
+    public ToolboxViewModel(
+        IModeService modes,
+        ICurrent<IPickService> picks,
+        ISettings settings,
+        ISettingsAnnouncer announcer,
+        ViewMessages messages,
+        ILocalizationService localizationService)
     {
-        _editor = Editor.Instance;
+        _modes = modes;
+        _picks = picks;
+        _settings = settings;
+        _announcer = announcer;
+        _messages = messages;
+        _localizationService = localizationService.WithKeysFor(this);
 
-        _localizationService = ServiceLocator.ResolveService(localizationService)
-            .WithKeysFor(this);
+        messages.For(this)
+            .On<ToolChangedMessage>(static (palette, _) => palette.UpdateToolCheckedState())
+            .On<ObjectBrushSettingsChangedMessage>(static (palette, _) => palette.UpdateBrushSettings())
+            .On<SettingsAppliedMessage>(static (palette, _) => palette.UpdateBrushSettings())
+            .On<SelectedTextureChangedMessage>(static (palette, _) => palette.UpdateTextureState())
+            .On<ModeChangedMessage>(static (palette, _) => palette.UpdateModeVisibility());
 
-        _editor.EditorEventRaised += OnEditorEventRaised;
         Refresh();
     }
 
     public void Cleanup()
     {
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
     #region Tool Checked States
@@ -138,34 +167,34 @@ public partial class ToolboxViewModel : ObservableObject
     private void SwitchTool(string toolName)
     {
         if (Enum.TryParse<EditorToolType>(toolName, out var toolType))
-            _editor.Tool = CreateEditorTool(toolType);
+            _modes.SelectTool(CreateEditorTool(toolType));
     }
 
     [RelayCommand]
     private void SwitchToGridPaint()
     {
-        _editor.Tool = CreateEditorTool(EditorToolType.GridPaint);
+        _modes.SelectTool(CreateEditorTool(EditorToolType.GridPaint));
     }
 
     [RelayCommand]
     private void SetBrushShapeCircle()
     {
-        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Circle);
-        _editor.ObjectBrushSettingsChange();
+        _ = _settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Circle);
+        _announcer.AnnounceObjectBrush();
     }
 
     [RelayCommand]
     private void SetBrushShapeSquare()
     {
-        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Square);
-        _editor.ObjectBrushSettingsChange();
+        _ = _settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Square);
+        _announcer.AnnounceObjectBrush();
     }
 
     [RelayCommand]
     private void ToggleShowTextures()
     {
-        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShowTextures, !_editor.Settings.Get(UiStateSettings.ObjectBrushShowTextures));
-        _editor.ObjectBrushSettingsChange();
+        _ = _settings.SetAsync(UiStateSettings.ObjectBrushShowTextures, !_settings.Get(UiStateSettings.ObjectBrushShowTextures));
+        _announcer.AnnounceObjectBrush();
     }
 
     [RelayCommand]
@@ -177,7 +206,7 @@ public partial class ToolboxViewModel : ObservableObject
             return;
         }
 
-        _editor.SelectedTexture = TextureArea.None;
+        _picks.Value.SelectTexture(TextureArea.None);
     }
 
     [RelayCommand]
@@ -189,18 +218,18 @@ public partial class ToolboxViewModel : ObservableObject
             return;
         }
 
-        _editor.SelectedTexture = TextureArea.Invisible;
+        _picks.Value.SelectTexture(TextureArea.Invisible);
     }
 
     [RelayCommand]
     private void ToggleUVFixer()
     {
-        _editor.Tool = CreateEditorTool(uvFixer: !_editor.Tool.TextureUVFixer);
+        _modes.SelectTool(CreateEditorTool(uvFixer: !_modes.Tool.TextureUVFixer));
     }
 
     private EditorTool CreateEditorTool(EditorToolType? tool = null, bool? uvFixer = null)
     {
-        var current = _editor.Tool;
+        var current = _modes.Tool;
 
         return new EditorTool
         {
@@ -224,7 +253,7 @@ public partial class ToolboxViewModel : ObservableObject
 
     private void UpdateToolCheckedState()
     {
-        var tool = _editor.Tool;
+        var tool = _modes.Tool;
 
         IsSelectionChecked = tool.Tool == EditorToolType.Selection;
         IsObjectSelectionChecked = tool.Tool == EditorToolType.ObjectSelection;
@@ -253,37 +282,20 @@ public partial class ToolboxViewModel : ObservableObject
 
     private void UpdateBrushSettings()
     {
-        IsBrushShapeCircleChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Circle;
-        IsBrushShapeSquareChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Square;
-        IsShowTexturesChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShowTextures);
+        IsBrushShapeCircleChecked = _settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Circle;
+        IsBrushShapeSquareChecked = _settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Square;
+        IsShowTexturesChecked = _settings.Get(UiStateSettings.ObjectBrushShowTextures);
     }
 
     private void UpdateTextureState()
     {
-        IsTextureEraserChecked = _editor.SelectedTexture.Texture is null;
-        IsTextureInvisibleChecked = _editor.SelectedTexture.Texture is TextureInvisible;
+        IsTextureEraserChecked = _picks.Value.Texture.Texture is null;
+        IsTextureInvisibleChecked = _picks.Value.Texture.Texture is TextureInvisible;
     }
 
     private void UpdateModeVisibility()
     {
-        CurrentMode = _editor.Mode;
-    }
-
-    private void OnEditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.ToolChangedEvent or Editor.InitEvent)
-            UpdateToolCheckedState();
-
-        if (obj is Editor.ObjectBrushSettingsChangedEvent or
-            Editor.ConfigurationChangedEvent or
-            Editor.InitEvent)
-            UpdateBrushSettings();
-
-        if (obj is Editor.SelectedTexturesChangedEvent or Editor.InitEvent)
-            UpdateTextureState();
-
-        if (obj is Editor.ModeChangedEvent or Editor.InitEvent)
-            UpdateModeVisibility();
+        CurrentMode = _modes.Mode;
     }
 
     #endregion State Updates

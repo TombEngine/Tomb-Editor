@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -10,8 +11,8 @@ namespace TombEditor.Tests.Documents;
 
 /// <summary>
 /// The level document of a level session: the unsaved flag is announced once per change, a change of the level marks the level and reaches the services of the session before
-/// the other recipients, the apply of level settings announces what changed before it marks the level and announces a replaced settings object last, the step height follows
-/// the engine and the settings, and a document whose session ended announces and applies nothing.
+/// the other recipients, the apply of level settings announces each part that changed and a replaced settings object last, the step height follows the engine and the settings, and
+/// a document whose session ended announces and applies nothing.
 /// </summary>
 [TestClass]
 public sealed class LevelDocumentTests
@@ -49,6 +50,32 @@ public sealed class LevelDocumentTests
 
         CollectionAssert.AreEqual(new[] { "unsaved True", "session", "view", "session", "view" }, heard, "The level is marked once, and each change reaches the session first.");
         Assert.IsTrue(rig.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AChangeFromAnotherThreadIsAnnouncedOnTheUiThread_BeforeItsCallerGoesOn()
+    {
+        using var uiThread = new UiThread();
+        using var rig = new DocumentsRig(dispatcher: uiThread);
+        var threads = new List<int>();
+        var service = new object();
+        var view = new object();
+
+        rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(service, rig.Host.Current!, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+        rig.Messenger.Register<object, RoomListChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+
+        rig.Messenger.Register<object, LevelFileNameChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
+        rig.Document.AnnounceFileName();
+
+        Assert.IsFalse(rig.Document.HasUnsavedChanges, "The name of the file is no part of the level.");
+
+        rig.Document.AnnounceRoomListChange();
+
+        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id, uiThread.Id }, threads);
+
+        uiThread.Invoke(rig.Document.AnnounceRoomListChange);
+
+        Assert.AreEqual(5, threads.Count);
     }
 
     [TestMethod]
@@ -97,7 +124,7 @@ public sealed class LevelDocumentTests
     }
 
     [TestMethod]
-    public void AnApplyAnnouncesWhatChanged_ThenMarksTheLevel_ThenAnnouncesTheReplacedSettingsLast()
+    public void AnApplyAnnouncesOnlyWhatChanged_AndTheReplacedSettingsLast()
     {
         using var rig = new DocumentsRig();
         Level level = rig.Document.Level;
@@ -108,7 +135,7 @@ public sealed class LevelDocumentTests
         next.GameVersion = TRVersion.Game.TombEngine;
         rig.Document.UpdateLevelSettings(next);
 
-        Assert.AreEqual(3, messages.Count);
+        Assert.AreEqual(4, messages.Count);
 
         var applied = (LevelSettingsAppliedMessage)messages[0];
 
@@ -118,8 +145,79 @@ public sealed class LevelDocumentTests
         Assert.IsFalse(applied.Changes.Wads || applied.Changes.Textures || applied.Changes.LevelFile, "Only the game version differs.");
         Assert.AreEqual(0, applied.ChangedObjects.Count);
         Assert.AreEqual(new UnsavedChangesChangedMessage(false, true), messages[1]);
-        Assert.AreEqual(new LevelSettingsReplacedMessage(previous, next), messages[2]);
+        Assert.AreEqual(new GameVersionChangedMessage(), messages[2]);
+        Assert.AreEqual(new LevelSettingsReplacedMessage(previous, next), messages[3]);
         Assert.AreSame(next, level.Settings);
+    }
+
+    [TestMethod]
+    public void AnApplyThatChangesNothing_StillMarksTheLevelBeforeItAnnouncesTheReplacedSettings()
+    {
+        using var rig = new DocumentsRig();
+        List<object> messages = rig.RecordAll();
+
+        rig.Document.UpdateLevelSettings(rig.Document.Level.Settings.Clone());
+
+        CollectionAssert.AreEqual(
+            new[] { typeof(LevelSettingsAppliedMessage), typeof(UnsavedChangesChangedMessage), typeof(LevelSettingsReplacedMessage) },
+            messages.Select(static message => message.GetType()).ToArray());
+    }
+
+    [TestMethod]
+    public void AnApplyThatChangesEverything_AnnouncesThePartsInTheirOrder_ThenLightsTheRoomsAgain()
+    {
+        using var rig = new DocumentsRig();
+        Level level = rig.Document.Level;
+        var geometry = new ImportedGeometry();
+        var instance = new ImportedGeometryInstance { Model = geometry };
+
+        _ = rig.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        level.Settings.ImportedGeometries.Add(geometry);
+        level.Rooms[0].AddObject(level, instance);
+
+        LevelSettings next = level.Settings.Clone();
+
+        next.ImportedGeometries.Clear();
+        next.Textures.Add(new LevelTexture());
+        next.Wads.Add(new ReferencedWad());
+        next.SoundCatalogs.Add(new ReferencedSoundCatalog());
+        next.AnimatedTextureSets.Add(new AnimatedTextureSet());
+        next.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(7, merge: true, interpretShadesAsEffect: false, tintAsAmbient: false, clearShades: false, next));
+        next.LevelFilePath = "C:\\Levels\\Other.prj2";
+        next.GameVersion = TRVersion.Game.TombEngine;
+        next.OverrideIndividualLightQualitySettings = true;
+
+        List<object> messages = rig.RecordAll();
+
+        rig.Document.UpdateLevelSettings(next);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(LevelSettingsAppliedMessage), typeof(UnsavedChangesChangedMessage), typeof(ObjectChangedMessage), typeof(LoadedImportedGeometriesChangedMessage),
+                typeof(LoadedTexturesChangedMessage), typeof(LoadedWadsChangedMessage), typeof(LoadedSoundCatalogsChangedMessage), typeof(AnimatedTexturesChangedMessage),
+                typeof(MergedStaticsChangedMessage), typeof(LevelFileNameChangedMessage), typeof(GameVersionChangedMessage), typeof(RoomsRelitMessage),
+                typeof(LevelSettingsReplacedMessage)
+            },
+            messages.Select(static message => message.GetType()).ToArray());
+        Assert.AreEqual(new ObjectChangedMessage(level.Rooms[0], instance, ObjectChangeType.Change), messages[2]);
+        Assert.IsFalse(messages.OfType<LoadedImportedGeometriesChangedMessage>().Single().WatchFiles, "The watcher of the level files follows the applied settings by itself.");
+    }
+
+    [TestMethod]
+    public void AnotherQualityOfTheLights_LeavesTheRoomsAsTheyAre_WhileTheLightPreviewIsOfLowQuality()
+    {
+        using var rig = new DocumentsRig();
+        Room room = rig.Document.Level.Rooms[0];
+        LevelSettings next = rig.Document.Level.Settings.Clone();
+
+        _ = rig.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, false).Result;
+        room.RebuildLighting(highQualityLighting: false);
+        next.OverrideIndividualLightQualitySettings = true;
+        rig.Document.UpdateLevelSettings(next);
+
+        Assert.IsFalse(room.PendingRelight);
     }
 
     [TestMethod]

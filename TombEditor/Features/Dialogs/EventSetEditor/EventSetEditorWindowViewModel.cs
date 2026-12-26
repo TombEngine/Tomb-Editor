@@ -9,13 +9,19 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Naming;
+using TombEditor.Notifications;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Triggers;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -27,9 +33,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// Edits the level's live global and volume <see cref="EventSet"/> lists; Cancel restores the state at open.
     /// The node graph of each event is edited in <c>NodeEditorView</c>.
     /// </summary>
-    public partial class EventSetEditorWindowViewModel : DialogViewModel
+    internal partial class EventSetEditorWindowViewModel : DialogViewModel
     {
-        private readonly Editor _editor;
+        private readonly ViewMessages _messages;
+        private readonly EventSetEditorLevel _level;
+        private readonly ICurrent<ISelectionService> _selection;
+        private readonly ISettings _settings;
         private readonly List<EventSet> _usedList;
         private VolumeInstance? _instance;
 
@@ -66,31 +75,44 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public IReadOnlyList<EventType> EventTypes { get; }
 
         private HashSet<string> _collapsedFolders => GlobalMode
-            ? _editor.Level.Settings.CollapsedGlobalEventSetFolders
-            : _editor.Level.Settings.CollapsedVolumeEventSetFolders;
+            ? _level.Level.Settings.CollapsedGlobalEventSetFolders
+            : _level.Level.Settings.CollapsedVolumeEventSetFolders;
 
         /// <summary>Suppresses tree-event feedback (expansion sync, selection echo) while rebuilding.</summary>
         private bool _lockTree;
 
-        public EventSetEditorWindowViewModel(Editor editor, bool global, VolumeInstance? instance = null)
+        public EventSetEditorWindowViewModel(
+            ViewMessages messages,
+            EventSetEditorLevel level,
+            ICurrent<ISelectionService> selection,
+            ISettings settings,
+            INotificationService notifications,
+            bool global,
+            VolumeInstance? instance = null,
+            IMessageService? messageService = null,
+            IDialogService? dialogService = null,
+            ILocalizationService? localizationService = null)
         {
-            _editor = editor;
-            _messageService = ServiceLocator.ResolveService<IMessageService>();
-            _dialogService = ServiceLocator.ResolveService<IDialogService>();
-            _localizationService = ServiceLocator.ResolveService<ILocalizationService>().WithKeysFor(this);
+            _messages = messages;
+            _level = level;
+            _selection = selection;
+            _settings = settings;
+            _messageService = ServiceLocator.ResolveService(messageService);
+            _dialogService = ServiceLocator.ResolveService(dialogService);
+            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-            _usedList = global ? editor.Level.Settings.GlobalEventSets : editor.Level.Settings.VolumeEventSets;
+            _usedList = global ? level.Level.Settings.GlobalEventSets : level.Level.Settings.VolumeEventSets;
             _instance = instance;
             GlobalMode = global;
             UpdateTitle();
 
             EventTypes = global ? Event.GlobalEventTypes : Event.VolumeEventTypes;
-            ScriptFunctions = ScriptingUtils.GetAllFunctionNames(editor.Level.Settings.MakeAbsolute(editor.Level.Settings.TenLuaScriptFile));
-            _argumentProvider = new ArgumentDataProvider(editor, ScriptFunctions);
-            LevelScript = new LevelScriptViewModel(editor);
+            ScriptFunctions = ScriptingUtils.GetAllFunctionNames(level.Level.Settings.MakeAbsolute(level.Level.Settings.TenLuaScriptFile));
+            _argumentProvider = new ArgumentDataProvider(level, ScriptFunctions);
+            LevelScript = new LevelScriptViewModel(level);
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
 
-            _undoSnapshot = EventSetsSnapshot.Capture(editor.Level);
+            _undoSnapshot = EventSetsSnapshot.Capture(level.Level);
 
             BuildTree();
 
@@ -99,52 +121,45 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 SelectedSet = _instance!.EventSet;
 
             if (ScriptingUtils.NodeCatalogProblems.Count > 0)
-                editor.SendMessage(string.Join("\n", ScriptingUtils.NodeCatalogProblems), PopupType.Warning);
+                notifications.Notify(string.Join("\n", ScriptingUtils.NodeCatalogProblems), PopupType.Warning);
 
-            _editor.EditorEventRaised += OnEditorEventRaised;
+            messages.For(this)
+                .On<LevelOpenedMessage>(static (window, _) => window.CloseWithLevel())
+                .On<ObjectSelectionChangedMessage>(static (window, _) => window.FollowVolume(window._selection.Value.Object as VolumeInstance))
+                .On<EventSetsChangedMessage>(static (window, _) =>
+                {
+                    window.RefreshArgumentLists();
+                    window.RepopulateSets();
+                })
+                .On<LoadedScriptsChangedMessage>(static (window, _) =>
+                {
+                    window.RefreshArgumentLists();
+                    window.ReloadScriptFunctions();
+                })
+                .On<ObjectChangedMessage>(static (window, change) => window.RefreshArgumentLists(change.ChangeType == ObjectChangeType.Change))
+                .On<RoomListChangedMessage>(static (window, _) => window.RefreshArgumentLists())
+                .On<LoadedWadsChangedMessage>(static (window, _) => window.RefreshArgumentLists())
+                .On<LoadedSoundCatalogsChangedMessage>(static (window, _) => window.RefreshArgumentLists());
 
             // Last, so that a failing constructor does not leave undo blocked.
-            _undoBlock = editor.UndoManager.BlockUndo(_localizationService["UndoBlocked"]);
+            _undoBlock = level.BlockUndo(_localizationService["UndoBlocked"]);
         }
 
-        private void OnEditorEventRaised(IEditorEvent obj)
+        // The snapshot we hold belongs to the old level, so a level switch must close without restoring.
+        private void CloseWithLevel()
         {
-            RefreshArgumentListsFor(obj);
-
-            // The snapshot we hold belongs to the old level, so a level switch must close without restoring.
-            if (obj is Editor.LevelChangedEvent)
-            {
-                _levelChanged = true;
-                ReleaseUndoBlock();
-                RequestClose(true);
-            }
-            else if (obj is Editor.SelectedObjectChangedEvent)
-            {
-                FollowVolume(_editor.SelectedObject as VolumeInstance);
-            }
-            else if (obj is Editor.EventSetsChangedEvent)
-            {
-                RepopulateSets();
-            }
-            else if (obj is Editor.LoadedScriptsChangedEvent)
-            {
-                ReloadScriptFunctions();
-            }
+            _levelChanged = true;
+            ReleaseUndoBlock();
+            RequestClose(true);
         }
 
         /// <summary>Keeps the lists in the nodes up to date with the objects, rooms, wads, sounds and event sets of the level.</summary>
-        private void RefreshArgumentListsFor(IEditorEvent obj)
+        private void RefreshArgumentLists(bool isListKept = false)
         {
-            var objectChange = obj as Editor.ObjectChangedEvent;
-
-            if (objectChange is null && obj is not (Editor.RoomListChangedEvent or Editor.LoadedWadsChangedEvent or Editor.LoadedSoundsCatalogsChangedEvent or
-                Editor.LoadedScriptsChangedEvent or Editor.EventSetsChangedEvent))
-                return;
-
             _argumentProvider.Invalidate();
 
             // An object that is moved changes with every step, and stays in the lists.
-            if (objectChange?.ChangeType == ObjectChangeType.Change || _argumentRefreshPending)
+            if (isListKept || _argumentRefreshPending)
                 return;
 
             // Many changes at once, such as a paste, are read once.
@@ -162,12 +177,19 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Re-reads the level script after it was changed or replaced, keeping the shared function list instance.</summary>
         private void ReloadScriptFunctions()
         {
-            var settings = _editor.Level.Settings;
+            var settings = _level.Level.Settings;
             var functions = ScriptingUtils.GetAllFunctionNames(settings.MakeAbsolute(settings.TenLuaScriptFile));
 
             ScriptFunctions.Clear();
             ScriptFunctions.AddRange(functions);
             LevelScript.Reload();
+        }
+
+        /// <summary>Gets or sets the width of the list of the event sets, which the settings keep.</summary>
+        public int ListWidth
+        {
+            get => _settings.Get(UiStateSettings.EventSetEditorSplitterDistance);
+            set => _ = _settings.SetAsync(UiStateSettings.EventSetEditorSplitterDistance, value);
         }
 
         /// <summary>Raised to show a transient warning next to the editor (invalid event set names).</summary>
@@ -205,7 +227,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 SelectedSet = _instance!.EventSet;
         }
 
-        /// <summary>Rebuilds the set list after an external change (EventSetsChangedEvent).</summary>
+        /// <summary>Rebuilds the set list after an external change (<see cref="EventSetsChangedMessage"/>).</summary>
         private void RepopulateSets()
         {
             if (_repopulating)
@@ -587,7 +609,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 previous.MessageRequested -= OnNodeEditorMessage;
 
             NodeEditor = value != null
-                ? new NodeEditorViewModel(value, SelectedEventType, NodeFunctions, _argumentProvider, NodeEditorOptions.FromSettings(_editor.Settings))
+                ? new NodeEditorViewModel(value, SelectedEventType, NodeFunctions, _argumentProvider, NodeEditorOptions.FromSettings(_settings))
                 : null;
 
             if (NodeEditor is { } current)
@@ -738,7 +760,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void UpdateVolume()
         {
             if (_instance?.Room != null)
-                _editor.ObjectChange(_instance, ObjectChangeType.Change);
+                _level.AnnounceVolumeChange(_instance);
         }
 
         // Commands.
@@ -749,11 +771,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             string name = FreeNameForNewSet();
             string folder = TargetFolder();
             EventSet newSet = GlobalMode
-                ? new GlobalEventSet { Name = name, Folder = folder, LastUsedEvent = Event.GlobalEventTypes[_editor.Settings.Get(NodeEditorSettings.DefaultGlobalEventToEdit)] }
-                : new VolumeEventSet { Name = name, Folder = folder, LastUsedEvent = Event.VolumeEventTypes[_editor.Settings.Get(NodeEditorSettings.DefaultEventToEdit)] };
+                ? new GlobalEventSet { Name = name, Folder = folder, LastUsedEvent = Event.GlobalEventTypes[_settings.Get(NodeEditorSettings.DefaultGlobalEventToEdit)] }
+                : new VolumeEventSet { Name = name, Folder = folder, LastUsedEvent = Event.VolumeEventTypes[_settings.Get(NodeEditorSettings.DefaultEventToEdit)] };
 
             foreach (var evt in newSet.Events)
-                evt.Value.Mode = (EventSetMode)_editor.Settings.Get(NodeEditorSettings.DefaultEventMode);
+                evt.Value.Mode = (EventSetMode)_settings.Get(NodeEditorSettings.DefaultEventMode);
 
             _usedList.Add(newSet);
             BuildTree();
@@ -811,7 +833,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        new EventSetDeletion(_editor).Delete(set, recordUndo: false);
+                        _level.Delete(set);
                 }
 
                 // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
@@ -831,7 +853,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            new EventSetDeletion(_editor).Delete(toDelete, recordUndo: false);
+            _level.Delete(toDelete);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
@@ -886,8 +908,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>
-        /// Lets undo and redo work again. Calling it again does nothing. The window calls it when it closes, and the caller of
-        /// <see cref="Show"/> when the window cannot be shown.
+        /// Lets undo and redo work again. Calling it again does nothing. The window calls it when it closes, and
+        /// <see cref="EventSetEditorTool"/> when the window cannot be shown.
         /// </summary>
         public void ReleaseUndoBlock()
         {
@@ -895,28 +917,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _undoBlock = null;
         }
 
-        /// <summary>
-        /// Creates the view model, which blocks undo, and hands it to <paramref name="show"/>. If showing fails, the block is released
-        /// and the exception goes on, so a window that was never built cannot leave undo blocked.
-        /// </summary>
-        public static void Show(Editor editor, bool global, VolumeInstance? instance, Action<EventSetEditorWindowViewModel> show)
-        {
-            var viewModel = new EventSetEditorWindowViewModel(editor, global, instance);
-
-            try
-            {
-                show(viewModel);
-            }
-            catch
-            {
-                viewModel.ReleaseUndoBlock();
-                throw;
-            }
-        }
-
         private void CloseSession()
         {
-            _editor.EditorEventRaised -= OnEditorEventRaised;
+            _messages.Stop(this);
             _isClosed = true;
 
             if (_levelChanged)
@@ -928,7 +931,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 Cancelled = true;
 
                 // Announced only when there was something to take back: the announcement marks the level as changed.
-                bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_editor.Level));
+                bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level));
 
                 RestoreState();
 
@@ -938,25 +941,25 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             else
             {
                 // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
-                if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_editor.Level)))
+                if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level)))
                     SyncFoldersFromTree();
 
                 // One undo step per session, and none if the session changed nothing.
-                _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);
+                _level.PushChanges(_undoSnapshot);
             }
-            _editor.EventSetsChange();
+            _level.AnnounceEventSetsChange();
         }
 
         private void RestoreState()
         {
             if (GlobalMode)
             {
-                _undoSnapshot.RestoreGlobal(_editor.Level);
+                _undoSnapshot.RestoreGlobal(_level.Level);
                 return;
             }
 
-            foreach (var volume in _undoSnapshot.RestoreVolumes(_editor.Level).Where(static volume => volume.Room is not null))
-                _editor.ObjectChange(volume, ObjectChangeType.Change);
+            foreach (var volume in _undoSnapshot.RestoreVolumes(_level.Level).Where(static volume => volume.Room is not null))
+                _level.AnnounceVolumeChange(volume);
         }
 
         private void RefreshCommandStates()

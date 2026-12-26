@@ -1,8 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands.Navigation;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -48,9 +48,9 @@ public class LookCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             var devices = new RecordedDeviceSource(null);
-            using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGraphicsDeviceSource>(devices));
+            using var rig = GroupHostRig.Create(workspace, configure: services => services.AddCoresWith<ILookServices, LookServices>(workspace, devices));
 
             CommandRunResult result = RunAsAgent(rig, argumentsJson);
 
@@ -64,8 +64,8 @@ public class LookCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor, configure: static services => services.AddSingleton<IGraphicsDeviceSource>(new RecordedDeviceSource(null)));
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace, configure: services => services.AddCoresWith<ILookServices, LookServices>(workspace, new RecordedDeviceSource(null)));
 
             CommandRunResult result = RunAsAgent(rig, "{\"room\": 0}");
 
@@ -89,19 +89,15 @@ public class LookCommandTests
         StaUiThread.Run(() =>
         {
             using var device = new VkDevice(WindowSystem.Headless);
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGraphicsDeviceSource>(new RecordedDeviceSource(device)));
-            Room room = editor.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
-            var cameraEvents = 0;
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace, configure: services => services.AddCoresWith<ILookServices, LookServices>(workspace, new RecordedDeviceSource(device)));
+            Room room = workspace.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
+            var view = new RecordingCameraView();
+            using IDisposable attachment = workspace.Get<CameraRequests>().Attach(view);
 
-            editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 1, 1) };
-            editor.EditorEventRaised += eventObject =>
-            {
-                if (eventObject is IEditorCameraEvent)
-                    cameraEvents++;
-            };
+            workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(1, 1, 1, 1) });
 
-            SectorSelection selection = editor.SelectedSectors;
+            SectorSelection selection = workspace.Selection.Sectors;
             CommandRunResult result = RunAsAgent(rig, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 4, \"z1\": 4}, \"width\": 160, \"height\": 96, \"pitch\": 90, \"roomLabels\": true}");
             LookResult? answer = result.ReadValue<LookResult>();
 
@@ -112,10 +108,10 @@ public class LookCommandTests
             Assert.AreEqual(answer.Image, result.Attachments.Single().Name);
             Assert.AreEqual("image/png", result.Attachments.Single().MediaType);
 
-            Assert.AreSame(room, editor.SelectedRoom);
-            Assert.AreEqual(selection, editor.SelectedSectors, "A look leaves the selection of the user alone.");
-            Assert.AreEqual(0, cameraEvents, "A look never moves the camera of the 3D view.");
-            Assert.IsFalse(editor.UndoManager.UndoPossible, "A look changes no level data.");
+            Assert.AreSame(room, workspace.Selection.Room);
+            Assert.AreEqual(selection, workspace.Selection.Sectors, "A look leaves the selection of the user alone.");
+            Assert.AreEqual(0, view.Requests.Count, "A look never moves the camera of the 3D view.");
+            Assert.IsFalse(workspace.Undo.UndoPossible, "A look changes no level data.");
             Assert.AreEqual(0, device.ValidationErrorCount);
         });
     }

@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using TombEditor.Notifications;
 using TombLib.Utils;
 using TombLib.WPF;
 
@@ -44,18 +45,18 @@ internal static class ClipboardHelper
         => Clipboard.SetDataObject(CreateDataObject(data), true);
 
     /// <summary>Copies text to the clipboard, or tells the user in a popup that another program holds it.</summary>
-    /// <param name="editor">The editor that shows the popup.</param>
+    /// <param name="notifications">Shows the popup.</param>
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when the clipboard holds the text.</returns>
-    public static bool TryCopyText(Editor editor, string text)
-        => TryCopyText(editor, text, ClipboardText.TrySetText);
+    public static bool TryCopyText(INotificationService notifications, string text)
+        => TryCopyText(notifications, text, ClipboardText.TrySetText);
 
-    internal static bool TryCopyText(Editor editor, string text, Func<string, bool> copy)
+    internal static bool TryCopyText(INotificationService notifications, string text, Func<string, bool> copy)
     {
         if (copy(text))
             return true;
 
-        editor.SendMessage("Another program is using the clipboard, so nothing was copied. Try it again.", PopupType.Warning);
+        notifications.Notify("Another program is using the clipboard, so nothing was copied. Try it again.", PopupType.Warning);
 
         return false;
     }

@@ -11,7 +11,7 @@ using TombLib.LevelData;
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
 // Timing cache, sequence cache, and camera snapshot helpers.
-public partial class FlybyTimelineViewModel
+internal partial class FlybyTimelineViewModel
 {
     #region Timing cache
 
@@ -88,13 +88,13 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private IReadOnlyList<FlybyCameraInstance> GetCamerasWithFallback()
     {
-        if (!SelectedSequence.HasValue || _editor.Level is null)
+        if (!SelectedSequence.HasValue)
             return [];
 
         if (CameraList.Count > 0)
             return GetCamerasAsList();
 
-        return FlybySequenceHelper.GetCameras(_editor.Level, SelectedSequence.Value);
+        return FlybySequenceHelper.GetCameras(_level.Level, SelectedSequence.Value);
     }
 
     /// <summary>

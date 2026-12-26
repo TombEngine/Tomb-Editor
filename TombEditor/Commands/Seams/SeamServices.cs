@@ -4,7 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Spatial;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Seams;
@@ -13,10 +13,10 @@ namespace TombEditor.Commands.Seams;
 
 /// <summary>
 /// The Query of the Seams group (<see cref="ISeamServices"/>): a thin page over <see cref="SeamCheck"/>, which checks the arguments, filters by room and area and adds the slots of
-/// the rooms. The service holds no state: it reads the level of the editor when the query runs.
+/// the rooms. The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the query reads.</param>
-public sealed class SeamServices(EditorAccessor editor) : ISeamServices
+/// <param name="session">The level session whose level the query reads.</param>
+public sealed class SeamServices(LevelSession session) : ISeamServices
 {
     /// <summary>The most rooms that the counts per room list.</summary>
     public const int MaxListedRooms = 100;
@@ -24,7 +24,7 @@ public sealed class SeamServices(EditorAccessor editor) : ISeamServices
     /// <inheritdoc />
     public SeamListResult List(SeamListArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
 
         // The page is checked before the level is, so a refused call does not pay for the check.
         AnswerPage.Check(arguments.Offset, arguments.Limit);

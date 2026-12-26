@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -213,7 +214,7 @@ public sealed class FlybyPreview : IDisposable
         camera.Position = frame.Position;
         camera.RotationY = frame.RotationY;
         camera.RotationX = frame.RotationX;
-        camera.FieldOfView = FlybyHelpers.ClampPreviewFieldOfViewRadians(frame.Fov);
+        camera.FieldOfView = FlybyFieldOfView.ClampPreviewRadians(frame.Fov);
 
         var rotation = CreateFrameRotation(frame);
         var look = MathC.HomogenousTransform(Vector3.UnitZ, rotation);
@@ -255,8 +256,8 @@ public sealed class FlybyPreview : IDisposable
         }
 
         var target = frame.Position + (Level.SectorSizeUnit * look);
-        float fov = FlybyHelpers.ClampPreviewFieldOfViewRadians(
-            frame.Fov > FlybyConstants.PreviewMinFieldOfViewRadians ? frame.Fov : defaultFov);
+        float fov = FlybyFieldOfView.ClampPreviewRadians(
+            frame.Fov > FlybyFieldOfView.MinPreviewRadians ? frame.Fov : defaultFov);
 
         var view = MathC.Matrix4x4CreateLookAtLH(frame.Position, target, up);
         float aspectRatio = height != 0.0f ? width / height : 1.0f;

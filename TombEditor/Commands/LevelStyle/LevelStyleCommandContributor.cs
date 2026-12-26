@@ -1,10 +1,8 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
-using System;
 using System.Collections.Generic;
-using TombEditor.Composition;
-using TombLib.Services;
+using TombEditor.Sessions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.LevelStyle;
@@ -13,18 +11,16 @@ namespace TombEditor.Commands.LevelStyle;
 /// The LevelStyle command group: the Query that measures the proportions of the level and holds them against the sample levels of a design guide (<see cref="ILevelStyleServices"/>). It sits in the Rules
 /// category of the palette, beside the guides. The group claims no interactive command.
 /// </summary>
-/// <param name="editor">Gives the editor that the interactive commands run on.</param>
+/// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="services">The query.</param>
+/// <param name="services">The query, of the level that is open when a command runs.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelStyleCommandContributor(
-    EditorAccessor editor,
+    InteractiveCommandRunner runner,
     InteractiveCommandStates states,
-    ILevelStyleServices services,
-    ILocalizationService? text = null,
-    Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    ICurrent<ILevelStyleServices> services,
+    ILocalizationService? text = null)
+    : CommandGroupContributor(CommandGroupClaim.None, runner, states, text)
 {
     /// <inheritdoc />
     public override string Contributor => "level-style";
@@ -35,6 +31,6 @@ public sealed class LevelStyleCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<LevelStyleArguments, LevelStyleResult>(LevelStyleCommandIds.Measure, "LevelStyle.Measure", services.Measure);
+        yield return Query<LevelStyleArguments, LevelStyleResult>(LevelStyleCommandIds.Measure, "LevelStyle.Measure", arguments => services.Value.Measure(arguments));
     }
 }

@@ -4,10 +4,10 @@ using TombEditor.Tests.Infrastructure;
 namespace TombEditor.Tests.Architecture;
 
 /// <summary>
-/// Ratchets over the ways into the state of Tomb Editor that bypass injection (<see cref="AmbientAccessScan"/>): the uses of the editor singleton <c>Editor.Instance</c>, the
-/// mentions of <c>EditorAccessor</c>, which hands the editor to the services of the container, the uses of the service locator of TombLib.WPF and the mutable static state,
-/// counted in the sources of each project of the editor. Each count has a ceiling, and the count must equal it: a count that grows fails with the files that hold the uses, and a
-/// count that drops fails until its ceiling is lowered to it, so a later change cannot take the room back.
+/// Ratchets over the ways into the state of Tomb Editor that bypass injection (<see cref="AmbientAccessScan"/>): the uses of the service locator of TombLib.WPF, the
+/// services that are looked up in a container outside of the composition and the mutable static state, counted in the sources of each project of the editor. Each top folder has a
+/// ceiling of its own, and its count must equal it: a count that grows fails with the files that hold the uses, and a count that drops fails until its ceiling is lowered to it, so a
+/// later change cannot take the room back.
 /// </summary>
 /// <remarks>
 /// The sources are read as syntax, so the rules run on Linux although TombEditor is a WPF application. A count that has to grow on purpose raises its ceiling below by hand
@@ -16,38 +16,64 @@ namespace TombEditor.Tests.Architecture;
 [TestClass]
 public sealed class AmbientAccessRatchetTests
 {
-    // The ceilings, keyed "project: rule". Lower one when its count drops; raise one only on purpose.
+    // The ceilings, keyed "folder: rule"; the project itself is the folder of the sources beside its project file. A folder that is not named has none of what the rule counts.
+    // Lower one when its count drops, and remove it at 0; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor: Editor.Instance"] = 81,
-        // Each command group names the accessor once, in the constructor that passes it to CommandGroupContributor, which runs the claimed interactive bodies on the editor of the moment.
-        ["TombEditor: EditorAccessor"] = 87,
-        ["TombEditor: ServiceLocator"] = 97,
-        ["TombEditor: Mutable static state"] = 23,
-        ["TombEditor.Core: Editor.Instance"] = 0,
-        ["TombEditor.Core: EditorAccessor"] = 0,
-        ["TombEditor.Core: ServiceLocator"] = 0,
-        ["TombEditor.Core: Mutable static state"] = 0,
+        ["TombEditor: ServiceLocator"] = 7,
+        ["TombEditor: Service lookup"] = 12,
+        ["TombEditor: Mutable static state"] = 3,
+
+        ["TombEditor/Agent: Service lookup"] = 6,
+
+        ["TombEditor/Commands: ServiceLocator"] = 5,
+        ["TombEditor/Commands: Service lookup"] = 4,
+        ["TombEditor/Commands: Mutable static state"] = 3,
+
+        ["TombEditor/Features: ServiceLocator"] = 63,
+        ["TombEditor/Features: Service lookup"] = 6,
+        ["TombEditor/Features: Mutable static state"] = 3,
+
+        ["TombEditor/FileWatching: Mutable static state"] = 1,
+
+        ["TombEditor/Lights: ServiceLocator"] = 1,
+
+        ["TombEditor/Objects: ServiceLocator"] = 1,
+
+        ["TombEditor/Properties: Mutable static state"] = 1,
+
+        ["TombEditor/Texturing: Mutable static state"] = 2,
+
+        ["TombEditor/Undo: Service lookup"] = 1,
+        ["TombEditor/Undo: Mutable static state"] = 1,
+
+        ["TombEditor.Core/Documents: Service lookup"] = 3,
+
+        ["TombEditor.Core/Modes: Service lookup"] = 1,
+
+        ["TombEditor.Core/Picks: Service lookup"] = 2,
+
+        ["TombEditor.Core/Selection: Service lookup"] = 2,
+
+        ["TombEditor.Core/Sessions: Service lookup"] = 2,
+
+        ["TombEditor.Core/Settings: Service lookup"] = 1,
     };
 
     /// <summary>Gets the rules, each with the scan that finds its uses.</summary>
     internal static IReadOnlyList<AmbientAccessRule> Rules { get; } =
     [
         new(
-            "Editor.Instance",
-            "uses of the editor singleton Editor.Instance",
-            "New code takes the services it needs by injection and adds no use of Editor.Instance (AGENTS.md, Architecture and Composition; docs/editor-state.md, section 6).",
-            static source => AmbientAccessScan.FindMemberUses(source, "Editor", "Instance")),
-        new(
-            "EditorAccessor",
-            "mentions of EditorAccessor, which hands the editor to the services of the container",
-            "Take the service of the state by injection; where the state still lives in Editor, read it through the accessor that the class already has, in one place (docs/editor-state.md, section 6).",
-            static source => AmbientAccessScan.FindNames(source, "EditorAccessor")),
-        new(
             "ServiceLocator",
             "uses of the service locator of TombLib.WPF",
             "The service locator is for the composition boundaries that already use it (AGENTS.md, Architecture and Composition): take the service by constructor instead.",
             static source => AmbientAccessScan.FindNames(source, "ServiceLocator")),
+        new(
+            "Service lookup",
+            "services looked up in a container outside of the composition",
+            "Take the service by constructor; a container is asked only where the program is put together (AGENTS.md, Architecture and Composition).",
+            static source => AmbientAccessScan.FindCalls(source, "GetRequiredService", "GetService"),
+            ExceptFolder: "Composition"),
         new(
             "Mutable static state",
             "static members that hold mutable state",
@@ -66,10 +92,16 @@ public sealed class AmbientAccessRatchetTests
 
     [TestMethod]
     [DynamicData(nameof(Ratchets))]
-    public void TheCountOfAProjectStaysAtItsCeiling(string project, string ruleName)
-        => AmbientAccessScan.AssertAtCeiling(project, Rules.Single(rule => rule.Name == ruleName), s_ceilings, nameof(AmbientAccessRatchetTests));
+    public void TheCountOfEachFolderStaysAtItsCeiling(string project, string ruleName)
+        => AmbientAccessScan.AssertAtFolderCeilings(project, Rules.Single(rule => rule.Name == ruleName), s_ceilings, nameof(AmbientAccessRatchetTests));
 
     [TestMethod]
-    public void EveryCeilingNamesAProjectAndARule()
-        => AmbientAccessScan.AssertEveryCeilingNamesAProjectAndARule(EditorProjects.All, Rules, s_ceilings);
+    public void EveryCeilingNamesAFolderOfAProjectAndARule()
+    {
+        foreach (string key in s_ceilings.Keys)
+        {
+            Assert.IsTrue(Rules.Any(rule => key.EndsWith(AmbientAccessScan.KeyOf("", rule.Name), StringComparison.Ordinal)), $"\"{key}\" names no rule.");
+            Assert.IsTrue(EditorProjects.All.Any(project => key.StartsWith(project + ":", StringComparison.Ordinal) || key.StartsWith(project + "/", StringComparison.Ordinal)), $"\"{key}\" names no project.");
+        }
+    }
 }

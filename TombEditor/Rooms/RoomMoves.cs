@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using TombEditor.Services;
+using TombEditor.Documents;
 using TombLib;
 using TombLib.LevelData;
 
@@ -12,14 +12,15 @@ namespace TombEditor.Rooms;
 /// Moves rooms in the level and tells the views. A move is no undo step by itself: a drag of the mouse makes many moves and records one step at its end
 /// (<see cref="EditorUndoManager.PushRoomsMoved"/>).
 /// </summary>
-/// <param name="changes">Announces what changed.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="rebuild">Builds the geometry of a room again.</param>
-public sealed class RoomMoves(IEditorChanges changes, Action<Room> rebuild)
+public sealed class RoomMoves(ILevelDocument document, Action<Room> rebuild)
 {
-    /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class for the rooms of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    public RoomMoves(Editor editor)
-        : this(editor, new RoomRebuild(editor).Rebuild)
+    /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class.</summary>
+    /// <param name="document">The document of the level, which announces what changed.</param>
+    /// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+    public RoomMoves(ILevelDocument document, RoomRebuild roomRebuild)
+        : this(document, roomRebuild.Rebuild)
     { }
 
     /// <summary>Moves rooms, and rebuilds the ones that a portal connects across the edge of the moved rooms.</summary>
@@ -32,10 +33,10 @@ public sealed class RoomMoves(IEditorChanges changes, Action<Room> rebuild)
         foreach (Room room in RoomPositions.Move(moved, delta))
         {
             rebuild(room);
-            changes.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
         }
 
         foreach (Room room in moved)
-            changes.RoomPositionChange(room);
+            document.AnnounceRoomPositionChange(room);
     }
 }

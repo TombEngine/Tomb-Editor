@@ -169,6 +169,21 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
+    public void AnObjectOfAnotherLevelCannotBeSelected_AndTheSelectionStays()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        var stranger = new SinkInstance();
+        Level otherLevel = Level.CreateSimpleLevel();
+
+        otherLevel.Rooms[0].AddObject(otherLevel, stranger);
+        rig.Selection.SelectObject(sink);
+
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectObject(stranger));
+        Assert.AreSame(sink, rig.Selection.Object);
+    }
+
+    [TestMethod]
     public void ARemovedObjectIsDeselected_AndOtherRemovalsLeaveTheSelection()
     {
         using var rig = new Rig();

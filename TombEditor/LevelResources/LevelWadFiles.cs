@@ -7,11 +7,15 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.Documents;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Threading;
@@ -20,11 +24,20 @@ namespace TombEditor.LevelResources;
 
 /// <summary>The wads that a level takes in and gives up, each change one undo step, and the game version that follows the wads.</summary>
 /// <remarks>The methods that take a window owner ask the user (a file dialog, a confirmation, a retry); the others ask nothing.</remarks>
-/// <param name="editor">The editor whose level holds the wads.</param>
-public sealed class LevelWadFiles(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="programSettings">The settings of the program, which say which engine a TR4 wad is for.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class LevelWadFiles(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISettings programSettings,
+    INotificationService notifications)
 {
     private LevelSettings Settings
-        => editor.Level.Settings;
+        => session.Level.Settings;
 
     /// <summary>
     /// Loads wads, each with the sound catalog beside it. A wad that cannot be read asks the user to retry, to skip it (with several files) or to cancel, which adds none of them.
@@ -34,7 +47,7 @@ public sealed class LevelWadFiles(Editor editor)
     /// <returns>The wads that were added.</returns>
     public IReadOnlyList<ReferencedWad> Add(IWindowOwner owner, IEnumerable<string>? chosenPaths = null)
     {
-        if (!editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return [];
 
         string[] paths = [.. chosenPaths ?? LevelFileDialog.BrowseFiles(owner, Settings, PathC.GetDirectoryNameTry(Settings.LevelFilePath),
@@ -86,13 +99,13 @@ public sealed class LevelWadFiles(Editor editor)
     /// <param name="soundCatalogs">The sound catalogs.</param>
     public void AddLoaded(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
     {
-        if (wads.Count == 0 || !editor.EnsureNoResourceChangePending())
+        if (wads.Count == 0 || !history.EnsureNoResourceChangePending())
             return;
 
         if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
-            editor.SendMessage("Loaded wad2 is of newer version than your editor.\nSome data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
+            notifications.NotifyOrClear("Loaded wad2 is of newer version than your editor.\nSome data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
         else if (wads.Any(static wad => wad.Wad?.HasDamagedData ?? false))
-            editor.SendMessage("Parts of a loaded wad2 are damaged and could not be read.", PopupType.Warning);
+            notifications.NotifyOrClear("Parts of a loaded wad2 are damaged and could not be read.", PopupType.Warning);
 
         void Insert(LevelSettings settings)
         {
@@ -100,15 +113,15 @@ public sealed class LevelWadFiles(Editor editor)
             settings.SoundCatalogs.InsertRange(0, soundCatalogs);
         }
 
-        using ResourceChangeScope undo = editor.BeginResourceChange(Insert);
+        using ResourceChangeScope undo = history.BeginResourceChange(Insert);
 
         Insert(Settings);
-        editor.LoadedWadsChange();
+        document.AnnounceLoadedWadsChange();
 
         if (MatchGameVersion(Settings))
         {
-            editor.GameVersionChange();
-            editor.SendMessage("Game version was changed to " + Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
+            document.AnnounceGameVersionChange();
+            notifications.NotifyOrClear("Game version was changed to " + Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
         }
     }
 
@@ -129,7 +142,7 @@ public sealed class LevelWadFiles(Editor editor)
 
         if (wads.Any(wad => wad.GameVersion.Native() != version))
         {
-            editor.SendMessage("Loaded wads have different game version.\nRemove wrong wads or use WadTool to fix the problem.", PopupType.Warning);
+            notifications.NotifyOrClear("Loaded wads have different game version.\nRemove wrong wads or use WadTool to fix the problem.", PopupType.Warning);
             return false;
         }
 
@@ -138,7 +151,7 @@ public sealed class LevelWadFiles(Editor editor)
             return false;
 
         // A wad of TR4 cannot be told from one of an NG engine, so the engine of new levels decides when it is one of those.
-        if (version == TRVersion.Game.TR4 && editor.Settings.Get(GeneralSettings.DefaultGameVersion) is var preferred && preferred.IsNG())
+        if (version == TRVersion.Game.TR4 && programSettings.Get(GeneralSettings.DefaultGameVersion) is var preferred && preferred.IsNG())
             version = preferred;
 
         settings.GameVersion = version;
@@ -157,13 +170,13 @@ public sealed class LevelWadFiles(Editor editor)
     /// <summary>Removes every wad from the level. The sound catalogs stay.</summary>
     public void RemoveAll()
     {
-        if (!editor.EnsureNoResourceChangePending())
+        if (!history.EnsureNoResourceChangePending())
             return;
 
         LevelSettings settings = Settings.Clone();
 
         settings.Wads.Clear();
-        editor.UpdateLevelSettingsWithUndo(settings);
+        history.UpdateLevelSettingsWithUndo(settings);
     }
 
     private static MessageBoxOutcome AskAboutUnreadable(IWindowOwner owner, string path, Exception exception, bool isOnly)

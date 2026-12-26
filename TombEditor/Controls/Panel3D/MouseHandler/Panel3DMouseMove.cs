@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
@@ -18,7 +19,7 @@ using TombLib.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private bool OnMouseMovedRight(Point location, bool shift)
         {
@@ -48,30 +49,32 @@ namespace TombEditor.Controls.Panel3D
 
         private bool OnMouseMovedLeft(Point location)
         {
+            ISelectionService selection = _selection.Value;
+
             if (CanUseGizmo() && _gizmo?.MouseMoved(_viewProjection, GetRay(location.X, location.Y)) == true)
             {
                 // Process gizmo
                 return true;
             }
-            else if (_editor.Tool.Tool >= EditorToolType.Drag && _toolHandler.Engaged && !_doSectorSelection)
+            else if (_modes.Tool.Tool >= EditorToolType.Drag && _toolHandler.Engaged && !_doSectorSelection)
             {
-                if (_editor.Tool.Tool != EditorToolType.PortalDigger && !_toolHandler.Dragged && _toolHandler.PositionDiffers(location.X, location.Y))
+                if (_modes.Tool.Tool != EditorToolType.PortalDigger && !_toolHandler.Dragged && _toolHandler.PositionDiffers(location.X, location.Y))
                 {
-                    Room room = _editor.SelectedRoom;
-                    RectangleInt2 area = _editor.SelectedSectors.Bounds;
+                    Room room = selection.Room!;
+                    RectangleInt2 area = selection.Sectors.Bounds;
                     HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area);
                     affectedRooms.Add(room);
 
-                    _editor.UndoManager.PushGeometryChanged(affectedRooms);
+                    _undo.Value.PushGeometryChanged(affectedRooms);
                 }
 
                 var dragValue = _toolHandler.UpdateDragState(location.X, location.Y,
-                    _editor.Tool.Tool == EditorToolType.Drag || _editor.Tool.Tool == EditorToolType.PortalDigger,
-                    _editor.Tool.Tool != EditorToolType.PortalDigger);
+                    _modes.Tool.Tool == EditorToolType.Drag || _modes.Tool.Tool == EditorToolType.PortalDigger,
+                    _modes.Tool.Tool != EditorToolType.PortalDigger);
 
                 if (dragValue.HasValue)
                 {
-                    if (_editor.Tool.Tool == EditorToolType.PortalDigger)
+                    if (_modes.Tool.Tool == EditorToolType.PortalDigger)
                     {
                         VectorInt3 move = VectorInt3.Zero;
                         VectorInt2 drag = VectorInt2.Zero;
@@ -80,7 +83,7 @@ namespace TombEditor.Controls.Panel3D
                         RectangleInt2 resizeArea = new RectangleInt2(currRoom.LocalArea.Start, currRoom.LocalArea.End);
                         int[] resizeHeight = { currRoom.GetLowestCorner(), currRoom.GetHighestCorner() };
                         PortalDirection portalDirection;
-                        int verticalPrecision = ModifierKeys.HasFlag(Keys.Shift) ? _editor.IncrementReference : _editor.IncrementReference * 4;
+                        int verticalPrecision = ModifierKeys.HasFlag(Keys.Shift) ? _document.Value.IncrementReference : _document.Value.IncrementReference * 4;
 
                         if (_toolHandler.ReferencePicking.IsVerticalPlane)
                             portalDirection = PortalInstance.GetOppositeDirection
@@ -128,13 +131,13 @@ namespace TombEditor.Controls.Panel3D
                         {
                             bool? operateOnFloor = null;
                             if (_toolHandler.ReferencePicking.IsVerticalPlane) operateOnFloor = true;
-                            currRoom.Resize(_editor.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
-                            _roomMoves.Move(currRoom.Versions, move);
-                            if (_toolHandler.ReferenceRoom == _editor.SelectedRoom)
-                                _editor.HighlightedSectors = new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea };
+                            currRoom.Resize(_document.Value.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
+                            _edits.RoomMoves.Move(currRoom.Versions, move);
+                            if (_toolHandler.ReferenceRoom == selection.Room!)
+                                selection.HighlightSectors(new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea });
                         }
                     }
-                    else if (_editor.SelectedSectors.Valid)
+                    else if (selection.Sectors.Valid)
                     {
                         SectorVerticalPart splitToEdit;
 
@@ -142,30 +145,30 @@ namespace TombEditor.Controls.Panel3D
                         {
                             if (ModifierKeys.HasFlag(Keys.Control))
                                 splitToEdit = SectorVerticalPart.Floor2;
-                            else if (_editor.HighlightedSplit <= 1)
+                            else if (_modes.HighlightedSplit <= 1)
                                 splitToEdit = SectorVerticalPart.QA;
                             else
-                                splitToEdit = SectorVerticalPartExtensions.GetExtraFloorSplit(_editor.HighlightedSplit - 2);
+                                splitToEdit = SectorVerticalPartExtensions.GetExtraFloorSplit(_modes.HighlightedSplit - 2);
                         }
                         else
                         {
                             if (ModifierKeys.HasFlag(Keys.Control))
                                 splitToEdit = SectorVerticalPart.Ceiling2;
-                            else if (_editor.HighlightedSplit <= 1)
+                            else if (_modes.HighlightedSplit <= 1)
                                 splitToEdit = SectorVerticalPart.WS;
                             else
-                                splitToEdit = SectorVerticalPartExtensions.GetExtraCeilingSplit(_editor.HighlightedSplit - 2);
+                                splitToEdit = SectorVerticalPartExtensions.GetExtraCeilingSplit(_modes.HighlightedSplit - 2);
                         }
 
-                        switch (_editor.Tool.Tool)
+                        switch (_modes.Tool.Tool)
                         {
                             case EditorToolType.Drag:
                             {
-                                _sectors.EditGeometry(_editor.SelectedRoom,
-                                    _editor.SelectedSectors.Region,
-                                    _editor.SelectedSectors.Arrow,
+                                _edits.Sectors.EditGeometry(selection.Room!,
+                                    selection.Sectors.Region,
+                                    selection.Sectors.Arrow,
                                     splitToEdit,
-                                    Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
+                                    Math.Sign(dragValue.Value.Y) * _document.Value.IncrementReference,
                                     ModifierKeys.HasFlag(Keys.Alt),
                                     _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true, grabbedFace: true,
                                     raiseConnectedHalves: View.RaiseConnectedDiagonalHalves);
@@ -173,9 +176,9 @@ namespace TombEditor.Controls.Panel3D
                             }
                             case EditorToolType.Terrain:
                                 _toolHandler.DiscardEditedGeometry();
-                                _sectorGestures.ApplyHeightMap(_editor.SelectedRoom,
-                                    _editor.SelectedSectors.Region,
-                                    _editor.SelectedSectors.Arrow,
+                                _edits.Gestures.ApplyHeightMap(selection.Room!,
+                                    selection.Sectors.Region,
+                                    selection.Sectors.Arrow,
                                     splitToEdit,
                                     _toolHandler.RandomHeightMap,
                                     dragValue.Value.Y,
@@ -184,10 +187,10 @@ namespace TombEditor.Controls.Panel3D
                                 break;
                             default:
                                 _toolHandler.DiscardEditedGeometry();
-                                _sectorGestures.ApplyShape(_editor.SelectedRoom,
-                                    _editor.SelectedSectors.Region,
-                                    _editor.SelectedSectors.Arrow,
-                                    _editor.Tool.Tool,
+                                _edits.Gestures.ApplyShape(selection.Room!,
+                                    selection.Sectors.Region,
+                                    selection.Sectors.Arrow,
+                                    _modes.Tool.Tool,
                                     splitToEdit,
                                     dragValue.Value.Y,
                                     ModifierKeys.HasFlag(Keys.Shift),
@@ -222,61 +225,61 @@ namespace TombEditor.Controls.Panel3D
 
                         SectorSelection changed = regionDrag.SelectionAt(pos);
 
-                        if (_editor.SelectedSectors == changed)
+                        if (selection.Sectors == changed)
                             return false;
 
-                        _editor.SelectedSectors = changed;
+                        selection.SelectSectors(changed);
                         return true;
                     }
-                    else if ((_editor.Tool.Tool == EditorToolType.Selection || _editor.Tool.Tool == EditorToolType.Group || _editor.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
+                    else if ((_modes.Tool.Tool == EditorToolType.Selection || _modes.Tool.Tool == EditorToolType.Group || _modes.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
                     {
                         // A click keeps the part of the sector that it picked.
                         if (_sectorClick is { Dragged: false })
                             return false;
 
-                        var objectSelectionMode = _editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged;
+                        var objectSelectionMode = _modes.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged;
 
                         var newArea = new SectorSelection
                         {
-                            Start = objectSelectionMode ? _editor.HighlightedSectors.Start : _editor.SelectedSectors.Start,
+                            Start = objectSelectionMode ? selection.HighlightedSectors.Start : selection.Sectors.Start,
                             End = new VectorInt2(pos.X, pos.Y)
                         };
 
-                        if (objectSelectionMode && _editor.HighlightedSectors != newArea)
+                        if (objectSelectionMode && selection.HighlightedSectors != newArea)
                         {
-                            _editor.HighlightedSectors = newArea;
+                            selection.HighlightSectors(newArea);
                             return true;
                         }
-                        else if (!objectSelectionMode && _editor.SelectedSectors != newArea)
+                        else if (!objectSelectionMode && selection.Sectors != newArea)
                         {
-                            _editor.SelectedSectors = newArea;
+                            selection.SelectSectors(newArea);
                             return true;
                         }
                     }
-                    else if (_editor.Mode == EditorMode.Geometry && _toolHandler.Engaged && !ModifierKeys.HasFlag(Keys.Alt | Keys.Shift))
+                    else if (_modes.Mode == EditorMode.Geometry && _toolHandler.Engaged && !ModifierKeys.HasFlag(Keys.Alt | Keys.Shift))
                     {
                         if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                         {
-                            if (_editor.SelectedRoom.Sectors[pos.X, pos.Y].IsAnyWall == _toolHandler.ReferenceSector.IsAnyWall)
+                            if (selection.Room!.Sectors[pos.X, pos.Y].IsAnyWall == _toolHandler.ReferenceSector.IsAnyWall)
                             {
-                                switch (_editor.Tool.Tool)
+                                switch (_modes.Tool.Tool)
                                 {
                                     case EditorToolType.Flatten:
                                         for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                                         {
                                             if (belongsToFloor && _toolHandler.ReferencePicking.BelongsToFloor)
                                             {
-                                                _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraFloorSplits.Clear();
+                                                selection.Room!.Sectors[pos.X, pos.Y].ExtraFloorSplits.Clear();
 
                                                 for (int i = 0; i < _toolHandler.ReferenceSector.ExtraFloorSplits.Count; i++)
-                                                    _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraFloorSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraFloorSplits[i].Min));
+                                                    selection.Room!.Sectors[pos.X, pos.Y].ExtraFloorSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraFloorSplits[i].Min));
                                             }
                                             else if (!belongsToFloor && !_toolHandler.ReferencePicking.BelongsToFloor)
                                             {
-                                                _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Clear();
+                                                selection.Room!.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Clear();
 
                                                 for (int i = 0; i < _toolHandler.ReferenceSector.ExtraCeilingSplits.Count; i++)
-                                                    _editor.SelectedRoom.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraCeilingSplits[i].Min));
+                                                    selection.Room!.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraCeilingSplits[i].Min));
                                             }
                                         }
 
@@ -284,18 +287,18 @@ namespace TombEditor.Controls.Panel3D
                                         {
                                             Sector reference = _toolHandler.ReferenceSector;
 
-                                            SurfaceHeightEdits.Flatten(_editor.SelectedRoom, new RectangleInt2(pos, pos), belongsToFloor ? reference.Floor.Min : reference.Ceiling.Min,
+                                            SurfaceHeightEdits.Flatten(selection.Room!, new RectangleInt2(pos, pos), belongsToFloor ? reference.Floor.Min : reference.Ceiling.Min,
                                                 ceiling: !belongsToFloor, includeWalls: true);
                                         }
 
-                                        _roomRebuild.RebuildArea(_editor.SelectedRoom, new RectangleInt2(pos, pos));
+                                        _edits.Rebuild.RebuildArea(selection.Room!, new RectangleInt2(pos, pos));
                                         break;
 
                                     case EditorToolType.Smooth:
                                         if (belongsToFloor != _toolHandler.ReferencePicking.BelongsToFloor)
                                             break;
 
-                                        _sectorGestures.Smooth(_editor.SelectedRoom, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _editor.IncrementReference, record: false);
+                                        _edits.Gestures.Smooth(selection.Room!, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _document.Value.IncrementReference, record: false);
                                         break;
 
                                     case EditorToolType.Drag:
@@ -307,15 +310,15 @@ namespace TombEditor.Controls.Panel3D
                                             break;
 
                                         int increment =
-                                            (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
-                                            ? _editor.IncrementReference : -_editor.IncrementReference;
+                                            (_modes.Tool.Tool == EditorToolType.Shovel || (_modes.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
+                                            ? _document.Value.IncrementReference : -_document.Value.IncrementReference;
 
-                                        _sectors.EditGeometry(_editor.SelectedRoom,
+                                        _edits.Sectors.EditGeometry(selection.Room!,
                                             new RectangleInt2(pos, pos),
                                             ArrowType.EntireFace,
                                             belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
                                             increment,
-                                            _editor.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
+                                            _modes.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
                                             false, false, true, true);
                                         break;
                                 }
@@ -326,20 +329,20 @@ namespace TombEditor.Controls.Panel3D
                     else
                     {
                         // Disable texturing in lighting mode, if option is set
-                        if (_editor.Mode == EditorMode.Lighting &&
+                        if (_modes.Mode == EditorMode.Lighting &&
                             !View.AllowTexturingInLightingMode)
                         {
                             return false;
                         }
-                        else if ((_editor.Mode == EditorMode.FaceEdit || _editor.Mode == EditorMode.Lighting) && _editor.Action == null && ModifierKeys == Keys.None && !_objectPlaced)
+                        else if ((_modes.Mode == EditorMode.FaceEdit || _modes.Mode == EditorMode.Lighting) && _modes.Action == null && ModifierKeys == Keys.None && !_objectPlaced)
                         {
-                            if (_editor.Tool.Tool == EditorToolType.Brush && _toolHandler.Engaged)
+                            if (_modes.Tool.Tool == EditorToolType.Brush && _toolHandler.Engaged)
                             {
-                                if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) ||
-                                    _editor.SelectedSectors.Empty)
-                                    return new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture, true);
+                                if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) ||
+                                    selection.Sectors.Empty)
+                                    return _edits.Texturing.ApplyTexture(selection.Room!, pos, newSectorPicking.Face, _picks.Value.Texture, true);
                             }
-                            else if (_editor.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
+                            else if (_modes.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
                             {
                                 int factor = GridPaintSize;
                                 var point = new VectorInt2();
@@ -349,13 +352,13 @@ namespace TombEditor.Controls.Panel3D
 
                                 var newSelection = new SectorSelection { Start = point, End = point + VectorInt2.One * (factor - 1) };
 
-                                if (_editor.HighlightedSectors != newSelection)
+                                if (selection.HighlightedSectors != newSelection)
                                 {
-                                    _editor.HighlightedSectors = newSelection;
-                                    new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
-                                        _editor.HighlightedSectors,
-                                        _editor.SelectedSectors,
-                                        _editor.SelectedTexture,
+                                    selection.HighlightSectors(newSelection);
+                                    _edits.Texturing.TexturizeGroup(selection.Room!,
+                                        selection.HighlightedSectors,
+                                        selection.Sectors,
+                                        _picks.Value.Texture,
                                         _toolHandler.ReferencePicking.Face,
                                         ModifierKeys.HasFlag(Keys.Control),
                                         !ModifierKeys.HasFlag(Keys.Shift),
@@ -368,11 +371,11 @@ namespace TombEditor.Controls.Panel3D
                         }
                     }
                 }
-                else if (_dragObjectPicked && !_dragObjectMoved && _editor.SelectedObject != null)
+                else if (_dragObjectPicked && !_dragObjectMoved && selection.Object is { } selectedObject)
                 {
                     // Do drag-n-drop tasks, if any
                     Update();
-                    DoDragDrop(_editor.SelectedObject, DragDropEffects.Copy);
+                    DoDragDrop(selectedObject, DragDropEffects.Copy);
                     return true;
                 }
             }
@@ -381,7 +384,7 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // The sectors along one side of the block that the grid paint tool paints, which are also the rows of its texture.
-        private int GridPaintSize => _editor.Tool.GridSize switch
+        private int GridPaintSize => _modes.Tool.GridSize switch
         {
             PaintGridSize.Grid3x3 => 3,
             PaintGridSize.Grid4x4 => 4,
@@ -390,23 +393,24 @@ namespace TombEditor.Controls.Panel3D
 
         // The rows that the pieces of the walls take from the clicked one on, or null when the grid paint tool stretches the texture over the walls.
         private WallPieceRows? GetGridPaintRows(PickingResultSector clicked)
-            => clicked.Face.IsWall() && _editor.Settings.Get(UiStateSettings.GridPaintCountsWallPieces)
-                ? WallPieceRows.From(_editor.SelectedRoom, clicked.Pos, clicked.Face, GridPaintSize)
+            => clicked.Face.IsWall() && _settings.Get(UiStateSettings.GridPaintCountsWallPieces)
+                ? WallPieceRows.From(_selection.Value.Room!, clicked.Pos, clicked.Face, GridPaintSize)
                 : null;
 
         private bool OnMouseMovedNone(Point location)
         {
             HandleBrushMouseMove(location);
 
-            if (_editor.Tool.Tool != EditorToolType.GridPaint)
+            if (_modes.Tool.Tool != EditorToolType.GridPaint)
                 return false;
 
             // Disable highlight in lighting mode, if option is set
-            if (_editor.Mode == EditorMode.Lighting &&
+            if (_modes.Mode == EditorMode.Lighting &&
                 !View.AllowTexturingInLightingMode)
                 return false;
 
             int addToSelection = GridPaintSize - 1;
+            ISelectionService selection = _selection.Value;
 
             PickingResultSector? newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
             if (newSectorPicking != null)
@@ -418,15 +422,15 @@ namespace TombEditor.Controls.Panel3D
                     End = new VectorInt2(pos.X, pos.Y) + VectorInt2.One * addToSelection
                 };
 
-                if (_editor.HighlightedSectors != newSelection)
+                if (selection.HighlightedSectors != newSelection)
                 {
-                    _editor.HighlightedSectors = newSelection;
+                    selection.HighlightSectors(newSelection);
                     return true;
                 }
             }
-            else if (_editor.HighlightedSectors != SectorSelection.None)
+            else if (selection.HighlightedSectors != SectorSelection.None)
             {
-                _editor.HighlightedSectors = SectorSelection.None;
+                selection.HighlightSectors(SectorSelection.None);
             }
 
             return false;

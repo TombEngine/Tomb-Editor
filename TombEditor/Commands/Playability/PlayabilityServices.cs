@@ -6,8 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
-using TombEditor.Composition;
-using TombLib;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Analysis.Spatial;
@@ -16,11 +15,11 @@ namespace TombEditor.Commands.Playability;
 
 /// <summary>
 /// The Query of the Playability group (<see cref="IPlayabilityServices"/>): a thin page over <see cref="PlayabilityAnalysis"/>, which turns its report into entries with room slots,
-/// object addresses and the sentences of <see cref="PlayabilityText"/>, and filters and pages them. The service holds no state: it reads the level of the editor when the query runs.
+/// object addresses and the sentences of <see cref="PlayabilityText"/>, and filters and pages them. The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the query reads.</param>
+/// <param name="session">The level session whose level the query reads.</param>
 /// <param name="objects">Finds the doors that the arguments name.</param>
-public sealed class PlayabilityServices(EditorAccessor editor, IObjectServices objects) : IPlayabilityServices
+public sealed class PlayabilityServices(LevelSession session, ObjectLookup objects) : IPlayabilityServices
 {
     private const int MaxOpeners = 10;
     private const int MaxShortages = 50;
@@ -31,7 +30,7 @@ public sealed class PlayabilityServices(EditorAccessor editor, IObjectServices o
     /// <inheritdoc />
     public PlayabilityResult Check(PlayabilityArguments arguments)
     {
-        Level level = editor.Current.Level;
+        Level level = session.Level;
 
         // The page is checked before the level is analyzed, so a refused call does not pay for the analysis.
         AnswerPage.Check(arguments.Offset, arguments.Limit);

@@ -1,5 +1,6 @@
 <Window
     x:Class="TombEditor.MainWindow"
+    x:ClassModifier="internal"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
@@ -400,7 +401,7 @@
                                         single instance directly above the viewport (never above the side panels) while still
                                         letting the 3D and 2D views be tabbed or split side by side.  -->
                                     <DockPanel x:Name="editorAreaHost" LastChildFill="True">
-                                        <toolbar:EditorToolbarView DockPanel.Dock="Top" />
+                                        <toolbar:EditorToolbarView x:Name="toolbarView" DockPanel.Dock="Top" />
                                         <statisticsBar:StatisticsBarView x:Name="statisticsBarView" DockPanel.Dock="Bottom" />
                                         <avalonDock:DockingManager
                                             x:Name="editorDockManager"

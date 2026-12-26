@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
 using TombEditor.Lighting;
-using TombEditor.Services;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -273,8 +273,8 @@ internal sealed class ObjectDeletionRecord
     /// The caller handles lighting and selection.
     /// </summary>
     /// <param name="level">The level of the record.</param>
-    /// <param name="changes">The change notices of the editor, which announce what came back.</param>
-    public List<PositionBasedObjectInstance> Restore(Level level, IEditorChanges changes)
+    /// <param name="document">The document of the level, which announces what came back.</param>
+    public List<PositionBasedObjectInstance> Restore(Level level, ILevelDocument document)
     {
         var restored = new List<PositionBasedObjectInstance>();
         var changedRooms = new HashSet<Room>();
@@ -290,18 +290,18 @@ internal sealed class ObjectDeletionRecord
             if (removed.Index >= 0)
                 removed.Room.MoveObjectToIndex(removed.Instance, removed.Index);
 
-            changes.ObjectChange(removed.Instance, ObjectChangeType.Add);
+            document.AnnounceObjectChange(removed.Instance, ObjectChangeType.Add);
             restored.Add(removed.Instance);
         }
 
         foreach (var removed in _triggers)
         {
-            removed.Restore(level, changes);
+            removed.Restore(level, document);
             changedRooms.Add(removed.Room);
         }
 
         foreach (var room in changedRooms)
-            changes.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
 
         return restored;
     }
@@ -313,9 +313,9 @@ internal sealed class ObjectDeletionRecord
     /// is not scanned again per object.
     /// </summary>
     /// <param name="level">The level of the record.</param>
-    /// <param name="changes">The change notices of the editor, which announce what was deleted.</param>
+    /// <param name="document">The document of the level, which announces what was deleted.</param>
     /// <param name="lighting">The lighting of the rooms of the level, which updates the rooms that lost a light.</param>
-    public void Delete(Level level, IEditorChanges changes, ILevelLighting lighting)
+    public void Delete(Level level, ILevelDocument document, ILevelLighting lighting)
     {
         var removedInstances = new List<(ObjectInstance Instance, Room Room)>();
         var triggerRooms = new HashSet<Room>();
@@ -344,10 +344,10 @@ internal sealed class ObjectDeletionRecord
         }
 
         foreach (var (instance, room) in removedInstances)
-            changes.ObjectChange(instance, ObjectChangeType.Remove, room);
+            document.AnnounceObjectChange(instance, ObjectChangeType.Remove, room);
 
         foreach (var room in triggerRooms)
-            changes.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
 
         foreach (var room in lightRooms)
             lighting.UpdateRoom(room);
@@ -407,12 +407,12 @@ internal sealed class ObjectDeletionRecord
         public bool CanRestore()
             => Trigger.Room is not null || (Room.ExistsInLevel && Room.LocalArea.Contains(Trigger.Area));
 
-        public void Restore(Level level, IEditorChanges changes)
+        public void Restore(Level level, ILevelDocument document)
         {
             if (Trigger.Room is null)
             {
                 Room.AddObject(level, Trigger);
-                changes.ObjectChange(Trigger, ObjectChangeType.Add);
+                document.AnnounceObjectChange(Trigger, ObjectChangeType.Add);
             }
 
             // Put the trigger back where it was in the lists of the sectors. The other triggers of the list keep their places,

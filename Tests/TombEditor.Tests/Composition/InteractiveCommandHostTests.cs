@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Picks;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -40,7 +41,7 @@ public partial class InteractiveCommandHostTests
         CommandCase commandCase = CommandCases.Find(command);
 
         (string Summary, bool Changed) direct = CharacterizationRunner.Run(commandCase, Measure);
-        (string Summary, bool Changed) throughHost = CharacterizationRunner.Run(commandCase with { Action = (editor, _) => RunThroughHost(editor, command) }, Measure);
+        (string Summary, bool Changed) throughHost = CharacterizationRunner.Run(commandCase with { Action = (workspace, _) => RunThroughHost(workspace, command) }, Measure);
 
         Assert.IsTrue(direct.Changed, "The interactive command changes the level or the state of the editor.");
         Assert.AreEqual(direct.Summary, throughHost.Summary);
@@ -118,7 +119,7 @@ public partial class InteractiveCommandHostTests
     }
 
     [TestMethod]
-    public void ARunWithoutAnEditorIsAFailedRun()
+    public void ARunWithoutAnOpenLevelIsAFailedRun()
     {
         StaUiThread.Run(() =>
         {
@@ -132,56 +133,44 @@ public partial class InteractiveCommandHostTests
     }
 
     [TestMethod]
-    public void DisposingTheContainerDoesNotDisposeTheEditor()
+    public void DisposingTheContainerDoesNotEndTheServicesOfTheWorkspace()
     {
-        // A disposed editor stops raising the events of the changes of its services, so a change of a pick that raises no event is the trace of a dispose.
+        // The services of a closed level take no pick, so a change of a pick that reaches nobody is the trace of a dispose.
         StaUiThread.Run(() =>
         {
-            Editor? previous = Editor.Instance;
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
+            var raised = new List<object>();
 
-            try
-            {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-                var raised = new List<IEditorEvent>();
+            workspace.Hear(raised.Add);
 
-                editor.EditorEventRaised += raised.Add;
+            RunThroughHost(workspace, "SwitchTool3");
+            raised.Clear();
+            workspace.Picks.SelectTexture(new TextureArea { Texture = TextureInvisible.Instance });
 
-                RunThroughHost(editor, "SwitchTool3");
-                raised.Clear();
-                editor.SelectedTexture = new TextureArea { Texture = TextureInvisible.Instance };
+            Assert.AreEqual(1, raised.OfType<SelectedTextureChangedMessage>().Count(), "The container ended the services of the workspace.");
 
-                Assert.AreEqual(1, raised.OfType<Editor.SelectedTexturesChangedEvent>().Count(), "The container disposed the editor.");
-
-                editor.Dispose();
-                raised.Clear();
-                editor.SelectedTexture = TextureArea.None;
-
-                Assert.AreEqual(0, raised.Count, "A disposed editor raises nothing, so the test would notice a dispose.");
-            }
-            finally
-            {
-                Editor.Instance = previous;
-            }
+            workspace.Dispose();
+            Assert.ThrowsException<ObjectDisposedException>(() => workspace.Picks.SelectTexture(TextureArea.None), "Services that ended take no pick, so the test would notice a dispose.");
         });
     }
 
-    // Without a source of the editor the accessor would read Editor.Instance, which an earlier test of the run may have set.
-    private static ServiceProvider CreateProvider(Func<Editor?>? getEditor = null)
+    private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
 
-        services.AddTombEditor(getEditor ?? (static () => null));
+        services.AddTombEditor();
 
         return services.BuildServiceProvider();
     }
 
-    private static void RunThroughHost(Editor editor, string id)
+    private static void RunThroughHost(Workspace workspace, string id)
     {
         var services = new ServiceCollection();
 
         // No owner, as the runner of the goldens gives: the commands that ask the user only when they have an owner stay silent.
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-        services.AddTombEditor(() => editor);
+        services.AddStateOf(workspace);
+        services.AddTombEditor();
 
         using var provider = services.BuildServiceProvider();
 

@@ -13,7 +13,8 @@ namespace TombEditor.Lighting;
 
 /// <summary>
 /// The lighting of the rooms of one level session (<see cref="ILevelLighting"/>). The mode service tells whether a change is lit at once (the lighting mode), and the
-/// settings give the quality of the light preview. Several rooms are lit in parallel, then announced together.
+/// settings give the quality of the light preview. A switch to the lighting mode, heard on the channel of the session, lights the rooms that wait for it, so the views that hear
+/// the switch draw their light. Several rooms are lit in parallel, then announced together.
 /// </summary>
 public sealed class LevelLightingService : ILevelLighting, IDisposable
 {
@@ -32,7 +33,7 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     /// <param name="session">The level session, whose rooms are lit.</param>
     /// <param name="modes">The mode service, which tells whether a change is lit at once.</param>
     /// <param name="settings">The settings, which give the quality of the light preview.</param>
-    /// <param name="messenger">The messenger of the editor, on which the lit rooms are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the lit rooms are announced and a switch of the mode is heard.</param>
     public LevelLightingService(LevelSession session, IModeService modes, ISettings settings, IMessenger messenger)
     {
         _session = session;
@@ -40,6 +41,12 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         _settings = settings;
         _messenger = messenger;
         _highQualityPreview = settings.Get(ViewportSettings.HighQualityLightPreview);
+
+        _messenger.RegisterInSession<LevelLightingService, ModeChangedMessage>(this, session, static (lighting, message) =>
+        {
+            if (message.Current == EditorMode.Lighting)
+                lighting.RelightPending();
+        });
     }
 
     /// <inheritdoc/>
@@ -84,13 +91,6 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     }
 
     /// <inheritdoc/>
-    public void RelightPending()
-    {
-        if (!_isDisposed)
-            Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
-    }
-
-    /// <inheritdoc/>
     public void FollowPreviewQuality()
     {
         if (_isDisposed)
@@ -109,7 +109,13 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     /// Ends the lighting with its session: it changes no room and announces nothing more.
     /// </summary>
     public void Dispose()
-        => _isDisposed = true;
+    {
+        _isDisposed = true;
+        _messenger.UnregisterAll(this);
+    }
+
+    private void RelightPending()
+        => Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
 
     private void Light(IReadOnlyList<Room> rooms)
     {

@@ -52,7 +52,7 @@ Risk = risk for users if it is rebuilt.
 | 27 | TWPF/Controls/Rendering/RenderingPanel.Input.cs WndProc 150-275 | A switch over raw hexadecimal message numbers. | 6 | 5 | some | S | small | WITH THE NEXT WORK THERE: names for the numbers are enough |
 | 28 | TWPF/CustomControls/AnimationTrackBar.cs OnRender 457-649 | One method draws everything, in passes whose number changes the meaning. | 7 | 4 | some | M | small | LEAVE |
 | 29 | TE/Features/Map2D/DepthBar.cs 584-677 | Merging of triangles with three gotos and a variable whose name says the opposite. | 7 | 4 | good | S | small | LEAVE |
-| 30 | TE/MainWindow.xaml.cs (1123) (u in part) | Docking, layouts, view settings, menus and closing in one window class; long rather than hard. | 5 | 5 | some | M | small | WITH the end of Editor.cs |
+| 30 | TE/MainWindow.xaml.cs (1141) (u in part) | Docking, layouts, view settings, menus and closing in one window class; long rather than hard. | 5 | 5 | some | M | small | WITH THE NEXT WORK THERE |
 | 31 | Message boxes: TWPF/UserDialogs.cs, MessageBoxService.cs, MessageBoxEscapeHandler.cs, WorkbenchMessageBoxService.cs | Several ways to ask one question; Escape works by the English captions of the box. | 4 | 6 | some | M | small | WITH THE NEXT WORK THERE |
 | 32 | Options windows of Tomb Editor and WadTool beside the shared one (u in part) | The same dialog written twice, beside a third one that could serve both. | 4 | 6 | some | L | small | LEAVE until options are changed anyway |
 | 33 | TE/LevelResources/RoomGeometryFiles.cs 78-166 | Reads a number out of a name in a way that never fits the names the editor writes. | 6 | 4 | some, none for the placing | M | small | WITH its fault, after a decision (fault 3) |
@@ -85,7 +85,7 @@ Changes to code that writes game files or project files are a risk of their own.
 | 6 | Texturing of faces | One GetFaces that takes the direction; later the corner rules from one place | 4 | Tests that record the four corners for each face shape, turn and mirror; today only clicks, picked parts and one turn command are covered | M (GetFaces alone S after the tests) | Where the picture lies on a face; the undo steps | docs/geometry-plan.md wants the corner rules replaced by its face list, and docs/open-work.md (279) wants the pure part in Core. So GetFaces and tests now, corner rules only with R3 |
 | 7 | Mouse tools of the 3D view | One class for each tool with press, move and release; the two long methods only choose the tool. The object brush gets one object that lives for one stroke | 8, 14 | Tests for each tool: press, drag, release, undo. LevelViewportTests is a base; most tools are missing | L, a third of it tests | Undo steps, modifier keys, the order gizmo before tool | The removal of Editor.cs changes the same lines. Only after it is finished |
 
-Order: 3 and 4 are free now and open the speed work in the compilers. 1 and 7 follow the end of Editor.cs. 6 is split over now and R3.
+Order: 3 and 4 are free now and open the speed work in the compilers. 1 and 7 are free too. 6 is split over now and R3.
 Not proposed on purpose: the readers of old formats (1, 5, 6). They have no tests and no sample files that may be shared, almost nobody changes them, and a slip there damages old projects without a sign.
 The import of old `.prj` files (entry 1, fault 23) is left as it is for now.
 If the owner can supply a few old projects and levels for local use, entry 5 (the twin conversion) is the first that would be worth it.
@@ -140,7 +140,6 @@ Latent, no way for a user found: U/VertexNormalAverageHelper.cs:30-31 (index1 te
 - Splitting Prj2Loader and Prj2Writer: decided by the owner; the order of chunks is the file format.
 - Splitting LevelSettings, WadContentService, option tables and command tables only because they are long: flat lists.
 - Own work on Room, Sector, RoomGeometry, the wall twins, neighbour tables and SectorTextures: docs/geometry-plan.md covers them. Not named there and worth a line in the plan: the twins RayTraceX and RayTraceZ, and the areas in Room.SmartBuildGeometry that only a debug check reads.
-- Anything in Editor.cs and Editor.Forwarding.cs: being removed.
 - Renaming "Legacy" classes, moving magic colour replacement (8 places) or angle wrapping into one helper: one line each, no fault came of it.
 - Splitting LevelSettingsSnapshot and the undo bridge: the state is needed, explained and tested.
 - More work on the new texture packing: the part that is left follows the order rules of the engine.

@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.LevelGuide;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
 
@@ -13,10 +13,10 @@ namespace TombEditor.Commands.LevelStyle;
 
 /// <summary>
 /// The core of <c>level.style</c> (<see cref="ILevelStyleServices"/>): it shows what <see cref="LevelProportions"/> measures beside the numbers of the style
-/// (<see cref="DesignGuides.FindNumbers"/>). The service holds no state: it reads the level of the editor when the query runs.
+/// (<see cref="DesignGuides.FindNumbers"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the query reads.</param>
-public sealed class LevelStyleServices(EditorAccessor editor) : ILevelStyleServices
+/// <param name="session">The level session whose level the query reads.</param>
+public sealed class LevelStyleServices(LevelSession session) : ILevelStyleServices
 {
     private const int MaxRooms = 5;
 
@@ -26,7 +26,7 @@ public sealed class LevelStyleServices(EditorAccessor editor) : ILevelStyleServi
         if (DesignGuides.Find(arguments.Style) is null)
             throw new CommandInvalidArgumentsException(DesignGuides.DescribeMissing(arguments.Style));
 
-        return Compare(editor.Current.Level, arguments.Style, DesignGuides.FindNumbers(arguments.Style));
+        return Compare(session.Level, arguments.Style, DesignGuides.FindNumbers(arguments.Style));
     }
 
     /// <summary>Measures a level and holds it against the numbers of a style.</summary>

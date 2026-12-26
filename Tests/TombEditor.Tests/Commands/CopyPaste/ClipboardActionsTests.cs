@@ -4,12 +4,12 @@ using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Commands.CopyPaste;
 
@@ -28,18 +28,18 @@ public sealed class ClipboardActionsTests
             foreach (string command in new[] { "Copy", "Cut" })
             {
                 Log(log, command, "nothing", static _ => { });
-                Log(log, command, "a camera", static s => s.Editor.SelectedObject = s.Camera);
-                Log(log, command, "a trigger", static s => s.Editor.SelectedObject = s.TriggerInRoom1);
-                Log(log, command, "a portal", static s => s.Editor.SelectedObject = s.Room1.Portals.First());
-                Log(log, command, "two objects", static s => s.Editor.UndoManager.Selection.SelectObjects([s.Camera, s.Light]));
-                Log(log, command, "an imported geometry without a model", static s => s.Editor.SelectedObject = AddGeometry(s));
-                Log(log, command, "a group with an imported geometry without a model", static s => s.Editor.UndoManager.Selection.SelectObjects([s.Camera, AddGeometry(s)]));
-                Log(log, command, "two ghost blocks", static s => s.Editor.UndoManager.Selection.SelectObjects([AddGhostBlock(s, 3), AddGhostBlock(s, 4)]));
+                Log(log, command, "a camera", static s => s.Workspace.Selection.SelectObject(s.Camera));
+                Log(log, command, "a trigger", static s => s.Workspace.Selection.SelectObject(s.TriggerInRoom1));
+                Log(log, command, "a portal", static s => s.Workspace.Selection.SelectObject(s.Room1.Portals.First()));
+                Log(log, command, "two objects", static s => s.Workspace.Undo.Selection.SelectObjects([s.Camera, s.Light]));
+                Log(log, command, "an imported geometry without a model", static s => s.Workspace.Selection.SelectObject(AddGeometry(s)));
+                Log(log, command, "a group with an imported geometry without a model", static s => s.Workspace.Undo.Selection.SelectObjects([s.Camera, AddGeometry(s)]));
+                Log(log, command, "two ghost blocks", static s => s.Workspace.Undo.Selection.SelectObjects([AddGhostBlock(s, 3), AddGhostBlock(s, 4)]));
                 Log(log, command, "sectors", static s => SelectSectors(s, new RectangleInt2(2, 2, 3, 4)));
-                Log(log, command, "sectors of another shape", static s => s.Editor.SelectedSectors = Corner());
+                Log(log, command, "sectors of another shape", static s => s.Workspace.Selection.SelectSectors(Corner()));
             }
 
-            Log(log, "Copy", "rooms", static s => s.Editor.Mode = EditorMode.Map2D);
+            Log(log, "Copy", "rooms", static s => s.Workspace.Modes.SwitchMode(EditorMode.Map2D));
             log.Verify();
         });
 
@@ -49,12 +49,12 @@ public sealed class ClipboardActionsTests
         {
             var log = new ActionLog("Commands/CopyPaste");
 
-            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => ClipboardInteractiveCommands.TryCopyObject(s.Editor, s.Camera) + Describe());
+            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => s.Workspace.Get<ClipboardInteractiveCommands>().TryCopyObject(s.Camera) + Describe());
             log.Write("another object is selected", static s =>
             {
                 Clipboard.Clear();
-                s.Editor.SelectedObject = s.TriggerInRoom1;
-            }, static s => ClipboardInteractiveCommands.TryCopyObject(s.Editor, s.Camera) + Describe());
+                s.Workspace.Selection.SelectObject(s.TriggerInRoom1);
+            }, static s => s.Workspace.Get<ClipboardInteractiveCommands>().TryCopyObject(s.Camera) + Describe());
             log.Verify();
         });
 
@@ -69,7 +69,7 @@ public sealed class ClipboardActionsTests
                 log.Write($"an empty clipboard, mode {mode}", s =>
                 {
                     Clipboard.Clear();
-                    s.Editor.Mode = mode;
+                    s.Workspace.Modes.SwitchMode(mode);
                     SelectSectors(s, new RectangleInt2(2, 2, 3, 3));
                 }, static s => Run(s, "Paste"));
             }
@@ -84,7 +84,7 @@ public sealed class ClipboardActionsTests
             log.Write("a trigger over another shape", static s =>
             {
                 Take(s, s.TriggerInRoom1);
-                s.Editor.SelectedSectors = Corner();
+                s.Workspace.Selection.SelectSectors(Corner());
             }, static s => Run(s, "Paste"));
 
             log.Write("sectors without a selection", static s => TakeSectors(s, SectorSelection.None), static s => Run(s, "Paste"));
@@ -105,7 +105,7 @@ public sealed class ClipboardActionsTests
 
     private static string Run(RoomStructureScenario scenario, string command)
     {
-        CommandHandler.GetCommand(command).Execute(new CommandArgs { Editor = scenario.Editor, Window = UndoTestSupport.Owner });
+        CommandHandler.GetCommand(command).Execute(new CommandArgs(UndoTestSupport.Owner, scenario.Workspace.Get<LevelSession>()));
 
         return Describe();
     }
@@ -121,9 +121,9 @@ public sealed class ClipboardActionsTests
     // Copies an object that is not selected afterwards.
     private static void Take(RoomStructureScenario scenario, ObjectInstance instance)
     {
-        scenario.Editor.SelectedObject = instance;
+        scenario.Workspace.Selection.SelectObject(instance);
         Run(scenario, "Copy");
-        scenario.Editor.SelectedObject = null;
+        scenario.Workspace.Selection.SelectObject(null);
     }
 
     // Copies three sectors by three, each of another height, and sets them back.
@@ -135,7 +135,7 @@ public sealed class ClipboardActionsTests
         SelectSectors(scenario, area);
         Run(scenario, "Copy");
         ForEach(static (_, _) => 0);
-        scenario.Editor.SelectedSectors = target;
+        scenario.Workspace.Selection.SelectSectors(target);
 
         void ForEach(Func<int, int, int> getHeight)
         {
@@ -153,7 +153,7 @@ public sealed class ClipboardActionsTests
             + (ClipboardHelper.Contains<RoomClipboardData>() ? " rooms" : null);
 
     private static void SelectSectors(RoomStructureScenario scenario, RectangleInt2 area)
-        => scenario.Editor.SelectedSectors = Rectangle(area);
+        => scenario.Workspace.Selection.SelectSectors(Rectangle(area));
 
     private static SectorSelection Rectangle(RectangleInt2 area)
         => new() { Region = area };

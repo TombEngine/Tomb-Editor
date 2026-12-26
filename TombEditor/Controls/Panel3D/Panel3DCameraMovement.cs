@@ -8,6 +8,8 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
+using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.Graphics;
@@ -20,7 +22,7 @@ using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int virtualKey);
@@ -98,10 +100,10 @@ namespace TombEditor.Controls.Panel3D
             Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, View.FlyModeMoveSpeed,
                 ModifierKeys, IsKeyPressed));
 
-            var room = RoomAtPosition.Find(_editor.Level, Camera.GetPosition(), _editor.SelectedRoom);
+            var room = RoomAtPosition.Find(_document.Value.Level, Camera.GetPosition(), _selection.Value.Room);
 
             if (room != null)
-                _editor.SelectedRoom = room;
+                SelectRoom(room);
 
             /* Camera rotation handling */
             var cursorPos = PointToClient(PointerState.ScreenPosition);
@@ -227,12 +229,18 @@ namespace TombEditor.Controls.Panel3D
             EnterStaticPreview(preview, "Camera preview active. Press ESC or click to exit.");
         }
 
-        public void UpdateFlybyFramePreview(FlybyCameraInstance flybyCamera)
+        public void ShowPreviewFrame(FlybyCameraInstance camera)
         {
-            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview == null)
+            if (_viewport.CameraPreview == CameraPreviewType.Static)
+                ShowPreviewFrame(FlybyPreview.GetFrameForCamera(camera));
+        }
+
+        public void ShowPreviewFrame(FlybyFrameState frame)
+        {
+            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview is null)
                 return;
 
-            _flybyPreview.SetStaticFrame(Camera, FlybyPreview.GetFrameForCamera(flybyCamera));
+            _flybyPreview.SetStaticFrame(Camera, frame);
             Invalidate();
         }
 
@@ -241,7 +249,7 @@ namespace TombEditor.Controls.Panel3D
             _flybyPreview = preview;
 
             _viewport.SetCameraPreview(CameraPreviewType.Static);
-            _editor.SendMessage(message, PopupType.Info);
+            _notifications.NotifyOrClear(message, PopupType.Info);
 
             Invalidate();
         }
@@ -258,7 +266,7 @@ namespace TombEditor.Controls.Panel3D
             _viewport.SetCameraPreview(CameraPreviewType.None);
 
             if (notifyUser)
-                _editor.SendMessage("Camera preview ended.", PopupType.Info);
+                _notifications.NotifyOrClear("Camera preview ended.", PopupType.Info);
 
             Invalidate();
         }
@@ -270,7 +278,7 @@ namespace TombEditor.Controls.Panel3D
         /// </summary>
         private Vector3 ResolveCameraTarget(CameraInstance cameraInstance)
         {
-            var level = _editor.Level;
+            var level = _document.Value.Level;
             var cameraRoom = cameraInstance.Room;
 
             // Build prioritized search order: camera's room and neighbors first, then remaining rooms

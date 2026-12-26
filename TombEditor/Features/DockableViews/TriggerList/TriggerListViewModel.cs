@@ -6,22 +6,35 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using TombEditor.Commands;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.Dialogs;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.TriggerList;
 
 public sealed record TriggerEntry(TriggerInstance Trigger, string Text, bool IsSetupTrigger);
 
-public partial class TriggerListViewModel : ObservableObject
+internal partial class TriggerListViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    /// <summary>The title in an engine without volumes, where all triggers are of this kind.</summary>
+    public const string DefaultTitle = "Triggers";
+
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<ObjectDeletionCommands> _deletion;
+    private readonly ISettings _settings;
+    private readonly ISectorColoring _coloring;
+    private readonly IPanelActions _actions;
     private bool _suppressEditorSync;
     private bool _disposed;
 
@@ -46,11 +59,11 @@ public partial class TriggerListViewModel : ObservableObject
                 return;
 
             if (value?.Trigger is { } trigger)
-                _editor.SelectedObject = trigger;
+                _selection.Value.SelectObject(trigger);
         }
     }
 
-    private string _title = "Triggers";
+    private string _title = DefaultTitle;
     public string Title
     {
         get => _title;
@@ -61,12 +74,41 @@ public partial class TriggerListViewModel : ObservableObject
     public ICommand EditTriggerCommand { get; }
     public ICommand DeleteTriggersCommand { get; }
 
-    public TriggerListViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="TriggerListViewModel"/> class, which shows the triggers of the selected sectors until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="deletion">Deletes objects after a question.</param>
+    /// <param name="settings">The settings of the editor.</param>
+    /// <param name="coloring">The coloring of the sectors.</param>
+    /// <param name="actions">Gives the commands and opens the window of a trigger.</param>
+    public TriggerListViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<ObjectDeletionCommands> deletion,
+        ISettings settings,
+        ISectorColoring coloring,
+        IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _deletion = deletion;
+        _settings = settings;
+        _coloring = coloring;
+        _actions = actions;
 
-        AddTriggerCommand = HostedCommands.GetCommand("AddTrigger", _editor);
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (panel, _) => panel.ShowTitle())
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.ShowTitle())
+            .On<SectorSelectionChangedMessage>(static (panel, _) => panel.ShowTriggers())
+            .On<RoomSelectionChangedMessage>(static (panel, change) => panel.OnRoomSelectionChanged(change))
+            .On<RoomSectorPropertiesChangedMessage>(static (panel, _) => panel.ShowTriggers())
+            .On<ObjectSelectionChangedMessage>(static (panel, _) => panel.SyncSelection())
+            .On<ObjectChangedMessage>(static (panel, change) => panel.OnObjectChanged(change));
+
+        AddTriggerCommand = actions.GetCommand("AddTrigger");
 
         EditTriggerCommand = new RelayCommand(EditSelected, () => SelectedItem is not null);
         DeleteTriggersCommand = new RelayCommand(DeleteSelected, () => SelectedItem is not null || SelectedItems.Count > 0);
@@ -75,10 +117,10 @@ public partial class TriggerListViewModel : ObservableObject
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
+        if (!_settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
-        _editor.SetSectorColoringPriority(type);
+        _coloring.SetPriority(type);
     }
 
     public void Cleanup()
@@ -86,43 +128,41 @@ public partial class TriggerListViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.InitEvent || obj is Editor.LevelChangedEvent || obj is Editor.GameVersionChangedEvent)
-            Title = _editor.Level?.Settings.Engine.Objects.HasVolumes == true ? "Classic Triggers" : "Triggers";
+    /// <summary>Shows the title of the panel for the engine of the open level. The panel calls it when it listens to the changes of the title.</summary>
+    public void ShowTitle()
+        => Title = _sessions.Current?.Level.Settings.Engine.Objects.HasVolumes == true ? "Classic Triggers" : DefaultTitle;
 
-        if (obj is Editor.SelectedSectorsChangedEvent
-            || obj is Editor.SelectedRoomChangedEvent
-            || obj is Editor.RoomSectorPropertiesChangedEvent)
-        {
-            RefreshList();
-            SyncSelection();
-        }
-        else if (obj is Editor.SelectedObjectChangedEvent)
-        {
-            SyncSelection();
-        }
-        else if (obj is Editor.ObjectChangedEvent objectChanged)
-        {
-            if (objectChanged.Object is TriggerInstance && objectChanged.Object.Room == _editor.SelectedRoom)
-            {
-                RefreshList();
-                SyncSelection();
-            }
-        }
+    private void OnRoomSelectionChanged(RoomSelectionChangedMessage change)
+    {
+        if (change.IsOtherRoom)
+            ShowTriggers();
+    }
+
+    private void OnObjectChanged(ObjectChangedMessage change)
+    {
+        if (change.Object is TriggerInstance && change.Object.Room == _selection.Value.Room)
+            ShowTriggers();
+    }
+
+    private void ShowTriggers()
+    {
+        RefreshList();
+        SyncSelection();
     }
 
     private void RefreshList()
     {
         Triggers.Clear();
 
-        if (_editor.Level is null || !_editor.SelectedSectors.Valid || _editor.SelectedRoom is null)
+        ISelectionService selection = _selection.Value;
+
+        if (!selection.Sectors.Valid || selection.Room is not { } room)
             return;
 
-        SectorRegion region = _editor.SelectedSectors.Region;
+        SectorRegion region = selection.Sectors.Region;
         RectangleInt2 area = region.Bounds;
         var origin = new VectorInt2(-1);
         var collected = new List<TriggerInstance>();
@@ -134,7 +174,7 @@ public partial class TriggerListViewModel : ObservableObject
                 if (!region.Contains(x, z))
                     continue;
 
-                foreach (var trigger in _editor.SelectedRoom.GetSectorTry(x, z)?.Triggers ?? new List<TriggerInstance>())
+                foreach (var trigger in room.GetSectorTry(x, z)?.Triggers ?? new List<TriggerInstance>())
                 {
                     if (collected.Contains(trigger))
                         continue;
@@ -166,7 +206,7 @@ public partial class TriggerListViewModel : ObservableObject
         _suppressEditorSync = true;
         try
         {
-            if (_editor.SelectedObject is TriggerInstance trigger)
+            if (_selection.Value.Object is TriggerInstance trigger)
                 SelectedItem = Triggers.FirstOrDefault(t => t.Trigger == trigger);
             else
                 SelectedItem = null;
@@ -180,18 +220,18 @@ public partial class TriggerListViewModel : ObservableObject
     private void EditSelected()
     {
         if (SelectedItem?.Trigger is { } trigger)
-            ObjectWindows.Edit(_editor, trigger, WPFUtils.GetWindowOwner());
+            _actions.EditObject(trigger, WPFUtils.GetWindowOwner());
     }
 
     private void DeleteSelected()
     {
-        if (_editor.SelectedRoom is null)
+        if (_selection.Value.Room is null)
             return;
 
         var triggers = SelectedItems.Count > 0 ? SelectedItems.Select(item => item.Trigger) : [SelectedItem?.Trigger];
         var toRemove = triggers.OfType<ObjectInstance>().ToList();
         if (toRemove.Count > 0)
-            ObjectDeletionCommands.Delete(_editor, toRemove, WPFUtils.GetWindowOwner());
+            _deletion.Value.Delete(toRemove, WPFUtils.GetWindowOwner());
     }
 
     /// <summary>Re-evaluates the delete command after the list selection changed.</summary>

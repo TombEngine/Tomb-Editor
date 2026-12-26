@@ -18,6 +18,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
     private static readonly IReadOnlyList<ObjectInstance> s_noObjects = Array.Empty<ObjectInstance>();
 
     private readonly IMessenger _messenger;
+    private readonly LevelSession _session;
     private readonly Level _level;
 
     private State _state;
@@ -27,11 +28,12 @@ public sealed class SelectionService : ISelectionService, IDisposable
     /// Initializes a new instance of the <see cref="SelectionService"/> class with the room that the level of the session opens with selected (<see cref="SelectStartRoom"/>) and
     /// nothing else. Creating the service records that room in the level settings (<c>LastSelectedRoom</c>).
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="session">The level session that the selection belongs to.</param>
     public SelectionService(IMessenger messenger, LevelSession session)
     {
         _messenger = messenger;
+        _session = session;
         _level = session.Level;
         _state = State.Initial with { Rooms = FindStartRoom(_level) is { } room ? Array.AsReadOnly(new[] { room }) : s_noRooms };
 
@@ -96,7 +98,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         Volatile.Write(ref _state, current);
         KeepStartRoom(current.Rooms);
-        _messenger.Send(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms));
+        _messenger.SendThroughSession(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms), _session);
 
         if (previous.Sectors != SectorSelection.None)
             _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, SectorSelection.None));
@@ -114,6 +116,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
     {
         if (instance is { Room: null })
             throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
+
+        if (instance is { Room: { } room } && Array.IndexOf(_level.Rooms, room) == -1)
+            throw new ArgumentException("The object to be selected is not part of the level.", nameof(instance));
 
         PickObject(instance, s_noObjects);
     }

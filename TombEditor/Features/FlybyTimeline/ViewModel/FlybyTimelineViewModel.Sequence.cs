@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombEditor.Features.Dialogs;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Notifications;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -13,7 +13,7 @@ using TombLib.Utils;
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
 // Sequence and camera CRUD operations (add, delete, duplicate, move).
-public partial class FlybyTimelineViewModel
+internal partial class FlybyTimelineViewModel
 {
     #region Sequence management
 
@@ -25,7 +25,7 @@ public partial class FlybyTimelineViewModel
     {
         var availableSequences = new HashSet<ushort>(AvailableSequences);
 
-        EngineSpec engine = _editor.Level.Settings.Engine;
+        EngineSpec engine = _level.Level.Settings.Engine;
 
         for (int newIndex = 0; newIndex <= engine.Cameras.MaxFlybySequence; newIndex++)
         {
@@ -40,7 +40,7 @@ public partial class FlybyTimelineViewModel
             return;
         }
 
-        _editor.SendMessage($"All flyby sequences from 0 to {engine.Cameras.MaxFlybySequence} are used, and {engine.Name} has no more.", PopupType.Error);
+        _notifications.NotifyOrClear($"All flyby sequences from 0 to {engine.Cameras.MaxFlybySequence} are used, and {engine.Name} has no more.", PopupType.Error);
     }
 
     /// <summary>
@@ -85,7 +85,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     partial void OnSelectedSequenceChanged(ushort? value)
     {
-        _editor.SelectedFlybySequence = value;
+        _level.PickSequence(value);
 
         _preview.StopPlayback();
         _preview.InvalidateCache();
@@ -162,13 +162,10 @@ public partial class FlybyTimelineViewModel
     [RelayCommand]
     private void AddCamera()
     {
-        if (!SelectedSequence.HasValue || _editor.Level is null)
+        if (!SelectedSequence.HasValue)
             return;
 
-        var room = _editor.SelectedRoom;
-
-        if (room is null)
-            return;
+        Room room = _level.SelectedRoom;
 
         _preview.StopPlayback();
 
@@ -250,7 +247,7 @@ public partial class FlybyTimelineViewModel
             PrepareCamerasForInsertion(cameras, cam.Number);
 
         AddCameraToRoom(room, cam, suppressExternalZoomToFit: true);
-        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, cam, true));
+        undoList.Add(new AddRemoveObjectUndoInstance(_level.History, cam, true));
 
         PushUndoIfAny(undoList);
         FinalizeAddedCamera(cam, zoomToFit: true);
@@ -281,10 +278,10 @@ public partial class FlybyTimelineViewModel
             UseSmoothPause);
 
         cameras[^1].Speed = newSpeed;
-        _editor.ObjectChange(cameras[^1], ObjectChangeType.Change);
+        _level.Announce(cameras[^1], ObjectChangeType.Change);
 
         AddCameraToRoom(room, cam, suppressExternalZoomToFit: true);
-        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, cam, true));
+        undoList.Add(new AddRemoveObjectUndoInstance(_level.History, cam, true));
 
         PushUndoIfAny(undoList);
         FinalizeAddedCamera(cam, zoomToFit: true);
@@ -339,10 +336,10 @@ public partial class FlybyTimelineViewModel
         if (requiresNumberShift)
             PrepareCamerasForInsertion(cameras, insertionNumber);
 
-        _editor.ObjectChange(cameras[prevIndex], ObjectChangeType.Change);
+        _level.Announce(cameras[prevIndex], ObjectChangeType.Change);
 
         AddCameraToRoom(room, cam, suppressExternalZoomToFit: true);
-        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, cam, true));
+        undoList.Add(new AddRemoveObjectUndoInstance(_level.History, cam, true));
 
         PushUndoIfAny(undoList);
         FinalizeAddedCamera(cam, zoomToFit: false);
@@ -358,7 +355,7 @@ public partial class FlybyTimelineViewModel
         ApplyEditorCameraPosition(cam, room);
 
         AddCameraToRoom(room, cam, suppressExternalZoomToFit: true);
-        _editor.UndoManager.PushObjectCreated(cam);
+        _level.History.PushObjectCreated(cam);
 
         FinalizeAddedCamera(cam, zoomToFit: true);
     }
@@ -368,14 +365,14 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void AddCameraToRoom(Room room, FlybyCameraInstance camera, bool suppressExternalZoomToFit)
     {
-        room.AddObject(_editor.Level, camera);
+        room.AddObject(_level.Level, camera);
 
         bool previousSuppressZoomToFit = _suppressNextAddedCameraZoomToFit;
         _suppressNextAddedCameraZoomToFit = suppressExternalZoomToFit;
 
         try
         {
-            _editor.ObjectChange(camera, ObjectChangeType.Add);
+            _level.Announce(camera, ObjectChangeType.Add);
         }
         finally
         {
@@ -388,7 +385,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void ApplyEditorCameraPosition(FlybyCameraInstance cam, Room room)
     {
-        var editorCamera = _editor.ViewportCamera;
+        var editorCamera = _camera.ViewCamera;
 
         if (editorCamera is not null)
         {
@@ -452,7 +449,7 @@ public partial class FlybyTimelineViewModel
                 }
 
                 if (changed)
-                    _editor.ObjectChange(camera, ObjectChangeType.Change);
+                    _level.Announce(camera, ObjectChangeType.Change);
             }
         }
         finally
@@ -479,7 +476,7 @@ public partial class FlybyTimelineViewModel
     /// Opens the window of the given camera.
     /// </summary>
     public void EditCamera(FlybyCameraInstance camera)
-        => ObjectWindows.Edit(_editor, camera, DialogOwner);
+        => _level.Edit(camera, DialogOwner);
 
     /// <summary>
     /// Moves the playhead to the given camera's current timecode.

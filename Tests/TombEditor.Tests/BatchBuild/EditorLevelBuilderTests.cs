@@ -1,5 +1,6 @@
 using System.IO;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.BatchBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Tests.Infrastructure;
@@ -111,9 +112,9 @@ public class EditorLevelBuilderTests
         list.Files.AddRange([good, Path.Combine(_folder, "missing.prj2"), "notes.txt"]);
 
         var output = new StringWriter { NewLine = "\n" };
-        using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+        using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
 
-        BatchExitCode code = new BatchRunner(new EditorLevelBuilder(editor), new BatchReport(output)).Run(list);
+        BatchExitCode code = new BatchRunner(new EditorLevelBuilder(workspace.Get<ILevelOpener>()), new BatchReport(output)).Run(list);
 
         string[] lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
         string compiled = Path.Combine(customFolder, "good.ten");
@@ -159,19 +160,13 @@ public class EditorLevelBuilderTests
 
     private BatchLevelResult Build(string file, out List<string> messages)
     {
-        using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+        using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
         var collected = new List<string>();
-        var builder = new EditorLevelBuilder(editor);
+        var builder = new EditorLevelBuilder(workspace.Get<ILevelOpener>());
 
         messages = collected;
 
         return builder.Build(file, outputFolder: null, new CollectingReporter(collected), CancellationToken.None);
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Send(SendOrPostCallback callback, object? state)
-            => callback(state);
     }
 
     private sealed class CollectingReporter : IProgressReporter

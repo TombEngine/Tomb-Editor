@@ -27,7 +27,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <para>
 /// A checkable item is checked from the rule of its command, and the rule is applied again after every click: a toggle that is clicked flips by itself before the command runs, and a command that
-/// changes nothing (the mode that is already active) would leave the item with the wrong mark, because no event of the editor tells it otherwise.
+/// changes nothing (the mode that is already active) would leave the item with the wrong mark, because no message tells it otherwise.
 /// </para>
 /// </remarks>
 public sealed class EditorSurfaceBindings

@@ -8,21 +8,20 @@ using System.Numerics;
 using System.Text;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Lighting;
-using TombLib.LevelData.Lighting;
 
 namespace TombEditor.Commands.LightingAssistant;
 
 /// <summary>
 /// The Queries of the lighting assistant (<see cref="ILightingAssistantServices"/>): thin commands over <see cref="RoomLightEstimate"/>, <see cref="RoomLightCheck"/> and
-/// <see cref="RoomLightMap"/>, which check the arguments, put the measures in percent and add the commands and addresses that act on them. The service holds no state: it reads the
-/// level of the accessor when a query runs.
+/// <see cref="RoomLightMap"/>, which check the arguments, put the measures in percent and add the commands and addresses that act on them. The service belongs to
+/// one level session.
 /// </summary>
-/// <param name="editor">Gives the editor whose level the queries read.</param>
-public sealed class LightingAssistantServices(EditorAccessor editor) : ILightingAssistantServices
+/// <param name="session">The level session whose level the queries read.</param>
+public sealed class LightingAssistantServices(LevelSession session) : ILightingAssistantServices
 {
     private static readonly LightingLimits s_limits = new(
         Percent(LightingThresholds.TooDark),
@@ -30,7 +29,7 @@ public sealed class LightingAssistantServices(EditorAccessor editor) : ILighting
         Percent(LightingThresholds.SuggestedDepth));
 
     private Level Level
-        => editor.Current.Level;
+        => session.Level;
 
     /// <inheritdoc />
     public RoomLightLevelsResult Levels(RoomLightLevelsArguments arguments)

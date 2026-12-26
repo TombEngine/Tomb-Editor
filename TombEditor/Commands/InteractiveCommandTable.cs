@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombEditor.Composition;
 
 namespace TombEditor.Commands;
 
@@ -9,10 +10,16 @@ namespace TombEditor.Commands;
 /// its group (<see cref="RoomInteractiveCommands.AddTo"/>), and the static constructor of the table passes it this table.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The table sorts its entries by type with a stable sort, so the entries of a family keep the order in which the family adds them, wherever the family is added among the others: the keyboard
 /// layout dialog and the default hotkeys list the commands of a type in that order.
+/// </para>
+/// <para>
+/// The class that holds the body of a command is a service of the level session. An entry names it, and the table asks the session that is open for it each time the command runs: the table is built
+/// once for the program, without an open level, and must not keep the class of a level that closed.
+/// </para>
 /// </remarks>
-internal sealed class InteractiveCommandTable
+internal class InteractiveCommandTable
 {
     private readonly Action<string, string, CommandType, Action<CommandArgs>> _add;
 
@@ -23,7 +30,13 @@ internal sealed class InteractiveCommandTable
     public InteractiveCommandTable(Action<string, string, CommandType, Action<CommandArgs>> add)
         => _add = add;
 
-    /// <summary>Adds a command to the table.</summary>
+    /// <summary>Gives this table to a family whose commands have their bodies in one class, so that its entries need not name the class.</summary>
+    /// <typeparam name="TCommands">The class of the bodies, a service of the level session.</typeparam>
+    /// <returns>The table of the family.</returns>
+    public InteractiveCommandTable<TCommands> For<TCommands>() where TCommands : class
+        => new(_add);
+
+    /// <summary>Adds a command whose body needs no service of the level session, such as one that opens a window.</summary>
     /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
     /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
     /// <param name="type">The family of the command.</param>
@@ -31,4 +44,66 @@ internal sealed class InteractiveCommandTable
     /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
     public void Add(string name, string friendlyName, CommandType type, Action<CommandArgs> body)
         => _add(name, friendlyName, type, body);
+
+    /// <summary>Adds a command whose body is in a service of the level session.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
+    /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
+    /// <param name="type">The family of the command.</param>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
+    public void Add<TCommands>(string name, string friendlyName, CommandType type, Action<TCommands, CommandArgs> body) where TCommands : class
+        => _add(name, friendlyName, type, Body(body));
+
+    /// <summary>Gives a body the service of the level session that it is in, for a command that another class adds.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <returns>The body that the table takes.</returns>
+    public static Action<CommandArgs> Body<TCommands>(Action<TCommands, CommandArgs> body) where TCommands : class
+        => args => body(Get<TCommands>(args), args);
+
+    /// <summary>Gives a body the service of the level session that it is in, for a command that another class adds and that passes on what it is about.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <typeparam name="T">The type of what the command is about.</typeparam>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <returns>The body that the family of the command takes.</returns>
+    public static Action<CommandArgs, T> Body<TCommands, T>(Action<TCommands, CommandArgs, T> body) where TCommands : class
+        => (args, subject) => body(Get<TCommands>(args), args, subject);
+
+    /// <summary>Gives a body the service of the level session that it is in, for a command that another class adds and that passes on what it is about.</summary>
+    /// <typeparam name="TCommands">The class of the body.</typeparam>
+    /// <typeparam name="T1">The type of the first thing that the command is about.</typeparam>
+    /// <typeparam name="T2">The type of the second one.</typeparam>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <returns>The body that the family of the command takes.</returns>
+    public static Action<CommandArgs, T1, T2> Body<TCommands, T1, T2>(Action<TCommands, CommandArgs, T1, T2> body) where TCommands : class
+        => (args, first, second) => body(Get<TCommands>(args), args, first, second);
+
+    /// <summary>Gives a question to the user the service of the level session that it is in, for a command that another class adds and that goes on with the answer.</summary>
+    /// <typeparam name="TCommands">The class that asks.</typeparam>
+    /// <typeparam name="T">The type of what the question is about.</typeparam>
+    /// <typeparam name="TAnswer">The type of the answer.</typeparam>
+    /// <param name="ask">Asks the user, with the class of the level that is open when it runs.</param>
+    /// <returns>The question that the family of the command takes.</returns>
+    public static Func<CommandArgs, T, TAnswer> Question<TCommands, T, TAnswer>(Func<TCommands, CommandArgs, T, TAnswer> ask) where TCommands : class
+        => (args, subject) => ask(Get<TCommands>(args), args, subject);
+
+    private static TCommands Get<TCommands>(CommandArgs args) where TCommands : class
+        => CommandServices.Get<TCommands>(args);
+}
+
+/// <summary>The interactive command table for a family whose commands have their bodies in one class (<see cref="InteractiveCommandTable.For"/>).</summary>
+/// <typeparam name="TCommands">The class of the bodies, a service of the level session.</typeparam>
+/// <param name="add">Adds an entry to the table: the name, the friendly name, the type and the body.</param>
+internal sealed class InteractiveCommandTable<TCommands>(Action<string, string, CommandType, Action<CommandArgs>> add) : InteractiveCommandTable(add)
+    where TCommands : class
+{
+    /// <summary>Adds a command whose body is in the class of the family.</summary>
+    /// <param name="name">The name: the id that the menu, the toolbar, the keys and the command host use.</param>
+    /// <param name="friendlyName">The title that the menu and the keyboard layout dialog show.</param>
+    /// <param name="type">The family of the command.</param>
+    /// <param name="body">What the command does, with the class of the level that is open when it runs.</param>
+    /// <exception cref="InvalidOperationException">The table holds a command of that name already.</exception>
+    public void Add(string name, string friendlyName, CommandType type, Action<TCommands, CommandArgs> body)
+        => Add<TCommands>(name, friendlyName, type, body);
 }

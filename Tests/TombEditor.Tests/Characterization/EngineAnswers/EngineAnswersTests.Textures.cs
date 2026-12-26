@@ -3,10 +3,10 @@ using TombEditor.Controls;
 using TombEditor.Features.Dialogs.BumpMaps;
 using TombEditor.Features.Dialogs.FootStepSounds;
 using TombEditor.Features.DockableViews.TexturePanel;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Features.AnimatedTextures;
 
@@ -26,7 +26,7 @@ public partial class EngineAnswersTests
 
         object? Panel(TRVersion.Game engine, Func<TexturePanelViewModel, object?> read, Action<LevelSettings>? change = null)
         {
-            var panel = new TexturePanelViewModel(bench.Editor);
+            var panel = bench.Workspace.MakePanel<TexturePanelViewModel>();
 
             try
             {
@@ -58,8 +58,8 @@ public partial class EngineAnswersTests
         table.Ask("texture panel: the button of the footstep sounds is enabled", engine => Panel(engine, static panel => panel.IsTextureSoundsEnabled));
         table.Ask("texture panel: the button of the bump maps is enabled", engine => Panel(engine, static panel => panel.IsBumpMapsEnabled));
         table.Ask("texture panel: the materials are shown", engine => Panel(engine, static panel => panel.IsMaterialsVisible));
-        table.Ask("window of the footstep sounds: the sounds", engine => new FootStepSoundsWindowViewModel(null, bench.Open(engine).Editor).SoundTypes);
-        table.Ask("window of the bump maps: the levels", engine => new BumpMapsWindowViewModel(null, bench.Open(engine).Editor).Levels);
+        table.Ask("window of the footstep sounds: the sounds", engine => bench.Open(engine).Workspace.MakeWindow<FootStepSoundsWindowViewModel>().SoundTypes);
+        table.Ask("window of the bump maps: the levels", engine => bench.Open(engine).Workspace.MakeWindow<BumpMapsWindowViewModel>().Levels);
 
         foreach (TextureFootStep.Type sound in new[] { TextureFootStep.Type.Stone, TextureFootStep.Type.Custom2, TextureFootStep.Type.Custom3, TextureFootStep.Type.Custom8 })
             table.Ask($"textures.set-footstep {sound}", engine => bench.Open(engine).Command("textures.set-footstep", new { area = new { texture = 0, area = FirstTile }, sound }));
@@ -87,8 +87,8 @@ public partial class EngineAnswersTests
     {
         object? Window(TRVersion.Game engine, Func<AnimatedTexturesWindowViewModel, object?> read)
         {
-            using var context = new TombEditorAnimatedTexturesContext(bench.Open(engine).Editor);
-            var window = new AnimatedTexturesWindowViewModel(context, new WpfTextureMapView());
+            using var context = bench.Open(engine).Workspace.MakeTool<TombEditorAnimatedTexturesContext>();
+            var window = new AnimatedTexturesWindowViewModel(context, new WpfTextureMapView().Reading(bench.Workspace));
 
             try
             {

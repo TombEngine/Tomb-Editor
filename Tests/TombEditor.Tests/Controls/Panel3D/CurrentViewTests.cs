@@ -8,11 +8,12 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
-using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Documents;
+using TombEditor.FlybyCameras;
 using TombEditor.Navigation;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Viewport;
 using TombLib;
@@ -54,10 +55,10 @@ public sealed class CurrentViewTests
     public void TheMiddleNamesTheFaceWithItsPointItsDistanceAndItsTexture()
         => WithView((rig, panel) =>
         {
-            Room room = rig.Editor.SelectedRoom;
+            Room room = rig.Workspace.Room;
             var texture = new LevelTexture();
 
-            rig.Editor.Level.Settings.Textures.Add(texture);
+            rig.Workspace.Level.Settings.Textures.Add(texture);
             room.Sectors[3, 4].SetFaceTexture(SectorFace.Floor, FaceTextures.Tile with { Texture = texture });
             Aim(panel, new Vector3(3.5f * Sector, 1024.0f, 2.5f * Sector), new Vector3(3.5f * Sector, 0.0f, 4.5f * Sector));
 
@@ -88,7 +89,7 @@ public sealed class CurrentViewTests
     public void ASlopeADiagonalStepAndTheStepOfAWallAreNamedAsTheOtherCommandsNameThem()
         => WithView((rig, panel) =>
         {
-            Room room = rig.Editor.SelectedRoom;
+            Room room = rig.Workspace.Room;
 
             // A slope up to the north, a diagonal step whose corner at the higher x and the lower z is higher, and a step of the west wall.
             room.Sectors[5, 5].Floor.SetHeight(SectorEdge.XnZp, 512);
@@ -127,8 +128,8 @@ public sealed class CurrentViewTests
     public void AnOpenPortalIsSeenThrough_AndASurfaceInAPortalNamesTheFaceBehindIt()
         => WithView((rig, panel) =>
         {
-            Level level = rig.Editor.Level;
-            Room room = rig.Editor.SelectedRoom;
+            Level level = rig.Workspace.Level;
+            Room room = rig.Workspace.Room;
 
             var pool = new Room(level, room.NumXSectors, room.NumZSectors, Vector3.One, "Pool") { Position = room.Position - new VectorInt3(0, room.GetHighestCorner(), 0) };
 
@@ -137,7 +138,7 @@ public sealed class CurrentViewTests
             room.AddObject(level, portal);
             room.BuildGeometry();
             pool.BuildGeometry();
-            rig.Editor.RoomListChange();
+            rig.Workspace.Document.AnnounceRoomListChange();
             panel.ShowPortals = true;
 
             var bottom = new Vector3(11.5f * Sector, pool.WorldPos.Y, 11.5f * Sector);
@@ -153,7 +154,7 @@ public sealed class CurrentViewTests
             portal.FindOppositePortal(room).Opacity = PortalOpacity.TraversableFaces;
             room.BuildGeometry();
             pool.BuildGeometry();
-            rig.Editor.ObjectChange(portal, ObjectChangeType.Change);
+            rig.Workspace.Document.AnnounceObjectChange(portal, ObjectChangeType.Change);
 
             SeenPlace surface = Read(rig).Middle;
             Assert.AreEqual(0, GetFace(surface).Room);
@@ -177,7 +178,7 @@ public sealed class CurrentViewTests
         => WithView((rig, panel) =>
         {
             Aim(panel, new Vector3(3.5f * Sector, 1024.0f, 2.5f * Sector), new Vector3(3.5f * Sector, 0.0f, 4.5f * Sector));
-            rig.Editor.SelectedRoom.Properties.Hidden = true;
+            rig.Workspace.Room.Properties.Hidden = true;
             Assert.AreEqual(SeenKind.Face, Read(rig).Middle.First, "The option is off: a hidden room is drawn and picked as any other.");
 
             panel.DisablePickingForHiddenRooms = true;
@@ -191,13 +192,13 @@ public sealed class CurrentViewTests
     public void AnObjectInFrontIsNamedWithTheFaceBehindIt_AndReadingItSelectsNothing()
         => WithView((rig, panel) =>
         {
-            Editor editor = rig.Editor;
-            Room room = editor.SelectedRoom;
+            Workspace workspace = rig.Workspace;
+            Room room = workspace.Room;
             var target = new Vector3(6.5f * Sector, 512.0f, 6.5f * Sector);
             var camera = new CameraInstance { Position = target };
 
-            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
-            room.AddObject(editor.Level, camera);
+            workspace.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
+            room.AddObject(workspace.Level, camera);
             panel.ShowOtherObjects = true;
             Aim(panel, new Vector3(6.5f * Sector, 1024.0f, 3.5f * Sector), target);
 
@@ -208,7 +209,7 @@ public sealed class CurrentViewTests
             Assert.AreSame(camera, ObjectAt(room, middle.Object.Summary.Index));
             Assert.IsTrue(middle.Object.Distance < GetFace(middle).Distance);
             Assert.IsTrue(GetFace(middle).Face is SectorFace.Floor or SectorFace.Wall_NegativeZ_Middle, GetFace(middle).Face.ToString());
-            Assert.IsNull(editor.SelectedObject);
+            Assert.IsNull(workspace.Selection.Object);
 
             panel.ShowOtherObjects = false;
             Assert.AreEqual(SeenKind.Face, Read(rig).Middle.First, "An object that is not drawn is not seen.");
@@ -218,12 +219,12 @@ public sealed class CurrentViewTests
     public void AGhostBlockKeepsItsSelectedCorner()
         => WithView((rig, panel) =>
         {
-            Editor editor = rig.Editor;
-            Room room = editor.SelectedRoom;
+            Workspace workspace = rig.Workspace;
+            Room room = workspace.Room;
             var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(6, 6) };
 
-            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
-            room.AddObject(editor.Level, ghost);
+            workspace.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
+            room.AddObject(workspace.Level, ghost);
             panel.ShowGhostBlocks = true;
             ghost.SelectHandle(true, SectorEdge.XnZp, SurfaceHalf.Main);
             SectorEdge? corner = ghost.SelectedCorner;
@@ -235,7 +236,7 @@ public sealed class CurrentViewTests
             Assert.AreEqual(corner, ghost.SelectedCorner, "Only a click takes the selected corner away.");
 
             // The handles of a selected ghost block are objects of the view too, and looking at one does not take it.
-            editor.SelectedObject = ghost;
+            workspace.Selection.SelectObject(ghost);
             Vector3 other = ghost.GetHandlePosition(true, SectorEdge.XpZn, SurfaceHalf.Main);
             ghost.SelectHandle(true, SectorEdge.XnZp, SurfaceHalf.Main);
             Aim(panel, other + new Vector3(0.0f, 700.0f, -2500.0f), other);
@@ -299,7 +300,7 @@ public sealed class CurrentViewTests
 
             Aim(panel, new Vector3(9.5f * Sector, 1500.0f, 9.5f * Sector), new Vector3(12.5f * Sector, 0.0f, 12.5f * Sector));
             panel.ToggleCameraPreview(true);
-            rig.Editor.CameraPreviewScrub(FlybyFrameState.FromDegrees(position, 90.0f, 20.0f, 15.0f, 70.0f, 0.0f, 0.0f, 0.0f, DofMode.None));
+            rig.Workspace.Get<ICameraRequests>().ShowPreviewFrame(FlybyFrameState.FromDegrees(position, 90.0f, 20.0f, 15.0f, 70.0f, 0.0f, 0.0f, 0.0f, DofMode.None));
             panel.UpdateDisplayedCamera();
 
             SeenCamera camera = Read(rig).Camera;
@@ -360,7 +361,7 @@ public sealed class CurrentViewTests
 
             // The camera turns to another place, and an edit follows: the ray of the pointer stays the ray of then.
             Aim(panel, new Vector3(12.5f * Sector, 1500.0f, 12.5f * Sector), new Vector3(14.5f * Sector, 0.0f, 14.5f * Sector));
-            rig.Editor.RoomTextureChange(rig.Editor.SelectedRoom);
+            rig.Workspace.Document.AnnounceRoomTextureChange(rig.Workspace.Room);
             CurrentViewResult moved = Read(rig);
             Assert.IsNotNull(moved.Rest?.From);
             Assert.IsTrue(moved.Rest.ViewChanged);
@@ -369,7 +370,7 @@ public sealed class CurrentViewTests
             Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(moved.Rest.Place)));
             Assert.AreEqual((14, 14, SectorFace.Floor), NameOf(GetFace(moved.Middle)));
 
-            rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+            rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
             panel.UpdateDisplayedCamera();
             Assert.IsNull(Read(rig).Pointer, "The places of another level mean nothing.");
         });
@@ -410,8 +411,8 @@ public sealed class CurrentViewTests
     public void AFocusAnswersThePivotAndTheDistanceThatTheReadAnswers()
         => WithView((rig, panel) =>
         {
-            rig.Editor.Settings.SetAsync(ViewportSettings.AnimateCameraOnRelocation, false).Wait();
-            FocusResult focus = rig.Provider.GetRequiredService<INavigationServices>().Focus(new FocusArguments(0, new SectorRect(4, 4, 6, 6)));
+            rig.Workspace.Settings.SetAsync(ViewportSettings.AnimateCameraOnRelocation, false).Wait();
+            FocusResult focus = rig.Workspace.Get<INavigationServices>().Focus(new FocusArguments(0, new SectorRect(4, 4, 6, 6)));
             panel.UpdateDisplayedCamera();
             SeenCamera camera = Read(rig).Camera;
 
@@ -424,18 +425,18 @@ public sealed class CurrentViewTests
     public void AReadMovesNothingOfTheUser_AndRunsAsAnAgentRunsIt()
         => WithView((rig, panel) =>
         {
-            Editor editor = rig.Editor;
-            using var host = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IViewReader>(panel));
+            Workspace workspace = rig.Workspace;
+            using var host = GroupHostRig.Create(workspace, configure: services => services.AddSingleton<IViewReader>(panel));
             var events = new List<string>();
 
             Aim(panel, new Vector3(3.5f * Sector, 1024.0f, 2.5f * Sector), new Vector3(3.5f * Sector, 0.0f, 4.5f * Sector));
-            editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 2, 3) };
-            SectorSelection selection = editor.SelectedSectors;
+            workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(1, 1, 2, 3) });
+            SectorSelection selection = workspace.Selection.Sectors;
             Vector3 position = panel.Camera.GetPosition();
             var target = panel.Camera.Target;
-            bool undo = editor.UndoManager.UndoPossible;
+            bool undo = workspace.Undo.UndoPossible;
 
-            editor.EditorEventRaised += change => events.Add(change.GetType().Name);
+            workspace.Hear(change => events.Add(change.GetType().Name));
 
             CommandRunResult result = host.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(NavigationCommandIds.Current, "{\"points\": [{\"x\": 0.25, \"y\": 0.75}]}")).GetAwaiter().GetResult();
 
@@ -443,10 +444,10 @@ public sealed class CurrentViewTests
             Assert.AreEqual((3, 4, SectorFace.Floor), NameOf(GetFace(result.ReadValue<CurrentViewResult>()!.Middle)));
             Assert.AreEqual(0, result.Attachments.Count, "A picture is large, so it comes only when it is asked for.");
             CollectionAssert.AreEqual(Array.Empty<string>(), events);
-            Assert.AreEqual(selection, editor.SelectedSectors);
-            Assert.IsNull(editor.SelectedObject);
+            Assert.AreEqual(selection, workspace.Selection.Sectors);
+            Assert.IsNull(workspace.Selection.Object);
             Assert.AreEqual((position, target), (panel.Camera.GetPosition(), panel.Camera.Target));
-            Assert.AreEqual(undo, editor.UndoManager.UndoPossible);
+            Assert.AreEqual(undo, workspace.Undo.UndoPossible);
         });
 
     [TestMethod]
@@ -477,8 +478,8 @@ public sealed class CurrentViewTests
         WithView((rig, panel) =>
         {
             using var device = new VkDevice(WindowSystem.Headless);
-            Editor editor = rig.Editor;
-            Room room = editor.SelectedRoom;
+            Workspace workspace = rig.Workspace;
+            Room room = workspace.Room;
             ImageC red = ImageC.CreateNew(64, 64);
 
             red.Fill(new ColorC(255, 0, 0));
@@ -487,12 +488,12 @@ public sealed class CurrentViewTests
 
             try
             {
-                var texture = new LevelTexture(editor.Level.Settings, file);
+                var texture = new LevelTexture(workspace.Level.Settings, file);
 
-                editor.Level.Settings.Textures.Add(texture);
+                workspace.Level.Settings.Textures.Add(texture);
                 room.Sectors[6, 7].SetFaceTexture(SectorFace.Floor, FaceTextures.Tile with { Texture = texture });
                 room.BuildGeometry();
-                editor.Mode = EditorMode.FaceEdit;
+                workspace.Modes.SwitchMode(EditorMode.FaceEdit);
                 Aim(panel, new Vector3(5.5f * Sector, 1500.0f, 4.5f * Sector), new Vector3(5.5f * Sector, 0.0f, 6.5f * Sector));
 
                 // The pixel of the middle of the red floor.
@@ -570,13 +571,7 @@ public sealed class CurrentViewTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel(
-                rig.Provider.GetRequiredService<ILevelSessionHost>(),
-                rig.Provider.GetRequiredService<IViewportService>(),
-                rig.Provider.GetRequiredService<ISectorColoring>(),
-                rig.Provider.GetRequiredService<CameraRequests>(),
-                rig.Provider.GetRequiredService<ViewReader>(),
-                static (_, _) => { });
+            using LevelPanel panel = ViewportRig.CreatePanel(rig);
 
             var window = new Window { Content = panel, Width = 320, Height = 320, Left = -10000, ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
 
@@ -584,9 +579,9 @@ public sealed class CurrentViewTests
             {
                 window.Show();
                 panel.ResetCamera(forceNewCamera: true);
-                rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
-                rig.Editor.SelectedRoom.BuildGeometry();
-                rig.Editor.Mode = EditorMode.Geometry;
+                rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+                rig.Workspace.Room.BuildGeometry();
+                rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
                 panel.ShowPortals = false;
                 panel.ShowAllRooms = false;
                 panel.DisablePickingForHiddenRooms = false;

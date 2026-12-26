@@ -1,7 +1,8 @@
 using System.Numerics;
 using System.Windows;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
@@ -27,7 +28,7 @@ public class ClipboardDataTests
         SectorsClipboardData copy = ThroughBytes(new SectorsClipboardData(room, new RectangleInt2(2, 3, 3, 3)));
 
         Assert.AreEqual((2, 1), (copy.Width, copy.Height));
-        Assert.AreEqual(room.Sectors[2, 3].Floor, copy.GetSectors()[0, 0].Floor);
+        Assert.AreEqual(room.Sectors[2, 3].Floor, copy.GetSectors([])[0, 0].Floor);
     }
 
     [TestMethod]
@@ -52,17 +53,17 @@ public class ClipboardDataTests
     [TestMethod]
     public void AFlybyCameraPastedIntoAnotherRoomContinuesItsSequence()
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        Room other = AddRoom(editor.Level);
-        AddFlyby(editor.Level, editor.SelectedRoom, 0);
-        FlybyCameraInstance copied = AddFlyby(editor.Level, editor.SelectedRoom, 1);
+        using Workspace workspace = Workspace.Create();
+        Room other = AddRoom(workspace.Level);
+        AddFlyby(workspace.Level, workspace.Room, 0);
+        FlybyCameraInstance copied = AddFlyby(workspace.Level, workspace.Room, 1);
 
-        editor.SelectedFlybySequence = copied.Sequence;
-        editor.SelectedObject = copied;
-        ObjectClipboardData clipboard = ThroughBytes(new ObjectClipboardData(editor));
+        workspace.Picks.SelectFlybySequence(copied.Sequence);
+        workspace.Selection.SelectObject(copied);
+        ObjectClipboardData clipboard = ThroughBytes(workspace.Get<LevelClipboard>().Copy(workspace.Selected<ObjectInstance>()));
 
-        var first = (FlybyCameraInstance)Paste(clipboard, editor, other);
-        var second = (FlybyCameraInstance)Paste(clipboard, editor, other);
+        var first = (FlybyCameraInstance)Paste(clipboard, workspace, other);
+        var second = (FlybyCameraInstance)Paste(clipboard, workspace, other);
 
         Assert.AreEqual((copied.Sequence, 2), (first.Sequence, first.Number));
         Assert.AreEqual((copied.Sequence, 3), (second.Sequence, second.Number));
@@ -73,24 +74,24 @@ public class ClipboardDataTests
     [TestMethod]
     public void ATriggerWhoseTargetWasDeletedAfterTheCopyIsPastedWithoutATarget()
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        FlybyCameraInstance target = AddFlyby(editor.Level, editor.SelectedRoom, 0);
+        using Workspace workspace = Workspace.Create();
+        FlybyCameraInstance target = AddFlyby(workspace.Level, workspace.Room, 0);
         var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.FlyByCamera, Target = target };
 
-        editor.SelectedRoom.AddObject(editor.Level, trigger);
-        editor.SelectedObject = trigger;
-        ObjectClipboardData clipboard = ThroughBytes(new ObjectClipboardData(editor));
+        workspace.Room.AddObject(workspace.Level, trigger);
+        workspace.Selection.SelectObject(trigger);
+        ObjectClipboardData clipboard = ThroughBytes(workspace.Get<LevelClipboard>().Copy(workspace.Selected<ObjectInstance>()));
 
-        _ = editor.SelectedRoom.RemoveObject(editor.Level, target);
+        _ = workspace.Room.RemoveObject(workspace.Level, target);
 
-        var pasted = (TriggerInstance)clipboard.MergeGetSingleObject(editor);
+        var pasted = workspace.Get<LevelClipboard>().MakeObject(clipboard) as TriggerInstance ?? throw new AssertFailedException("The clipboard holds no trigger.");
 
-        new TriggerPlacing(editor).Place(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), [pasted]);
+        workspace.Get<TriggerPlacing>().Place(workspace.Room, new RectangleInt2(2, 2, 3, 3), [pasted]);
 
         Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
         Assert.IsNull(pasted.Target);
         StringAssert.Contains(pasted.ToString(), "<None>");
-        CollectionAssert.Contains(editor.SelectedRoom.Sectors[2, 2].Triggers, pasted);
+        CollectionAssert.Contains(workspace.Room.Sectors[2, 2].Triggers, pasted);
     }
 
     [TestMethod]
@@ -98,19 +99,19 @@ public class ClipboardDataTests
     {
         ObjectClipboardData clipboard;
 
-        using (Editor source = UndoTestSupport.CreateEditor())
+        using (Workspace source = Workspace.Create())
         {
-            FlybyCameraInstance first = AddFlyby(source.Level, source.SelectedRoom, 4);
-            FlybyCameraInstance second = AddFlyby(source.Level, source.SelectedRoom, 5);
+            FlybyCameraInstance first = AddFlyby(source.Level, source.Room, 4);
+            FlybyCameraInstance second = AddFlyby(source.Level, source.Room, 5);
             var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
-            source.SelectedRoom.AddObject(source.Level, light);
-            source.UndoManager.Selection.SelectObjects([light, second, first]);
-            clipboard = ThroughBytes(new ObjectClipboardData(source));
+            source.Room.AddObject(source.Level, light);
+            source.Undo.Selection.SelectObjects([light, second, first]);
+            clipboard = ThroughBytes(source.Get<LevelClipboard>().Copy(source.Selected<ObjectInstance>()));
         }
 
-        using Editor target = UndoTestSupport.CreateEditor();
-        Room room = target.SelectedRoom;
-        target.SelectedFlybySequence = 3;
+        using Workspace target = Workspace.Create();
+        Room room = target.Room;
+        target.Picks.SelectFlybySequence(3);
         AddFlyby(target.Level, room, 0);
 
         var group = (ObjectGroup)Paste(clipboard, target, room);
@@ -120,10 +121,10 @@ public class ClipboardDataTests
         CollectionAssert.AreEquivalent(new[] { (3, 1), (3, 2) }, group.OfType<FlybyCameraInstance>().Select(static camera => ((int)camera.Sequence, (int)camera.Number)).ToArray());
         Assert.AreEqual(4, room.Objects.Count);
 
-        target.UndoManager.Undo();
+        target.Undo.Undo();
 
         Assert.AreEqual(1, room.Objects.Count);
-        Assert.IsFalse(target.UndoManager.UndoPossible);
+        Assert.IsFalse(target.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -134,21 +135,21 @@ public class ClipboardDataTests
         ObjectClipboardData camera;
         RoomClipboardData rooms;
 
-        using (Editor source = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG))
+        using (Workspace source = Workspace.Create(TRVersion.Game.TRNG))
         {
-            source.SelectedObject = AddFlyby(source.Level, source.SelectedRoom, 0);
-            ((FlybyCameraInstance)source.SelectedObject).ScriptId = 7;
-            camera = ThroughBytes(new ObjectClipboardData(source));
-            rooms = ThroughBytes(new RoomClipboardData(source, Vector2.Zero));
+            source.Selection.SelectObject(AddFlyby(source.Level, source.Room, 0));
+            source.Selected<FlybyCameraInstance>().ScriptId = 7;
+            camera = ThroughBytes(source.Get<LevelClipboard>().Copy(source.Selected<ObjectInstance>()));
+            rooms = ThroughBytes(source.Get<LevelClipboard>().CopyRooms(Vector2.Zero));
         }
 
-        using Editor target = UndoTestSupport.CreateEditor(game);
+        using Workspace target = Workspace.Create(game);
 
-        var pasted = (FlybyCameraInstance)Paste(camera, target, target.SelectedRoom);
+        var pasted = (FlybyCameraInstance)Paste(camera, target, target.Room);
 
-        rooms.MergeInto(target, new VectorInt2(20, 0));
+        target.Get<LevelClipboard>().AddRooms(rooms, new VectorInt2(20, 0));
 
-        FlybyCameraInstance inRoom = target.SelectedRoom.Objects.OfType<FlybyCameraInstance>().Single();
+        FlybyCameraInstance inRoom = target.Room.Objects.OfType<FlybyCameraInstance>().Single();
 
         Assert.AreNotSame(pasted, inRoom);
         Assert.AreEqual((hasIds, hasIds), (pasted.ScriptId is not null, inRoom.ScriptId is not null));
@@ -159,8 +160,8 @@ public class ClipboardDataTests
     {
         RoomClipboardData clipboard;
 
-        using (Editor source = UndoTestSupport.CreateEditor())
-            clipboard = new RoomClipboardData(source, new Vector2(3, 4));
+        using (Workspace source = Workspace.Create())
+            clipboard = source.Get<LevelClipboard>().CopyRooms(new Vector2(3, 4));
 
         RoomClipboardData copy = ThroughBytes(clipboard);
 
@@ -168,9 +169,9 @@ public class ClipboardDataTests
         Assert.AreNotEqual(0, copy.ContourLines.Count);
         CollectionAssert.AreEqual(clipboard.ContourLines.ToArray(), copy.ContourLines.ToArray());
 
-        using Editor target = UndoTestSupport.CreateEditor();
+        using Workspace target = Workspace.Create();
 
-        copy.MergeInto(target, new VectorInt2(20, 0));
+        target.Get<LevelClipboard>().AddRooms(copy, new VectorInt2(20, 0));
 
         Assert.AreEqual(2, target.Level.ExistingRooms.Count);
     }
@@ -180,41 +181,41 @@ public class ClipboardDataTests
     {
         byte[] bytes;
 
-        using (Editor source = UndoTestSupport.CreateEditor())
+        using (Workspace source = Workspace.Create())
         {
-            Sector sector = source.SelectedRoom.Sectors[4, 5];
+            Sector sector = source.Room.Sectors[4, 5];
             sector.Type = SectorType.Wall;
             sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
             sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
-            source.SelectedRoom.AddObject(source.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(4, 5), Floor = new SectorSurface { XpZn = Level.FullClickHeight } });
-            bytes = ClipboardHelper.ToBytes(new RoomClipboardData(source, Vector2.Zero));
+            source.Room.AddObject(source.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(4, 5), Floor = new SectorSurface { XpZn = Level.FullClickHeight } });
+            bytes = ClipboardHelper.ToBytes(source.Get<LevelClipboard>().CopyRooms(Vector2.Zero));
         }
 
-        using (Editor current = UndoTestSupport.CreateEditor())
+        using (Workspace current = Workspace.Create())
         {
-            Assert.IsNull(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(current, new VectorInt2(20, 0)));
-            Assert.IsTrue(current.SelectedRoom.Sectors[4, 5].GhostBlock.HasOffsets);
+            Assert.IsNull(current.Get<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(20, 0)));
+            Assert.IsTrue(current.Room.Sectors[4, 5].GhostBlock.HasOffsets);
         }
 
         // An older version does not write the chunk of such a ghost block. Here it has a name that no version knows.
         bytes[bytes.AsSpan().IndexOf("TeGhostDiag"u8)] = (byte)'X';
 
-        using Editor target = UndoTestSupport.CreateEditor();
-        string? repair = ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(target, new VectorInt2(20, 0));
+        using Workspace target = Workspace.Create();
+        string? repair = target.Get<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(20, 0));
 
         StringAssert.Contains(repair, "ghost blocks on diagonal walls");
         StringAssert.Contains(repair, "[4, 5]");
-        Assert.IsFalse(target.SelectedRoom.Sectors[4, 5].GhostBlock.HasOffsets);
+        Assert.IsFalse(target.Room.Sectors[4, 5].GhostBlock.HasOffsets);
     }
 
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>
         => ClipboardHelper.FromBytes<T>(ClipboardHelper.ToBytes(data)) ?? throw new InvalidOperationException("The bytes hold no data.");
 
-    private static ObjectInstance Paste(ObjectClipboardData clipboard, Editor editor, Room room)
+    private static ObjectInstance Paste(ObjectClipboardData clipboard, Workspace workspace, Room room)
     {
-        ObjectInstance instance = clipboard.MergeGetSingleObject(editor);
+        ObjectInstance instance = workspace.Get<LevelClipboard>().MakeObject(clipboard) ?? throw new AssertFailedException("The clipboard makes no object.");
 
-        ObjectPlacement.Place(editor, instance, room, new VectorInt2(4, 4));
+        workspace.Get<ObjectPlacement>().Place(instance, room, new VectorInt2(4, 4));
 
         return instance;
     }

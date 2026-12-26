@@ -6,27 +6,31 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
-using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Lighting;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Lights;
 
 /// <summary>
-/// The cores of the Lights command group (see <see cref="ILightServices"/>). The service holds no state: it reads the editor of the accessor when a method runs.
+/// The cores of the Lights command group (see <see cref="ILightServices"/>). The service belongs to one level session.
 /// </summary>
-/// <param name="editor">Gives the editor.</param>
-/// <param name="objects">Finds the rooms and the objects that the arguments name.</param>
-public sealed class LightServices(EditorAccessor editor, IObjectServices objects) : ILightServices
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="settings">Gives the options of the user.</param>
+/// <param name="lighting">Updates the lighting of rooms.</param>
+/// <param name="lookup">Finds the objects and the rooms that the arguments name.</param>
+public sealed class LightServices(LevelSession session, EditorUndoManager history, ILevelDocument document, ISettings settings, ILevelLighting lighting, ObjectLookup lookup) : ILightServices
 {
-    private Editor Current
-        => editor.Current;
-
     private Level Level
-        => Current.Level;
+        => session.Level;
 
     private TRVersion.Game Version
         => Level.Settings.GameVersion;
@@ -34,7 +38,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
     /// <inheritdoc />
     public LightResult Add(AddLightArguments arguments)
     {
-        Room room = objects.ResolveRoom(arguments.Room);
+        Room room = lookup.ResolveRoom(arguments.Room);
 
         LightSettingsRules.CheckFinite(arguments.Height, "height");
         Vector3 floor = FindOpenFloor(room, arguments.X, arguments.Z);
@@ -48,7 +52,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         light.Position = floor + new Vector3(0.0f, arguments.Height, 0.0f);
 
         AddToRoom(room, light);
-        Current.UpdateRoomLighting(room);
+        lighting.UpdateRoom(room);
 
         return Describe(light, ["type", "position", .. LightSettingsRules.Differences(new LightInstance(arguments.Type), light)]);
     }
@@ -68,12 +72,10 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         if (position == light.Position)
             return Describe(light, []);
 
-        Editor current = Current;
-
-        current.UndoManager.PushObjectTransformed(light);
+        history.PushObjectTransformed(light);
         light.Position = position;
-        current.UpdateRoomLighting(room);
-        current.ObjectChange(light, ObjectChangeType.Change);
+        lighting.UpdateRoom(room);
+        document.AnnounceObjectChange(light, ObjectChangeType.Change);
 
         return Describe(light, ["position"]);
     }
@@ -95,7 +97,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         List<string> changed = Change(light, arguments.Type, arguments.Settings);
 
         if (changed.Count > 0)
-            Current.UpdateRoomLighting(RoomOf(light));
+            lighting.UpdateRoom(RoomOf(light));
 
         return Describe(light, changed);
     }
@@ -106,19 +108,18 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         Room[] rooms = ResolveRooms(arguments.Rooms);
         Vector3 color = RoomAmbientLight.ForVersion(LightSettingsRules.CheckColor(arguments.Color, "color"), Version);
         Room[] changing = [.. rooms.Where(room => room.Properties.AmbientLight != color)];
-        Editor current = Current;
 
         if (changing.Length > 0)
         {
-            current.UndoManager.PushRoomPropertiesChanged(changing);
+            history.PushRoomPropertiesChanged(changing);
 
             foreach (Room room in changing)
                 room.Properties.AmbientLight = color;
 
-            current.UpdateRoomsLighting(changing);
+            lighting.UpdateRooms(changing);
 
             foreach (Room room in changing)
-                current.RoomPropertiesChange(room);
+                document.AnnounceRoomPropertiesChange(room);
         }
 
         RoomAmbientEntry[] entries = [.. rooms.Select(room => new RoomAmbientEntry(Slot(room), ToColor(room.Properties.AmbientLight), changing.Contains(room)))];
@@ -154,7 +155,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
             entries.Add((room, added, true, []));
         }
 
-        Current.UpdateRoomsLighting(entries.Where(static entry => entry.Added || entry.Changed.Count > 0).Select(static entry => entry.Room));
+        lighting.UpdateRooms(entries.Where(static entry => entry.Added || entry.Changed.Count > 0).Select(static entry => entry.Room));
 
         var book = new ObjectAddressBook(Level);
         RoomSunEntry[] answer = [.. entries.Select(entry => new RoomSunEntry(Slot(entry.Room), entry.Added, EntryOf(book, entry.Sun), entry.Changed))];
@@ -166,11 +167,10 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
     public RelightResult Relight(RelightArguments arguments)
     {
         Room[] rooms = arguments.Rooms is null ? [.. Level.ExistingRooms] : ResolveRooms(arguments.Rooms);
-        Editor current = Current;
 
-        current.RelightRooms(rooms);
+        lighting.Relight(rooms);
 
-        return new RelightResult([.. rooms.Select(Slot).Order()], current.Settings.Get(ViewportSettings.HighQualityLightPreview));
+        return new RelightResult([.. rooms.Select(Slot).Order()], settings.Get(ViewportSettings.HighQualityLightPreview));
     }
 
     // The sun light of a room, or null when it has none; a room with more than one is refused, because the command would not know which one to change.
@@ -196,27 +196,23 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         if (changed.Count == 0)
             return changed;
 
-        Editor current = Current;
-
-        current.UndoManager.PushObjectPropertyChanged(light);
+        history.PushObjectPropertyChanged(light);
         LightSettingsRules.Apply(light, type, settings);
-        current.ObjectChange(light, ObjectChangeType.Change);
+        document.AnnounceObjectChange(light, ObjectChangeType.Change);
 
         return changed;
     }
 
     private void AddToRoom(Room room, LightInstance light)
     {
-        Editor current = Current;
-
-        room.AddObject(current.Level, light);
-        current.ObjectChange(light, ObjectChangeType.Add);
-        current.UndoManager.PushObjectCreated(light);
+        room.AddObject(Level, light);
+        document.AnnounceObjectChange(light, ObjectChangeType.Add);
+        history.PushObjectCreated(light);
     }
 
     private LightInstance ResolveLight(ObjectTarget target)
     {
-        ObjectInstance instance = objects.Resolve(target);
+        ObjectInstance instance = lookup.Resolve(target);
 
         return instance as LightInstance ?? throw new CommandInvalidArgumentsException($"The object is a {ObjectList.KindOf(instance)}, not a light; lights.list gives the addresses of the lights.");
     }
@@ -226,7 +222,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
         if (slots.Count == 0)
             throw new CommandInvalidArgumentsException("Give at least one room.");
 
-        return [.. slots.Distinct().Select(objects.ResolveRoom)];
+        return [.. slots.Distinct().Select(lookup.ResolveRoom)];
     }
 
     private static Room RoomOf(LightInstance light)

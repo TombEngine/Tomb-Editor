@@ -7,7 +7,7 @@ namespace TombEditor.Viewport;
 /// </summary>
 /// <remarks>
 /// The 3D view sets the fly mode and the preview as it enters and leaves them; a part of the editor that wants them asks the view through <see cref="ICameraRequests"/>. A change
-/// is committed first and then announced on the messenger of the editor (<see cref="FlyModeChangedMessage"/>, <see cref="CameraPreviewChangedMessage"/>,
+/// is committed first and then announced on the messenger of the program (<see cref="FlyModeChangedMessage"/>, <see cref="CameraPreviewChangedMessage"/>,
 /// <see cref="SelectionHiddenChangedMessage"/>), once per change and never for a value equal to the one before. The values can be read on any thread; the changes are made on
 /// the UI thread, and the recipients run on it.
 /// </remarks>

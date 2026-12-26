@@ -4,74 +4,96 @@ using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.ResizeRoom;
+using TombEditor.Features.DockableViews;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
 
 namespace TombEditor.Features.ContextMenus;
 
-internal static class SelectedGeometryWpfContextMenu
+/// <summary>The menu of the selected sectors of the 3D view.</summary>
+/// <param name="selection">The selection of the open level.</param>
+/// <param name="placement">Puts new objects on a sector.</param>
+/// <param name="placementCommands">The placement commands, which move Lara.</param>
+/// <param name="objects">Selects objects.</param>
+/// <param name="objectCommands">Renames and moves objects.</param>
+/// <param name="clipboard">The object of the clipboard.</param>
+/// <param name="crop">Crops a room.</param>
+/// <param name="rooms">Splits a room.</param>
+/// <param name="actions">Runs interactive commands.</param>
+internal sealed class SelectedGeometryWpfContextMenu(
+    ICurrent<ISelectionService> selection,
+    ICurrent<ObjectPlacement> placement,
+    ICurrent<ObjectPlacementCommands> placementCommands,
+    ICurrent<ObjectSelectionCommands> objects,
+    ICurrent<ObjectInteractiveCommands> objectCommands,
+    ObjectClipboard clipboard,
+    ICurrent<RoomCropDialog> crop,
+    ICurrent<RoomInteractiveCommands> rooms,
+    IPanelActions actions)
 {
-    public static ContextMenu Show(Editor editor, IWindowOwner owner, Room targetRoom,
-                                   RectangleInt2 targetArea, VectorInt2 targetSector,
-                                   UIElement? target)
+    public ContextMenu Show(IWindowOwner owner, Room targetRoom,
+                            RectangleInt2 targetArea, VectorInt2 targetSector,
+                            UIElement? target)
     {
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Paste object", "General/paste",
-            () => ObjectPlacement.Paste(editor, targetRoom, targetSector),
+            () => clipboard.Paste(targetRoom, targetSector),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
         menu.Items.Add(Item("Select objects", null,
-            () => ObjectInteractiveCommands.SelectInArea(editor, editor.SelectedSectors)));
+            () => objects.Value.SelectInArea(selection.Value.Sectors)));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Move Lara", null,
-            () => ObjectInteractiveCommands.MoveLara(editor, targetRoom, targetSector)));
+            () => placementCommands.Value.MoveLara(targetRoom, targetSector)));
 
         menu.Items.Add(Item("Move Object", "General/target",
             () =>
             {
-                if (editor.SelectedObject is PositionBasedObjectInstance obj)
-                    ObjectInteractiveCommands.MoveToSector(editor, obj, targetRoom, targetSector);
+                if (selection.Value.Object is PositionBasedObjectInstance obj)
+                    objectCommands.Value.MoveToSector(obj, targetRoom, targetSector);
             },
-            enabled: editor.SelectedObject is PositionBasedObjectInstance
-                     && editor.SelectedObject is not ObjectGroup));
+            enabled: selection.Value.Object is PositionBasedObjectInstance and not ObjectGroup));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Add trigger", null,
-            () => HostedCommands.GetCommand("AddTrigger", editor).Execute(null)));
+            () => actions.GetCommand("AddTrigger").Execute(null)));
         menu.Items.Add(Item("Add portal", null,
-            () => HostedCommands.GetCommand("AddPortal", editor).Execute(null)));
+            () => actions.GetCommand("AddPortal").Execute(null)));
 
         menu.Items.Add(Sep());
 
         menu.Items.Add(Item("Detach floor halves", null,
-            () => HostedCommands.GetCommand("DetachFloorHalves", editor).Execute(null)));
+            () => actions.GetCommand("DetachFloorHalves").Execute(null)));
         menu.Items.Add(Item("Join floor halves", null,
-            () => HostedCommands.GetCommand("JoinFloorHalves", editor).Execute(null)));
+            () => actions.GetCommand("JoinFloorHalves").Execute(null)));
         menu.Items.Add(Item("Detach ceiling halves", null,
-            () => HostedCommands.GetCommand("DetachCeilingHalves", editor).Execute(null)));
+            () => actions.GetCommand("DetachCeilingHalves").Execute(null)));
         menu.Items.Add(Item("Join ceiling halves", null,
-            () => HostedCommands.GetCommand("JoinCeilingHalves", editor).Execute(null)));
+            () => actions.GetCommand("JoinCeilingHalves").Execute(null)));
 
         menu.Items.Add(Sep());
 
-        menu.Items.Add(Item("Add camera",            "Objects/Camera",          () => ObjectPlacement.Place(editor, new CameraInstance(), targetRoom, targetSector)));
-        menu.Items.Add(FlybyCameraItem(editor, targetRoom, targetSector));
-        menu.Items.Add(Item("Add sink",              "Objects/tornado",         () => ObjectPlacement.Place(editor, new SinkInstance(), targetRoom, targetSector)));
-        menu.Items.Add(Item("Add sound source",      "Objects/speaker",         () => ObjectPlacement.Place(editor, new SoundSourceInstance(), targetRoom, targetSector)));
-        menu.Items.Add(Item("Add imported geometry", "Objects/custom-geometry", () => ObjectPlacement.Place(editor, new ImportedGeometryInstance(), targetRoom, targetSector)));
-        menu.Items.Add(Item("Add memo",              "Objects/Memo",            () => ObjectPlacement.Place(editor, new MemoInstance(), targetRoom, targetSector)));
+        menu.Items.Add(Item("Add camera",            "Objects/Camera",          () => placement.Value.Place(new CameraInstance(), targetRoom, targetSector)));
+        menu.Items.Add(FlybyCameraItem(placement, targetRoom, targetSector));
+        menu.Items.Add(Item("Add sink",              "Objects/tornado",         () => placement.Value.Place(new SinkInstance(), targetRoom, targetSector)));
+        menu.Items.Add(Item("Add sound source",      "Objects/speaker",         () => placement.Value.Place(new SoundSourceInstance(), targetRoom, targetSector)));
+        menu.Items.Add(Item("Add imported geometry", "Objects/custom-geometry", () => placement.Value.Place(new ImportedGeometryInstance(), targetRoom, targetSector)));
+        menu.Items.Add(Item("Add memo",              "Objects/Memo",            () => placement.Value.Place(new MemoInstance(), targetRoom, targetSector)));
 
         menu.Items.Add(Sep());
 
-        menu.Items.Add(Item("Crop room",  "General/crop", () => RoomCropDialog.Crop(editor, targetRoom, targetArea, owner)));
-        menu.Items.Add(Item("Split room", "Actions/Split", () => RoomInteractiveCommands.For(editor).Split(owner)));
+        menu.Items.Add(Item("Crop room",  "General/crop", () => crop.Value.Crop(targetRoom, targetArea, owner)));
+        menu.Items.Add(Item("Split room", "Actions/Split", () => rooms.Value.Split(owner)));
 
         Open(menu, target);
         return menu;

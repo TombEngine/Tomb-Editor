@@ -2,10 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.QuickPick;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Features.CommandPalette;
 using TombEditor.Tests.Composition;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Palette;
 
@@ -23,8 +22,8 @@ public class CommandPaletteTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create(TRVersion.Game.TR4);
+            using var rig = GroupHostRig.Create(workspace, localized: true);
             var palette = rig.Services.GetRequiredService<PaletteHost>();
 
             Dictionary<string, QuickPickItem> items = List(palette);
@@ -45,8 +44,8 @@ public class CommandPaletteTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+            using var rig = GroupHostRig.Create(workspace, localized: true);
             var palette = rig.Services.GetRequiredService<PaletteHost>();
 
             Dictionary<string, QuickPickItem> items = List(palette);
@@ -63,8 +62,8 @@ public class CommandPaletteTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TR4);
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create(TRVersion.Game.TR4);
+            using var rig = GroupHostRig.Create(workspace, localized: true);
             var palette = rig.Services.GetRequiredService<PaletteHost>();
 
             // The editor has no files mode, so the empty prefix must not be left with an empty list.
@@ -82,17 +81,17 @@ public class CommandPaletteTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace, localized: true);
             var palette = rig.Services.GetRequiredService<PaletteHost>();
 
-            Assert.AreNotEqual(EditorMode.Map2D, editor.Mode);
+            Assert.AreNotEqual(EditorMode.Map2D, workspace.Modes.Mode);
 
             palette.Open(PaletteModes.Commands, "switch to 2D map");
             UiPump.WaitUntil(() => palette.Controller.State.Rows.FirstOrDefault(static row => row.Item is not null)?.Item?.Key == "Switch2DMode", "the command for the 2D map to lead the list");
 
             Assert.IsTrue(Accept(palette));
-            UiPump.WaitUntil(() => editor.Mode == EditorMode.Map2D, "the command to run on the editor");
+            UiPump.WaitUntil(() => workspace.Modes.Mode == EditorMode.Map2D, "the command to run on the editor");
             Assert.IsFalse(palette.IsOpen, "Accepting closes the palette.");
         });
     }

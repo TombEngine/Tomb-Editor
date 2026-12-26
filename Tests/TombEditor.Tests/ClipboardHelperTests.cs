@@ -1,6 +1,7 @@
 using System.IO;
+using Moq;
 using TestSupport;
-using TombEditor.Tests.Undo;
+using TombEditor.Notifications;
 using TombLib.Utils;
 
 namespace TombEditor.Tests;
@@ -15,18 +16,11 @@ public class ClipboardHelperTests
     [DataRow(false, 1)]
     public void ACopyThatAnotherProgramPrevents_IsAnsweredAndSaid(bool copied, int warnings)
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        var messages = new List<Editor.MessageEvent>();
+        var notifications = new Mock<INotificationService>();
 
-        editor.EditorEventRaised += raised =>
-        {
-            if (raised is Editor.MessageEvent message)
-                messages.Add(message);
-        };
-
-        Assert.AreEqual(copied, ClipboardHelper.TryCopyText(editor, "text", _ => copied));
-        Assert.AreEqual(warnings, messages.Count);
-        Assert.IsTrue(messages.TrueForAll(static message => message.Type is PopupType.Warning));
+        Assert.AreEqual(copied, ClipboardHelper.TryCopyText(notifications.Object, "text", _ => copied));
+        notifications.Verify(static service => service.Notify(It.IsAny<string>(), PopupType.Warning, false), Times.Exactly(warnings));
+        notifications.VerifyNoOtherCalls();
     }
 
     [TestMethod]

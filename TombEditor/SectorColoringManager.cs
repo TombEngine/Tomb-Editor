@@ -24,14 +24,11 @@ public sealed class SectorColoringManager : ISectorColoring, IDisposable
     private readonly IMessenger _messenger;
     private readonly DispatcherTimer _transitionAnimator = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
-    /// <summary>The legacy event of a step of an animated change, which the editor raises from <see cref="SectorColoringChangedMessage"/> for the views that listen to its events.</summary>
-    public sealed class ChangeSectorColoringInfoEvent : IEditorEvent { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorColoringManager"/> class with the colors of the settings.
     /// </summary>
     /// <param name="settings">The settings, which hold the colors of the view.</param>
-    /// <param name="messenger">The messenger of the editor, on which each step of an animation is announced.</param>
+    /// <param name="messenger">The messenger, on which each step of an animation is announced.</param>
     public SectorColoringManager(ISettings settings, IMessenger messenger)
     {
         _settings = settings;

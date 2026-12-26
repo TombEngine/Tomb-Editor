@@ -3,16 +3,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Windows.Input;
-using TombEditor.Commands;
+using TombEditor.Events;
+using TombEditor.Picks;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.DockableViews.PalettePanel;
 
-public partial class PaletteViewModel : ObservableObject
+internal partial class PaletteViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ISettings _settings;
 
     [ObservableProperty] private bool _isTextureSamplingMode;
     [ObservableProperty] private bool _canResetPalette;
@@ -25,42 +29,42 @@ public partial class PaletteViewModel : ObservableObject
 
     private IReadOnlyList<ColorC>? _lastTexturePalette;
 
-    public PaletteViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="PaletteViewModel"/> class, which tells what the buttons of the palette can do until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="settings">The settings, with the source of the colors.</param>
+    /// <param name="actions">The interactive commands.</param>
+    public PaletteViewModel(ViewMessages messages, ISettings settings, IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += EditorEventRaised;
+        _messages = messages;
+        _settings = settings;
 
-        ResetPaletteCommand = HostedCommands.GetCommand("ResetPalette", _editor);
-        SampleFromTexturesCommand = HostedCommands.GetCommand("SamplePaletteFromTextures", _editor);
-        EditObjectColorCommand = HostedCommands.GetCommand("EditObjectColor", _editor);
+        messages.For(this)
+            .On<ObjectSelectionChangedMessage>(static (panel, change) => panel.CanEditColor = change.Current.CanBeColored())
+            .On<LevelTextureShownMessage>(static (panel, change) => panel.OnLevelTextureShown(change))
+            .On<SettingsAppliedMessage>(static (panel, _) => panel.UpdateControlState());
+
+        ResetPaletteCommand = actions.GetCommand("ResetPalette");
+        SampleFromTexturesCommand = actions.GetCommand("SamplePaletteFromTextures");
+        EditObjectColorCommand = actions.GetCommand("EditObjectColor");
 
         UpdateControlState();
     }
 
     public void Cleanup()
-        => _editor.EditorEventRaised -= EditorEventRaised;
+        => _messages.Stop(this);
 
-    private void EditorEventRaised(IEditorEvent obj)
+    private void OnLevelTextureShown(LevelTextureShownMessage change)
     {
-        if (obj is Editor.SelectedObjectChangedEvent selectedObjChanged)
-            CanEditColor = selectedObjChanged.Current.CanBeColored();
-
-        if (obj is Editor.SelectedLevelTextureChangedSetEvent textureChanged)
-        {
-            var palette = textureChanged.Texture?.Image.Palette;
-            _lastTexturePalette = palette is null ? null : [.. palette];
-            UpdateControlState();
-        }
-
-        if (obj is Editor.ConfigurationChangedEvent)
-            UpdateControlState();
+        var palette = change.Texture?.Image.Palette;
+        _lastTexturePalette = palette is null ? null : [.. palette];
+        UpdateControlState();
     }
 
     public IReadOnlyList<ColorC>? GetLastTexturePalette() => _lastTexturePalette;
 
     private void UpdateControlState()
     {
-        bool useTexture = _editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode);
+        bool useTexture = _settings.Get(UiStateSettings.PaletteTextureSamplingMode);
 
         IsTextureSamplingMode = useTexture;
         CanResetPalette = !useTexture;
