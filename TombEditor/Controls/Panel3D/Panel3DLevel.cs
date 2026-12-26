@@ -36,6 +36,9 @@ internal partial class Panel3D
 
         _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
         _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
+
+        if (_levelRenderer.HasUnfinishedLight)
+            Invalidate();
     }
 
     // Nobody watches the textures while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
@@ -116,6 +119,7 @@ internal partial class Panel3D
             bilinearFilter: BilinearFilter,
             showBrushTextures: view.Brush.ShowTextures,
             showRealTintForObjects: ShowRealTintForObjects,
+            showRoomLightsOnObjects: ShowRoomLightsOnObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f,

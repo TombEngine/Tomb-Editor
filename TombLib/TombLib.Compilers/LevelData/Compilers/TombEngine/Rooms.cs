@@ -141,7 +141,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
             newRoom.Vertices = mesh.Vertices;
             newRoom.Polygons = mesh.Polygons;
 
-            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
+            ConvertPortals(room, newRoom);
+            AddMirrors(room);
             ConvertSectors(room, newRoom);
             ConvertStatics(room, newRoom);
             ConvertLights(room, newRoom);
@@ -400,144 +401,35 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
         }
 
-        private void ConvertPortals(Room room, IEnumerable<PortalInstance> portals, TombEngineRoom newRoom)
+        private void ConvertPortals(Room room, TombEngineRoom newRoom)
         {
-            foreach (var portal in portals)
+            foreach ((PortalInstance portal, PortalQuad quad) in TombEngineRoomPortals.Of(room))
             {
-                if (portal.Direction is PortalDirection.Floor or PortalDirection.Ceiling)
-                    ConvertFloorCeilingPortal(room, portal, newRoom.Portals);
-                else
-                    ConvertWallPortal(room, portal, newRoom.Portals);
-            }
-
-            MergePortals(newRoom);
-        }
-
-        private void ConvertWallPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
-        {
-            PortalQuad quad = PortalBuilder.WallQuad(room, portal);
-            AddPortal(portal, quad, outPortals);
-
-            if (portal.Effect == PortalEffectType.ClassicMirror)
-                AddMirror(room, portal, quad);
-        }
-
-        private void AddPortal(PortalInstance portal, PortalQuad quad, List<TombEnginePortal> outPortals)
-        {
-            var portalToAdd = new TombEnginePortal
-            {
-                AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
-                Vertices = quad.Vertices,
-                Normal = quad.Normal,
-                Direction = portal.Direction
-            };
-
-            _portalRemapping.TryAdd(portalToAdd, portal);
-            outPortals.Add(portalToAdd);
-        }
-
-        // Joins the portals of the room to one adjoining room through one wall, the floor or the ceiling into one portal over the box that holds them
-        // all. A joined floor or ceiling portal is level, at the lowest point of a floor and the highest point of a ceiling, so its normal points straight
-        // up or down: TombEngine tests a portal for facing the camera with its normal and its first corner.
-        private void MergePortals(TombEngineRoom room)
-        {
-            var mergedPortals = new List<TombEnginePortal>();
-
-            foreach (TombEnginePortal portalToMerge in room.Portals)
-            {
-                int index = mergedPortals.FindIndex(merged => merged.AdjoiningRoom == portalToMerge.AdjoiningRoom && merged.Direction == portalToMerge.Direction);
-
-                if (index < 0)
+                var portalToAdd = new TombEnginePortal
                 {
-                    mergedPortals.Add(portalToMerge);
+                    AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
+                    Vertices = quad.Vertices,
+                    Normal = quad.Normal,
+                    Direction = portal.Direction
+                };
+
+                _portalRemapping.TryAdd(portalToAdd, portal);
+                newRoom.Portals.Add(portalToAdd);
+            }
+        }
+
+        private void AddMirrors(Room room)
+        {
+            foreach (PortalInstance portal in PortalBuilder.PortalsInSectorOrder(room))
+            {
+                if (portal.Effect != PortalEffectType.ClassicMirror)
                     continue;
-                }
 
-                TombEnginePortal mergedPortal = mergedPortals[index];
-
-                int xMin = Math.Min(portalToMerge.Vertices.Min(v => v.X), mergedPortal.Vertices.Min(v => v.X));
-                int yTop = Math.Min(portalToMerge.Vertices.Min(v => v.Y), mergedPortal.Vertices.Min(v => v.Y));
-                int zMin = Math.Min(portalToMerge.Vertices.Min(v => v.Z), mergedPortal.Vertices.Min(v => v.Z));
-                int xMax = Math.Max(portalToMerge.Vertices.Max(v => v.X), mergedPortal.Vertices.Max(v => v.X));
-                int yBottom = Math.Max(portalToMerge.Vertices.Max(v => v.Y), mergedPortal.Vertices.Max(v => v.Y));
-                int zMax = Math.Max(portalToMerge.Vertices.Max(v => v.Z), mergedPortal.Vertices.Max(v => v.Z));
-
-                switch (portalToMerge.Direction)
-                {
-                    case PortalDirection.WallPositiveX:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMax);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMin);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMin);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMax);
-                        break;
-
-                    case PortalDirection.WallNegativeX:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMin);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMax);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMax);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMin);
-                        break;
-
-                    case PortalDirection.WallPositiveZ:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMax);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMax);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMax);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMax);
-                        break;
-
-                    case PortalDirection.WallNegativeZ:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
-                        break;
-
-                    case PortalDirection.Floor:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yBottom, zMax);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yBottom, zMax);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
-                        SetNormal(ref mergedPortal, new VectorInt3(0, -1, 0));
-                        break;
-
-                    case PortalDirection.Ceiling:
-                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
-                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
-                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yTop, zMax);
-                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yTop, zMax);
-                        SetNormal(ref mergedPortal, new VectorInt3(0, 1, 0));
-                        break;
-                }
-
-                mergedPortals[index] = mergedPortal;
+                if (portal.Direction is PortalDirection.Floor or PortalDirection.Ceiling)
+                    AddFloorCeilingMirrors(room, portal, s_portalBuilder.FloorCeilingPlanes(room, portal), portal.Direction == PortalDirection.Ceiling);
+                else
+                    AddMirror(room, portal, PortalBuilder.WallQuad(room, portal));
             }
-
-            room.Portals = mergedPortals;
-        }
-
-        // Gives a compiled portal another normal and keeps the editor portal it stands for findable under it.
-        private void SetNormal(ref TombEnginePortal portal, VectorInt3 normal)
-        {
-            if (portal.Normal == normal)
-                return;
-
-            _portalRemapping.TryGetValue(portal, out PortalInstance? instance);
-            portal.Normal = normal;
-
-            if (instance is not null)
-                _portalRemapping.TryAdd(portal, instance);
-        }
-
-        private void ConvertFloorCeilingPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
-        {
-            bool isCeiling = portal.Direction == PortalDirection.Ceiling;
-            List<PortalPlaneArea> planes = s_portalBuilder.FloorCeilingPlanes(room, portal);
-
-            foreach (PortalPlaneArea planeArea in planes)
-                AddPortal(portal, s_portalBuilder.FloorCeilingQuad(room, planeArea, isCeiling), outPortals);
-
-            if (portal.Effect == PortalEffectType.ClassicMirror)
-                AddFloorCeilingMirrors(room, portal, planes, isCeiling);
         }
 
         // TombEngine draws every reflected object once for each mirror of the room and does not clip a mirror to its area, so a

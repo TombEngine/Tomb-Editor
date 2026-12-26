@@ -122,12 +122,13 @@ internal sealed class TombEngineRoomMesh
         {
             Vector3 position = MathC.HomogenousTransform(mesh.VertexPositions[i], transform);
             Vector3 normal = MathC.HomogenousTransform(mesh.VertexNormals[i], rotation);
+            Vector3 shade = ObjectLight.ShadeOfTombEngineStatic(mesh, i, merge);
             (float glow, float move) = MergedEffectsOf(mesh, merge, i);
 
             Vertices.Add(new TombEngineVertex
             {
                 Position = LevelPositionOf(position),
-                Color = MergedColorOf(instance, mesh, merge, i, position, normal),
+                Color = LevelCompilerTombEngine.NormalizeColorRange(ObjectLight.OfTombEngineStatic(_room, instance, merge, shade, position, normal)),
                 Normal = normal,
                 Glow = glow,
                 Move = move
@@ -141,15 +142,6 @@ internal sealed class TombEngineRoomMesh
             if (mesh.Polys[i].Texture.DoubleSided)
                 AddMergedPolygon(mesh.Polys[i], firstVertex, fronts[i]);
         }
-    }
-
-    private Vector3 MergedColorOf(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge, int index, Vector3 position, Vector3 normal)
-    {
-        bool hasShade = mesh.HasColors && !merge.ClearShades && !merge.InterpretShadesAsEffect;
-        Vector3 shade = hasShade ? mesh.VertexColors[index] : Vector3.One;
-        Vector3 ambientLight = merge.TintAsAmbient ? instance.Color : instance.Color * _room.Properties.AmbientLight;
-
-        return LightAt(position, normal, forImportedGeometry: false, ambientLight * shade);
     }
 
     private static (float Glow, float Move) MergedEffectsOf(WadMesh mesh, AutoStaticMeshMergeEntry merge, int index)
@@ -251,20 +243,7 @@ internal sealed class TombEngineRoomMesh
             Position = LevelPositionOf(position),
             Normal = normal,
             DoubleSided = isBack,
-            Color = ImportedColorOf(geometry, vertex.Color, position, normal)
-        };
-    }
-
-    private Vector3 ImportedColorOf(ImportedGeometryInstance geometry, Vector3 vertexColor, Vector3 position, Vector3 normal)
-    {
-        Vector3 ambientLight = _room.Properties.AmbientLight * geometry.Color;
-
-        return geometry.LightingModel switch
-        {
-            ImportedGeometryLightingModel.VertexColors => LevelCompilerTombEngine.NormalizeColorRange(vertexColor * geometry.Color),
-            ImportedGeometryLightingModel.CalculateFromLightsInRoom => LightAt(position, normal, forImportedGeometry: true, ambientLight),
-            ImportedGeometryLightingModel.TintAsAmbient => LevelCompilerTombEngine.NormalizeColorRange(geometry.Color),
-            _ => LevelCompilerTombEngine.NormalizeColorRange(ambientLight)
+            Color = LevelCompilerTombEngine.NormalizeColorRange(ObjectLight.OfImported(_room, geometry, vertex.Color, position, normal))
         };
     }
 
@@ -288,9 +267,6 @@ internal sealed class TombEngineRoomMesh
 
     private Vector3 LevelPositionOf(Vector3 position)
         => new(position.X, -(position.Y + _room.WorldPos.Y), position.Z);
-
-    private Vector3 LightAt(Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-        => LevelCompilerTombEngine.NormalizeColorRange(MergedGeometryLight.Sum(_room, position, normal, forImportedGeometry, ambientColor * 128)) * (1.0f / 128.0f);
 
     // Adds a face that counts for the normals of its vertices.
     private TombEnginePolygon AddFace(int[] vertices, FaceTexture texture, BlendMode blendMode, int material)

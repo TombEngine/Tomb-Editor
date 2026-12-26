@@ -101,6 +101,7 @@
                 <MenuItem editor:EditorMenu.Command="DrawWhiteTextureLightingOnly" />
                 <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
                 <MenuItem editor:EditorMenu.Command="AnimateTextures" />
+                <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
             </MenuItem>
 
             <MenuItem Header="Rooms">

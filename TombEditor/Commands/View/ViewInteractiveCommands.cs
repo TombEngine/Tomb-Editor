@@ -67,6 +67,7 @@ internal sealed class ViewInteractiveCommands(
         table.Add("BilinearFilter", "Toggle bilinear filtering", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.BilinearFilter));
         table.Add("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowLightingWhiteTextureOnly));
         table.Add("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRealTintForObjects));
+        table.Add("ShowRoomLightsOnObjects", "Show room lights on objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomLightsOnObjects));
         table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
         table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowAllRooms));

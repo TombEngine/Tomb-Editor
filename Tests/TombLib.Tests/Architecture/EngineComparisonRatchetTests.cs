@@ -35,6 +35,7 @@ public sealed class EngineComparisonRatchetTests
         ("TombEditor.Core/LevelBuild/LevelCompilation.cs", 1, "The choice of the compiler."),
         ("TombEditor/LevelResources/LevelWadFiles.cs", 4, "The engine that a level gets from its wads."),
         ("TombEditor/TombLauncher.cs", 4, "How each engine is started."),
+        ("TombLib/TombLib.Compilers/LevelData/Compilers/CompilerChoice.cs", 1, "The choice of the compiler whose light is shown in a view."),
         ("TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/PathfindingRules.cs", 1, "The choice of the generator of the boxes."),
         ("TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/Preview/EnemyZoneNotes.cs", 1, "How far the enemies of TR1 drop, which nothing but the text of a note needs."),
         ("TombLib/TombLib.Data/LevelData/Analysis/WadValidation/WadAnimationChecks.cs", 1, "The words that a key frame takes in the level file of TR1, which the check measures as the compiler writes them."),

@@ -347,11 +347,9 @@ references](agents) list; the entries below are wider than one command.
   tile; the refusal does not say whether the 2D map is open or the window is minimized.
 - The answer after a preview that kept nothing says `levelChanged: true`, and `edit.session-summary` lists the steps of another connection as
   those of the one that asks (run 13, 15).
-- **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
-  a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
-  (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
-  are missing in both. The formula could follow the engine; the rest needs a picture from the game (see
-  [feature-proposals.md](feature-proposals.md)).
+- **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms as the
+  engine shows it. Shadows, ambient occlusion, fog, reflections and the post-processing of the game are missing in both; they need a
+  picture from the game (see [feature-proposals.md](feature-proposals.md)).
 - `rooms.resize` past a wall portal leaves the portal inside the room, as the window does; `level.check` finds it.
 - `level.check` reads a level with every flip map off. `level.playability` and the queries of `space.*` can turn some on.
 - **Checks that were left out** of `level.check`, since they would find what is ordinary. No level of a real game was there to try them on:
@@ -412,7 +410,7 @@ The most useful first. Nothing of it is begun.
   it builds such a room again.
 - **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
 - **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
-  [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+  [feature-proposals.md](feature-proposals.md). For merged ones they are built (`RenderScene.ShowRoomLightsOnObjects`), but the pictures of `view.look` do not use them yet.
 - **`build.slope` through a corner**: take diagonal walls along and move their open halves with the slope.
 - **Tiles that belong together corner by corner**, such as a set of 16 for broken walls: a command that lays them from a list of broken corners, or a
   check that takes the set and names the corners that do not agree.

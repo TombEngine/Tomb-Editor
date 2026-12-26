@@ -44,6 +44,7 @@ public sealed class EngineMarkedText
     {
         var text = new StringBuilder(_text.Length);
         bool counts = true;
+        bool isAfterEmptyLine = false;
 
         // The level of the heading that is left out with everything below it, or 0.
         int leftOut = 0;
@@ -54,7 +55,10 @@ public sealed class EngineMarkedText
             if (line.StartsWith("  ", StringComparison.Ordinal))
             {
                 if (counts && leftOut == 0)
+                {
                     text.Append(line).Append('\n');
+                    isAfterEmptyLine = false;
+                }
 
                 continue;
             }
@@ -71,8 +75,12 @@ public sealed class EngineMarkedText
             counts = !engines.Success || EnginesOf(engines.Value).Contains(game);
             leftOut = counts ? 0 : level;
 
-            if (counts)
-                text.Append(engines.Success ? start + line[entry.Length..] : line).Append('\n');
+            // What is left out between two empty lines leaves only one of them.
+            if (!counts || (line.Length == 0 && isAfterEmptyLine))
+                continue;
+
+            text.Append(engines.Success ? start + line[entry.Length..] : line).Append('\n');
+            isAfterEmptyLine = line.Length == 0;
         }
 
         return text.ToString();

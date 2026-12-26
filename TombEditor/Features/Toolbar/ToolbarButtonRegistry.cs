@@ -74,6 +74,7 @@ internal static class ToolbarButtonRegistry
         new("BilinearFilter", "BilinearFilter", ToolbarButtonKind.Toggle, Flag: ViewportSettings.BilinearFilter),
         new("DrawWhiteLighting", "DrawWhiteTextureLightingOnly", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowLightingWhiteTextureOnly),
         new("DrawStaticTint", "ShowRealTintForObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRealTintForObjects),
+        new("DrawRoomLightsOnObjects", "ShowRoomLightsOnObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRoomLightsOnObjects),
         new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
         new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),

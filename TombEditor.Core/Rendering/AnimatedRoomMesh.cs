@@ -20,8 +20,8 @@ internal sealed class AnimatedRoomMesh : IDisposable
     private readonly BufferHandle _buffer;
     private readonly LevelRenderer.RoomVertex[] _vertices;
 
-    // What each vertex shows: the number of its pictures and the corner of the frame.
-    private readonly (ushort Pictures, byte Corner)[] _sources;
+    // What each vertex shows: the number of its pictures and the corner of the frame. A vertex without one keeps the texture that it has.
+    private readonly (ushort Pictures, byte Corner)?[] _sources;
     private readonly AnimatedFacePictures[] _pictures;
     private readonly (int Frame, Vector2 Scroll)?[] _shown;
     private readonly bool[] _changed;
@@ -29,17 +29,18 @@ internal sealed class AnimatedRoomMesh : IDisposable
     /// <summary>Makes the mesh.</summary>
     /// <param name="device">The graphics device.</param>
     /// <param name="faces">The animated faces with their pictures, in the order of their vertices in the room.</param>
-    /// <param name="vertices">The vertices, sorted by how they are drawn and then in the order of the faces. A double-sided triangle has the three of its back behind its own.</param>
+    /// <param name="vertices">The vertices, sorted by how they are drawn and then in the order of the faces. A double-sided triangle has the three of its back behind its own.
+    /// A triangle with a light above 1.0 has the same vertices once more behind these, which add that light.</param>
     /// <param name="solidEnd">The number of vertices that are drawn solid.</param>
     /// <param name="cutoutEnd">The end of the vertices with holes, which come next. The blended ones are the last.</param>
-    /// <param name="geometry">The geometry of the room.</param>
-    /// <param name="name">The name of the room.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="addsPlainLight">Whether the vertices that add light show no texture.</param>
     public AnimatedRoomMesh(IRhiDevice device, IReadOnlyList<(AnimatedRoomFace Face, AnimatedFacePictures Pictures)> faces, ReadOnlySpan<LevelRenderer.RoomVertex> vertices,
-        int solidEnd, int cutoutEnd, RoomGeometry geometry, string name)
+        int solidEnd, int cutoutEnd, Room room, bool addsPlainLight)
     {
         _device = device;
         _vertices = vertices.ToArray();
-        _sources = new (ushort, byte)[_vertices.Length];
+        _sources = new (ushort, byte)?[_vertices.Length];
 
         var numbers = new Dictionary<AnimatedFacePictures, ushort>();
         Span<int> next = [0, 0, solidEnd, cutoutEnd];
@@ -53,7 +54,7 @@ internal sealed class AnimatedRoomMesh : IDisposable
 
             for (int triangle = 0; triangle < face.Corners.Count; triangle += 3)
             {
-                bool doubleSided = geometry.TriangleTextureAreas[(face.FirstVertex + triangle) / 3].DoubleSided;
+                bool doubleSided = room.RoomGeometry.TriangleTextureAreas[(face.FirstVertex + triangle) / 3].DoubleSided;
 
                 for (int i = 0; i < 3; i++)
                 {
@@ -63,7 +64,18 @@ internal sealed class AnimatedRoomMesh : IDisposable
                         _sources[start + 5 - i] = _sources[start + i];
                 }
 
-                start += doubleSided ? 6 : 3;
+                int count = doubleSided ? 6 : 3;
+                int end = start + count;
+
+                if (end < _vertices.Length && _vertices[end].OnlyAddsLight)
+                {
+                    if (!addsPlainLight)
+                        Array.Copy(_sources, start, _sources, end, count);
+
+                    end += count;
+                }
+
+                start = end;
             }
         }
 
@@ -79,7 +91,7 @@ internal sealed class AnimatedRoomMesh : IDisposable
                 sizeBytes: MemoryMarshal.AsBytes(_vertices.AsSpan()).Length,
                 usage: BufferUsage.DynamicVertex,
                 bindFlags: BufferBindFlags.Vertex,
-                debugName: "AnimatedFaces:" + name),
+                debugName: "AnimatedFaces:" + (room.Name ?? "?")),
             ReadOnlySpan<byte>.Empty);
 
         Mesh = new LevelRenderer.RoomMesh(_buffer, 0, solidEnd, cutoutEnd, _vertices.Length, false);
@@ -130,7 +142,8 @@ internal sealed class AnimatedRoomMesh : IDisposable
     {
         for (int i = 0; i < _vertices.Length; i++)
         {
-            (ushort number, byte corner) = _sources[i];
+            if (_sources[i] is not (ushort number, byte corner))
+                continue;
 
             if (_changed[number] && _shown[number] is { } picture)
             {

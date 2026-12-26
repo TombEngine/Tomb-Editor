@@ -149,7 +149,7 @@ engines it affects and what changes in an existing level when it is compiled aga
 - Engines: TombEngine.
 - Cause: the TombEngine compiler joins the portals of a room to one adjoining room through the floor (or the ceiling)
   into one level quad over the box that holds them all, at the lowest point of a floor and the highest point of a
-  ceiling (`MergePortals`). The joined quad kept the normal of the first portal. When that portal was sloped, a level
+  ceiling (`TombEngineRoomPortals`). The joined quad kept the normal of the first portal. When that portal was sloped, a level
   quad stood with a tilted normal; TombEngine tests a portal with its normal and its first corner, so the tilt let it
   skip the joined portal for a camera above the level quad, off to the side toward which the first plane rises.
 - Fix: a joined floor portal gets the normal `(0, -1, 0)` and a joined ceiling portal `(0, 1, 0)`.

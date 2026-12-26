@@ -76,7 +76,7 @@ public sealed class LevelLookRenderer(IRhiDevice device)
     {
         ImageC image = ImageC.CreateNew(scene.ViewportSize.Width, scene.ViewportSize.Height);
 
-        using var renderer = new LevelRenderer(device, new WadSceneGeometry(), safeMode);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry(), safeMode) { FinishesObjectLight = true };
         using var surface = new OffscreenSurface(device, image.Width, image.Height, antialias);
 
         surface.Draw(background, commands => renderer.RenderFrame(commands, scene, rooms), image.ToByteArray());

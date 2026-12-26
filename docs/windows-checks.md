@@ -2011,3 +2011,13 @@ direction turned around, for the light and the bump maps on them.
    whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
    of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable
    and without covering the arrows.
+6. Lighting mode, two rooms with clearly different ambient light and a portal between them: the light fades over the last sector on both sides, without a
+   hard edge. Move a light near the portal: the edge of the other room follows at once, and dragging is as smooth as before. Make the portal solid: the hard
+   edge is back. Build the level and compare the place with the game, once for TR4 and once for Tomb Engine.
+7. Lighting mode with a light of intensity 2 close to a wall with a dark and a bright texture, in a Tomb Engine level and in a TR4 level, with Vulkan, DirectX 11 and
+   OpenGL. Tomb Engine: the texture gets brighter and its black stays black. TR4: it gets a little milky. No flicker and no stripes on the bright faces
+   while the camera moves. A selected and a highlighted bright sector look like others. Compare with the game.
+   With "Animate textures" on, an animated face in that light moves without a still picture shining through.
+8. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
+   brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
+   selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.

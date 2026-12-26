@@ -318,8 +318,8 @@ public class LevelDataCommandTests
 
                 TriggerInstance trigger = rig.Handles.Hall.Sectors[2, 5].Triggers.Single();
 
-                Assert.AreEqual(3, (trigger.Plugin as TriggerParameterUshort)?.Key);
-                Assert.AreEqual(4, (trigger.Timer as TriggerParameterUshort)?.Key);
+                Assert.AreEqual((ushort)3, (trigger.Plugin as TriggerParameterUshort)?.Key);
+                Assert.AreEqual((ushort)4, (trigger.Timer as TriggerParameterUshort)?.Key);
 
                 settings.GameVersion = TRVersion.Game.TR4;
 

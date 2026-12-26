@@ -72,6 +72,7 @@ public readonly struct RenderScene
     public readonly ObjectTextureQuality ObjectQuality;
     // Editor overlay geometry toggles (drawn by EditorGeometryRenderer).
     public readonly bool ShowRealTintForObjects;
+    public readonly bool ShowRoomLightsOnObjects;
     public readonly bool DisablePickingForImportedGeometry;
     public readonly bool HideObjectSelection;
     public readonly bool ShowExtraBlendingModes;
@@ -163,7 +164,8 @@ public readonly struct RenderScene
         bool showSeamCracks = false,
         (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
         float crosshairScale = 0.0f,
-        TimeSpan? animationTime = null)
+        TimeSpan? animationTime = null,
+        bool showRoomLightsOnObjects = false)
     {
         Level                         = level;
         Camera                        = camera;
@@ -215,6 +217,7 @@ public readonly struct RenderScene
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
         ShowRealTintForObjects = showRealTintForObjects;
+        ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;
         ShowExtraBlendingModes = showExtraBlendingModes;

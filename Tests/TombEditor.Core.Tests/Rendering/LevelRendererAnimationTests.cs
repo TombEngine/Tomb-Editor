@@ -200,6 +200,27 @@ public sealed class LevelRendererAnimationTests
         view.AssertValid();
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TombEngine, false)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void LightAboveOneLiesOnTheMovingFacesToo(TRVersion.Game version, bool doubleSided)
+    {
+        using var view = new View(AnimatedLevel.Create(version));
+        view.Room.Properties.AmbientLight = new Vector3(1.6f, 1.3f, 1.8f);
+        view.Paint(1, doubleSided: doubleSided);
+        view.Rebuild();
+        byte[] shown = view.Draw(TimeSpan.FromSeconds(1.5 / 6.0), mode: EditorMode.Lighting);
+        view.Paint(2, doubleSided: doubleSided);
+        view.Rebuild();
+        byte[] expected = view.Draw(null, mode: EditorMode.Lighting);
+
+        WriteContactSheet([shown, expected], $"animated-bright-{version}-{doubleSided}.png");
+        AssertSame(expected, shown, "Third frame");
+        view.AssertValid();
+    }
+
     private static void AssertSame(byte[] expected, byte[] actual, string label)
     {
         int count = CountDifferences(expected, actual);

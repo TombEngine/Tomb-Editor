@@ -1,4 +1,4 @@
-commands: 349
+commands: 350
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -308,6 +308,7 @@ ShowLighting | Windows | Show lighting | -
 ShowObjectList | Windows | Show object list | -
 ShowPalette | Windows | Show palette | -
 ShowRealTintForObjects | View | Show real tint for objects | -
+ShowRoomLightsOnObjects | View | Show room lights on objects | -
 ShowRoomOptions | Windows | Show room options | -
 ShowSectorOptions | Windows | Show sector options | -
 ShowStatistics | Windows | Statistics display | -
@@ -407,6 +408,7 @@ View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures [AnimateTextures]
+View > Show room lights on objects [ShowRoomLightsOnObjects]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -553,6 +555,7 @@ HideTransparentFaces | HideTransparentFaces | Toggle | flag viewport.hideTranspa
 BilinearFilter | BilinearFilter | Toggle | flag viewport.bilinearFilter
 DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag viewport.showLightingWhiteTextureOnly
 DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintForObjects
+DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections

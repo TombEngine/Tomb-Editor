@@ -162,6 +162,7 @@ internal partial class Panel3D
         {
             case PortalInstance:
                 _visibility.InvalidatePortals();
+                _levelRenderer?.InvalidatePortals(message.Room);
                 break;
 
             case MemoInstance when message.ChangeType is ObjectChangeType.Add or ObjectChangeType.Remove:

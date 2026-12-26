@@ -288,6 +288,7 @@ ShowLighting: -
 ShowObjectList: -
 ShowPalette: -
 ShowRealTintForObjects: -
+ShowRoomLightsOnObjects: -
 ShowRoomOptions: -
 ShowSectorOptions: -
 ShowStatistics: -

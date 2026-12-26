@@ -293,6 +293,7 @@
     <HotkeySet CommandName="ShowObjectList" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRealTintForObjects" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowRoomLightsOnObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRoomOptions" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowSectorOptions" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowStatistics" Hotkeys="UseDefault" />

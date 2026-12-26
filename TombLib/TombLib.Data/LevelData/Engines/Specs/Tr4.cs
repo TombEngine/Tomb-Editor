@@ -78,6 +78,8 @@ internal static class Tr4
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Bits15,
+            BrightRoomLight = BrightLight.AddsQuarter,
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = false
         },

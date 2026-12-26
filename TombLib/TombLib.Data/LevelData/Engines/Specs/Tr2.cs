@@ -69,6 +69,9 @@ internal static class Tr2
             DynamicShadowCasters = [],
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            // The old game draws its textures no brighter than they are.
+            MaxRoomLight = 1.0f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
         },

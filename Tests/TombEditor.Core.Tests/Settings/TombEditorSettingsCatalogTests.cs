@@ -70,7 +70,7 @@ public sealed class TombEditorSettingsCatalogTests
 
         SettingDescriptor[] notRead = [.. TombEditorSettingsCatalog.All.Except(reader.Descriptors)];
 
-        CollectionAssert.AreEqual(new SettingDescriptor[] { ViewportSettings.ShowFlyModeCrosshair, ViewportSettings.AnimateTextures, GizmoSettings.ArrowsFollowObject, ThemeSettings.Map2D, UiStateSettings.GridPaintCountsWallPieces, UiStateSettings.RecentLevelFiles }, notRead, "The crosshair of the fly mode, the animated textures, the arrows of the gizmo along the object, the look of the 2D map and the option of the grid paint tool are newer than the configuration file, and the recent files were kept outside of it.");
+        CollectionAssert.AreEqual(new SettingDescriptor[] { ViewportSettings.ShowRoomLightsOnObjects, ViewportSettings.ShowFlyModeCrosshair, ViewportSettings.AnimateTextures, GizmoSettings.ArrowsFollowObject, ThemeSettings.Map2D, UiStateSettings.GridPaintCountsWallPieces, UiStateSettings.RecentLevelFiles }, notRead, "The room lights on objects, the crosshair of the fly mode, the animated textures, the arrows of the gizmo along the object, the look of the 2D map and the option of the grid paint tool are newer than the configuration file, and the recent files were kept outside of it.");
     }
 
     [TestMethod]

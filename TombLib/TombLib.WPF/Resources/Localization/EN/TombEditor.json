@@ -111,7 +111,8 @@
             "RelocateCamera": "Relocate camera",
             "ToggleFlyMode": "Toggle fly mode",
             "DrawWhiteTextureLightingOnly": "Draw untextured in lighting mode",
-            "ShowRealTintForObjects": "Show real tint for objects"
+            "ShowRealTintForObjects": "Show real tint for objects",
+            "ShowRoomLightsOnObjects": "Show room lights on objects"
         },
 
         "RoomsMenu": {

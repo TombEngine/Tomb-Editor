@@ -1013,16 +1013,16 @@ public sealed class LevelRendererTests
             return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
         }
 
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x940000u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0x9400FFu, Sample(TRVersion.Game.TombEngine, white: true));
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x940000u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0x3B0000u, Sample(TRVersion.Game.TR2));
         Assert.AreEqual(0x3B3B3Bu, Sample(TRVersion.Game.TR1, white: true));
-        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TR4));
+        Assert.AreEqual(0x8F0020u, Sample(TRVersion.Game.TR4));
         level.Settings.Room32BitLighting = false;
-        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0x8F0020u, Sample(TRVersion.Game.TRNG));
         level.Settings.Room32BitLighting = true;
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0x940020u, Sample(TRVersion.Game.TRNG));
 
         for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
             room.RoomGeometry.VertexColors[i] = Vector3.UnitY;

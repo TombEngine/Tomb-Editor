@@ -166,27 +166,39 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 Only the preview changes, never the compiled level. What the engines do, with the places in their sources, is in [light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md).
 In this order:
 
-**The fade of the light at portals.** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms share
-at a portal (`PortalShadeMatcher`), so the game fades from one room to the other, and the 3D view shows a hard edge. The blend is 3/4 of the room with the lower number and 1/4 of the
-other one, not a mean; it stays, because a change would alter existing levels, and the view shows the same.
+**The fade of the light at portals (built).** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms
+share at a portal (`PortalShadeMatcher`), so the game fades from one room to the other. The blend is 3/4 of the room with the lower number and 1/4 of the other one, not a mean; it stays,
+because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
-- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
-  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
-  blends twice.
-- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
+- `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
+  (`RoomGeometry.VertexColors`) stay as they are, or the compiler would blend twice.
+- A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
+- **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
 - **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
   share a texture. That can move the cut, and is known only after packing.
 
-**Lights above 1.0.** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. Today the view adds the same gray for all.
+**Lights above 1.0 (built for the rooms).** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. `LightRules.BrightRoomLight` and
+`MaxRoomLight` say which. The shader of the rooms still adds the same gray for all, so `BrightRoomLight` in `TombEditor.Core/Rendering` keeps the light of a face at 1.0 and draws the face
+once more on top, which adds the rest.
+
+- **Not exact:** textures with holes in TR4 and TR5, on faces with corners on both sides of 1.0. A plain gray face would fill the holes, so the share of the shader is scaled instead.
+- **Left out:** objects with a tint above 1.0 get the old gray. Their light is a product of the tint and the color of each vertex, which only the shader knows. The smallest change there: one more
+  value for `Object.hlsl`, the share of gray (0.25, or 0 for the engines that multiply), and `texture * light` in place of `texture * min(light, 1)` when it is 0. With the same value in
+  `RoomGeometry.hlsl`, the second face of the rooms could go.
 
 **The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
 
-- First imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light (`MergedGeometryLight`), so the view takes the
-  same code, in the background when a light changes.
-- Then moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
+- **Built:** imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light, and the view takes the same code
+  (`ObjectVertexLight`): each such object gets a mesh of its own with the light in the colors of its vertices. `RoomLitObjects` makes the light in the frames, about 4 ms in each, and an object
+  keeps its old light until the new one is ready.
+- **Not exact:** the portals do not blend these objects, and in the classic engines a vertex of imported geometry at the same place as one of the room or of another object is joined with it
+  by the build and takes its light. TR5: the build writes the light of these objects to fields that are not in a TR5 file, so they should be black there; the view shows the light as meant.
+- **Next:** moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
   the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
-- The time of a frame and of a changed light is measured before the switch is on by default.
+- **Off by default**, by measurement (processor time, a room of 20 x 20 sectors with 8 lights, a busy machine). With 100 merged statics of 300 vertices a frame took 1.3 ms and not 1.0, and a
+  frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. Faster
+  would be: only the vertices that the changed light reaches, as `LitRoomState` does it for rooms, and one draw for all lit objects.
 
 ## 12. The gizmo
 

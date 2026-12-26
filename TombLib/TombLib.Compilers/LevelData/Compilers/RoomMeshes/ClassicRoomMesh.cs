@@ -127,7 +127,9 @@ internal sealed class ClassicRoomMesh
             Vector3 position = MathC.HomogenousTransform(mesh.VertexPositions[i], transform);
             Vector3 normal = Vector3.Normalize(MathC.HomogenousTransform(mesh.VertexNormals[i], rotation));
 
-            Vertices.Add(VertexOf(position, MergedColorOf(instance, mesh, merge, i, position, normal), MergedAttributesOf(mesh, merge, i)));
+            float shade = ObjectLight.ShadeOfClassicStatic(mesh, i, merge, _fileEngine.Rooms.HasVertexEffects);
+
+            Vertices.Add(VertexOf(position, ObjectLight.OfClassicStatic(_room, instance, merge, shade, position, normal), MergedAttributesOf(mesh, merge, i)));
         }
 
         foreach (WadPolygon polygon in mesh.Polys)
@@ -149,17 +151,6 @@ internal sealed class ClassicRoomMesh
 
             AddFace(polygon.IsTriangle ? vertices[..3] : vertices, texture);
         }
-    }
-
-    private Vector3 MergedColorOf(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge, int index, Vector3 position, Vector3 normal)
-    {
-        bool hasShade = index < mesh.VertexColors.Count && !merge.ClearShades && !ShadesAreEffects(merge);
-        float shade = hasShade ? mesh.VertexColors[index].GetLuma() : 1.0f;
-
-        if (merge.TintAsAmbient)
-            return LightAt(position, normal, forImportedGeometry: false, instance.Color) * shade;
-
-        return LightAt(position, normal, forImportedGeometry: false, _room.Properties.AmbientLight) * shade * instance.Color;
     }
 
     // The effect of a vertex of a merged static mesh. The classic engines have no strength for each vertex, so any strength is the whole effect.
@@ -207,7 +198,7 @@ internal sealed class ClassicRoomMesh
             // The model can be a room that was exported before. Its corners must lie exactly on those of the portals, or the light is not matched there.
             Vector3 position = MathC.HomogenousTransform(MathC.Round(vertex.Position), transform);
             Vector3 normal = Vector3.Normalize(MathC.HomogenousTransform(vertex.Normal, rotation));
-            tr_room_vertex roomVertex = VertexOf(position, ImportedColorOf(geometry, vertex.Color, position, normal), attributes: 0);
+            tr_room_vertex roomVertex = VertexOf(position, ObjectLight.OfImported(_room, geometry, vertex.Color, position, normal), attributes: 0);
 
             roomVertices.Add(ImportedGeometryVertices.GetOrAdd(geometry, roomVertex, Vertices));
         }
@@ -229,22 +220,6 @@ internal sealed class ClassicRoomMesh
             }
         }
     }
-
-    private Vector3 ImportedColorOf(ImportedGeometryInstance geometry, Vector3 vertexColor, Vector3 position, Vector3 normal)
-    {
-        Vector3 ambientLight = _room.Properties.AmbientLight * geometry.Color;
-
-        return geometry.LightingModel switch
-        {
-            ImportedGeometryLightingModel.VertexColors => vertexColor * geometry.Color,
-            ImportedGeometryLightingModel.CalculateFromLightsInRoom => LightAt(position, normal, forImportedGeometry: true, ambientLight),
-            ImportedGeometryLightingModel.TintAsAmbient => geometry.Color,
-            _ => ambientLight
-        };
-    }
-
-    private Vector3 LightAt(Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-        => MergedGeometryLight.Sum(_room, position, normal, forImportedGeometry, ambientColor * 128) * (1.0f / 128.0f);
 
     private tr_room_vertex VertexOf(Vector3 position, Vector3 color, ushort attributes)
     {
