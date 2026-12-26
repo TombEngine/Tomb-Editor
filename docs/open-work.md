@@ -580,9 +580,10 @@ General-purpose features that the suite would use from the Nickelony packages. N
 
 ## Windows checks still open
 
-[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 12 (there is no
+[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 13 (there is no
 report 8) covered the builds, every test project, the goldens and the shaders, and runs 9, 11 and 12 played small levels for most engines in the
-game. Run 13 is prepared there. What no run covered needs a person, a game or a real agent.
+game. Run 13 went through its 21 points; run 14 is prepared there, with what came later. What no run covered needs a person, a
+game or a real agent.
 
 ### By hand, all tools
 
