@@ -108,39 +108,12 @@ internal sealed class RoomInteractiveCommands(
         table.Add("SelectRoomsByTags", "Select rooms by tags...", CommandType.Rooms, selectRoomsByTags);
     }
 
-    /// <summary>Deletes rooms after a question that says how many triggers go with them.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="rooms">The rooms.</param>
-    /// <param name="owner">The window that asks, or <see langword="null"/> to delete without a question.</param>
-    public static void Delete(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
-        => editor.Service<RoomStructureCommands>().Delete(rooms, owner);
-
-    /// <summary>Turns or mirrors the selected rooms and selects the new ones, after a question when portals lead to other rooms.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="transformation">The turn or the mirror.</param>
-    /// <param name="owner">The window that asks.</param>
-    public static void Transform(Editor editor, RectTransformation transformation, IWindowOwner? owner)
-        => editor.Service<RoomStructureCommands>().Transform(transformation, owner);
-
-    /// <summary>Merges rooms side by side, after a question when they overlap and another when the merged room is bigger than the engine allows.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="rooms">The rooms.</param>
-    /// <param name="owner">The window that asks.</param>
-    public static void Merge(Editor editor, IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
-        => editor.Service<RoomStructureCommands>().Merge(rooms, owner);
-
     /// <summary>Asks whether to unlock the locked rooms that stop a move (<see cref="LockedRooms.StopMove"/>).</summary>
     /// <param name="owner">The window that asks.</param>
     /// <param name="question">The question.</param>
     /// <returns>The answer.</returns>
     public static MessageBoxOutcome AskToUnlock(IWindowOwner? owner, string question)
         => UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-
-    /// <summary>Gives the wrappers of the open level, for the callers that still have the editor and not the services of the session.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <returns>The wrappers.</returns>
-    public static RoomInteractiveCommands For(Editor editor)
-        => editor.Service<RoomInteractiveCommands>();
 
     /// <summary>Selects the room that was selected before the current one.</summary>
     public void SelectPrevious()

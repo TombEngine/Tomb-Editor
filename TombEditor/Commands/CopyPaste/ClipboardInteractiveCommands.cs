@@ -148,15 +148,6 @@ internal sealed class ClipboardInteractiveCommands(
     /// <summary>
     /// Copies the selected object, or tells the user why it cannot be copied. When nothing is selected, the given object is selected and bookmarked first, for a menu that opens over an object.
     /// </summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object that the user means.</param>
-    /// <returns><see langword="true"/> when the clipboard holds an object; only then may a cut delete it.</returns>
-    public static bool TryCopyObject(Editor editor, ObjectInstance instance)
-        => editor.Service<ClipboardInteractiveCommands>().TryCopyObject(instance, () => new ObjectClipboardData(editor));
-
-    /// <summary>
-    /// Copies the selected object, or tells the user why it cannot be copied. When nothing is selected, the given object is selected and bookmarked first, for a menu that opens over an object.
-    /// </summary>
     /// <param name="instance">The object that the user means.</param>
     /// <param name="copy">Makes the clipboard data of the selected object.</param>
     /// <returns><see langword="true"/> when the clipboard holds an object; only then may a cut delete it.</returns>

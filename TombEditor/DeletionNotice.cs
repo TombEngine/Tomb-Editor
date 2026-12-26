@@ -153,20 +153,6 @@ internal static class DeletionNotice
         notifications.NotifyOrClear(message, PopupType.Info);
     }
 
-    /// <summary>
-    /// Logs the count and shows it through the message area of the editor, for a delete that did not ask. Does nothing for no trigger.
-    /// </summary>
-    public static void Report(Editor editor, int count, bool inOtherRooms, int deleted = 1)
-    {
-        if (count <= 0)
-            return;
-
-        string message = DescribeDone(count, inOtherRooms, deleted);
-
-        s_logger.Info(message);
-        editor.SendMessage(message, PopupType.Info);
-    }
-
     private static string Pronoun(int deleted)
         => deleted > 1 ? "them" : "it";
 

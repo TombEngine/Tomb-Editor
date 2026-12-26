@@ -29,17 +29,6 @@ internal sealed class ObjectPlacement(
     /// Creates the object of a placement mode and puts it on a sector. Both are one undo step: the creation can change the level as well, such as a flyby camera that takes a number between
     /// others, or a paste that brings its imported geometry along.
     /// </summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="action">The placement mode, which creates the object.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void Place(Editor editor, IEditorActionPlace action, Room room, VectorInt2 sector)
-        => For(editor).Place(action, room, sector);
-
-    /// <summary>
-    /// Creates the object of a placement mode and puts it on a sector. Both are one undo step: the creation can change the level as well, such as a flyby camera that takes a number between
-    /// others, or a paste that brings its imported geometry along.
-    /// </summary>
     /// <param name="action">The placement mode, which creates the object.</param>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
@@ -51,26 +40,11 @@ internal sealed class ObjectPlacement(
     }
 
     /// <summary>Puts a new object on a sector, or tells why it cannot be there.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void Place(Editor editor, ObjectInstance instance, Room room, VectorInt2 sector)
-        => For(editor).Place(instance, room, sector);
-
-    /// <summary>Puts a new object on a sector, or tells why it cannot be there.</summary>
     /// <param name="instance">The object.</param>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
     public void Place(ObjectInstance instance, Room room, VectorInt2 sector)
         => CommandRefusedException.ReportOn(notifications, () => objects.Place(room, sector, instance));
-
-    /// <summary>Puts the object of the clipboard on a sector.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void Paste(Editor editor, Room room, VectorInt2 sector)
-        => For(editor).Paste(room, sector, data => data.MergeGetSingleObject(editor));
 
     /// <summary>Puts the object of the clipboard on a sector.</summary>
     /// <param name="room">The room.</param>
@@ -109,13 +83,6 @@ internal sealed class ObjectPlacement(
     }
 
     /// <summary>Adds a flyby camera to a sector. It follows the selected one, which renumbers the cameras after it, in one undo step.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void AddFlybyCamera(Editor editor, Room room, VectorInt2 sector)
-        => For(editor).AddFlybyCamera(room, sector);
-
-    /// <summary>Adds a flyby camera to a sector. It follows the selected one, which renumbers the cameras after it, in one undo step.</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
     public void AddFlybyCamera(Room room, VectorInt2 sector)
@@ -124,8 +91,4 @@ internal sealed class ObjectPlacement(
 
         CommandRefusedException.ReportOn(notifications, () => objects.Add(room, sector, AddableObjectKind.FlybyCamera, null, selection.Object));
     }
-
-    // For the callers that still have the editor and not the services of the session.
-    private static ObjectPlacement For(Editor editor)
-        => editor.Service<ObjectPlacement>();
 }

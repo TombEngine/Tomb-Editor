@@ -150,9 +150,6 @@ namespace TombEditor.Controls.Panel3D
         private readonly ICurrent<RoomNavigation> _navigation;
         private readonly ViewportEdits _edits;
         private readonly ViewportMenus _menus;
-        // The mouse handlers still reach the services through the editor.
-        private readonly Editor _editor;
-        private UserSectorServices SectorEdits => _edits.Sectors;
         private readonly IModeService _modes;
         // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
         // attachment through which the camera requests of the editor reach this view.
@@ -236,7 +233,6 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="navigation">Goes to the rooms of the open level.</param>
         /// <param name="edits">What the pointer changes in the open level.</param>
         /// <param name="menus">The menus of the right button.</param>
-        /// <param name="editor">The editor, for the mouse handlers.</param>
         /// <param name="modes">The mode, the tool and the action of the editor.</param>
         /// <param name="viewport">The state of the view that the rest of the editor reads.</param>
         /// <param name="coloring">The colors of the sectors.</param>
@@ -258,7 +254,6 @@ namespace TombEditor.Controls.Panel3D
             ICurrent<RoomNavigation> navigation,
             ViewportEdits edits,
             ViewportMenus menus,
-            Editor editor,
             IModeService modes,
             IViewportService viewport,
             ISectorColoring coloring,
@@ -282,7 +277,6 @@ namespace TombEditor.Controls.Panel3D
             _navigation = navigation;
             _edits = edits;
             _menus = menus;
-            _editor = editor;
             _modes = modes;
             _viewport = viewport;
             _coloring = coloring;

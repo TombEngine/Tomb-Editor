@@ -189,14 +189,14 @@ internal sealed class DockPanels
         => view.Attach(Create<ObjectBrushToolboxViewModel>());
 
     /// <summary>Makes the 3D view, which hears the messages from now on.</summary>
-    /// <param name="editor">The editor, for the parts that still take it: the mouse handlers, the gizmo, the files that are dropped, and the clipboard.</param>
+    /// <param name="editor">The editor, for the parts that still take it: the gizmo, the files that are dropped, and the clipboard.</param>
     /// <returns>The view. The window owns it.</returns>
     public Panel3D CreateViewport(Editor editor)
     {
         Func<Func<Panel3DSettings>, Gizmo> createGizmo = view => new Gizmo(editor, view);
         Func<PointerDragEventArgs, IWindowOwner, int> openFiles = (drag, owner) => DroppedFiles.Open(editor, drag, owner);
 
-        return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(editor), editor, createGizmo, openFiles);
+        return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(editor), createGizmo, openFiles);
     }
 
     /// <summary>Makes the menus of the 3D view.</summary>

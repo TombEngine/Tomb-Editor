@@ -85,12 +85,6 @@ public abstract class SectorServices : ISectorServices
         _selectResults = selectResults;
     }
 
-    /// <summary>Gives the cores as the commands of the user run them, for the open level of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <returns>The cores, which belong to the open level: ask again at each use.</returns>
-    public static UserSectorServices For(Editor editor)
-        => editor.Service<UserSectorServices>();
-
     private Level Level
         => _session.Level;
 

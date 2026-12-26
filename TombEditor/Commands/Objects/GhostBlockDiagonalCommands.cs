@@ -33,22 +33,9 @@ internal sealed class GhostBlockDiagonalCommands(
         => selection.LastKind == LastSelectionType.SpatialObject && selection.Object is GhostBlockInstance;
 
     /// <summary>Gives the selected ghost blocks a diagonal step or a wall half, or turns the one that they have by a quarter.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="target">The step of the floor, the step of the ceiling, or the wall.</param>
-    public static void Set(Editor editor, DiagonalTarget target)
-        => For(editor).Set(target);
-
-    /// <summary>Gives the selected ghost blocks a diagonal step or a wall half, or turns the one that they have by a quarter.</summary>
     /// <param name="target">The step of the floor, the step of the ceiling, or the wall.</param>
     public void Set(DiagonalTarget target)
         => Set(GetSelected(), target);
-
-    /// <summary>Gives ghost blocks a diagonal step or a wall half, or turns the one that they have by a quarter.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="ghostBlocks">The ghost blocks. Those in a sector with a drawn wall stay as they are.</param>
-    /// <param name="target">The step of the floor, the step of the ceiling, or the wall.</param>
-    public static void Set(Editor editor, IReadOnlyList<GhostBlockInstance> ghostBlocks, DiagonalTarget target)
-        => For(editor).Set(ghostBlocks, target);
 
     /// <summary>Gives ghost blocks a diagonal step or a wall half, or turns the one that they have by a quarter.</summary>
     /// <param name="ghostBlocks">The ghost blocks. Those in a sector with a drawn wall stay as they are.</param>
@@ -73,21 +60,9 @@ internal sealed class GhostBlockDiagonalCommands(
     }
 
     /// <summary>Turns the diagonals of ghost blocks by a quarter.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="ghostBlocks">The ghost blocks. Those without a diagonal stay as they are.</param>
-    public static void Turn(Editor editor, IReadOnlyList<GhostBlockInstance> ghostBlocks)
-        => For(editor).Turn(ghostBlocks);
-
-    /// <summary>Turns the diagonals of ghost blocks by a quarter.</summary>
     /// <param name="ghostBlocks">The ghost blocks. Those without a diagonal stay as they are.</param>
     public void Turn(IReadOnlyList<GhostBlockInstance> ghostBlocks)
         => Edit([.. ghostBlocks.Where(static ghostBlock => ghostBlock.HasDiagonal)], static ghostBlock => ghostBlock.TurnDiagonal());
-
-    /// <summary>Takes the diagonals and the wall halves off ghost blocks.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="ghostBlocks">The ghost blocks. Those without a diagonal stay as they are.</param>
-    public static void Remove(Editor editor, IReadOnlyList<GhostBlockInstance> ghostBlocks)
-        => For(editor).Remove(ghostBlocks);
 
     /// <summary>Takes the diagonals and the wall halves off ghost blocks.</summary>
     /// <param name="ghostBlocks">The ghost blocks. Those without a diagonal stay as they are.</param>
@@ -111,12 +86,6 @@ internal sealed class GhostBlockDiagonalCommands(
 
         Edit(split, ghostBlock => ghostBlock.RemoveDiagonal(floor));
     }
-
-    /// <summary>Gets the ghost blocks that a context menu acts on: every selected one when the one under the mouse is selected, and otherwise that one alone.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="ghostBlock">The ghost block under the mouse.</param>
-    public static IReadOnlyList<GhostBlockInstance> GetTargets(Editor editor, GhostBlockInstance ghostBlock)
-        => For(editor).GetTargets(ghostBlock);
 
     /// <summary>Gets the ghost blocks that a context menu acts on: every selected one when the one under the mouse is selected, and otherwise that one alone.</summary>
     /// <param name="ghostBlock">The ghost block under the mouse.</param>
@@ -145,8 +114,4 @@ internal sealed class GhostBlockDiagonalCommands(
         foreach (Room room in ghostBlocks.Select(static ghostBlock => ghostBlock.Room).Distinct())
             document.AnnounceRoomSectorPropertiesChange(room);
     }
-
-    // For the callers that still have the editor and not the services of the session.
-    private static GhostBlockDiagonalCommands For(Editor editor)
-        => editor.Service<GhostBlockDiagonalCommands>();
 }

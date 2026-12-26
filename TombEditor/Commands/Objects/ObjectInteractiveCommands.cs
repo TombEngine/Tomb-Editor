@@ -304,33 +304,11 @@ internal sealed class ObjectInteractiveCommands(
         notifications.NotifyOrClear("Object statistics copied into clipboard!", PopupType.Info);
     }
 
-    /// <summary>Asks for the Lua name of an object, again for as long as another object has it.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object; one that has no Lua name in the game version is left alone.</param>
-    /// <param name="owner">The window that owns the dialogs.</param>
-    public static void Rename(Editor editor, ObjectInstance? instance, IWindowOwner? owner)
-        => For(editor).Rename(instance, owner);
-
     /// <summary>Cuts a sector object along the selected sectors.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="instance">The object.</param>
     public static void SplitOnSelection(Editor editor, SectorBasedObjectInstance? instance)
         => For(editor).SplitOnSelection(instance);
-
-    /// <summary>Moves an object to another room, where it stays at the same place of the level.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object.</param>
-    /// <param name="room">The room.</param>
-    public static void MoveToRoom(Editor editor, PositionBasedObjectInstance instance, Room room)
-        => For(editor).MoveToRoom(instance, room);
-
-    /// <summary>Moves an object to a sector, also of another room.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void MoveToSector(Editor editor, PositionBasedObjectInstance instance, Room room, VectorInt2 sector)
-        => For(editor).MoveToSector(instance, room, sector);
 
     /// <summary>Colors the static meshes of the selected rooms.</summary>
     /// <param name="editor">The editor.</param>
@@ -342,44 +320,6 @@ internal sealed class ObjectInteractiveCommands(
     /// <param name="editor">The editor.</param>
     public static void PickColorOfStaticMeshes(Editor editor)
         => For(editor).PickColorOfStaticMeshes();
-
-    /// <summary>Moves Lara to a sector, or adds her to a level that has none.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="room">The room.</param>
-    /// <param name="sector">The sector of the room.</param>
-    public static void MoveLara(Editor editor, Room room, VectorInt2 sector)
-        => editor.Service<ObjectPlacementCommands>().MoveLara(room, sector);
-
-    /// <summary>Selects the sector of the lowest floor below an object, in the room that it belongs to.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object; one without a position is refused with a message.</param>
-    public static void SelectFloorBelow(Editor editor, ObjectInstance? instance)
-        => SelectionFor(editor).SelectFloorBelow(instance);
-
-    /// <summary>Starts the placement mode for copies of an object.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object; one without a place of its own, such as a trigger, is refused with a message. It is selected and bookmarked when nothing is selected.</param>
-    public static void Stamp(Editor editor, ObjectInstance? instance)
-        => SelectionFor(editor).Stamp(instance);
-
-    /// <summary>Remembers an object, which the user can then select again and use for triggers.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object, or <see langword="null"/> to forget the one that is remembered.</param>
-    public static void Bookmark(Editor editor, ObjectInstance? instance)
-        => SelectionFor(editor).Bookmark(instance);
-
-    /// <summary>Adds an object to the selected ones, or takes it out when it is one of them. Only objects with a position are selected together; any other object, or a group, changes nothing.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object.</param>
-    public static void ToggleSelection(Editor editor, ObjectInstance instance)
-        => SelectionFor(editor).ToggleSelection(instance);
-
-    /// <summary>Selects the objects on sectors of the selected room together with what is selected already.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="area">The sectors.</param>
-    /// <param name="clearsSectors">Whether no sector is selected afterwards.</param>
-    public static void SelectInArea(Editor editor, SectorSelection area, bool clearsSectors = true)
-        => SelectionFor(editor).SelectInArea(area, clearsSectors);
 
     /// <summary>Shows the next object of the item that is chosen in the browsers.</summary>
     /// <param name="editor">The editor.</param>

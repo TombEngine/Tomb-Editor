@@ -25,13 +25,6 @@ namespace TombEditor.Commands;
 /// <param name="files">Reads and writes the geometry files.</param>
 internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelectionService selection, ISettings settings, RoomGeometryFiles files)
 {
-    /// <summary>Asks for a file and for the settings of its format, and exports rooms on a thread of its own.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="rooms">The rooms.</param>
-    /// <param name="owner">The window that owns the dialogs.</param>
-    public static void Export(Editor editor, IEnumerable<Room> rooms, IWindowOwner? owner)
-        => editor.Service<RoomFileInteractiveCommands>().Export(rooms, owner);
-
     /// <summary>Asks for a file and for the settings of its format, and exports the selected rooms on a thread of its own.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     public void ExportSelected(IWindowOwner? owner)
