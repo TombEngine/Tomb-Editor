@@ -215,8 +215,9 @@ done. Leave it `IGNORE` there.
 - To count, add with F231 and ask with C41 (at least a value to 30). To remember which of several things was done, set
   a bit for each with F234 and ask with C44; doing the same thing twice then does no harm.
 - F232 sets a number to 127, F263 a bigger one from `Parameters= PARAM_BIG_NUMBERS`. C38 to C40 compare with one.
-- F259 replaces the whole variable and not a part of it.
-- F303 sets a random number.
+- F259 (set a bit in the memory of the selected item) replaces the whole value with that one bit.
+- F303 sets a random number. C36 is true by chance: with extra 0 once per visit with n of 64, with extra 1 in every
+  frame with n of 2048.
 - The clock: F266 sets seconds, F268 ticks, F267 a big number. F264 starts it, extra 0 up and 1 down; a countdown
   stops at 0. F269 shows it, F270 hides it, F265 stops it. The local clock is number 0 in these effects, the global
   one 1.
