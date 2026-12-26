@@ -70,7 +70,7 @@ internal static class SelectedGeometryWpfContextMenu
 
         menu.Items.Add(Sep());
 
-        menu.Items.Add(Item("Crop room",  "General/crop", () => RoomCropDialog.Crop(editor, targetRoom, targetArea, owner)));
+        menu.Items.Add(Item("Crop room",  "General/crop", () => editor.Service<RoomCropDialog>().Crop(targetRoom, targetArea, owner)));
         menu.Items.Add(Item("Split room", "Actions/Split", () => RoomInteractiveCommands.For(editor).Split(owner)));
 
         Open(menu, target);

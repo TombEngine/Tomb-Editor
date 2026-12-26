@@ -5,9 +5,11 @@ using System.Windows;
 using System.Windows.Media;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
@@ -29,13 +31,18 @@ public class ResizeRoomGridControl : FrameworkElement
     public bool UseFloor { get; set; }
     public ColorScheme? ColorScheme { get; set; }
 
+    /// <summary>Gets or sets the settings of the user; without them, and without <see cref="Coloring"/>, the control draws nothing.</summary>
+    public ISettings? Settings { get; set; }
+
+    /// <summary>Gets or sets the coloring of the sectors, which is read at each drawing.</summary>
+    public ISectorColoring? Coloring { get; set; }
+
     protected override void OnRender(DrawingContext dc)
     {
-        var editor = Editor.Instance;
         var room = Room;
         var colorScheme = ColorScheme;
 
-        if (editor is null || room is null || colorScheme is null)
+        if (Settings is not { } settings || Coloring is not { } coloring || room is null || colorScheme is null)
             return;
 
         var gridDimensions = NewArea.Size + VectorInt2.One;
@@ -54,7 +61,7 @@ public class ResizeRoomGridControl : FrameworkElement
 
         var resources = new SectorTileRenderer.Resources();
         dc.DrawRectangle(resources.GetBrush(colorScheme.Color2DBackground), null, totalArea);
-        bool probeThroughPortals = editor.Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+        bool probeThroughPortals = settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
 
         for (int x = 0; x < gridDimensions.X; x++)
         {
@@ -66,7 +73,7 @@ public class ResizeRoomGridControl : FrameworkElement
                     gridStep,
                     gridStep);
 
-                PaintSectorTile(dc, editor.SectorColoringInfo, room, colorScheme, probeThroughPortals, resources, tileRect, x, z);
+                PaintSectorTile(dc, coloring.Info, room, colorScheme, probeThroughPortals, resources, tileRect, x, z);
             }
         }
 

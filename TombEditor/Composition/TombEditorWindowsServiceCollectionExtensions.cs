@@ -4,11 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Controls;
 using TombEditor.Events;
+using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.AnimatedTextures;
+using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.Dialogs.QuickItemGroup;
+using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.Dialogs.Search;
+using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Features.Dialogs.Trigger;
 
@@ -40,6 +44,11 @@ public static class TombEditorWindowsServiceCollectionExtensions
         services.TryAddScoped<TriggerDialog>();
         services.TryAddScoped<TransformDialog>();
         services.TryAddScoped<QuickItemGroupDialog>();
+
+        services.TryAddScoped<AmbientLightEditor>();
+        services.TryAddScoped<PortalDestinationDialog>();
+        services.TryAddScoped<RoomCropDialog>();
+        services.TryAddScoped<RoomTagsDialog>();
 
         return services;
     }

@@ -37,7 +37,9 @@ public partial class ResizeRoomWindow : DialogView
         if (e.NewValue is ResizeRoomWindowViewModel newVm)
         {
             gridControl.Room = newVm.Room;
-            gridControl.ColorScheme = ViewColorScheme.Read(newVm.Editor.Settings);
+            gridControl.ColorScheme = ViewColorScheme.Read(newVm.Settings);
+            gridControl.Settings = newVm.Settings;
+            gridControl.Coloring = newVm.Coloring;
             SyncFromViewModel(newVm);
             gridControl.InvalidateVisual();
 

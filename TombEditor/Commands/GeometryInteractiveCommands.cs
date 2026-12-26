@@ -56,7 +56,7 @@ internal sealed class GeometryInteractiveCommands(
     /// </summary>
     /// <param name="commands">The command table.</param>
     /// <param name="choosePortalDestination">Asks which of several rooms a portal leads to, with the window of a feature slice.</param>
-    public static void AddTo(InteractiveCommandTable commands, Func<Editor, IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
+    public static void AddTo(InteractiveCommandTable commands, Func<CommandArgs, IEnumerable<Room>, Room?> choosePortalDestination)
     {
         InteractiveCommandTable<GeometryInteractiveCommands> table = commands.For<GeometryInteractiveCommands>();
 
@@ -269,8 +269,8 @@ internal sealed class GeometryInteractiveCommands(
     internal static void AddPortal(CommandArgs args, ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
         => For(args.Editor).AddPortal(services, choosePortalDestination, args.Window);
 
-    private void AddPortal(CommandArgs args, Func<Editor, IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination)
-        => AddPortal(sectors, (candidates, window) => choosePortalDestination(args.Editor, candidates, window), args.Window);
+    private void AddPortal(CommandArgs args, Func<CommandArgs, IEnumerable<Room>, Room?> choosePortalDestination)
+        => AddPortal(sectors, (candidates, _) => choosePortalDestination(args, candidates), args.Window);
 
     private void AddPortal(ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?> choosePortalDestination, IWindowOwner? owner)
     {

@@ -1,35 +1,41 @@
 #nullable enable
 
 using Nickelony.Toolkit.MessageBox;
+using TombEditor.Composition;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
 using TombLib.Services;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
 
 /// <summary>Crops or grows a room to the size that the user gives in the Resize room window.</summary>
-internal static class RoomCropDialog
+/// <param name="selection">The selection of the user.</param>
+/// <param name="cropping">Resizes rooms.</param>
+/// <param name="windows">Makes and shows the window.</param>
+internal sealed class RoomCropDialog(ISelectionService selection, RoomCropping cropping, LevelWindows windows)
 {
+    /// <summary>Resizes the selected room, with the selected sectors as the size that the window begins with (<see cref="Crop"/>).</summary>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    public void CropSelected(IWindowOwner? owner)
+        => Crop(selection.Room, selection.Sectors.Bounds, owner);
+
     /// <summary>Shows the window, asks before portals or triggers are deleted, and resizes the room.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="room">The room.</param>
     /// <param name="area">The selected sectors, which the window begins with together with one sector around them; an area at or outside the border begins with the whole room.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public static void Crop(Editor editor, Room room, RectangleInt2 area, IWindowOwner? owner)
+    public void Crop(Room room, RectangleInt2 area, IWindowOwner? owner)
     {
         area = area.X0 <= 0 || area.Y0 <= 0 || area.X1 <= 0 || area.Y1 <= 0
             ? room.LocalArea
             : area.Inflate(1);
 
-        var viewModel = new ResizeRoomWindowViewModel(editor, room, area);
+        ResizeRoomWindowViewModel viewModel = windows.Create<ResizeRoomWindowViewModel>(room, area);
 
-        DialogHost.Show(viewModel, owner);
-
-        if (viewModel.DialogResult != true)
+        if (!windows.Show(viewModel, owner))
             return;
 
         if (RoomResize.RemovesPortalsOrTriggers(room, viewModel.NewArea)
@@ -39,6 +45,6 @@ internal static class RoomCropDialog
             return;
         }
 
-        editor.Service<RoomCropping>().Crop(room, viewModel.NewArea, viewModel.UseFloor);
+        cropping.Crop(room, viewModel.NewArea, viewModel.UseFloor);
     }
 }

@@ -112,7 +112,7 @@ namespace TombEditor
                 editObjectTransform: InteractiveCommandTable.Body<TransformDialog>(static (dialog, args) => dialog.EditSelected(args.Window)));
 
             // The Geometry family declares its entries itself; the choice of the room that a portal leads to opens a window of a feature slice and comes from here.
-            GeometryInteractiveCommands.AddTo(table, choosePortalDestination: PortalDestinationDialog.Choose);
+            GeometryInteractiveCommands.AddTo(table, choosePortalDestination: InteractiveCommandTable.Question<PortalDestinationDialog, IEnumerable<Room>, Room?>(static (dialog, args, candidates) => dialog.Choose(candidates, args.Window)));
 
             // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
             TexturingInteractiveCommands.AddTo(
@@ -123,11 +123,11 @@ namespace TombEditor
             // The Rooms family declares its entries itself; the ones that open a window of a feature slice get their bodies from here.
             RoomInteractiveCommands.AddTo(
                 table,
-                editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
+                editAmbientLight: InteractiveCommandTable.Body<AmbientLightEditor>(static (ambientLight, _) => ambientLight.EditSelected()),
                 // Surface the existing window if one is already open instead of stacking duplicates.
                 applyRoomProperties: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<RoomPropertiesWindowViewModel>(System.Windows.Application.Current?.MainWindow)),
-                cropRoom: args => RoomCropDialog.Crop(args.Editor, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window),
-                selectRoomsByTags: args => RoomTagsDialog.Select(args.Editor, args.Window));
+                cropRoom: InteractiveCommandTable.Body<RoomCropDialog>(static (dialog, args) => dialog.CropSelected(args.Window)),
+                selectRoomsByTags: InteractiveCommandTable.Body<RoomTagsDialog>(static (dialog, args) => dialog.Select(args.Window)));
 
             LevelFileInteractiveCommands.AddTo(table);
 

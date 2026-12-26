@@ -82,13 +82,13 @@ public partial class EngineAnswersTests
             _ = bench.Open(engine);
             bench.PickedColor = new Vector3(0.75f, 0.25f, 0.25f);
 
-            return bench.Do(() => AmbientLightEditor.Edit(bench.Editor));
+            return bench.Do(() => bench.Editor.Service<AmbientLightEditor>().EditSelected());
         });
         table.Ask("ambient light of the room picked as red in the color picker: the light of the room", engine =>
         {
             _ = bench.Open(engine);
             bench.PickedColor = new Vector3(0.75f, 0.25f, 0.25f);
-            AmbientLightEditor.Edit(bench.Editor);
+            bench.Editor.Service<AmbientLightEditor>().EditSelected();
 
             return Color(bench.Handles.Hall.Properties.AmbientLight);
         });

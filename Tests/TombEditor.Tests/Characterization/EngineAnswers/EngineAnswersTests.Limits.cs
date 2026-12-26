@@ -6,6 +6,7 @@ using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.StatisticsBar;
 using TombEditor.Settings;
 using TombEditor.Statistics;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
@@ -29,7 +30,7 @@ public partial class EngineAnswersTests
 
         // The hall has 10 by 10 sectors with its walls.
         ResizeRoomWindowViewModel Window(TRVersion.Game engine, int size = 10)
-            => new(bench.Open(engine).Editor, bench.Handles.Hall, new RectangleInt2(0, 0, size - 1, 9));
+            => bench.Open(engine).Editor.MakeWindow<ResizeRoomWindowViewModel>(bench.Handles.Hall, new RectangleInt2(0, 0, size - 1, 9));
 
         table.Ask("resize window: the recommended size", engine => Window(engine).RecommendedDimensions);
         table.Ask("resize window: the most sectors that a side grows by", engine => Window(engine).MaxXPositive);

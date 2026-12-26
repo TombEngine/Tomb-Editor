@@ -78,6 +78,15 @@ internal class InteractiveCommandTable
     public static Action<CommandArgs, T1, T2> Body<TCommands, T1, T2>(Action<TCommands, CommandArgs, T1, T2> body) where TCommands : class
         => (args, first, second) => body(Get<TCommands>(args), args, first, second);
 
+    /// <summary>Gives a question to the user the service of the level session that it is in, for a command that another class adds and that goes on with the answer.</summary>
+    /// <typeparam name="TCommands">The class that asks.</typeparam>
+    /// <typeparam name="T">The type of what the question is about.</typeparam>
+    /// <typeparam name="TAnswer">The type of the answer.</typeparam>
+    /// <param name="ask">Asks the user, with the class of the level that is open when it runs.</param>
+    /// <returns>The question that the family of the command takes.</returns>
+    public static Func<CommandArgs, T, TAnswer> Question<TCommands, T, TAnswer>(Func<TCommands, CommandArgs, T, TAnswer> ask) where TCommands : class
+        => (args, subject) => ask(Get<TCommands>(args), args, subject);
+
     private static TCommands Get<TCommands>(CommandArgs args) where TCommands : class
         => args.Editor.Service<TCommands>();
 }

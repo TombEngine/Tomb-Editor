@@ -1,4 +1,5 @@
 using TombEditor.Features.Dialogs.ResizeRoom;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -56,5 +57,5 @@ public class ResizeRoomWindowViewModelTests
     }
 
     private static ResizeRoomWindowViewModel Create(Editor editor, Room room)
-        => new(editor, room, new RectangleInt2(0, 0, room.NumXSectors - 1, room.NumZSectors - 1));
+        => editor.MakeWindow<ResizeRoomWindowViewModel>(room, new RectangleInt2(0, 0, room.NumXSectors - 1, room.NumZSectors - 1));
 }
