@@ -198,11 +198,19 @@ namespace TombLib.LevelData
         /// </summary>
         public bool HasSameGeometry(Sector other)
         {
-            return Type == other.Type && Flags == other.Flags && ForceFloorSolid == other.ForceFloorSolid &&
-                Floor.Equals(other.Floor) && Ceiling.Equals(other.Ceiling) &&
-                HaveSameHeights(ExtraFloorSplits, other.ExtraFloorSplits) && HaveSameHeights(ExtraCeilingSplits, other.ExtraCeilingSplits) &&
+            return HasSameShape(other) &&
                 _faceTextures.Count == other._faceTextures.Count &&
                 _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value);
+        }
+
+        /// <summary>
+        /// Tells whether this sector and another one agree in kind, flags, heights and splits. Their textures can differ.
+        /// </summary>
+        public bool HasSameShape(Sector other)
+        {
+            return Type == other.Type && Flags == other.Flags && ForceFloorSolid == other.ForceFloorSolid &&
+                Floor.Equals(other.Floor) && Ceiling.Equals(other.Ceiling) &&
+                HaveSameHeights(ExtraFloorSplits, other.ExtraFloorSplits) && HaveSameHeights(ExtraCeilingSplits, other.ExtraCeilingSplits);
         }
 
         private static bool HaveSameHeights(List<SectorSplit> splits, List<SectorSplit> others)

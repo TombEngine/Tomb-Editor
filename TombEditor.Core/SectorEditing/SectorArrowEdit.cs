@@ -264,7 +264,11 @@ public static class SectorArrowEdit
         return true;
     }
 
-    private static bool IsStep(Sector sector, SectorVerticalPart vertical)
+    /// <summary>Gets whether a surface of a sector is a diagonal step: it has a diagonal split and the sector is no wall.</summary>
+    /// <param name="sector">The sector.</param>
+    /// <param name="vertical">The surface.</param>
+    /// <returns><see langword="true"/> for a diagonal step; <see langword="false"/> for an extra split.</returns>
+    public static bool IsStep(Sector sector, SectorVerticalPart vertical)
         => sector.Type != SectorType.Wall && vertical switch
         {
             SectorVerticalPart.QA => sector.Floor.DiagonalSplit != DiagonalSplit.None,
@@ -319,9 +323,15 @@ public static class SectorArrowEdit
     private static int LimitedShift(SurfaceHalf half, bool isFloor, int distance, int increment)
         => MovesTowardOther(half, isFloor, increment) ? Math.Sign(increment) * Math.Min(Math.Abs(increment), Math.Max(distance, 0)) : increment;
 
-    // A floor's step half is below its main half and a ceiling's above, so on a floor the main half moves toward the step half downward and the step half toward the main half upward, and
-    // the other way round on a ceiling.
-    private static bool MovesTowardOther(SurfaceHalf half, bool isFloor, int increment)
+    /// <summary>
+    /// Gets whether a half of a split surface moves toward the other half. The step half of a floor is below its main half and that of a ceiling above it, so on a floor the main half moves toward
+    /// the step half downward and the step half toward the main half upward, and the other way round on a ceiling.
+    /// </summary>
+    /// <param name="half">The half that moves.</param>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <param name="increment">The change, in world units; negative lowers.</param>
+    /// <returns><see langword="true"/> when the other half can stop the move.</returns>
+    public static bool MovesTowardOther(SurfaceHalf half, bool isFloor, int increment)
         => (half == SurfaceHalf.Main) == isFloor ? increment < 0 : increment > 0;
 
     // An extra split has no halves: the whole face raises all of it, a corner arrow its corner, and an edge or a diagonal its two corners except the one that the split of a diagonal
