@@ -58,6 +58,7 @@ public sealed class RoomConnecting(
         CorridorPlan plan = BuildingBlock.Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
+        var textures = new FaceTextureWatch(Level, from, to);
         Room corridor = adjoiningRooms.Make(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, select: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
@@ -83,7 +84,9 @@ public sealed class RoomConnecting(
             PortalEntryOf(book, PortalAt(from, plan.FromStrip.Start, toward)),
             PortalEntryOf(book, PortalAt(to, plan.ToStrip.Start, PortalInstance.GetOppositeDirection(toward))),
             plan.Notes,
-            MovementLimits.Of(profile));
+            MovementLimits.Of(profile),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     /// <summary>Joins two rooms that touch with a portal.</summary>
@@ -112,13 +115,15 @@ public sealed class RoomConnecting(
                 PopupType.Warning);
         }
 
+        var textures = new FaceTextureWatch(Level, from, to);
+
         portals.Create(from, plan.Area, plan.Direction, to, resetSelection: false);
 
         PortalInstance portal = PortalAt(from, plan.Area.Start, plan.Direction);
         PortalInstance opposite = portal.FindOppositePortal(from) ?? throw new InvalidOperationException("The new portal has no other side.");
         var book = new ObjectAddressBook(Level);
 
-        return new ConnectRoomsAnswer(PortalEntryOf(book, portal), PortalEntryOf(book, opposite), plan.OpeningLowest, plan.OpeningHighest, plan.Notes, MovementLimits.Of(profile));
+        return new ConnectRoomsAnswer(PortalEntryOf(book, portal), PortalEntryOf(book, opposite), plan.OpeningLowest, plan.OpeningHighest, plan.Notes, MovementLimits.Of(profile), textures.FindUntextured(), textures.FindResized());
     }
 
     private int Grain

@@ -224,11 +224,9 @@ public sealed class FaceTexturing(
                 SectorSurface surface = face == SectorFace.Floor ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (surface.DiagonalSplit != DiagonalSplit.XnZn &&
-                    surface.DiagonalSplit != DiagonalSplit.XpZp &&
-                    surface.SplitDirectionIsXEqualsZ)
+                if (room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface.SplitDirectionIsXEqualsZWithDiagonalSplit)
                 {
-                    if (surface.DiagonalSplit != DiagonalSplit.XnZp && surface.DiagonalSplit != DiagonalSplit.XpZn)
+                    if (surface.DiagonalSplit == DiagonalSplit.None)
                     {
                         Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
                         processedTexture.TexCoord1 = processedTexture.TexCoord3;
@@ -248,9 +246,7 @@ public sealed class FaceTexturing(
                 SectorSurface surface2 = face == SectorFace.Floor_Triangle2 ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (surface2.DiagonalSplit == DiagonalSplit.XnZn ||
-                    surface2.DiagonalSplit == DiagonalSplit.XpZp ||
-                    !surface2.SplitDirectionIsXEqualsZ)
+                if (!(room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface2.SplitDirectionIsXEqualsZWithDiagonalSplit))
                 {
                     processedTexture.TexCoord2 = processedTexture.TexCoord1;
                     processedTexture.TexCoord1 = processedTexture.TexCoord0;
@@ -258,7 +254,7 @@ public sealed class FaceTexturing(
                 }
                 else
                 {
-                    if (surface2.DiagonalSplit == DiagonalSplit.XnZp || surface2.DiagonalSplit == DiagonalSplit.XpZn)
+                    if (surface2.DiagonalSplit != DiagonalSplit.None)
                     {
                         Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
                         processedTexture.TexCoord1 = processedTexture.TexCoord3;
@@ -688,7 +684,8 @@ public sealed class FaceTexturing(
     /// <param name="iteration">Which part of the width this sector takes, from 0.</param>
     /// <param name="overrideHeights">The lowest and the highest point that the texture spans, or <see langword="null"/> for the faces of this side.</param>
     /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
-    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, FaceTexturingOptions? options = null)
+    /// <param name="rows">The row of the texture that each face takes instead of a part by its height, or <see langword="null"/> for the heights.</param>
+    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
     {
         if (subdivisions < 0 || iteration < 0)
             subdivisions = 0;
@@ -724,6 +721,14 @@ public sealed class FaceTexturing(
         {
             float currentHighestPoint = Math.Abs(segment.Value[0] - maxSectionHeight) / sectionHeight;
             float currentLowestPoint = Math.Abs(maxSectionHeight - segment.Value[1]) / sectionHeight;
+
+            if (rows is not null)
+            {
+                int row = rows.RowOf(segment.Key);
+
+                currentHighestPoint = (float)row / rows.Count;
+                currentLowestPoint = (float)(row + 1) / rows.Count;
+            }
 
             if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
             {
@@ -793,7 +798,8 @@ public sealed class FaceTexturing(
     /// <param name="unifyHeight">Whether the walls share the height of the highest and the lowest wall of the area.</param>
     /// <param name="disableUndo">Whether the caller pushed the undo step itself.</param>
     /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
-    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, FaceTexturingOptions? options = null)
+    /// <param name="rows">The rows of the texture that the pieces of the walls take, whatever their heights are, or <see langword="null"/> to stretch the texture over the height of the walls.</param>
+    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
     {
         if (!disableUndo)
             PushTextureUndo(room, texture);
@@ -819,16 +825,16 @@ public sealed class FaceTexturing(
                     {
                         case Direction.PositiveZ:
                         case Direction.NegativeZ:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
                             break;
 
                         case Direction.PositiveX:
                         case Direction.NegativeX:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
                             break;
 
                         case Direction.Diagonal:
-                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, options: options);
+                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, options: options, rows: rows);
                             break;
                     }
                 }

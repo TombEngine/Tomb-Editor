@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
+using System.Numerics;
 using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
@@ -14,6 +15,7 @@ using TombEditor.Commands.Volumes;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
 using TombLib;
+using TombLib.AgentGuides;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -289,6 +291,28 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void TheCallsInTheGuideOnTombEngineMakeAVolumeThatRunsAScriptFunctionOnce()
+    {
+        WithRig(rig =>
+        {
+            string guide = EngineGuide.Of(TRVersion.Game.TombEngine)!.Whole;
+
+            Run<EventSetResult>(VolumesCommandIds.AddEventSet);
+            Run<VolumeResult>(VolumesCommandIds.Add);
+
+            VolumeInstance volume = rig.Handles.Hall.Objects.OfType<VolumeInstance>().Last();
+            Event entered = volume.EventSet!.Events[EventType.OnVolumeEnter];
+
+            Assert.AreEqual(("Scene", 1, true), (entered.Function, entered.CallCounter, entered.Enabled));
+            Assert.AreEqual(VolumeActivators.Player, ((VolumeEventSet)volume.EventSet).Activators);
+            Assert.AreEqual(new Vector3(3072.0f, 512.0f, 1024.0f), ((BoxVolumeInstance)volume).Size);
+
+            void Run<T>(string id)
+                => Assert.IsNotNull(rig.Run(id, guide.Split('\n').Single(line => line.StartsWith(id + " {", StringComparison.Ordinal))[id.Length..]).ReadValue<T>(), id);
+        });
+    }
+
+    [TestMethod]
     public void ARenameOfAnEventSetListsTheTriggersThatKeepTheOldName_AndARemoveClearsTheVolumes()
     {
         WithRig(rig =>
@@ -489,6 +513,16 @@ public class LevelDataCommandTests
             Assert.IsFalse(sound.Selected, "The catalog was added without selecting its sounds.");
             Assert.AreEqual(0, sound.Samples);
             Assert.IsNull(sound.SamplesFound, "A sound without samples has no count of found samples.");
+
+            Assert.AreEqual((100, 10, 100, null), (sound.Volume, sound.Range, sound.Chance, sound.Note), "The values of a new sound.");
+            Assert.IsTrue(before.Sounds.All(static entry => entry.Volume is null && entry.Range is null && entry.Chance is null && entry.Note is null));
+
+            rig.Editor.Level.Settings.SoundCatalogs[catalog].Sounds.SoundInfos.Single().Chance = 60;
+
+            SoundEntry uncertain = ListSounds(rig, Json(new { catalog })).Sounds.Single();
+
+            Assert.AreEqual(60, uncertain.Chance);
+            StringAssert.Contains(uncertain.Note, "TombEngine plays the sound in about 60 of 100 calls");
 
             CollectionAssert.AreEqual(new[] { 42 }, ListSounds(rig, Json(new { name = "new_" })).Sounds.Select(static entry => entry.Id).ToArray(), "The name filter ignores case.");
             CollectionAssert.AreEqual(new[] { 3, 7 }, ListSounds(rig, Json(new { selectedOnly = true })).Sounds.Select(static entry => entry.Id).ToArray());

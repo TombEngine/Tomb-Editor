@@ -78,6 +78,11 @@ public sealed record TriggerRules
     /// <summary>Gets a value indicating whether the flip effect 2 plays the sound of a flood, so that a level with such a trigger needs the sound.</summary>
     public required bool HasFloodSound { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether a pickup trigger notices only an item whose OCB has the bit 64 (and not the bit 128). Otherwise it notices every item that was taken.
+    /// </summary>
+    public required bool NeedsOcbForPickup { get; init; }
+
     /// <summary>Gets a value indicating whether a flip effect, an action or a condition can come from a plugin.</summary>
     public required bool HasPlugins { get; init; }
 

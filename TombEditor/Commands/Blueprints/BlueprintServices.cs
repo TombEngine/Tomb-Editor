@@ -75,7 +75,10 @@ public sealed class BlueprintServices(
         triangles.Watch(room is null ? [] : [room]);
 
         if (room is not null && plan.Sectors.Count == 0 && plan.Portals.Count == 0 && !plan.Resizes)
-            return Answer(level, room, plan, blueprint, 0, [], triangles);
+            return Answer(level, room, plan, blueprint, 0, [], triangles, textures: null);
+
+        // All faces of a new room are to be textured, so only a room that was there is watched.
+        FaceTextureWatch? textures = room is null ? null : new FaceTextureWatch(level, room);
 
         int newSlot = room is null ? FreeSlot(level, arguments.Slot) : -1;
         var target = new RectangleInt2(arguments.X ?? 0, arguments.Z ?? 0, (arguments.X ?? 0) + plan.SizeX - 1, (arguments.Z ?? 0) + plan.SizeZ - 1);
@@ -118,8 +121,9 @@ public sealed class BlueprintServices(
 
         Refresh(room, plan, changed, instances);
         undo.Push();
+        textures?.Shift(room, plan.Offset);
 
-        return Answer(level, room, plan, blueprint, plan.CountChangedSectors(), added, triangles);
+        return Answer(level, room, plan, blueprint, plan.CountChangedSectors(), added, triangles, textures);
     }
 
     // Runs the reading or the planning of the blueprint, and gives its refusal the line and the column of the problem.
@@ -307,7 +311,8 @@ public sealed class BlueprintServices(
         RoomBlueprint blueprint,
         int sectorsChanged,
         IReadOnlyList<(BlueprintPortal Portal, PortalInstance Instance, Room Destination)> added,
-        TriangleGuard triangles)
+        TriangleGuard triangles,
+        FaceTextureWatch? textures)
     {
         RoomMapView view = RoomTextMap.Render(room, blueprint.Area + plan.Offset, [RoomMapLayer.Plan, RoomMapLayer.Floor, RoomMapLayer.Ceiling]);
 
@@ -336,7 +341,9 @@ public sealed class BlueprintServices(
             view.Layers,
             view.Portals,
             string.Empty,
-            triangles.Made);
+            triangles.Made,
+            textures?.FindUntextured(),
+            textures?.FindResized());
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }

@@ -17,15 +17,24 @@ namespace TombEditor.Commands.Objects;
 /// <param name="session">The session of the level.</param>
 public sealed class ObjectLookup(LevelSession session)
 {
-    /// <summary>Lists the objects of a room.</summary>
-    /// <param name="room">The slot of the room.</param>
-    /// <returns>The objects with their indexes and the fingerprint of the list.</returns>
-    public ObjectListResult List(int room)
+    /// <summary>Lists the objects of a room, or a page of those of the whole level.</summary>
+    /// <param name="arguments">The room, the Lua name and the page.</param>
+    /// <returns>The objects with their indexes and the fingerprints of the lists that they are in.</returns>
+    public ObjectListResult List(ListObjectsArguments arguments)
     {
-        Room found = ResolveRoom(room);
-        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(found);
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
-        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => ObjectList.Summarize(instance, room, index, session.Level.Settings))]);
+        var book = new ObjectAddressBook(session.Level);
+        ObjectAddressBook.Entry[] matches = [.. book.ListOf<ObjectInstance>(arguments.Room)
+            .Where(entry => arguments.LuaName is not { } name || entry.Summary.LuaName?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)];
+
+        if (arguments.Room is { } room)
+            return new ObjectListResult(room, book.FingerprintOf(ResolveRoom(room)), [.. matches.Select(static entry => entry.Summary)]);
+
+        (IReadOnlyList<ObjectAddressBook.Entry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
+
+        return new ObjectListResult(null, null, [.. page.Select(static entry => entry.Summary)],
+            [.. page.DistinctBy(static entry => entry.Summary.Room).Select(static entry => new RoomFingerprint(entry.Summary.Room, entry.Fingerprint))], remaining);
     }
 
     /// <summary>Finds the room of a slot.</summary>

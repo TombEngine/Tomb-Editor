@@ -579,6 +579,68 @@ public class PlayabilityAnalysisTests
         Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt);
     }
 
+    [TestMethod]
+    public void AWayThatTheCallerVouchesForLeadsPastAShutDoor_AndADoorSaidToBeOpenIsOpen()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance item = level.Item("SMALLMEDI_ITEM", level.East, 4, 2);
+        var link = new PlayLink(new RoomCell(level.West.Room, 5, 3), new RoomCell(level.East.Room, 5, 1));
+
+        PlayabilityReport linked = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { Links = [link] });
+
+        Assert.AreEqual(0, linked.Items.Single(reach => reach.Item == item).ReachedAt);
+        Assert.IsNull(linked.Doors.Single().OpenedAt, "The link leads past the door and does not open it.");
+
+        PlayabilityReport open = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { OpenDoors = [door] });
+
+        Assert.AreEqual(0, open.Items.Single().ReachedAt);
+        Assert.AreEqual(0, open.Doors.Single().OpenedAt);
+    }
+
+    [TestMethod]
+    public void WithAFlipMapOnTheFlipRoomIsReadInPlaceOfItsBaseRoom()
+    {
+        Doorway level = Doorway.Build();
+        level.West.Walls(new RectangleInt2(4, 1, 4, 3));
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, 3);
+
+        foreach (Sector sector in Enumerable.Range(1, 3).Select(z => flipped.Room.Sectors[4, z]))
+            sector.Type = SectorType.Floor;
+
+        level.Builder.Build();
+
+        Assert.AreEqual(0, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached, "A wall stands across the room.");
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { FlipMapsOn = new HashSet<int> { 3 } });
+
+        Assert.AreSame(flipped.Room, report.Start?.Room);
+        Assert.AreEqual(RoomOf(report, level.East).Places, RoomOf(report, level.East).Reached);
+        Assert.IsFalse(report.Rooms.Any(room => room.Room == level.West.Room));
+    }
+
+    [TestMethod]
+    public void ARopeAndAMonkeySwingThatLaraGetsToAreToldOnce_UntilALinkStartsThere()
+    {
+        Doorway level = Doorway.Build();
+        level.East.Walls(new RectangleInt2(4, 1, 4, 3)).Flags(new RectangleInt2(1, 1, 3, 1), SectorFlags.Monkey).Flags(new RectangleInt2(5, 1, 6, 1), SectorFlags.Monkey);
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 3072).Flags(new RectangleInt2(2, 2, 4, 2), SectorFlags.Monkey);
+        level.Place("POLEROPE", level.West, 4, 2);
+        level.Place("ROPE", level.East, 6, 3);
+        level.Builder.Build();
+
+        UnfollowedWay[] ways = [.. PlayabilityAnalysis.Run(level.Level).Unfollowed];
+
+        CollectionAssert.AreEquivalent(new[] { (UnfollowedWayKind.Pole, 1), (UnfollowedWayKind.MonkeySwing, 3) }, ways.Select(static way => (way.Kind, way.Sectors)).ToArray(),
+            "Not the rope and the swing behind the wall.");
+
+        var link = new PlayLink(new RoomCell(level.West.Room, 3, 2), new RoomCell(level.West.Room, 5, 2));
+        PlayabilityReport linked = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { Links = [link] });
+
+        Assert.AreEqual(0, linked.Unfollowed.Count);
+        Assert.IsTrue(linked.Reached.ContainsKey(link.To));
+    }
+
     // The action that activates an object with a timer.
     private static TriggerInstance NgAction(RoomBuilder room, int x, int z, MoveableInstance target)
     {

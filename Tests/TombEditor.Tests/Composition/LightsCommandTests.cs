@@ -8,6 +8,8 @@ using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
@@ -106,6 +108,63 @@ public class LightsCommandTests
             Assert.IsTrue(added.Support.LightsMoveables && added.Support.BakedIntoRooms, "Tomb Engine bakes a spot light and gives it to the game.");
             Assert.IsTrue(added.LightingPending, "Outside the Lighting mode the editor marks the room instead of baking it.");
             Assert.AreNotSame(light, rig.Editor.SelectedObject, "The new light is not selected.");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZp)]
+    [DataRow(DiagonalSplit.XpZp)]
+    [DataRow(DiagonalSplit.XpZn)]
+    [DataRow(DiagonalSplit.XnZn)]
+    public void TheOpenHalfOfADiagonalWallTakesALight_AndItsSolidHalfDoesNot(DiagonalSplit split)
+    {
+        WithRig(rig =>
+        {
+            const float Low = 3072.0f;
+
+            Room hall = rig.Handles.Hall;
+            Sector sector = hall.Sectors[3, 3];
+
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = split;
+            sector.Ceiling.DiagonalSplit = split;
+            hall.Rebuild(false);
+
+            SectorEdge open = split.GetApex();
+            float openX = open is SectorEdge.XpZp or SectorEdge.XpZn ? 1024.0f : 0.0f;
+            float openZ = open is SectorEdge.XnZp or SectorEdge.XpZp ? 1024.0f : 0.0f;
+
+            CommandRunResult run = rig.Run(LightsCommandIds.Add, Json(new { room = 0, x = 3, z = 3, type = "point", height = 512, settings = new { intensity = 1, outerRange = 8 } }));
+
+            run.AssertCompleted();
+
+            LightResult added = run.ReadValue<LightResult>()!;
+            var light = (LightInstance)rig.Editor.Service<ObjectLookup>().Resolve(new ObjectTarget(0, added.Light.Object.Index, added.Light.Fingerprint));
+
+            Assert.AreEqual(1024.0f / 3.0f, Math.Abs(light.Position.X - Low - openX), 0.01f, "The light is a third of the sector away from the corner of the open half.");
+            Assert.AreEqual(1024.0f / 3.0f, Math.Abs(light.Position.Z - Low - openZ), 0.01f);
+            Assert.AreEqual(sector.Floor.GetHeight(open) + 512.0f, light.Position.Y, 0.01f);
+
+            const float FromCorner = 100.0f;
+
+            rig.Run(LightsCommandIds.Move, Json(new { target = Target(rig.Editor, light), toX = Low + Math.Abs(openX - FromCorner), toZ = Low + Math.Abs(openZ - FromCorner) })).AssertCompleted();
+
+            CommandRunResult solid = rig.Run(LightsCommandIds.Move, Json(new { target = Target(rig.Editor, light), toX = Low + 1024.0f - Math.Abs(openX - FromCorner), toZ = Low + 1024.0f - Math.Abs(openZ - FromCorner) }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, solid.Outcome);
+            StringAssert.Contains(solid.Message, "solid half");
+
+            // The baking takes the sector as a full wall, which the answer says.
+            Assert.IsTrue(added.Support.Notes.Any(static note => note.Contains("obstructedByGeometry", StringComparison.Ordinal)));
+
+            Vector3 far = new(6144.0f, hall.Sectors[6, 6].Floor.XnZn, 6144.0f);
+
+            Assert.AreEqual(0.0f, RoomGeometry.GetRaytraceResult(hall, light, far, false));
+
+            LightResult free = rig.Run(LightsCommandIds.Edit, Json(new { target = Target(rig.Editor, light), settings = new { obstructedByGeometry = false } })).ReadValue<LightResult>()!;
+
+            Assert.AreEqual(1.0f, RoomGeometry.GetRaytraceResult(hall, light, far, false));
+            Assert.IsFalse(free.Support.Notes.Any(static note => note.Contains("obstructedByGeometry", StringComparison.Ordinal)));
         });
     }
 
@@ -283,6 +342,7 @@ public class LightsCommandTests
         yield return ("a point outside the room", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), toX = -100 })));
         yield return ("a room that does not exist", Ten, Invalid, static rig => (LightsCommandIds.SetRoomAmbient, Json(new { rooms = new[] { 99 }, color = new { r = 1, g = 1, b = 1 } })));
         yield return ("a point in a wall", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), toX = 2560 })));
+        yield return ("a sector that is a wall", Ten, Invalid, static rig => (LightsCommandIds.Add, Json(new { room = 0, x = 0, z = 0, type = "point" })));
         yield return ("a stale address", Ten, Refused, static rig => (LightsCommandIds.Move, Json(new { target = new { room = 0, index = 2, fingerprint = "0000000000000000" }, toY = 10 })));
         yield return ("a fog bulb in TR2", FixtureKind.Tr2, Refused, static rig => (LightsCommandIds.Add, Json(new { room = 0, x = 2, z = 2, type = "fogBulb" })));
         yield return ("dynamic shadows in TR2", FixtureKind.Tr2, Refused, static rig => (LightsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light), settings = new { castsDynamicShadows = true } })));

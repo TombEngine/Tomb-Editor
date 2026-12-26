@@ -431,7 +431,7 @@ namespace TombLib.LevelData
                         VectorInt2 newSectorPosition = transformation.Transform(new VectorInt2(x, z), oldRoom.SectorSize);
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y] = oldRoom.Sectors[x, z].Clone();
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y].Transform(transformation, null,
-                            oldFace => oldRoom.GetFaceShape(x, z, oldFace));
+                            oldFace => oldRoom.GetFaceShape(x, z, oldFace), oldFace => oldRoom.RoomGeometry.IsCutAlongXEqualsZ(x, z, oldFace));
                     }
                 newRooms[i] = newRoom;
             }

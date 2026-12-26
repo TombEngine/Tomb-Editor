@@ -47,9 +47,15 @@ public class SoundSelectionTests
 
         Level level = Level.CreateSimpleLevel(version);
         level.ApplyNewLevelSettings(settings);
-        LevelFinding finding = new SoundCheck().Run(level).Single();
+        LevelFinding[] findings = [.. new SoundCheck().Run(level)];
+        LevelFinding finding = findings.Single(static finding => finding.Severity is LevelFindingSeverity.Warning);
 
         Assert.AreEqual(warning, finding.Message + " " + finding.Suggestion, "The check of the level says the same before the compiler does.");
+
+        LevelFinding silent = findings.Single(static finding => finding.Severity is LevelFindingSeverity.Information);
+
+        StringAssert.Contains(silent.Message, "#3 SILENT", "The check also names it, but as information.");
+        Assert.AreEqual(2, findings.Length);
     }
 
     [TestMethod]

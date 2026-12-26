@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Controls;
 using TombEditor.Features.Dialogs.LevelSettings;
+using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -39,6 +41,37 @@ public class LevelSettingsPreviewTests
         Assert.AreEqual(495.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, s_preview, scale: 1.0).Y);
         Assert.AreEqual(105.0, LevelSettingsWindow.FitPreview(new Rect(700.0, 850.0, 60.0, 20.0), s_window, new Size(300.0, 2000.0), scale: 1.0).Y, "The top is what the user needs.");
     }
+
+    [TestMethod]
+    public void APreviewThatLosesTheFocus_ClosesOnlyAfterTheOtherWindowHasIt()
+        => StaUiThread.Run(() =>
+        {
+            using Editor editor = UndoTestSupport.CreateEditor();
+            var other = new Window { Width = 200.0, Height = 100.0, ShowInTaskbar = false };
+            var preview = new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel(null, editor.Service<TextureMapSource>()) };
+            bool isClosed = false;
+            bool? wasClosedInside = null;
+
+            preview.Closed += (_, _) => isClosed = true;
+            preview.Deactivated += (_, _) => wasClosedInside ??= isClosed;
+
+            try
+            {
+                other.Show();
+                preview.Owner = other;
+                preview.Show();
+                preview.Activate();
+                other.Activate();
+                ShownView.Pump();
+
+                Assert.IsFalse(wasClosedInside, "Closed during the change, Windows brings the window of another program to the front.");
+                Assert.IsTrue(isClosed);
+            }
+            finally
+            {
+                other.Close();
+            }
+        });
 
     [TestMethod]
     public void APathShowsItsAbsolutePath_WhichFollowsTheText()

@@ -134,6 +134,7 @@ internal static class Tr2
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [3, 6, 7, 8],
+            SleepingMoveables = SleepingSlots.OfTr2,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -191,6 +192,7 @@ internal static class Tr2
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,
+            NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

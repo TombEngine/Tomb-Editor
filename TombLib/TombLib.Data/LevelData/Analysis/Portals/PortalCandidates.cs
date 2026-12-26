@@ -17,7 +17,7 @@ public static class PortalCandidates
     /// </summary>
     /// <remarks>
     /// A floor or ceiling portal leads to a room above or below the area. A wall portal leads only to a room whose facing wall lies right behind the wall of the area (the two rooms
-    /// overlap by their two wall rows), because the other side of the portal goes on that wall.
+    /// overlap by their two wall rows), because the other side of the portal goes on that wall. It does not go on a corner of that room, which belongs to two walls.
     /// </remarks>
     /// <param name="level">The level of the room.</param>
     /// <param name="room">The room of the portal.</param>
@@ -117,17 +117,19 @@ public static class PortalCandidates
     }
 
     // Whether the other side of a wall portal lies on the facing wall of the other room, where the portal code puts it: the wall row of each room covers the
-    // last row of sectors inside the other. An area anywhere else in the other room has no wall there to open.
+    // last row of sectors inside the other. An area anywhere else in the other room has no wall there to open, and one over a corner would open the corner.
     private static bool FacesOppositeWall(PortalDirection wall, RectangleInt2 neighborArea, Room neighborRoom)
     {
         RectangleInt2 opposite = PortalInstance.GetOppositePortalArea(wall, neighborArea);
+        bool isBetweenCornersOnX = opposite.X0 > 0 && opposite.X1 < neighborRoom.NumXSectors - 1;
+        bool isBetweenCornersOnZ = opposite.Y0 > 0 && opposite.Y1 < neighborRoom.NumZSectors - 1;
 
         return wall switch
         {
-            PortalDirection.WallNegativeX => opposite.X0 == neighborRoom.NumXSectors - 1,
-            PortalDirection.WallPositiveX => opposite.X0 == 0,
-            PortalDirection.WallNegativeZ => opposite.Y0 == neighborRoom.NumZSectors - 1,
-            PortalDirection.WallPositiveZ => opposite.Y0 == 0,
+            PortalDirection.WallNegativeX => opposite.X0 == neighborRoom.NumXSectors - 1 && isBetweenCornersOnZ,
+            PortalDirection.WallPositiveX => opposite.X0 == 0 && isBetweenCornersOnZ,
+            PortalDirection.WallNegativeZ => opposite.Y0 == neighborRoom.NumZSectors - 1 && isBetweenCornersOnX,
+            PortalDirection.WallPositiveZ => opposite.Y0 == 0 && isBetweenCornersOnX,
             _ => false
         };
     }

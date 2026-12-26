@@ -95,6 +95,7 @@ Changes to code that writes game files or project files are a risk of their own.
 
 Order: 1, 2, 5 and 8 are free now. 3 and 4 open the speed work in the compilers. 7 follows the end of Editor.cs. 6 is split over now and R3.
 Not proposed on purpose: the readers of old formats (1, 5, 6). They have no tests and no sample files that may be shared, almost nobody changes them, and a slip there damages old projects without a sign.
+The import of old `.prj` files (entry 1, fault 23) is left as it is for now.
 If the owner can supply a few old projects and levels for local use, entry 5 (the twin conversion) is the first that would be worth it.
 
 ## Faults

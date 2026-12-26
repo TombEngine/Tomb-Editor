@@ -214,6 +214,37 @@
 		</Setter>
 	</Style>
 
+	<!--  The grip of something that floats: a toolbox over a view, a node on its canvas. Its dots are fainter than those of a tool bar, and the space around them can be dragged as well  -->
+	<Style x:Key="FloatingGripStyle" TargetType="{x:Type Thumb}">
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="Padding" Value="{StaticResource Metric_ToolBar_GripperMargin}" />
+
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type Thumb}">
+					<Border Padding="{TemplateBinding Padding}" Background="Transparent">
+						<Rectangle
+							MinWidth="{StaticResource Metric_FloatingGripSize}"
+							MinHeight="{StaticResource Metric_FloatingGripSize}">
+							<Rectangle.Fill>
+								<DrawingBrush
+									TileMode="Tile"
+									Viewbox="{StaticResource Metric_ToolBar_GripperPatternViewbox}"
+									ViewboxUnits="Absolute"
+									Viewport="{StaticResource Metric_ToolBar_GripperPatternViewport}"
+									ViewportUnits="Absolute">
+									<DrawingBrush.Drawing>
+										<GeometryDrawing Brush="{DynamicResource Brush_Border}" Geometry="{DynamicResource GripperPattern}" />
+									</DrawingBrush.Drawing>
+								</DrawingBrush>
+							</Rectangle.Fill>
+						</Rectangle>
+					</Border>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style TargetType="{x:Type ToolBar}">
 		<Setter Property="Background" Value="Transparent" />
 

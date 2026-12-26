@@ -266,12 +266,6 @@ public abstract class ObjectServices
         {
             var copy = (PositionBasedObjectInstance)source.Clone();
 
-            // The clone shares the Lua properties of the source; each copy gets its own.
-            if (copy is MoveableInstance moveable)
-                moveable.LuaProperties = moveable.LuaProperties.Clone();
-            else if (copy is StaticInstance staticMesh)
-                staticMesh.LuaProperties = staticMesh.LuaProperties.Clone();
-
             Place(placement.Room, placement.Sector, copy);
 
             if (placement.Height != 0.0f)

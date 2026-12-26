@@ -82,10 +82,14 @@ internal sealed class ViewInteractiveCommands(
 
     /// <summary>
     /// Turns the fly mode of the camera of the 3D view on or off, after a message that tells the keys that move the camera and end the fly mode. The entry is of the type
-    /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralInteractiveCommands"/>); the View group claims it with the other camera commands.
+    /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralInteractiveCommands"/>); the View group claims it with the other camera commands. A camera preview that runs ends first.
     /// </summary>
     public void ToggleFlyMode()
     {
+        // The 3D view does not fly during a preview.
+        if (viewport.CameraPreview != CameraPreviewType.None)
+            camera.ToggleCameraPreview(false);
+
         notifications.NotifyOrClear("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
         camera.ToggleFlyMode(!viewport.FlyMode);
     }

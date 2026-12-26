@@ -28,12 +28,14 @@ public sealed record LevelGuideAnswer(
 /// <summary>What <c>rules.design-guide</c> answers: the guides on the design of levels, and the text of the one that was asked for.</summary>
 /// <param name="Guides">The guides there are.</param>
 /// <param name="Guide">The id of the guide answered, or <see langword="null"/> for the list only.</param>
+/// <param name="Reference">Whether the text is the reference of the guide.</param>
 /// <param name="Sections">The sections of the guide answered.</param>
 /// <param name="Section">The id of the section answered, or <see langword="null"/> for the whole guide.</param>
 /// <param name="Text">The text, or <see langword="null"/> for the list only.</param>
 public sealed record DesignGuideAnswer(
     [property: Description("The guides there are, each with when to use it.")] IReadOnlyList<DesignGuideInfo> Guides,
     [property: Description("The id of the guide answered, or null when only the list was asked for.")] string? Guide,
+    [property: Description("Whether sections and text are those of the reference of the guide.")] bool Reference,
     [property: Description("The sections of the guide answered, in their order; empty without a guide.")] IReadOnlyList<GuideSection> Sections,
     [property: Description("The id of the section answered, or null for the whole guide.")] string? Section,
     [property: Description("The guide in Markdown, or null without one. It holds loose suggestions: the wish of the user and the notes of the level come before them.")] string? Text);

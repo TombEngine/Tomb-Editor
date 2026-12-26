@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.View;
 using TombEditor.FlybyCameras;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
@@ -1155,6 +1156,36 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void TheCommandOfTheFlyModeEndsACameraPreview_AndFliesFromTheViewBeforeIt()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            Editor editor = rig.Editor;
+            var flyby = new FlybyCameraInstance();
+            editor.SelectedRoom.AddObject(editor.Level, flyby);
+
+            Vector3 position = panel.Camera.GetPosition();
+            editor.ToggleCameraPreview(true);
+            editor.CameraPreviewUpdated(flyby);
+            PumpViewport(panel);
+            Assert.AreEqual(CameraPreviewType.Static, editor.CameraPreviewMode);
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) > 1.0f, "The preview shows what the flyby camera sees.");
+
+            editor.Service<ViewInteractiveCommands>().ToggleFlyMode();
+
+            Assert.AreEqual(CameraPreviewType.None, editor.CameraPreviewMode);
+            Assert.IsTrue(editor.FlyMode);
+            Assert.IsTrue(Vector3.Distance(position, panel.Camera.GetPosition()) < 0.01f);
+
+            editor.Service<ViewInteractiveCommands>().ToggleFlyMode();
+
+            Assert.IsFalse(editor.FlyMode);
+            Assert.AreEqual(CameraPreviewType.None, editor.CameraPreviewMode);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ClosingCameraPreviewConsumesTheDragUntilTheNextPress()
     {
         WithViewport((rig, panel, _) =>
@@ -1209,6 +1240,95 @@ public sealed class LevelViewportTests
             rig.Editor.HighlightedSplit = 1;
             SendMessage(panel.Handle, 0x0008, 0, 0);
             Assert.AreEqual(0, rig.Editor.HighlightedSplit);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(false, DisplayName = "The texture is stretched over the wall")]
+    [DataRow(true, DisplayName = "The pieces are rows")]
+    public void AGridPaintDrag_CountsTheRowsFromTheClickedPieceInEveryBlock_AndIsOneUndoStep(bool countsWallPieces)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            // The first block of the wall has three pieces, the middle, the floor part and its split, and the next one has no split.
+            const int click = Level.FullClickHeight;
+            var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+            RoomBuilder hall = builder.AddRoom("Hall", 12, 12, ceiling: 16 * click);
+
+            for (int x = 4; x < 8; x++)
+            {
+                hall.FloorCorners(x, 0, 8 * click, 8 * click, 8 * click, 8 * click);
+
+                if (x < 6)
+                    hall.FloorSplit(x, 0, new SectorSplit { XnZp = 5 * click, XpZp = 5 * click, XpZn = 5 * click, XnZn = 5 * click });
+            }
+
+            Editor editor = rig.Editor;
+            Room room = hall.Room;
+
+            editor.Level = builder.Build();
+            editor.SelectedRoom = room;
+            editor.Mode = EditorMode.FaceEdit;
+            editor.Tool = new EditorTool { Tool = EditorToolType.GridPaint, GridSize = PaintGridSize.Grid2x2 };
+            editor.SelectedTexture = new TextureArea
+            {
+                Texture = new LevelTexture(),
+                TexCoord0 = new Vector2(0.0f, 64.0f),
+                TexCoord1 = new Vector2(0.0f, 0.0f),
+                TexCoord2 = new Vector2(64.0f, 0.0f),
+                TexCoord3 = new Vector2(64.0f, 64.0f)
+            };
+            editor.Settings.SetAsync(UiStateSettings.GridPaintCountsWallPieces, countsWallPieces).Wait();
+
+            Vector3 target = room.WorldPos + new Vector3(6.0f * Level.SectorSizeUnit, 7.0f * click, Level.SectorSizeUnit);
+
+            panel.Camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 6000, 10, 100000, 1);
+
+            if (panel.Camera.GetPosition().Z < target.Z)
+                panel.Camera = new ArcBallCamera(target, 0, MathF.PI, -1.57f, 1.57f, 6000, 10, 100000, 1);
+
+            SampleCamera(panel);
+
+            nint first = PointOf(4.5f, 6.5f);
+            nint next = PointOf(6.5f, 6.5f);
+
+            SendMessage(panel.Handle, 0x0200, 0, first);
+            SendMessage(panel.Handle, 0x0201, 1, first);
+            SendMessage(panel.Handle, 0x0200, 1, next);
+            SendMessage(panel.Handle, 0x0202, 0, next);
+
+            for (int x = 4; x < 8; x++)
+            {
+                Assert.AreEqual(countsWallPieces ? (32.0f, 64.0f) : (0.0f, 32.0f), HeightsOf(x, SectorFace.Wall_PositiveZ_Middle), $"{x}, middle");
+                Assert.AreEqual(countsWallPieces ? (0.0f, 32.0f) : (32.0f, x < 6 ? 44.0f : 64.0f), HeightsOf(x, SectorFace.Wall_PositiveZ_QA), $"{x}, floor part");
+
+                if (x < 6)
+                    Assert.AreEqual(countsWallPieces ? (32.0f, 64.0f) : (44.0f, 64.0f), HeightsOf(x, SectorFace.Wall_PositiveZ_Floor2), $"{x}, split");
+            }
+
+            editor.UndoManager.Undo();
+
+            for (int x = 4; x < 8; x++)
+                Assert.IsNull(room.Sectors[x, 0].GetFaceTexture(SectorFace.Wall_PositiveZ_QA).Texture, "One undo takes the whole drag back.");
+
+            // The point of the viewport that shows a point of the wall, by its sectors and clicks.
+            nint PointOf(float x, float clicks)
+            {
+                var size = panel.ClientSize;
+                Vector3 point = room.WorldPos + new Vector3(x * Level.SectorSizeUnit, clicks * click, Level.SectorSizeUnit);
+                Vector4 clip = Vector4.Transform(new Vector4(point, 1.0f), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+
+                return ((int)((0.5f - clip.Y / clip.W * 0.5f) * size.Height) << 16) | (int)((0.5f + clip.X / clip.W * 0.5f) * size.Width);
+            }
+
+            // The highest and the lowest point of the texture on a face.
+            (float Top, float Bottom) HeightsOf(int x, SectorFace face)
+            {
+                TextureArea texture = room.Sectors[x, 0].GetFaceTexture(face);
+
+                return (texture.GetRect().Start.Y, texture.GetRect().End.Y);
+            }
         });
     }
 
@@ -1359,6 +1479,7 @@ public sealed class LevelViewportTests
         rig.Provider.GetRequiredService<IViewportService>(),
         rig.Provider.GetRequiredService<ISectorColoring>(),
         rig.Provider.GetRequiredService<CameraRequests>(),
+        rig.Provider.GetRequiredService<ViewReader>(),
         static (_, _) => { })
     {
         public void Fail(Exception exception)
@@ -1378,6 +1499,7 @@ public sealed class LevelViewportTests
                 rig.Provider.GetRequiredService<IViewportService>(),
                 rig.Provider.GetRequiredService<ISectorColoring>(),
                 rig.Provider.GetRequiredService<CameraRequests>(),
+                rig.Provider.GetRequiredService<ViewReader>(),
                 static (_, _) => { });
             panel.InitializeRendering();
 

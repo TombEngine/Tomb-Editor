@@ -1,7 +1,9 @@
 #nullable enable
 
+using System;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using TombLib.LevelData;
 
 namespace TombEditor.Features.Dialogs.TexturePreview;
@@ -16,7 +18,9 @@ public partial class TexturePreviewWindow : Window
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
-        Deactivated += (_, _) => Close();
+
+        // Closed after the activation change has finished: closing during it hands the focus to another application.
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Close));
         Loaded += OnLoaded;
     }
 

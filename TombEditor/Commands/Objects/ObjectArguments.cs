@@ -75,9 +75,15 @@ public enum AddableObjectKind
 }
 
 /// <summary>The arguments of <c>objects.list</c>.</summary>
-/// <param name="Room">The slot of the room.</param>
+/// <param name="Room">The slot of the room, or <see langword="null"/> for the whole level.</param>
+/// <param name="LuaName">A text that the Lua name of the listed objects contains, or <see langword="null"/> for every object.</param>
+/// <param name="Offset">How many objects of the whole level to skip.</param>
+/// <param name="Limit">The most objects of the whole level to answer.</param>
 public sealed record ListObjectsArguments(
-    [property: Description("The slot of the room in the room list of the level.")] int Room);
+    [property: Description("The slot of the room in the room list of the level. Without it the objects of every room, page by page.")] int? Room = null,
+    [property: Description("Only objects whose Lua name contains this text, ignoring case.")] string? LuaName = null,
+    [property: Description("For the whole level: how many matching objects to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its objects.")] int Offset = 0,
+    [property: Description("For the whole level: the most objects to answer, from 1 to 200; 50 by default. The list of one room has no pages.")] int Limit = AnswerPage.DefaultLimit);
 
 /// <summary>The arguments of <c>objects.get</c>.</summary>
 /// <param name="Target">The object.</param>

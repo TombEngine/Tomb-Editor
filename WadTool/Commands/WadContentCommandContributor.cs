@@ -305,7 +305,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
     }
 
     private ObjectDetails ImportStatic(ImportStaticArguments arguments)
-        => DescribeDestination(_content.ImportStatic(arguments.Path, arguments.Slot, arguments.Preset, arguments.Scale));
+        => DescribeDestination(_content.ImportStatic(arguments.Path, arguments.Slot, arguments.Preset, arguments.Scale)) with { MirroredAxes = _content.GetMirroredAxes(arguments.Preset) };
 
     private ObjectDetails SetStaticProperties(SetStaticPropertiesArguments arguments)
     {
@@ -328,9 +328,10 @@ public sealed class WadContentCommandContributor : ICommandContributor
     {
         var id = WadAnswers.ToId(arguments.Id);
 
-        _content.ImportMesh(id, arguments.Bone, arguments.Path, arguments.Preset, arguments.FitBoxes, arguments.Scale);
+        string? warning = _content.ImportMesh(id, arguments.Bone, arguments.Path, arguments.Preset, arguments.FitBoxes, arguments.Scale);
+        ObjectDetails details = DescribeDestination(id) with { MirroredAxes = _content.GetMirroredAxes(arguments.Preset) };
 
-        return DescribeDestination(id);
+        return warning is null ? details : details with { Warning = details.Warning is null ? warning : details.Warning + " " + warning };
     }
 
     private FileWriteResult ExportMesh(ExportMeshArguments arguments)

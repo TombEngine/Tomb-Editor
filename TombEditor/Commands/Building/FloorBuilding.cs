@@ -63,7 +63,7 @@ public sealed class FloorBuilding(
         MovementProfile profile = BuildingBlock.ProfileOf(Level);
         PitPlan plan = BuildingBlock.Plan(() => HeightBlockPlanner.Pit(room, area, arguments.Depth, arguments.Deadly, arguments.Escapable, profile, Grain));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new PitAnswer(
             arguments.Room,
@@ -77,7 +77,9 @@ public sealed class FloorBuilding(
             plan.Deadly,
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(arguments.Room, arguments.Area));
+            FingerprintOf(arguments.Room, arguments.Area),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     /// <summary>Raises an area into a ledge.</summary>
@@ -91,7 +93,7 @@ public sealed class FloorBuilding(
         MovementProfile profile = BuildingBlock.ProfileOf(Level);
         LedgePlan plan = BuildingBlock.Plan(() => HeightBlockPlanner.Ledge(room, area, arguments.Height, arguments.Reachable, profile, Grain));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new LedgeAnswer(
             arguments.Room,
@@ -103,7 +105,9 @@ public sealed class FloorBuilding(
             plan.GetUp,
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(arguments.Room, arguments.Area));
+            FingerprintOf(arguments.Room, arguments.Area),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
     private int Grain
@@ -115,7 +119,7 @@ public sealed class FloorBuilding(
         MovementProfile profile = BuildingBlock.ProfileOf(Level);
         RampPlan plan = BuildingBlock.Plan(() => planner(room, area, profile));
 
-        Reshape(room, plan.Floor);
+        FaceTextureWatch textures = Reshape(room, plan.Floor);
 
         return new RampAnswer(
             slot,
@@ -131,18 +135,25 @@ public sealed class FloorBuilding(
             Finite(plan.LeastClearance),
             plan.Notes,
             MovementLimits.Of(profile),
-            FingerprintOf(slot, rectangle));
+            FingerprintOf(slot, rectangle),
+            textures.FindUntextured(),
+            textures.FindResized());
     }
 
-    // The new floors of an area as one geometry step, the step that geometry.flatten makes; the geometry of the room and its neighbors is rebuilt.
-    private void Reshape(Room room, FloorPlan plan)
+    // The new floors of an area as one geometry step, the step that geometry.flatten makes; the geometry of the room and its neighbors is rebuilt. Answers what tells
+    // the faces that are to be textured now.
+    private FaceTextureWatch Reshape(Room room, FloorPlan plan)
     {
+        var textures = new FaceTextureWatch(Level, room);
+
         history.PushGeometryChanged(room);
         plan.ApplyTo(room);
         rebuild.RebuildArea(room, plan.Area);
 
         if (plan.AddedFlags != SectorFlags.None)
             document.AnnounceRoomSectorPropertiesChange(room);
+
+        return textures;
     }
 
     private (Room Room, RectangleInt2 Area) Area(int slot, SectorRect rectangle)

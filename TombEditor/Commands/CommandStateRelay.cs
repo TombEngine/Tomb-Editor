@@ -1,8 +1,10 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using TombEditor.Viewport;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands;
@@ -25,6 +27,7 @@ public sealed class CommandStateRelay : IDisposable
 {
     private readonly CommandHost _host;
     private readonly InteractiveCommandStates _states;
+    private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
     private readonly object _gate = new();
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
@@ -37,16 +40,18 @@ public sealed class CommandStateRelay : IDisposable
     /// </summary>
     /// <param name="host">The host that tells the surfaces.</param>
     /// <param name="states">The rules, which know what an event concerns.</param>
+    /// <param name="messenger">The messenger of the editor, which tells when the camera starts or stops flying, also when the 3D view ends the flight itself.</param>
     /// <param name="dispatcher">The dispatcher whose turn ends the collecting, or <see langword="null"/> to tell the host at once.</param>
-    public CommandStateRelay(CommandHost host, InteractiveCommandStates states, IUiDispatcher? dispatcher)
+    public CommandStateRelay(CommandHost host, InteractiveCommandStates states, IMessenger messenger, IUiDispatcher? dispatcher)
     {
         _host = host;
         _states = states;
+        _messenger = messenger;
         _dispatcher = dispatcher;
     }
 
     /// <summary>
-    /// Starts listening to the events of an editor.
+    /// Starts listening to the events of an editor and to the fly mode of its camera.
     /// </summary>
     /// <param name="editor">The editor.</param>
     public void Attach(Editor editor)
@@ -55,6 +60,7 @@ public sealed class CommandStateRelay : IDisposable
 
         _editor = editor;
         editor.EditorEventRaised += HandleEditorEvent;
+        _messenger.Register<CommandStateRelay, FlyModeChangedMessage>(this, static (relay, _) => relay.Notify(["ToggleFlyMode"]));
     }
 
     /// <summary>Stops listening to the editor.</summary>
@@ -64,6 +70,7 @@ public sealed class CommandStateRelay : IDisposable
             _editor.EditorEventRaised -= HandleEditorEvent;
 
         _editor = null;
+        _messenger.Unregister<FlyModeChangedMessage>(this);
     }
 
     /// <summary>Tells the surfaces that the state of commands may have changed, at the end of the turn.</summary>

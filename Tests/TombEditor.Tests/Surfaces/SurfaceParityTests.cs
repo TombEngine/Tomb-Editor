@@ -33,15 +33,19 @@ namespace TombEditor.Tests.Surfaces;
 /// </para>
 /// <para>
 /// A difference is a failure of the test that names the step, the item and the two answers. A difference that is a decision is listed in <see cref="s_acceptedDifferences"/> with its reason, so the
-/// table says what changed on purpose; there is none now.
+/// table says what changed on purpose.
 /// </para>
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
 public class SurfaceParityTests
 {
-    // Differences from the old rules that were accepted on purpose, as "step | surface | item | property"; each entry carries its reason in a comment beside it.
-    private static readonly HashSet<string> s_acceptedDifferences = [];
+    // Differences from the old rules that were accepted on purpose, as "surface | item | property", in every step; each entry carries its reason in a comment beside it.
+    private static readonly HashSet<string> s_acceptedDifferences =
+    [
+        // Nothing said that the camera flies: the item has a check mark now, as its button in the toolbar is pressed.
+        "menu | View > ToggleFlyMode | checkable"
+    ];
 
     private static readonly (string Name, Action<SurfaceRig> Apply)[] s_steps =
     [
@@ -432,7 +436,7 @@ public class SurfaceParityTests
 
     private static void Check(List<string> mismatches, string step, string surface, string item, string property, object? expected, object? actual)
     {
-        if (Equals(expected, actual) || s_acceptedDifferences.Contains($"{step} | {surface} | {item} | {property}"))
+        if (Equals(expected, actual) || s_acceptedDifferences.Contains($"{surface} | {item} | {property}"))
             return;
 
         mismatches.Add($"[{step}] {surface}: {item}: {property} was {expected} and is {actual}");

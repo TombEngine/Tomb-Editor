@@ -206,7 +206,8 @@ namespace TombEditor.Controls.Panel3D
                                 _editor.SelectedTexture,
                                 newSectorPicking.Face,
                                 ModifierKeys.HasFlag(Keys.Control),
-                                !ModifierKeys.HasFlag(Keys.Shift));
+                                !ModifierKeys.HasFlag(Keys.Shift),
+                                rows: GetGridPaintRows(newSectorPicking));
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                         }
                         else if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) || _editor.SelectedSectors.Empty)

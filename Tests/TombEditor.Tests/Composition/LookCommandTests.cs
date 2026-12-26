@@ -45,6 +45,7 @@ public class LookCommandTests
     [DataRow("{\"room\": 99}", DisplayName = "A room that does not exist")]
     [DataRow("{\"room\": 0, \"lara\": {\"x\": 1}}", DisplayName = "Half a sector for Lara")]
     [DataRow("{\"room\": 0, \"lara\": {\"x\": 0, \"z\": 0}}", DisplayName = "Lara in a wall")]
+    [DataRow("{\"room\": 0, \"lara\": {\"x\": 1, \"z\": 1, \"position\": {\"x\": 1536, \"y\": 0, \"z\": 1536}}}", DisplayName = "A sector and an exact place for Lara")]
     public void ACameraThatCannotBeMadeIsRefusedBeforeTheDeviceIsAsked(string argumentsJson)
     {
         StaUiThread.Run(() =>

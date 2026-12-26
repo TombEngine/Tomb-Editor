@@ -4,6 +4,7 @@ using TombIDE.Core.Projects;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombIDE.Core.LevelManager;
@@ -14,7 +15,7 @@ namespace TombIDE.Core.LevelManager;
 /// </summary>
 public static class Prj2Template
 {
-	private const string DefaultTexture = "Assets/Textures/default.png";
+	private const string DefaultTexture = "Assets/Textures/" + PlaceholderTexture.FileName;
 
 	/// <summary>
 	/// Writes the <c>.prj2</c> file of a new level.

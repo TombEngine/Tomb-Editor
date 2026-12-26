@@ -9,6 +9,8 @@ Related: `DarkUI/DarkUI.WPF/Theming/darkui-token-table.md` (the generated token 
 `DarkUI/DarkUI.WPF/Themes/README.txt` (the theme files), `TombLib/TombLib.Theming.Wpf/Themes/README.md` (the user guide to color
 themes), `docs/wpf-apps.md` (how the applications host the library).
 
+It stays a library that can live without the suite (owner, 2026-12-23): it has its own copies of the icons it draws and does not reference `TombLib.Icons`.
+
 ## Principles
 
 - **Themes are colors only.** The size, content rectangle and position of every primitive are the same on every theme.

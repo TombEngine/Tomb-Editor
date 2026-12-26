@@ -1,0 +1,109 @@
+# The level Slopes as the develop branch of Tomb Editor compiles it, recorded with its compiled commit 3d178d6fd.
+# Each line: part of the level file | engines whose files share the value | value.
+version | TR2 | bytes=4 fnv=2dbff98dd9b7b788
+version | TR4 | bytes=4 fnv=6f0b3afab44f012f
+palette | TR2 | bytes=768
+16-bit palette | TR2 | bytes=1024 fnv=51d88627df287325
+number of texture pages | TR2 | bytes=4 fnv=ed202287f403d086
+8-bit textures | TR2 | bytes=196608
+16-bit textures | TR2 TR4 | bytes=393216 fnv=b972695c7e3881a1
+filler | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of rooms | TR2 TR4 | bytes=2 fnv=0824f007b4dfe349
+room 0 (PositiveX) | TR2 | bytes=2796 fnv=dd1ad60efe71e53f
+room 0 (PositiveX) | TR4 | bytes=2677 fnv=194a32735b210d13
+room 1 (NegativeX) | TR2 | bytes=2796 fnv=69024bc7e8597afb
+room 1 (NegativeX) | TR4 | bytes=2677 fnv=181fec6884152a7b
+room 2 (PositiveZ) | TR2 | bytes=2796 fnv=2540b5caa41c1ee9
+room 2 (PositiveZ) | TR4 | bytes=2677 fnv=1b62b3af79077291
+room 3 (NegativeZ) | TR2 | bytes=2796 fnv=b95d2763c4f6636d
+room 3 (NegativeZ) | TR4 | bytes=2677 fnv=9c0a1889a4b5e351
+floor data | TR2 TR4 | bytes=326 fnv=1fff688fdfd030e4
+floor data | TombEngine | bytes=0 fnv=cbf29ce484222325
+meshes | TR2 | bytes=984 fnv=4e8cf363918c74ab
+meshes | TR4 | bytes=1016 fnv=0f9547be292759bd
+mesh pointers | TR2 | bytes=36 fnv=84258810ef7c730f
+mesh pointers | TR4 | bytes=36 fnv=dfebf14f432875af
+animations | TR2 | bytes=132 fnv=ce53eb7b31dfa196
+animations | TR4 | bytes=164 fnv=31bac803de6111b5
+state changes | TR2 TR4 | bytes=16 fnv=ccde0e0781f1e534
+animation dispatches | TR2 TR4 | bytes=28 fnv=efc6914286d5d5fb
+animation commands | TR2 TR4 | bytes=32 fnv=1d15d4b587189566
+mesh trees | TR2 TR4 | bytes=68 fnv=ea2b4099f3c5255c
+frames | TR2 TR4 | bytes=524 fnv=7bb72c51643b8a4c
+moveables | TR2 TR4 | bytes=40 fnv=8850c3197922afe0
+static meshes | TR2 | bytes=68 fnv=c114cfaf6ef0eb17
+static meshes | TR4 | bytes=68 fnv=3cb66d7ec3c75cf7
+texture infos | TR2 | bytes=684 fnv=dd3c232ba6fe5b9e
+texture infos | TR4 | bytes=1296 fnv=3247a02dbb215e1c
+sprite textures | TR2 | bytes=36 fnv=135ad49a0054076f
+sprite textures | TR4 | bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences | TR2 TR4 | bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sound sources | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+boxes | TR2 | bytes=644 fnv=4c2ce3dbaf88fa35
+boxes | TR4 | bytes=260 fnv=9d1983ad739d1679
+overlaps | TR2 | bytes=244 fnv=8f94fdbd29ed9aad
+overlaps | TR4 | bytes=100 fnv=c09516013bca23c5
+zones | TR2 | bytes=1600 fnv=d61a87947f6c0f85
+zones | TR4 | bytes=640 fnv=0e917166940e0885
+animated textures | TR2 | bytes=34 fnv=5b265999614fd4b6
+animated textures | TR4 | bytes=34 fnv=3aca23cdd19a5538
+items | TR2 | bytes=28 fnv=6213ce0a16b180c7
+items | TR4 | bytes=28 fnv=2449260466338ee1
+light map | TR2 | bytes=8192
+cinematic frames | TR2 | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TR2 TR4 | bytes=2 fnv=08328807b4eb6fed
+sound map | TR2 TR4 | bytes=740 fnv=ef29cdbc101ea9f1
+sound details | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sample indices | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+numbers of texture pages | TR4 | bytes=6 fnv=3b43f0d7e8172426
+32-bit textures | TR4 | bytes=786432 fnv=a2ac908da515b9e8
+font and sky textures | TR4 | bytes=524288
+mark of the sprites | TR4 | bytes=3 fnv=97fc8b19fa5d354c
+flyby cameras | TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of scrolling textures and mark of the texture infos | TR4 | bytes=4 fnv=766cf47e02703b8c
+AI objects | TR4 | bytes=4 fnv=4d25767f9dce13f5
+end of the geometry | TR4 | bytes=6 fnv=d7e4fcfa299d713d
+number of samples | TR4 | bytes=4 fnv=4d25767f9dce13f5
+textures of rooms | TombEngine | n=2 fnv=802b16958974c5a7
+textures of moveables | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of statics | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of animated | TombEngine | n=4 fnv=cacdd8909eba5045
+sprite pages | TombEngine | n=1 fnv=feec81caf9546ea1
+sky | TombEngine | 256x256
+sounds | TombEngine | bytes=8202 fnv=de446499a17b2e5d
+room 0 (PositiveX) place | TombEngine | bytes=16 fnv=af2868bc4cc97163
+room 0 (PositiveX) vertices | TombEngine | bytes=1200 fnv=b9fbaa40c9a90645
+room 0 (PositiveX) colors | TombEngine | n=300 fnv=7cd0e0af9f2dd5c5
+room 0 (PositiveX) effects | TombEngine | bytes=1200 fnv=f4dffc3f72009e05
+room 0 (PositiveX) faces | TombEngine | bytes=22092 fnv=45e72427082c5582
+room 0 (PositiveX) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 0 (PositiveX) sectors | TombEngine | bytes=6600 fnv=ea4a052a6670e820
+room 0 (PositiveX) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 1 (NegativeX) place | TombEngine | bytes=16 fnv=9d863a212f5ff6eb
+room 1 (NegativeX) vertices | TombEngine | bytes=1200 fnv=8a710e13feb1afc5
+room 1 (NegativeX) colors | TombEngine | n=300 fnv=7cd0e0af9f2dd5c5
+room 1 (NegativeX) effects | TombEngine | bytes=1200 fnv=f4dffc3f72009e05
+room 1 (NegativeX) faces | TombEngine | bytes=22092 fnv=c055b3f829bd9882
+room 1 (NegativeX) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 1 (NegativeX) sectors | TombEngine | bytes=6600 fnv=534ccbdb25125210
+room 1 (NegativeX) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 2 (PositiveZ) place | TombEngine | bytes=16 fnv=5661603bfeefe7d3
+room 2 (PositiveZ) vertices | TombEngine | bytes=1200 fnv=c3a3d10e60a49775
+room 2 (PositiveZ) colors | TombEngine | n=300 fnv=7cd0e0af9f2dd5c5
+room 2 (PositiveZ) effects | TombEngine | bytes=1200 fnv=f4dffc3f72009e05
+room 2 (PositiveZ) faces | TombEngine | bytes=22092 fnv=85ee062d250bcf60
+room 2 (PositiveZ) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 2 (PositiveZ) sectors | TombEngine | bytes=6600 fnv=d95e46659dad0d8e
+room 2 (PositiveZ) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 3 (NegativeZ) place | TombEngine | bytes=16 fnv=48c5665ffde45f5b
+room 3 (NegativeZ) vertices | TombEngine | bytes=1200 fnv=e145065e38d472b5
+room 3 (NegativeZ) colors | TombEngine | n=300 fnv=7cd0e0af9f2dd5c5
+room 3 (NegativeZ) effects | TombEngine | bytes=1200 fnv=f4dffc3f72009e05
+room 3 (NegativeZ) faces | TombEngine | bytes=22092 fnv=b77a50819c7d3464
+room 3 (NegativeZ) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 3 (NegativeZ) sectors | TombEngine | bytes=6600 fnv=06c89a610d721c36
+room 3 (NegativeZ) lights | TombEngine | n=0 fnv=cbf29ce484222325
+objects, pathfinding and materials | TombEngine | bytes=21363 fnv=d89f3946d22500ed
+objects of the rooms and items | TombEngine | bytes=343 fnv=f4451b072ff736a8
+script | TombEngine | n=17 fnv=39e021e68d25a2d7

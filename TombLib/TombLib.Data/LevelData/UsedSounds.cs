@@ -52,11 +52,16 @@ namespace TombLib.LevelData
         /// <summary>Selects the sounds that the animations of the wads play.</summary>
         /// <param name="settings">The settings.</param>
         public static void AddOfWads(LevelSettings settings)
-            => Add(settings, settings.Wads.SelectMany(static wad => wad.Wad?.Moveables.Values ?? [])
-                .SelectMany(static moveable => moveable.Animations)
+            => Add(settings, settings.Wads.SelectMany(static wad => wad.Wad?.Moveables.Values ?? []).SelectMany(OfAnimations));
+
+        /// <summary>Lists the sounds that the animations of a moveable play.</summary>
+        /// <param name="moveable">The moveable.</param>
+        /// <returns>The ids of the sounds, one for each command that plays it.</returns>
+        public static IEnumerable<int> OfAnimations(WadMoveable moveable)
+            => moveable.Animations
                 .SelectMany(static animation => animation.AnimCommands)
                 .Where(static command => command.Type == WadAnimCommandType.PlaySound)
-                .Select(static command => (int)command.Parameter2));
+                .Select(static command => (int)command.Parameter2);
 
         /// <summary>Selects the sounds of the sound sources.</summary>
         /// <param name="settings">The settings.</param>

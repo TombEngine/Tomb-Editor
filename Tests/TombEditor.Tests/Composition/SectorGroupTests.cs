@@ -159,6 +159,25 @@ public class SectorGroupTests
     }
 
     [TestMethod]
+    public void AFlagThatIsSetStaysOn_WhenItIsSetAgain()
+    {
+        List<bool> states = [];
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
+
+            foreach (string on in new[] { ", \"on\": true", ", \"on\": true", string.Empty, ", \"on\": false" })
+            {
+                HostRuns.Run(editor, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"flag\": \"box\"" + on + "}", asAgent: true);
+                states.Add(sector.HasFlag(SectorFlags.Box));
+            }
+        });
+
+        Assert.IsNull(CharacterizationRunner.Run(commandCase, static execution => execution.Exception));
+        CollectionAssert.AreEqual(new[] { true, true, false, false }, states, "Without on the flag is toggled.");
+    }
+
+    [TestMethod]
     public void ASmoothRaiseOfCellsAlsoMovesTheCornersThatTheSectorsBetweenThemShareWithTheCells()
     {
         string json = "{" + Hall + ", " + Area + ", " + Columns + ", \"amount\": 256, \"smooth\": true}";
@@ -196,6 +215,84 @@ public class SectorGroupTests
 
         int[] expected = [.. before.Select((height, corner) => (SectorEdge)corner == SectorEdge.XnZp ? height : height + 256)];
         CollectionAssert.AreEqual(expected, after, "The sloped half moves its three corners and the level half stays.");
+    }
+
+    [TestMethod]
+    public void ARaiseThatTheOtherHalfStopsSaysSo_AndHowManySectorsMoved()
+    {
+        const string DiagonalWall = Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}";
+        const string Neighbor = Hall + ", \"area\": {\"x0\": 7, \"z0\": 3, \"x1\": 7, \"z1\": 3}";
+        const string WithItsNeighbor = Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 7, \"z1\": 3}";
+
+        // Each half moves toward the other one, which it already touches; then away from it; then half of the way back is free.
+        (string Json, int Changed, string? Note)[] runs =
+        [
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\", \"oppositeDiagonal\": true}", 0, "1 of 1 sectors did not move: (6, 3). The wall half of the ceiling (corner xnZp) is in the way: move that half first, without oppositeDiagonal."),
+            ("{" + DiagonalWall + ", \"amount\": 512, \"part\": \"qa\", \"oppositeDiagonal\": true}", 0, "The wall half of the floor"),
+            ("{" + DiagonalWall + ", \"amount\": 512, \"part\": \"ws\"}", 0, "The open half of the ceiling (corner xpZn) is in the way: move that half first, with oppositeDiagonal."),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"qa\"}", 0, "The open half of the floor"),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\"}", 1, null),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\", \"oppositeDiagonal\": true}", 1, null),
+            ("{" + WithItsNeighbor + ", \"amount\": -256, \"part\": \"ws\", \"oppositeDiagonal\": true}", 0, "The ceiling has no diagonal split"),
+            ("{" + Neighbor + ", \"amount\": 256, \"part\": \"floor2\"}", 0, "There is no wall for the split: the floor is not higher than those beside it"),
+            ("{" + Neighbor + ", \"amount\": 256, \"part\": \"floor3\"}", 0, "The split before this one does not exist yet"),
+            ("{" + Neighbor + ", \"amount\": 25600}", 1, "moved by less than the amount: (7, 3). The ceiling is in the way")
+        ];
+
+        var answers = new List<(CommandRunResult Run, bool Changed)>();
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+
+            foreach (string json in runs.Select(static run => run.Json))
+            {
+                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+
+                answers.Add((HostRuns.Run(editor, SectorCommandIds.Raise, json, asAgent: true), before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+            }
+        });
+
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        for (int index = 0; index < runs.Length; index++)
+        {
+            (string json, int changed, string? note) = runs[index];
+            (CommandRunResult run, bool levelChanged) = answers[index];
+            SectorEditResult? result = run.ReadValue<SectorEditResult>();
+            string notes = string.Join("\n", result?.Notes ?? []);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, json + ": " + run.Message);
+            Assert.AreEqual(changed, result?.SectorsChanged, json + ": " + notes);
+            Assert.AreEqual(changed > 0, levelChanged, json);
+
+            if (note is null)
+                Assert.IsFalse(notes.Contains("sectors did not move", StringComparison.Ordinal) || notes.Contains("less than the amount", StringComparison.Ordinal), json + ": " + notes);
+            else
+                StringAssert.Contains(notes, note, json);
+        }
+    }
+
+    [TestMethod]
+    public void ACommandThatFindsNothingToChangeAnswersThatNoSectorChanged()
+    {
+        string area = "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}";
+        List<CoreRun> runs = RunCoresInTurn([(SectorCommandIds.Flatten, area), (SectorCommandIds.Flatten, area), (SectorCommandIds.Realign, area)], static _ => { });
+
+        Assert.IsTrue(runs[0].Changed);
+        Assert.IsTrue(runs[0].Result.ReadValue<SectorEditResult>()?.SectorsChanged > 0);
+
+        foreach (CoreRun run in runs.Skip(1))
+        {
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
+            Assert.IsFalse(run.Changed);
+            Assert.AreEqual(0, run.Result.ReadValue<SectorEditResult>()?.SectorsChanged);
+        }
     }
 
     [TestMethod]

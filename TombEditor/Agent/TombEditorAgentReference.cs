@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Commands.Navigation;
 using TombEditor.Composition;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Reference;
@@ -57,8 +58,10 @@ public static class TombEditorAgentReference
         services.AddWorkbenchCommands();
         services.AddCommandGroup<TombEditorUndoContributor>();
 
-        // The command groups, as AddTombEditor registers them, over a service that refuses every call where a command reaches past the open level.
+        // The command groups, as AddTombEditor registers them, over services that refuse every call where a command reaches past the open level: to the level files and to what the
+        // user sees in the 3D view.
         services.AddSingleton(DescribeOnlyService.For<ILevelFileServices>());
+        services.AddSingleton(DescribeOnlyService.For<ICurrentViewServices>());
 
         // The journal of the steps of an agent, which edit.session-summary reads; the agent registrations keep it in the editor, and here it stays empty.
         services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());

@@ -74,7 +74,8 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the state of the 3D view and the requests to it (one each for the program): the view outlives a level, and it leaves the fly mode and the preview itself when
-    /// another level is opened. The view attaches itself to <see cref="CameraRequests"/>, which is also registered as <see cref="ICameraRequests"/>.
+    /// another level is opened. The view attaches itself to <see cref="CameraRequests"/>, which is also registered as <see cref="ICameraRequests"/>, and to <see cref="ViewReader"/>, which
+    /// is also registered as <see cref="IViewReader"/>.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
@@ -83,6 +84,8 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddSingleton<IViewportService, ViewportService>();
         services.TryAddSingleton<CameraRequests>();
         services.TryAddSingleton<ICameraRequests>(static provider => provider.GetRequiredService<CameraRequests>());
+        services.TryAddSingleton<ViewReader>();
+        services.TryAddSingleton<IViewReader>(static provider => provider.GetRequiredService<ViewReader>());
 
         return services;
     }

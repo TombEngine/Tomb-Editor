@@ -395,7 +395,11 @@ public sealed class LevelSetupServices(
             sound.Catalog,
             sound.Selected,
             sound.Info?.Samples?.Count ?? 0,
-            sound.Info?.SampleCount(settings, soundPaths) is { } found and >= 0 ? found : null))];
+            sound.Info?.SampleCount(settings, soundPaths) is { } found and >= 0 ? found : null,
+            sound.Info?.Volume,
+            sound.Info?.RangeInSectors,
+            sound.Info?.Chance,
+            NoteOf(sound.Info, settings.GameVersion)))];
 
         int inCatalogs = sounds.Count(static sound => sound.Info is not null);
         int notInCatalogs = sounds.Count - inCatalogs;
@@ -403,6 +407,14 @@ public sealed class LevelSetupServices(
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
+
+    // Every engine draws a random number at each call of a sound with a chance. The compilers write 100 percent as no chance at all, which 0 is as well.
+    private static string? NoteOf(WadSoundInfo? sound, TRVersion.Game version) => sound?.Chance switch
+    {
+        null or >= 100 => null,
+        0 => $"{version} plays the sound at every call: a chance of 0 counts as 100.",
+        { } chance => $"{version} plays the sound in about {chance} of 100 calls; the others stay silent, also those of a trigger or a script."
+    };
 
     /// <inheritdoc />
     public ReloadResourcesResult ReloadResources(ReloadResourcesArguments arguments)

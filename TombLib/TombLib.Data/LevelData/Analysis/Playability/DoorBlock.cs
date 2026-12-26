@@ -27,13 +27,14 @@ public static class DoorBlock
 {
     /// <summary>Gets the sectors that a door shuts.</summary>
     /// <param name="door">The door, in a room of the level.</param>
-    /// <returns>The sectors: none when the door is in no room or the sector behind it is outside the room; the sector of a flip room is given as the sector of its base room.</returns>
-    public static IReadOnlyList<RoomSector> SectorsOf(MoveableInstance door)
+    /// <param name="space">The space whose versions of the rooms the sectors are given in, or <see langword="null"/> for the base rooms.</param>
+    /// <returns>The sectors: none when the door is in no room or the sector behind it is outside the room.</returns>
+    public static IReadOnlyList<RoomSector> SectorsOf(MoveableInstance door, LevelSpace? space = null)
     {
         if (door.Room is not { } doorRoom)
             return [];
 
-        Room room = LevelSpace.BaseOf(doorRoom);
+        Room room = space?.VersionOf(doorRoom) ?? LevelSpace.BaseOf(doorRoom);
         VectorInt2 position = door.SectorPosition;
         VectorInt2 behind = position + OffsetOf(door.RotationY);
 
@@ -44,7 +45,7 @@ public static class DoorBlock
 
         if (room.Sectors[behind.X, behind.Y].WallPortal?.AdjoiningRoom is { } adjoining)
         {
-            Room beyond = LevelSpace.BaseOf(adjoining);
+            Room beyond = space?.VersionOf(adjoining) ?? LevelSpace.BaseOf(adjoining);
             VectorInt2 local = room.SectorPos + position - beyond.SectorPos;
 
             if (!beyond.CoordinateInvalid(local))

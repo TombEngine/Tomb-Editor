@@ -18,8 +18,6 @@ public sealed class MissingObjectCheck : ILevelCheck
     /// <summary>The id of the check.</summary>
     public const string CheckId = "missing";
 
-    private const int MaxSectors = 10;
-
     /// <inheritdoc />
     public string Id => CheckId;
 
@@ -64,18 +62,11 @@ public sealed class MissingObjectCheck : ILevelCheck
 
     private static LevelFinding Finding(Room room, string name, IReadOnlyList<PositionBasedObjectInstance> objects)
     {
-        VectorInt2[] sectors = [.. objects.Select(static instance => instance.SectorPosition).Distinct()];
-        string where = string.Join(", ", sectors.Take(MaxSectors).Select(static sector => $"({sector.X}, {sector.Y})"));
-
-        if (sectors.Length > MaxSectors)
-            where += " and " + (sectors.Length - MaxSectors) + " more";
-
         bool isGeometry = objects[0] is ImportedGeometryInstance;
         string cause = isGeometry ? "has no model" : "is in no loaded wad";
-        string count = objects.Count == 1 ? "It is placed" : $"It is placed {objects.Count} times in the room,";
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, sectors[0],
-            $"The {name} {cause}, so the game does not have it. {count} at {where}.",
+        return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, objects[0].SectorPosition,
+            $"The {name} {cause}, so the game does not have it. {PlacedObjects.Describe(objects)}",
             isGeometry
                 ? "Give the object a model, or delete it."
                 : "Load a wad that has the object, replace the object with one that the wads have, or delete it.");

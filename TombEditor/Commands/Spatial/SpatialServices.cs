@@ -21,6 +21,7 @@ namespace TombEditor.Commands.Spatial;
 public sealed class SpatialServices(LevelSession session) : ISpatialServices
 {
     private const int MaxLegs = 100;
+    private const string Reader = "The spatial queries read";
 
     /// <inheritdoc />
     public PointAnswer At(WorldPoint point)
@@ -56,9 +57,9 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
     public SectorAnswer Sector(SectorAddress sector)
     {
         Level level = session.Level;
-        MovementRules rules = RulesOf(level);
+        MovementRules rules = RulesOf(level, sector);
         var slots = new RoomSlots(level);
-        SectorReport report = SectorReport.Read(rules, CellOf(level, rules.Space, sector));
+        SectorReport report = SectorReport.Read(rules, CellOf(rules, sector));
 
         var answer = new SectorAnswer(
             sector,
@@ -107,9 +108,9 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
     public RouteAnswer Route(RouteArguments arguments)
     {
         Level level = session.Level;
-        MovementRules rules = RulesOf(level);
+        MovementRules rules = RulesOf(level, arguments.From, arguments.To);
         var slots = new RoomSlots(level);
-        RouteResult route = new RouteFinder(rules).Find(CellOf(level, rules.Space, arguments.From), CellOf(level, rules.Space, arguments.To));
+        RouteResult route = new RouteFinder(rules).Find(CellOf(rules, arguments.From), CellOf(rules, arguments.To));
         List<RouteLeg> legs = Legs(route.Steps, slots);
 
         var answer = new RouteAnswer(
@@ -133,10 +134,10 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
     public JumpAnswer Jump(JumpArguments arguments)
     {
         Level level = session.Level;
-        MovementRules rules = RulesOf(level);
+        MovementRules rules = RulesOf(level, arguments.From, arguments.To);
         var slots = new RoomSlots(level);
-        RoomCell from = CellOf(level, rules.Space, arguments.From);
-        RoomCell to = CellOf(level, rules.Space, arguments.To);
+        RoomCell from = CellOf(rules, arguments.From);
+        RoomCell to = CellOf(rules, arguments.To);
 
         if (from.WorldSector == to.WorldSector)
             throw new CommandInvalidArgumentsException("The take-off and the target are the same sector. Pass the sector Lara jumps to.");
@@ -156,6 +157,7 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
             Units.Round(jump.RiseMargin),
             jump.Hurts,
             jump.BlockedAt is { } blocked ? PlaceInfo.Of(blocked, slots) : null,
+            CanReachAtMost(jump),
             Basis(profile),
             MovementLimits.Of(profile),
             string.Empty);
@@ -186,21 +188,14 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
         return answer with { Fingerprint = QueryFingerprint.Of(answer) };
     }
 
-    private static MovementRules RulesOf(Level level)
-        => new(new LevelSpace(level), MovementProfile.Of(level.Settings));
+    private static MovementRules RulesOf(Level level, params SectorAddress[] addresses)
+        => new(SectorCells.SpaceOf(level, addresses), MovementProfile.Of(level.Settings));
 
     private static Room BaseRoomOf(Level level, int slot)
-        => RoomLookup.GetBase(level, slot, "The spatial queries read");
+        => RoomLookup.GetBase(level, slot, Reader);
 
-    private static RoomCell CellOf(Level level, LevelSpace space, SectorAddress address)
-    {
-        Room room = BaseRoomOf(level, address.Room);
-
-        RoomSectors.EnsureInside(address.Room, room, address.X, address.Z);
-
-        return space.CellOf(room, address.X, address.Z)
-            ?? throw new CommandInvalidArgumentsException($"The sector ({address.X}, {address.Z}) of room {address.Room} is a wall. Pass an open sector; sectors.get tells the walls.");
-    }
+    private static RoomCell CellOf(MovementRules rules, SectorAddress address)
+        => SectorCells.Get(rules.Space, address, Reader);
 
     private static SideMove Describe(Move move, RoomSlots slots)
         => new(Sides.Of(move.Direction), move.Kind, move.To is { } to ? PlaceInfo.Of(to, slots) : null, Units.Round(move.Rise), Units.Round(move.Opening));
@@ -259,6 +254,17 @@ public sealed class SpatialServices(LevelSession session) : ISpatialServices
 
     private static bool IsRun(MoveKind kind)
         => kind is MoveKind.Walk or MoveKind.Crawl or MoveKind.Swim;
+
+    // The limits of a level are lower than what the animations reach, so a jump that is refused by them can still work.
+    private static bool? CanReachAtMost(JumpResult jump)
+    {
+        if (jump.Obstacle is not (JumpObstacle.TooFar or JumpObstacle.TooHigh))
+            return null;
+
+        int rise = (int)MathF.Ceiling(jump.Rise);
+
+        return new[] { false, true }.Any(grab => LaraJump.Running.LongestGap(rise, grab) >= jump.Gap);
+    }
 
     private static string Basis(MovementProfile profile)
     {

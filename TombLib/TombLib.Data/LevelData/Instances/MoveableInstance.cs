@@ -33,5 +33,12 @@ namespace TombLib.LevelData
         private float _roll = 0.0f;
 
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
+
+        public override ObjectInstance Clone()
+        {
+            var result = (MoveableInstance)base.Clone();
+            result.LuaProperties = LuaProperties.Clone();
+            return result;
+        }
     }
 }

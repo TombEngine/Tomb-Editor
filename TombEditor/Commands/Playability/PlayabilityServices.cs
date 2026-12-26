@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,10 +18,12 @@ namespace TombEditor.Commands.Playability;
 /// object addresses and the sentences of <see cref="PlayabilityText"/>, and filters and pages them. The service belongs to one level session.
 /// </summary>
 /// <param name="session">The level session whose level the query reads.</param>
-public sealed class PlayabilityServices(LevelSession session) : IPlayabilityServices
+/// <param name="objects">Finds the doors that the arguments name.</param>
+public sealed class PlayabilityServices(LevelSession session, ObjectLookup objects) : IPlayabilityServices
 {
     private const int MaxOpeners = 10;
     private const int MaxShortages = 50;
+    private const int MaxUnfollowed = 50;
 
     private static readonly PlayEntryKind[] s_defaultKinds = [.. Enum.GetValues<PlayEntryKind>().Where(static kind => kind != PlayEntryKind.Sector)];
 
@@ -32,10 +35,18 @@ public sealed class PlayabilityServices(LevelSession session) : IPlayabilityServ
         // The page is checked before the level is analyzed, so a refused call does not pay for the analysis.
         AnswerPage.Check(arguments.Offset, arguments.Limit);
 
-        Room? room = arguments.Room is { } slot ? RoomLookup.GetBase(level, slot, "The playability check reads") : null;
+        HashSet<int> flipMapsOn = [.. arguments.FlipMaps ?? []];
+        var space = new LevelSpace(level, flipMapsOn);
+        Room? room = arguments.Room is { } slot ? RoomLookup.GetIn(space, slot, "The playability check reads") : null;
         IReadOnlyCollection<PlayEntryKind> kinds = arguments.Kinds is { Count: > 0 } asked ? [.. asked.Distinct()] : s_defaultKinds;
 
-        PlayabilityReport report = PlayabilityAnalysis.Run(level);
+        PlayabilityReport report = PlayabilityAnalysis.Run(level, new PlayabilityAssumptions
+        {
+            Links = [.. (arguments.Links ?? []).Select(link => new PlayLink(SectorCells.Get(space, link.From, "The playability check reads"), SectorCells.Get(space, link.To, "The playability check reads")))],
+            OpenDoors = [.. (arguments.OpenDoors ?? []).Select(ResolveDoor)],
+            FlipMapsOn = flipMapsOn
+        });
+
         var reader = new EntryReader(level, report);
 
         PlayEntry[] matches = [.. reader.Entries(kinds)
@@ -63,10 +74,20 @@ public sealed class PlayabilityServices(LevelSession session) : IPlayabilityServ
             arguments.Offset,
             remaining,
             report.Exhausted,
+            [.. report.Unfollowed.Take(MaxUnfollowed).Select(way => new PlayUnfollowed(way.Kind, reader.Slots[way.Place.Room], way.Place.X, way.Place.Z, way.Sectors))],
             MovementLimits.Of(report.Profile),
             string.Empty);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
+    }
+
+    private MoveableInstance ResolveDoor(ObjectTarget target)
+    {
+        ObjectInstance instance = objects.Resolve(target);
+
+        return instance is MoveableInstance door && PlayRoles.Of(door.Room.Level.Settings.GameVersion, door.WadObjectId.TypeId) is PlayRole.Door or PlayRole.InteractiveDoor
+            ? door
+            : throw new CommandInvalidArgumentsException($"The object '{instance}' is no door that closes a doorway. Pass doors in openDoors, and a way past another object in links.");
     }
 
     private static PlayShortage Shortage(ItemShortage shortage)

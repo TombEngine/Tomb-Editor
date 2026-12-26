@@ -1210,6 +1210,43 @@ public class ObjectsCommandTests
                 execution.DumpAfter));
     }
 
+    [TestMethod]
+    public void TheWholeLevelIsListedPageByPageWithTheFingerprintOfEachRoom_AndByLuaName()
+    {
+        WithRig(rig =>
+        {
+            ObjectListResult hall = rig.List(FixtureLevel.HallSlot);
+            ObjectListResult first = Read(new { limit = 3 });
+            ObjectListResult rest = Read(new { offset = 3, limit = 200 });
+            ObjectListResult named = Read(new { luaName = "DOOR_" });
+
+            Assert.IsNull(first.Room);
+            Assert.IsNull(first.Fingerprint);
+            Assert.AreEqual(3, first.Objects.Count);
+            Assert.AreEqual(rest.Objects.Count + rest.Remaining, first.Remaining);
+            Assert.IsTrue(rest.Rooms!.Count > 1);
+            Assert.AreEqual(hall.Fingerprint, first.Rooms!.Single(static room => room.Room == FixtureLevel.HallSlot).Fingerprint);
+            Assert.IsNull(hall.Remaining);
+
+            ObjectSummary door = named.Objects.Single(static item => item.LuaName == "door_main");
+
+            Assert.IsTrue(named.Objects.All(static item => item.LuaName!.Contains("door_", StringComparison.OrdinalIgnoreCase)));
+            Assert.AreEqual(hall.Objects[0], door);
+            Assert.IsNotNull(door.Ocb);
+            Assert.IsNotNull(door.Rotation);
+            Assert.IsNull(hall.Objects.First(static item => item.Kind == "portal").Ocb);
+
+            ObjectListResult Read(object arguments)
+            {
+                CommandRunResult run = rig.Run(ObjectsCommandIds.List, Json(arguments));
+
+                run.AssertCompleted();
+
+                return run.ReadValue<ObjectListResult>()!;
+            }
+        });
+    }
+
     private static void WithRig(Action<ObjectsRig> body, FixtureKind kind = FixtureKind.TombEngine)
         => StaWorker.Run(
             "An objects test",

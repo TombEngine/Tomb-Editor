@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -240,29 +239,35 @@ namespace TombLib.LevelData
             return true;
         }
 
-        // For compatibility with legacy compiler
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        public bool PositionOnPortal(VectorInt3 pos, bool detectInside, bool nonPlaneResult)
+        /// <summary>
+        /// Gets whether a position is on the edge of the portal, its corners included, seen from above. The height of the position does not count.
+        /// </summary>
+        /// <param name="pos">The position in the room of the portal, in world units.</param>
+        public bool IsOnEdge(VectorInt3 pos)
         {
-            return PositionOnPortalFast(pos, detectInside, nonPlaneResult, Room.GetLowestCorner(), Room.GetHighestCorner());
+            (int x0, int x1, int z0, int z1) = GetEdges();
+
+            return ((pos.X == x0 || pos.X == x1) && pos.Z >= z0 && pos.Z <= z1) ||
+                (pos.X >= x0 && pos.X <= x1 && (pos.Z == z0 || pos.Z == z1));
         }
 
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        public bool PositionOnPortalFast(VectorInt3 pos, bool detectInside, bool nonPlaneResult, int lowestCorner, int highestCorner)
+        /// <summary>
+        /// Gets whether a position is inside the portal, seen from above, for a wall portal on its line without the two ends. The height of the position does not count.
+        /// </summary>
+        /// <param name="pos">The position in the room of the portal, in world units.</param>
+        public bool IsInside(VectorInt3 pos)
         {
-            // Fast exit if we are on horizontal portals, check immediately the Y
-            if (Direction <= PortalDirection.Ceiling)
-            {
-                int planeY = Direction == PortalDirection.Floor
-                    ? -(lowestCorner + Room.WorldPos.Y)
-                    : -(highestCorner + Room.WorldPos.Y);
+            (int x0, int x1, int z0, int z1) = GetEdges();
 
-                if (pos.Y != planeY)
-                    return nonPlaneResult;
-            }
+            bool isBetweenX = (pos.X > x0 && pos.X < x1) || (pos.X == x0 && x0 == x1);
+            bool isBetweenZ = (pos.Z > z0 && pos.Z < z1) || (pos.Z == z0 && z0 == z1);
 
-            // Otherwise let's continue
+            return isBetweenX && isBetweenZ;
+        }
 
+        // The rectangle of the portal in world units; that of a wall portal is a line on the side of the wall that faces the room.
+        private (int X0, int X1, int Z0, int Z1) GetEdges()
+        {
             int compX0, compX1, compY0, compY1;
             switch (Direction)
             {
@@ -305,13 +310,7 @@ namespace TombLib.LevelData
             compY0 <<= shift;
             compY1 <<= shift;
 
-            if (detectInside)
-                return (((pos.X > compX0 && pos.X < compX1) || pos.X == compX0 && compX0 == compX1) &&
-                ((pos.Z > compY0 && pos.Z < compY1) || pos.Z == compY0 && compY0 == compY1) &&
-                !((pos.X == compX0 || pos.X == compX1) && (pos.Z == compY0 || pos.Z == compY1)));
-            else
-                return (((pos.X == compX0 || pos.X == compX1) && (pos.Z >= compY0 && pos.Z <= compY1)) ||
-                ((pos.X >= compX0 && pos.X <= compX1) && (pos.Z == compY0 || pos.Z == compY1)));
+            return (compX0, compX1, compY0, compY1);
         }
 
         public override void AddToRoom(Level level, Room room)

@@ -9,6 +9,7 @@ using TombEditor.Documents;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
@@ -337,6 +338,23 @@ public sealed class TriggerServices(LevelSession session, EditorUndoManager hist
             notes.Add($"The timer of the camera is negative, but {Settings.Engine.Name} reads it as {negative.Key & TriggerSlots.TimerLimit}: the timer of a camera has no sign.");
 
         notes.AddRange(TriggerMisreads.Of(Settings, trigger).Select(static misread => misread.Problem + " " + misread.Advice));
+        NoteAwaitedObject(room, trigger, notes);
+    }
+
+    // The sectors of the trigger can hold different triggers, but one note is enough.
+    private void NoteAwaitedObject(Room room, TriggerInstance trigger, List<string> notes)
+    {
+        for (int x = trigger.Area.X0; x <= trigger.Area.X1; x++)
+        {
+            for (int z = trigger.Area.Y0; z <= trigger.Area.Y1; z++)
+            {
+                if (AwaitedObjects.ProblemOf(Settings, SectorTriggerChain.Of(Settings, room.Sectors[x, z])) is { } problem)
+                {
+                    notes.Add(problem.Problem + " " + problem.Advice);
+                    return;
+                }
+            }
+        }
     }
 
     private static void NoteWalls(Room room, RectangleInt2 area, List<string> notes)

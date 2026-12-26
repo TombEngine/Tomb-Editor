@@ -157,7 +157,7 @@ namespace TombEditor.Controls.Panel3D
                     break;
             }
 
-            if (!redrawWindow)
+            if (!redrawWindow && _gizmo is not null)
             {
                 // Hover effect on gizmo
                 redrawWindow = CanUseGizmo()

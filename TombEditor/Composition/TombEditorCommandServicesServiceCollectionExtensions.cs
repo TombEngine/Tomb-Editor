@@ -14,6 +14,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
@@ -49,6 +50,7 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         // The queries.
         services.TryAddScoped<ILevelGuideServices, LevelGuideServices>();
         services.TryAddScoped<ILevelInfoServices, LevelInfoServices>();
+        services.TryAddScoped<ILevelStyleServices, LevelStyleServices>();
         services.TryAddScoped<ILightingAssistantServices, LightingAssistantServices>();
         services.TryAddScoped<IPathfindingServices, PathfindingServices>();
         services.TryAddScoped<IPlaceablesServices, PlaceablesServices>();
@@ -109,6 +111,9 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.TryAddScoped<ILookServices, LookServices>();
         services.TryAddScoped<INavigationServices, NavigationServices>();
+
+        // What the user sees: one for the program, because it reads the 3D view, which outlives a level, and keeps nothing of a level.
+        services.TryAddSingleton<ICurrentViewServices, CurrentViewServices>();
 
         return services;
     }

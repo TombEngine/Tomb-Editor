@@ -2,7 +2,6 @@
 
 using Nickelony.Toolkit.Commands;
 using System;
-using System.Linq;
 using TombEditor.Sessions;
 using TombLib.AgentGuides;
 using TombLib.AgentNotes;
@@ -60,18 +59,21 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
     {
         if (arguments.Guide is not { } id)
         {
-            return arguments.Section is null
-                ? new DesignGuideAnswer(DesignGuides.List, null, [], null, null)
-                : throw new CommandInvalidArgumentsException("A section belongs to a guide: give guide too.");
+            return arguments is { Section: null, Reference: false }
+                ? new DesignGuideAnswer(DesignGuides.List, null, false, [], null, null)
+                : throw new CommandInvalidArgumentsException("A section and a reference belong to a guide: give guide too.");
         }
 
         GuideText guide = DesignGuides.Find(id)
-            ?? throw new CommandInvalidArgumentsException($"There is no design guide {id}. There are {string.Join(", ", DesignGuides.List.Select(static info => info.Id))}.");
+            ?? throw new CommandInvalidArgumentsException(DesignGuides.DescribeMissing(id));
+
+        if (arguments.Reference)
+            guide = DesignGuides.FindReference(id) ?? throw new CommandInvalidArgumentsException($"The design guide {id} has no reference.");
 
         string text = arguments.Section is null
             ? guide.Whole
             : guide.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
 
-        return new DesignGuideAnswer(DesignGuides.List, id, guide.Sections, arguments.Section, text);
+        return new DesignGuideAnswer(DesignGuides.List, id, arguments.Reference, guide.Sections, arguments.Section, text);
     }
 }

@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using TombEditor.Controls;
 using TombEditor.Settings;
 using TombLib.Wad;
@@ -71,8 +72,10 @@ public partial class WadPreviewWindow : Window
     {
         var cursor = PointerState.ScreenPosition;
         var position = PointFromScreen(new Point(cursor.X, cursor.Y));
+
+        // Closed after the activation change has finished: closing during it hands the focus to another application.
         if (!new Rect(RenderSize).Contains(position))
-            Close();
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Close));
     }
 
     /// <summary>Convenience helper that sets the WPF owner from an HWND.</summary>
