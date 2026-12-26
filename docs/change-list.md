@@ -182,7 +182,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Copying a text (script ID, Lua name, position, object statistics, item group, trigger script, exported nodes, path variable, build log) ended with an error when another program was using the clipboard | It is tried several times. If it still does not work, the log says so, and in the main window a popup too |
 | fix | Right click on an imported geometry whose model was removed from the level settings offered "Reload imported geometry", which did nothing but an error | The item is grey until the geometry has a model again |
 | fix | TRNG: the statistics bar still spoke of the safe object count when the level had more objects than the engine can load (1024) | Above 1024 it says "Maximum object count is exceeded." |
-| new | Nothing in the toolbar said that the fly mode is on | Its button is pressed while the camera flies, and its entry in the menu has a check mark |
+| new | Nothing in the toolbar said that the fly mode is on | Its button is pressed while the camera flies |
 | fix | The fly mode did not start during the preview of a camera or a flyby sequence | Its button and Shift+Z end the preview and start it |
 | fix | The floating toolboxes over the 3D view disappeared while another window was in front, and otherwise lay on top of all windows, also of the editor's own floating panels | They stay, and go behind other windows together with the main window, as in the classic editor |
 | fix | The grip of the floating toolboxes was smaller and brighter than the one of the nodes | Both have the same one, as in the classic editor |
