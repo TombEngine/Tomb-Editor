@@ -64,6 +64,7 @@
     <HotkeySet CommandName="DrawBoundingBoxes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawCardinalDirections" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawExtraBlendingModes" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawFlyModeCrosshair" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawGhostBlocks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawHorizon" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawIllegalSlopes" Hotkeys="UseDefault" />
