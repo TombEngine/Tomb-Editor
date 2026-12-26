@@ -112,7 +112,7 @@ The part of the tools:
 
 - `seams.list` answered 1048 findings for the finished level. Each has the place, the heights and a suggested fix.
 - No command carries the fix out. My script models all walls of the level, sorts the heights into the divisions and asks again.
-  It needs up to three rounds and about 20 seconds for the level. Writing it took longer than building the rooms.
+  It needs up to three rounds and about 20 seconds for the level. It was the largest single piece of work.
 - The result was 0 findings, and it still is. *Tried again.*
 - Would help: `seams.fix` for a room or an area that divides the walls and keeps the tiles (2.1), and the same as a button in the
   crack detection of the 3D view.
@@ -183,7 +183,7 @@ the newer code already has this.
 
 - What happened: two heaps of gold stood one click above the floor, room 50 (XG), sectors 3, 8 and 5, 8. The mistake was in my script.
   `level.check` said nothing about them. Earlier, rubble hung over edges and lay on water.
-- How often: two heaps this time, about five pieces of rubble before. *Game*, seen by the user.
+- How often: two heaps this time, several pieces of rubble before. *Game*, seen by the user.
 - Way around: a script that compares the lowest points of each static with the floor below. It needs the shapes of all models, and it
   once skipped the new ones.
 - Would help: this check as information in `level.check`. The editor has the models and the floor.
@@ -211,7 +211,16 @@ game. *Editor*, compared with the game during the work, not tried again.
 ### 4.5 Suspected FAULT: an animated set of the type `uvRotate`
 
 The water showed parts of the neighbouring tiles after a few seconds. *Game.* Eight painted frames (type `frames`) work. I do not
-know whether the engine, the compiler or my values were the reason. Seen in one set.
+know whether the engine, the compiler or my values were the reason. Seen in one set of the level, with one frame and the speed 0.35.
+
+### 4.6 WISH: say when an animated set points at a changed place
+
+- What happened: after I had packed the sheet anew, two of the eight water frames still pointed at their old places, where other tiles lay
+  now. The water showed yellow patches at some moments, in the rooms 5 (S2) and 12 (S6). *Game.* I looked for the reason in the light
+  and in the sky first.
+- The mistake was mine. The editor loaded the new picture by itself and gave no hint.
+- Way around: a script compares the frames with the sheet after each change and corrects them with `animatedSets.edit`.
+- Would help: when a picture file has changed, name the animated sets whose places look different now.
 
 ## 5. Checks
 
@@ -254,13 +263,12 @@ wrote one of my own.
 
 1. **Slopes.** Lara stood on a floor that falls 2.4 clicks in a sector and slid at 3 clicks. The guide let me expect that she slides above 2.
    *Game*, tried with a few slopes only.
-2. **EARTHQUAKE.** Objects of this kind were switched on when a gate had finished closing, without a trigger for them. I took them
-   all out. *Game.* That the engine does this for every gate is *suspected*; please look at its source.
-3. **Water shows the horizon.** In rooms far below the ground the water had the colour of the lower part of the sky dome,
-   although no sky was in sight: rooms 5 (S2) and 12 (S6). With the horizon off the yellow patches were gone. *Game.*
-4. **Sounds with a chance.** A sound with a chance below 100 stays silent in some calls. In one test 4 of 10. `sounds.list` could
+2. **EARTHQUAKE.** Objects of this kind were switched on when a gate had finished closing, without a trigger for them. A script that
+   waited for them started too early. *Game*, seen twice: with a DOOR_TYPE9 in room 38 (CO) and with the door of room 30 (LR1). I
+   took the objects out. That the engine does this for every gate is *suspected*; please look at its source.
+3. **Sounds with a chance.** A sound with a chance below 100 stays silent in some calls. In one test 4 of 10. `sounds.list` could
    answer chance, volume and radius.
-5. **Crawling.** Keys pressed by a script did not turn Lara while she crawled. *Game*, only of use for tests.
+4. **Crawling.** Keys pressed by a script did not turn Lara while she crawled. *Game*, only of use for tests.
 
 ## 7. Points of the earlier files
 
