@@ -62,10 +62,13 @@ public sealed class PlayabilityServices(EditorAccessor editor, IObjectServices o
 
         PlayText? finishHint = report.Finishes.Count == 0 ? PlayabilityText.NoFinish(level.Settings.GameVersion) : null;
 
+        PlayText? finishDoubt = PlayabilityText.FinishDoubt(report, level.Settings.GameVersion);
+
         var result = new PlayabilityResult(
             report.Start is { } start ? PlaceInfo.Of(start, reader.Slots) : null,
             report.Doors.All(static door => door.OpenedAt is not null) && report.Locks.All(static hole => hole.UsedAt is not null || hole.Problem == PlayProblem.NoTrigger),
             report.Finishes.Count == 0 ? null : report.Finishes.Any(static finish => finish.FiredAt is not null),
+            finishDoubt is null ? null : finishDoubt.Message + " " + finishDoubt.Suggestion,
             finishHint is null ? null : finishHint.Message + " " + finishHint.Suggestion,
             report.Steps,
             reader.Counts(),

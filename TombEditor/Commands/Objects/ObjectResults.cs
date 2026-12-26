@@ -93,12 +93,16 @@ public sealed record RoomFingerprint(
 /// <param name="Object">The object after the change (its room and index may have changed).</param>
 /// <param name="Fingerprint">The fingerprint of the object list of its room after the change, so that the next command needs no new list.</param>
 /// <param name="Hint">What there is to know about an object that was just added, or <see langword="null"/>.</param>
+/// <param name="Notes">What to know about the result, or <see langword="null"/> (then left out of the answer).</param>
 public sealed record ObjectResult(
     ObjectSummary Object,
     string Fingerprint,
     [property: Description("Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    PlacedObjectHint? Hint = null);
+    PlacedObjectHint? Hint = null,
+    [property: Description("What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? Notes = null);
 
 /// <summary>The answer of <c>objects.delete</c>.</summary>
 /// <param name="Room">The slot of the room that held the object.</param>

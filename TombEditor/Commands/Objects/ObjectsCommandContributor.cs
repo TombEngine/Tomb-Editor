@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
+using static System.FormattableString;
 
 namespace TombEditor.Commands.Objects;
 
@@ -106,7 +107,28 @@ public sealed class ObjectsCommandContributor(
 
         objects.Move(target, new Vector3(arguments.X, arguments.Y, arguments.Z));
 
-        return objects.Describe(target);
+        ObjectResult result = objects.Describe(target);
+
+        return IsInItsRoom(target) ? result : result with
+        {
+            Notes =
+            [
+                Invariant($"The object is outside its room now: x {target.Position.X:0}, y {target.Position.Y:0}, z {target.Position.Z:0}, relative to the room. x, y and z of objects.move are a distance, not the new place. Move it back by the opposite distance (or undo), unless it is meant to be there.")
+            ]
+        };
+    }
+
+    // An object may be sunk a little into the floor or stand out of the ceiling, as many statics are.
+    private static bool IsInItsRoom(PositionBasedObjectInstance target)
+    {
+        const float Margin = Level.FullClickHeight;
+
+        Room room = target.Room;
+        Vector3 position = target.Position;
+
+        return position.X >= 0.0f && position.X <= room.NumXSectors * Level.SectorSizeUnit
+            && position.Z >= 0.0f && position.Z <= room.NumZSectors * Level.SectorSizeUnit
+            && position.Y >= room.GetLowestCorner() - Margin && position.Y <= room.GetHighestCorner() + Margin;
     }
 
     private ObjectResult MoveToRoom(MoveObjectToRoomArguments arguments)

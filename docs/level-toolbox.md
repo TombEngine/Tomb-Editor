@@ -264,7 +264,7 @@ stand on it. Decide first what carries her.
 | light | `lights.check`, and `view.look` with `shading` `lit` (static meshes can look darker there than in the game) |
 | enemies | `pathfinding.map`, `pathfinding.reach` |
 | objects and triggers | `level.check` with `sleeping` (nothing sets it off), `triggers`, `placement`, `statics`, `sounds` |
-| all of it | `level.check`, `level.compile`, then play |
+| all of it | `level.check`, `level.compile`, then play it on the side (`rules.play-guide`) |
 
 - Rule: `level.playability` proves that a way is open, not that it is the only one.
 - **Try many edits first:** `run_batch` with `preview`. It answers what each would do and changes nothing.

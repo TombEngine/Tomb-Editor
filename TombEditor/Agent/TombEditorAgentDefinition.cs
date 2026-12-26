@@ -27,6 +27,7 @@ public static class TombEditorAgentDefinition
         + "When the user says this or here, or that something looks wrong, read view.current and view.selection first: view.current names the face or object that the user looks at and the one that the mouse was on. "
         + "In fly mode the mouse pointer is hidden and the user aims with the middle of the view, so there this means the middle. Say which face you take before you change it when the two disagree. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
+        + "Before you play a level in the game to test it, read rules.play-guide: how it runs on a desktop of its own, muted, while the user goes on working. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, "
         + "resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. "

@@ -2,6 +2,8 @@
 
 using Nickelony.Toolkit.Commands;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 
@@ -27,6 +29,29 @@ internal static class RoomLookup
             throw new CommandInvalidArgumentsException($"Room {slot} does not exist. Pass the slot of a room of the level, from 0 to {rooms.Length - 1}.");
 
         return room;
+    }
+
+    /// <summary>
+    /// Gets the rooms that a query is asked for, which takes one <c>room</c> or a list of <c>rooms</c>.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="room">The slot of the one room, or <see langword="null"/>.</param>
+    /// <param name="rooms">The slots of the rooms, or <see langword="null"/>.</param>
+    /// <returns>The rooms, each once and in the order given, or <see langword="null"/> when neither was given.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">Both were given, the list is empty, or a slot is outside the list or has no room.</exception>
+    public static IReadOnlyList<(int Slot, Room Room)>? GetAsked(Level level, int? room, IReadOnlyList<int>? rooms)
+    {
+        if (room is { } slot)
+        {
+            return rooms is null
+                ? [(slot, Get(level, slot))]
+                : throw new CommandInvalidArgumentsException("Give room or rooms, not both.");
+        }
+
+        if (rooms is { Count: 0 })
+            throw new CommandInvalidArgumentsException("Give at least one room in rooms, or leave it out for every room.");
+
+        return rooms is null ? null : [.. rooms.Distinct().Select(asked => (asked, Get(level, asked)))];
     }
 
     /// <summary>

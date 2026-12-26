@@ -4,7 +4,7 @@ using TombLib.AgentGuides;
 
 namespace TombEditor.Commands.LevelGuide;
 
-/// <summary>The core of the level guide group: the toolbox, which says what to take for which wish, the level-building guide for agents with the movement limits of the level filled in, and the guide on its engine.</summary>
+/// <summary>The core of the level guide group: the toolbox, which says what to take for which wish, the level-building guide for agents with the movement limits of the level filled in, the guide on its engine, the guides on the design of levels and the guide on playing a level on the side.</summary>
 public interface ILevelGuideServices
 {
     /// <summary>Reads what to take for which wish in the engine of the level, whole or one group of it.</summary>
@@ -24,6 +24,12 @@ public interface ILevelGuideServices
     /// <returns>The guide; an answer without a text when the engine has none.</returns>
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
     EngineGuideAnswer ReadEngine(LevelGuideArguments arguments);
+
+    /// <summary>Reads the guide on playing a level on the side, or one section of it.</summary>
+    /// <param name="arguments">The section to read.</param>
+    /// <returns>The guide.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
+    PlayTestGuideAnswer ReadPlay(LevelGuideArguments arguments);
 
     /// <summary>Lists the guides on how the levels of a game are designed, or reads one of them or a section of it.</summary>
     /// <param name="arguments">The guide and the section to read.</param>

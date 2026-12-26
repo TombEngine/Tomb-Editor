@@ -106,9 +106,9 @@ public sealed record RotateObjectArguments(
 /// <param name="Z">The distance along z, in world units.</param>
 public sealed record MoveObjectArguments(
     ObjectTarget Target,
-    [property: Description("The distance along x, in world units. A sector is 1024 units.")] float X = 0.0f,
-    [property: Description("The distance upwards, in world units.")] float Y = 0.0f,
-    [property: Description("The distance along z, in world units.")] float Z = 0.0f);
+    [property: Description("How far to move along x, in world units (a sector is 1024): a distance, not the new x. For a new x, pass it minus the present one, which objects.get tells.")] float X = 0.0f,
+    [property: Description("How far to move up, in world units; negative moves down.")] float Y = 0.0f,
+    [property: Description("How far to move along z, in world units: a distance, not the new z.")] float Z = 0.0f);
 
 /// <summary>The arguments of <c>objects.move-to-room</c>.</summary>
 /// <param name="Target">The object.</param>

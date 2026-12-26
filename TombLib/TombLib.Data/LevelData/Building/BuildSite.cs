@@ -75,6 +75,7 @@ public static class BuildSite
                 Sector sector = room.Sectors[x, z];
                 string? problem = sector switch
                 {
+                    { IsAnyWall: true, Floor.DiagonalSplit: not DiagonalSplit.None } => "is a diagonal wall",
                     { IsAnyWall: true } => "is a wall",
                     { FloorPortal: not null } => "has a floor portal",
                     { HasGhostBlock: true } => "has a ghost block",
@@ -83,7 +84,13 @@ public static class BuildSite
                 };
 
                 if (problem is not null)
-                    throw new BuildRefusedException($"The {Name(room, x, z)} {problem}; a block reshapes open floor only. Leave it out of the area.");
+                {
+                    string cure = sector.Floor.DiagonalSplit != DiagonalSplit.None
+                        ? "Leave it out of the area, and raise the corners of its open half with geometry.raise (halves, and a corner as arrow)."
+                        : "Leave it out of the area.";
+
+                    throw new BuildRefusedException($"The {Name(room, x, z)} {problem}; a block reshapes open floor only. {cure}");
+                }
             }
         }
     }

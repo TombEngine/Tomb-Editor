@@ -70,7 +70,9 @@ public sealed record MovementProfile(
     /// <item><description>Crawl: 400, <c>LARA_HEIGHT_CROUCH</c> in TRX <c>game/lara/const.h</c>; TombEngine has <c>LARA_HEIGHT_CRAWL</c> 350. A crawlspace of two
     /// clicks fits both.</description></item>
     /// <item><description>Headroom: 762, <c>LARA_HEIGHT</c> in TRX <c>game/lara/const.h</c> (TombEngine: <c>CLICK(3) - 1</c>). Three clicks are enough.</description></item>
-    /// <item><description>Swim: 400, <c>LARA_HEIGHT_UW</c> in TRX <c>game/lara/const.h</c>.</description></item>
+    /// <item><description>Swim: one click. A Lara who swims level takes 200 units of height in TR2 to TR5 and TRX (<c>M_Swim</c> in TRX <c>game/lara/col/swim.c</c>,
+    /// <c>LaraSwimCollision</c> of TR3 to TR5) and 254 in TombEngine (<c>LARA_HEIGHT_UNDERWATER</c> in <c>Game/Lara/lara.h</c>); an opening must be higher than that.
+    /// Only the first TR1, and TRX with wading switched off, wants 400.</description></item>
     /// <item><description>Safe drop: ten clicks. Falling speed grows by <c>GRAVITY</c> (6) a frame up to <c>FAST_FALL_SPEED</c> (128) and by one after it
     /// (<c>Lara_Animate</c> in TRX <c>game/lara/common.c</c>), and a landing hurts once the speed passes <c>DAMAGE_START</c> (140, <c>game/lara/col/jump.c</c>),
     /// which is a fall of 2610 units.</description></item>
@@ -82,7 +84,7 @@ public sealed record MovementProfile(
         ClimbHeight: 7 * Click,
         CrawlHeight: 400,
         Headroom: 762,
-        SwimHeight: 400,
+        SwimHeight: Click,
         SafeDropHeight: 10 * Click,
         WaterExitHeight: 2 * Click - 1,
         LandingGap: 2.0f,

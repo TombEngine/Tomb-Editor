@@ -1894,3 +1894,13 @@ had to leave out.
 12. Fly mode shows a small white cross in the middle of the 3D view, sharp at 100, 125 and 150 percent, readable on a white and on a black
     texture. It goes with Escape and with the start of a camera preview. "Draw crosshair in Fly Mode" in the options turns it off, also after
     a restart. Aim at a wall with it and tell the agent "this texture is wrong": it names that wall.
+13. The scripts of [play-test-guide.md](play-test-guide.md), as they stand there, in a copy of a Tomb Engine game (Windows PowerShell 5.1). They were written
+    new after scripts that ran, and were only compiled and tried with stand-ins so far.
+    - The folder without `PLAY-TEST-COPY.txt`: the script refuses it and deletes no log.
+    - The usual run: the game never shows, `ROBOT OK arrived` and `ROBOT END` come, two pictures lie in `Screenshots`, the sound says `muted` at the start
+      and `open` at the end, and the level of the sound is above 0.
+    - With `-Program` set to a file that is not there: the answer names the error, and no game and no mute is left.
+    - The script killed in the middle: the game closes too. The next run takes the mute back.
+    - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
+      says why.
+    - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?

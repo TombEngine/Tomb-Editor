@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Commands.Texturing;
 using TombEditor.Composition;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
@@ -18,6 +19,7 @@ using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
@@ -156,6 +158,9 @@ public sealed class SectorServices : ISectorServices
 
         if (result.AlsoMoved is not null && moved?.DescribeOpenings() is { } openings)
             notes.Add(openings);
+
+        if (moved?.DescribeCoveredSplits(arguments.Part) is { } covered)
+            notes.Add(covered);
 
         return notes.Count > 0 ? result with { Notes = [.. notes, .. result.Notes ?? []] } : result;
     }
@@ -376,8 +381,8 @@ public sealed class SectorServices : ISectorServices
 
         bool changed = arguments.Kind switch
         {
-            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false), triangles),
-            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true), triangles),
+            SectorKind.Floor => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false, wholeWalls: true), triangles),
+            SectorKind.Ceiling => EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true, wholeWalls: true), triangles),
             SectorKind.Wall => EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region)),
             _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
         };
@@ -624,7 +629,19 @@ public sealed class SectorServices : ISectorServices
         bool invisible = texture.TextureIsInvisible;
         int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
 
-        return new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face));
+        RectangleTexture? rectangle = !invisible && room.IsFaceDrawn(x, z, face) ? RectangleTexture.Find(room, new VectorInt2(x, z), face, texture) : null;
+
+        return new FaceTexture(
+            face,
+            index >= 0 ? index : null,
+            invisible,
+            invisible ? null : TextureRect.From(texture.GetRect()),
+            texture.BlendMode,
+            texture.DoubleSided,
+            room.IsFaceDefined(x, z, face),
+            rectangle?.QuarterTurns,
+            rectangle?.Mirror,
+            rectangle is { UvFixer: false } ? TextureUvMode.Raw : null);
     }
 
     private static SectorVerticalPart ToPart(SectorLayer surface)

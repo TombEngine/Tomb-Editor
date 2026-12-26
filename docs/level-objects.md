@@ -44,7 +44,7 @@ the model and its animations.
 ### FLAME_EMITTER2
 - wish: small fire, candle, torch, harmless flame, lamp flame
 - for: a flame for looks only, in several sizes
-- brings: the flame and its sound; it burns nobody. Only with OCB 0 it also has a light.
+- brings: the flame and its sound; it burns nobody. Only with OCB 0 and 2 it also has a light.
 - needs: a trigger; for the smaller sizes a point light, when it should light the room
 - ocb: 0 large, 1 smaller, 3 half, 4 a quarter; 2 a flame that crawls along the ground. A negative number flips the
   flip map group of that number once.

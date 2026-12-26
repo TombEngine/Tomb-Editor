@@ -277,6 +277,8 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   with `reference` true. Beside a guide lies a json file with the ranges of its sample levels.
   `level.style` measures the open level with the same code (`LevelProportions`) and shows both; when the way of counting
   changes, measure the sample levels again, because a test only holds the table of the guide and that file together.
+  [play-test-guide.md](play-test-guide.md) tells how to play a level on a desktop of its own while the user goes on working,
+  with the scripts for it; `rules.play-guide` hands it over.
   The building guide covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from

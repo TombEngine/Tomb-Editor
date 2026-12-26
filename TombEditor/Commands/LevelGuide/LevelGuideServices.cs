@@ -74,6 +74,18 @@ public sealed class LevelGuideServices(EditorAccessor editor) : ILevelGuideServi
     }
 
     /// <inheritdoc />
+    public PlayTestGuideAnswer ReadPlay(LevelGuideArguments arguments)
+    {
+        GuideText guide = PlayTestGuide.Embedded;
+
+        string text = arguments.Section is null
+            ? guide.Whole
+            : guide.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
+
+        return new PlayTestGuideAnswer(guide.Sections, arguments.Section, text);
+    }
+
+    /// <inheritdoc />
     public DesignGuideAnswer ReadDesign(DesignGuideArguments arguments)
     {
         if (arguments.Guide is not { } id)
