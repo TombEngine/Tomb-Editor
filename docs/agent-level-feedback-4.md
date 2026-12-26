@@ -21,6 +21,8 @@ How to read the entries:
 3. The answers of `sectors.get` leave out the turns of a texture, so a tile cannot be read and put back (2.1).
 4. `objects.move` takes a distance, and says nothing when an object leaves its room (3.1).
 5. A camera with a move timer of 0 stutters when a script moves it (4.1).
+6. The base of a diagonal wall can be slanted, but no guide says so (1.6).
+7. Tiles that belong together corner by corner need a check, or a command that lays them (2.5).
 
 ## 1. Shape and jumps
 
@@ -63,6 +65,41 @@ How to read the entries:
 - Room, face, corner and height in the answer were enough to close every crack without a needless split. Where a
   slope meets the wall of a pit, it named the one missing split at once. *Editor.*
 
+### 1.6 GUIDE: the base of a diagonal wall can be slanted, and nothing says so
+
+- Wanted: a slope along a wall that runs on through a corner with a diagonal wall. I left the base of the corner
+  flat, and the person who plays the level saw at once that it looked out of place. They told me that a diagonal can
+  be slanted.
+- It works, with one call for each corner of the open half. The wall itself stays as it is:
+
+```json
+{"command": "geometry.raise", "arguments": {"room": 27, "area": {"x0": 6, "z0": 3, "x1": 6, "z1": 3},
+ "halves": [{"x": 6, "z": 3, "corner": "xnZp"}], "part": "qa", "arrow": "cornerSW", "amount": 2560}}
+```
+
+  Then the same with `cornerNW` and `cornerNE`. The ceiling of the open half should work the same way with part
+  `ws`. *Editor and game for the floor, the ceiling only suspected.*
+- Why I did not find it: the building guide has diagonal walls only under textures ("only the open half has a floor
+  and a ceiling"). `sectors.set-diagonal` does not name it. `geometry.raise` says that the halves "can be shaped
+  apart", in the middle of a long text and without the word slope. *Editor.*
+- `build.slope` turns the sector down: "is a wall; a block reshapes open floor only". So a slope that ends at a
+  diagonal wall has to be finished by hand. The message could name `geometry.raise` with `halves`. *Editor.*
+- `sectors.get` shows the slanted corners of the open half only as `stepHalf` with `atLowXEnd` and `atHighXEnd`. The
+  four corners beside it belong to the wall. A word in the answer would help. *Editor.*
+- A text for the guide: "The open half of a diagonal wall is a floor of three corners. Each of them can have its own
+  height, so a slope or rubble can run on through the corner. Use `geometry.raise` with `halves` and a corner as
+  `arrow`."
+- WISH: `build.slope` takes diagonal walls along and moves their open halves with the slope.
+
+### 1.7 GUIDE: the wall above an opening gets its divisions from the room behind
+
+- Wanted: divide the wall above a low opening, so that its blocks meet those beside it.
+- Command: `geometry.raise` on `ceiling2` of the wall sector that holds the portal. Expected: a new edge in the wall.
+- Got: nothing to see. `sectors.get` lists the split on the wall sector all the same. The visible part belongs to
+  the sector behind the portal, and only the splits there count. *Editor.*
+- Raising `ws` of that wall sector moved the ceiling of the passage behind. The answer said so in a note, which
+  helped. *Editor.*
+
 ## 2. Textures
 
 ### 2.1 FAULT: `sectors.get` does not answer quarter turns and mirroring
@@ -88,6 +125,26 @@ How to read the entries:
   stone. None that I looked at was a fault. `kinds: ["stretched"]` was the useful question. *Editor.*
 - "Stretched" names every steep floor (ratio 1.6 to 1.9) and thin slanted strips (ratio 3) that look right. Their
   tile cannot be better, so the answer could keep them apart. *Editor.*
+
+### 2.5 WISH: a check for tiles that belong together, or a command that lays them
+
+- Many sheets have a set for broken walls: whole blocks, bare rock, and between them tiles for each mix of broken
+  corners. Four corners, 16 mixes. Two tiles fit when they agree at the two corners that they share.
+- I picked them by eye and by chance. In one room 72 of 282 inner corners did not agree. The person saw it as
+  "missing or misaligned" textures. *Editor and game.*
+- `textures.check` cannot know the set. It named 19 places as misaligned and passed over most of the others. *Editor.*
+- What repaired it: decide once for each corner of the wall whether it is broken, then let every tile follow from
+  its four corners. After that 1 of the corners did not agree. *Editor.*
+- WISH: a command that takes such a set (16 areas of the sheet, one for each mix) and a list of broken corners, and
+  paints the wall. Or a check that takes the set and lists the corners that do not agree.
+
+### 2.6 GUIDE: after a change of shape, look for bare triangles with `level.check`
+
+- A corner of a ceiling was lowered to close a crack. The square became two triangles, and the second one had no
+  texture. The person who played the level found it. *Editor and game.*
+- `textures.check` does not report it. `level.check` with `checks: ["untextured"]` does. *Editor.*
+- The answer of `geometry.raise` already lists `newTriangles` and `untexturedFaces`. I had not read it. A guide
+  could say: one `untextured` check for each change of shape, just like `seams.list`.
 
 ## 3. Objects, triggers, checks
 
@@ -125,6 +182,10 @@ How to read the entries:
   triggers need six lists. *Editor.*
 - WadTool after a restart: "No WadTool is selected; running now: 1". With one running it could choose it itself.
   *Editor.*
+- `level.info` and `textures.reload` do not exist (`level.summary`; a changed sheet is read again by itself, which
+  is good). A guide could say the second. *Editor.*
+- Two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark. The
+  next ones were right. Two tries to see it again failed. *Editor, cause unknown.*
 - `view.look` with light draws static meshes nearly black where the game shows them grey with detail. *Editor and
   game.*
 - OK: `objects.delete` on a moveable takes its triggers along and says how many. *Editor.*
@@ -146,6 +207,69 @@ How to read the entries:
 - `Static:GetScale` answers a `Vec3`. A script that takes it for a number stops the whole loop of the level. *Game.*
 - `TEETH_SPIKES` are neither seen nor dangerous until a trigger has switched them on. A test that puts Lara right
   into the room misses that trigger, and the pit seems harmless. *Game.*
+- Raised `TEETH_SPIKES` leave Lara unharmed while she walks: 1000 of 1000 health after six sectors and back, and 988
+  in a run with crawling. Running through a bit more than two sectors cost 536. Falling onto them kills, and so do
+  spikes that rise under her. That makes a good hidden way: the pit looks deadly, and only somebody who walks gets
+  through. *Game.*
+
+## 5. Hints for other agents
+
+Each of these cost me time, or saved some. All were tried in this level unless marked.
+
+### 5.1 Before a change
+
+- Save a copy of the level file and of each texture sheet that you will touch.
+- Read the sectors of the room with `faces: true` into a file. It answers later what was there before, and whether a
+  fault is old or yours.
+- List the objects of the area. Spikes, pickups and lights stay where they are when the floor below them moves.
+- Take pictures from fixed places and write the places down. The same places give a fair picture of before and after.
+
+### 5.2 Shape
+
+- Choose the heights of a wall first (here 3, 7, 11 and 15 clicks) and keep every ledge, split and pillar on them.
+  Then the tiles meet by themselves, and cracks are rare.
+- Close a crack by moving a height onto a division that is there already. A new split is the last choice.
+- Run `seams.list` and the `untextured` check after each change of shape, not at the end.
+- A slope may not stop at a diagonal wall. Slant the open half too (1.6).
+- Let a script set heights to a target: read, take the difference, raise. Such a script can run twice without harm.
+
+### 5.3 Textures
+
+- Look at tiles with `shading` `textured`, because dark rooms hide faults. Look at the mood with `lit`.
+- A light beam in the way whites out the picture. `view.look` with `statics` false leaves it out, when the beam is a
+  static mesh.
+- Rock is not just rock: two tiles of different tint side by side look like a hard cut. If the sheet has none that
+  fits, put a tinted copy on an empty place and leave all other places alone.
+- When people say "missing texture", look for plain tiles too. A plain band between blocks looked like one.
+
+### 5.4 Ways, secrets and shortcuts
+
+- When a way is meant to be hard, try to get around it: the longest running jump from each ledge, also at an angle,
+  and every climb out of the pit. The person found such a shortcut before I did.
+- `level.playability` proves that a way is open, not that it is the only one.
+- A secret needs a small sign (some light, bones) and must not lie on the main way.
+- Play each secret from the main way and back again. Some of my scenes failed only because Lara was put into the
+  middle.
+
+### 5.5 Working with the person
+
+- Small groups of rooms, one picture each, then wait. The best corrections of this level came from such a pause.
+- Ask before you build something again that they may have changed by hand.
+- Say which faults were your own. It tells them where else to look.
+
+## 6. What would help most
+
+In this order, from the work so far:
+
+1. A command that lays a set of tiles that belong together (2.5).
+2. `build.slope` with diagonal walls (1.6).
+3. One command that sets a sector the way `sectors.get` answers it, with all its corners, splits and tiles, and an
+   answer that leaves nothing out (1.3, 2.1).
+4. One check after a change of shape for one room: cracks, bare triangles, smeared tiles, and objects that now hang
+   in the air or lie in the ground. `level.check` with `seams` and `untextured` for one room does the first two. The
+   others I did by hand.
+5. An index in the building guide by wish ("a slope that goes round a corner", "a hidden crawl way", "a broken
+   wall") with the commands for each. I found several of them only after I had built it the long way.
 
 ## Playing the level on the side
 
