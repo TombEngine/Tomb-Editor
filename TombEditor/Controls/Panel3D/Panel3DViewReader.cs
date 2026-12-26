@@ -50,7 +50,7 @@ internal partial class Panel3D
 
         ViewSnapshot view = DisplayedView;
 
-        return new ViewFrame(_document.Value.Level, view, _displayedCameraMode, _displayedPivot, _modes.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view));
+        return new ViewFrame(_document.Value.Level, view, _displayedCameraMode, _displayedPivot, _modes.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view), _pointerTrail.GetAim());
     }
 
     /// <inheritdoc/>
@@ -100,6 +100,17 @@ internal partial class Panel3D
             _pointerTrail.Press(pixel, DisplayedView);
         else
             _pointerTrail.Move(pixel, DisplayedView);
+    }
+
+    // A user leaves the fly mode to go to another window and speak there about what the camera was aimed at. The normal camera goes on from the same place, but its matrix is not the same to
+    // the last digit, so the aim is kept as the next frame shows it.
+    private void RememberAim()
+    {
+        if (!IsVisible || _displayedSize.IsEmpty)
+            return;
+
+        UpdateDisplayedCamera();
+        _pointerTrail.EndFlight(DisplayedView);
     }
 
     private List<ViewOption> GetShownOptions()

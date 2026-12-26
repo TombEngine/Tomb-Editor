@@ -274,8 +274,9 @@ stand on it. Decide first what carries her.
 
 ## Working with the user
 
-- **"This room", "here", "that wall":** `view.selection` and `view.current` before you guess. `view.focus` shows them
-  where you work.
+- **"This room", "here", "this texture":** `view.current` and `view.selection` before you guess, and before you make a
+  picture. What the user aimed at in fly mode comes first, then what is selected, then where the mouse rested.
+  `view.focus` shows them where you work.
 - **Small groups of rooms:** build one or two, show a picture (`view.look`), wait for the answer, then go on.
 - **What the user changed by hand stays.** Read before you write, and ask before you rebuild.
   (guide: changing-a-level-that-is-there)

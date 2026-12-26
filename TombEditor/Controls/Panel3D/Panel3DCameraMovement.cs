@@ -161,6 +161,7 @@ namespace TombEditor.Controls.Panel3D
             orbit.Position = position;
             orbit.Target = position + Camera.GetDirection() * Level.SectorSizeUnit;
             Camera = orbit;
+            RememberAim();
             Invalidate();
 
             if (centerCursor)

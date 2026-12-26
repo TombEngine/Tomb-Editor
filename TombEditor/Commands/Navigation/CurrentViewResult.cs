@@ -19,6 +19,7 @@ namespace TombEditor.Commands.Navigation;
 /// <param name="Middle">What is in the middle of the view.</param>
 /// <param name="Pointer">What the pointer is on.</param>
 /// <param name="Rest">What the pointer rested on.</param>
+/// <param name="Aimed">What the user aimed at when the camera stopped flying.</param>
 /// <param name="Points">What is at the places that were asked for.</param>
 /// <param name="Faces">The faces that fill the view.</param>
 /// <param name="MoreFaces">The number of faces after those.</param>
@@ -33,9 +34,10 @@ public sealed record CurrentViewResult(
     [property: Description("The display options that are on: allRooms or portals (which rooms are drawn besides the selected one; with neither only that room), hiddenRoomsFaded, moveables, statics, importedGeometry, importedGeometryNotPicked (it is drawn, but the pointer and this command pass through it), otherObjects (lights, cameras, sinks, sound sources), ghostBlocks, volumes, horizon, lightingOnWhite, transparentFacesHidden, slideDirections, illegalSlopes, seamCracks.")] IReadOnlyList<ViewOption> Shown,
     [property: Description("The width of the view, in pixels.")] int Width,
     [property: Description("The height of the view, in pixels.")] int Height,
-    [property: Description("What the camera points at: the ray through the middle of the view.")] SeenPlace Middle,
+    [property: Description("What the camera points at: the ray through the middle of the view. In fly mode this is what the user aims at.")] SeenPlace Middle,
     [property: Description("What the mouse is on, or what it left the view at. On its way to another window it crosses the view, so a place near the edge says little: read rest then. Null when the mouse was not in the view yet.")] SeenPointer? Pointer,
-    [property: Description("The place where the mouse last stopped for a moment or clicked in the view, which is most often what the user means by this and here. Null when there is none yet, or when it is the place of pointer.")] SeenPointer? Rest,
+    [property: Description("The place where the mouse last stopped for a moment or clicked in the view, which is most often what the user means by this and here when neither aimed nor the selection names it. Null when there is none yet, or when it is the place of pointer.")] SeenPointer? Rest,
+    [property: Description("What was in the middle of the view when the user last left fly mode, as they do to write to you: they aimed at it, and it is newer than what they have selected. Null when they did not fly, while they fly (read middle then), and after they clicked in the view again. With viewChanged they have looked at something else since.")] SeenPointer? Aimed,
     [property: Description("What is at the points that you asked for, in their order; null without points.")] IReadOnlyList<SeenPlace>? Points,
     [property: Description("The faces that fill the most of the view, the largest first, as a coarse grid of rays finds them. Objects in front of them are not taken into account.")] IReadOnlyList<SeenFaceShare> Faces,
     [property: Description("The number of faces that the grid found after those listed.")] int MoreFaces,

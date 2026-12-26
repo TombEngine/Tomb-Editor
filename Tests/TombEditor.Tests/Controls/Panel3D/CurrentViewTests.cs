@@ -376,6 +376,48 @@ public sealed class CurrentViewTests
         });
 
     [TestMethod]
+    public void WhatTheCameraWasAimedAtStaysKnownAfterTheFlight_UntilTheNextClick()
+        => WithView((rig, panel) =>
+        {
+            Aim(panel, new Vector3(5.5f * Sector, 1500.0f, 4.5f * Sector), new Vector3(5.5f * Sector, 0.0f, 6.5f * Sector));
+            var size = panel.ClientSize;
+
+            panel.ToggleFlyMode(true);
+            panel.UpdateDisplayedCamera();
+            Assert.IsNull(Read(rig).Aimed, "The middle of the view says it while the camera flies.");
+            panel.ToggleFlyMode(false);
+
+            // The pointer crosses the view on its way to another window.
+            SendMessage(panel.Handle, MouseMove, 0, Pack(size.Width - 20, 10));
+            SendMessage(panel.Handle, MouseLeave, 0, 0);
+            panel.UpdateDisplayedCamera();
+
+            CurrentViewResult after = Read(rig);
+            Assert.AreEqual(ViewCameraMode.Orbit, after.Camera.Kind);
+            Assert.IsNotNull(after.Aimed);
+            Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(after.Aimed.Place)));
+            Assert.AreEqual(NameOf(GetFace(after.Middle)), NameOf(GetFace(after.Aimed.Place)));
+            Assert.IsFalse(after.Aimed.ViewChanged, "The normal camera goes on from the same place.");
+
+            // The user looks at something else in the normal view.
+            Aim(panel, new Vector3(12.5f * Sector, 1500.0f, 12.5f * Sector), new Vector3(14.5f * Sector, 0.0f, 14.5f * Sector));
+            CurrentViewResult moved = Read(rig);
+            Assert.IsNotNull(moved.Aimed);
+            Assert.IsTrue(moved.Aimed.ViewChanged);
+            Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(moved.Aimed.Place)));
+
+            SendMessage(panel.Handle, LeftDown, 1, Pack(size.Width / 2, size.Height / 2));
+            SendMessage(panel.Handle, LeftUp, 0, Pack(size.Width / 2, size.Height / 2));
+            Assert.IsNull(Read(rig).Aimed, "A click is newer.");
+
+            panel.ToggleFlyMode(true);
+            panel.UpdateDisplayedCamera();
+            rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+            panel.UpdateDisplayedCamera();
+            Assert.IsNull(Read(rig).Aimed, "The places of another level mean nothing.");
+        });
+
+    [TestMethod]
     public void AskedPointsAreCountedInPartsOrPixels_AndTheFacesThatFillTheViewComeWithTheirShare()
         => WithView((rig, panel) =>
         {

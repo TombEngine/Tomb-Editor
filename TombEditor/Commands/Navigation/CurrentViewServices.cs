@@ -80,12 +80,13 @@ public sealed class CurrentViewServices(IViewReader view, IGraphicsDeviceSource 
             reading.Look(shown, middle),
             frame.Pointer is { } last ? DescribePointer(reading, last, shown) : null,
             frame.Rest is { } rested && !sameRest ? DescribePointer(reading, rested, shown) : null,
+            frame.Aim is { } aim ? DescribePointer(reading, aim, shown) : null,
             points is null ? null : [.. points.Select(point => reading.Look(shown, point))],
             faces,
             moreFaces,
             string.Empty);
 
-        string fingerprint = QueryFingerprint.Of(result with { Pointer = null, Rest = null, Points = null });
+        string fingerprint = QueryFingerprint.Of(result with { Pointer = null, Rest = null, Aimed = null, Points = null });
 
         result = result with { Fingerprint = fingerprint };
 

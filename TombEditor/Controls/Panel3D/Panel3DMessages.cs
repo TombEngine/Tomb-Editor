@@ -63,12 +63,12 @@ internal partial class Panel3D
 
     private void OnLevelOpened()
     {
-        _pointerTrail.Clear();
         _levelRevision++;
         InvalidateLevel();
 
         // Stop camera animation if level is changing
         ExitFlyMode(centerCursor: false);
+        _pointerTrail.Clear();
         _movementTimer.Stop(true);
 
         if (_viewport.CameraPreview != CameraPreviewType.None)
