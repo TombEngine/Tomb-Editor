@@ -540,8 +540,9 @@ both texts as they were. When the notes cannot be saved, the project does not cl
 has the font of the script editor, with its family and size from the options.
 
 Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
-triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
-[level-building-guide.md](level-building-guide.md) and the references in [agents](agents).
+triggers, a stricter check whether a level can be finished, the numbers of a level beside those of the original levels
+of a style, and more commands for WadTool and TombIDE. The guides are [level-building-guide.md](level-building-guide.md)
+and the references in [agents](agents).
 
 ## Different on purpose
 

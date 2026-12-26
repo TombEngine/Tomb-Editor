@@ -14,6 +14,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
@@ -43,7 +44,7 @@ namespace TombEditor.Agent;
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c> and the sounds of the sound
 /// catalogs <c>sounds.list</c>, the level checks
-/// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c> and the log of the last compile <c>level.compile-log</c>.
+/// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c>, the proportions of the level beside those of a style <c>level.style</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
@@ -144,6 +145,7 @@ public static class TombEditorAgentRules
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
         LevelGuideCommandIds.ReadDesign,
+        LevelStyleCommandIds.Measure,
 
         // Rooms.
         RoomCommandIds.List,

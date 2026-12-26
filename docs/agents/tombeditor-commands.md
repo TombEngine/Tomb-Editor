@@ -45,6 +45,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rules.guide`](#rulesguide) | Query | runs | Level-building guide |
 | [`rules.engine-guide`](#rulesengine-guide) | Query | runs | Engine guide |
 | [`rules.design-guide`](#rulesdesign-guide) | Query | runs | Design guide |
+| [`level.style`](#levelstyle) | Query | runs | Measure level style |
 | [`rooms.list`](#roomslist) | Query | runs | List rooms |
 | [`rooms.get`](#roomsget) | Query | runs | Read room |
 | [`rooms.add`](#roomsadd) | Action | runs | Add new room |
@@ -1752,6 +1753,43 @@ Lists the guides on how the levels of a game are designed, or reads one: what fi
 | `sections[].title` | string | The title of the section. |
 | `section` | string or null | The id of the section answered, or null for the whole guide. |
 | `text` | string or null | The guide in Markdown, or null without one. It holds loose suggestions: the wish of the user and the notes of the level come before them. |
+
+### `level.style`
+
+**Measure level style**. Query: it reads and never asks.
+
+Measures the proportions of the open level and shows them beside those of the sample levels that a design guide is about: the size of the usual and of the largest room, the share of large rooms, narrow and wide places and their headroom, the longest straight wall, how often floors and ceilings change height, the size of level pieces, platforms with open space below, texture pieces and edges where the picture breaks off, lights, and triggers for audio tracks. Use it only when the user wants a level in that style: after the first one or two bare rooms, and again before texturing. Each number comes with its lowest, middle and highest value over the sample levels, and one outside that range with the rooms to look at first. It informs only: a number outside the range is a hint to look and no fault, a level may differ on purpose, and nothing is checked, blocked or changed. The numbers come from every room but the flip rooms, and from dry floor; the answer says how many rooms they come from. A large level can take a few seconds.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | string | yes |  | The style that the user wants for the level: the id of a design guide, as rules.design-guide lists them, for example tomb-raider-4. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `style` | string | The id of the design guide. |
+| `reading` | string | How to read these numbers, and what limits them for this level. |
+| `sampleLevels` | integer or null | How many sample levels the ranges come from, or null when the guide has no numbers: then only the numbers of this level are answered. |
+| `rooms` | integer | How many rooms the numbers come from: the rooms with at least two sectors where Lara can stand on dry ground. |
+| `flipRooms` | integer | How many flip rooms the level has. They are left out: the level is measured with every flip map off. |
+| `floorSectors` | integer | The sectors of dry floor where Lara can stand, floors on top of each other each on their own. |
+| `numbers` | array of object | The numbers, always all of them in the same order. |
+| `numbers[].measure` | one of: usualRoom, largeRooms, largestRoom, narrowPlaces, widePlaces, narrowHeadroom, openHeadroom, longestWall, floorSteps, ceilingSteps, levelFloor, levelCeiling, platforms, texturePieces, textureBreaks, lights, audioTriggers | What is measured. The table of the design guide has the same names. |
+| `numbers[].meaning` | string | What is measured, in words, with its unit. |
+| `numbers[].value` | number or null | The number of this level, or null when it has nothing to measure it on (no narrow place, no texture loaded). |
+| `numbers[].lowest` | number or null | The number of the sample level with the least, or null without sample numbers. |
+| `numbers[].middle` | number or null | The number in the middle: as many sample levels have more as have less. Null without sample numbers. |
+| `numbers[].highest` | number or null | The number of the sample level with the most, or null without sample numbers. |
+| `numbers[].place` | one of: unknown, below, within, above | Where the number lies beside the range: below, within or above it, or unknown when either is missing. Outside is a hint to look, not a fault. |
+| `numbers[].rooms` | array of object | For a number outside the range, the rooms to look at first: at most five that lie on the same side of the range, the ones that pull the most first. Empty when no single room makes the number. |
+| `numbers[].rooms[].room` | integer | The slot of the room. |
+| `numbers[].rooms[].name` | string | The name of the room. |
+| `numbers[].rooms[].value` | number | The same number for this room alone; for largeRooms its floor sectors. |
+| `numbers[].moreRooms` | integer | How many more rooms lie on that side. |
+| `fingerprint` | string | The fingerprint of the values of this answer. |
 
 ## Rooms
 

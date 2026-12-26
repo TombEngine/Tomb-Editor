@@ -55,6 +55,9 @@ to write them, write the file at the path that the answer names, also when it do
 5. Check as Lara: `space.sector` (what she meets at a sector), `space.route` (a way between two sectors),
    `space.jump` (a running jump), `rooms.map` and `rooms.section` (the shape as text), `view.look` (a picture; `lara`
    stands her in it for the scale).
+   In a style that a design guide describes (`rules.design-guide`, only on the user's wish), build one or two bare rooms
+   first, hold them against its sample levels with `level.style`, show them to the user, and measure again before you
+   texture the level. Its numbers are a hint where to look, not a check.
 6. Place: `placeables.list` for what the wads offer, `objects.add`, `build.door` for a door with its opener,
    `triggers.add` for other triggers (`triggers.options` lists the types of the engine). For enemies,
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it

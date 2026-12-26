@@ -2,7 +2,6 @@
 
 using Nickelony.Toolkit.Commands;
 using System;
-using System.Linq;
 using TombEditor.Composition;
 using TombEditor.Services;
 using TombLib.AgentGuides;
@@ -71,7 +70,7 @@ public sealed class LevelGuideServices(EditorAccessor editor) : ILevelGuideServi
         }
 
         GuideText guide = DesignGuides.Find(id)
-            ?? throw new CommandInvalidArgumentsException($"There is no design guide {id}. There are {string.Join(", ", DesignGuides.List.Select(static info => info.Id))}.");
+            ?? throw new CommandInvalidArgumentsException(DesignGuides.DescribeMissing(id));
 
         string text = arguments.Section is null
             ? guide.Whole

@@ -35,6 +35,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\docs\level-building-guide.md" LogicalName="TombEditor.Commands.LevelGuide.level-building-guide.md" Link="Commands\LevelGuide\level-building-guide.md" />
     <EmbeddedResource Include="..\docs\design-guides\*.md" LogicalName="TombEditor.Commands.LevelGuide.Design.%(Filename)%(Extension)" LinkBase="Commands\LevelGuide\Design" />
+    <EmbeddedResource Include="..\docs\design-guides\*.json" LogicalName="TombEditor.Commands.LevelGuide.DesignNumbers.%(Filename)%(Extension)" LinkBase="Commands\LevelGuide\Design" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />

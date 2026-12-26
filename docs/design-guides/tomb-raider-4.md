@@ -24,32 +24,38 @@ walking.
 1. **List the rooms** before building: a name, inner size, headroom, the rooms below and above. Hold the list against
    the table. A plan with a line for each idea gives a large box for each idea: split a hall into its 3 to 7 rooms.
 2. **Build one or two bare rooms**, no more, without textures: a corridor and the hall behind it.
-3. **Look and measure.** `view.look` from the height of Lara's eyes with `lara` in the picture, then `rooms.map` and
-   `rooms.section`. Compare with the examples here, or with an original level when the user has one at hand.
+3. **Look and measure.** `view.look` from the height of Lara's eyes with `lara` in the picture, then `rooms.map`,
+   `rooms.section` and `level.style` with `style` tomb-raider-4. Compare with the examples here, or with an original
+   level when the user has one at hand. A number outside the range is a hint to look, not a fault.
 4. **Show the pictures to the user and wait for the answer.** Two rooms are quickly changed, fifty are not.
-5. Build the rest in small groups of rooms, and look again after each group.
+5. Build the rest in small groups of rooms, and look again after each group. `level.style` once more before texturing.
 6. When the shapes are right, texture and light one room as a pattern, look, and then do the others.
 
 ## Sizes
 
 Six levels, each measured as a whole without flip rooms and water. Floor is counted in sectors where Lara can stand.
+They have 75 to 136 rooms with 936 to 1,496 floor sectors. `level.style` answers these numbers for the open level
+under the same names, and names the rooms to look at.
 
-| What | Lowest | Middle | Highest |
-|---|---|---|---|
-| Rooms with a floor of 2 sectors or more | 95 | 107 | 146 |
-| Floor sectors in all | 982 | 1,254 | 1,718 |
-| Floor sectors of the usual room (median) | 5 | 6 | 12 |
-| Floor sectors that one room in ten goes beyond | 19 | 32 | 38 |
-| Floor sectors of the largest room | 49 | 109 | 228 |
-| Share of the floor in places 1 or 2 sectors wide | 22 % | 30 % | 38 % |
-| Share in places 10 sectors wide or more | 2 % | 13 % | 26 % |
-| Headroom of the narrow places, clicks (median) | 7 | 8 | 12 |
-| Headroom of places 5 sectors wide or more (median) | 11 | 15 | 19 |
-| Neighboring sectors with floors at two heights | 20 % | 40 % | 56 % |
-| Neighboring sectors with ceilings at two heights | 11 % | 26 % | 61 % |
-| Half of all floor lies in level pieces of up to (sectors) | 1 | 4 | 24 |
-| Half of all ceiling lies in level pieces of up to | 1 | 13 | 33 |
-| Lights for 100 floor sectors | 18 | 24 | 39 |
+| Name | What | Lowest | Middle | Highest |
+|---|---|---|---|---|
+| `usualRoom` | Floor of the usual room (median), sectors | 5 | 5.5 | 11 |
+| `largeRooms` | Rooms with more than 40 floor sectors, percent | 1.5 | 5.5 | 9.3 |
+| `largestRoom` | Floor of the largest room, sectors | 49 | 99.5 | 227 |
+| `narrowPlaces` | Floor in places 1 or 2 sectors wide, percent | 18.8 | 27.8 | 39 |
+| `widePlaces` | Floor in places 10 sectors wide or more, percent | 2.6 | 14.8 | 25.5 |
+| `narrowHeadroom` | Usual headroom of places 1 or 2 sectors wide, clicks | 6.5 | 8 | 10 |
+| `openHeadroom` | Usual headroom of places 5 sectors wide or more, clicks | 12 | 13.5 | 22 |
+| `longestWall` | Longest wall that runs straight on, sectors | 10 | 13.5 | 18 |
+| `floorSteps` | Neighboring sectors with floors at two heights, percent | 23.1 | 47.4 | 58.1 |
+| `ceilingSteps` | Neighboring sectors with ceilings at two heights, percent | 13.9 | 26.9 | 64.8 |
+| `levelFloor` | Half of all floor lies in level pieces of up to, sectors | 1 | 2 | 23 |
+| `levelCeiling` | Half of all ceiling lies in level pieces of up to, sectors | 1 | 10.5 | 31 |
+| `platforms` | Floor that is a platform with open space below, percent | 2.2 | 4.4 | 10.6 |
+| `texturePieces` | Different pieces of textures | 145 | 220.5 | 300 |
+| `textureBreaks` | Edges of faces where the picture does not run on, percent | 12.8 | 14.4 | 22.6 |
+| `lights` | Lights for 100 floor sectors | 19.1 | 26.4 | 46.5 |
+| `audioTriggers` | Triggers that play an audio track | 5 | 9 | 24 |
 
 So a level is many small rooms, packed close: they lie over, under and around each other, and all of Cleopal fits into
 49 by 49 sectors. When a hall looks small in the plan, it is probably right.
@@ -138,7 +144,7 @@ z\x  0   1   2   3   4   5   6   7   8    9  10       0 1 2 3 4 5 6 7 8 9 10
   or pilasters below. A plain slab of one click has a band of trim on its edge.
 - **Raised floors are for what is solid**: a plinth, a step, a heap of stones, a ledge of rock, the base of a statue.
   Most are low. A box with blocks of different heights in it is not a hall with platforms.
-- Catacombs is the model for platforming: 9 of 100 floor sectors are such platforms. In the others it is 1 to 6.
+- Catacombs is the model for platforming: 11 of 100 floor sectors are such platforms. In the others it is 2 to 6.
 
 ## Ceilings
 
@@ -163,8 +169,8 @@ These make the look of a first custom level of 2001. Some people love that look;
 - The main thing is finding the way. Walking, climbing and dropping carry the level, and jumps come in a few set
   pieces that stay in the memory.
 - One main danger for each level: traps in Settomb, Coastal and Cleopal, enemies in Catacombs and City.
-- The six levels have 1,000 to 1,900 sectors where Lara can stand, and a shortest way of 130 to 450 steps without
-  secrets.
+- The six levels have 1,000 to 1,900 sectors where Lara stands or swims, and a shortest way of 130 to 450 steps
+  without secrets.
 - A move (jump, climb, drop, slide, ladder, rope) comes about every 10 steps, in every level between 7 and 13. Without
   drops and slides it is one in 20, and one in 12 in Catacombs. Going down is half of the rhythm: a drop or a slide
   costs little and keeps a walk from being only a walk.

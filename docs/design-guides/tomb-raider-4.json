@@ -1,0 +1,90 @@
+{
+  "levels": 6,
+  "ranges": {
+    "usualRoom": {
+      "lowest": 5,
+      "middle": 5.5,
+      "highest": 11
+    },
+    "largeRooms": {
+      "lowest": 1.5,
+      "middle": 5.5,
+      "highest": 9.3
+    },
+    "largestRoom": {
+      "lowest": 49,
+      "middle": 99.5,
+      "highest": 227
+    },
+    "narrowPlaces": {
+      "lowest": 18.8,
+      "middle": 27.8,
+      "highest": 39
+    },
+    "widePlaces": {
+      "lowest": 2.6,
+      "middle": 14.8,
+      "highest": 25.5
+    },
+    "narrowHeadroom": {
+      "lowest": 6.5,
+      "middle": 8,
+      "highest": 10
+    },
+    "openHeadroom": {
+      "lowest": 12,
+      "middle": 13.5,
+      "highest": 22
+    },
+    "longestWall": {
+      "lowest": 10,
+      "middle": 13.5,
+      "highest": 18
+    },
+    "floorSteps": {
+      "lowest": 23.1,
+      "middle": 47.4,
+      "highest": 58.1
+    },
+    "ceilingSteps": {
+      "lowest": 13.9,
+      "middle": 26.9,
+      "highest": 64.8
+    },
+    "levelFloor": {
+      "lowest": 1,
+      "middle": 2,
+      "highest": 23
+    },
+    "levelCeiling": {
+      "lowest": 1,
+      "middle": 10.5,
+      "highest": 31
+    },
+    "platforms": {
+      "lowest": 2.2,
+      "middle": 4.4,
+      "highest": 10.6
+    },
+    "texturePieces": {
+      "lowest": 145,
+      "middle": 220.5,
+      "highest": 300
+    },
+    "textureBreaks": {
+      "lowest": 12.8,
+      "middle": 14.4,
+      "highest": 22.6
+    },
+    "lights": {
+      "lowest": 19.1,
+      "middle": 26.4,
+      "highest": 46.5
+    },
+    "audioTriggers": {
+      "lowest": 5,
+      "middle": 9,
+      "highest": 24
+    }
+  }
+}
