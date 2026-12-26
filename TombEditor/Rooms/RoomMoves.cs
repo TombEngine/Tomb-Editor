@@ -1,0 +1,41 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using TombEditor.Services;
+using TombLib;
+using TombLib.LevelData;
+
+namespace TombEditor.Rooms;
+
+/// <summary>
+/// Moves rooms in the level and tells the views. A move is no undo step by itself: a drag of the mouse makes many moves and records one step at its end
+/// (<see cref="EditorUndoManager.PushRoomsMoved"/>).
+/// </summary>
+/// <param name="changes">Announces what changed.</param>
+/// <param name="rebuild">Builds the geometry of a room again.</param>
+public sealed class RoomMoves(IEditorChanges changes, Action<Room> rebuild)
+{
+    /// <summary>Initializes a new instance of the <see cref="RoomMoves"/> class for the rooms of an editor.</summary>
+    /// <param name="editor">The editor.</param>
+    public RoomMoves(Editor editor)
+        : this(editor, new RoomRebuild(editor).Rebuild)
+    { }
+
+    /// <summary>Moves rooms, and rebuilds the ones that a portal connects across the edge of the moved rooms.</summary>
+    /// <param name="rooms">The rooms.</param>
+    /// <param name="delta">The distance: sectors in X and Z, world units in Y.</param>
+    public void Move(IEnumerable<Room> rooms, VectorInt3 delta)
+    {
+        HashSet<Room> moved = [.. rooms];
+
+        foreach (Room room in RoomPositions.Move(moved, delta))
+        {
+            rebuild(room);
+            changes.RoomSectorPropertiesChange(room);
+        }
+
+        foreach (Room room in moved)
+            changes.RoomPositionChange(room);
+    }
+}

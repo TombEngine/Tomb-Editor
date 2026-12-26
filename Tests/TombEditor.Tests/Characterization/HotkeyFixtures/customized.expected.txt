@@ -1,0 +1,7 @@
+# Expected bindings after loading customized.xml: the explicit entries of the file.
+# Every command that is not listed has the default of the keyboard layout of the machine that loads the file. '-' means no binding.
+AddItem: Ctrl+Alt+I[73]
+Redo: -
+SaveLevel: F12[123], Ctrl+S[83]
+SwitchLightingMode: F9[120]
+Undo: Ctrl+Shift+U[85]

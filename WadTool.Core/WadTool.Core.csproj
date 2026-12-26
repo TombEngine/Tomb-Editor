@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WadTool</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WadTool" />
+    <InternalsVisibleTo Include="WadTool.Core.Tests" />
+    <InternalsVisibleTo Include="WadTool.Tests" />
+    <ProjectReference Include="..\TombLib\TombLib.Data\TombLib.Data.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+  </ItemGroup>
+  <!-- The open wads and the state that belongs to each: the messenger that announces their changes and the container that makes a scope per wad. Neither needs WPF. -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+</Project>

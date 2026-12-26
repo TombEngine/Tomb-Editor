@@ -1,0 +1,128 @@
+== Copy: nothing
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors none action none
+== Copy: a camera
+  returns clipboard objects
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== Copy: a trigger
+  returns clipboard objects
+  selected rooms [Room 1] object Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance  sectors none action none
+== Copy: a portal
+  Message Info: No suitable object selected. |You have to select object before you can cut or copy it.
+  returns clipboard
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None sectors none action none
+== Copy: two objects
+  returns clipboard objects
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>) sectors none action none
+== Copy: an imported geometry without a model
+  Message Info: An imported geometry without a model cannot be cut or copied.
+  returns clipboard
+  selected rooms [Room 1] object ImportedGeometryInstance <1536, 0, 1536> y0 x0 r0 scale 1 color <1, 1, 1> sectors none action none
+== Copy: a group with an imported geometry without a model
+  Message Info: An imported geometry without a model cannot be cut or copied.
+  returns clipboard
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 ImportedGeometryInstance <1536, 0, 1536> y0 x0 r0 scale 1 color <1, 1, 1>) sectors none action none
+== Copy: two ghost blocks
+  Message Info: Several ghost blocks cannot be copied or cut at once. |Select one of them.
+  returns clipboard
+  selected rooms [Room 1] object GhostBlockInstance <3, 3> to <3, 3> sectors none action none
+== Copy: sectors
+  returns clipboard sectors 2x3
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 4> action none
+== Copy: sectors of another shape
+  Message Info: Copying sectors needs a rectangle of sectors, not a selection of another shape.
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 7> action none
+== Cut: nothing
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors none action none
+== Cut: a camera
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomSectorPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 1
+  RoomSectorPropertiesChanged Room 3
+  SelectedObjectChanged nothing
+  ObjectChanged Remove CameraInstance in Room 1
+  Message Info: The delete also removed 3 triggers that pointed at it.
+  returns clipboard objects
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+== Cut: a trigger
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  SelectedObjectChanged nothing
+  ObjectChanged Remove TriggerInstance in Room 1
+  RoomSectorPropertiesChanged Room 1
+  returns clipboard objects
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+== Cut: a portal
+  Message Info: No suitable object selected. |You have to select object before you can cut or copy it.
+  returns clipboard
+  selected rooms [Room 1] object Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None sectors none action none
+== Cut: two objects
+  UndoStackChanged
+  SelectedObjectChanged nothing
+  HasUnsavedChangesChanged
+  RoomSectorPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 1
+  RoomSectorPropertiesChanged Room 3
+  ObjectChanged Remove CameraInstance in Room 1
+  ObjectChanged Remove LightInstance in Room 1
+  Message Info: The delete also removed 3 triggers that pointed at it.
+  returns clipboard objects
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+== Cut: an imported geometry without a model
+  Message Info: An imported geometry without a model cannot be cut or copied.
+  returns clipboard
+  selected rooms [Room 1] object ImportedGeometryInstance <1536, 0, 1536> y0 x0 r0 scale 1 color <1, 1, 1> sectors none action none
+== Cut: a group with an imported geometry without a model
+  Message Info: An imported geometry without a model cannot be cut or copied.
+  returns clipboard
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 ImportedGeometryInstance <1536, 0, 1536> y0 x0 r0 scale 1 color <1, 1, 1>) sectors none action none
+== Cut: two ghost blocks
+  Message Info: Several ghost blocks cannot be copied or cut at once. |Select one of them.
+  returns clipboard
+  selected rooms [Room 1] object GhostBlockInstance <3, 3> to <3, 3> sectors none action none
+== Cut: sectors
+  UndoStackChanged
+  SuspendRendering
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ResumeRendering
+  returns clipboard sectors 2x3
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 4> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== Cut: sectors of another shape
+  Message Info: Copying sectors needs a rectangle of sectors, not a selection of another shape.
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 7> action none
+== Copy: rooms
+  returns clipboard rooms
+  selected rooms [Room 1] object nothing sectors none action none

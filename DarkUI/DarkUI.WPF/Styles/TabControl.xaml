@@ -1,21 +1,26 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
 	xmlns:local="clr-namespace:DarkUI.WPF">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type TabControl}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Tab_Background_Active}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -42,10 +47,7 @@
 							IsItemsHost="True"
 							KeyboardNavigation.TabIndex="1">
 							<TabPanel.Margin>
-								<Thickness
-									Left="{x:Static local:Defaults.TinyThicknessWidth}"
-									Right="{x:Static local:Defaults.TinyThicknessWidth}"
-									Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+								<StaticResource ResourceKey="Metric_TinyThickness_LeftTopRight" />
 							</TabPanel.Margin>
 						</TabPanel>
 						<Border
@@ -77,10 +79,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Left="{x:Static local:Defaults.TinyThicknessWidth}"
-										Right="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -97,10 +96,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Left="{x:Static local:Defaults.TinyThicknessWidth}"
-										Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -117,10 +113,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Right="{x:Static local:Defaults.TinyThicknessWidth}"
-										Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -132,42 +125,44 @@
 
 	<Style TargetType="{x:Type TabItem}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Tab_Background_Inactive}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-					Left="{x:Static local:Defaults.MediumThicknessWidth}"
-					Right="{x:Static local:Defaults.MediumThicknessWidth}"
-					Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 			</Setter.Value>
 		</Setter>
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource TabFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type TabItem}">
 					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Border
-							x:Name="mainBorder"
+						<!--
+							One element draws the tab background, its edges, the hover fill and, above the content, the outline. The selected tab covers its fill with the inner border, which
+							opens it into the page, so the hover fill shows on an unselected tab only.
+						-->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}">
+							BorderBrush="{TemplateBinding BorderBrush}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
+							OutlineThickness="{StaticResource Metric_OutlineThickness}">
 							<Border
 								x:Name="innerBorder"
-								Margin="{x:Static local:Defaults.InvertedBorderThickness}"
-								Background="{DynamicResource Brush_Background}"
+								Margin="{StaticResource Metric_InvertedBorderThickness}"
+								Background="{DynamicResource Brush_Tab_Background_Active}"
 								BorderBrush="{DynamicResource Brush_Border}"
 								Visibility="Hidden" />
-						</Border>
+						</controls:ControlChrome>
 						<ContentPresenter
 							x:Name="contentPresenter"
 							Margin="{TemplateBinding Padding}"
@@ -184,22 +179,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Left" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -210,22 +199,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -236,22 +219,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Right" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -262,22 +239,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -290,20 +261,14 @@
 
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -316,20 +281,14 @@
 
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -342,20 +301,14 @@
 
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -368,20 +321,14 @@
 
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -393,22 +340,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Left" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -424,26 +365,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -455,22 +387,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -486,26 +412,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -517,22 +434,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Right" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -548,26 +459,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -579,22 +481,16 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -610,29 +506,39 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
-							<Setter TargetName="mainBorder" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
+
+						<!--  Hover fill: not on the selected tab, which opens into the page  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsSelected" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Tab_Overlay_Hover}" />
+						</MultiTrigger>
+
+						<!--  Outlines, weakest first: hovered, then selected  -->
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>

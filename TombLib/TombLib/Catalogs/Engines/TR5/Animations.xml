@@ -125,29 +125,29 @@
     <anim item="77" id="14" name="RUN_FORWARD_TO_IDLE" />
     
     <!-- Huskie -->
-    <anim item="130" id="0" name="STOP_TO_SLEEP" />
-    <anim item="130" id="1" name="SLEEP_TO_STOP" />
-    <anim item="130" id="2" name="STOP_TO_WALK" />
-    <anim item="130" id="3" name="WALK" />
-    <anim item="130" id="4" name="WALK_TO_STALK" />
-    <anim item="130" id="5" name="STALK" />
-    <anim item="130" id="6" name="STALK_TO_RUN" />
-    <anim item="130" id="7" name="RUN" />
-    <anim item="130" id="8" name="STOP" />
-    <anim item="130" id="9" name="RUN_ATTACK" />
-    <anim item="130" id="10" name="CROUCH_TO_STALK" />
-    <anim item="130" id="11" name="STALK_TO_CROUCH_START" />
-    <anim item="130" id="12" name="STALK_TO_CROUCH_END" />
-    <anim item="130" id="13" name="CROUCH_TO_RUN" />
-    <anim item="130" id="14" name="CROUCH" />
-    <anim item="130" id="15" name="RUN_TO_CROUCH" />
-    <anim item="130" id="16" name="HOWL" />
-    <anim item="130" id="17" name="STOP_TO_CROUCH" />
-    <anim item="130" id="18" name="RUN_TURN" />
-    <anim item="130" id="19" name="WALK_TO_STOP" />
-    <anim item="130" id="20" name="DEATH_SIDE" />
-    <anim item="130" id="21" name="DEATH_180" />
-    <anim item="130" id="22" name="DEATH_BACK" />
-    <anim item="130" id="23" name="CROUCH_ATTACK" />
-    <anim item="130" id="24" name="CROUCH_TO_STOP" />
+    <anim item="85" id="0" name="STOP_TO_SLEEP" />
+    <anim item="85" id="1" name="SLEEP_TO_STOP" />
+    <anim item="85" id="2" name="STOP_TO_WALK" />
+    <anim item="85" id="3" name="WALK" />
+    <anim item="85" id="4" name="WALK_TO_STALK" />
+    <anim item="85" id="5" name="STALK" />
+    <anim item="85" id="6" name="STALK_TO_RUN" />
+    <anim item="85" id="7" name="RUN" />
+    <anim item="85" id="8" name="STOP" />
+    <anim item="85" id="9" name="RUN_ATTACK" />
+    <anim item="85" id="10" name="CROUCH_TO_STALK" />
+    <anim item="85" id="11" name="STALK_TO_CROUCH_START" />
+    <anim item="85" id="12" name="STALK_TO_CROUCH_END" />
+    <anim item="85" id="13" name="CROUCH_TO_RUN" />
+    <anim item="85" id="14" name="CROUCH" />
+    <anim item="85" id="15" name="RUN_TO_CROUCH" />
+    <anim item="85" id="16" name="HOWL" />
+    <anim item="85" id="17" name="STOP_TO_CROUCH" />
+    <anim item="85" id="18" name="RUN_TURN" />
+    <anim item="85" id="19" name="WALK_TO_STOP" />
+    <anim item="85" id="20" name="DEATH_SIDE" />
+    <anim item="85" id="21" name="DEATH_180" />
+    <anim item="85" id="22" name="DEATH_BACK" />
+    <anim item="85" id="23" name="CROUCH_ATTACK" />
+    <anim item="85" id="24" name="CROUCH_TO_STOP" />
 </animations>

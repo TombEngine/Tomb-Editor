@@ -1,21 +1,32 @@
+#nullable enable
+
+using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Forms;
-using TombEditor.Controls.FlybyTimeline.Preview;
+using System.Runtime.InteropServices;
+using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Rooms;
 using TombLib;
-using TombLib.Controls;
-using TombLib.Forms;
 using TombLib.Graphics;
+using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D
     {
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int virtualKey);
+
+        private static bool IsKeyPressed(Keys key) => GetAsyncKeyState((int)key) < 0;
+
         private void MoveTimer_Tick(object sender, EventArgs e)
         {
             if (_movementTimer.Animating)
@@ -35,114 +46,69 @@ namespace TombEditor.Controls.Panel3D
                 switch (_movementTimer.MoveKey)
                 {
                     case Keys.Up:
-                        Camera.Rotate(0, -_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, -View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Down:
-                        Camera.Rotate(0, _editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Left:
-                        Camera.Rotate(_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.Right:
-                        Camera.Rotate(-_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(-View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.PageUp:
-                        Camera.Zoom(-_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(-View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.PageDown:
-                        Camera.Zoom(_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
                 }
             }
         }
 
+        protected override void OnCaptureInterrupted() => ExitFlyMode(centerCursor: false);
+
         private void FlyModeTimer_Tick(object sender, EventArgs e)
         {
-            if (_lastWindow != GetForegroundWindow() || _filter.IsKeyPressed(Keys.Escape))
+            bool active = _lastWindow == GetForegroundWindow();
+
+            if (!active || IsKeyPressed(Keys.Escape))
             {
-                ToggleFlyMode(false);
-                _lastWindow = GetForegroundWindow();
+                ExitFlyMode(centerCursor: active);
                 return;
             }
 
             Capture = true;
 
             Invalidate();
-            var step = (float)_watch.Elapsed.TotalSeconds - _flyModeTimer.Interval / 1000.0f;
+            var elapsed = _flightClock.Elapsed;
+            _flightClock.Restart();
+            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, View.FlyModeMoveSpeed,
+                ModifierKeys, IsKeyPressed));
 
-            step *= 500;
-            step *= _editor.Configuration.Rendering3D_FlyModeMoveSpeed;
-
-            /* Camera position handling */
-            var newCameraPos = new Vector3();
-            var cameraMoveSpeed = _editor.Configuration.Rendering3D_FlyModeMoveSpeed * 5 + step;
-
-            if (ModifierKeys.HasFlag(Keys.Shift))
-                cameraMoveSpeed *= 2;
-            else if (ModifierKeys.HasFlag(Keys.Control))
-                cameraMoveSpeed /= 2;
-
-            if (_filter.IsKeyPressed(Keys.W))
-                newCameraPos.Z -= cameraMoveSpeed;
-
-            if (_filter.IsKeyPressed(Keys.A))
-                newCameraPos.X += cameraMoveSpeed;
-
-            if (_filter.IsKeyPressed(Keys.S))
-                newCameraPos.Z += cameraMoveSpeed;
-
-            if (_filter.IsKeyPressed(Keys.D))
-                newCameraPos.X -= cameraMoveSpeed;
-
-            if (_filter.IsKeyPressed(Keys.E))
-                newCameraPos.Y += cameraMoveSpeed;
-
-            if (_filter.IsKeyPressed(Keys.Q))
-                newCameraPos.Y -= cameraMoveSpeed;
-
-            Camera.MoveCameraPlane(newCameraPos);
-
-            var room = _editor.GetRoomAtPosition(Camera.GetPosition());
+            var room = RoomAtPosition.Find(_editor.Level, Camera.GetPosition(), _editor.SelectedRoom);
 
             if (room != null)
                 _editor.SelectedRoom = room;
 
             /* Camera rotation handling */
-            var cursorPos = PointToClient(Cursor.Position);
+            var cursorPos = PointToClient(PointerState.ScreenPosition);
 
-            float relativeDeltaX = (cursorPos.X - _lastMousePosition.X) / (float)Height;
-            float relativeDeltaY = (cursorPos.Y - _lastMousePosition.Y) / (float)Height;
-
-            if (cursorPos.X <= 0)
-                Cursor.Position = new Point(Cursor.Position.X + Width - 2, Cursor.Position.Y);
-            else if (cursorPos.X >= Width - 1)
-                Cursor.Position = new Point(Cursor.Position.X - Width + 2, Cursor.Position.Y);
-
-            if (cursorPos.Y <= 0)
-                Cursor.Position = new Point(Cursor.Position.X, Cursor.Position.Y + Height - 2);
-            else if (cursorPos.Y >= Height - 1)
-                Cursor.Position = new Point(Cursor.Position.X, Cursor.Position.Y - Height + 2);
-
-            if (cursorPos.X - _lastMousePosition.X >= (float)Width / 2 || cursorPos.X - _lastMousePosition.X <= -(float)Width / 2)
-                relativeDeltaX = 0;
-
-            if (cursorPos.Y - _lastMousePosition.Y >= (float)Height / 2 || cursorPos.Y - _lastMousePosition.Y <= -(float)Height / 2)
-                relativeDeltaY = 0;
-
-            Camera.Rotate(
-                relativeDeltaX * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate,
-                -relativeDeltaY * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate);
+            var delta = WarpMouseCursor(cursorPos, _lastMousePosition);
+            float rotationSpeed = View.NavigationSpeedMouseRotate;
+            Camera.Rotate(delta.X * rotationSpeed, -delta.Y * rotationSpeed);
 
             if (CanUseGizmo())
                 _gizmo.MouseMoved(_viewProjection, GetRay(cursorPos.X, cursorPos.Y));
@@ -152,46 +118,63 @@ namespace TombEditor.Controls.Panel3D
 
         public void ToggleFlyMode(bool state)
         {
-            if (state == true)
+            if (!state)
             {
-                _lastWindow = GetForegroundWindow();
-
-                _oldCamera = Camera;
-                Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - (float)Math.PI,
-                    _oldCamera.MinRotationX, _oldCamera.MaxRotationX, _oldCamera.FieldOfView);
-
-                Cursor.Hide();
-
-                _flyModeTimer.Start();
-            }
-            else
-            {
-                Capture = false;
-
-                var p = Camera.GetPosition();
-                var d = Camera.GetDirection();
-                var t = Camera.GetTarget();
-
-                t = p + d * Level.SectorSizeUnit;
-
-                _oldCamera.RotationX = Camera.RotationX;
-                _oldCamera.RotationY = Camera.RotationY - (float)Math.PI;
-
-                Camera = _oldCamera;
-                Camera.Distance = Level.SectorSizeUnit;
-                Camera.Position = p;
-                Camera.Target = t;
-
-                Cursor.Position = PointToScreen(new Point(Width / 2, Height / 2)); // Center cursor
-                Cursor.Show();
-
-                _flyModeTimer.Stop();
+                ExitFlyMode(centerCursor: true);
+                return;
             }
 
-            _editor.FlyMode = state;
+            if (_oldCamera is not null || _viewport.CameraPreview != CameraPreviewType.None)
+                return;
+
+            StopOrbitInteraction();
+            _lastWindow = GetForegroundWindow();
+            _oldCamera = Camera;
+            Camera = new FreeCamera(_oldCamera.GetPosition(), _oldCamera.RotationX, _oldCamera.RotationY - MathF.PI,
+                _oldCamera.MinRotationX, _oldCamera.MaxRotationX, _oldCamera.FieldOfView);
+
+            _lastMousePosition = PointToClient(PointerState.ScreenPosition);
+            PointerState.Hide();
+            _viewport.SetFlyMode(true);
+            _flightClock.Restart();
+            _flyModeTimer.Start();
         }
 
-        public void ToggleCameraPreview(bool state, PositionBasedObjectInstance obj = null)
+        private void ExitFlyMode(bool centerCursor)
+        {
+            if (_oldCamera is not { } orbit)
+                return;
+
+            _oldCamera = null;
+            _flyModeTimer.Stop();
+            _flightClock.Reset();
+            _viewport.SetFlyMode(false);
+            Capture = false;
+            PointerState.Show();
+
+            var position = Camera.GetPosition();
+            orbit.RotationX = Camera.RotationX;
+            orbit.RotationY = Camera.RotationY - MathF.PI;
+            orbit.Distance = Level.SectorSizeUnit;
+            orbit.Position = position;
+            orbit.Target = position + Camera.GetDirection() * Level.SectorSizeUnit;
+            Camera = orbit;
+            Invalidate();
+
+            if (centerCursor)
+            {
+                var size = ClientSize;
+                PointerState.ScreenPosition = PointToScreen(new Point(size.Width / 2, size.Height / 2));
+            }
+        }
+
+        private void StopOrbitInteraction()
+        {
+            _movementTimer.Stop(force: true);
+            CancelPointer();
+        }
+
+        public void ToggleCameraPreview(bool state, PositionBasedObjectInstance? obj = null)
         {
             if (!state)
             {
@@ -200,7 +183,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             // Don't start if fly mode is active.
-            if (_editor.FlyMode)
+            if (_viewport.FlyMode)
                 return;
 
             // Flyby sequence playback is handled by FlybyTimelineViewModel so the timeline and playhead stay synchronized.
@@ -208,11 +191,10 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             // Restart cleanly when switching between preview targets or modes.
-            if (_editor.CameraPreviewMode != CameraPreviewType.None || _flybyPreview != null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _flybyPreview != null)
                 ExitCameraPreview(false);
 
-            // Stop any in-progress camera animation so it doesn't interfere with preview.
-            _movementTimer.Stop(true);
+            StopOrbitInteraction();
 
             // Save the current camera before swapping to a free camera for preview.
             var savedCamera = Camera;
@@ -222,7 +204,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (obj is not CameraInstance cam)
             {
-                // No specific object - enter static preview mode for external control (e.g. FormFlybyCamera).
+                // No specific object - enter static preview mode for external control (e.g. the flyby camera window).
                 EnterStaticPreview(new FlybyPreview(savedCamera), "Camera preview active. Change parameters to update.");
                 return;
             }
@@ -247,7 +229,7 @@ namespace TombEditor.Controls.Panel3D
 
         public void UpdateFlybyFramePreview(FlybyCameraInstance flybyCamera)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.Static || _flybyPreview == null)
+            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview == null)
                 return;
 
             _flybyPreview.SetStaticFrame(Camera, FlybyPreview.GetFrameForCamera(flybyCamera));
@@ -258,7 +240,7 @@ namespace TombEditor.Controls.Panel3D
         {
             _flybyPreview = preview;
 
-            _editor.CameraPreviewMode = CameraPreviewType.Static;
+            _viewport.SetCameraPreview(CameraPreviewType.Static);
             _editor.SendMessage(message, PopupType.Info);
 
             Invalidate();
@@ -273,7 +255,7 @@ namespace TombEditor.Controls.Panel3D
                 _flybyPreview = null;
             }
 
-            _editor.CameraPreviewMode = CameraPreviewType.None;
+            _viewport.SetCameraPreview(CameraPreviewType.None);
 
             if (notifyUser)
                 _editor.SendMessage("Camera preview ended.", PopupType.Info);

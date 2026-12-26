@@ -1,0 +1,468 @@
+== a level with a room for every thing ==
+warnings: 11
+  Tomb Engine executable was not found in game directory.
+  Trigger 'ConditionNg [ParameterNg] #1 (Timer: 5) in 'trigger type ConditionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Skeleton [FlipOn] #1 (Timer: 5) in 'trigger type Skeleton'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [Target] #1 (Timer: 5) in 'trigger target Target'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [ActionNg] for LARA_CROWBAR_ANIM (targets) (Timer: 5) in 'trigger target ActionNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [ParameterNg] #1 (Timer: 5) in 'trigger target ParameterNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [FmvNg] #1 (Timer: 5) in 'trigger target FmvNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [TimerfieldNg] #1 (Timer: 5) in 'trigger target TimerfieldNg'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  Trigger 'Trigger [FlipEffect] #176 (Timer: targets) in 'extended flip effect'' at sector (1,1) was not included in the level because its type, target or values are not supported by TombEngine.
+  The trigger at (1, 1) in room trigger target VolumeEvent refers to the missing event set 'event'.
+  The trigger at (1, 1) in room trigger target GlobalEvent refers to the missing event set 'event'.
+rooms: 103
+  0 a plain room:
+    n=15 fnv=4bc4393116f8bf4a
+  1 a water room:
+    n=15 fnv=5d240820d3a2cb49
+  2 a quicksand room:
+    n=15 fnv=143c2a8a0500b8d7
+  3 a rain room:
+    n=15 fnv=1db749f86421e9da
+  4 a snow room:
+    n=15 fnv=e5f12a44d98e5389
+  5 a room with horizon:
+    n=15 fnv=9df647df967922d4
+  6 a room with wind:
+    n=15 fnv=84be87ed2d1a3917
+  7 a room with damage:
+    n=15 fnv=2765f6b6f7bdeea2
+  8 a cold room:
+    n=15 fnv=759a9c26971a26b9
+  9 a room without lens flare:
+    n=15 fnv=0bc2c88f96d4e250
+  10 a room without caustics:
+    n=15 fnv=954cbe339a24b866
+  11 a room with reflection:
+    n=15 fnv=5354ce3c26d0c92e
+  12 a room with glow:
+    n=15 fnv=6a38eaa3830a0583
+  13 a room with movement or flicker:
+    n=15 fnv=9c57a78913afbf8a
+  14 a room with glow and movement or sunset:
+    n=15 fnv=db2184faa49f5b34
+  15 a room with mist:
+    n=15 fnv=fb09e5815c5105f3
+  16 offered reverb:
+    n=15 fnv=640a2d19cce90a73
+  17 extra reverb:
+    n=15 fnv=59f51b1f928d72f3
+  18 low flip group:
+    n=15 fnv=5cccf1335962989a
+  19 low flip group, flipped:
+    n=15 fnv=756d2af13e8f212e
+  20 high flip group:
+    n=15 fnv=78b03921fdea1741
+  21 high flip group, flipped:
+    n=15 fnv=a15ff7ad95201674
+  22 light Point:
+    n=15 fnv=662c49fa4095e6b5
+  23 light Shadow:
+    n=15 fnv=bf467ea1f5601796
+  24 light Spot:
+    n=15 fnv=1f30a385c8ae7158
+  25 light Effect:
+    n=15 fnv=e32b3d79a0c6982d
+  26 light Sun:
+    n=15 fnv=19bff83d4adc227a
+  27 light FogBulb:
+    n=15 fnv=c0eb495a603ca078
+  28 light with shadows:
+    n=15 fnv=59c5c1c3f50e4f6c
+  29 a climbable wall:
+    n=15 fnv=31408c84b053098d
+  30 a monkey swing:
+    n=15 fnv=4dc6e77d8d9f7357
+  31 a climbable wall and a monkey swing:
+    n=15 fnv=b4e0b278bc4cb71b
+  32 a trigger triggerer:
+    n=15 fnv=f18ed2debefb2aef
+  33 a beetle flag:
+    n=15 fnv=edff15f6d2dd9a88
+  34 a trigger triggerer and a beetle flag:
+    n=15 fnv=dc8348bfc1016d11
+  35 a death flag:
+    n=15 fnv=e21bb86991d15264
+  36 split floor:
+    n=15 fnv=adb8f862dac888a9
+  37 split ceiling:
+    n=15 fnv=838b2fd99b7e3f76
+  38 targets:
+    n=15 fnv=46a1447c4f44311e
+  39 trigger type Trigger:
+    n=15 fnv=579b377a3e8f5424
+  40 trigger type Pad:
+    n=15 fnv=3059878a07396784
+  41 trigger type Switch:
+    n=15 fnv=76321fb1bfabf56e
+  42 trigger type Key:
+    n=15 fnv=5854647b1a0df4c0
+  43 trigger type Pickup:
+    n=15 fnv=3e1733f2c2edb22a
+  44 trigger type Heavy:
+    n=15 fnv=5d398ba4f16b777b
+  45 trigger type Antipad:
+    n=15 fnv=ec099ee21ffe9100
+  46 trigger type Combat:
+    n=15 fnv=16c4572a05b2f524
+  47 trigger type Dummy:
+    n=15 fnv=9626e8b5004d3e8f
+  48 trigger type Antitrigger:
+    n=15 fnv=0088debba2ef2946
+  49 trigger type HeavySwitch:
+    n=15 fnv=2d38303bd4fd27f7
+  50 trigger type HeavyAntitrigger:
+    n=15 fnv=e56c67728aee669d
+  51 trigger type ConditionNg:
+    n=15 fnv=9485d466b7a7f24f
+  52 trigger type Skeleton:
+    n=15 fnv=1b0b4450d6d04945
+  53 trigger type TightRope:
+    n=15 fnv=d1b5bd0f671b09dd
+  54 trigger type Crawl:
+    n=15 fnv=6f1043bfffb297ae
+  55 trigger type Climb:
+    n=15 fnv=7f5bdaa3156c0176
+  56 trigger type Monkey:
+    n=15 fnv=282432405ffabbbb
+  57 trigger target Object:
+    n=15 fnv=fe32bff365457215
+  58 trigger target Camera:
+    n=15 fnv=bf8c7cb2f04cb3a9
+  59 trigger target Sink:
+    n=15 fnv=9b3864d6d2d38f42
+  60 trigger target FlipMap:
+    n=15 fnv=c3488f1045e08a59
+  61 trigger target FlipOn:
+    n=15 fnv=722a427d2e5e933b
+  62 trigger target FlipOff:
+    n=15 fnv=d9d92234ef246fa9
+  63 trigger target Target:
+    n=15 fnv=85e049789c27adf5
+  64 trigger target FinishLevel:
+    n=15 fnv=b0186611000b0acc
+  65 trigger target PlayAudio:
+    n=15 fnv=cf53d651c685d1cc
+  66 trigger target FlipEffect:
+    n=15 fnv=8d3b6d0817b23c84
+  67 trigger target Secret:
+    n=15 fnv=f27fdb282e928f7a
+  68 trigger target ActionNg:
+    n=15 fnv=350a03de6bb07e89
+  69 trigger target FlyByCamera:
+    n=15 fnv=6c34cc5a11b73a32
+  70 trigger target ParameterNg:
+    n=15 fnv=103ee4859685ec8f
+  71 trigger target FmvNg:
+    n=15 fnv=d1c9f996617c26b3
+  72 trigger target TimerfieldNg:
+    n=15 fnv=03ca568239374c23
+  73 trigger target VolumeEvent:
+    n=15 fnv=d9be2fbbf737a5e8
+  74 trigger target GlobalEvent:
+    n=15 fnv=9e8ce7ae00b53545
+  75 extended flip effect:
+    n=15 fnv=5c60c80b674a76a5
+  76 moveable with nothing:
+    n=15 fnv=d4355dd5e86e761a
+  77 moveable with a color:
+    n=15 fnv=d12fcb4865836cd4
+  78 moveable with an OCB of 7:
+    n=15 fnv=26635d66baa1a267
+  79 moveable with code bits of 5:
+    n=15 fnv=43d16a29e67f9e3c
+  80 moveable with the invisible flag:
+    n=15 fnv=fb41cd3ea0162ae3
+  81 moveable with the clear body flag:
+    n=15 fnv=aa30c627449c3b72
+  82 moveable with a tilt:
+    n=15 fnv=4dd2d7df955f8819
+  83 moveable with a roll:
+    n=15 fnv=f846cec475ee203b
+  84 moveable with a Lua name:
+    n=15 fnv=d28984da4ccf59ba
+  85 moveable in slot 99:
+    n=15 fnv=25a8ee2cbb06ecaa
+  86 moveable in slot 84:
+    n=15 fnv=7c758577103e8504
+  87 AI object:
+    n=15 fnv=bb21556b5ab39448
+  88 static mesh with nothing:
+    n=15 fnv=8bcae2d4136ea16e
+  89 static mesh with a color:
+    n=15 fnv=1685abc6afd920e3
+  90 static mesh with an OCB of 7:
+    n=15 fnv=bef260c94d79a2e8
+  91 static mesh with a scale of 2:
+    n=15 fnv=f85686a6a8fa48ec
+  92 static mesh with a Lua name:
+    n=15 fnv=b42f5fb4797860cd
+  93 sprite:
+    n=15 fnv=ec1d55e70ad7bca7
+  94 a plain camera:
+    n=15 fnv=971cc7626cad348b
+  95 a locked camera:
+    n=15 fnv=52c931dc77b3c527
+  96 a sniper camera:
+    n=15 fnv=cd1c2808458069cd
+  97 a camera that glides out:
+    n=15 fnv=2984cdfd22f79c02
+  98 a locked camera that glides out:
+    n=15 fnv=367afc2aa1646565
+  99 a sniper camera that glides out:
+    n=15 fnv=49fe34222ee639b9
+  100 a camera with a move timer of 3:
+    n=15 fnv=b4c276955a79945e
+  101 a sniper camera with a move timer of 3:
+    n=15 fnv=856841bee60780eb
+  102 flyby cameras:
+    n=15 fnv=64afb6146e504b48
+floor data: 137 words
+  0000: 0000 3f05 1001 9402 0100 3f05 1001 9402 0200 3f05 1001 9402 0300 3f05 1001 9402
+  0010: 0400 3f05 1001 9402 0500 3f05 1001 9402 0600 3f05 1001 9402 0700 3f05 1001 9402
+  0020: 0800 3f05 1001 9402 0900 3f05 1001 9402 0a00 3f05 1001 9402 0b00 3f05 1001 9402
+  0030: 0000 3f05 9402 0000 3f05 9402 0d00 3f05 1001 9402 0e00 3f05 1001 9402 0f00 3f05
+  0040: 1001 9402 0c00 3f05 1001 9402 0000 3f05 8001 0000 3f05 0400 8105 0000 3f05 8800
+  0050: 0000 3f05 8c01 0000 3f05 9001 0000 3f05 9401 0000 3f05 9c01 0000 3f05 a001 0000
+  0060: 3f05 a401 0000 3f05 a801 0000 3f05 3004 8100 0000 3f05 0401 8105 0000 3f05 0402
+  0070: 8105 0000 3f05 0403 8105 0000 3f05 0404 8105 0000 3f05 0405 8105 0000 3f05 0406
+  0080: 8105 0000 3f05 0407 8105 0000 3f05 0408 8105
+animated textures: bytes=214 fnv=99562c01e33d5ad4
+meshes: n=15 fnv=959457edd34914aa
+mesh trees: n=28 fnv=4f7b0cf6df53409c
+moveables: n=5 fnv=9052ae7dd76bf4dc
+static meshes: n=2 fnv=36491d62c77bfd67
+sprite textures: n=2 fnv=9dc1becfbd10c5b3
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+boxes: n=101 fnv=34b6b21b0bc96cce
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=101 fnv=c807a7f4c0e69c4f
+mirrors: n=0 fnv=cbf29ce484222325
+items: n=13 fnv=0b13eac30a05185b
+ai items: n=1 fnv=781dd6fe03a7bb2f
+cameras: n=9 fnv=62c502a13be50c7d
+flyby cameras: n=3 fnv=dfb5db873b4c16c9
+sinks: n=1 fnv=8f2e36a81f0317e4
+sound sources: n=0 fnv=cbf29ce484222325
+materials: 2
+  DefaultMaterial type=0 maps=000000
+  compile type=0 maps=000000
+lua property script: 8 n=19 fnv=13c65aa80670c38a
+sound map: 4096 entries, used: 
+sound infos: 
+samples: 
+rooms atlases: 1
+  color: 4096x4096 pixels fnv=dbaa989d807af2fe
+  normal: 4096x4096 pixels fnv=9e2f1098eeead315
+moveables atlases: 1
+  color: 4096x4096 pixels fnv=6188154e785e44a8
+statics atlases: 1
+  color: 4096x4096 pixels fnv=008e488d6b6eb3e8
+animated atlases: 1
+  color: 256x256 pixels fnv=d415148885d83670
+  normal: 256x256 pixels fnv=1063b3fd87afcdc5
+sprite atlases: 1
+  256x256 pixels fnv=127e151ae6be734d
+sounds: bytes=8202 fnv=de446499a17b2e5d
+
+== a level with connected rooms, faces of all kinds and other options ==
+warnings: 3
+  Tomb Engine executable was not found in game directory.
+  1 selected sounds are left out of the level, because no loaded sound catalog has them: #700. Check the sound catalogs in the level settings.
+  1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
+rooms: 45
+  0 0 None 0:
+    n=17 fnv=fd797fd6e7cf7921
+  1 0 below:
+    n=16 fnv=6b2da86a8def48b4
+  2 1 Reflection 2:
+    n=18 fnv=3441b943ad291b55
+  3 1 below:
+    n=16 fnv=47ea0d861f197854
+  4 2 Glow 2:
+    n=18 fnv=bfb1e2e868eb9636
+  5 2 below:
+    n=16 fnv=5d74b517fdf05aa5
+  6 3 Glow 2:
+    n=18 fnv=9febb772f3b28d86
+  7 3 below:
+    n=16 fnv=4708224f24ec47e6
+  8 4 Glow 3:
+    n=18 fnv=86ad4bd38ac140af
+  9 4 below:
+    n=16 fnv=c6cbff4cbcdd4e72
+  10 5 Movement 1:
+    n=18 fnv=f15bf7e645b826e6
+  11 5 below:
+    n=16 fnv=17cc83f152a03abe
+  12 6 Movement 1:
+    n=18 fnv=b5c1d8fd8b488184
+  13 6 below:
+    n=16 fnv=2b20829aa2873ad7
+  14 7 Movement 3:
+    n=18 fnv=8f3254a82f282ee3
+  15 7 below:
+    n=16 fnv=381f666746738aed
+  16 8 GlowAndMovement 2:
+    n=18 fnv=b7ad76d53f28c89f
+  17 8 below:
+    n=16 fnv=45b7f173afbe6527
+  18 9 GlowAndMovement 2:
+    n=18 fnv=7b43ba48d957855d
+  19 9 below:
+    n=16 fnv=950855097197df96
+  20 10 Mist 2:
+    n=18 fnv=c8b941d0ae5e28ee
+  21 10 below:
+    n=16 fnv=6eb59c9af026d71f
+  22 11 Default 1:
+    n=17 fnv=d3aee970943a46ce
+  23 11 below:
+    n=16 fnv=19dda56a03d40319
+  24 faces Normal:
+    n=15 fnv=976879cd74a7676b
+  25 faces AlphaTest:
+    n=15 fnv=f980d16c5f132986
+  26 faces Additive:
+    n=15 fnv=782855a594213399
+  27 faces Distortion:
+    n=15 fnv=05affa745f7a41d0
+  28 faces NoZTest:
+    n=15 fnv=031786f44254683a
+  29 faces Subtract:
+    n=15 fnv=18bec9a143bed669
+  30 faces Wireframe:
+    n=15 fnv=5fdaeff5785cef10
+  31 faces Exclude:
+    n=15 fnv=7898ba8a69a494a9
+  32 faces Screen:
+    n=15 fnv=b14527f0356a75d8
+  33 faces Lighten:
+    n=15 fnv=510307039c63568a
+  34 faces AlphaBlend:
+    n=15 fnv=119206dbd68f4ea1
+  35 faces with two sides:
+    n=15 fnv=a4830b7e5e62d8a9
+  36 merged mesh, plain:
+    n=15 fnv=5dd8f5545b87cae0
+  37 merged mesh, shades as effect:
+    n=15 fnv=d5802d2297733457
+  38 merged mesh, tint as ambient:
+    n=15 fnv=dca3b22391f4b5ef
+  39 merged mesh, clear shades:
+    n=15 fnv=be37704be695d9c6
+  40 colored moveable:
+    n=15 fnv=78f57227f0238430
+  41 sprites:
+    n=15 fnv=f80eb315a2dda0d9
+  42 flip:
+    n=15 fnv=d30e91581aa9443b
+  43 flipped:
+    n=15 fnv=40fe856f212d25d4
+  44 cameras:
+    n=15 fnv=8704257121a6df75
+floor data: 0 words
+animated textures: bytes=7144 fnv=fbffaff223d3e0c2
+meshes: n=14 fnv=eebc5c60c716186b
+mesh trees: n=16 fnv=7de875b5e757c3ab
+moveables: n=5 fnv=26b85b4e6400529f
+static meshes: n=6 fnv=a6f968a6eb5b6295
+sprite textures: n=2 fnv=9dc1becfbd10c5b3
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+boxes: n=83 fnv=a4b02c08cb17006d
+overlaps: n=266 fnv=0239c453b0fc0e9a
+zones: n=83 fnv=8cc0e214050d13c9
+mirrors: n=0 fnv=cbf29ce484222325
+items: n=2 fnv=f2e6bea7f5d74bcb
+ai items: n=0 fnv=cbf29ce484222325
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=2 fnv=4378904553a2ccee
+sinks: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+materials: 2
+  DefaultMaterial type=0 maps=000000
+  compile type=0 maps=000000
+lua property script: 13 n=24 fnv=4f937098f7b4fef5
+sound map: 4096 entries, used: 5=0 9=1 307=2 308=3 600=4
+sound infos: 5 9 307 308 600
+samples: bytes=11068 fnv=7624d96f2c243ca6 bytes=11068 fnv=7624d96f2c243ca6 bytes=11068 fnv=7624d96f2c243ca6 bytes=11068 fnv=7624d96f2c243ca6 bytes=11068 fnv=7624d96f2c243ca6
+rooms atlases: 1
+  color: 4096x4096 pixels fnv=cc8a718f15201f38
+  normal: 4096x4096 pixels fnv=d05dad4bb725bf54
+moveables atlases: 1
+  color: 4096x4096 pixels fnv=f3a7aadea2b21ca8
+statics atlases: 1
+  color: 4096x4096 pixels fnv=008e488d6b6eb3e8
+animated atlases: 34
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+  color: 320x320 pixels fnv=4ebf8d87a17bbb70
+  normal: 320x320 pixels fnv=4909be0cb63d4325
+sprite atlases: 1
+  256x256 pixels fnv=127e151ae6be734d
+sounds: bytes=63622 fnv=ce2c343e50a9db9a

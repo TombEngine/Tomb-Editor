@@ -1,0 +1,931 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== Engines and files ==                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+which original game does it extend                   | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = TR1
+    b = TR2
+    c = TR3
+    d = TR4
+    e = TR5
+    f = TombEngine
+is it one of the TRNG engines                        | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+is it one of the TRX engines                         | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+is it one of the TRNG engines, asked of a level      | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+is it Tomb Engine, asked of a level                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is it one of the TRX engines, asked of a level       | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+can a level be made for it                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a wad be made for it                             | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | no        | no        | yes
+is it the engine of new level settings               | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no        | no
+is it the engine of a simple new level               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | no        | no
+is it the engine of a new wad                        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no        | no
+name of the engine in a path                         | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
+    a = TR1
+    b = TR2
+    c = TR3
+    d = TR4
+    e = TR5
+    f = TR1X
+    g = TR2X
+    h = TR3X
+    i = TRNG
+    j = TRNGCE
+    k = TombEngine
+name of the sound engine in a path                   | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = TR1
+    b = TR2
+    c = TR3
+    d = TR4
+    e = TR5
+    f = TombEngine
+ending of the level file                             | level.phd | level.tr2 | level.tr2 | level.tr4 | level.trc | level.phd | level.tr2 | level.tr2 | level.tr4 | level.tr4 | level.ten
+ending of the level file of a simple new level       | .phd      | .tr2      | .tr2      | .tr4      | .trc      | .phd      | .tr2      | .tr2      | .tr4      | .tr4      | .ten
+is the path of the program moved into its Bin folder | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+
+== Options of a level ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+does the option do anything: QuickStart                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+does the option do anything: ExtraBlendingModes                   | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+does the option do anything: ExtraReverbPresets                   | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+does the option do anything: AggressiveTexturePacking             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the option do anything: AggressiveFloordataPacking           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the option do anything: Room32BitLighting                    | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+does the option do anything: Dither16BitTextures                  | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the option do anything: CompressTextures                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+does the option do anything: RemapAnimatedTextures                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the option do anything: RearrangeVerticalRooms               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the option do anything: FontAndSky                           | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+does the option do anything: Tr5LaraType                          | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+does the option do anything: Tr5WeatherType                       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+does the option do anything: TrxTextureBitDepth                   | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+does the option do anything: TrxConvertFlybysToCinematicFrames    | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+does the option do anything: TrxUseAlternateGroups                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+is the option listed as unused: QuickStart                        | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+is the option listed as unused: ExtraBlendingModes                | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+is the option listed as unused: ExtraReverbPresets                | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+is the option listed as unused: AggressiveTexturePacking          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is the option listed as unused: AggressiveFloordataPacking        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is the option listed as unused: Room32BitLighting                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+is the option listed as unused: Dither16BitTextures               | yes       | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is the option listed as unused: CompressTextures                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+is the option listed as unused: RemapAnimatedTextures             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is the option listed as unused: RearrangeVerticalRooms            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+is the option listed as unused: FontAndSky                        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+is the option listed as unused: Tr5LaraType                       | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+is the option listed as unused: Tr5WeatherType                    | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+is the option listed as unused: TrxTextureBitDepth                | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+is the option listed as unused: TrxConvertFlybysToCinematicFrames | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+is the option listed as unused: TrxUseAlternateGroups             | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+can the font and the sky be chosen, asked of the engine alone     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+can the lens flare be set                                         | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+
+== Rooms ==                                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+offered as the type of a room: Normal                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a room: Rain                                 | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the type of a room: Snow                                 | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the type of a room: Water                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a room: Quicksand                            | no        | no        | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+highest strength of the type of a room: Normal                      | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+highest strength of the type of a room: Rain                        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 3         | 3         | 0
+highest strength of the type of a room: Snow                        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 3         | 3         | 0
+highest strength of the type of a room: Water                       | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+highest strength of the type of a room: Quicksand                   | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+can a room have a light effect                                      | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+can a room have a reverb, asked of the room                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a room have a reverb, asked of the engine                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+how many reverbs are offered                                        | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
+how many reverbs are offered, with the extra reverbs on             | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
+highest flip group offered                                          | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip group offered, with the TRX flip groups on             | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+is the ambient light only gray                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+ambient light that is kept of an orange one                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
+    a = (0.5882,0.5882,0.5882)
+    b = (1.0000,0.5000,0.2500)
+largest size of a room, in sectors                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 32
+    b = 2147483647
+largest size of a room when oversized rooms are allowed, in sectors | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255
+is a room sprite of no wad reported as missing                      | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+
+== Order of the rooms in the level file ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+fewest rooms, the last two joined by a floor portal, that get another order | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | none
+the same with the room order option off                                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+fewest rooms, all joined by floor portals, that are warned about            | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+warning about too many rooms joined by floor portals                        | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
+    a = Level contains 256 vertically connected rooms, while maximum is 255. Some vertical portals won't be added.
+    b = none
+
+== Sectors and heights ==                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can a wall be climbed                                                     | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a ceiling be a monkey swing                                           | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the engine know the split of a floor or ceiling                      | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does the collision hold a diagonal step of another height at its two ends | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+does the collision hold a diagonal step whose halves cross                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can the engine miss a step whose halves cross in the middle               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+smallest step of a height, in units                                       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 1
+is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
+
+== Slides: the smallest rise over one sector, in units, that counts as a slide == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+asked of the surface of a sector                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of the shape that Lara collides with                                        | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked of a triangle of the floor                                                  | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 513       | 744
+asked by the mark for illegal slopes, against a wall                              | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
+asked of the direction of a slide, by the rule Legacy                             | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+asked of the direction of a slide, by the rule TombEngine                         | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744       | 744
+asked of the direction of a slide, by the rule FreeAngles                         | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+
+== Tiles: footsteps and bump maps ==          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can a tile have a footstep sound              | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+last footstep sound offered                   | Custom2   | Custom2   | OldMetal  | OldMetal  | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom2   | Custom8
+how many names of footstep sounds are offered | 16        | 16        | 14        | 14        | 16        | 16        | 16        | 16        | 16        | 16        | 22
+can a tile have a bump map                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+
+== Triggers: what is offered ==                                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+offered as the type of a trigger: Trigger                                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Pad                                                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Switch                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Key                                                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Pickup                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Heavy                                                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Antipad                                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Combat                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Dummy                                                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: Antitrigger                                             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: HeavySwitch                                             | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: HeavyAntitrigger                                        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the type of a trigger: ConditionNg                                             | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the type of a trigger: Skeleton                                                | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+offered as the type of a trigger: TightRope                                               | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
+offered as the type of a trigger: Crawl                                                   | no        | no        | no        | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+offered as the type of a trigger: Climb                                                   | no        | no        | no        | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+offered as the type of a trigger: Monkey                                                  | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+offered as the target of a trigger: Object                                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: Camera                                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: Sink                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: FlipMap                                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: FlipOn                                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: FlipOff                                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: Target                                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: FinishLevel                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: PlayAudio                                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: FlipEffect                                            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: Secret                                                | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: ActionNg                                              | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the target of a trigger: FlyByCamera                                           | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the target of a trigger: ParameterNg                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as the target of a trigger: FmvNg                                                 | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the target of a trigger: TimerfieldNg                                          | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as the target of a trigger: VolumeEvent                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as the target of a trigger: GlobalEvent                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as the target of a trigger: FlyByCamera, with flybys turned into cinematic frames | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+targets offered for a trigger of the type ConditionNg                                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = ParameterNg
+
+== Triggers: what a value is picked from ==                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the target of a trigger with the target type Object                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = MoveablesInLevel
+the target of a trigger with the target type Camera                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = CamerasInLevel
+the target of a trigger with the target type Sink                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = SinksInLevel
+the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
+the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
+the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+    a = LinearModel
+    b = AnyNumber
+the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = MoveablesInLevel
+the target of a trigger with the target type FinishLevel                 | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
+    a = AnyNumber
+    b = a list of 1
+the target of a trigger with the target type PlayAudio                   | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type FlipEffect                  | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
+    a = AnyNumber
+    b = a list of 20
+    c = a list of 385
+the target of a trigger with the target type Secret                      | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type ActionNg                    | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty
+the target of a trigger with the target type FlyByCamera                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = FlybyCamerasInLevel
+the target of a trigger with the target type ParameterNg                 | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type FmvNg                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the target of a trigger with the target type TimerfieldNg                | Choice    | Choice    | Choice    | Choice    | Choice    | Choice    | Choice    | Choice    | Choice    | Choice    | Choice
+the target of a trigger with the target type VolumeEvent                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AnyNumber
+    b = VolumeEventSets
+the target of a trigger with the target type GlobalEvent                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AnyNumber
+    b = GlobalEventSets
+the timer of a trigger with the target type Object                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type Camera                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type Sink                         | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FlipMap                      | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FlipOn                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FlipOff                      | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type Target                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FinishLevel                  | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type PlayAudio                    | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FlipEffect                   | AnyNumber | AnyNumber | AnyNumber | Empty     | AnyNumber | AnyNumber | AnyNumber | AnyNumber | Empty     | Empty     | AnyNumber
+the timer of a trigger with the target type Secret                       | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type ActionNg                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = a list of 95
+the timer of a trigger with the target type FlyByCamera                  | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type ParameterNg                  | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type FmvNg                        | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
+the timer of a trigger with the target type TimerfieldNg                 | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty
+the timer of a trigger with the target type VolumeEvent                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = VolumeEventTypes
+the timer of a trigger with the target type GlobalEvent                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = GlobalEventTypes
+how many numbers of a flip effect have a timer of their own to pick from | 512       | 512       | 512       | 335       | 512       | 512       | 512       | 512       | 335       | 335       | 512
+how many numbers of an action have a timer of their own to pick from     | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512
+how many numbers of a condition have a timer of their own to pick from   | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512
+how many numbers of a flip effect have an extra value                    | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 193       | 193       | 0
+how many numbers of an action have an extra value                        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 81        | 81        | 0
+how many numbers of a condition have an extra value                      | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 64        | 64        | 0
+how many numbers of a flip effect have a target to pick from             | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512       | 512
+how many numbers of an action have a target to pick from                 | 95        | 95        | 95        | 95        | 95        | 95        | 95        | 95        | 95        | 95        | 95
+how many numbers of a condition have a target to pick from               | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97
+can a trigger belong to a plugin                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+the timer of a flip effect trigger that has no flip effect yet           | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty
+
+== Triggers: what is left out of the level ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+is it reported as left out: a trigger of the type Trigger          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Pad              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Switch           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Key              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Pickup           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Heavy            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Antipad          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Combat           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Dummy            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Antitrigger      | yes       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type HeavySwitch      | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type HeavyAntitrigger | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+is it reported as left out: a trigger of the type Skeleton         | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+is it reported as left out: a trigger of the type TightRope        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | no
+is it reported as left out: a trigger of the type Crawl            | yes       | yes       | yes       | yes       | no        | no        | no        | no        | yes       | yes       | no
+is it reported as left out: a trigger of the type Climb            | yes       | yes       | yes       | yes       | no        | no        | no        | no        | yes       | yes       | no
+is it reported as left out: a trigger of the type Monkey           | yes       | yes       | yes       | no        | no        | no        | no        | no        | yes       | yes       | no
+reason why a trigger of the type Skeleton is left out              | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
+    a = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1 does not have its type or its target, or one of its values does not fit them.
+    b = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2 does not have its type or its target, or one of its values does not fit them.
+    c = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3 does not have its type or its target, or one of its values does not fit them.
+    d = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR4 does not have its type or its target, or one of its values does not fit them.
+    e = none
+    f = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1X does not have its type or its target, or one of its values does not fit them.
+    g = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2X does not have its type or its target, or one of its values does not fit them.
+    h = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3X does not have its type or its target, or one of its values does not fit them.
+    i = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNG does not have its type or its target, or one of its values does not fit them.
+    j = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNGCE does not have its type or its target, or one of its values does not fit them.
+    k = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TombEngine does not have its type or its target, or one of its values does not fit them.
+smallest flip effect that can have the timer 0                     | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+smallest flip effect that can have the timer 5                     | 0         | 0         | 0         | 10        | 0         | 0         | 0         | 0         | 10        | 10        | 0
+
+== Triggers: which values the game reads, in a sector whose first trigger has other ones == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the timer of a second trigger with the target Object is reported as ignored                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the timer of a second trigger with the target FlipMap is reported as ignored                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the timer of a second trigger with the target FinishLevel is reported as ignored            | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+the timer of a second trigger with the target PlayAudio is reported as ignored              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the timer of a second trigger with the target FlipEffect is reported as ignored             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+the timer of a second trigger with the target Secret is reported as ignored                 | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the timer of a second trigger with the target ActionNg is reported as ignored               | none      | none      | none      | none      | none      | none      | none      | none      | no        | no        | none
+the timer of a second trigger with the target TimerfieldNg is reported as ignored           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+the one-shot flag of a second trigger with the target Object is reported as ignored         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the one-shot flag of a second trigger with the target FlipMap is reported as ignored        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the one-shot flag of a second trigger with the target FinishLevel is reported as ignored    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the one-shot flag of a second trigger with the target PlayAudio is reported as ignored      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+the one-shot flag of a second trigger with the target FlipEffect is reported as ignored     | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+the one-shot flag of a second trigger with the target Secret is reported as ignored         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the one-shot flag of a second trigger with the target ActionNg is reported as ignored       | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+the one-shot flag of a second trigger with the target TimerfieldNg is reported as ignored   | none      | none      | none      | none      | none      | none      | none      | none      | no        | no        | none
+the code bits of a second trigger with the target Object are reported as ignored            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the code bits of a second trigger with the target FlipMap are reported as ignored           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the code bits of a second trigger with the target FinishLevel are reported as ignored       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the code bits of a second trigger with the target PlayAudio are reported as ignored         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+the code bits of a second trigger with the target FlipEffect are reported as ignored        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the code bits of a second trigger with the target Secret are reported as ignored            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the code bits of a second trigger with the target ActionNg are reported as ignored          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+the code bits of a second trigger with the target TimerfieldNg are reported as ignored      | none      | none      | none      | none      | none      | none      | none      | none      | no        | no        | none
+the timer of an object trigger after a flip effect trigger is reported as ignored           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+
+== Objects ==                                        | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+does a moveable have an OCB                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+does a static mesh have an OCB                       | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+can a static mesh be scaled                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+are there room sprites                               | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+can a portal be a mirror                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+do objects have Lua properties                       | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
+scale of a static mesh whose own scale is 2          | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2
+scale of a static mesh whose OCB asks for 2          | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2         | 2         | 1
+rotation about X that a moveable keeps of 30 degrees | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
+roll that a moveable keeps of 30 degrees             | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
+
+== Objects: names ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can it have a Lua name: moveable                              | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
+can it have a Lua name: static mesh                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it have a Lua name: camera                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it have a Lua name: flyby camera                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it have a Lua name: sink                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it have a Lua name: sound source                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it have a Lua name: volume                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Lua name that is made for it: moveable                        | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = lara magnum animation_0
+    b = lara shotgun animation_0
+    c = shotgun_anim_0
+    d = shotgun animation_0
+    e = uzi_anim_0
+Lua name that is made for it: static mesh                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = static_mesh_0
+Lua name that is made for it: camera                          | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0  | camera_0
+Lua name that is made for it: flyby camera                    | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+Lua name that is made for it: sink                            | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0    | sink_0
+Lua name that is made for it: sound source                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = sound_source_0
+Lua name that is made for it: volume                          | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0  | volume_0
+name shown for an object with a script ID and a Lua name      | empty     | empty     | empty     | empty     | empty     | [name]    | [name]    | [name]    | <21>      | <21>      | [name]
+long name shown for an object with a script ID and a Lua name | a         | a         | a         | a         | a         | b         | b         | b         | c         | c         | b
+    a = empty
+    b = , Lua name = name
+    c = , Script ID = 21
+name of the moveable in slot 3                                | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = (3) Lara magnum animation
+    b = (3) Lara shotgun animation
+    c = (3) SHOTGUN_ANIM
+    d = (3) Shotgun animation
+    e = (3) UZI_ANIM
+name of the moveable in slot 3, asked of a placed one         | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = (3) Lara magnum animation
+    b = (3) Lara shotgun animation
+    c = (3) SHOTGUN_ANIM
+    d = (3) Shotgun animation
+    e = (3) UZI_ANIM
+name of the moveable in slot 3, asked of the one in the wad   | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = (3) Lara magnum animation
+    b = (3) Lara shotgun animation
+    c = (3) SHOTGUN_ANIM
+    d = (3) Shotgun animation
+    e = (3) UZI_ANIM
+name of the static mesh in slot 5                             | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = (5) Static #5
+    b = (5) PLANT5
+name of the static mesh in slot 5, asked of a placed one      | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = (5) Static #5
+    b = (5) PLANT5
+name of the sprite sequence in slot 463                       | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = (463) Sprite sequence #463
+    b = (463) Default sprites
+name of a room sprite of the sequence in slot 463             | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = Sprite 'Sprite sequence #463, Frame 0'
+    b = Sprite 'Default sprites, Frame 0'
+name of slot 3 in the list of the slots of the wads           | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = (3) Lara magnum animation
+    b = (3) Lara shotgun animation
+    c = (3) SHOTGUN_ANIM
+    d = (3) Shotgun animation
+    e = (3) UZI_ANIM
+slot whose objects are listed as start positions of Lara      | 406       | 406       | 406       | 406       | 406       | 406       | 406       | 406       | 406       | 406       | 406
+
+== Objects: own colors ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+can a moveable have its own color, lit by its normals              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can a moveable have its own color, lit by its vertex colors        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a moveable have its own color, in no wad                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can a static mesh have its own color, lit by its normals           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can a static mesh have its own color, lit by its vertex colors     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a static mesh have its own color, in no wad                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can the moveable in slot 99 have its own color, lit by its normals | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | yes
+can a room sprite have its own color                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: Point                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: Shadow                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: Spot                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: Effect                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: Sun                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a light have its own color: FogBulb                            | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
+can a group with one fog bulb have its own color                   | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
+
+== Objects: Lua properties ==                                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+which catalogs hold the properties                                 | TR1X      | TR2X      | TR3X      | none      | none      | TR1X      | TR2X      | TR3X      | none      | none      | TEN
+properties of the moveable in slot 99, asked of a placed one       | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
+    a = pickup_mode, show_pickup_aid, snap_to_sector, keep_simulated, rotation, glow_color
+    b = none
+properties of the moveable in slot 99, asked of the one in the wad | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+is there a static mesh with properties                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+
+== What a saved level gives back ==            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+camera mode, of a sniper camera                | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Default
+move timer of a camera, of 7                   | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7
+glide out of a camera that has it              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+Lua name of a camera, of "camera"              | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | camera
+script ID of a camera, of 21                   | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | 21        | none
+Lua name of a moveable, of "moveable"          | none      | none      | none      | none      | none      | moveable  | moveable  | moveable  | none      | none      | moveable
+script ID of a moveable, of 22                 | 22        | 22        | 22        | 22        | 22        | none      | none      | none      | 22        | 22        | none
+rotation about X of a moveable, of 30          | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
+OCB of a moveable, of 9                        | 9         | 9         | 9         | 9         | 9         | 9         | 9         | 9         | 9         | 9         | 9
+Lua properties of a moveable that has 1        | 0         | 0         | 0         | 0         | 0         | 1         | 1         | 1         | 0         | 0         | 1
+Lua name of a static mesh, of "static"         | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | static
+scale of a static mesh, of 2                   | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2
+Lua properties of a static mesh that has 1     | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 1
+Lua name of a sink, of "sink"                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | sink
+Lua name of a sound source, of "source"        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | source
+is the remapping of animated textures still on | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+is the order of the rooms still changed        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+
+== Cameras ==                                                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+offered as the mode of a camera: Default                                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the mode of a camera: Locked                                    | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as the mode of a camera: Sniper                                    | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+can a camera be locked, asked of the engine                                | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can a camera glide out                                                     | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+are flyby cameras kept as flybys                                           | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+are flyby cameras kept as flybys, with flybys turned into cinematic frames | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+does a flyby camera have depth of field                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+name of the flag 0 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Make a cut to flyby from Lara camera position
+name of the flag 1 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = Track entity position
+    b = Vignette
+    c = Hide Lara (the vignette is not drawn yet)
+name of the flag 2 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Infinite loop
+name of the flag 3 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Create tracking camera
+name of the flag 4 of a flyby camera                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    a = Focus on Lara's last head position
+    b = Hide Lara
+name of the flag 5 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Focus on Lara's head
+name of the flag 6 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Snap back to Lara at the end of sequence
+name of the flag 7 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Jump to another camera in sequence (Timer field)
+name of the flag 8 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Freeze camera (Timer field)
+name of the flag 9 of a flyby camera                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Disable exit from sequence with "Look At" key
+name of the flag 10 of a flyby camera                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Cinematic mode
+name of the flag 11 of a flyby camera                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Let Lara move in cinematic mode
+name of the flag 12 of a flyby camera                                      | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    a = Unused
+    b = Make fade-in
+name of the flag 13 of a flyby camera                                      | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    a = Unused
+    b = Make fade-out
+name of the flag 14 of a flyby camera                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Activate heavy trigger
+name of the flag 15 of a flyby camera                                      | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | c
+    a = Unused
+    b = Can keep a sequence from starting
+    c = Sequence never starts (on its first camera)
+    d = Sequence never starts (on its last camera)
+
+== Lights ==                                             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+does it do anything: Point                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it do anything: Shadow                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it do anything: Spot                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it do anything: Effect                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it do anything: Sun                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it do anything: FogBulb                             | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+is it baked into the rooms: Point                        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+is it baked into the rooms: Shadow                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+is it baked into the rooms: Spot                         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+is it baked into the rooms: Effect                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+is it baked into the rooms: Sun                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+is it baked into the rooms: FogBulb                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it light moveables: Point                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it light moveables: Shadow                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+does it light moveables: Spot                            | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+does it light moveables: Effect                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it light moveables: Sun                             | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+does it light moveables: FogBulb                         | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+can it cast dynamic shadows: Point                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it cast dynamic shadows: Shadow                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can it cast dynamic shadows: Spot                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can it cast dynamic shadows: Effect                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can it cast dynamic shadows: Sun                         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can it cast dynamic shadows: FogBulb                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it cast dynamic shadows when it is told to: Point   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it cast dynamic shadows when it is told to: Shadow  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it cast dynamic shadows when it is told to: Spot    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does it cast dynamic shadows when it is told to: Effect  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it cast dynamic shadows when it is told to: Sun     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does it cast dynamic shadows when it is told to: FogBulb | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+notes about it: Point                                    | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
+    a = TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = empty
+    d = TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    e = TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+notes about it: Shadow                                   | a         | b         | c         | d         | d         | e         | f         | g         | d         | d         | d
+    a = A shadow light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = A shadow light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = A shadow light does not light moveables in TR3: it is only baked into the rooms.
+    d = empty
+    e = A shadow light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    f = A shadow light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    g = A shadow light does not light moveables in TR3X: it is only baked into the rooms.
+notes about it: Spot                                     | a         | b         | c         | d         | d         | e         | f         | g         | d         | d         | d
+    a = A spot light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = A spot light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = A spot light does not light moveables in TR3: it is only baked into the rooms.
+    d = empty
+    e = A spot light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    f = A spot light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    g = A spot light does not light moveables in TR3X: it is only baked into the rooms.
+notes about it: Effect                                   | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
+    a = An effect light is only baked into the rooms; it never lights moveables. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = An effect light is only baked into the rooms; it never lights moveables. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = An effect light is only baked into the rooms; it never lights moveables.
+    d = An effect light is only baked into the rooms; it never lights moveables. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    e = An effect light is only baked into the rooms; it never lights moveables. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+notes about it: Sun                                      | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
+    a = A sun light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = A sun light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = empty
+    d = A sun light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    e = A sun light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+notes about it: FogBulb                                  | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | e
+    a = A fog bulb does nothing in TR1: the compiler drops it before TR4. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    b = A fog bulb does nothing in TR2: the compiler drops it before TR4. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    c = A fog bulb does nothing in TR3: the compiler drops it before TR4.
+    d = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TR4 takes the density of a fog bulb from its intensity and ignores its color.
+    e = A fog bulb is not baked into the rooms; the game draws it as fog around its position.
+    f = A fog bulb does nothing in TR1X: the compiler drops it before TR4. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    g = A fog bulb does nothing in TR2X: the compiler drops it before TR4. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
+    h = A fog bulb does nothing in TR3X: the compiler drops it before TR4.
+    i = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TRNG takes the density of a fog bulb from its intensity and ignores its color.
+    j = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TRNGCE takes the density of a fog bulb from its intensity and ignores its color.
+color of the sun suggested for a flat orange room        | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
+    a = (1.0000,1.0000,1.0000)
+    b = (1.0000,0.7500,0.6200)
+
+== Textures ==                                                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+offered as a blend mode: Normal                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode: AlphaTest                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: Additive                             | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode: Distortion                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: NoZTest                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode: Subtract                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: Wireframe                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode: Exclude                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: Screen                               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: Lighten                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode: AlphaBlend                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode with the extra ones on: Normal        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode with the extra ones on: AlphaTest     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode with the extra ones on: Additive      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode with the extra ones on: Distortion    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode with the extra ones on: NoZTest       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode with the extra ones on: Subtract      | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode with the extra ones on: Wireframe     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode with the extra ones on: Exclude       | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode with the extra ones on: Screen        | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode with the extra ones on: Lighten       | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode with the extra ones on: AlphaBlend    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode in a wad: Normal                      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode in a wad: AlphaTest                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode in a wad: Additive                    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a blend mode in a wad: Distortion                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+offered as a blend mode in a wad: NoZTest                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode in a wad: Subtract                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode in a wad: Wireframe                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a blend mode in a wad: Exclude                     | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode in a wad: Screen                      | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode in a wad: Lighten                     | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+offered as a blend mode in a wad: AlphaBlend                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+blend mode found in a texture with pixels of the alpha 0      | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest | AlphaTest
+blend mode found in a texture with pixels of the alpha 1      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AlphaTest
+    b = AlphaBlend
+blend mode found in a texture with pixels of the alpha 128    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AlphaTest
+    b = AlphaBlend
+blend mode found in a texture with pixels of the alpha 254    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AlphaTest
+    b = AlphaBlend
+blend mode found in a texture with pixels of the alpha 255    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal    | Normal
+offered as a kind of animated texture: Frames                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+offered as a kind of animated texture: PFrames                | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+offered as a kind of animated texture: UVRotate               | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+offered as a kind of animated texture: RiverRotate            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a kind of animated texture: HalfRotate             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+offered as a kind of animated texture: Video                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+reason why a kind of animated texture is refused: Frames      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+reason why a kind of animated texture is refused: PFrames     | a         | a         | a         | b         | b         | a         | a         | a         | c         | c         | d
+    a = does not play animated sets of the kind PFrames; it plays Frames.
+    b = does not play animated sets of the kind PFrames; it plays Frames, UVRotate.
+    c = none
+    d = does not play animated sets of the kind PFrames; it plays Frames, Video, UVRotate.
+reason why a kind of animated texture is refused: UVRotate    | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | b
+    a = does not play animated sets of the kind UVRotate; it plays Frames.
+    b = none
+reason why a kind of animated texture is refused: RiverRotate | a         | a         | a         | b         | b         | a         | a         | a         | c         | c         | d
+    a = does not play animated sets of the kind RiverRotate; it plays Frames.
+    b = does not play animated sets of the kind RiverRotate; it plays Frames, UVRotate.
+    c = does not play animated sets of the kind RiverRotate; it plays Frames, UVRotate, PFrames.
+    d = does not play animated sets of the kind RiverRotate; it plays Frames, Video, UVRotate.
+reason why a kind of animated texture is refused: HalfRotate  | a         | a         | a         | b         | b         | a         | a         | a         | c         | c         | d
+    a = does not play animated sets of the kind HalfRotate; it plays Frames.
+    b = does not play animated sets of the kind HalfRotate; it plays Frames, UVRotate.
+    c = does not play animated sets of the kind HalfRotate; it plays Frames, UVRotate, PFrames.
+    d = does not play animated sets of the kind HalfRotate; it plays Frames, Video, UVRotate.
+reason why a kind of animated texture is refused: Video       | a         | a         | a         | b         | b         | a         | a         | a         | c         | c         | d
+    a = does not play animated sets of the kind Video; it plays Frames.
+    b = does not play animated sets of the kind Video; it plays Frames, UVRotate.
+    c = does not play animated sets of the kind Video; it plays Frames, UVRotate, PFrames.
+    d = none
+
+== Sounds ==                                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+are the samples in MAIN.SFX instead of the level file                  | no        | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+samples found of a sound with one that is missing (-1 means not asked) | 0         | -1        | -1        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+name of the sound 6 in a level without a catalog                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = LARA_DRAW
+    b = LARA_HOLSTER_DRAW
+    c = TR4_LARA_DRAW
+name of a sound of the level that no catalog has                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = LARA_DRAW
+    b = LARA_HOLSTER_DRAW
+    c = TR4_LARA_DRAW
+Tomb Engine sound that stands for the sound 6                          | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6
+Tomb Engine sound that stands for the sound 400                        | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = throws Exception
+    b = 1103
+    c = 400
+    TR1 TR2 TR3 TR4 TR1X TR2X TR3X TRNG TRNGCE: Sound ID not found
+sound catalog of a new level                                           | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = Sounds.tr1.xml
+    b = Sounds.tr2.xml
+    c = Sounds.tr3.xml
+    d = Sounds.tr4.xml
+    e = Sounds.tr5.xml
+    f = TEN_ALL_SOUNDS.xml
+sound map size of a level file that is read                            | 256       | 370       | 370       | 370       | 450       | 256       | 370       | 370       | 370       | 370       | 4096
+sound map size of a level file with 2048 marked by TRNG that is read   | 256       | 370       | 370       | 2048      | 450       | 256       | 370       | 370       | 370       | 370       | 4096
+
+== Sounds: samples as they go into a level ==                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+format of a sample that is taken as it is                               | a         | b         | c         | c         | c         | a         | b         | c         | c         | c         | c
+    a = 22050 Hz with 8 bits
+    b = 11025 Hz with 16 bits
+    c = 22050 Hz with 16 bits
+format of a sample that is taken as it is, with an own rate of 44100 Hz | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
+    a = 44100 Hz with 8 bits
+    b = 44100 Hz with 16 bits
+warnings about a short sample                                           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+warnings about a sample of 257 kbytes                                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Sample sample.wav is more than 256 kbytes long. It may be too big for this game version, crashes may occur.
+    b = none
+warnings about a sample that is missing                                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Some samples are missing. Make sure sample paths are specified correctly. Check level settings for details.
+warnings about a level without samples                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+    b = none
+
+== Wads: slots with a meaning ==             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+slot of the horizon                          | none      | 254       | 355       | 459       | 454       | 184       | 254       | 355       | 459       | 459       | 1350
+name of the slot of the horizon              | a         | b         | b         | c         | d         | e         | b         | b         | c         | c         | c
+    a = none
+    b = Skybox
+    c = HORIZON
+    d = Horizon
+    e = Moveable #184
+slots that are waterfalls                    | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
+    a = none
+    b = 423 424 425
+    c = 410 411 412 413 414 415
+slots that are binoculars or a target view   | none      | none      | none      | 461 462   | 456 457   | none      | none      | none      | 461 462   | 461 462   | none
+slot of the skin of Lara                     | 0         | 0         | 315       | 8         | 8         | 0         | 0         | 315       | 8         | 8         | 12
+slots of AI objects                          | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
+    a = none
+    b = 74 75 76 77 78 79 80 81
+    c = 398 399 400 401 402 403 404 405 406
+    d = 378 379 380 381 382 383 384 385 386
+    e = 1040 1041 1042 1043 1044 1045 1046 1047
+slot of the 3D form of the object in slot 99 | 84        | 99        | 99        | 99        | 99        | 84        | 99        | 99        | 99        | 99        | 99
+is there an object with a 3D form of its own | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+name of the first animation of Lara          | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN
+name of the state 2 of Lara                  | STOP      | STOP      | STOP      | STOP      | STOP      | STOP      | STOP      | STOP      | STOP      | STOP      | STOP
+
+== Wads: what a slot is sorted as ==                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+slot of LARA                                                  | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+slot of KEY_ITEM1                                             | 133       | 197       | 224       | 203       | 196       | 133       | 197       | 224       | 203       | 203       | 548
+slot of KEY_HOLE1                                             | 137       | 201       | 232       | 284       | 258       | 137       | 201       | 232       | 284       | 284       | 700
+slot of PUZZLE_ITEM1                                          | 114       | 178       | 205       | 175       | 172       | 114       | 178       | 205       | 175       | 175       | 500
+slot of PUZZLE_HOLE1                                          | 118       | 182       | 213       | 260       | 242       | 118       | 182       | 213       | 260       | 260       | 668
+slot of PUZZLE_DONE1                                          | 122       | 186       | 217       | 272       | 250       | 122       | 186       | 217       | 272       | 272       | 684
+slot of SWITCH_TYPE1                                          | none      | 92        | 117       | 306       | 266       | none      | 92        | 117       | 306       | 306       | 800
+slot of DOOR_TYPE1                                            | 57        | 106       | 131       | 322       | 284       | 57        | 106       | 131       | 322       | 322       | 850
+slot of SMALLMEDI_ITEM                                        | 108       | 171       | 176       | 369       | 350       | 108       | 171       | 176       | 369       | 369       | 979
+slot of TEETH_SPIKES                                          | 37        | 59        | 87        | 132       | 117       | 37        | 59        | 87        | 132       | 132       | 341
+slot of AI_GUARD                                              | none      | none      | 74        | 398       | 378       | none      | none      | 74        | 398       | 398       | 1040
+slot of BRIDGE_FLAT                                           | 68        | 117       | 142       | 336       | 448       | 68        | 117       | 142       | 336       | 336       | 1340
+group of LARA                                                 | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara      | Lara
+group of KEY_ITEM1                                            | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
+group of KEY_HOLE1                                            | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
+group of PUZZLE_ITEM1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+group of PUZZLE_HOLE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+group of PUZZLE_DONE1                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+group of SWITCH_TYPE1                                         | none      | Switch    | Switch    | Switch    | Switch    | none      | Switch    | Switch    | Switch    | Switch    | Switch
+group of DOOR_TYPE1                                           | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
+group of SMALLMEDI_ITEM                                       | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
+group of TEETH_SPIKES                                         | Trap      | Trap      | Trap      | Trap      | Trap      | Trap      | Trap      | Trap      | Trap      | Trap      | Trap
+group of AI_GUARD                                             | none      | none      | AiObject  | AiObject  | AiObject  | none      | none      | AiObject  | AiObject  | AiObject  | AiObject
+group of BRIDGE_FLAT                                          | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other
+Tomb Engine slot of LARA                                      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | LARA      | LARA_SKIN | LARA      | LARA      | LARA      | none
+Tomb Engine slot of KEY_ITEM1                                 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | none
+Tomb Engine slot of KEY_HOLE1                                 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | none
+Tomb Engine slot of PUZZLE_ITEM1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_ITEM1
+    b = none
+Tomb Engine slot of PUZZLE_HOLE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_HOLE1
+    b = none
+Tomb Engine slot of PUZZLE_DONE1                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = PUZZLE_DONE1
+    b = none
+Tomb Engine slot of SWITCH_TYPE1                              | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
+    a = none
+    b = SWITCH_TYPE1
+Tomb Engine slot of DOOR_TYPE1                                | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = DOOR_TYPE1
+    b = none
+Tomb Engine slot of SMALLMEDI_ITEM                            | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = SMALLMEDI_ITEM
+    b = none
+Tomb Engine slot of TEETH_SPIKES                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = TEETH_SPIKES
+    b = none
+Tomb Engine slot of AI_GUARD                                  | none      | none      | AI_GUARD  | AI_GUARD  | AI_GUARD  | none      | none      | AI_GUARD  | AI_GUARD  | AI_GUARD  | none
+Tomb Engine slot of BRIDGE_FLAT                               | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = BRIDGE_FLAT
+    b = none
+part that it plays in the way through a level: LARA           | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
+part that it plays in the way through a level: KEY_ITEM1      | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem   | KeyItem
+part that it plays in the way through a level: KEY_HOLE1      | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole   | KeyHole
+part that it plays in the way through a level: PUZZLE_ITEM1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleItem
+part that it plays in the way through a level: PUZZLE_HOLE1   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PuzzleHole
+part that it plays in the way through a level: PUZZLE_DONE1   | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
+part that it plays in the way through a level: SWITCH_TYPE1   | none      | None      | None      | None      | None      | none      | None      | None      | None      | None      | None
+part that it plays in the way through a level: DOOR_TYPE1     | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door      | Door
+part that it plays in the way through a level: SMALLMEDI_ITEM | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup    | Pickup
+part that it plays in the way through a level: TEETH_SPIKES   | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
+part that it plays in the way through a level: AI_GUARD       | none      | none      | None      | None      | None      | none      | none      | None      | None      | None      | None
+part that it plays in the way through a level: BRIDGE_FLAT    | None      | None      | None      | None      | None      | None      | None      | None      | None      | None      | None
+quest item: LARA                                              | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: KEY_ITEM1                                         | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1 | KEY_ITEM1
+quest item: KEY_HOLE1                                         | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1 | KEY_HOLE1
+quest item: PUZZLE_ITEM1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_ITEM1
+quest item: PUZZLE_HOLE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_HOLE1
+quest item: PUZZLE_DONE1                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PUZZLE_DONE1
+quest item: SWITCH_TYPE1                                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: DOOR_TYPE1                                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: SMALLMEDI_ITEM                                    | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: TEETH_SPIKES                                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: AI_GUARD                                          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+quest item: BRIDGE_FLAT                                       | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for LARA                                | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for KEY_ITEM1                           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for KEY_HOLE1                           | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
+type of a new trigger for PUZZLE_ITEM1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for PUZZLE_HOLE1                        | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key       | Key
+type of a new trigger for PUZZLE_DONE1                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for SWITCH_TYPE1                        | none      | none      | Switch    | Switch    | Switch    | none      | none      | Switch    | Switch    | Switch    | Switch
+type of a new trigger for DOOR_TYPE1                          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for SMALLMEDI_ITEM                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for TEETH_SPIKES                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for AI_GUARD                            | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+type of a new trigger for BRIDGE_FLAT                         | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy
+Tomb Engine slot of the sprite sequence in slot 463           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = none
+    b = DEFAULT_SPRITES
+group of the static mesh in slot 5                            | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other
+group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = Other
+    b = Shatterable
+group of the static mesh in slot 5 that shatters in the wad   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Other
+    b = Shatterable
+group of the static mesh in slot 50 that shatters in the wad  | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | b
+    a = Other
+    b = Shatterable
+
+== Wads: what is reported as a problem ==                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+largest size of a sprite, in pixels                                | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 4096
+fewest bones, each turned about two axes, whose frame is too large | 123       | 124       | 124       | 124       | 124       | 123       | 124       | 124       | 124       | 124       | none
+fewest bones, each turned about one axis, whose frame is too large | 123       | 247       | 247       | 247       | 247       | 123       | 247       | 247       | 247       | 247       | none
+the animation command SetPosition                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command SetJumpDistance                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command EmptyHands                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command KillEntity                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command PlaySound                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command FlipEffect                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the animation command DisableInterpolation                         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+a shiny face of a mesh lit by its vertex colors                    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+a face with 300 pixels of a texture                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+a mesh without normals, lit by its Normals                         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+a mesh without normals, lit by its VertexColors                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+a mesh without colors, lit by its vertex colors                    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+
+== The way through a level ==                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+does Lara get through a passage of 512 units | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+message when no trigger finishes the level   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = No trigger finishes the level.
+    b = No trigger finishes the level. That is fine when a level script or an event ends it.
+message about a door that no trigger names   | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = The door Lara magnum animation stays shut: no trigger names it.
+    b = The door Lara shotgun animation stays shut: no trigger names it.
+    c = The door SHOTGUN_ANIM stays shut: no trigger names it.
+    d = The door Shotgun animation stays shut: no trigger names it.
+    e = The door UZI_ANIM stays shut: no trigger names it (a volume or a level script may still open it).
+message about a hole that no trigger names   | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = The hole Lara magnum animation has no key trigger, so using it does nothing.
+    b = The hole Lara shotgun animation has no key trigger, so using it does nothing.
+    c = The hole SHOTGUN_ANIM has no key trigger, so using it does nothing.
+    d = The hole Shotgun animation has no key trigger, so using it does nothing.
+    e = The hole UZI_ANIM has no key trigger, so using it does nothing unless a volume or a level script reacts to it.
+
+== Limits, by the catalogs (0 means that the catalog has none) == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+TexPages                                                          | 16        | 32        | 32        | 32767     | 32767     | 16        | 32        | 32        | 32767     | 32767     | 32768
+TexPageSize                                                       | 256       | 0         | 0         | 0         | 0         | 256       | 0         | 0         | 0         | 0         | 4096
+TexInfos                                                          | a         | b         | c         | d         | d         | a         | b         | c         | d         | d         | e
+    a = 1800
+    b = 2000
+    c = 4000
+    d = 32767
+    e = 2147483647
+SoundBitsPerSample                                                | 8         | 16        | 16        | 16        | 16        | 8         | 16        | 16        | 16        | 16        | 16
+SoundSampleRate                                                   | 22050     | 11025     | 22050     | 22050     | 22050     | 22050     | 11025     | 22050     | 22050     | 22050     | 22050
+SoundSampleSize                                                   | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 32768
+SoundSampleCount                                                  | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 32768
+SoundMapSize                                                      | 256       | 370       | 370       | 370       | 450       | 256       | 370       | 370       | 370       | 370       | 4096
+ItemMaxCount                                                      | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = 256
+    b = 1024
+    c = 2147483647
+ItemSafeCount                                                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 256
+    b = 2147483647
+BoxLimit                                                          | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = 32768
+    b = 2048
+    c = 2147483647
+BoxMinCount                                                       | 2         | 1         | 1         | 1         | 1         | 2         | 1         | 1         | 1         | 1         | 1
+OverlapLimit                                                      | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
+    a = 16384
+    b = 1073741824
+    c = 2147483647
+RoomVertexCount                                                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 65536
+    b = 2147483647
+RoomFaceCount                                                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 2800
+    b = 2147483647
+RoomLightCount                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 20
+    b = 2147483647
+RoomDimensions                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 32
+    b = 2147483647
+RoomMaxCount                                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | c
+    a = 1024
+    b = 1023
+    c = 2147483647
+RoomSafeCount                                                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 255
+    b = 2147483647
+FloorHeight                                                       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
+CornerHeight                                                      | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+WorldDimensions                                                   | 100       | 100       | 100       | 100       | 100       | 100       | 100       | 100       | 100       | 100       | 400
+NG_SoundMapSize                                                   | 0         | 0         | 0         | 2048      | 0         | 0         | 0         | 0         | 2048      | 2048      | 0
+
+== Limits, as a level is measured against them == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+size of a room, in sectors                        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | none
+rooms                                             | 1024      | 1023      | 1023      | 1023      | 1023      | 1024      | 1024      | 1024      | 512       | 512       | 1024
+rooms joined by floor portals                     | 255       | 255       | 255       | 255       | 255       | none      | none      | none      | 255       | 255       | none
+moveables                                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 1024      | 1024      | none
+moveables without trouble                         | 256       | 256       | 256       | 256       | 256       | 10240     | 10240     | 10240     | 256       | 256       | none
+lights in a room                                  | 20        | 20        | 20        | 20        | 20        | 32767     | 32767     | 32767     | 20        | 20        | none
+vertices in a room                                | 1500      | 1500      | 1500      | 8192      | 65536     | 32767     | 32767     | 32767     | 8192      | 8192      | none
+faces in a room                                   | 2800      | 2800      | 2800      | 2800      | 2800      | 32767     | 32767     | 32767     | 2800      | 2800      | none
+height of a floor                                 | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 1024
+boxes                                             | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
+overlaps of boxes                                 | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
+    a = 16384
+    b = 1073741824
+    c = none
+texture pages                                     | 16        | 32        | 32        | 32767     | 32767     | 32768     | 32768     | 32768     | 32767     | 32767     | 32768
+texture infos                                     | 1800      | 2000      | 4000      | 16384     | 16384     | 32768     | 32768     | 32768     | 16384     | 16384     | none

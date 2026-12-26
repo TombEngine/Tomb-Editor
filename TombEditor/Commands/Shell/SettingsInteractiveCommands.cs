@@ -1,0 +1,81 @@
+#nullable enable
+
+using NLog;
+using System;
+using System.Diagnostics;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.Shell;
+
+/// <summary>
+/// The interactive commands of the type <see cref="CommandType.Settings"/>: their entries in the command table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of an interactive id
+/// (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
+/// </summary>
+/// <remarks>
+/// <c>Commands/</c> adds no new reference to a feature slice (AGENTS.md, Feature Slices). The level settings and the editor options are windows of feature slices, so the table that builds the family
+/// passes their bodies in. The keyboard layout dialog is reached through the existing <see cref="KeyboardDialogLauncher"/>; the body reads the services that it passes to the launcher from the
+/// service locator, because the command table that runs the body has no container.
+/// </remarks>
+internal static class SettingsInteractiveCommands
+{
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Settings"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// </summary>
+    /// <param name="table">The command table.</param>
+    /// <param name="editLevelSettings">The body of the level settings command, which opens the window of a feature slice.</param>
+    /// <param name="editOptions">The body of the editor options command, which opens the window of a feature slice.</param>
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editLevelSettings, Action<CommandArgs> editOptions)
+    {
+        table.Add("EditLevelSettings", "Level settings...", CommandType.Settings, editLevelSettings);
+        table.Add("EditOptions", "Editor options...", CommandType.Settings, editOptions);
+        table.Add("StartWadTool", "Start Wad Tool...", CommandType.Settings, args => StartTool(args.Editor, DefaultPaths.WadToolExecutable, "Wad Tool", static settings => settings.LevelFilePath));
+        table.Add("StartSoundTool", "Start Sound Tool...", CommandType.Settings, args => StartTool(args.Editor, DefaultPaths.SoundToolExecutable, "Sound Tool", static settings => settings.MakeAbsolute(settings.LevelFilePath)));
+        table.Add("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, EditKeyboardLayout);
+    }
+
+    /// <summary>
+    /// Starts another program of the suite, with the level when it has a file (<c>-r "path"</c>). A failure to start is logged and shown as an error message.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="executable">The path of the program.</param>
+    /// <param name="name">The name of the program in the messages.</param>
+    /// <param name="levelPath">Gives the path of the level file that the program opens, from the settings of a level that has a file.</param>
+    private static void StartTool(Editor editor, string executable, string name, Func<LevelSettings, string> levelPath)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(editor.Level.Settings.LevelFilePath))
+                Process.Start(executable, "-r \"" + levelPath(editor.Level.Settings) + "\"");
+            else
+                Process.Start(executable);
+        }
+        catch (Exception exc)
+        {
+            s_logger.Error(exc, "Error while starting " + name + ".");
+            editor.SendMessage("Error while starting " + name + ".", PopupType.Error);
+        }
+    }
+
+    /// <summary>Opens the keyboard layout dialog over the key bindings, which are loaded when the main window opens; before that it shows an error message.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    private static void EditKeyboardLayout(CommandArgs args)
+    {
+        // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
+        var messages = ServiceLocator.ResolveService<IMessageService>();
+        var localization = ServiceLocator.ResolveService<ILocalizationService>();
+
+        if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
+        {
+            args.Editor.SendMessage("The keyboard shortcuts are not available.", PopupType.Error);
+            return;
+        }
+
+        _ = KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages, localization);
+    }
+}

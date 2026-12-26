@@ -1,0 +1,80 @@
+# Where the suite and the engines disagree
+
+Found by comparing the rules of the editor with the sources of the engines: TRX, tomb3-legacy, tomb4-legacy, tomb5, TR2Main, TRNG
+Community Edition and TombEngine. An entry that is corrected leaves this page, and [change-list.md](change-list.md) says what changed for
+a builder. Almost nothing was tried in a game. Every correction changes what the suite does, so each one is a commit of its own. The reports
+with file and line are in [engine-checks](engine-checks/).
+
+An entry is corrected when all of this is done:
+
+1. It was read again in the source of the engine by someone who did not write the entry, and that person tried to prove it wrong.
+2. Where more than one source exists, they agree, or the entry says which one counts and why. The living source of an engine counts before a
+   decompilation of the original game (TRX before tomb3-legacy and tomb4-legacy). TRNG Community Edition can do more than TRNG, so it proves nothing
+   about TRNG. When all disagree, the suite keeps what it does today.
+3. A small level shows the fault before the correction and not after it, in the real game. If that is not possible, the entry says so and the
+   owner decides.
+4. The change of the golden table holds the lines of this entry and no others.
+5. It is known what happens to levels that exist: which of them compile differently, and whether a builder could count on the old behavior.
+
+An entry that fails one of these stays on this page.
+
+How sure: **read** = both sides were read in the source; **file** = seen in a compiled level; **doubt** = the source at hand may differ from the
+original game.
+
+## Decided
+
+The owner of the suite decided these. They are not open any more:
+
+- TR1 takes an antitrigger as a plain trigger, and TR5 does nothing with a secret trigger. The editor does not offer them. A level that has
+  them keeps them, the compiler writes them as before, and the build warns.
+- Where the build worked so far, a limit of an engine is a warning and no refusal. The level is built as before.
+- TR3 warns above the 1500 vertices of the original game, although the exe in the template of the suite has room for 12000. The warning says so.
+- Script IDs exist in TRNG and TRNG Community Edition only. Their level file has a table with 6000 places that leads from an ID to the moveable,
+  static mesh, camera, sink or flyby sequence, and the script and the triggers find objects by it. TR1 to TR5 and TRX read no ID and have no such table: the
+  level file has no field for one. Tomb Engine has neither a table nor a script function for it, and scripts there use Lua names. So an object gets an
+  ID in the TRNG games, and in the others none. A TR4 level keeps the IDs that it has in its project, and the build does not write them. When a
+  level becomes a TRNG level, every object without an ID gets one.
+
+## 1. The game can crash or read wrong memory
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
+| 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
+
+## 2. The level does something else than the editor shows
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 11f | TRNG, TRNG CE | Action 70 has no speed to choose, so nothing moves | Offer the extra 1 to 127 | read |
+| 13 | TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group, as for TR1, TR2 and TR3 | read |
+| 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
+| 21 | TR5, TR3X | Footstep sounds Custom 1 and 2 are offered. The table of the TR5 source has 14 sounds, and what lies behind it in the game is not known; TR3X was not looked at. (In TR3 and TR4 both play the sound of mud, and they are not offered any more) | Do not offer them | TR5 read, TR3X not known |
+| 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
+
+## 3. The editor shows or offers something wrong
+
+| | Engine | What happens | Correction | How sure |
+| --- | --- | --- | --- | --- |
+| 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
+
+## 4. Only a name or a hint
+
+- TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; "no lens flare" makes a gas room; light effects of
+  rooms do nothing; nothing reads beetle sectors.
+- TR3, TR4 and TR5 play no reverb.
+- TR3, TR4, TR5 and TRNG: the move timer of a camera only knows 0 and not 0. The camera is at its new place at once. With 0 the view jumps to the new
+  target too, with any other number it slides there. Seen in the original TR4, with 0 and 10; read for the others.
+  The camera window does not say so.
+- TR2: the timer of a sound track trigger delays the track. TR3 to TR5: one shot on such a trigger does not mean once.
+- TR4: extra blend modes need FLEP, else the faces are invisible. All fog bulbs after the 20th are dropped.
+- TRNG: cold hurts only in water.
+- TRNG: reverb, extra blend modes, 32-bit room light, glide out of a camera and the footstep sounds Custom 1 and 2 need FLEP.
+  Script export of condition 23 and 24 is wrong. Values above 255 are cut in flip effects 175, 176, 178, 179, 204, 360, 361 and 391.
+
+## 5. Not known
+
+- TR1 has no source here, so about half of its rules rest on TRX.
+- TRNG: what NGLE writes for a negative timer, and how most of the overruns look in the game.
+- TR1 and TR2: whether the timer of a sector has a sign, as in all others.
+- TR2: trigger types, slopes and enemy zones.

@@ -1,0 +1,18 @@
+<Project>
+
+  <!-- The editor assets (Resources\assets: the default wad and texture) belong beside the executable of every app that needs them: Tomb Editor opens them, and TombIDE copies the folder into a
+       new Tomb Engine project (IdeResources.AssetsDirectory, <program folder>\Assets). The build copies them into the Assets folder of the output folder and a publish into the Assets folder of the
+       publish folder, so building or publishing either app alone is enough. A project imports this file. The apps share one output folder, so a file that is already there and unchanged is skipped. -->
+  <ItemGroup>
+    <EditorAssetFile Include="$(MSBuildThisFileDirectory)Resources\assets\**\*" />
+  </ItemGroup>
+
+  <Target Name="CopyEditorAssets" AfterTargets="Build">
+    <Copy SourceFiles="@(EditorAssetFile)" DestinationFiles="@(EditorAssetFile->'$(OutDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishEditorAssets" AfterTargets="Publish">
+    <Copy SourceFiles="@(EditorAssetFile)" DestinationFiles="@(EditorAssetFile->'$(PublishDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

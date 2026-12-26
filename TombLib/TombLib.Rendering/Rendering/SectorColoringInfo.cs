@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -53,6 +55,7 @@ namespace TombLib.Rendering
     {
         public Vector4 ColorSelection;
         public Vector4 ColorIllegalSlope;
+        public Vector4 ColorSeamCrack;
         public Vector4 ColorSlideDirection;
         public Vector4 Color3DBackground;
         public Vector4 Color2DBackground;
@@ -83,6 +86,7 @@ namespace TombLib.Rendering
         {
             ColorSelection        = new Vector4(255, 0, 0, 255) / 255.0f,
             ColorIllegalSlope     = new Vector4(255, 132, 0, 255) / 255.0f,
+            ColorSeamCrack        = new Vector4(0, 220, 255, 255) / 255.0f,
             ColorSlideDirection   = new Vector4(160, 64, 190, 255) / 255.0f,
             Color3DBackground     = new Vector4(165, 165, 165, 255) / 255.0f,
             Color2DBackground     = new Vector4(255, 255, 255, 255) / 255.0f,
@@ -113,6 +117,7 @@ namespace TombLib.Rendering
         {
             ColorSelection        = new Vector4(201, 173, 173, 255) / 255.0f,
             ColorIllegalSlope     = new Vector4(157, 150, 145, 255) / 255.0f,
+            ColorSeamCrack        = new Vector4(222, 222, 222, 255) / 255.0f,
             ColorSlideDirection   = new Vector4(185, 187, 196, 255) / 255.0f,
             Color3DBackground     = new Vector4(82, 82, 82, 255) / 255.0f,
             Color2DBackground     = new Vector4(120, 120, 120, 255) / 255.0f,
@@ -143,6 +148,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(255, 120, 120, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(255, 171, 79, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(150, 230, 255, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(206, 158, 222, 255) / 255.0f,
             Color3DBackground      = new Vector4(120, 120, 120, 255) / 255.0f,
             Color2DBackground      = new Vector4(172, 172, 172, 255) / 255.0f,
@@ -173,6 +179,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(102, 38, 38, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(122, 86, 18, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(20, 110, 130, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(88, 35, 105, 255) / 255.0f,
             Color3DBackground      = new Vector4(72, 72, 72, 255) / 255.0f,
             Color2DBackground      = new Vector4(82, 82, 82, 255) / 255.0f,
@@ -216,18 +223,12 @@ namespace TombLib.Rendering
             SectorColorScheme = colorScheme;
         }
 
-        private Vector4? GetSectorColoringInfoColor(ColorScheme colorScheme, List<SectorColoringType> priorityList, Room room, int x, int z, bool probeThroughPortals, SectorColoringShape shape, HashSet<SectorColoringType> typesToIgnore = null)
+        private static Vector4? ResolveColor(ColorScheme colorScheme, List<SectorColoringType> priorityList,
+            Room room, int x, int z, Sector sector, Sector bottomSector, SectorColoringShape shape, HashSet<SectorColoringType>? typesToIgnore)
         {
-            Sector sector = room.GetSectorTry(x, z);
-            if (sector == null)
-                return null;
-
-            bool checkIgnored = typesToIgnore != null;
-
-            Sector bottomSector = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
             for (int i = 0; i < priorityList.Count; i++)
             {
-                if (checkIgnored && typesToIgnore.Contains(priorityList[i]))
+                if (typesToIgnore is not null && typesToIgnore.Contains(priorityList[i]))
                     continue;
 
                 switch (shape)
@@ -307,7 +308,7 @@ namespace TombLib.Rendering
                                     return colorScheme.ColorTriggerTriggerer;
                                 break;
                             case SectorColoringType.PortalEffect:
-                                if (!room.Level.IsTombEngine)
+                                if (!room.Level.Settings.Engine.Objects.HasPortalMirror)
                                     break;
                                 if ((sector.WallPortal != null && sector.WallPortal.Effect == PortalEffectType.ClassicMirror) ||
                                     (sector.FloorPortal != null && sector.FloorPortal.Effect == PortalEffectType.ClassicMirror) ||
@@ -431,22 +432,50 @@ namespace TombLib.Rendering
             return null;
         }
 
-        public List<SectorColoringInfoColor> GetColors(ColorScheme colorScheme, Room room, int x, int z, bool probeThroughPortals, HashSet<SectorColoringType> typesToIgnore = null, List<SectorColoringShape> shapesToList = null)
+        private Vector4? GetColor(ColorScheme scheme, Room room, int x, int z, Sector sector, Sector bottom,
+            SectorColoringShape shape, HashSet<SectorColoringType>? ignored)
         {
-            List<SectorColoringInfoColor> colors = null;
-            if (shapesToList == null)
-                shapesToList = _allShapes;
-            for (int i = 0; i < shapesToList.Count; i++)
+            // Only a transition needs both priority orders. Both contain the same coloring types.
+            if (TransitionValue == 1.0f)
+                return ResolveColor(scheme, CurrentPriority, room, x, z, sector, bottom, shape, ignored);
+
+            var previous = ResolveColor(scheme, PreviousPriority, room, x, z, sector, bottom, shape, ignored);
+
+            if (TransitionValue == 0.0f || previous is null)
+                return previous;
+
+            var current = ResolveColor(scheme, CurrentPriority, room, x, z, sector, bottom, shape, ignored);
+            return current is null ? null : Vector4.Lerp(previous.Value, current.Value, TransitionValue);
+        }
+
+        internal Vector4 GetFaceColor(Room room, int x, int z, bool probeThroughPortals, HashSet<SectorColoringType> ignored)
+        {
+            var sector = room.Sectors[x, z];
+            var bottom = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
+            return GetColor(SectorColorScheme, room, x, z, sector, bottom, SectorColoringShape.Rectangle, ignored) ?? SectorColorScheme.ColorFloor;
+        }
+
+        /// <summary>Returns the active overlays in drawing order, or <see langword="null"/> for a sector without overlays.</summary>
+        public List<SectorColoringInfoColor>? GetColors(ColorScheme colorScheme, Room room, int x, int z, bool probeThroughPortals,
+            HashSet<SectorColoringType>? typesToIgnore = null, List<SectorColoringShape>? shapesToList = null)
+        {
+            var sector = room.GetSectorTry(x, z);
+
+            if (sector is null)
+                return null;
+
+            var bottom = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
+            List<SectorColoringInfoColor>? colors = null;
+
+            foreach (var shape in shapesToList ?? _allShapes)
             {
-                Vector4? currColor = GetSectorColoringInfoColor(colorScheme, CurrentPriority, room, x, z, probeThroughPortals, shapesToList[i], typesToIgnore);
-                Vector4? prevColor = GetSectorColoringInfoColor(colorScheme, PreviousPriority, room, x, z, probeThroughPortals, shapesToList[i], typesToIgnore);
-                if (!prevColor.HasValue || !currColor.HasValue)
+                if (GetColor(colorScheme, room, x, z, sector, bottom, shape, typesToIgnore) is not { } color)
                     continue;
 
-                if (colors == null)
-                    colors = new List<SectorColoringInfoColor>();
-                colors.Add(new SectorColoringInfoColor() { Color = Vector4.Lerp(prevColor.Value, currColor.Value, TransitionValue), Shape = shapesToList[i] });
+                colors ??= [];
+                colors.Add(new SectorColoringInfoColor { Color = color, Shape = shape });
             }
+
             return colors;
         }
 

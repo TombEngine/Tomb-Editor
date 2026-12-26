@@ -1,0 +1,12 @@
+#nullable enable
+
+namespace TombLib.LevelData.Analysis.Checks;
+
+/// <summary>One problem that a level check found.</summary>
+/// <param name="Check">The id of the check that found it (<see cref="ILevelCheck.Id"/>).</param>
+/// <param name="Severity">How bad the problem is.</param>
+/// <param name="Room">The room of the problem, or <see langword="null"/> when it concerns the level as a whole.</param>
+/// <param name="Sector">The sector of the problem in <paramref name="Room"/> (X and Z in sectors from the corner of the room), or <see langword="null"/> when it concerns the whole room or the level.</param>
+/// <param name="Message">What is wrong, in plain words.</param>
+/// <param name="Suggestion">How to fix it, in plain words, or <see langword="null"/> when there is nothing to suggest.</param>
+public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, Room? Room, VectorInt2? Sector, string Message, string? Suggestion);

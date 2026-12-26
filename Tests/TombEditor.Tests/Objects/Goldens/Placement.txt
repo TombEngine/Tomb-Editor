@@ -1,0 +1,340 @@
+== light in TRNG, mode Geometry
+  HasUnsavedChangesChanged
+  ObjectChanged Add LightInstance in Room 1
+  SelectedObjectChanged LightInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== light in TRNG, mode Lighting
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Add LightInstance in Room 1
+  SelectedObjectChanged LightInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== static mesh in TRNG
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  SelectedObjectChanged StaticInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== static mesh that keeps its name and id in TRNG
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  SelectedObjectChanged StaticInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 77 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 77
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== memo in TRNG
+  HasUnsavedChangesChanged
+  ObjectChanged Add MemoInstance in Room 1
+  SelectedObjectChanged MemoInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object MemoInstance <12800, 0, 4608> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      MemoInstance <12800, 0, 4608>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== group with a light in TRNG
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  ObjectChanged Add CameraInstance in Room 1
+  ObjectChanged Add LightInstance in Room 1
+  UndoStackChanged
+  SelectedObjectChanged ObjectGroup
+  RoomLightingChanged Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0 CameraInstance <13824, 256, 4608> id 1 LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <13824, 256, 4608> id 1
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== names after the placement of a group in TRNG
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  ObjectChanged Add CameraInstance in Room 1
+  ObjectChanged Add LightInstance in Room 1
+  UndoStackChanged
+  SelectedObjectChanged ObjectGroup
+  returns '' 0, '' 1, none
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0 CameraInstance <13824, 256, 4608> id 1 LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <13824, 256, 4608> id 1
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 0
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== names of several objects at once in TRNG
+  returns '' 0, '' 1, 'kept' 77, '' 2
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <0, 0, 0> id 0
+      CameraInstance <0, 0, 0> id 1
+      CameraInstance <0, 0, 0> id 2
+      CameraInstance <0, 0, 0> id 77
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== light in TombEngine, mode Geometry
+  HasUnsavedChangesChanged
+  ObjectChanged Add LightInstance in Room 1
+  SelectedObjectChanged LightInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== light in TombEngine, mode Lighting
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Add LightInstance in Room 1
+  SelectedObjectChanged LightInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <12800, 0, 4608> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== static mesh in TombEngine
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  SelectedObjectChanged StaticInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== static mesh that keeps its name and id in TombEngine
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  SelectedObjectChanged StaticInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 77 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> id 77
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== memo in TombEngine
+  HasUnsavedChangesChanged
+  ObjectChanged Add MemoInstance in Room 1
+  SelectedObjectChanged MemoInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object MemoInstance <12800, 0, 4608> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      MemoInstance <12800, 0, 4608>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== group with a light in TombEngine
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  ObjectChanged Add CameraInstance in Room 1
+  ObjectChanged Add LightInstance in Room 1
+  UndoStackChanged
+  SelectedObjectChanged ObjectGroup
+  RoomLightingChanged Room 1
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> CameraInstance <13824, 256, 4608> LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <13824, 256, 4608>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== names after the placement of a group in TombEngine
+  HasUnsavedChangesChanged
+  ObjectChanged Add StaticInstance in Room 1
+  ObjectChanged Add CameraInstance in Room 1
+  ObjectChanged Add LightInstance in Room 1
+  UndoStackChanged
+  SelectedObjectChanged ObjectGroup
+  returns 'static_mesh_0' , 'camera_1' , none
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1> CameraInstance <13824, 256, 4608> LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <13824, 256, 4608>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <11776, 0, 4096> y0 x0 color <1, 1, 1>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <12800, 0, 4608> y0 scale 1 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== names of several objects at once in TombEngine
+  returns 'camera_1' , 'camera_2' , 'kept' 77, 'camera_3' 
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <0, 0, 0>
+      CameraInstance <0, 0, 0>
+      CameraInstance <0, 0, 0>
+      CameraInstance <0, 0, 0> id 77
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== ghost block
+  HasUnsavedChangesChanged
+  ObjectChanged Add GhostBlockInstance in Room 1
+  SelectedObjectChanged GhostBlockInstance
+  RoomSectorPropertiesChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object GhostBlockInstance <12, 4> to <12, 4> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      GhostBlockInstance <12, 4> to <12, 4>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== second ghost block
+  Message Info: You can't place two ghost blocks in one sector.
+  selected rooms [Room 1] object nothing sectors none action none
+== ghost block in a wall
+  Message Info: A full wall has no floor or ceiling for a ghost block. Make it a diagonal wall first.
+  selected rooms [Room 1] object nothing sectors none action none
+== trigger, which has no place
+  selected rooms [Room 1] object nothing sectors none action none
+== moveable in a flip room
+  Message Info: You can't add moveables to a flipped room.
+  selected rooms [Room 1] object nothing sectors none action none
+== object on a slope, between two sectors, that nothing selects
+  HasUnsavedChangesChanged
+  ObjectChanged Add SinkInstance in Room 1
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 1d530b99 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4110
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      SinkInstance <12800, 256, 5120> id 0
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== ghost blocks over an area with one and with walls
+  HasUnsavedChangesChanged
+  ObjectChanged Add GhostBlockInstance in Room 1
+  ObjectChanged Add GhostBlockInstance in Room 1
+  ObjectChanged Add GhostBlockInstance in Room 1
+  RoomSectorPropertiesChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      GhostBlockInstance <1, 1> to <1, 1>
+      GhostBlockInstance <1, 2> to <1, 2>
+      GhostBlockInstance <2, 1> to <2, 1>
+      GhostBlockInstance <2, 2> to <2, 2>
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== ghost blocks where all are
+  Message Warning: No ghost blocks were added. Each sector of the area has one already.
+  selected rooms [Room 1] object nothing sectors none action none
+== Lara into a level with one
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Remove MoveableInstance in Room 3
+  ObjectChanged Add MoveableInstance in Room 1
+  SelectedObjectChanged MoveableInstance
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object MoveableInstance <12800, 0, 4608> y0 x0 r0 color <1, 1, 1> id 0 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      MoveableInstance <12800, 0, 4608> y0 x0 r0 color <1, 1, 1> id 0
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+== Lara into a level without one
+  HasUnsavedChangesChanged
+  ObjectChanged Add MoveableInstance in Room 1
+  SelectedObjectChanged MoveableInstance
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object MoveableInstance <12800, 0, 4608> y0 x0 r0 color <1, 1, 1> id 0 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      MoveableInstance <12800, 0, 4608> y0 x0 r0 color <1, 1, 1> id 0
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== box volume in a game without volumes
+  Message Info: Volume is not supported in current game version.
+  selected rooms [Room 1] object nothing sectors <3, 3> to <9, 9> action none
+== box volume without sectors
+  Message Error: Please select a valid group of sectors.
+  selected rooms [Room 1] object nothing sectors none action none

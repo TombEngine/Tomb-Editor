@@ -1,0 +1,65 @@
+#nullable enable
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.LevelData;
+using TombLib.LevelData.Engines;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Features.Dialogs.Camera;
+
+public sealed record CameraModeItem(CameraInstanceMode Mode, string DisplayName);
+
+public partial class CameraWindowViewModel : DialogViewModel
+{
+    private readonly CameraInstance _instance;
+    private readonly ILocalizationService _localizationService;
+
+    [ObservableProperty] private CameraModeItem _selectedMode;
+    [ObservableProperty] private byte _moveTimer;
+    [ObservableProperty] private bool _glideOut;
+
+    public IReadOnlyList<CameraModeItem> Modes { get; }
+
+    public bool IsGlideOutEnabled { get; }
+
+    public CameraWindowViewModel(CameraInstance instance, ILocalizationService? localizationService = null)
+    {
+        _instance = instance;
+        _localizationService = ServiceLocator.ResolveService(localizationService)
+            .WithKeysFor(this);
+
+        CameraRules rules = instance.Room.Level.Settings.Engine.Cameras;
+
+        Modes = [.. rules.Modes.Select(mode => new CameraModeItem(mode, NameOf(mode)))];
+
+        _selectedMode = Modes.FirstOrDefault(m => m.Mode == instance.CameraMode) ?? Modes[0];
+        _moveTimer = instance.MoveTimer;
+        _glideOut = instance.GlideOut;
+
+        IsGlideOutEnabled = rules.HasGlideOut;
+    }
+
+    private string NameOf(CameraInstanceMode mode) => mode switch
+    {
+        CameraInstanceMode.Locked => _localizationService["ModeLocked"],
+        CameraInstanceMode.Sniper => _localizationService["ModeSniper"],
+        _ => _localizationService["ModeDefault"]
+    };
+
+    [RelayCommand]
+    private void Confirm()
+    {
+        _instance.CameraMode = SelectedMode.Mode;
+        _instance.MoveTimer = MoveTimer;
+        _instance.GlideOut = GlideOut;
+        RequestClose(true);
+    }
+
+    [RelayCommand]
+    private void Cancel() => RequestClose(false);
+}

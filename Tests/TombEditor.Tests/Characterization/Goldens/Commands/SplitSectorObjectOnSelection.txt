@@ -1,0 +1,30 @@
+command: SplitSectorObjectOnSelection
+friendly name: Split sector based object on selection
+type: Objects
+case: (primary)
+selection: object-SwitchTrigger+sectors: fixture=TombEngine mode=Geometry rooms=[] sectors=(6,2)-(6,2) object=SwitchTrigger texture=Normal
+
+outcome: completed
+level: changed, 7 lines differ from the fixture
+messages: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  SelectedObjectChangedEvent TriggerInstance(room -1) -> none
+  ObjectChangedEvent Remove TriggerInstance(room 0)
+  RoomSectorPropertiesChangedEvent room 0
+  RoomSectorPropertiesChangedEvent room 3
+  ObjectChangedEvent Add TriggerInstance(room 0) x2
+  SelectedObjectChangedEvent none -> TriggerInstance(room 0)
+  UndoStackChangedEvent undo=True redo=False
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(6,2)-(6,2) object=TriggerInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(6,2)-(6,2) object=TriggerInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
+- room[0] trigger[(6,2)-(6,3)] TriggerInstance Area=(6,2)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
++ room[0] trigger[(6,2)-(6,2)] TriggerInstance Area=(6,2)-(6,2) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
++ room[0] trigger[(6,3)-(6,3)] TriggerInstance Area=(6,3)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+- room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
+- room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
++ room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,2)]]
++ room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(6,3)], trigger[(6,3)-(7,3)]]

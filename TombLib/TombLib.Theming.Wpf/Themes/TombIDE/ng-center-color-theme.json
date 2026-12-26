@@ -1,0 +1,336 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "NG Center",
+	"type": "light",
+	"darkui": { "base": "darkui.light" },
+	"colors": {
+		"editor.background": "#FFFFFF",
+		"editor.foreground": "#000000",
+		"descriptionForeground": "#808080",
+		"editorHoverWidget.foreground": "#000000",
+		"editorHoverWidget.highlightForeground": "#000000"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#000000",
+		"method": "#000000",
+		"variable": "#000000",
+		"parameter": "#000000",
+		"property": "#000000",
+		"type": "#000000",
+		"class": "#000000",
+		"keyword": "#000000",
+		"variable.readonly": "#000000",
+		"enumMember": "#000000",
+		"namespace": "#000000",
+		"enum": "#000000",
+		"interface": "#000000",
+		"struct": "#000000",
+		"typeParameter": "#000000",
+		"event": "#000000",
+		"decorator": "#000000",
+		"macro": "#000000",
+		"variable.global": "#000000",
+		"variable.defaultLibrary": "#000000",
+		"function.defaultLibrary": "#000000",
+		"method.defaultLibrary": "#000000",
+		"function.declaration": { "fontStyle": "bold" },
+		"method.declaration": { "fontStyle": "bold" },
+		"*.deprecated": { "fontStyle": "strikethrough" }
+	},
+	"tokenColors": [
+		{
+			"name": "IrisScript Sections",
+			"scope": [
+				"entity.name.tag.section.irisscript"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "IrisScript StandardCommands",
+			"scope": [
+				"support.function.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"name": "IrisScript NewCommands",
+			"scope": [
+				"entity.other.attribute-name.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#0000CD"
+			}
+		},
+		{
+			"name": "IrisScript References",
+			"scope": [
+				"constant.language.mnemonic.irisscript",
+				"constant.numeric.hex.irisscript",
+				"keyword.control.directive.irisscript"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"name": "IrisScript Values",
+			"scope": [
+				"string.unquoted.value.irisscript",
+				"string.quoted.double.irisscript"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"name": "IrisScript Comments",
+			"scope": [
+				"comment.line.semicolon.irisscript",
+				"comment.line.double-slash.irisscript"
+			],
+			"settings": {
+				"foreground": "#808080"
+			}
+		},
+		{
+			"name": "IrisScript Assignment",
+			"scope": [
+				"keyword.operator.assignment.irisscript"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": ""
+			}
+		},
+		{
+			"name": "GameFlowScript Sections",
+			"scope": [
+				"entity.name.tag.section.gameflow"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "GameFlowScript Properties",
+			"scope": [
+				"support.function.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"name": "GameFlowScript SpecialProperties",
+			"scope": [
+				"entity.other.attribute-name.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"name": "GameFlowScript Constants",
+			"scope": [
+				"constant.language.gameflow"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"name": "GameFlowScript Values",
+			"scope": [
+				"string.unquoted.value.gameflow"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"name": "GameFlowScript Comments",
+			"scope": [
+				"comment.line.gameflow",
+				"comment.block.gameflow"
+			],
+			"settings": {
+				"foreground": "#808080"
+			}
+		},
+		{
+			"name": "TRX Collections",
+			"scope": [
+				"entity.other.attribute-name.collection.trx"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Properties",
+			"scope": [
+				"support.type.property-name.trx"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Constants",
+			"scope": [
+				"constant.language.trx"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"name": "TRX Values",
+			"scope": [
+				"constant.numeric.trx"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"name": "TRX Strings",
+			"scope": [
+				"string.quoted.trx",
+				"constant.character.escape.trx"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": ""
+			}
+		},
+		{
+			"name": "TRX Comments",
+			"scope": [
+				"comment.trx"
+			],
+			"settings": {
+				"foreground": "#808080"
+			}
+		},
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#808080"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#000000"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"storage.type.generic"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter",
+				"entity.other.attribute"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"scope": [
+				"variable.language.self",
+				"entity.name.tag",
+				"string.tag",
+				"storage.type.annotation"
+			],
+			"settings": {
+				"foreground": "#000000",
+				"fontStyle": "bold"
+			}
+		}
+	]
+}

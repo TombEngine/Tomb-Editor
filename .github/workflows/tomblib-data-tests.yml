@@ -1,0 +1,43 @@
+name: TombLib.Data tests
+
+# TombLib.Data reads and writes levels and wads on every platform, so its tests run on Linux with a plain dotnet test. The Windows build runs them too
+# (job_build.yml).
+on:
+  pull_request:
+    paths:
+      - 'TombLib/TombLib.Data/**'
+      - 'TombLib/TombLib/Catalogs/**'
+      - 'Tests/TombLib.Data.Tests/**'
+      - 'Tests/Shared/**'
+      - 'Tests/Directory.Build.props'
+      - 'Directory.Build.props'
+      - 'Directory.Build.targets'
+      - 'SharedSources/**'
+      - 'Libs/**'
+      - 'NuGet.config'
+      - 'global.json'
+      - '.github/workflows/tomblib-data-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test TombLib.Data
+        run: dotnet test Tests/TombLib.Data.Tests -c Release --logger trx --results-directory TestResults
+
+      - name: Collect test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomblib-data-tests
+          path: TestResults/*.trx

@@ -1,0 +1,37 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>
+/// How the enemies of an engine find their way: what joins the pathfinding boxes that the level compilers build, and which of the zones, the groups of joined boxes, an enemy searches. The sources
+/// in the engines are named in docs/pathfinding.md.
+/// </summary>
+public sealed record EnemyRules
+{
+    /// <summary>Gets a value indicating whether the monkey swings of the sectors count when boxes are joined.</summary>
+    public required bool UsesMonkeySwings { get; init; }
+
+    /// <summary>Gets a value indicating whether two boxes are joined by a jump over a gap.</summary>
+    public required bool UsesJumps { get; init; }
+
+    /// <summary>Gets a value indicating whether a floor too steep to walk on can make a box of its own, which only flyers enter. Without it such a floor is never marked as steep.</summary>
+    public required bool HasSlopeBoxes { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the enemies that swim and those that also leave the water have zones of their own. Without them there is one zone for crocodiles instead, and the enemies that
+    /// swim go with the flyers.
+    /// </summary>
+    public required bool HasWaterZones { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the engine picks the ground zone by the kind of the enemy. Otherwise it picks the zone by how high the enemy steps, and then no enemy searches the zone of the
+    /// crocodiles, because none steps three clicks.
+    /// </summary>
+    public required bool PicksZoneByKind { get; init; }
+
+    /// <summary>Gets a value indicating whether an enemy searches the human zone. TR1 gives its climbers the basic zone.</summary>
+    public required bool ReadsHumanZone { get; init; }
+
+    /// <summary>Gets a value indicating whether flyers search every box of the level instead of their zone.</summary>
+    public required bool FlyersSearchEveryBox { get; init; }
+}

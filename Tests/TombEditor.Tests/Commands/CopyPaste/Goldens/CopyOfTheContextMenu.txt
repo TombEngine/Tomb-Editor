@@ -1,0 +1,9 @@
+== no object is selected
+  SelectedObjectChanged CameraInstance
+  BookmarkedObjectChanged
+  Message Info: Object bookmarked: Camera (Room 1), X = 3, Z = 3, Script ID = 7
+  returns Trueclipboard objects
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+== another object is selected
+  returns Trueclipboard objects
+  selected rooms [Room 1] object Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance  sectors none action none

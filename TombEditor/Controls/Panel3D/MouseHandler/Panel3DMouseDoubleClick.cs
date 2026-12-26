@@ -1,8 +1,11 @@
-﻿using System.Collections.Generic;
+#nullable enable
+
+using Keys = TombLib.Input.EditorKey;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Forms;
+using TombEditor.Settings;
 using TombLib.Graphics;
 using TombLib.LevelData;
 
@@ -18,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
                 if (ModifierKeys == Keys.None)
                 {
                     var pickedObject = ((PickingResultObject)newPicking).ObjectInstance;
-                    EditorActions.EditObject(pickedObject, Parent);
+                    _editObject(pickedObject, this);
                 }
             }
             else if (newPicking is PickingResultSector)
@@ -41,7 +44,7 @@ namespace TombEditor.Controls.Panel3D
                     else
                     {
                         _editor.SelectedRoom = pickedRoom;
-                        if (_editor.Configuration.Rendering3D_AnimateCameraOnDoubleClickRoomSwitch && ModifierKeys == Keys.None)
+                        if (_editor.Settings.Get(ViewportSettings.AnimateCameraOnDoubleClickRoomSwitch) && ModifierKeys == Keys.None)
                         {
                             Vector3 center = sector.Room.GetLocalCenter();
                             var nextPos = new Vector3(sector.Pos.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, sector.Pos.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + sector.Room.WorldPos;
@@ -55,7 +58,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseDoubleClickedRight(Point location)
         {
-            _editor.ResetCamera();
+            ResetCamera();
         }
     }
 }

@@ -39,7 +39,12 @@ namespace NgXmlBuilder
 
     internal static class Program
     {
-        private const string outPath = "..\\..\\TombLib\\TombLib\\Catalogs\\NgCatalog.xml";
+        // The TRNG text files that the catalog is built from, copied beside the executable by the project.
+        private static readonly string s_inputFolder = Path.Combine(AppContext.BaseDirectory, "NG");
+
+        // The catalog is written into the source tree, two folders above the output folder of the build (Build* (platform)\<framework>\).
+        private static readonly string s_outputPath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "TombLib", "TombLib", "Catalogs", "NgCatalog.xml"));
 
         private static void Main()
         {
@@ -47,20 +52,9 @@ namespace NgXmlBuilder
             NgCatalog catalog = LoadTriggersFromFile();
 
             Console.WriteLine("Writing XML...");
-            SaveToXml(catalog, outPath);
+            SaveToXml(catalog, s_outputPath);
 
             Console.WriteLine("Done");
-
-            // Test
-            NgCatalog.LoadCatalog(outPath);
-
-            // Adjust other files...
-            /*foreach (string fileName in Directory.EnumerateFiles("..\\ScriptEditor\\References", "*.txt"))
-            {
-                string content = File.ReadAllText(fileName, Encoding.UTF8);
-                string newContent = AdjustCardinalDirections(content);
-                File.WriteAllText(fileName, newContent, Encoding.UTF8);
-            }*/
         }
 
         // Earlier entries take priority
@@ -108,7 +102,6 @@ namespace NgXmlBuilder
                 for (int i = 0; i < cardinalReplacementTable.Length; ++i)
                 {
                     int newIndex = name.IndexOf(cardinalReplacementTable[i].Key, startIndex, StringComparison.InvariantCultureIgnoreCase);
-                    string dbgString = name[Math.Max(0, newIndex - 1)..];
 
                     if (newIndex == -1)
                         continue;
@@ -126,8 +119,6 @@ namespace NgXmlBuilder
                     matchTableIndex = i;
                 }
 
-                string dbgString2 = name[Math.Max(0, matchStringIndex - 1)..];
-
                 if (matchTableIndex == -1)
                     return name;
 
@@ -142,7 +133,7 @@ namespace NgXmlBuilder
         {
             var result = new SortedList<ushort, TriggerParameterUshort>();
 
-            using (var reader = new StreamReader(File.OpenRead("NG\\" + name + ".txt")))
+            using (var reader = new StreamReader(File.OpenRead(Path.Combine(s_inputFolder, name + ".txt"))))
             {
                 while (!reader.EndOfStream)
                 {
@@ -562,7 +553,7 @@ namespace NgXmlBuilder
                 // TXT lists
                 string listName = list.Replace("#", "");
 
-                if (File.Exists("NG\\" + listName + ".txt"))
+                if (File.Exists(Path.Combine(s_inputFolder, listName + ".txt")))
                     return DetectPattern(new NgParameterRange(GetListFromTxt(listName)), block);
                 else
                     throw new Exception("Missing NG file");
@@ -579,11 +570,11 @@ namespace NgXmlBuilder
             }
         }
 
-        private static NgCatalog LoadTriggersFromFile(string filePath = "Catalogs\\NG\\NG_Constants.txt")
+        private static NgCatalog LoadTriggersFromFile()
         {
             var result = new NgCatalog();
 
-            using (var reader = new StreamReader(File.OpenRead(filePath)))
+            using (var reader = new StreamReader(File.OpenRead(Path.Combine(s_inputFolder, "NG_Constants.txt"))))
             {
                 while (!reader.EndOfStream)
                 {

@@ -1,0 +1,748 @@
+using System.IO;
+using System.Numerics;
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.Analysis.Playability;
+using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.VisualScripting;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TombLib.Tests.LevelData.Analysis.Playability;
+
+/// <summary>
+/// A level played through from Lara's start: a door shuts its doorway until a trigger opens it, a switch or a key trigger opens it only once Lara reaches it (and holds the key), and
+/// the check says what stays shut and why, in steps, with the movement setting of the level.
+/// </summary>
+/// <remarks>
+/// The levels are two Tomb Engine rooms side by side on X: West (8 by 5 sectors) and East (8 by 5, overlapping West by two columns), joined by a doorway one sector wide at row 2. A
+/// door on West (6, 2) turned 270 degrees shuts the doorway (the portal sector West (7, 2) and, beyond it, East (0, 2)). Lara starts on West (2, 2).
+/// </remarks>
+[TestClass]
+public class PlayabilityAnalysisTests
+{
+    private const byte AllBits = 0x1F;
+
+    [TestMethod]
+    public void ADoorShutsItsDoorwayUntilTheSwitchThatLaraReachesOpensIt_InTheNextStep()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.SwitchFor(door, level.West, 2, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        DoorReach reach = report.Doors.Single();
+        Assert.AreEqual(1, reach.OpenedAt, "The switch is reached in step 0, so the door is open for step 1.");
+        Assert.AreEqual(PlayProblem.None, reach.Problem);
+        Assert.AreEqual(TriggerType.Switch, reach.Openers.Single().Type);
+        Assert.AreEqual(1, RoomOf(report, level.East).FirstReachedAt, "The room behind the door is reached once it is open.");
+        Assert.AreEqual(RoomOf(report, level.East).Places, RoomOf(report, level.East).Reached);
+        Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count());
+    }
+
+    [TestMethod]
+    public void WhatLiesRightBehindADoorCountsFromTheStepItOpens_SoADoorWhoseSwitchIsThereOpensAStepLater()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance first = level.Door();
+        level.SwitchFor(first, level.West, 2, 3);
+        level.East.Walls(new RectangleInt2(4, 1, 4, 1)).Walls(new RectangleInt2(4, 3, 4, 3));
+        MoveableInstance second = level.Place("DOOR_TYPE1", level.East, 5, 2, 90.0f);
+        level.SwitchFor(second, level.East, 1, 2);
+        MoveableInstance behindFirst = level.Item("SMALLMEDI_ITEM", level.East, 1, 2);
+        MoveableInstance behindSecond = level.Item("SMALLMEDI_ITEM", level.East, 6, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(1, report.Reached[new RoomCell(level.East.Room, 1, 2)], "The place behind the first door waits for it.");
+        Assert.AreEqual(1, report.Doors.Single(door => door.Door == first).OpenedAt);
+        Assert.AreEqual(1, report.Items.Single(item => item.Item == behindFirst).ReachedAt, "An item on the place behind the door is picked up once the door is open.");
+        Assert.AreEqual(2, report.Doors.Single(door => door.Door == second).OpenedAt, "Its switch is reached in step 1, so it is open for step 2.");
+        Assert.AreEqual(2, report.Items.Single(item => item.Item == behindSecond).ReachedAt);
+        Assert.AreEqual(2, report.Steps);
+    }
+
+    [TestMethod]
+    public void WhenThePlayStopsAtItsLimit_WhatItDependsOnIsNotJudged_AndTheCheckOnlyWarnsOnce()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.SwitchFor(door, level.West, 5, 3);
+        level.Item("KEY_ITEM1", level.East, 4, 2);
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level, maxPlaces: 2);
+
+        Assert.IsTrue(report.Exhausted);
+        Assert.AreEqual(PlayProblem.NotJudged, report.Doors.Single().Problem, "The play stopped before Lara got to the switch.");
+
+        LevelFinding finding = PlayabilityCheck.Findings(report, level.Level).Single();
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.IsNull(finding.Room, "The warning is about the level, not about the door, the key or the finish.");
+    }
+
+    [TestMethod]
+    public void AShutDoorThatNoTriggerOpensKeepsLaraOut_AndTheRoomBehindItIsAWarning()
+    {
+        Doorway level = Doorway.Build();
+        level.Door();
+        level.Item("SMALLMEDI_ITEM", level.East, 4, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.NoTrigger, report.Doors.Single().Problem);
+        Assert.AreEqual(0, RoomOf(report, level.East).Reached);
+        Assert.IsNull(report.Items.Single().ReachedAt);
+
+        LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
+        Assert.AreEqual(2, findings.Length);
+        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning));
+        Assert.AreEqual(new VectorInt2(6, 2), findings[0].Sector, "The finding of the door is at the door.");
+        Assert.AreSame(level.East.Room, findings[1].Room, "Portals join the room behind the door to Lara's room, so not getting in is this check's finding.");
+    }
+
+    [TestMethod]
+    [DataRow("DoorsOfTheHall = { 'hall_door', 'other' }", true)]
+    [DataRow("GetMoveableByName(\"hall_door\"):Enable()", true)]
+    [DataRow("-- GetMoveableByName(\"hall_door\")", false, DisplayName = "In a comment")]
+    [DataRow("--[[ Old:\nGetMoveableByName(\"hall_door\")\n]]", false, DisplayName = "In a comment of several lines")]
+    [DataRow("--[[ Old\n]] GetMoveableByName(\"hall_door\")", true, DisplayName = "Behind a comment")]
+    [DataRow("GetMoveableByName(\"hall_door_2\")", false, DisplayName = "Another name")]
+    public void ADoorThatOnlyTheLevelScriptNamesIsTakenAsOpen_AndTheCheckSaysSoOnce(string script, bool opens)
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllText(path, script);
+            level.Level.Settings.TenLuaScriptFile = path;
+
+            PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+            LevelFinding[] findings = [.. PlayabilityCheck.Findings(report, level.Level)];
+
+            Assert.AreEqual(opens ? PlayProblem.None : PlayProblem.NoTrigger, report.Doors.Single().Problem);
+            Assert.AreEqual(opens, RoomOf(report, level.East).Reached > 0, "The room behind the door is judged as if the door were open.");
+            Assert.AreEqual(opens ? 1 : 2, findings.Length, "Shut, the door and the room behind it are findings.");
+            Assert.AreEqual(opens, findings[0].Message.Contains("may be opened by a script (named in the level script " + Path.GetFileName(path), StringComparison.Ordinal), findings[0].Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void ADoorThatANodeOfAnEventSetNamesIsTakenAsOpen()
+    {
+        Doorway level = Doorway.Build();
+        level.Door().LuaName = "hall_door";
+
+        var set = new VolumeEventSet { Name = "Open the hall" };
+        var first = new TriggerNodeAction();
+        var second = new TriggerNodeAction();
+
+        second.Arguments.Add(new TriggerNodeArgument { Name = "moveable", Value = "\"hall_door\"" });
+        first.Next = second;
+        set.Events[EventType.OnVolumeEnter].Nodes.Add(first);
+        level.Level.Settings.VolumeEventSets.Add(set);
+
+        DoorReach door = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual((0, "the event set Open the hall"), (door.OpenedAt, door.ScriptedIn));
+    }
+
+    [TestMethod]
+    public void WithoutTheDoorLaraWalksThroughTheDoorway_SoTheDoorIsWhatShutsIt()
+    {
+        Doorway level = Doorway.Build();
+        level.Item("SMALLMEDI_ITEM", level.East, 4, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(0, report.Items.Single().ReachedAt);
+        Assert.AreEqual(0, report.Steps);
+    }
+
+    [TestMethod]
+    public void ADoorWhoseCodeBitsAreAllSetStartsOpen()
+    {
+        Doorway level = Doorway.Build();
+        level.Door().CodeBits = AllBits;
+        level.Item("SMALLMEDI_ITEM", level.East, 4, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.IsTrue(report.Doors.Single().StartsOpen);
+        Assert.AreEqual(0, report.Items.Single().ReachedAt);
+    }
+
+    [TestMethod]
+    public void AKeyBehindTheDoorItOpensIsNeverReached_AndTheHoleAndTheDoorSaySo()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance hole = level.KeyHoleFor(door, "KEY_HOLE1", level.West, 2, 3);
+        level.Item("KEY_ITEM1", level.East, 4, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        LockReach lockReach = report.Locks.Single();
+        Assert.AreSame(hole, lockReach.Hole);
+        Assert.AreEqual(QuestItem.Parse("KEY_ITEM1"), lockReach.Takes);
+        Assert.AreEqual(PlayProblem.ItemNotReached, lockReach.Problem);
+        Assert.AreEqual(1, lockReach.Openers.Single().ReachedSectors, "Lara gets to the hole; she lacks the key.");
+        Assert.AreEqual(PlayProblem.ItemNotReached, report.Doors.Single().Problem);
+
+        LevelFinding[] errors = [.. new PlayabilityCheck().Run(level.Level).Where(static finding => finding.Severity == LevelFindingSeverity.Error)];
+        CollectionAssert.AreEquivalent(new VectorInt2?[] { new VectorInt2(2, 3), new VectorInt2(6, 2) }, errors.Select(static finding => finding.Sector).ToArray(), "The hole and the door.");
+    }
+
+    [TestMethod]
+    public void AKeyOnLarasSideOpensTheDoor_AndAMissingKeyIsItsOwnProblem()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.KeyHoleFor(door, "KEY_HOLE1", level.West, 2, 3);
+        MoveableInstance key = level.Item("KEY_ITEM1", level.West, 4, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(0, report.Locks.Single().UsedAt);
+        Assert.AreEqual(1, report.Doors.Single().OpenedAt);
+
+        level.West.Room.RemoveObject(level.Level, key);
+        report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.ItemMissing, report.Locks.Single().Problem);
+        Assert.AreEqual(PlayProblem.ItemMissing, report.Doors.Single().Problem);
+        Assert.AreEqual(QuestItem.Parse("KEY_ITEM1"), report.Doors.Single().Takes);
+    }
+
+    [TestMethod]
+    public void TwoPiecesMakeThePuzzleItemThatTheHoleTakes()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.KeyHoleFor(door, "PUZZLE_HOLE2", level.West, 2, 3);
+        level.Item("PUZZLE_ITEM2_COMBO1", level.West, 4, 1);
+
+        Assert.AreEqual(PlayProblem.ItemMissing, PlayabilityAnalysis.Run(level.Level).Locks.Single().Problem, "One piece makes no item.");
+
+        level.Item("PUZZLE_ITEM2_COMBO2", level.West, 4, 3);
+
+        Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Locks.Single().UsedAt);
+    }
+
+    [TestMethod]
+    public void TwoHolesThatTakeTheOnlyKeyAreAShortage()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.KeyHoleFor(door, "KEY_HOLE1", level.West, 2, 3);
+        level.KeyHoleFor(door, "KEY_HOLE1", level.West, 2, 1);
+        level.Item("KEY_ITEM1", level.West, 4, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        ItemShortage shortage = report.Shortages.Single();
+        Assert.AreEqual((2, 1), (shortage.Holes, shortage.Count));
+        Assert.IsTrue(new PlayabilityCheck().Run(level.Level).Any(static finding => finding.Severity == LevelFindingSeverity.Error && finding.Message.Contains("KEY_ITEM1")));
+    }
+
+    [TestMethod]
+    public void TriggersThatLaraReachesOpenTheDoorOnlyWhenTheirCodeBitsAddUpToAll()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.TriggerFor(door, level.West, 2, 1).CodeBits = 0b00111;
+        TriggerInstance second = level.TriggerFor(door, level.East, 4, 2);
+        second.CodeBits = 0b11000;
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual(PlayProblem.CodeBitsMissing, reach.Problem, "The trigger with the other bits is behind the door.");
+
+        level.East.Room.RemoveObject(level.Level, second);
+        level.TriggerFor(door, level.West, 3, 1).CodeBits = 0b11000;
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt);
+    }
+
+    [TestMethod]
+    public void AnInvisibleItemIsPickedUpOnceATriggerThatLaraSetsOffShowsIt()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance hidden = level.Item("SMALLMEDI_ITEM", level.West, 4, 3);
+        hidden.Invisible = true;
+
+        Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt);
+
+        level.TriggerFor(hidden, level.West, 3, 3);
+
+        ItemReach item = PlayabilityAnalysis.Run(level.Level).Items.Single();
+        Assert.IsTrue(item.StartsHidden);
+        Assert.AreEqual(0, item.ReachedAt);
+    }
+
+    [TestMethod]
+    public void SecretsAndTheFinishCountWhereLaraSetsOffTheirTriggers()
+    {
+        Doorway level = Doorway.Build();
+        level.Door();
+        level.West.Add(new TriggerInstance(new RectangleInt2(3, 2, 3, 2)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual((1, (int?)0), (report.Secrets.Single().Number, report.Secrets.Single().FiredAt));
+        Assert.IsNull(report.Finishes.Single().FiredAt);
+
+        LevelFinding finish = new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Severity == LevelFindingSeverity.Error);
+        Assert.AreSame(level.East.Room, finish.Room);
+        StringAssert.Contains(finish.Message, "cannot be finished");
+    }
+
+    [TestMethod]
+    public void AClosedDoorInsideARoomMakesTheSectorBehindItAWall()
+    {
+        Doorway level = Doorway.Build();
+        level.West.Walls(new RectangleInt2(4, 1, 4, 1)).Walls(new RectangleInt2(4, 3, 4, 3));
+        MoveableInstance facingWest = level.Place("DOOR_TYPE1", level.West, 5, 2, 270.0f);
+        level.Item("SMALLMEDI_ITEM", level.West, 6, 1);
+
+        Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt, "A door turned 270 degrees shuts the sector on its +X side, not the gap at (4, 2).");
+
+        level.West.Room.RemoveObject(level.Level, facingWest);
+        level.Place("DOOR_TYPE1", level.West, 5, 2, 90.0f);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+        Assert.IsNull(report.Items.Single().ReachedAt, "A door turned 90 degrees shuts the sector on its -X side: the gap.");
+        Assert.IsFalse(report.Reached.ContainsKey(new RoomCell(level.West.Room, 4, 2)));
+    }
+
+    [TestMethod]
+    public void TheMovementSettingOfTheLevelDecidesWhatLaraClimbs()
+    {
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(5, 1, 6, 3), 1024);
+        level.Item("SMALLMEDI_ITEM", level.West, 6, 1);
+
+        Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt, "Four clicks are within the climb of the engines.");
+
+        level.Level.Settings.MovementProfile = MovementProfile.Default with { ClimbHeight = 768 };
+
+        Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt, "The level climbs three clicks at most.");
+    }
+
+    [TestMethod]
+    public void TheCheckIsPartOfTheLevelChecks_AndFindsNothingWithoutLara()
+    {
+        Doorway level = Doorway.Build(placeLara: false);
+        level.Door();
+
+        Assert.IsNotNull(LevelChecks.Find(PlayabilityCheck.CheckId));
+        Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count());
+        Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Start);
+    }
+
+    [TestMethod]
+    public void ADoorBesideAWallPortalShutsTheDoorwayFromBothSides()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+
+        CollectionAssert.AreEqual(
+            new[] { new RoomSector(level.West.Room, 7, 2), new RoomSector(level.East.Room, 0, 2) },
+            DoorBlock.SectorsOf(door).ToArray(),
+            "The portal sector behind the door, and the sector under the door in the room beyond, which is that room's portal back.");
+    }
+
+    [TestMethod]
+    public void TheAngleThatTurnsADoorToASideShutsThatSide()
+    {
+        foreach (Direction side in new[] { Direction.NegativeZ, Direction.NegativeX, Direction.PositiveZ, Direction.PositiveX })
+        {
+            Assert.AreEqual(side, DoorBlock.SideOf(DoorBlock.RotationOf(side)), side.ToString());
+            Assert.AreEqual(LevelSpace.OffsetOf(side), DoorBlock.OffsetOf(DoorBlock.RotationOf(side)), side.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void HolesAndItemsArePairedByTheNumberInTheirSlotNames()
+    {
+        Assert.AreEqual(new QuestItem(QuestFamily.Key, QuestRole.Item, 2, 0), QuestItem.Parse("KEY_HOLE2")?.Taken);
+        Assert.AreEqual(new QuestItem(QuestFamily.Puzzle, QuestRole.Piece, 3, 2), QuestItem.Parse("PUZZLE_ITEM3_COMBO2"));
+        Assert.AreEqual(new QuestItem(QuestFamily.Puzzle, QuestRole.Item, 1, 0), QuestItem.Parse("PUZZLE_ITEM_1"), "The spelling with a separator before the number.");
+        Assert.IsNull(QuestItem.Parse("KEY_ITEM_COMBO1"), "A piece without a number belongs to no item.");
+        Assert.AreEqual(QuestRole.Done, QuestItem.Of(TRVersion.Game.TR4, MoveableId(TRVersion.Game.TR4, "PUZZLE_DONE2"))?.Role);
+        Assert.AreEqual("KEY_HOLE3", QuestItem.Of(TRVersion.Game.TR1, MoveableId(TRVersion.Game.TR1, "Lock 3"))?.ToString(),
+            "A classic object is read through the Tomb Engine slot of its catalog.");
+    }
+
+    [TestMethod]
+    public void TheCodeBitsOfASectorAreThoseOfItsSetupTrigger_SoTwoKeysOnOneSectorSetTheBitsOfTheFirst()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance first = level.Place("KEY_HOLE1", level.West, 2, 3);
+        MoveableInstance second = level.Place("KEY_HOLE2", level.West, 2, 3);
+        level.Item("KEY_ITEM1", level.West, 3, 1);
+        level.Item("KEY_ITEM2", level.West, 4, 1);
+        level.TriggerFor(first, level.West, 2, 3, TriggerType.Key).CodeBits = 0b00111;
+        level.TriggerFor(second, level.West, 2, 3, TriggerType.Key).CodeBits = 0b11000;
+        TriggerInstance opener = level.TriggerFor(door, level.West, 2, 3);
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.IsNull(reach.OpenedAt, "The game sets only the bits of the first key trigger.");
+        Assert.AreEqual(PlayProblem.CodeBitsMissing, reach.Problem);
+
+        Trigger(level, first).CodeBits = AllBits;
+        opener.CodeBits = 0;
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt, "The bits of the trigger of the door itself do not matter.");
+    }
+
+    [TestMethod]
+    public void AnAntitriggerThatIsNotTheSetupOfItsSectorOpensTheDoorAsTheSetupTriggerSays()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.West.Add(new TriggerInstance(new RectangleInt2(2, 1, 2, 1)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+        level.TriggerFor(door, level.West, 2, 1, TriggerType.Antitrigger);
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual(1, reach.OpenedAt, "The type of the sector is that of its first trigger.");
+        Assert.AreEqual(1, reach.Openers.Count, "So the trigger is an opener of the door.");
+    }
+
+    [TestMethod]
+    public void ADoorThatNoWadHasIsMissingAndNotOpen_AndTheDoorwayIsFree()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Place("DOOR_TYPE1", level.West, 6, 2, 270.0f, inWads: false);
+        level.SwitchFor(door, level.West, 2, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        DoorReach reach = report.Doors.Single();
+        Assert.IsNull(reach.OpenedAt);
+        Assert.AreEqual(PlayProblem.Missing, reach.Problem);
+        Assert.AreEqual(0, RoomOf(report, level.East).FirstReachedAt, "The compiler leaves the door out, so nothing shuts the doorway.");
+        StringAssert.Contains(PlayabilityText.Of(reach, TRVersion.Game.TombEngine)?.Message, "in no loaded wad");
+        Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count(), "The check of missing objects reports it.");
+    }
+
+    [TestMethod]
+    public void ASwitchThatNoWadHasSetsNothingOff_AndAMissingKeyIsNeverPickedUp()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance device = level.Place("SWITCH_TYPE1", level.West, 2, 3, inWads: false);
+        level.TriggerFor(device, level.West, 2, 3, TriggerType.Switch);
+        level.TriggerFor(door, level.West, 2, 3);
+        MoveableInstance key = level.Place("KEY_ITEM1", level.West, 3, 1, inWads: false);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.DeviceMissing, report.Doors.Single().Problem);
+        Assert.IsNull(report.Doors.Single().OpenedAt);
+
+        ItemReach reach = report.Items.Single(item => item.Item == key);
+        Assert.IsTrue(reach.Missing);
+        Assert.IsNull(reach.ReachedAt);
+    }
+
+    [TestMethod]
+    public void ATriggerThatTheEngineDoesNotHaveOpensAndFinishesNothing()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        TriggerInstance opener = level.TriggerFor(door, level.West, 2, 1);
+        TriggerInstance finish = level.West.Add(new TriggerInstance(new RectangleInt2(3, 1, 3, 1)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt);
+
+        opener.TriggerType = finish.TriggerType = TriggerType.ConditionNg;
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(PlayProblem.NoTrigger, report.Doors.Single().Problem, "Only the extended trigger set has conditions, so the compiler leaves the trigger out.");
+        Assert.AreEqual(0, report.Finishes.Count);
+    }
+
+    [TestMethod]
+    public void ATrngActionThatNamesADoorIsTakenToOpenIt_AndTheCheckSaysSoOnce()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+        TriggerInstance trigger = NgAction(level.West, 3, 3, door);
+
+        // The code bits belong to the triggers of objects, so the bits of the sector do not keep the door shut.
+        trigger.CodeBits = 0b00001;
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+        DoorReach reach = report.Doors.Single();
+
+        Assert.AreEqual(1, reach.OpenedAt);
+        Assert.IsTrue(reach.IsAssumed);
+        Assert.AreSame(trigger, reach.Openers.Single().Trigger);
+        Assert.IsTrue(reach.Openers.Single().IsAssumed);
+        Assert.AreEqual(1, RoomOf(report, level.East).FirstReachedAt, "The room behind the door is judged as if the trigger opened the door.");
+
+        LevelFinding finding = new PlayabilityCheck().Run(level.Level).Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        StringAssert.Contains(finding.Message, "may be opened by a TRNG trigger, a plain trigger with the target type ActionNg in the room 'West' at sector (3, 3)");
+    }
+
+    [TestMethod]
+    public void ATrngTriggerOutOfLarasReachDoesNotOpenItsDoor()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+
+        NgAction(level.East, 4, 2, level.Door());
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.IsNull(reach.OpenedAt);
+        Assert.AreEqual(PlayProblem.TriggerNotReached, reach.Problem);
+    }
+
+    [TestMethod]
+    [DataRow(TriggerType.Trigger, false, DisplayName = "A plain trigger of the same sector opens the door for certain")]
+    [DataRow(TriggerType.Antitrigger, true, DisplayName = "An anti trigger does not, but the action runs")]
+    [DataRow(TriggerType.Dummy, null, DisplayName = "A dummy runs nothing")]
+    public void TheTypeOfTheSectorHoldsForTheObjectTriggersAlone(TriggerType type, bool? isAssumed)
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+
+        level.TriggerFor(door, level.West, 3, 3, type);
+        NgAction(level.West, 3, 3, door).TriggerType = type;
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+
+        Assert.AreEqual(isAssumed is null ? null : 1, reach.OpenedAt);
+        Assert.AreEqual(isAssumed ?? false, reach.IsAssumed);
+    }
+
+    [TestMethod]
+    public void AConditionThatTestsADoorDoesNotOpenIt_AndTheMessageDoesNotSayThatNoTriggerNamesIt()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+
+        level.West.Add(new TriggerInstance(new RectangleInt2(3, 3, 3, 3))
+        {
+            TriggerType = TriggerType.ConditionNg,
+            TargetType = TriggerTargetType.ParameterNg,
+            Target = level.Door(),
+            Timer = new TriggerParameterUshort(26)
+        });
+
+        DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
+        string message = PlayabilityText.Of(reach, TRVersion.Game.TRNG)!.Message;
+
+        Assert.AreEqual(PlayProblem.NoTrigger, reach.Problem);
+        Assert.AreEqual(0, reach.Openers.Count);
+        StringAssert.Contains(message, "stays shut: no trigger opens it. It is named by a condition trigger in the room 'West' at sector (3, 3)");
+    }
+
+    [TestMethod]
+    public void ManyDoorsOfTrngTriggersAreOneFinding()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance door = level.Door();
+        MoveableInstance second = level.Place("DOOR_TYPE1", level.East, 5, 2, 90.0f);
+
+        NgAction(level.West, 3, 3, door);
+        NgAction(level.West, 4, 3, second);
+
+        StringAssert.Contains(new PlayabilityCheck().Run(level.Level).Single().Message, "2 doors may be opened by TRNG triggers that name them: ");
+    }
+
+    [TestMethod]
+    public void ATrngTriggerShowsTheHiddenItemThatItNames()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        MoveableInstance hidden = level.Item("SMALLMEDI_ITEM", level.West, 4, 3);
+        hidden.Invisible = true;
+
+        NgAction(level.West, 3, 3, hidden);
+
+        Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt);
+    }
+
+    [TestMethod]
+    public void AWayThatTheCallerVouchesForLeadsPastAShutDoor_AndADoorSaidToBeOpenIsOpen()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        MoveableInstance item = level.Item("SMALLMEDI_ITEM", level.East, 4, 2);
+        var link = new PlayLink(new RoomCell(level.West.Room, 5, 3), new RoomCell(level.East.Room, 5, 1));
+
+        PlayabilityReport linked = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { Links = [link] });
+
+        Assert.AreEqual(0, linked.Items.Single(reach => reach.Item == item).ReachedAt);
+        Assert.IsNull(linked.Doors.Single().OpenedAt, "The link leads past the door and does not open it.");
+
+        PlayabilityReport open = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { OpenDoors = [door] });
+
+        Assert.AreEqual(0, open.Items.Single().ReachedAt);
+        Assert.AreEqual(0, open.Doors.Single().OpenedAt);
+    }
+
+    [TestMethod]
+    public void WithAFlipMapOnTheFlipRoomIsReadInPlaceOfItsBaseRoom()
+    {
+        Doorway level = Doorway.Build();
+        level.West.Walls(new RectangleInt2(4, 1, 4, 3));
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, 3);
+
+        foreach (Sector sector in Enumerable.Range(1, 3).Select(z => flipped.Room.Sectors[4, z]))
+            sector.Type = SectorType.Floor;
+
+        level.Builder.Build();
+
+        Assert.AreEqual(0, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached, "A wall stands across the room.");
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { FlipMapsOn = new HashSet<int> { 3 } });
+
+        Assert.AreSame(flipped.Room, report.Start?.Room);
+        Assert.AreEqual(RoomOf(report, level.East).Places, RoomOf(report, level.East).Reached);
+        Assert.IsFalse(report.Rooms.Any(room => room.Room == level.West.Room));
+    }
+
+    [TestMethod]
+    public void ARopeAndAMonkeySwingThatLaraGetsToAreToldOnce_UntilALinkStartsThere()
+    {
+        Doorway level = Doorway.Build();
+        level.East.Walls(new RectangleInt2(4, 1, 4, 3)).Flags(new RectangleInt2(1, 1, 3, 1), SectorFlags.Monkey).Flags(new RectangleInt2(5, 1, 6, 1), SectorFlags.Monkey);
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 3072).Flags(new RectangleInt2(2, 2, 4, 2), SectorFlags.Monkey);
+        level.Place("POLEROPE", level.West, 4, 2);
+        level.Place("ROPE", level.East, 6, 3);
+        level.Builder.Build();
+
+        UnfollowedWay[] ways = [.. PlayabilityAnalysis.Run(level.Level).Unfollowed];
+
+        CollectionAssert.AreEquivalent(new[] { (UnfollowedWayKind.Pole, 1), (UnfollowedWayKind.MonkeySwing, 3) }, ways.Select(static way => (way.Kind, way.Sectors)).ToArray(),
+            "Not the rope and the swing behind the wall.");
+
+        var link = new PlayLink(new RoomCell(level.West.Room, 3, 2), new RoomCell(level.West.Room, 5, 2));
+        PlayabilityReport linked = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { Links = [link] });
+
+        Assert.AreEqual(0, linked.Unfollowed.Count);
+        Assert.IsTrue(linked.Reached.ContainsKey(link.To));
+    }
+
+    // The action that activates an object with a timer.
+    private static TriggerInstance NgAction(RoomBuilder room, int x, int z, MoveableInstance target)
+    {
+        return room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z))
+        {
+            TargetType = TriggerTargetType.ActionNg,
+            Target = target,
+            Timer = new TriggerParameterUshort(43),
+            Extra = new TriggerParameterUshort(0)
+        });
+    }
+
+    private static TriggerInstance Trigger(Doorway level, MoveableInstance target)
+        => level.Level.ExistingRooms.SelectMany(static room => room.Triggers).Single(trigger => trigger.Target == target);
+
+    private static uint MoveableId(TRVersion.Game game, string name)
+    {
+        uint? id = TrCatalog.GetItemIndex(game, name, out bool isMoveable);
+        Assert.IsTrue(id.HasValue && isMoveable, name + " is a moveable of the catalog of " + game + ".");
+
+        return id.Value;
+    }
+
+    private static RoomReach RoomOf(PlayabilityReport report, RoomBuilder room)
+        => report.Rooms.Single(reach => reach.Room == room.Room);
+
+    private sealed class Doorway
+    {
+        private Doorway(LevelBuilder builder, RoomBuilder west, RoomBuilder east)
+        {
+            Builder = builder;
+            West = west;
+            East = east;
+        }
+
+        public LevelBuilder Builder { get; }
+
+        public Level Level
+            => Builder.Level;
+
+        public RoomBuilder West { get; }
+
+        public RoomBuilder East { get; }
+
+        public static Doorway Build(bool placeLara = true, TRVersion.Game game = TRVersion.Game.TombEngine)
+        {
+            NgCatalogLoader.EnsureLoaded();
+
+            var builder = new LevelBuilder(game);
+            RoomBuilder west = builder.AddRoom("West", 8, 5);
+            RoomBuilder east = builder.AddRoom("East", 8, 5, new VectorInt3(6, 0, 0));
+            west.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, east.Room);
+
+            var level = new Doorway(builder, west, east);
+
+            if (placeLara)
+                level.Place("LARA", west, 2, 2);
+
+            builder.Build();
+            return level;
+        }
+
+        public MoveableInstance Door()
+            => Place("DOOR_TYPE1", West, 6, 2, 270.0f);
+
+        public MoveableInstance Item(string name, RoomBuilder room, int x, int z)
+            => Place(name, room, x, z);
+
+        public MoveableInstance Place(string name, RoomBuilder room, int x, int z, float rotation = 0.0f, bool inWads = true)
+        {
+            var id = new WadMoveableId(MoveableId(Level.Settings.GameVersion, name));
+
+            if (inWads)
+                InMemoryWad.AddMoveable(Level.Settings, id);
+
+            return room.Add(new MoveableInstance
+            {
+                WadObjectId = id,
+                Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit),
+                RotationY = rotation
+            });
+        }
+
+        public TriggerInstance TriggerFor(ObjectInstance target, RoomBuilder room, int x, int z, TriggerType type = TriggerType.Trigger)
+            => room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z)) { TriggerType = type, TargetType = TriggerTargetType.Object, Target = (ITriggerParameter)target, Timer = new TriggerParameterUshort(0) });
+
+        // A switch on a sector: the switch trigger names the switch, and a plain trigger on the same sector names the door.
+        public MoveableInstance SwitchFor(MoveableInstance door, RoomBuilder room, int x, int z)
+        {
+            MoveableInstance device = Place("SWITCH_TYPE1", room, x, z);
+            TriggerFor(device, room, x, z, TriggerType.Switch);
+            TriggerFor(door, room, x, z);
+            return device;
+        }
+
+        // A hole on a sector: the key trigger names the hole, and a plain trigger on the same sector names the door.
+        public MoveableInstance KeyHoleFor(MoveableInstance door, string hole, RoomBuilder room, int x, int z)
+        {
+            MoveableInstance device = Place(hole, room, x, z);
+            TriggerFor(device, room, x, z, TriggerType.Key);
+            TriggerFor(door, room, x, z);
+            return device;
+        }
+    }
+}

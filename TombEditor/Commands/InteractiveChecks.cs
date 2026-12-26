@@ -1,0 +1,34 @@
+#nullable enable
+
+using TombLib.Utils;
+
+namespace TombEditor.Commands;
+
+/// <summary>The checks that an interactive command makes before it runs. A check that fails tells the user why.</summary>
+internal static class InteractiveChecks
+{
+    /// <summary>Checks that sectors of a room are selected.</summary>
+    /// <param name="editor">The editor whose selection is read.</param>
+    /// <returns><see langword="true"/> when they are; otherwise the user was asked to select some.</returns>
+    public static bool AreSectorsSelected(Editor editor)
+    {
+        if (editor.SelectedRoom is not null && editor.SelectedSectors.Valid)
+            return true;
+
+        editor.SendMessage("Please select a valid group of sectors.", PopupType.Error);
+        return false;
+    }
+
+    /// <summary>Checks that the game version of the level has a feature.</summary>
+    /// <param name="editor">The editor that shows the message.</param>
+    /// <param name="isSupported">Whether the game has the feature.</param>
+    /// <param name="feature">The name of the feature, as the start of the message.</param>
+    /// <returns><paramref name="isSupported"/>.</returns>
+    public static bool IsSupported(Editor editor, bool isSupported, string feature)
+    {
+        if (!isSupported)
+            editor.SendMessage(feature + " is not supported in current game version.", PopupType.Info);
+
+        return isSupported;
+    }
+}

@@ -1,0 +1,49 @@
+using System.IO;
+using TombLib.Scripting.IrisScript.Compilers;
+using TombLib.Scripting.GameFlowScript.Compilers;
+
+namespace TombLib.Tests;
+
+// Path-layout tests: prove the typed path layouts compose the installation-relative directories,
+// using an explicit temporary root.
+[TestClass]
+public class ScriptingPathLayoutTests
+{
+	private string _tempRoot = string.Empty;
+
+	[TestInitialize]
+	public void SetUp()
+	{
+		_tempRoot = Path.Combine(Path.GetTempPath(), "TombScriptingPaths-" + Guid.NewGuid().ToString("N"));
+	}
+
+	[TestCleanup]
+	public void TearDown()
+	{
+		if (Directory.Exists(_tempRoot))
+			Directory.Delete(_tempRoot, recursive: true);
+	}
+
+	[TestMethod]
+	public void IrisScriptCompilerPaths_ComposesCompilerLayout()
+	{
+		var paths = new IrisScriptCompilerPaths(_tempRoot);
+
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE"), paths.TIDEDirectory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC"), paths.InternalNGCDirectory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC", "NG_Center.exe"), paths.NGCExecutable);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC", "VGE"), paths.VGEDirectory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC", "VGE", "Script"), paths.VGEScriptDirectory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TombIDE Library Registration.exe"), paths.LibraryRegistrationExecutable);
+	}
+
+	[TestMethod]
+	public void GameFlowCompilerPaths_ComposesCompilerLayout()
+	{
+		var paths = new GameFlowCompilerPaths(_tempRoot);
+
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE"), paths.TIDEDirectory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "GFL"), paths.GameFlow2Directory);
+		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "GF3"), paths.GameFlow3Directory);
+	}
+}

@@ -1,0 +1,2577 @@
+== TR1 ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 80
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=5 Zmax=6 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=12
+  9: Zmin=5 Zmax=6 Xmin=2 Xmax=3 TrueFloor=-1024 OverlapIndex=13
+  10: Zmin=5 Zmax=6 Xmin=3 Xmax=4 TrueFloor=-1792 OverlapIndex=15
+  11: Zmin=5 Zmax=6 Xmin=4 Xmax=5 TrueFloor=-2560 OverlapIndex=17
+  12: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=18
+  13: Zmin=7 Zmax=8 Xmin=2 Xmax=3 TrueFloor=-1536 OverlapIndex=19
+  14: Zmin=7 Zmax=8 Xmin=3 Xmax=4 TrueFloor=-2560 OverlapIndex=21
+  15: Zmin=7 Zmax=8 Xmin=4 Xmax=5 TrueFloor=-3584 OverlapIndex=23
+  16: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=24
+  17: Zmin=9 Zmax=10 Xmin=2 Xmax=3 TrueFloor=-1792 OverlapIndex=25
+  18: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-3072 OverlapIndex=27
+  19: Zmin=9 Zmax=10 Xmin=4 Xmax=5 TrueFloor=-4352 OverlapIndex=29
+  20: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=30
+  21: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=31
+  22: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=33
+  23: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=35
+  24: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=36
+  25: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=37
+  26: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=39
+  27: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=41
+  28: Zmin=5 Zmax=6 Xmin=15 Xmax=16 TrueFloor=-2560 OverlapIndex=42
+  29: Zmin=5 Zmax=6 Xmin=16 Xmax=17 TrueFloor=-1792 OverlapIndex=43
+  30: Zmin=5 Zmax=6 Xmin=17 Xmax=18 TrueFloor=-1024 OverlapIndex=45
+  31: Zmin=5 Zmax=6 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=47
+  32: Zmin=7 Zmax=8 Xmin=15 Xmax=16 TrueFloor=-3584 OverlapIndex=48
+  33: Zmin=7 Zmax=8 Xmin=16 Xmax=17 TrueFloor=-2560 OverlapIndex=49
+  34: Zmin=7 Zmax=8 Xmin=17 Xmax=18 TrueFloor=-1536 OverlapIndex=51
+  35: Zmin=7 Zmax=8 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=53
+  36: Zmin=9 Zmax=10 Xmin=15 Xmax=16 TrueFloor=-4352 OverlapIndex=54
+  37: Zmin=9 Zmax=10 Xmin=16 Xmax=17 TrueFloor=-3072 OverlapIndex=55
+  38: Zmin=9 Zmax=10 Xmin=17 Xmax=18 TrueFloor=-1792 OverlapIndex=57
+  39: Zmin=9 Zmax=10 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=59
+  40: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=60
+  41: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=61
+  42: Zmin=1 Zmax=2 Xmin=33 Xmax=34 TrueFloor=-256 OverlapIndex=62
+  43: Zmin=1 Zmax=2 Xmin=35 Xmax=36 TrueFloor=-512 OverlapIndex=63
+  44: Zmin=1 Zmax=2 Xmin=37 Xmax=38 TrueFloor=-512 OverlapIndex=64
+  45: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=65
+  46: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=67
+  47: Zmin=2 Zmax=3 Xmin=33 Xmax=34 TrueFloor=-1024 OverlapIndex=69
+  48: Zmin=2 Zmax=3 Xmin=35 Xmax=36 TrueFloor=-1536 OverlapIndex=71
+  49: Zmin=2 Zmax=3 Xmin=37 Xmax=38 TrueFloor=-1792 OverlapIndex=73
+  50: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=75
+  51: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=77
+  52: Zmin=3 Zmax=4 Xmin=33 Xmax=34 TrueFloor=-1792 OverlapIndex=79
+  53: Zmin=3 Zmax=4 Xmin=35 Xmax=36 TrueFloor=-2560 OverlapIndex=81
+  54: Zmin=3 Zmax=4 Xmin=37 Xmax=38 TrueFloor=-3072 OverlapIndex=83
+  55: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=85
+  56: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=86
+  57: Zmin=4 Zmax=5 Xmin=33 Xmax=34 TrueFloor=-2560 OverlapIndex=87
+  58: Zmin=4 Zmax=5 Xmin=35 Xmax=36 TrueFloor=-3584 OverlapIndex=88
+  59: Zmin=4 Zmax=5 Xmin=37 Xmax=38 TrueFloor=-4352 OverlapIndex=89
+  60: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=90
+  61: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=91
+  62: Zmin=1 Zmax=2 Xmin=47 Xmax=48 TrueFloor=-2560 OverlapIndex=92
+  63: Zmin=1 Zmax=2 Xmin=49 Xmax=50 TrueFloor=-3584 OverlapIndex=93
+  64: Zmin=1 Zmax=2 Xmin=51 Xmax=52 TrueFloor=-4352 OverlapIndex=94
+  65: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=95
+  66: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=97
+  67: Zmin=2 Zmax=3 Xmin=47 Xmax=48 TrueFloor=-1792 OverlapIndex=99
+  68: Zmin=2 Zmax=3 Xmin=49 Xmax=50 TrueFloor=-2560 OverlapIndex=101
+  69: Zmin=2 Zmax=3 Xmin=51 Xmax=52 TrueFloor=-3072 OverlapIndex=103
+  70: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=105
+  71: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=107
+  72: Zmin=3 Zmax=4 Xmin=47 Xmax=48 TrueFloor=-1024 OverlapIndex=109
+  73: Zmin=3 Zmax=4 Xmin=49 Xmax=50 TrueFloor=-1536 OverlapIndex=111
+  74: Zmin=3 Zmax=4 Xmin=51 Xmax=52 TrueFloor=-1792 OverlapIndex=113
+  75: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=115
+  76: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=116
+  77: Zmin=4 Zmax=5 Xmin=47 Xmax=48 TrueFloor=-256 OverlapIndex=117
+  78: Zmin=4 Zmax=5 Xmin=49 Xmax=50 TrueFloor=-512 OverlapIndex=118
+  79: Zmin=4 Zmax=5 Xmin=51 Xmax=52 TrueFloor=-512 OverlapIndex=119
+overlaps: 120
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8011
+  25: 0x0010
+  26: 0x8012
+  27: 0x0011
+  28: 0x8013
+  29: 0x8012
+  30: 0x8015
+  31: 0x0014
+  32: 0x8016
+  33: 0x0015
+  34: 0x8017
+  35: 0x8016
+  36: 0x8019
+  37: 0x0018
+  38: 0x801A
+  39: 0x0019
+  40: 0x801B
+  41: 0x801A
+  42: 0x801D
+  43: 0x001C
+  44: 0x801E
+  45: 0x001D
+  46: 0x801F
+  47: 0x801E
+  48: 0x8021
+  49: 0x0020
+  50: 0x8022
+  51: 0x0021
+  52: 0x8023
+  53: 0x8022
+  54: 0x8025
+  55: 0x0024
+  56: 0x8026
+  57: 0x0025
+  58: 0x8027
+  59: 0x8026
+  60: 0x802D
+  61: 0x802E
+  62: 0x802F
+  63: 0x8030
+  64: 0x8031
+  65: 0x0028
+  66: 0x8032
+  67: 0x0029
+  68: 0x8033
+  69: 0x002A
+  70: 0x8034
+  71: 0x002B
+  72: 0x8035
+  73: 0x002C
+  74: 0x8036
+  75: 0x002D
+  76: 0x8037
+  77: 0x002E
+  78: 0x8038
+  79: 0x002F
+  80: 0x8039
+  81: 0x0030
+  82: 0x803A
+  83: 0x0031
+  84: 0x803B
+  85: 0x8032
+  86: 0x8033
+  87: 0x8034
+  88: 0x8035
+  89: 0x8036
+  90: 0x8041
+  91: 0x8042
+  92: 0x8043
+  93: 0x8044
+  94: 0x8045
+  95: 0x003C
+  96: 0x8046
+  97: 0x003D
+  98: 0x8047
+  99: 0x003E
+  100: 0x8048
+  101: 0x003F
+  102: 0x8049
+  103: 0x0040
+  104: 0x804A
+  105: 0x0041
+  106: 0x804B
+  107: 0x0042
+  108: 0x804C
+  109: 0x0043
+  110: 0x804D
+  111: 0x0044
+  112: 0x804E
+  113: 0x0045
+  114: 0x804F
+  115: 0x8046
+  116: 0x8047
+  117: 0x8048
+  118: 0x8049
+  119: 0x804A
+zones: 80
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=3 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=3
+  10: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=5 FlyZone_Normal=3 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=5 FlyZone_Alternate=3
+  11: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=6 FlyZone_Normal=3 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=6 FlyZone_Alternate=3
+  12: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=7 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=7 FlyZone_Alternate=4
+  13: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=8 FlyZone_Normal=4 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=8 FlyZone_Alternate=4
+  14: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=9 FlyZone_Normal=4 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=9 FlyZone_Alternate=4
+  15: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=10 FlyZone_Normal=4 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=10 FlyZone_Alternate=4
+  16: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=11 FlyZone_Normal=5 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=11 FlyZone_Alternate=5
+  17: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=12 FlyZone_Normal=5 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=12 FlyZone_Alternate=5
+  18: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=13 FlyZone_Normal=5 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=13 FlyZone_Alternate=5
+  19: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=14 FlyZone_Normal=5 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=14 FlyZone_Alternate=5
+  20: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  21: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  22: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  23: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  24: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  25: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  26: GroundZone1_Normal=21 GroundZone2_Normal=21 GroundZone3_Normal=21 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=21 GroundZone2_Alternate=21 GroundZone3_Alternate=21 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  27: GroundZone1_Normal=22 GroundZone2_Normal=22 GroundZone3_Normal=22 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=22 GroundZone2_Alternate=22 GroundZone3_Alternate=22 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  28: GroundZone1_Normal=23 GroundZone2_Normal=23 GroundZone3_Normal=23 GroundZone4_Normal=17 FlyZone_Normal=8 GroundZone1_Alternate=23 GroundZone2_Alternate=23 GroundZone3_Alternate=23 GroundZone4_Alternate=17 FlyZone_Alternate=8
+  29: GroundZone1_Normal=24 GroundZone2_Normal=24 GroundZone3_Normal=24 GroundZone4_Normal=18 FlyZone_Normal=8 GroundZone1_Alternate=24 GroundZone2_Alternate=24 GroundZone3_Alternate=24 GroundZone4_Alternate=18 FlyZone_Alternate=8
+  30: GroundZone1_Normal=25 GroundZone2_Normal=25 GroundZone3_Normal=25 GroundZone4_Normal=19 FlyZone_Normal=8 GroundZone1_Alternate=25 GroundZone2_Alternate=25 GroundZone3_Alternate=25 GroundZone4_Alternate=19 FlyZone_Alternate=8
+  31: GroundZone1_Normal=26 GroundZone2_Normal=26 GroundZone3_Normal=26 GroundZone4_Normal=20 FlyZone_Normal=8 GroundZone1_Alternate=26 GroundZone2_Alternate=26 GroundZone3_Alternate=26 GroundZone4_Alternate=20 FlyZone_Alternate=8
+  32: GroundZone1_Normal=27 GroundZone2_Normal=27 GroundZone3_Normal=27 GroundZone4_Normal=21 FlyZone_Normal=9 GroundZone1_Alternate=27 GroundZone2_Alternate=27 GroundZone3_Alternate=27 GroundZone4_Alternate=21 FlyZone_Alternate=9
+  33: GroundZone1_Normal=28 GroundZone2_Normal=28 GroundZone3_Normal=28 GroundZone4_Normal=22 FlyZone_Normal=9 GroundZone1_Alternate=28 GroundZone2_Alternate=28 GroundZone3_Alternate=28 GroundZone4_Alternate=22 FlyZone_Alternate=9
+  34: GroundZone1_Normal=29 GroundZone2_Normal=29 GroundZone3_Normal=29 GroundZone4_Normal=23 FlyZone_Normal=9 GroundZone1_Alternate=29 GroundZone2_Alternate=29 GroundZone3_Alternate=29 GroundZone4_Alternate=23 FlyZone_Alternate=9
+  35: GroundZone1_Normal=30 GroundZone2_Normal=30 GroundZone3_Normal=30 GroundZone4_Normal=24 FlyZone_Normal=9 GroundZone1_Alternate=30 GroundZone2_Alternate=30 GroundZone3_Alternate=30 GroundZone4_Alternate=24 FlyZone_Alternate=9
+  36: GroundZone1_Normal=31 GroundZone2_Normal=31 GroundZone3_Normal=31 GroundZone4_Normal=25 FlyZone_Normal=10 GroundZone1_Alternate=31 GroundZone2_Alternate=31 GroundZone3_Alternate=31 GroundZone4_Alternate=25 FlyZone_Alternate=10
+  37: GroundZone1_Normal=32 GroundZone2_Normal=32 GroundZone3_Normal=32 GroundZone4_Normal=26 FlyZone_Normal=10 GroundZone1_Alternate=32 GroundZone2_Alternate=32 GroundZone3_Alternate=32 GroundZone4_Alternate=26 FlyZone_Alternate=10
+  38: GroundZone1_Normal=33 GroundZone2_Normal=33 GroundZone3_Normal=33 GroundZone4_Normal=27 FlyZone_Normal=10 GroundZone1_Alternate=33 GroundZone2_Alternate=33 GroundZone3_Alternate=33 GroundZone4_Alternate=27 FlyZone_Alternate=10
+  39: GroundZone1_Normal=34 GroundZone2_Normal=34 GroundZone3_Normal=34 GroundZone4_Normal=28 FlyZone_Normal=10 GroundZone1_Alternate=34 GroundZone2_Alternate=34 GroundZone3_Alternate=34 GroundZone4_Alternate=28 FlyZone_Alternate=10
+  40: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  41: GroundZone1_Normal=36 GroundZone2_Normal=36 GroundZone3_Normal=36 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=36 GroundZone2_Alternate=36 GroundZone3_Alternate=36 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  42: GroundZone1_Normal=37 GroundZone2_Normal=37 GroundZone3_Normal=37 GroundZone4_Normal=31 FlyZone_Normal=13 GroundZone1_Alternate=37 GroundZone2_Alternate=37 GroundZone3_Alternate=37 GroundZone4_Alternate=31 FlyZone_Alternate=13
+  43: GroundZone1_Normal=38 GroundZone2_Normal=38 GroundZone3_Normal=38 GroundZone4_Normal=32 FlyZone_Normal=14 GroundZone1_Alternate=38 GroundZone2_Alternate=38 GroundZone3_Alternate=38 GroundZone4_Alternate=32 FlyZone_Alternate=14
+  44: GroundZone1_Normal=39 GroundZone2_Normal=39 GroundZone3_Normal=39 GroundZone4_Normal=33 FlyZone_Normal=15 GroundZone1_Alternate=39 GroundZone2_Alternate=39 GroundZone3_Alternate=39 GroundZone4_Alternate=33 FlyZone_Alternate=15
+  45: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  46: GroundZone1_Normal=40 GroundZone2_Normal=40 GroundZone3_Normal=40 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=40 GroundZone2_Alternate=40 GroundZone3_Alternate=40 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  47: GroundZone1_Normal=41 GroundZone2_Normal=41 GroundZone3_Normal=41 GroundZone4_Normal=34 FlyZone_Normal=13 GroundZone1_Alternate=41 GroundZone2_Alternate=41 GroundZone3_Alternate=41 GroundZone4_Alternate=34 FlyZone_Alternate=13
+  48: GroundZone1_Normal=42 GroundZone2_Normal=42 GroundZone3_Normal=42 GroundZone4_Normal=35 FlyZone_Normal=14 GroundZone1_Alternate=42 GroundZone2_Alternate=42 GroundZone3_Alternate=42 GroundZone4_Alternate=35 FlyZone_Alternate=14
+  49: GroundZone1_Normal=43 GroundZone2_Normal=43 GroundZone3_Normal=43 GroundZone4_Normal=36 FlyZone_Normal=15 GroundZone1_Alternate=43 GroundZone2_Alternate=43 GroundZone3_Alternate=43 GroundZone4_Alternate=36 FlyZone_Alternate=15
+  50: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  51: GroundZone1_Normal=44 GroundZone2_Normal=44 GroundZone3_Normal=44 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=44 GroundZone2_Alternate=44 GroundZone3_Alternate=44 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  52: GroundZone1_Normal=45 GroundZone2_Normal=45 GroundZone3_Normal=45 GroundZone4_Normal=37 FlyZone_Normal=13 GroundZone1_Alternate=45 GroundZone2_Alternate=45 GroundZone3_Alternate=45 GroundZone4_Alternate=37 FlyZone_Alternate=13
+  53: GroundZone1_Normal=46 GroundZone2_Normal=46 GroundZone3_Normal=46 GroundZone4_Normal=38 FlyZone_Normal=14 GroundZone1_Alternate=46 GroundZone2_Alternate=46 GroundZone3_Alternate=46 GroundZone4_Alternate=38 FlyZone_Alternate=14
+  54: GroundZone1_Normal=47 GroundZone2_Normal=47 GroundZone3_Normal=47 GroundZone4_Normal=39 FlyZone_Normal=15 GroundZone1_Alternate=47 GroundZone2_Alternate=47 GroundZone3_Alternate=47 GroundZone4_Alternate=39 FlyZone_Alternate=15
+  55: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  56: GroundZone1_Normal=48 GroundZone2_Normal=48 GroundZone3_Normal=48 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=48 GroundZone2_Alternate=48 GroundZone3_Alternate=48 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  57: GroundZone1_Normal=49 GroundZone2_Normal=49 GroundZone3_Normal=49 GroundZone4_Normal=40 FlyZone_Normal=13 GroundZone1_Alternate=49 GroundZone2_Alternate=49 GroundZone3_Alternate=49 GroundZone4_Alternate=40 FlyZone_Alternate=13
+  58: GroundZone1_Normal=50 GroundZone2_Normal=50 GroundZone3_Normal=50 GroundZone4_Normal=41 FlyZone_Normal=14 GroundZone1_Alternate=50 GroundZone2_Alternate=50 GroundZone3_Alternate=50 GroundZone4_Alternate=41 FlyZone_Alternate=14
+  59: GroundZone1_Normal=51 GroundZone2_Normal=51 GroundZone3_Normal=51 GroundZone4_Normal=42 FlyZone_Normal=15 GroundZone1_Alternate=51 GroundZone2_Alternate=51 GroundZone3_Alternate=51 GroundZone4_Alternate=42 FlyZone_Alternate=15
+  60: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  61: GroundZone1_Normal=53 GroundZone2_Normal=53 GroundZone3_Normal=53 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=53 GroundZone2_Alternate=53 GroundZone3_Alternate=53 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  62: GroundZone1_Normal=54 GroundZone2_Normal=54 GroundZone3_Normal=54 GroundZone4_Normal=45 FlyZone_Normal=18 GroundZone1_Alternate=54 GroundZone2_Alternate=54 GroundZone3_Alternate=54 GroundZone4_Alternate=45 FlyZone_Alternate=18
+  63: GroundZone1_Normal=55 GroundZone2_Normal=55 GroundZone3_Normal=55 GroundZone4_Normal=46 FlyZone_Normal=19 GroundZone1_Alternate=55 GroundZone2_Alternate=55 GroundZone3_Alternate=55 GroundZone4_Alternate=46 FlyZone_Alternate=19
+  64: GroundZone1_Normal=56 GroundZone2_Normal=56 GroundZone3_Normal=56 GroundZone4_Normal=47 FlyZone_Normal=20 GroundZone1_Alternate=56 GroundZone2_Alternate=56 GroundZone3_Alternate=56 GroundZone4_Alternate=47 FlyZone_Alternate=20
+  65: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  66: GroundZone1_Normal=57 GroundZone2_Normal=57 GroundZone3_Normal=57 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=57 GroundZone2_Alternate=57 GroundZone3_Alternate=57 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  67: GroundZone1_Normal=58 GroundZone2_Normal=58 GroundZone3_Normal=58 GroundZone4_Normal=48 FlyZone_Normal=18 GroundZone1_Alternate=58 GroundZone2_Alternate=58 GroundZone3_Alternate=58 GroundZone4_Alternate=48 FlyZone_Alternate=18
+  68: GroundZone1_Normal=59 GroundZone2_Normal=59 GroundZone3_Normal=59 GroundZone4_Normal=49 FlyZone_Normal=19 GroundZone1_Alternate=59 GroundZone2_Alternate=59 GroundZone3_Alternate=59 GroundZone4_Alternate=49 FlyZone_Alternate=19
+  69: GroundZone1_Normal=60 GroundZone2_Normal=60 GroundZone3_Normal=60 GroundZone4_Normal=50 FlyZone_Normal=20 GroundZone1_Alternate=60 GroundZone2_Alternate=60 GroundZone3_Alternate=60 GroundZone4_Alternate=50 FlyZone_Alternate=20
+  70: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  71: GroundZone1_Normal=61 GroundZone2_Normal=61 GroundZone3_Normal=61 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=61 GroundZone2_Alternate=61 GroundZone3_Alternate=61 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  72: GroundZone1_Normal=62 GroundZone2_Normal=62 GroundZone3_Normal=62 GroundZone4_Normal=51 FlyZone_Normal=18 GroundZone1_Alternate=62 GroundZone2_Alternate=62 GroundZone3_Alternate=62 GroundZone4_Alternate=51 FlyZone_Alternate=18
+  73: GroundZone1_Normal=63 GroundZone2_Normal=63 GroundZone3_Normal=63 GroundZone4_Normal=52 FlyZone_Normal=19 GroundZone1_Alternate=63 GroundZone2_Alternate=63 GroundZone3_Alternate=63 GroundZone4_Alternate=52 FlyZone_Alternate=19
+  74: GroundZone1_Normal=64 GroundZone2_Normal=64 GroundZone3_Normal=64 GroundZone4_Normal=53 FlyZone_Normal=20 GroundZone1_Alternate=64 GroundZone2_Alternate=64 GroundZone3_Alternate=64 GroundZone4_Alternate=53 FlyZone_Alternate=20
+  75: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  76: GroundZone1_Normal=65 GroundZone2_Normal=65 GroundZone3_Normal=65 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=65 GroundZone2_Alternate=65 GroundZone3_Alternate=65 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  77: GroundZone1_Normal=66 GroundZone2_Normal=66 GroundZone3_Normal=66 GroundZone4_Normal=54 FlyZone_Normal=18 GroundZone1_Alternate=66 GroundZone2_Alternate=66 GroundZone3_Alternate=66 GroundZone4_Alternate=54 FlyZone_Alternate=18
+  78: GroundZone1_Normal=67 GroundZone2_Normal=67 GroundZone3_Normal=67 GroundZone4_Normal=55 FlyZone_Normal=19 GroundZone1_Alternate=67 GroundZone2_Alternate=67 GroundZone3_Alternate=67 GroundZone4_Alternate=55 FlyZone_Alternate=19
+  79: GroundZone1_Normal=68 GroundZone2_Normal=68 GroundZone3_Normal=68 GroundZone4_Normal=56 FlyZone_Normal=20 GroundZone1_Alternate=68 GroundZone2_Alternate=68 GroundZone3_Alternate=68 GroundZone4_Alternate=56 FlyZone_Alternate=20
+sector boxes:
+  PositiveX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  16  17  18  19   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  36  37  38  39   .
+      .   .   .   .   .   .
+      .  32  33  34  35   .
+      .   .   .   .   .   .
+      .  28  29  30  31   .
+      .   .   .   .   .   .
+      .  24  25  26  27   .
+      .   .   .   .   .   .
+      .  20  21  22  23   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  55   .  56   .  57   .  58   .  59   .
+      .  50   .  51   .  52   .  53   .  54   .
+      .  45   .  46   .  47   .  48   .  49   .
+      .  40   .  41   .  42   .  43   .  44   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  75   .  76   .  77   .  78   .  79   .
+      .  70   .  71   .  72   .  73   .  74   .
+      .  65   .  66   .  67   .  68   .  69   .
+      .  60   .  61   .  62   .  63   .  64   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR2 ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 80
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=5 Zmax=6 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=12
+  9: Zmin=5 Zmax=6 Xmin=2 Xmax=3 TrueFloor=-1024 OverlapIndex=13
+  10: Zmin=5 Zmax=6 Xmin=3 Xmax=4 TrueFloor=-1792 OverlapIndex=15
+  11: Zmin=5 Zmax=6 Xmin=4 Xmax=5 TrueFloor=-2560 OverlapIndex=17
+  12: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=18
+  13: Zmin=7 Zmax=8 Xmin=2 Xmax=3 TrueFloor=-1536 OverlapIndex=19
+  14: Zmin=7 Zmax=8 Xmin=3 Xmax=4 TrueFloor=-2560 OverlapIndex=21
+  15: Zmin=7 Zmax=8 Xmin=4 Xmax=5 TrueFloor=-3584 OverlapIndex=23
+  16: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=24
+  17: Zmin=9 Zmax=10 Xmin=2 Xmax=3 TrueFloor=-1792 OverlapIndex=25
+  18: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-3072 OverlapIndex=27
+  19: Zmin=9 Zmax=10 Xmin=4 Xmax=5 TrueFloor=-4352 OverlapIndex=29
+  20: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=30
+  21: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=31
+  22: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=33
+  23: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=35
+  24: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=36
+  25: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=37
+  26: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=39
+  27: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=41
+  28: Zmin=5 Zmax=6 Xmin=15 Xmax=16 TrueFloor=-2560 OverlapIndex=42
+  29: Zmin=5 Zmax=6 Xmin=16 Xmax=17 TrueFloor=-1792 OverlapIndex=43
+  30: Zmin=5 Zmax=6 Xmin=17 Xmax=18 TrueFloor=-1024 OverlapIndex=45
+  31: Zmin=5 Zmax=6 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=47
+  32: Zmin=7 Zmax=8 Xmin=15 Xmax=16 TrueFloor=-3584 OverlapIndex=48
+  33: Zmin=7 Zmax=8 Xmin=16 Xmax=17 TrueFloor=-2560 OverlapIndex=49
+  34: Zmin=7 Zmax=8 Xmin=17 Xmax=18 TrueFloor=-1536 OverlapIndex=51
+  35: Zmin=7 Zmax=8 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=53
+  36: Zmin=9 Zmax=10 Xmin=15 Xmax=16 TrueFloor=-4352 OverlapIndex=54
+  37: Zmin=9 Zmax=10 Xmin=16 Xmax=17 TrueFloor=-3072 OverlapIndex=55
+  38: Zmin=9 Zmax=10 Xmin=17 Xmax=18 TrueFloor=-1792 OverlapIndex=57
+  39: Zmin=9 Zmax=10 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=59
+  40: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=60
+  41: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=61
+  42: Zmin=1 Zmax=2 Xmin=33 Xmax=34 TrueFloor=-256 OverlapIndex=62
+  43: Zmin=1 Zmax=2 Xmin=35 Xmax=36 TrueFloor=-512 OverlapIndex=63
+  44: Zmin=1 Zmax=2 Xmin=37 Xmax=38 TrueFloor=-512 OverlapIndex=64
+  45: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=65
+  46: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=67
+  47: Zmin=2 Zmax=3 Xmin=33 Xmax=34 TrueFloor=-1024 OverlapIndex=69
+  48: Zmin=2 Zmax=3 Xmin=35 Xmax=36 TrueFloor=-1536 OverlapIndex=71
+  49: Zmin=2 Zmax=3 Xmin=37 Xmax=38 TrueFloor=-1792 OverlapIndex=73
+  50: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=75
+  51: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=77
+  52: Zmin=3 Zmax=4 Xmin=33 Xmax=34 TrueFloor=-1792 OverlapIndex=79
+  53: Zmin=3 Zmax=4 Xmin=35 Xmax=36 TrueFloor=-2560 OverlapIndex=81
+  54: Zmin=3 Zmax=4 Xmin=37 Xmax=38 TrueFloor=-3072 OverlapIndex=83
+  55: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=85
+  56: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=86
+  57: Zmin=4 Zmax=5 Xmin=33 Xmax=34 TrueFloor=-2560 OverlapIndex=87
+  58: Zmin=4 Zmax=5 Xmin=35 Xmax=36 TrueFloor=-3584 OverlapIndex=88
+  59: Zmin=4 Zmax=5 Xmin=37 Xmax=38 TrueFloor=-4352 OverlapIndex=89
+  60: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=90
+  61: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=91
+  62: Zmin=1 Zmax=2 Xmin=47 Xmax=48 TrueFloor=-2560 OverlapIndex=92
+  63: Zmin=1 Zmax=2 Xmin=49 Xmax=50 TrueFloor=-3584 OverlapIndex=93
+  64: Zmin=1 Zmax=2 Xmin=51 Xmax=52 TrueFloor=-4352 OverlapIndex=94
+  65: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=95
+  66: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=97
+  67: Zmin=2 Zmax=3 Xmin=47 Xmax=48 TrueFloor=-1792 OverlapIndex=99
+  68: Zmin=2 Zmax=3 Xmin=49 Xmax=50 TrueFloor=-2560 OverlapIndex=101
+  69: Zmin=2 Zmax=3 Xmin=51 Xmax=52 TrueFloor=-3072 OverlapIndex=103
+  70: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=105
+  71: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=107
+  72: Zmin=3 Zmax=4 Xmin=47 Xmax=48 TrueFloor=-1024 OverlapIndex=109
+  73: Zmin=3 Zmax=4 Xmin=49 Xmax=50 TrueFloor=-1536 OverlapIndex=111
+  74: Zmin=3 Zmax=4 Xmin=51 Xmax=52 TrueFloor=-1792 OverlapIndex=113
+  75: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=115
+  76: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=116
+  77: Zmin=4 Zmax=5 Xmin=47 Xmax=48 TrueFloor=-256 OverlapIndex=117
+  78: Zmin=4 Zmax=5 Xmin=49 Xmax=50 TrueFloor=-512 OverlapIndex=118
+  79: Zmin=4 Zmax=5 Xmin=51 Xmax=52 TrueFloor=-512 OverlapIndex=119
+overlaps: 120
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8011
+  25: 0x0010
+  26: 0x8012
+  27: 0x0011
+  28: 0x8013
+  29: 0x8012
+  30: 0x8015
+  31: 0x0014
+  32: 0x8016
+  33: 0x0015
+  34: 0x8017
+  35: 0x8016
+  36: 0x8019
+  37: 0x0018
+  38: 0x801A
+  39: 0x0019
+  40: 0x801B
+  41: 0x801A
+  42: 0x801D
+  43: 0x001C
+  44: 0x801E
+  45: 0x001D
+  46: 0x801F
+  47: 0x801E
+  48: 0x8021
+  49: 0x0020
+  50: 0x8022
+  51: 0x0021
+  52: 0x8023
+  53: 0x8022
+  54: 0x8025
+  55: 0x0024
+  56: 0x8026
+  57: 0x0025
+  58: 0x8027
+  59: 0x8026
+  60: 0x802D
+  61: 0x802E
+  62: 0x802F
+  63: 0x8030
+  64: 0x8031
+  65: 0x0028
+  66: 0x8032
+  67: 0x0029
+  68: 0x8033
+  69: 0x002A
+  70: 0x8034
+  71: 0x002B
+  72: 0x8035
+  73: 0x002C
+  74: 0x8036
+  75: 0x002D
+  76: 0x8037
+  77: 0x002E
+  78: 0x8038
+  79: 0x002F
+  80: 0x8039
+  81: 0x0030
+  82: 0x803A
+  83: 0x0031
+  84: 0x803B
+  85: 0x8032
+  86: 0x8033
+  87: 0x8034
+  88: 0x8035
+  89: 0x8036
+  90: 0x8041
+  91: 0x8042
+  92: 0x8043
+  93: 0x8044
+  94: 0x8045
+  95: 0x003C
+  96: 0x8046
+  97: 0x003D
+  98: 0x8047
+  99: 0x003E
+  100: 0x8048
+  101: 0x003F
+  102: 0x8049
+  103: 0x0040
+  104: 0x804A
+  105: 0x0041
+  106: 0x804B
+  107: 0x0042
+  108: 0x804C
+  109: 0x0043
+  110: 0x804D
+  111: 0x0044
+  112: 0x804E
+  113: 0x0045
+  114: 0x804F
+  115: 0x8046
+  116: 0x8047
+  117: 0x8048
+  118: 0x8049
+  119: 0x804A
+zones: 80
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=3 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=3
+  10: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=5 FlyZone_Normal=3 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=5 FlyZone_Alternate=3
+  11: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=6 FlyZone_Normal=3 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=6 FlyZone_Alternate=3
+  12: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=7 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=7 FlyZone_Alternate=4
+  13: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=8 FlyZone_Normal=4 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=8 FlyZone_Alternate=4
+  14: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=9 FlyZone_Normal=4 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=9 FlyZone_Alternate=4
+  15: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=10 FlyZone_Normal=4 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=10 FlyZone_Alternate=4
+  16: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=11 FlyZone_Normal=5 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=11 FlyZone_Alternate=5
+  17: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=12 FlyZone_Normal=5 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=12 FlyZone_Alternate=5
+  18: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=13 FlyZone_Normal=5 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=13 FlyZone_Alternate=5
+  19: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=14 FlyZone_Normal=5 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=14 FlyZone_Alternate=5
+  20: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  21: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  22: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  23: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  24: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  25: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  26: GroundZone1_Normal=21 GroundZone2_Normal=21 GroundZone3_Normal=21 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=21 GroundZone2_Alternate=21 GroundZone3_Alternate=21 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  27: GroundZone1_Normal=22 GroundZone2_Normal=22 GroundZone3_Normal=22 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=22 GroundZone2_Alternate=22 GroundZone3_Alternate=22 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  28: GroundZone1_Normal=23 GroundZone2_Normal=23 GroundZone3_Normal=23 GroundZone4_Normal=17 FlyZone_Normal=8 GroundZone1_Alternate=23 GroundZone2_Alternate=23 GroundZone3_Alternate=23 GroundZone4_Alternate=17 FlyZone_Alternate=8
+  29: GroundZone1_Normal=24 GroundZone2_Normal=24 GroundZone3_Normal=24 GroundZone4_Normal=18 FlyZone_Normal=8 GroundZone1_Alternate=24 GroundZone2_Alternate=24 GroundZone3_Alternate=24 GroundZone4_Alternate=18 FlyZone_Alternate=8
+  30: GroundZone1_Normal=25 GroundZone2_Normal=25 GroundZone3_Normal=25 GroundZone4_Normal=19 FlyZone_Normal=8 GroundZone1_Alternate=25 GroundZone2_Alternate=25 GroundZone3_Alternate=25 GroundZone4_Alternate=19 FlyZone_Alternate=8
+  31: GroundZone1_Normal=26 GroundZone2_Normal=26 GroundZone3_Normal=26 GroundZone4_Normal=20 FlyZone_Normal=8 GroundZone1_Alternate=26 GroundZone2_Alternate=26 GroundZone3_Alternate=26 GroundZone4_Alternate=20 FlyZone_Alternate=8
+  32: GroundZone1_Normal=27 GroundZone2_Normal=27 GroundZone3_Normal=27 GroundZone4_Normal=21 FlyZone_Normal=9 GroundZone1_Alternate=27 GroundZone2_Alternate=27 GroundZone3_Alternate=27 GroundZone4_Alternate=21 FlyZone_Alternate=9
+  33: GroundZone1_Normal=28 GroundZone2_Normal=28 GroundZone3_Normal=28 GroundZone4_Normal=22 FlyZone_Normal=9 GroundZone1_Alternate=28 GroundZone2_Alternate=28 GroundZone3_Alternate=28 GroundZone4_Alternate=22 FlyZone_Alternate=9
+  34: GroundZone1_Normal=29 GroundZone2_Normal=29 GroundZone3_Normal=29 GroundZone4_Normal=23 FlyZone_Normal=9 GroundZone1_Alternate=29 GroundZone2_Alternate=29 GroundZone3_Alternate=29 GroundZone4_Alternate=23 FlyZone_Alternate=9
+  35: GroundZone1_Normal=30 GroundZone2_Normal=30 GroundZone3_Normal=30 GroundZone4_Normal=24 FlyZone_Normal=9 GroundZone1_Alternate=30 GroundZone2_Alternate=30 GroundZone3_Alternate=30 GroundZone4_Alternate=24 FlyZone_Alternate=9
+  36: GroundZone1_Normal=31 GroundZone2_Normal=31 GroundZone3_Normal=31 GroundZone4_Normal=25 FlyZone_Normal=10 GroundZone1_Alternate=31 GroundZone2_Alternate=31 GroundZone3_Alternate=31 GroundZone4_Alternate=25 FlyZone_Alternate=10
+  37: GroundZone1_Normal=32 GroundZone2_Normal=32 GroundZone3_Normal=32 GroundZone4_Normal=26 FlyZone_Normal=10 GroundZone1_Alternate=32 GroundZone2_Alternate=32 GroundZone3_Alternate=32 GroundZone4_Alternate=26 FlyZone_Alternate=10
+  38: GroundZone1_Normal=33 GroundZone2_Normal=33 GroundZone3_Normal=33 GroundZone4_Normal=27 FlyZone_Normal=10 GroundZone1_Alternate=33 GroundZone2_Alternate=33 GroundZone3_Alternate=33 GroundZone4_Alternate=27 FlyZone_Alternate=10
+  39: GroundZone1_Normal=34 GroundZone2_Normal=34 GroundZone3_Normal=34 GroundZone4_Normal=28 FlyZone_Normal=10 GroundZone1_Alternate=34 GroundZone2_Alternate=34 GroundZone3_Alternate=34 GroundZone4_Alternate=28 FlyZone_Alternate=10
+  40: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  41: GroundZone1_Normal=36 GroundZone2_Normal=36 GroundZone3_Normal=36 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=36 GroundZone2_Alternate=36 GroundZone3_Alternate=36 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  42: GroundZone1_Normal=37 GroundZone2_Normal=37 GroundZone3_Normal=37 GroundZone4_Normal=31 FlyZone_Normal=13 GroundZone1_Alternate=37 GroundZone2_Alternate=37 GroundZone3_Alternate=37 GroundZone4_Alternate=31 FlyZone_Alternate=13
+  43: GroundZone1_Normal=38 GroundZone2_Normal=38 GroundZone3_Normal=38 GroundZone4_Normal=32 FlyZone_Normal=14 GroundZone1_Alternate=38 GroundZone2_Alternate=38 GroundZone3_Alternate=38 GroundZone4_Alternate=32 FlyZone_Alternate=14
+  44: GroundZone1_Normal=39 GroundZone2_Normal=39 GroundZone3_Normal=39 GroundZone4_Normal=33 FlyZone_Normal=15 GroundZone1_Alternate=39 GroundZone2_Alternate=39 GroundZone3_Alternate=39 GroundZone4_Alternate=33 FlyZone_Alternate=15
+  45: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  46: GroundZone1_Normal=40 GroundZone2_Normal=40 GroundZone3_Normal=40 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=40 GroundZone2_Alternate=40 GroundZone3_Alternate=40 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  47: GroundZone1_Normal=41 GroundZone2_Normal=41 GroundZone3_Normal=41 GroundZone4_Normal=34 FlyZone_Normal=13 GroundZone1_Alternate=41 GroundZone2_Alternate=41 GroundZone3_Alternate=41 GroundZone4_Alternate=34 FlyZone_Alternate=13
+  48: GroundZone1_Normal=42 GroundZone2_Normal=42 GroundZone3_Normal=42 GroundZone4_Normal=35 FlyZone_Normal=14 GroundZone1_Alternate=42 GroundZone2_Alternate=42 GroundZone3_Alternate=42 GroundZone4_Alternate=35 FlyZone_Alternate=14
+  49: GroundZone1_Normal=43 GroundZone2_Normal=43 GroundZone3_Normal=43 GroundZone4_Normal=36 FlyZone_Normal=15 GroundZone1_Alternate=43 GroundZone2_Alternate=43 GroundZone3_Alternate=43 GroundZone4_Alternate=36 FlyZone_Alternate=15
+  50: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  51: GroundZone1_Normal=44 GroundZone2_Normal=44 GroundZone3_Normal=44 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=44 GroundZone2_Alternate=44 GroundZone3_Alternate=44 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  52: GroundZone1_Normal=45 GroundZone2_Normal=45 GroundZone3_Normal=45 GroundZone4_Normal=37 FlyZone_Normal=13 GroundZone1_Alternate=45 GroundZone2_Alternate=45 GroundZone3_Alternate=45 GroundZone4_Alternate=37 FlyZone_Alternate=13
+  53: GroundZone1_Normal=46 GroundZone2_Normal=46 GroundZone3_Normal=46 GroundZone4_Normal=38 FlyZone_Normal=14 GroundZone1_Alternate=46 GroundZone2_Alternate=46 GroundZone3_Alternate=46 GroundZone4_Alternate=38 FlyZone_Alternate=14
+  54: GroundZone1_Normal=47 GroundZone2_Normal=47 GroundZone3_Normal=47 GroundZone4_Normal=39 FlyZone_Normal=15 GroundZone1_Alternate=47 GroundZone2_Alternate=47 GroundZone3_Alternate=47 GroundZone4_Alternate=39 FlyZone_Alternate=15
+  55: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  56: GroundZone1_Normal=48 GroundZone2_Normal=48 GroundZone3_Normal=48 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=48 GroundZone2_Alternate=48 GroundZone3_Alternate=48 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  57: GroundZone1_Normal=49 GroundZone2_Normal=49 GroundZone3_Normal=49 GroundZone4_Normal=40 FlyZone_Normal=13 GroundZone1_Alternate=49 GroundZone2_Alternate=49 GroundZone3_Alternate=49 GroundZone4_Alternate=40 FlyZone_Alternate=13
+  58: GroundZone1_Normal=50 GroundZone2_Normal=50 GroundZone3_Normal=50 GroundZone4_Normal=41 FlyZone_Normal=14 GroundZone1_Alternate=50 GroundZone2_Alternate=50 GroundZone3_Alternate=50 GroundZone4_Alternate=41 FlyZone_Alternate=14
+  59: GroundZone1_Normal=51 GroundZone2_Normal=51 GroundZone3_Normal=51 GroundZone4_Normal=42 FlyZone_Normal=15 GroundZone1_Alternate=51 GroundZone2_Alternate=51 GroundZone3_Alternate=51 GroundZone4_Alternate=42 FlyZone_Alternate=15
+  60: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  61: GroundZone1_Normal=53 GroundZone2_Normal=53 GroundZone3_Normal=53 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=53 GroundZone2_Alternate=53 GroundZone3_Alternate=53 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  62: GroundZone1_Normal=54 GroundZone2_Normal=54 GroundZone3_Normal=54 GroundZone4_Normal=45 FlyZone_Normal=18 GroundZone1_Alternate=54 GroundZone2_Alternate=54 GroundZone3_Alternate=54 GroundZone4_Alternate=45 FlyZone_Alternate=18
+  63: GroundZone1_Normal=55 GroundZone2_Normal=55 GroundZone3_Normal=55 GroundZone4_Normal=46 FlyZone_Normal=19 GroundZone1_Alternate=55 GroundZone2_Alternate=55 GroundZone3_Alternate=55 GroundZone4_Alternate=46 FlyZone_Alternate=19
+  64: GroundZone1_Normal=56 GroundZone2_Normal=56 GroundZone3_Normal=56 GroundZone4_Normal=47 FlyZone_Normal=20 GroundZone1_Alternate=56 GroundZone2_Alternate=56 GroundZone3_Alternate=56 GroundZone4_Alternate=47 FlyZone_Alternate=20
+  65: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  66: GroundZone1_Normal=57 GroundZone2_Normal=57 GroundZone3_Normal=57 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=57 GroundZone2_Alternate=57 GroundZone3_Alternate=57 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  67: GroundZone1_Normal=58 GroundZone2_Normal=58 GroundZone3_Normal=58 GroundZone4_Normal=48 FlyZone_Normal=18 GroundZone1_Alternate=58 GroundZone2_Alternate=58 GroundZone3_Alternate=58 GroundZone4_Alternate=48 FlyZone_Alternate=18
+  68: GroundZone1_Normal=59 GroundZone2_Normal=59 GroundZone3_Normal=59 GroundZone4_Normal=49 FlyZone_Normal=19 GroundZone1_Alternate=59 GroundZone2_Alternate=59 GroundZone3_Alternate=59 GroundZone4_Alternate=49 FlyZone_Alternate=19
+  69: GroundZone1_Normal=60 GroundZone2_Normal=60 GroundZone3_Normal=60 GroundZone4_Normal=50 FlyZone_Normal=20 GroundZone1_Alternate=60 GroundZone2_Alternate=60 GroundZone3_Alternate=60 GroundZone4_Alternate=50 FlyZone_Alternate=20
+  70: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  71: GroundZone1_Normal=61 GroundZone2_Normal=61 GroundZone3_Normal=61 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=61 GroundZone2_Alternate=61 GroundZone3_Alternate=61 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  72: GroundZone1_Normal=62 GroundZone2_Normal=62 GroundZone3_Normal=62 GroundZone4_Normal=51 FlyZone_Normal=18 GroundZone1_Alternate=62 GroundZone2_Alternate=62 GroundZone3_Alternate=62 GroundZone4_Alternate=51 FlyZone_Alternate=18
+  73: GroundZone1_Normal=63 GroundZone2_Normal=63 GroundZone3_Normal=63 GroundZone4_Normal=52 FlyZone_Normal=19 GroundZone1_Alternate=63 GroundZone2_Alternate=63 GroundZone3_Alternate=63 GroundZone4_Alternate=52 FlyZone_Alternate=19
+  74: GroundZone1_Normal=64 GroundZone2_Normal=64 GroundZone3_Normal=64 GroundZone4_Normal=53 FlyZone_Normal=20 GroundZone1_Alternate=64 GroundZone2_Alternate=64 GroundZone3_Alternate=64 GroundZone4_Alternate=53 FlyZone_Alternate=20
+  75: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  76: GroundZone1_Normal=65 GroundZone2_Normal=65 GroundZone3_Normal=65 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=65 GroundZone2_Alternate=65 GroundZone3_Alternate=65 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  77: GroundZone1_Normal=66 GroundZone2_Normal=66 GroundZone3_Normal=66 GroundZone4_Normal=54 FlyZone_Normal=18 GroundZone1_Alternate=66 GroundZone2_Alternate=66 GroundZone3_Alternate=66 GroundZone4_Alternate=54 FlyZone_Alternate=18
+  78: GroundZone1_Normal=67 GroundZone2_Normal=67 GroundZone3_Normal=67 GroundZone4_Normal=55 FlyZone_Normal=19 GroundZone1_Alternate=67 GroundZone2_Alternate=67 GroundZone3_Alternate=67 GroundZone4_Alternate=55 FlyZone_Alternate=19
+  79: GroundZone1_Normal=68 GroundZone2_Normal=68 GroundZone3_Normal=68 GroundZone4_Normal=56 FlyZone_Normal=20 GroundZone1_Alternate=68 GroundZone2_Alternate=68 GroundZone3_Alternate=68 GroundZone4_Alternate=56 FlyZone_Alternate=20
+sector boxes:
+  PositiveX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  16  17  18  19   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  36  37  38  39   .
+      .   .   .   .   .   .
+      .  32  33  34  35   .
+      .   .   .   .   .   .
+      .  28  29  30  31   .
+      .   .   .   .   .   .
+      .  24  25  26  27   .
+      .   .   .   .   .   .
+      .  20  21  22  23   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  55   .  56   .  57   .  58   .  59   .
+      .  50   .  51   .  52   .  53   .  54   .
+      .  45   .  46   .  47   .  48   .  49   .
+      .  40   .  41   .  42   .  43   .  44   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  75   .  76   .  77   .  78   .  79   .
+      .  70   .  71   .  72   .  73   .  74   .
+      .  65   .  66   .  67   .  68   .  69   .
+      .  60   .  61   .  62   .  63   .  64   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR3 ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR4 ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR5 ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR1X ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 80
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=5 Zmax=6 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=12
+  9: Zmin=5 Zmax=6 Xmin=2 Xmax=3 TrueFloor=-1024 OverlapIndex=13
+  10: Zmin=5 Zmax=6 Xmin=3 Xmax=4 TrueFloor=-1792 OverlapIndex=15
+  11: Zmin=5 Zmax=6 Xmin=4 Xmax=5 TrueFloor=-2560 OverlapIndex=17
+  12: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=18
+  13: Zmin=7 Zmax=8 Xmin=2 Xmax=3 TrueFloor=-1536 OverlapIndex=19
+  14: Zmin=7 Zmax=8 Xmin=3 Xmax=4 TrueFloor=-2560 OverlapIndex=21
+  15: Zmin=7 Zmax=8 Xmin=4 Xmax=5 TrueFloor=-3584 OverlapIndex=23
+  16: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=24
+  17: Zmin=9 Zmax=10 Xmin=2 Xmax=3 TrueFloor=-1792 OverlapIndex=25
+  18: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-3072 OverlapIndex=27
+  19: Zmin=9 Zmax=10 Xmin=4 Xmax=5 TrueFloor=-4352 OverlapIndex=29
+  20: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=30
+  21: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=31
+  22: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=33
+  23: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=35
+  24: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=36
+  25: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=37
+  26: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=39
+  27: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=41
+  28: Zmin=5 Zmax=6 Xmin=15 Xmax=16 TrueFloor=-2560 OverlapIndex=42
+  29: Zmin=5 Zmax=6 Xmin=16 Xmax=17 TrueFloor=-1792 OverlapIndex=43
+  30: Zmin=5 Zmax=6 Xmin=17 Xmax=18 TrueFloor=-1024 OverlapIndex=45
+  31: Zmin=5 Zmax=6 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=47
+  32: Zmin=7 Zmax=8 Xmin=15 Xmax=16 TrueFloor=-3584 OverlapIndex=48
+  33: Zmin=7 Zmax=8 Xmin=16 Xmax=17 TrueFloor=-2560 OverlapIndex=49
+  34: Zmin=7 Zmax=8 Xmin=17 Xmax=18 TrueFloor=-1536 OverlapIndex=51
+  35: Zmin=7 Zmax=8 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=53
+  36: Zmin=9 Zmax=10 Xmin=15 Xmax=16 TrueFloor=-4352 OverlapIndex=54
+  37: Zmin=9 Zmax=10 Xmin=16 Xmax=17 TrueFloor=-3072 OverlapIndex=55
+  38: Zmin=9 Zmax=10 Xmin=17 Xmax=18 TrueFloor=-1792 OverlapIndex=57
+  39: Zmin=9 Zmax=10 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=59
+  40: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=60
+  41: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=61
+  42: Zmin=1 Zmax=2 Xmin=33 Xmax=34 TrueFloor=-256 OverlapIndex=62
+  43: Zmin=1 Zmax=2 Xmin=35 Xmax=36 TrueFloor=-512 OverlapIndex=63
+  44: Zmin=1 Zmax=2 Xmin=37 Xmax=38 TrueFloor=-512 OverlapIndex=64
+  45: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=65
+  46: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=67
+  47: Zmin=2 Zmax=3 Xmin=33 Xmax=34 TrueFloor=-1024 OverlapIndex=69
+  48: Zmin=2 Zmax=3 Xmin=35 Xmax=36 TrueFloor=-1536 OverlapIndex=71
+  49: Zmin=2 Zmax=3 Xmin=37 Xmax=38 TrueFloor=-1792 OverlapIndex=73
+  50: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=75
+  51: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=77
+  52: Zmin=3 Zmax=4 Xmin=33 Xmax=34 TrueFloor=-1792 OverlapIndex=79
+  53: Zmin=3 Zmax=4 Xmin=35 Xmax=36 TrueFloor=-2560 OverlapIndex=81
+  54: Zmin=3 Zmax=4 Xmin=37 Xmax=38 TrueFloor=-3072 OverlapIndex=83
+  55: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=85
+  56: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=86
+  57: Zmin=4 Zmax=5 Xmin=33 Xmax=34 TrueFloor=-2560 OverlapIndex=87
+  58: Zmin=4 Zmax=5 Xmin=35 Xmax=36 TrueFloor=-3584 OverlapIndex=88
+  59: Zmin=4 Zmax=5 Xmin=37 Xmax=38 TrueFloor=-4352 OverlapIndex=89
+  60: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=90
+  61: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=91
+  62: Zmin=1 Zmax=2 Xmin=47 Xmax=48 TrueFloor=-2560 OverlapIndex=92
+  63: Zmin=1 Zmax=2 Xmin=49 Xmax=50 TrueFloor=-3584 OverlapIndex=93
+  64: Zmin=1 Zmax=2 Xmin=51 Xmax=52 TrueFloor=-4352 OverlapIndex=94
+  65: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=95
+  66: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=97
+  67: Zmin=2 Zmax=3 Xmin=47 Xmax=48 TrueFloor=-1792 OverlapIndex=99
+  68: Zmin=2 Zmax=3 Xmin=49 Xmax=50 TrueFloor=-2560 OverlapIndex=101
+  69: Zmin=2 Zmax=3 Xmin=51 Xmax=52 TrueFloor=-3072 OverlapIndex=103
+  70: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=105
+  71: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=107
+  72: Zmin=3 Zmax=4 Xmin=47 Xmax=48 TrueFloor=-1024 OverlapIndex=109
+  73: Zmin=3 Zmax=4 Xmin=49 Xmax=50 TrueFloor=-1536 OverlapIndex=111
+  74: Zmin=3 Zmax=4 Xmin=51 Xmax=52 TrueFloor=-1792 OverlapIndex=113
+  75: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=115
+  76: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=116
+  77: Zmin=4 Zmax=5 Xmin=47 Xmax=48 TrueFloor=-256 OverlapIndex=117
+  78: Zmin=4 Zmax=5 Xmin=49 Xmax=50 TrueFloor=-512 OverlapIndex=118
+  79: Zmin=4 Zmax=5 Xmin=51 Xmax=52 TrueFloor=-512 OverlapIndex=119
+overlaps: 120
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8011
+  25: 0x0010
+  26: 0x8012
+  27: 0x0011
+  28: 0x8013
+  29: 0x8012
+  30: 0x8015
+  31: 0x0014
+  32: 0x8016
+  33: 0x0015
+  34: 0x8017
+  35: 0x8016
+  36: 0x8019
+  37: 0x0018
+  38: 0x801A
+  39: 0x0019
+  40: 0x801B
+  41: 0x801A
+  42: 0x801D
+  43: 0x001C
+  44: 0x801E
+  45: 0x001D
+  46: 0x801F
+  47: 0x801E
+  48: 0x8021
+  49: 0x0020
+  50: 0x8022
+  51: 0x0021
+  52: 0x8023
+  53: 0x8022
+  54: 0x8025
+  55: 0x0024
+  56: 0x8026
+  57: 0x0025
+  58: 0x8027
+  59: 0x8026
+  60: 0x802D
+  61: 0x802E
+  62: 0x802F
+  63: 0x8030
+  64: 0x8031
+  65: 0x0028
+  66: 0x8032
+  67: 0x0029
+  68: 0x8033
+  69: 0x002A
+  70: 0x8034
+  71: 0x002B
+  72: 0x8035
+  73: 0x002C
+  74: 0x8036
+  75: 0x002D
+  76: 0x8037
+  77: 0x002E
+  78: 0x8038
+  79: 0x002F
+  80: 0x8039
+  81: 0x0030
+  82: 0x803A
+  83: 0x0031
+  84: 0x803B
+  85: 0x8032
+  86: 0x8033
+  87: 0x8034
+  88: 0x8035
+  89: 0x8036
+  90: 0x8041
+  91: 0x8042
+  92: 0x8043
+  93: 0x8044
+  94: 0x8045
+  95: 0x003C
+  96: 0x8046
+  97: 0x003D
+  98: 0x8047
+  99: 0x003E
+  100: 0x8048
+  101: 0x003F
+  102: 0x8049
+  103: 0x0040
+  104: 0x804A
+  105: 0x0041
+  106: 0x804B
+  107: 0x0042
+  108: 0x804C
+  109: 0x0043
+  110: 0x804D
+  111: 0x0044
+  112: 0x804E
+  113: 0x0045
+  114: 0x804F
+  115: 0x8046
+  116: 0x8047
+  117: 0x8048
+  118: 0x8049
+  119: 0x804A
+zones: 80
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=3 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=3
+  10: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=5 FlyZone_Normal=3 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=5 FlyZone_Alternate=3
+  11: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=6 FlyZone_Normal=3 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=6 FlyZone_Alternate=3
+  12: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=7 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=7 FlyZone_Alternate=4
+  13: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=8 FlyZone_Normal=4 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=8 FlyZone_Alternate=4
+  14: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=9 FlyZone_Normal=4 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=9 FlyZone_Alternate=4
+  15: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=10 FlyZone_Normal=4 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=10 FlyZone_Alternate=4
+  16: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=11 FlyZone_Normal=5 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=11 FlyZone_Alternate=5
+  17: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=12 FlyZone_Normal=5 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=12 FlyZone_Alternate=5
+  18: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=13 FlyZone_Normal=5 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=13 FlyZone_Alternate=5
+  19: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=14 FlyZone_Normal=5 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=14 FlyZone_Alternate=5
+  20: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  21: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  22: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  23: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  24: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  25: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  26: GroundZone1_Normal=21 GroundZone2_Normal=21 GroundZone3_Normal=21 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=21 GroundZone2_Alternate=21 GroundZone3_Alternate=21 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  27: GroundZone1_Normal=22 GroundZone2_Normal=22 GroundZone3_Normal=22 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=22 GroundZone2_Alternate=22 GroundZone3_Alternate=22 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  28: GroundZone1_Normal=23 GroundZone2_Normal=23 GroundZone3_Normal=23 GroundZone4_Normal=17 FlyZone_Normal=8 GroundZone1_Alternate=23 GroundZone2_Alternate=23 GroundZone3_Alternate=23 GroundZone4_Alternate=17 FlyZone_Alternate=8
+  29: GroundZone1_Normal=24 GroundZone2_Normal=24 GroundZone3_Normal=24 GroundZone4_Normal=18 FlyZone_Normal=8 GroundZone1_Alternate=24 GroundZone2_Alternate=24 GroundZone3_Alternate=24 GroundZone4_Alternate=18 FlyZone_Alternate=8
+  30: GroundZone1_Normal=25 GroundZone2_Normal=25 GroundZone3_Normal=25 GroundZone4_Normal=19 FlyZone_Normal=8 GroundZone1_Alternate=25 GroundZone2_Alternate=25 GroundZone3_Alternate=25 GroundZone4_Alternate=19 FlyZone_Alternate=8
+  31: GroundZone1_Normal=26 GroundZone2_Normal=26 GroundZone3_Normal=26 GroundZone4_Normal=20 FlyZone_Normal=8 GroundZone1_Alternate=26 GroundZone2_Alternate=26 GroundZone3_Alternate=26 GroundZone4_Alternate=20 FlyZone_Alternate=8
+  32: GroundZone1_Normal=27 GroundZone2_Normal=27 GroundZone3_Normal=27 GroundZone4_Normal=21 FlyZone_Normal=9 GroundZone1_Alternate=27 GroundZone2_Alternate=27 GroundZone3_Alternate=27 GroundZone4_Alternate=21 FlyZone_Alternate=9
+  33: GroundZone1_Normal=28 GroundZone2_Normal=28 GroundZone3_Normal=28 GroundZone4_Normal=22 FlyZone_Normal=9 GroundZone1_Alternate=28 GroundZone2_Alternate=28 GroundZone3_Alternate=28 GroundZone4_Alternate=22 FlyZone_Alternate=9
+  34: GroundZone1_Normal=29 GroundZone2_Normal=29 GroundZone3_Normal=29 GroundZone4_Normal=23 FlyZone_Normal=9 GroundZone1_Alternate=29 GroundZone2_Alternate=29 GroundZone3_Alternate=29 GroundZone4_Alternate=23 FlyZone_Alternate=9
+  35: GroundZone1_Normal=30 GroundZone2_Normal=30 GroundZone3_Normal=30 GroundZone4_Normal=24 FlyZone_Normal=9 GroundZone1_Alternate=30 GroundZone2_Alternate=30 GroundZone3_Alternate=30 GroundZone4_Alternate=24 FlyZone_Alternate=9
+  36: GroundZone1_Normal=31 GroundZone2_Normal=31 GroundZone3_Normal=31 GroundZone4_Normal=25 FlyZone_Normal=10 GroundZone1_Alternate=31 GroundZone2_Alternate=31 GroundZone3_Alternate=31 GroundZone4_Alternate=25 FlyZone_Alternate=10
+  37: GroundZone1_Normal=32 GroundZone2_Normal=32 GroundZone3_Normal=32 GroundZone4_Normal=26 FlyZone_Normal=10 GroundZone1_Alternate=32 GroundZone2_Alternate=32 GroundZone3_Alternate=32 GroundZone4_Alternate=26 FlyZone_Alternate=10
+  38: GroundZone1_Normal=33 GroundZone2_Normal=33 GroundZone3_Normal=33 GroundZone4_Normal=27 FlyZone_Normal=10 GroundZone1_Alternate=33 GroundZone2_Alternate=33 GroundZone3_Alternate=33 GroundZone4_Alternate=27 FlyZone_Alternate=10
+  39: GroundZone1_Normal=34 GroundZone2_Normal=34 GroundZone3_Normal=34 GroundZone4_Normal=28 FlyZone_Normal=10 GroundZone1_Alternate=34 GroundZone2_Alternate=34 GroundZone3_Alternate=34 GroundZone4_Alternate=28 FlyZone_Alternate=10
+  40: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  41: GroundZone1_Normal=36 GroundZone2_Normal=36 GroundZone3_Normal=36 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=36 GroundZone2_Alternate=36 GroundZone3_Alternate=36 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  42: GroundZone1_Normal=37 GroundZone2_Normal=37 GroundZone3_Normal=37 GroundZone4_Normal=31 FlyZone_Normal=13 GroundZone1_Alternate=37 GroundZone2_Alternate=37 GroundZone3_Alternate=37 GroundZone4_Alternate=31 FlyZone_Alternate=13
+  43: GroundZone1_Normal=38 GroundZone2_Normal=38 GroundZone3_Normal=38 GroundZone4_Normal=32 FlyZone_Normal=14 GroundZone1_Alternate=38 GroundZone2_Alternate=38 GroundZone3_Alternate=38 GroundZone4_Alternate=32 FlyZone_Alternate=14
+  44: GroundZone1_Normal=39 GroundZone2_Normal=39 GroundZone3_Normal=39 GroundZone4_Normal=33 FlyZone_Normal=15 GroundZone1_Alternate=39 GroundZone2_Alternate=39 GroundZone3_Alternate=39 GroundZone4_Alternate=33 FlyZone_Alternate=15
+  45: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  46: GroundZone1_Normal=40 GroundZone2_Normal=40 GroundZone3_Normal=40 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=40 GroundZone2_Alternate=40 GroundZone3_Alternate=40 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  47: GroundZone1_Normal=41 GroundZone2_Normal=41 GroundZone3_Normal=41 GroundZone4_Normal=34 FlyZone_Normal=13 GroundZone1_Alternate=41 GroundZone2_Alternate=41 GroundZone3_Alternate=41 GroundZone4_Alternate=34 FlyZone_Alternate=13
+  48: GroundZone1_Normal=42 GroundZone2_Normal=42 GroundZone3_Normal=42 GroundZone4_Normal=35 FlyZone_Normal=14 GroundZone1_Alternate=42 GroundZone2_Alternate=42 GroundZone3_Alternate=42 GroundZone4_Alternate=35 FlyZone_Alternate=14
+  49: GroundZone1_Normal=43 GroundZone2_Normal=43 GroundZone3_Normal=43 GroundZone4_Normal=36 FlyZone_Normal=15 GroundZone1_Alternate=43 GroundZone2_Alternate=43 GroundZone3_Alternate=43 GroundZone4_Alternate=36 FlyZone_Alternate=15
+  50: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  51: GroundZone1_Normal=44 GroundZone2_Normal=44 GroundZone3_Normal=44 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=44 GroundZone2_Alternate=44 GroundZone3_Alternate=44 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  52: GroundZone1_Normal=45 GroundZone2_Normal=45 GroundZone3_Normal=45 GroundZone4_Normal=37 FlyZone_Normal=13 GroundZone1_Alternate=45 GroundZone2_Alternate=45 GroundZone3_Alternate=45 GroundZone4_Alternate=37 FlyZone_Alternate=13
+  53: GroundZone1_Normal=46 GroundZone2_Normal=46 GroundZone3_Normal=46 GroundZone4_Normal=38 FlyZone_Normal=14 GroundZone1_Alternate=46 GroundZone2_Alternate=46 GroundZone3_Alternate=46 GroundZone4_Alternate=38 FlyZone_Alternate=14
+  54: GroundZone1_Normal=47 GroundZone2_Normal=47 GroundZone3_Normal=47 GroundZone4_Normal=39 FlyZone_Normal=15 GroundZone1_Alternate=47 GroundZone2_Alternate=47 GroundZone3_Alternate=47 GroundZone4_Alternate=39 FlyZone_Alternate=15
+  55: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  56: GroundZone1_Normal=48 GroundZone2_Normal=48 GroundZone3_Normal=48 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=48 GroundZone2_Alternate=48 GroundZone3_Alternate=48 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  57: GroundZone1_Normal=49 GroundZone2_Normal=49 GroundZone3_Normal=49 GroundZone4_Normal=40 FlyZone_Normal=13 GroundZone1_Alternate=49 GroundZone2_Alternate=49 GroundZone3_Alternate=49 GroundZone4_Alternate=40 FlyZone_Alternate=13
+  58: GroundZone1_Normal=50 GroundZone2_Normal=50 GroundZone3_Normal=50 GroundZone4_Normal=41 FlyZone_Normal=14 GroundZone1_Alternate=50 GroundZone2_Alternate=50 GroundZone3_Alternate=50 GroundZone4_Alternate=41 FlyZone_Alternate=14
+  59: GroundZone1_Normal=51 GroundZone2_Normal=51 GroundZone3_Normal=51 GroundZone4_Normal=42 FlyZone_Normal=15 GroundZone1_Alternate=51 GroundZone2_Alternate=51 GroundZone3_Alternate=51 GroundZone4_Alternate=42 FlyZone_Alternate=15
+  60: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  61: GroundZone1_Normal=53 GroundZone2_Normal=53 GroundZone3_Normal=53 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=53 GroundZone2_Alternate=53 GroundZone3_Alternate=53 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  62: GroundZone1_Normal=54 GroundZone2_Normal=54 GroundZone3_Normal=54 GroundZone4_Normal=45 FlyZone_Normal=18 GroundZone1_Alternate=54 GroundZone2_Alternate=54 GroundZone3_Alternate=54 GroundZone4_Alternate=45 FlyZone_Alternate=18
+  63: GroundZone1_Normal=55 GroundZone2_Normal=55 GroundZone3_Normal=55 GroundZone4_Normal=46 FlyZone_Normal=19 GroundZone1_Alternate=55 GroundZone2_Alternate=55 GroundZone3_Alternate=55 GroundZone4_Alternate=46 FlyZone_Alternate=19
+  64: GroundZone1_Normal=56 GroundZone2_Normal=56 GroundZone3_Normal=56 GroundZone4_Normal=47 FlyZone_Normal=20 GroundZone1_Alternate=56 GroundZone2_Alternate=56 GroundZone3_Alternate=56 GroundZone4_Alternate=47 FlyZone_Alternate=20
+  65: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  66: GroundZone1_Normal=57 GroundZone2_Normal=57 GroundZone3_Normal=57 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=57 GroundZone2_Alternate=57 GroundZone3_Alternate=57 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  67: GroundZone1_Normal=58 GroundZone2_Normal=58 GroundZone3_Normal=58 GroundZone4_Normal=48 FlyZone_Normal=18 GroundZone1_Alternate=58 GroundZone2_Alternate=58 GroundZone3_Alternate=58 GroundZone4_Alternate=48 FlyZone_Alternate=18
+  68: GroundZone1_Normal=59 GroundZone2_Normal=59 GroundZone3_Normal=59 GroundZone4_Normal=49 FlyZone_Normal=19 GroundZone1_Alternate=59 GroundZone2_Alternate=59 GroundZone3_Alternate=59 GroundZone4_Alternate=49 FlyZone_Alternate=19
+  69: GroundZone1_Normal=60 GroundZone2_Normal=60 GroundZone3_Normal=60 GroundZone4_Normal=50 FlyZone_Normal=20 GroundZone1_Alternate=60 GroundZone2_Alternate=60 GroundZone3_Alternate=60 GroundZone4_Alternate=50 FlyZone_Alternate=20
+  70: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  71: GroundZone1_Normal=61 GroundZone2_Normal=61 GroundZone3_Normal=61 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=61 GroundZone2_Alternate=61 GroundZone3_Alternate=61 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  72: GroundZone1_Normal=62 GroundZone2_Normal=62 GroundZone3_Normal=62 GroundZone4_Normal=51 FlyZone_Normal=18 GroundZone1_Alternate=62 GroundZone2_Alternate=62 GroundZone3_Alternate=62 GroundZone4_Alternate=51 FlyZone_Alternate=18
+  73: GroundZone1_Normal=63 GroundZone2_Normal=63 GroundZone3_Normal=63 GroundZone4_Normal=52 FlyZone_Normal=19 GroundZone1_Alternate=63 GroundZone2_Alternate=63 GroundZone3_Alternate=63 GroundZone4_Alternate=52 FlyZone_Alternate=19
+  74: GroundZone1_Normal=64 GroundZone2_Normal=64 GroundZone3_Normal=64 GroundZone4_Normal=53 FlyZone_Normal=20 GroundZone1_Alternate=64 GroundZone2_Alternate=64 GroundZone3_Alternate=64 GroundZone4_Alternate=53 FlyZone_Alternate=20
+  75: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  76: GroundZone1_Normal=65 GroundZone2_Normal=65 GroundZone3_Normal=65 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=65 GroundZone2_Alternate=65 GroundZone3_Alternate=65 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  77: GroundZone1_Normal=66 GroundZone2_Normal=66 GroundZone3_Normal=66 GroundZone4_Normal=54 FlyZone_Normal=18 GroundZone1_Alternate=66 GroundZone2_Alternate=66 GroundZone3_Alternate=66 GroundZone4_Alternate=54 FlyZone_Alternate=18
+  78: GroundZone1_Normal=67 GroundZone2_Normal=67 GroundZone3_Normal=67 GroundZone4_Normal=55 FlyZone_Normal=19 GroundZone1_Alternate=67 GroundZone2_Alternate=67 GroundZone3_Alternate=67 GroundZone4_Alternate=55 FlyZone_Alternate=19
+  79: GroundZone1_Normal=68 GroundZone2_Normal=68 GroundZone3_Normal=68 GroundZone4_Normal=56 FlyZone_Normal=20 GroundZone1_Alternate=68 GroundZone2_Alternate=68 GroundZone3_Alternate=68 GroundZone4_Alternate=56 FlyZone_Alternate=20
+sector boxes:
+  PositiveX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  16  17  18  19   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  36  37  38  39   .
+      .   .   .   .   .   .
+      .  32  33  34  35   .
+      .   .   .   .   .   .
+      .  28  29  30  31   .
+      .   .   .   .   .   .
+      .  24  25  26  27   .
+      .   .   .   .   .   .
+      .  20  21  22  23   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  55   .  56   .  57   .  58   .  59   .
+      .  50   .  51   .  52   .  53   .  54   .
+      .  45   .  46   .  47   .  48   .  49   .
+      .  40   .  41   .  42   .  43   .  44   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  75   .  76   .  77   .  78   .  79   .
+      .  70   .  71   .  72   .  73   .  74   .
+      .  65   .  66   .  67   .  68   .  69   .
+      .  60   .  61   .  62   .  63   .  64   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR2X ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 80
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=5 Zmax=6 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=12
+  9: Zmin=5 Zmax=6 Xmin=2 Xmax=3 TrueFloor=-1024 OverlapIndex=13
+  10: Zmin=5 Zmax=6 Xmin=3 Xmax=4 TrueFloor=-1792 OverlapIndex=15
+  11: Zmin=5 Zmax=6 Xmin=4 Xmax=5 TrueFloor=-2560 OverlapIndex=17
+  12: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=18
+  13: Zmin=7 Zmax=8 Xmin=2 Xmax=3 TrueFloor=-1536 OverlapIndex=19
+  14: Zmin=7 Zmax=8 Xmin=3 Xmax=4 TrueFloor=-2560 OverlapIndex=21
+  15: Zmin=7 Zmax=8 Xmin=4 Xmax=5 TrueFloor=-3584 OverlapIndex=23
+  16: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=24
+  17: Zmin=9 Zmax=10 Xmin=2 Xmax=3 TrueFloor=-1792 OverlapIndex=25
+  18: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-3072 OverlapIndex=27
+  19: Zmin=9 Zmax=10 Xmin=4 Xmax=5 TrueFloor=-4352 OverlapIndex=29
+  20: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=30
+  21: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=31
+  22: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=33
+  23: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=35
+  24: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=36
+  25: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=37
+  26: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=39
+  27: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=41
+  28: Zmin=5 Zmax=6 Xmin=15 Xmax=16 TrueFloor=-2560 OverlapIndex=42
+  29: Zmin=5 Zmax=6 Xmin=16 Xmax=17 TrueFloor=-1792 OverlapIndex=43
+  30: Zmin=5 Zmax=6 Xmin=17 Xmax=18 TrueFloor=-1024 OverlapIndex=45
+  31: Zmin=5 Zmax=6 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=47
+  32: Zmin=7 Zmax=8 Xmin=15 Xmax=16 TrueFloor=-3584 OverlapIndex=48
+  33: Zmin=7 Zmax=8 Xmin=16 Xmax=17 TrueFloor=-2560 OverlapIndex=49
+  34: Zmin=7 Zmax=8 Xmin=17 Xmax=18 TrueFloor=-1536 OverlapIndex=51
+  35: Zmin=7 Zmax=8 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=53
+  36: Zmin=9 Zmax=10 Xmin=15 Xmax=16 TrueFloor=-4352 OverlapIndex=54
+  37: Zmin=9 Zmax=10 Xmin=16 Xmax=17 TrueFloor=-3072 OverlapIndex=55
+  38: Zmin=9 Zmax=10 Xmin=17 Xmax=18 TrueFloor=-1792 OverlapIndex=57
+  39: Zmin=9 Zmax=10 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=59
+  40: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=60
+  41: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=61
+  42: Zmin=1 Zmax=2 Xmin=33 Xmax=34 TrueFloor=-256 OverlapIndex=62
+  43: Zmin=1 Zmax=2 Xmin=35 Xmax=36 TrueFloor=-512 OverlapIndex=63
+  44: Zmin=1 Zmax=2 Xmin=37 Xmax=38 TrueFloor=-512 OverlapIndex=64
+  45: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=65
+  46: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=67
+  47: Zmin=2 Zmax=3 Xmin=33 Xmax=34 TrueFloor=-1024 OverlapIndex=69
+  48: Zmin=2 Zmax=3 Xmin=35 Xmax=36 TrueFloor=-1536 OverlapIndex=71
+  49: Zmin=2 Zmax=3 Xmin=37 Xmax=38 TrueFloor=-1792 OverlapIndex=73
+  50: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=75
+  51: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=77
+  52: Zmin=3 Zmax=4 Xmin=33 Xmax=34 TrueFloor=-1792 OverlapIndex=79
+  53: Zmin=3 Zmax=4 Xmin=35 Xmax=36 TrueFloor=-2560 OverlapIndex=81
+  54: Zmin=3 Zmax=4 Xmin=37 Xmax=38 TrueFloor=-3072 OverlapIndex=83
+  55: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=85
+  56: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=86
+  57: Zmin=4 Zmax=5 Xmin=33 Xmax=34 TrueFloor=-2560 OverlapIndex=87
+  58: Zmin=4 Zmax=5 Xmin=35 Xmax=36 TrueFloor=-3584 OverlapIndex=88
+  59: Zmin=4 Zmax=5 Xmin=37 Xmax=38 TrueFloor=-4352 OverlapIndex=89
+  60: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=90
+  61: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=91
+  62: Zmin=1 Zmax=2 Xmin=47 Xmax=48 TrueFloor=-2560 OverlapIndex=92
+  63: Zmin=1 Zmax=2 Xmin=49 Xmax=50 TrueFloor=-3584 OverlapIndex=93
+  64: Zmin=1 Zmax=2 Xmin=51 Xmax=52 TrueFloor=-4352 OverlapIndex=94
+  65: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=95
+  66: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=97
+  67: Zmin=2 Zmax=3 Xmin=47 Xmax=48 TrueFloor=-1792 OverlapIndex=99
+  68: Zmin=2 Zmax=3 Xmin=49 Xmax=50 TrueFloor=-2560 OverlapIndex=101
+  69: Zmin=2 Zmax=3 Xmin=51 Xmax=52 TrueFloor=-3072 OverlapIndex=103
+  70: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=105
+  71: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=107
+  72: Zmin=3 Zmax=4 Xmin=47 Xmax=48 TrueFloor=-1024 OverlapIndex=109
+  73: Zmin=3 Zmax=4 Xmin=49 Xmax=50 TrueFloor=-1536 OverlapIndex=111
+  74: Zmin=3 Zmax=4 Xmin=51 Xmax=52 TrueFloor=-1792 OverlapIndex=113
+  75: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=115
+  76: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=116
+  77: Zmin=4 Zmax=5 Xmin=47 Xmax=48 TrueFloor=-256 OverlapIndex=117
+  78: Zmin=4 Zmax=5 Xmin=49 Xmax=50 TrueFloor=-512 OverlapIndex=118
+  79: Zmin=4 Zmax=5 Xmin=51 Xmax=52 TrueFloor=-512 OverlapIndex=119
+overlaps: 120
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8011
+  25: 0x0010
+  26: 0x8012
+  27: 0x0011
+  28: 0x8013
+  29: 0x8012
+  30: 0x8015
+  31: 0x0014
+  32: 0x8016
+  33: 0x0015
+  34: 0x8017
+  35: 0x8016
+  36: 0x8019
+  37: 0x0018
+  38: 0x801A
+  39: 0x0019
+  40: 0x801B
+  41: 0x801A
+  42: 0x801D
+  43: 0x001C
+  44: 0x801E
+  45: 0x001D
+  46: 0x801F
+  47: 0x801E
+  48: 0x8021
+  49: 0x0020
+  50: 0x8022
+  51: 0x0021
+  52: 0x8023
+  53: 0x8022
+  54: 0x8025
+  55: 0x0024
+  56: 0x8026
+  57: 0x0025
+  58: 0x8027
+  59: 0x8026
+  60: 0x802D
+  61: 0x802E
+  62: 0x802F
+  63: 0x8030
+  64: 0x8031
+  65: 0x0028
+  66: 0x8032
+  67: 0x0029
+  68: 0x8033
+  69: 0x002A
+  70: 0x8034
+  71: 0x002B
+  72: 0x8035
+  73: 0x002C
+  74: 0x8036
+  75: 0x002D
+  76: 0x8037
+  77: 0x002E
+  78: 0x8038
+  79: 0x002F
+  80: 0x8039
+  81: 0x0030
+  82: 0x803A
+  83: 0x0031
+  84: 0x803B
+  85: 0x8032
+  86: 0x8033
+  87: 0x8034
+  88: 0x8035
+  89: 0x8036
+  90: 0x8041
+  91: 0x8042
+  92: 0x8043
+  93: 0x8044
+  94: 0x8045
+  95: 0x003C
+  96: 0x8046
+  97: 0x003D
+  98: 0x8047
+  99: 0x003E
+  100: 0x8048
+  101: 0x003F
+  102: 0x8049
+  103: 0x0040
+  104: 0x804A
+  105: 0x0041
+  106: 0x804B
+  107: 0x0042
+  108: 0x804C
+  109: 0x0043
+  110: 0x804D
+  111: 0x0044
+  112: 0x804E
+  113: 0x0045
+  114: 0x804F
+  115: 0x8046
+  116: 0x8047
+  117: 0x8048
+  118: 0x8049
+  119: 0x804A
+zones: 80
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=3 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=3
+  10: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=5 FlyZone_Normal=3 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=5 FlyZone_Alternate=3
+  11: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=6 FlyZone_Normal=3 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=6 FlyZone_Alternate=3
+  12: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=7 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=7 FlyZone_Alternate=4
+  13: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=8 FlyZone_Normal=4 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=8 FlyZone_Alternate=4
+  14: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=9 FlyZone_Normal=4 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=9 FlyZone_Alternate=4
+  15: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=10 FlyZone_Normal=4 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=10 FlyZone_Alternate=4
+  16: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=11 FlyZone_Normal=5 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=11 FlyZone_Alternate=5
+  17: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=12 FlyZone_Normal=5 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=12 FlyZone_Alternate=5
+  18: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=13 FlyZone_Normal=5 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=13 FlyZone_Alternate=5
+  19: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=14 FlyZone_Normal=5 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=14 FlyZone_Alternate=5
+  20: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  21: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  22: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  23: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=15 FlyZone_Normal=6 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=15 FlyZone_Alternate=6
+  24: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  25: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  26: GroundZone1_Normal=21 GroundZone2_Normal=21 GroundZone3_Normal=21 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=21 GroundZone2_Alternate=21 GroundZone3_Alternate=21 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  27: GroundZone1_Normal=22 GroundZone2_Normal=22 GroundZone3_Normal=22 GroundZone4_Normal=16 FlyZone_Normal=7 GroundZone1_Alternate=22 GroundZone2_Alternate=22 GroundZone3_Alternate=22 GroundZone4_Alternate=16 FlyZone_Alternate=7
+  28: GroundZone1_Normal=23 GroundZone2_Normal=23 GroundZone3_Normal=23 GroundZone4_Normal=17 FlyZone_Normal=8 GroundZone1_Alternate=23 GroundZone2_Alternate=23 GroundZone3_Alternate=23 GroundZone4_Alternate=17 FlyZone_Alternate=8
+  29: GroundZone1_Normal=24 GroundZone2_Normal=24 GroundZone3_Normal=24 GroundZone4_Normal=18 FlyZone_Normal=8 GroundZone1_Alternate=24 GroundZone2_Alternate=24 GroundZone3_Alternate=24 GroundZone4_Alternate=18 FlyZone_Alternate=8
+  30: GroundZone1_Normal=25 GroundZone2_Normal=25 GroundZone3_Normal=25 GroundZone4_Normal=19 FlyZone_Normal=8 GroundZone1_Alternate=25 GroundZone2_Alternate=25 GroundZone3_Alternate=25 GroundZone4_Alternate=19 FlyZone_Alternate=8
+  31: GroundZone1_Normal=26 GroundZone2_Normal=26 GroundZone3_Normal=26 GroundZone4_Normal=20 FlyZone_Normal=8 GroundZone1_Alternate=26 GroundZone2_Alternate=26 GroundZone3_Alternate=26 GroundZone4_Alternate=20 FlyZone_Alternate=8
+  32: GroundZone1_Normal=27 GroundZone2_Normal=27 GroundZone3_Normal=27 GroundZone4_Normal=21 FlyZone_Normal=9 GroundZone1_Alternate=27 GroundZone2_Alternate=27 GroundZone3_Alternate=27 GroundZone4_Alternate=21 FlyZone_Alternate=9
+  33: GroundZone1_Normal=28 GroundZone2_Normal=28 GroundZone3_Normal=28 GroundZone4_Normal=22 FlyZone_Normal=9 GroundZone1_Alternate=28 GroundZone2_Alternate=28 GroundZone3_Alternate=28 GroundZone4_Alternate=22 FlyZone_Alternate=9
+  34: GroundZone1_Normal=29 GroundZone2_Normal=29 GroundZone3_Normal=29 GroundZone4_Normal=23 FlyZone_Normal=9 GroundZone1_Alternate=29 GroundZone2_Alternate=29 GroundZone3_Alternate=29 GroundZone4_Alternate=23 FlyZone_Alternate=9
+  35: GroundZone1_Normal=30 GroundZone2_Normal=30 GroundZone3_Normal=30 GroundZone4_Normal=24 FlyZone_Normal=9 GroundZone1_Alternate=30 GroundZone2_Alternate=30 GroundZone3_Alternate=30 GroundZone4_Alternate=24 FlyZone_Alternate=9
+  36: GroundZone1_Normal=31 GroundZone2_Normal=31 GroundZone3_Normal=31 GroundZone4_Normal=25 FlyZone_Normal=10 GroundZone1_Alternate=31 GroundZone2_Alternate=31 GroundZone3_Alternate=31 GroundZone4_Alternate=25 FlyZone_Alternate=10
+  37: GroundZone1_Normal=32 GroundZone2_Normal=32 GroundZone3_Normal=32 GroundZone4_Normal=26 FlyZone_Normal=10 GroundZone1_Alternate=32 GroundZone2_Alternate=32 GroundZone3_Alternate=32 GroundZone4_Alternate=26 FlyZone_Alternate=10
+  38: GroundZone1_Normal=33 GroundZone2_Normal=33 GroundZone3_Normal=33 GroundZone4_Normal=27 FlyZone_Normal=10 GroundZone1_Alternate=33 GroundZone2_Alternate=33 GroundZone3_Alternate=33 GroundZone4_Alternate=27 FlyZone_Alternate=10
+  39: GroundZone1_Normal=34 GroundZone2_Normal=34 GroundZone3_Normal=34 GroundZone4_Normal=28 FlyZone_Normal=10 GroundZone1_Alternate=34 GroundZone2_Alternate=34 GroundZone3_Alternate=34 GroundZone4_Alternate=28 FlyZone_Alternate=10
+  40: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  41: GroundZone1_Normal=36 GroundZone2_Normal=36 GroundZone3_Normal=36 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=36 GroundZone2_Alternate=36 GroundZone3_Alternate=36 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  42: GroundZone1_Normal=37 GroundZone2_Normal=37 GroundZone3_Normal=37 GroundZone4_Normal=31 FlyZone_Normal=13 GroundZone1_Alternate=37 GroundZone2_Alternate=37 GroundZone3_Alternate=37 GroundZone4_Alternate=31 FlyZone_Alternate=13
+  43: GroundZone1_Normal=38 GroundZone2_Normal=38 GroundZone3_Normal=38 GroundZone4_Normal=32 FlyZone_Normal=14 GroundZone1_Alternate=38 GroundZone2_Alternate=38 GroundZone3_Alternate=38 GroundZone4_Alternate=32 FlyZone_Alternate=14
+  44: GroundZone1_Normal=39 GroundZone2_Normal=39 GroundZone3_Normal=39 GroundZone4_Normal=33 FlyZone_Normal=15 GroundZone1_Alternate=39 GroundZone2_Alternate=39 GroundZone3_Alternate=39 GroundZone4_Alternate=33 FlyZone_Alternate=15
+  45: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  46: GroundZone1_Normal=40 GroundZone2_Normal=40 GroundZone3_Normal=40 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=40 GroundZone2_Alternate=40 GroundZone3_Alternate=40 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  47: GroundZone1_Normal=41 GroundZone2_Normal=41 GroundZone3_Normal=41 GroundZone4_Normal=34 FlyZone_Normal=13 GroundZone1_Alternate=41 GroundZone2_Alternate=41 GroundZone3_Alternate=41 GroundZone4_Alternate=34 FlyZone_Alternate=13
+  48: GroundZone1_Normal=42 GroundZone2_Normal=42 GroundZone3_Normal=42 GroundZone4_Normal=35 FlyZone_Normal=14 GroundZone1_Alternate=42 GroundZone2_Alternate=42 GroundZone3_Alternate=42 GroundZone4_Alternate=35 FlyZone_Alternate=14
+  49: GroundZone1_Normal=43 GroundZone2_Normal=43 GroundZone3_Normal=43 GroundZone4_Normal=36 FlyZone_Normal=15 GroundZone1_Alternate=43 GroundZone2_Alternate=43 GroundZone3_Alternate=43 GroundZone4_Alternate=36 FlyZone_Alternate=15
+  50: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  51: GroundZone1_Normal=44 GroundZone2_Normal=44 GroundZone3_Normal=44 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=44 GroundZone2_Alternate=44 GroundZone3_Alternate=44 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  52: GroundZone1_Normal=45 GroundZone2_Normal=45 GroundZone3_Normal=45 GroundZone4_Normal=37 FlyZone_Normal=13 GroundZone1_Alternate=45 GroundZone2_Alternate=45 GroundZone3_Alternate=45 GroundZone4_Alternate=37 FlyZone_Alternate=13
+  53: GroundZone1_Normal=46 GroundZone2_Normal=46 GroundZone3_Normal=46 GroundZone4_Normal=38 FlyZone_Normal=14 GroundZone1_Alternate=46 GroundZone2_Alternate=46 GroundZone3_Alternate=46 GroundZone4_Alternate=38 FlyZone_Alternate=14
+  54: GroundZone1_Normal=47 GroundZone2_Normal=47 GroundZone3_Normal=47 GroundZone4_Normal=39 FlyZone_Normal=15 GroundZone1_Alternate=47 GroundZone2_Alternate=47 GroundZone3_Alternate=47 GroundZone4_Alternate=39 FlyZone_Alternate=15
+  55: GroundZone1_Normal=35 GroundZone2_Normal=35 GroundZone3_Normal=35 GroundZone4_Normal=29 FlyZone_Normal=11 GroundZone1_Alternate=35 GroundZone2_Alternate=35 GroundZone3_Alternate=35 GroundZone4_Alternate=29 FlyZone_Alternate=11
+  56: GroundZone1_Normal=48 GroundZone2_Normal=48 GroundZone3_Normal=48 GroundZone4_Normal=30 FlyZone_Normal=12 GroundZone1_Alternate=48 GroundZone2_Alternate=48 GroundZone3_Alternate=48 GroundZone4_Alternate=30 FlyZone_Alternate=12
+  57: GroundZone1_Normal=49 GroundZone2_Normal=49 GroundZone3_Normal=49 GroundZone4_Normal=40 FlyZone_Normal=13 GroundZone1_Alternate=49 GroundZone2_Alternate=49 GroundZone3_Alternate=49 GroundZone4_Alternate=40 FlyZone_Alternate=13
+  58: GroundZone1_Normal=50 GroundZone2_Normal=50 GroundZone3_Normal=50 GroundZone4_Normal=41 FlyZone_Normal=14 GroundZone1_Alternate=50 GroundZone2_Alternate=50 GroundZone3_Alternate=50 GroundZone4_Alternate=41 FlyZone_Alternate=14
+  59: GroundZone1_Normal=51 GroundZone2_Normal=51 GroundZone3_Normal=51 GroundZone4_Normal=42 FlyZone_Normal=15 GroundZone1_Alternate=51 GroundZone2_Alternate=51 GroundZone3_Alternate=51 GroundZone4_Alternate=42 FlyZone_Alternate=15
+  60: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  61: GroundZone1_Normal=53 GroundZone2_Normal=53 GroundZone3_Normal=53 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=53 GroundZone2_Alternate=53 GroundZone3_Alternate=53 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  62: GroundZone1_Normal=54 GroundZone2_Normal=54 GroundZone3_Normal=54 GroundZone4_Normal=45 FlyZone_Normal=18 GroundZone1_Alternate=54 GroundZone2_Alternate=54 GroundZone3_Alternate=54 GroundZone4_Alternate=45 FlyZone_Alternate=18
+  63: GroundZone1_Normal=55 GroundZone2_Normal=55 GroundZone3_Normal=55 GroundZone4_Normal=46 FlyZone_Normal=19 GroundZone1_Alternate=55 GroundZone2_Alternate=55 GroundZone3_Alternate=55 GroundZone4_Alternate=46 FlyZone_Alternate=19
+  64: GroundZone1_Normal=56 GroundZone2_Normal=56 GroundZone3_Normal=56 GroundZone4_Normal=47 FlyZone_Normal=20 GroundZone1_Alternate=56 GroundZone2_Alternate=56 GroundZone3_Alternate=56 GroundZone4_Alternate=47 FlyZone_Alternate=20
+  65: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  66: GroundZone1_Normal=57 GroundZone2_Normal=57 GroundZone3_Normal=57 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=57 GroundZone2_Alternate=57 GroundZone3_Alternate=57 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  67: GroundZone1_Normal=58 GroundZone2_Normal=58 GroundZone3_Normal=58 GroundZone4_Normal=48 FlyZone_Normal=18 GroundZone1_Alternate=58 GroundZone2_Alternate=58 GroundZone3_Alternate=58 GroundZone4_Alternate=48 FlyZone_Alternate=18
+  68: GroundZone1_Normal=59 GroundZone2_Normal=59 GroundZone3_Normal=59 GroundZone4_Normal=49 FlyZone_Normal=19 GroundZone1_Alternate=59 GroundZone2_Alternate=59 GroundZone3_Alternate=59 GroundZone4_Alternate=49 FlyZone_Alternate=19
+  69: GroundZone1_Normal=60 GroundZone2_Normal=60 GroundZone3_Normal=60 GroundZone4_Normal=50 FlyZone_Normal=20 GroundZone1_Alternate=60 GroundZone2_Alternate=60 GroundZone3_Alternate=60 GroundZone4_Alternate=50 FlyZone_Alternate=20
+  70: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  71: GroundZone1_Normal=61 GroundZone2_Normal=61 GroundZone3_Normal=61 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=61 GroundZone2_Alternate=61 GroundZone3_Alternate=61 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  72: GroundZone1_Normal=62 GroundZone2_Normal=62 GroundZone3_Normal=62 GroundZone4_Normal=51 FlyZone_Normal=18 GroundZone1_Alternate=62 GroundZone2_Alternate=62 GroundZone3_Alternate=62 GroundZone4_Alternate=51 FlyZone_Alternate=18
+  73: GroundZone1_Normal=63 GroundZone2_Normal=63 GroundZone3_Normal=63 GroundZone4_Normal=52 FlyZone_Normal=19 GroundZone1_Alternate=63 GroundZone2_Alternate=63 GroundZone3_Alternate=63 GroundZone4_Alternate=52 FlyZone_Alternate=19
+  74: GroundZone1_Normal=64 GroundZone2_Normal=64 GroundZone3_Normal=64 GroundZone4_Normal=53 FlyZone_Normal=20 GroundZone1_Alternate=64 GroundZone2_Alternate=64 GroundZone3_Alternate=64 GroundZone4_Alternate=53 FlyZone_Alternate=20
+  75: GroundZone1_Normal=52 GroundZone2_Normal=52 GroundZone3_Normal=52 GroundZone4_Normal=43 FlyZone_Normal=16 GroundZone1_Alternate=52 GroundZone2_Alternate=52 GroundZone3_Alternate=52 GroundZone4_Alternate=43 FlyZone_Alternate=16
+  76: GroundZone1_Normal=65 GroundZone2_Normal=65 GroundZone3_Normal=65 GroundZone4_Normal=44 FlyZone_Normal=17 GroundZone1_Alternate=65 GroundZone2_Alternate=65 GroundZone3_Alternate=65 GroundZone4_Alternate=44 FlyZone_Alternate=17
+  77: GroundZone1_Normal=66 GroundZone2_Normal=66 GroundZone3_Normal=66 GroundZone4_Normal=54 FlyZone_Normal=18 GroundZone1_Alternate=66 GroundZone2_Alternate=66 GroundZone3_Alternate=66 GroundZone4_Alternate=54 FlyZone_Alternate=18
+  78: GroundZone1_Normal=67 GroundZone2_Normal=67 GroundZone3_Normal=67 GroundZone4_Normal=55 FlyZone_Normal=19 GroundZone1_Alternate=67 GroundZone2_Alternate=67 GroundZone3_Alternate=67 GroundZone4_Alternate=55 FlyZone_Alternate=19
+  79: GroundZone1_Normal=68 GroundZone2_Normal=68 GroundZone3_Normal=68 GroundZone4_Normal=56 FlyZone_Normal=20 GroundZone1_Alternate=68 GroundZone2_Alternate=68 GroundZone3_Alternate=68 GroundZone4_Alternate=56 FlyZone_Alternate=20
+sector boxes:
+  PositiveX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  16  17  18  19   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  36  37  38  39   .
+      .   .   .   .   .   .
+      .  32  33  34  35   .
+      .   .   .   .   .   .
+      .  28  29  30  31   .
+      .   .   .   .   .   .
+      .  24  25  26  27   .
+      .   .   .   .   .   .
+      .  20  21  22  23   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  55   .  56   .  57   .  58   .  59   .
+      .  50   .  51   .  52   .  53   .  54   .
+      .  45   .  46   .  47   .  48   .  49   .
+      .  40   .  41   .  42   .  43   .  44   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  75   .  76   .  77   .  78   .  79   .
+      .  70   .  71   .  72   .  73   .  74   .
+      .  65   .  66   .  67   .  68   .  69   .
+      .  60   .  61   .  62   .  63   .  64   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TR3X ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TRNG ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TRNGCE ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 32
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=0 OverlapIndex=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-256 OverlapIndex=1
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-512 OverlapIndex=3
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-768 OverlapIndex=5
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11
+  8: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-768 OverlapIndex=12
+  9: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-512 OverlapIndex=13
+  10: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-256 OverlapIndex=15
+  11: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=0 OverlapIndex=17
+  12: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=18
+  13: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=19
+  14: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=21
+  15: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=23
+  16: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=0 OverlapIndex=24
+  17: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=25
+  18: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-256 OverlapIndex=26
+  19: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=28
+  20: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-512 OverlapIndex=30
+  21: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=32
+  22: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-768 OverlapIndex=34
+  23: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=35
+  24: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-768 OverlapIndex=36
+  25: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=37
+  26: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-512 OverlapIndex=38
+  27: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=40
+  28: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-256 OverlapIndex=42
+  29: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=44
+  30: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=0 OverlapIndex=46
+  31: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=47
+overlaps: 48
+  0: 0x8001
+  1: 0x0000
+  2: 0x8002
+  3: 0x0001
+  4: 0x8003
+  5: 0x8002
+  6: 0x8005
+  7: 0x0004
+  8: 0x8006
+  9: 0x0005
+  10: 0x8007
+  11: 0x8006
+  12: 0x8009
+  13: 0x0008
+  14: 0x800A
+  15: 0x0009
+  16: 0x800B
+  17: 0x800A
+  18: 0x800D
+  19: 0x000C
+  20: 0x800E
+  21: 0x000D
+  22: 0x800F
+  23: 0x800E
+  24: 0x8012
+  25: 0x8013
+  26: 0x0010
+  27: 0x8014
+  28: 0x0011
+  29: 0x8015
+  30: 0x0012
+  31: 0x8016
+  32: 0x0013
+  33: 0x8017
+  34: 0x8014
+  35: 0x8015
+  36: 0x801A
+  37: 0x801B
+  38: 0x0018
+  39: 0x801C
+  40: 0x0019
+  41: 0x801D
+  42: 0x001A
+  43: 0x801E
+  44: 0x001B
+  45: 0x801F
+  46: 0x801C
+  47: 0x801D
+zones: 32
+  0: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  1: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  2: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  3: GroundZone1_Normal=1 GroundZone2_Normal=1 GroundZone3_Normal=1 GroundZone4_Normal=1 FlyZone_Normal=1 GroundZone1_Alternate=1 GroundZone2_Alternate=1 GroundZone3_Alternate=1 GroundZone4_Alternate=1 FlyZone_Alternate=1
+  4: GroundZone1_Normal=2 GroundZone2_Normal=2 GroundZone3_Normal=2 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=2 GroundZone2_Alternate=2 GroundZone3_Alternate=2 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  5: GroundZone1_Normal=3 GroundZone2_Normal=3 GroundZone3_Normal=3 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=3 GroundZone2_Alternate=3 GroundZone3_Alternate=3 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  6: GroundZone1_Normal=4 GroundZone2_Normal=4 GroundZone3_Normal=4 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=4 GroundZone2_Alternate=4 GroundZone3_Alternate=4 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  7: GroundZone1_Normal=5 GroundZone2_Normal=5 GroundZone3_Normal=5 GroundZone4_Normal=2 FlyZone_Normal=2 GroundZone1_Alternate=5 GroundZone2_Alternate=5 GroundZone3_Alternate=5 GroundZone4_Alternate=2 FlyZone_Alternate=2
+  8: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  9: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  10: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  11: GroundZone1_Normal=6 GroundZone2_Normal=6 GroundZone3_Normal=6 GroundZone4_Normal=3 FlyZone_Normal=3 GroundZone1_Alternate=6 GroundZone2_Alternate=6 GroundZone3_Alternate=6 GroundZone4_Alternate=3 FlyZone_Alternate=3
+  12: GroundZone1_Normal=7 GroundZone2_Normal=7 GroundZone3_Normal=7 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=7 GroundZone2_Alternate=7 GroundZone3_Alternate=7 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  13: GroundZone1_Normal=8 GroundZone2_Normal=8 GroundZone3_Normal=8 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=8 GroundZone2_Alternate=8 GroundZone3_Alternate=8 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  14: GroundZone1_Normal=9 GroundZone2_Normal=9 GroundZone3_Normal=9 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=9 GroundZone2_Alternate=9 GroundZone3_Alternate=9 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  15: GroundZone1_Normal=10 GroundZone2_Normal=10 GroundZone3_Normal=10 GroundZone4_Normal=4 FlyZone_Normal=4 GroundZone1_Alternate=10 GroundZone2_Alternate=10 GroundZone3_Alternate=10 GroundZone4_Alternate=4 FlyZone_Alternate=4
+  16: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  17: GroundZone1_Normal=12 GroundZone2_Normal=12 GroundZone3_Normal=12 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=12 GroundZone2_Alternate=12 GroundZone3_Alternate=12 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  18: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  19: GroundZone1_Normal=13 GroundZone2_Normal=13 GroundZone3_Normal=13 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=13 GroundZone2_Alternate=13 GroundZone3_Alternate=13 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  20: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  21: GroundZone1_Normal=14 GroundZone2_Normal=14 GroundZone3_Normal=14 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=14 GroundZone2_Alternate=14 GroundZone3_Alternate=14 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  22: GroundZone1_Normal=11 GroundZone2_Normal=11 GroundZone3_Normal=11 GroundZone4_Normal=5 FlyZone_Normal=5 GroundZone1_Alternate=11 GroundZone2_Alternate=11 GroundZone3_Alternate=11 GroundZone4_Alternate=5 FlyZone_Alternate=5
+  23: GroundZone1_Normal=15 GroundZone2_Normal=15 GroundZone3_Normal=15 GroundZone4_Normal=6 FlyZone_Normal=6 GroundZone1_Alternate=15 GroundZone2_Alternate=15 GroundZone3_Alternate=15 GroundZone4_Alternate=6 FlyZone_Alternate=6
+  24: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  25: GroundZone1_Normal=17 GroundZone2_Normal=17 GroundZone3_Normal=17 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=17 GroundZone2_Alternate=17 GroundZone3_Alternate=17 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  26: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  27: GroundZone1_Normal=18 GroundZone2_Normal=18 GroundZone3_Normal=18 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=18 GroundZone2_Alternate=18 GroundZone3_Alternate=18 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  28: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  29: GroundZone1_Normal=19 GroundZone2_Normal=19 GroundZone3_Normal=19 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=19 GroundZone2_Alternate=19 GroundZone3_Alternate=19 GroundZone4_Alternate=8 FlyZone_Alternate=8
+  30: GroundZone1_Normal=16 GroundZone2_Normal=16 GroundZone3_Normal=16 GroundZone4_Normal=7 FlyZone_Normal=7 GroundZone1_Alternate=16 GroundZone2_Alternate=16 GroundZone3_Alternate=16 GroundZone4_Alternate=7 FlyZone_Alternate=7
+  31: GroundZone1_Normal=20 GroundZone2_Normal=20 GroundZone3_Normal=20 GroundZone4_Normal=8 FlyZone_Normal=8 GroundZone1_Alternate=20 GroundZone2_Alternate=20 GroundZone3_Alternate=20 GroundZone4_Alternate=8 FlyZone_Alternate=8
+sector boxes:
+  PositiveX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 6):
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  22   .  23   .   .   .   .   .   .   .
+      .  20   .  21   .   .   .   .   .   .   .
+      .  18   .  19   .   .   .   .   .   .   .
+      .  16   .  17   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 6):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  30   .  31   .   .   .   .   .   .   .
+      .  28   .  29   .   .   .   .   .   .   .
+      .  26   .  27   .   .   .   .   .   .   .
+      .  24   .  25   .   .   .   .   .   .   .
+      .   .   .   .   .   .   .   .   .   .   .
+
+== TombEngine ==
+rooms in compiler order: 0 PositiveX, 1 NegativeX, 2 PositiveZ, 3 NegativeZ
+warnings: 0
+boxes: 80
+  0: Zmin=1 Zmax=2 Xmin=1 Xmax=2 TrueFloor=-128 OverlapIndex=0 Flags=0
+  1: Zmin=1 Zmax=2 Xmin=2 Xmax=3 TrueFloor=-384 OverlapIndex=1 Flags=0
+  2: Zmin=1 Zmax=2 Xmin=3 Xmax=4 TrueFloor=-640 OverlapIndex=3 Flags=0
+  3: Zmin=1 Zmax=2 Xmin=4 Xmax=5 TrueFloor=-896 OverlapIndex=5 Flags=0
+  4: Zmin=3 Zmax=4 Xmin=1 Xmax=2 TrueFloor=-256 OverlapIndex=6 Flags=0
+  5: Zmin=3 Zmax=4 Xmin=2 Xmax=3 TrueFloor=-768 OverlapIndex=7 Flags=0
+  6: Zmin=3 Zmax=4 Xmin=3 Xmax=4 TrueFloor=-1280 OverlapIndex=9 Flags=0
+  7: Zmin=3 Zmax=4 Xmin=4 Xmax=5 TrueFloor=-1792 OverlapIndex=11 Flags=0
+  8: Zmin=5 Zmax=6 Xmin=1 Xmax=2 TrueFloor=-384 OverlapIndex=12 Flags=0
+  9: Zmin=5 Zmax=6 Xmin=2 Xmax=3 TrueFloor=-1152 OverlapIndex=13 Flags=0
+  10: Zmin=5 Zmax=6 Xmin=3 Xmax=4 TrueFloor=-1920 OverlapIndex=15 Flags=0
+  11: Zmin=5 Zmax=6 Xmin=4 Xmax=5 TrueFloor=-2688 OverlapIndex=17 Flags=0
+  12: Zmin=7 Zmax=8 Xmin=1 Xmax=2 TrueFloor=-512 OverlapIndex=18 Flags=0
+  13: Zmin=7 Zmax=8 Xmin=2 Xmax=3 TrueFloor=-1536 OverlapIndex=19 Flags=0
+  14: Zmin=7 Zmax=8 Xmin=3 Xmax=4 TrueFloor=-2560 OverlapIndex=21 Flags=0
+  15: Zmin=7 Zmax=8 Xmin=4 Xmax=5 TrueFloor=-3584 OverlapIndex=23 Flags=0
+  16: Zmin=9 Zmax=10 Xmin=1 Xmax=2 TrueFloor=-640 OverlapIndex=24 Flags=0
+  17: Zmin=9 Zmax=10 Xmin=2 Xmax=3 TrueFloor=-1920 OverlapIndex=25 Flags=0
+  18: Zmin=9 Zmax=10 Xmin=3 Xmax=4 TrueFloor=-3200 OverlapIndex=27 Flags=0
+  19: Zmin=9 Zmax=10 Xmin=4 Xmax=5 TrueFloor=-4480 OverlapIndex=29 Flags=0
+  20: Zmin=1 Zmax=2 Xmin=15 Xmax=16 TrueFloor=-896 OverlapIndex=30 Flags=0
+  21: Zmin=1 Zmax=2 Xmin=16 Xmax=17 TrueFloor=-640 OverlapIndex=31 Flags=0
+  22: Zmin=1 Zmax=2 Xmin=17 Xmax=18 TrueFloor=-384 OverlapIndex=33 Flags=0
+  23: Zmin=1 Zmax=2 Xmin=18 Xmax=19 TrueFloor=-128 OverlapIndex=35 Flags=0
+  24: Zmin=3 Zmax=4 Xmin=15 Xmax=16 TrueFloor=-1792 OverlapIndex=36 Flags=0
+  25: Zmin=3 Zmax=4 Xmin=16 Xmax=17 TrueFloor=-1280 OverlapIndex=37 Flags=0
+  26: Zmin=3 Zmax=4 Xmin=17 Xmax=18 TrueFloor=-768 OverlapIndex=39 Flags=0
+  27: Zmin=3 Zmax=4 Xmin=18 Xmax=19 TrueFloor=-256 OverlapIndex=41 Flags=0
+  28: Zmin=5 Zmax=6 Xmin=15 Xmax=16 TrueFloor=-2688 OverlapIndex=42 Flags=0
+  29: Zmin=5 Zmax=6 Xmin=16 Xmax=17 TrueFloor=-1920 OverlapIndex=43 Flags=0
+  30: Zmin=5 Zmax=6 Xmin=17 Xmax=18 TrueFloor=-1152 OverlapIndex=45 Flags=0
+  31: Zmin=5 Zmax=6 Xmin=18 Xmax=19 TrueFloor=-384 OverlapIndex=47 Flags=0
+  32: Zmin=7 Zmax=8 Xmin=15 Xmax=16 TrueFloor=-3584 OverlapIndex=48 Flags=0
+  33: Zmin=7 Zmax=8 Xmin=16 Xmax=17 TrueFloor=-2560 OverlapIndex=49 Flags=0
+  34: Zmin=7 Zmax=8 Xmin=17 Xmax=18 TrueFloor=-1536 OverlapIndex=51 Flags=0
+  35: Zmin=7 Zmax=8 Xmin=18 Xmax=19 TrueFloor=-512 OverlapIndex=53 Flags=0
+  36: Zmin=9 Zmax=10 Xmin=15 Xmax=16 TrueFloor=-4480 OverlapIndex=54 Flags=0
+  37: Zmin=9 Zmax=10 Xmin=16 Xmax=17 TrueFloor=-3200 OverlapIndex=55 Flags=0
+  38: Zmin=9 Zmax=10 Xmin=17 Xmax=18 TrueFloor=-1920 OverlapIndex=57 Flags=0
+  39: Zmin=9 Zmax=10 Xmin=18 Xmax=19 TrueFloor=-640 OverlapIndex=59 Flags=0
+  40: Zmin=1 Zmax=2 Xmin=29 Xmax=30 TrueFloor=-128 OverlapIndex=60 Flags=0
+  41: Zmin=1 Zmax=2 Xmin=31 Xmax=32 TrueFloor=-256 OverlapIndex=61 Flags=0
+  42: Zmin=1 Zmax=2 Xmin=33 Xmax=34 TrueFloor=-384 OverlapIndex=62 Flags=0
+  43: Zmin=1 Zmax=2 Xmin=35 Xmax=36 TrueFloor=-512 OverlapIndex=63 Flags=0
+  44: Zmin=1 Zmax=2 Xmin=37 Xmax=38 TrueFloor=-640 OverlapIndex=64 Flags=0
+  45: Zmin=2 Zmax=3 Xmin=29 Xmax=30 TrueFloor=-384 OverlapIndex=65 Flags=0
+  46: Zmin=2 Zmax=3 Xmin=31 Xmax=32 TrueFloor=-768 OverlapIndex=67 Flags=0
+  47: Zmin=2 Zmax=3 Xmin=33 Xmax=34 TrueFloor=-1152 OverlapIndex=69 Flags=0
+  48: Zmin=2 Zmax=3 Xmin=35 Xmax=36 TrueFloor=-1536 OverlapIndex=71 Flags=0
+  49: Zmin=2 Zmax=3 Xmin=37 Xmax=38 TrueFloor=-1920 OverlapIndex=73 Flags=0
+  50: Zmin=3 Zmax=4 Xmin=29 Xmax=30 TrueFloor=-640 OverlapIndex=75 Flags=0
+  51: Zmin=3 Zmax=4 Xmin=31 Xmax=32 TrueFloor=-1280 OverlapIndex=77 Flags=0
+  52: Zmin=3 Zmax=4 Xmin=33 Xmax=34 TrueFloor=-1920 OverlapIndex=79 Flags=0
+  53: Zmin=3 Zmax=4 Xmin=35 Xmax=36 TrueFloor=-2560 OverlapIndex=81 Flags=0
+  54: Zmin=3 Zmax=4 Xmin=37 Xmax=38 TrueFloor=-3200 OverlapIndex=83 Flags=0
+  55: Zmin=4 Zmax=5 Xmin=29 Xmax=30 TrueFloor=-896 OverlapIndex=85 Flags=0
+  56: Zmin=4 Zmax=5 Xmin=31 Xmax=32 TrueFloor=-1792 OverlapIndex=86 Flags=0
+  57: Zmin=4 Zmax=5 Xmin=33 Xmax=34 TrueFloor=-2688 OverlapIndex=87 Flags=0
+  58: Zmin=4 Zmax=5 Xmin=35 Xmax=36 TrueFloor=-3584 OverlapIndex=88 Flags=0
+  59: Zmin=4 Zmax=5 Xmin=37 Xmax=38 TrueFloor=-4480 OverlapIndex=89 Flags=0
+  60: Zmin=1 Zmax=2 Xmin=43 Xmax=44 TrueFloor=-896 OverlapIndex=90 Flags=0
+  61: Zmin=1 Zmax=2 Xmin=45 Xmax=46 TrueFloor=-1792 OverlapIndex=91 Flags=0
+  62: Zmin=1 Zmax=2 Xmin=47 Xmax=48 TrueFloor=-2688 OverlapIndex=92 Flags=0
+  63: Zmin=1 Zmax=2 Xmin=49 Xmax=50 TrueFloor=-3584 OverlapIndex=93 Flags=0
+  64: Zmin=1 Zmax=2 Xmin=51 Xmax=52 TrueFloor=-4480 OverlapIndex=94 Flags=0
+  65: Zmin=2 Zmax=3 Xmin=43 Xmax=44 TrueFloor=-640 OverlapIndex=95 Flags=0
+  66: Zmin=2 Zmax=3 Xmin=45 Xmax=46 TrueFloor=-1280 OverlapIndex=97 Flags=0
+  67: Zmin=2 Zmax=3 Xmin=47 Xmax=48 TrueFloor=-1920 OverlapIndex=99 Flags=0
+  68: Zmin=2 Zmax=3 Xmin=49 Xmax=50 TrueFloor=-2560 OverlapIndex=101 Flags=0
+  69: Zmin=2 Zmax=3 Xmin=51 Xmax=52 TrueFloor=-3200 OverlapIndex=103 Flags=0
+  70: Zmin=3 Zmax=4 Xmin=43 Xmax=44 TrueFloor=-384 OverlapIndex=105 Flags=0
+  71: Zmin=3 Zmax=4 Xmin=45 Xmax=46 TrueFloor=-768 OverlapIndex=107 Flags=0
+  72: Zmin=3 Zmax=4 Xmin=47 Xmax=48 TrueFloor=-1152 OverlapIndex=109 Flags=0
+  73: Zmin=3 Zmax=4 Xmin=49 Xmax=50 TrueFloor=-1536 OverlapIndex=111 Flags=0
+  74: Zmin=3 Zmax=4 Xmin=51 Xmax=52 TrueFloor=-1920 OverlapIndex=113 Flags=0
+  75: Zmin=4 Zmax=5 Xmin=43 Xmax=44 TrueFloor=-128 OverlapIndex=115 Flags=0
+  76: Zmin=4 Zmax=5 Xmin=45 Xmax=46 TrueFloor=-256 OverlapIndex=116 Flags=0
+  77: Zmin=4 Zmax=5 Xmin=47 Xmax=48 TrueFloor=-384 OverlapIndex=117 Flags=0
+  78: Zmin=4 Zmax=5 Xmin=49 Xmax=50 TrueFloor=-512 OverlapIndex=118 Flags=0
+  79: Zmin=4 Zmax=5 Xmin=51 Xmax=52 TrueFloor=-640 OverlapIndex=119 Flags=0
+overlaps: 120
+  0: Box=1 Flags=49152
+  1: Box=0 Flags=16384
+  2: Box=2 Flags=49152
+  3: Box=1 Flags=16384
+  4: Box=3 Flags=49152
+  5: Box=2 Flags=49152
+  6: Box=5 Flags=32768
+  7: Box=4 Flags=0
+  8: Box=6 Flags=32768
+  9: Box=5 Flags=0
+  10: Box=7 Flags=32768
+  11: Box=6 Flags=32768
+  12: Box=9 Flags=32768
+  13: Box=8 Flags=0
+  14: Box=10 Flags=32768
+  15: Box=9 Flags=0
+  16: Box=11 Flags=32768
+  17: Box=10 Flags=32768
+  18: Box=13 Flags=32768
+  19: Box=12 Flags=0
+  20: Box=14 Flags=32768
+  21: Box=13 Flags=0
+  22: Box=15 Flags=32768
+  23: Box=14 Flags=32768
+  24: Box=17 Flags=32768
+  25: Box=16 Flags=0
+  26: Box=18 Flags=32768
+  27: Box=17 Flags=0
+  28: Box=19 Flags=32768
+  29: Box=18 Flags=32768
+  30: Box=21 Flags=49152
+  31: Box=20 Flags=16384
+  32: Box=22 Flags=49152
+  33: Box=21 Flags=16384
+  34: Box=23 Flags=49152
+  35: Box=22 Flags=49152
+  36: Box=25 Flags=32768
+  37: Box=24 Flags=0
+  38: Box=26 Flags=32768
+  39: Box=25 Flags=0
+  40: Box=27 Flags=32768
+  41: Box=26 Flags=32768
+  42: Box=29 Flags=32768
+  43: Box=28 Flags=0
+  44: Box=30 Flags=32768
+  45: Box=29 Flags=0
+  46: Box=31 Flags=32768
+  47: Box=30 Flags=32768
+  48: Box=33 Flags=32768
+  49: Box=32 Flags=0
+  50: Box=34 Flags=32768
+  51: Box=33 Flags=0
+  52: Box=35 Flags=32768
+  53: Box=34 Flags=32768
+  54: Box=37 Flags=32768
+  55: Box=36 Flags=0
+  56: Box=38 Flags=32768
+  57: Box=37 Flags=0
+  58: Box=39 Flags=32768
+  59: Box=38 Flags=32768
+  60: Box=45 Flags=49152
+  61: Box=46 Flags=32768
+  62: Box=47 Flags=32768
+  63: Box=48 Flags=32768
+  64: Box=49 Flags=32768
+  65: Box=40 Flags=16384
+  66: Box=50 Flags=49152
+  67: Box=41 Flags=0
+  68: Box=51 Flags=32768
+  69: Box=42 Flags=0
+  70: Box=52 Flags=32768
+  71: Box=43 Flags=0
+  72: Box=53 Flags=32768
+  73: Box=44 Flags=0
+  74: Box=54 Flags=32768
+  75: Box=45 Flags=16384
+  76: Box=55 Flags=49152
+  77: Box=46 Flags=0
+  78: Box=56 Flags=32768
+  79: Box=47 Flags=0
+  80: Box=57 Flags=32768
+  81: Box=48 Flags=0
+  82: Box=58 Flags=32768
+  83: Box=49 Flags=0
+  84: Box=59 Flags=32768
+  85: Box=50 Flags=49152
+  86: Box=51 Flags=32768
+  87: Box=52 Flags=32768
+  88: Box=53 Flags=32768
+  89: Box=54 Flags=32768
+  90: Box=65 Flags=49152
+  91: Box=66 Flags=32768
+  92: Box=67 Flags=32768
+  93: Box=68 Flags=32768
+  94: Box=69 Flags=32768
+  95: Box=60 Flags=16384
+  96: Box=70 Flags=49152
+  97: Box=61 Flags=0
+  98: Box=71 Flags=32768
+  99: Box=62 Flags=0
+  100: Box=72 Flags=32768
+  101: Box=63 Flags=0
+  102: Box=73 Flags=32768
+  103: Box=64 Flags=0
+  104: Box=74 Flags=32768
+  105: Box=65 Flags=16384
+  106: Box=75 Flags=49152
+  107: Box=66 Flags=0
+  108: Box=76 Flags=32768
+  109: Box=67 Flags=0
+  110: Box=77 Flags=32768
+  111: Box=68 Flags=0
+  112: Box=78 Flags=32768
+  113: Box=69 Flags=0
+  114: Box=79 Flags=32768
+  115: Box=70 Flags=49152
+  116: Box=71 Flags=32768
+  117: Box=72 Flags=32768
+  118: Box=73 Flags=32768
+  119: Box=74 Flags=32768
+zones: 80
+  0: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  1: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  2: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  3: 1 1 1 1 1 1 | 1 1 1 1 1 1
+  4: 2 2 2 2 2 2 | 2 2 2 2 2 2
+  5: 3 3 2 3 2 2 | 3 3 2 3 2 2
+  6: 4 4 2 4 2 2 | 4 4 2 4 2 2
+  7: 5 5 2 5 2 2 | 5 5 2 5 2 2
+  8: 6 6 3 6 3 3 | 6 6 3 6 3 3
+  9: 7 7 3 7 4 3 | 7 7 3 7 4 3
+  10: 8 8 3 8 5 3 | 8 8 3 8 5 3
+  11: 9 9 3 9 6 3 | 9 9 3 9 6 3
+  12: 10 10 4 10 7 4 | 10 10 4 10 7 4
+  13: 11 11 4 11 8 4 | 11 11 4 11 8 4
+  14: 12 12 4 12 9 4 | 12 12 4 12 9 4
+  15: 13 13 4 13 10 4 | 13 13 4 13 10 4
+  16: 14 14 5 14 11 5 | 14 14 5 14 11 5
+  17: 15 15 5 15 12 5 | 15 15 5 15 12 5
+  18: 16 16 5 16 13 5 | 16 16 5 16 13 5
+  19: 17 17 5 17 14 5 | 17 17 5 17 14 5
+  20: 18 18 6 18 15 6 | 18 18 6 18 15 6
+  21: 18 18 6 18 15 6 | 18 18 6 18 15 6
+  22: 18 18 6 18 15 6 | 18 18 6 18 15 6
+  23: 18 18 6 18 15 6 | 18 18 6 18 15 6
+  24: 19 19 7 19 16 7 | 19 19 7 19 16 7
+  25: 20 20 7 20 16 7 | 20 20 7 20 16 7
+  26: 21 21 7 21 16 7 | 21 21 7 21 16 7
+  27: 22 22 7 22 16 7 | 22 22 7 22 16 7
+  28: 23 23 8 23 17 8 | 23 23 8 23 17 8
+  29: 24 24 8 24 18 8 | 24 24 8 24 18 8
+  30: 25 25 8 25 19 8 | 25 25 8 25 19 8
+  31: 26 26 8 26 20 8 | 26 26 8 26 20 8
+  32: 27 27 9 27 21 9 | 27 27 9 27 21 9
+  33: 28 28 9 28 22 9 | 28 28 9 28 22 9
+  34: 29 29 9 29 23 9 | 29 29 9 29 23 9
+  35: 30 30 9 30 24 9 | 30 30 9 30 24 9
+  36: 31 31 10 31 25 10 | 31 31 10 31 25 10
+  37: 32 32 10 32 26 10 | 32 32 10 32 26 10
+  38: 33 33 10 33 27 10 | 33 33 10 33 27 10
+  39: 34 34 10 34 28 10 | 34 34 10 34 28 10
+  40: 35 35 11 35 29 11 | 35 35 11 35 29 11
+  41: 36 36 12 36 30 12 | 36 36 12 36 30 12
+  42: 37 37 13 37 31 13 | 37 37 13 37 31 13
+  43: 38 38 14 38 32 14 | 38 38 14 38 32 14
+  44: 39 39 15 39 33 15 | 39 39 15 39 33 15
+  45: 35 35 11 35 29 11 | 35 35 11 35 29 11
+  46: 40 40 12 40 30 12 | 40 40 12 40 30 12
+  47: 41 41 13 41 34 13 | 41 41 13 41 34 13
+  48: 42 42 14 42 35 14 | 42 42 14 42 35 14
+  49: 43 43 15 43 36 15 | 43 43 15 43 36 15
+  50: 35 35 11 35 29 11 | 35 35 11 35 29 11
+  51: 44 44 12 44 30 12 | 44 44 12 44 30 12
+  52: 45 45 13 45 37 13 | 45 45 13 45 37 13
+  53: 46 46 14 46 38 14 | 46 46 14 46 38 14
+  54: 47 47 15 47 39 15 | 47 47 15 47 39 15
+  55: 35 35 11 35 29 11 | 35 35 11 35 29 11
+  56: 48 48 12 48 30 12 | 48 48 12 48 30 12
+  57: 49 49 13 49 40 13 | 49 49 13 49 40 13
+  58: 50 50 14 50 41 14 | 50 50 14 50 41 14
+  59: 51 51 15 51 42 15 | 51 51 15 51 42 15
+  60: 52 52 16 52 43 16 | 52 52 16 52 43 16
+  61: 53 53 17 53 44 17 | 53 53 17 53 44 17
+  62: 54 54 18 54 45 18 | 54 54 18 54 45 18
+  63: 55 55 19 55 46 19 | 55 55 19 55 46 19
+  64: 56 56 20 56 47 20 | 56 56 20 56 47 20
+  65: 52 52 16 52 43 16 | 52 52 16 52 43 16
+  66: 57 57 17 57 44 17 | 57 57 17 57 44 17
+  67: 58 58 18 58 48 18 | 58 58 18 58 48 18
+  68: 59 59 19 59 49 19 | 59 59 19 59 49 19
+  69: 60 60 20 60 50 20 | 60 60 20 60 50 20
+  70: 52 52 16 52 43 16 | 52 52 16 52 43 16
+  71: 61 61 17 61 44 17 | 61 61 17 61 44 17
+  72: 62 62 18 62 51 18 | 62 62 18 62 51 18
+  73: 63 63 19 63 52 19 | 63 63 19 63 52 19
+  74: 64 64 20 64 53 20 | 64 64 20 64 53 20
+  75: 52 52 16 52 43 16 | 52 52 16 52 43 16
+  76: 65 65 17 65 44 17 | 65 65 17 65 44 17
+  77: 66 66 18 66 54 18 | 66 66 18 66 54 18
+  78: 67 67 19 67 55 19 | 67 67 19 67 55 19
+  79: 68 68 20 68 56 20 | 68 68 20 68 56 20
+sector boxes:
+  PositiveX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  16  17  18  19   .
+      .   .   .   .   .   .
+      .  12  13  14  15   .
+      .   .   .   .   .   .
+      .   8   9  10  11   .
+      .   .   .   .   .   .
+      .   4   5   6   7   .
+      .   .   .   .   .   .
+      .   0   1   2   3   .
+      .   .   .   .   .   .
+  NegativeX (footstep sounds 0):
+      .   .   .   .   .   .
+      .  36  37  38  39   .
+      .   .   .   .   .   .
+      .  32  33  34  35   .
+      .   .   .   .   .   .
+      .  28  29  30  31   .
+      .   .   .   .   .   .
+      .  24  25  26  27   .
+      .   .   .   .   .   .
+      .  20  21  22  23   .
+      .   .   .   .   .   .
+  PositiveZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  55   .  56   .  57   .  58   .  59   .
+      .  50   .  51   .  52   .  53   .  54   .
+      .  45   .  46   .  47   .  48   .  49   .
+      .  40   .  41   .  42   .  43   .  44   .
+      .   .   .   .   .   .   .   .   .   .   .
+  NegativeZ (footstep sounds 0):
+      .   .   .   .   .   .   .   .   .   .   .
+      .  75   .  76   .  77   .  78   .  79   .
+      .  70   .  71   .  72   .  73   .  74   .
+      .  65   .  66   .  67   .  68   .  69   .
+      .  60   .  61   .  62   .  63   .  64   .
+      .   .   .   .   .   .   .   .   .   .   .

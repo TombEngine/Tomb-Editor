@@ -1,0 +1,129 @@
+using System.IO;
+using TestSupport;
+using TombEditor.LevelResources;
+using TombEditor.Tests.RoomStructureUndo;
+using TombLib.GeometryIO;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+
+namespace TombEditor.Tests.LevelResources;
+
+/// <summary>
+/// The export of rooms to a geometry file and their import (<see cref="RoomGeometryFiles"/>): a file that cannot be written is told to the user, and an import leaves unsaved changes.
+/// </summary>
+[TestClass]
+public sealed class RoomGeometryFilesTests
+{
+    [TestMethod]
+    [DataRow("room.obj")]
+    [DataRow("room.mqo")]
+    [DataRow("room.dae")]
+    [DataRow("room.gltf")]
+    public void AnExportTellsTheUser_WhetherItsFileWasWritten(string fileName)
+    {
+        using var scenario = new RoomStructureScenario();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+        var messages = new List<Editor.MessageEvent>();
+
+        scenario.Editor.EditorEventRaised += raised =>
+        {
+            if (raised is Editor.MessageEvent message)
+                messages.Add(message);
+        };
+
+        try
+        {
+            string path = Path.Combine(folder.FullName, fileName);
+            string blockedPath = Path.Combine(folder.FullName, "blocked_" + fileName);
+
+            // No program can write a file where a folder has its name.
+            Directory.CreateDirectory(blockedPath);
+            TextureFloor(scenario, folder.FullName);
+
+            Export(scenario, path);
+            Export(scenario, blockedPath);
+
+            Assert.IsTrue(new FileInfo(path).Length > 0);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        CollectionAssert.AreEqual(new[] { PopupType.Info, PopupType.Error }, messages.Select(static message => message.Type).ToArray(),
+            string.Join('\n', messages.Select(static message => message.Message)));
+    }
+
+    [TestMethod]
+    public void AnImportOfRooms_LeavesUnsavedChangesAndIsOneUndoStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+
+        try
+        {
+            string path = Path.Combine(folder.FullName, "room.obj");
+
+            ImageC.CreateNew(4, 4).SaveToFile(Path.Combine(folder.FullName, "texture.png"));
+            File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
+            File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
+            scenario.Editor.HasUnsavedChanges = false;
+            new RoomGeometryFiles(scenario.Editor).Import(path);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        Assert.IsTrue(scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Any());
+        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+
+        AssertOneStep(scenario, instances: 1);
+    }
+
+    [TestMethod]
+    public void AnImportOfRoomsThatFails_LeavesUnsavedChangesWithItsGeometry()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.Editor.HasUnsavedChanges = false;
+        new RoomGeometryFiles(scenario.Editor).Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+
+        Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+
+        AssertOneStep(scenario, instances: 0);
+    }
+
+    private static void AssertOneStep(RoomStructureScenario scenario, int instances)
+    {
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.AreEqual(0, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(0, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count());
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(instances, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == scenario.Level.Settings.ImportedGeometries[0]));
+    }
+
+    private static void Export(RoomStructureScenario scenario, string path)
+        => new RoomGeometryFiles(scenario.Editor).Export([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
+
+    // Only rooms with a texture are exported.
+    private static void TextureFloor(RoomStructureScenario scenario, string folder)
+    {
+        string path = Path.Combine(folder, "texture.png");
+
+        ImageC.CreateNew(256, 256).SaveToFile(path);
+
+        TextureArea texture = FaceTextures.Tile;
+        texture.Texture = new LevelTexture(scenario.Level.Settings, path);
+
+        scenario.Room0.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, texture);
+        scenario.Room0.BuildGeometry();
+    }
+}

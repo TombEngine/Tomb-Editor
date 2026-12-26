@@ -1,6 +1,6 @@
-﻿using SharpDX.Toolkit.Graphics;
+#nullable enable
+
 using System.Numerics;
-using TombLib;
 using TombLib.Graphics;
 using WadTool.Controls;
 
@@ -10,15 +10,11 @@ namespace WadTool
     {
         private readonly Configuration _configuration;
         private readonly PanelRenderingSkeleton _control;
-        private readonly WadToolClass _tool;
 
-        public GizmoSkeletonEditor(WadToolClass tool, Configuration configuration, GraphicsDevice device,
-                                   Effect effect, PanelRenderingSkeleton control)
-            : base(device, effect)
+        internal GizmoSkeletonEditor(PanelRenderingSkeleton control)
         {
-            _configuration = configuration;
+            _configuration = control.Configuration;
             _control = control;
-            _tool = tool;
         }
 
         protected override void GizmoRotateX(float newAngle) { }
@@ -31,11 +27,11 @@ namespace WadTool
         protected override void GizmoMove(Vector3 newPos) { }
         protected override void GizmoMoveDelta(Vector3 delta)
         {
-            if (_control != null && _control.SelectedNode != null)
+            if (_control.SelectedNode is not null)
             {
                 // Move the bone offset
                 _control.SelectedNode.Bone.Translation += delta;
-                _tool.BoneOffsetMoved();
+                _control.OnBoneOffsetMoved();
 
                 // Draw scene
                 _control.Invalidate();
@@ -43,14 +39,14 @@ namespace WadTool
 
         }
 
-        protected override Vector3 Position => _control != null && _control.SelectedNode != null ? _control.SelectedNode.Center : Vector3.Zero;
+        protected override Vector3 Position => _control.SelectedCenter;
         protected override float RotationY => 0;
         protected override float RotationX => 0;
         protected override float RotationZ => 0;
         protected override Vector3 Scale => Vector3.One;
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
-        protected override float CentreCubeSize => _configuration.GizmoSkeleton_CenterCubeSize;
+        protected override float CenterCubeSize => _configuration.GizmoSkeleton_CenterCubeSize;
         protected override float TranslationConeSize => _configuration.GizmoSkeleton_TranslationConeSize;
         protected override float Size => _configuration.GizmoSkeleton_Size;
         protected override float ScaleCubeSize => _configuration.GizmoSkeleton_ScaleCubeSize;

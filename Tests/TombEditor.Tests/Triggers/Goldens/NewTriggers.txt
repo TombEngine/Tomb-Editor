@@ -1,0 +1,22 @@
+== one trigger
+  HasUnsavedChangesChanged
+  ObjectChanged Add TriggerInstance in Room 3
+  RoomSectorPropertiesChanged Room 3
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+      Trigger <2, 3> to <4, 5> Trigger FlipEffect  
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+== two triggers
+  HasUnsavedChangesChanged
+  ObjectChanged Add TriggerInstance in Room 3
+  ObjectChanged Add TriggerInstance in Room 3
+  RoomSectorPropertiesChanged Room 3
+  UndoStackChanged
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+      Trigger <2, 3> to <4, 5> Pad Camera CameraInstance 
+      Trigger <2, 3> to <4, 5> Trigger Camera CameraInstance 
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 

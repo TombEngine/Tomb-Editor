@@ -36,7 +36,7 @@ public sealed class ApiConverter
 		builder.AppendLine();
 	}
 
-	// TEMPORARY - Fix LDoc XML export to include these globals!
+	// The LDoc XML export lacks these globals, so they are written by hand.
 	private static void WriteUndocumentedGlobals(StringBuilder builder)
 	{
 		// Write variable declaration for `Lara` global which is of type `LaraObject`

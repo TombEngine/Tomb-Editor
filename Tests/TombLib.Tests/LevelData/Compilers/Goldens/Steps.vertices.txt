@@ -1,0 +1,10 @@
+== TombEngine ==
+room PositiveX: vertices n=130 fnv=2dc81b7e901a2f3d, polygons n=118 fnv=e793d4c8bbcbd6b9
+room NegativeX: vertices n=130 fnv=a0aa9c33656d8585, polygons n=118 fnv=2c86ef11cba804b5
+room PositiveZ: vertices n=130 fnv=67fcfbb9343b5093, polygons n=120 fnv=a38d482c9e079e63
+room NegativeZ: vertices n=130 fnv=b96b34dd3b6c1d4d, polygons n=119 fnv=dd5c31050a767b1b
+== TR5 ==
+room PositiveX: vertices n=130 fnv=b2f8e62d234e3289
+room NegativeX: vertices n=130 fnv=88efcbe0764d33a6
+room PositiveZ: vertices n=130 fnv=891670f2b8861c57
+room NegativeZ: vertices n=130 fnv=64f23782210f6e9a

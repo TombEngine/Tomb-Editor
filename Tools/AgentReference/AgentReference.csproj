@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Writes the command references of the agent bridges into docs/agents (README.md). The solution lists it in its Tools folder without building it. It names the
+       programs of the suite to compose their command catalogs, but runs none of their WPF code: the transitive framework references are off, so the tool starts on
+       the base runtime alone, on Windows and on Linux, and a catalog that reached a WPF type would fail here before it failed for a user without Windows. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    <!-- The programs name the WindowsBase of WPF and the base runtime has a WindowsBase of its own; the tool loads neither, so the conflict is not reported. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
+    <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
+    <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Tests\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The WPF editor host: WPF, AvalonEdit and the CodeKit WPF packages, driven by an IScriptLanguage.
+       It references the UI-free core and the theming project (the editor colors contributor), and never the studio
+       (an architecture test enforces it). The bundled color themes are content of TombLib.Theming.Wpf (Resources/Themes). Explicit usings. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <StrictLibrary>true</StrictLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" Version="$(AvalonEditVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents.Views.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Markdown" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Text" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.TextMate" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.ColorThemes" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.ColorSpaces" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.EditorConfig" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
+    <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Scripting.Wpf.Tests" />
+  </ItemGroup>
+
+</Project>

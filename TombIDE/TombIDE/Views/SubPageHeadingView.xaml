@@ -1,0 +1,94 @@
+<UserControl
+	x:Class="TombIDE.Views.SubPageHeadingView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:headings="clr-namespace:TombIDE.Presentation.Shell.Headings;assembly=TombIDE.Presentation"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	d:DataContext="{d:DesignInstance Type=headings:SubPageHeadingViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The heading of a sub-page: a 52 px row with the Back button (flat, no border, also on hover: the DarkUI flat icon button draws a Border edge on hover, which the zero thickness hides; a 32 px hit area and a 20 px arrow; hover Background_High, pressed Background_Low), the
+		breadcrumb that ends in the title (16 px semibold, a 12 px chevron with 8 px on each side) and, under the title, the muted line of the step. The block is centered on the row, so the Back button is
+		centered on the title and the muted line together.
+	-->
+	<spaced:SpacedGrid
+		Height="52"
+		ColumnDefinitions="Auto,*"
+		ColumnSpacing="12">
+
+		<Button
+			Width="32"
+			Height="32"
+			Padding="0"
+			VerticalAlignment="Center"
+			AutomationProperties.AutomationId="PageBack"
+			BorderThickness="0"
+			Command="{Binding BackCommand}"
+			Cursor="Hand"
+			Style="{StaticResource ButtonFlatIconOnly}"
+			ToolTip="{Binding BackTooltip}">
+			<Image
+				Width="20"
+				Height="20"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding Source=Actions/back, Converter={StaticResource IconImage}}" />
+		</Button>
+
+		<spaced:SpacedStackPanel
+			Grid.Column="1"
+			VerticalAlignment="Center"
+			Spacing="2">
+			<StackPanel Orientation="Horizontal">
+				<ItemsControl
+					Focusable="False"
+					ItemsSource="{Binding Parents}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<StackPanel Orientation="Horizontal" />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<StackPanel Orientation="Horizontal">
+								<TextBlock
+									VerticalAlignment="Center"
+									FontSize="{StaticResource Metric_H2FontSize}"
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource Brush_Text_Muted}"
+									Text="{Binding}" />
+								<Image
+									Width="12"
+									Height="12"
+									Margin="8,0"
+									VerticalAlignment="Center"
+									Opacity="0.8"
+									Source="{Binding Source=General/angle_right, Converter={StaticResource IconImage}}" />
+							</StackPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<TextBlock
+					VerticalAlignment="Center"
+					FontSize="{StaticResource Metric_H2FontSize}"
+					FontWeight="SemiBold"
+					Text="{Binding Title}" />
+			</StackPanel>
+			<TextBlock
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding Detail}"
+				Visibility="{Binding HasDetail, Converter={StaticResource VisibleIfTrue}}" />
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
+</UserControl>

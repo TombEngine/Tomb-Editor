@@ -1,41 +1,52 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-	<local:InvertEffect x:Key="InvertEffect" />
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style x:Key="ImageIcon" TargetType="{x:Type Image}">
 		<Setter Property="FlowDirection" Value="LeftToRight" />
-
-		<Style.Triggers>
-			<DataTrigger Binding="{Binding Path=(local:Defaults.ShouldIconsInvert)}" Value="True">
-				<Setter Property="Effect" Value="{StaticResource InvertEffect}" />
-			</DataTrigger>
-		</Style.Triggers>
+		<Setter Property="Opacity" Value="{DynamicResource Opacity_Icon}" />
 	</Style>
 
 	<Style x:Key="SmallImageIcon" TargetType="{x:Type Image}">
-		<Setter Property="MaxWidth" Value="{x:Static local:Defaults.Image_MaxIconWidth}" />
-		<Setter Property="MaxHeight" Value="{x:Static local:Defaults.Image_MaxIconHeight}" />
+		<Setter Property="MaxWidth" Value="{StaticResource Metric_Image_MaxIconWidth}" />
+		<Setter Property="MaxHeight" Value="{StaticResource Metric_Image_MaxIconHeight}" />
 
 		<Setter Property="FlowDirection" Value="LeftToRight" />
-
-		<Style.Triggers>
-			<DataTrigger Binding="{Binding Path=(local:Defaults.ShouldIconsInvert)}" Value="True">
-				<Setter Property="Effect" Value="{StaticResource InvertEffect}" />
-			</DataTrigger>
-		</Style.Triggers>
+		<Setter Property="Opacity" Value="{DynamicResource Opacity_Icon}" />
 	</Style>
 
 	<Style x:Key="SmallPathIcon" TargetType="{x:Type Path}">
-		<Setter Property="MaxWidth" Value="{x:Static local:Defaults.Path_MaxIconWidth}" />
-		<Setter Property="MaxHeight" Value="{x:Static local:Defaults.Path_MaxIconHeight}" />
+		<Setter Property="MaxWidth" Value="{StaticResource Metric_Path_MaxIconWidth}" />
+		<Setter Property="MaxHeight" Value="{StaticResource Metric_Path_MaxIconHeight}" />
 
 		<Setter Property="Fill" Value="{DynamicResource Brush_Text}" />
 
 		<Setter Property="FlowDirection" Value="LeftToRight" />
 		<Setter Property="Stretch" Value="Uniform" />
+	</Style>
+
+	<!--
+		A line icon of Dictionaries/PathDefinitions.xaml at its own size: a box of 16 by 16, no fill, round ends and the one line width of these icons (IconStrokeThickness). The user sets Data and Stroke.
+		It is centered, so a button that has less than 16 by 16 inside its border keeps the icon in its middle.
+	-->
+	<Style x:Key="LineIcon" TargetType="{x:Type Path}">
+		<Setter Property="Width" Value="{StaticResource Metric_Image_MaxIconWidth}" />
+		<Setter Property="Height" Value="{StaticResource Metric_Image_MaxIconHeight}" />
+		<Setter Property="HorizontalAlignment" Value="Center" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+
+		<Setter Property="Stretch" Value="None" />
+		<Setter Property="StrokeEndLineCap" Value="Round" />
+		<Setter Property="StrokeLineJoin" Value="Round" />
+		<Setter Property="StrokeStartLineCap" Value="Round" />
+		<Setter Property="StrokeThickness" Value="{DynamicResource IconStrokeThickness}" />
+
+		<Setter Property="FlowDirection" Value="LeftToRight" />
+		<Setter Property="SnapsToDevicePixels" Value="False" />
 	</Style>
 
 	<Style
@@ -44,7 +55,7 @@
 		TargetType="{x:Type Path}">
 		<Setter Property="Margin">
 			<Setter.Value>
-				<Thickness Right="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_Right" />
 			</Setter.Value>
 		</Setter>
 	</Style>
@@ -55,7 +66,7 @@
 		TargetType="{x:Type Image}">
 		<Setter Property="Margin">
 			<Setter.Value>
-				<Thickness Right="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_Right" />
 			</Setter.Value>
 		</Setter>
 	</Style>

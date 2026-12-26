@@ -1,0 +1,47 @@
+#nullable enable
+
+using System;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+
+namespace TombLib.LevelData.Compilers.Collision;
+
+/// <summary>
+/// The shape of the step half of a diagonally split surface as the compilers read it: the apex and the step half's heights at the two diagonal corners
+/// (<see cref="SectorSurface.GetHeight(SectorEdge, SurfaceHalf)"/>), which are the apex while the step half is not detached. Heights are in the unit of
+/// the surface they are read from.
+/// </summary>
+internal static class StepHalfShape
+{
+    /// <summary>
+    /// Gets the plane of the step half over the sector grid: its height at the corner of the sector with the lower X and the lower Z, and how much it rises
+    /// over one sector along X and along Z. The plane holds the three corners of the step half exactly, and is level while the step half is flat.
+    /// </summary>
+    /// <param name="surface">The surface; its <see cref="SectorSurface.DiagonalSplit"/> is not <see cref="DiagonalSplit.None"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The surface has no diagonal split.</exception>
+    public static (int HeightAtXnZn, int RiseAlongX, int RiseAlongZ) Plane(SectorSurface surface)
+    {
+        SectorEdge apex = surface.DiagonalSplit.GetApex();
+        bool apexOnPositiveX = apex is SectorEdge.XpZp or SectorEdge.XpZn;
+        bool apexOnPositiveZ = apex is SectorEdge.XnZp or SectorEdge.XpZp;
+
+        // The two other corners of the step half lie on the diagonal: one across the sector from the apex along X, the other along Z.
+        int apexHeight = surface.GetHeight(apex);
+        int acrossX = surface.GetHeight(Corner(!apexOnPositiveX, apexOnPositiveZ), SurfaceHalf.Step);
+        int acrossZ = surface.GetHeight(Corner(apexOnPositiveX, !apexOnPositiveZ), SurfaceHalf.Step);
+        int riseAlongX = apexOnPositiveX ? apexHeight - acrossX : acrossX - apexHeight;
+        int riseAlongZ = apexOnPositiveZ ? apexHeight - acrossZ : acrossZ - apexHeight;
+        int heightAtXnZn = apexHeight - (apexOnPositiveX ? riseAlongX : 0) - (apexOnPositiveZ ? riseAlongZ : 0);
+
+        return (heightAtXnZn, riseAlongX, riseAlongZ);
+    }
+
+    private static SectorEdge Corner(bool positiveX, bool positiveZ) => (positiveX, positiveZ) switch
+    {
+        (false, true) => SectorEdge.XnZp,
+        (true, true) => SectorEdge.XpZp,
+        (true, false) => SectorEdge.XpZn,
+        _ => SectorEdge.XnZn
+    };
+}

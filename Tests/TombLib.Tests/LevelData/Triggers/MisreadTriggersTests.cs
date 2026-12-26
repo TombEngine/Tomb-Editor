@@ -1,0 +1,61 @@
+using TombLib.LevelData;
+using TombLib.LevelData.Triggers;
+
+namespace TombLib.Tests.LevelData.Triggers;
+
+/// <summary>The trigger types and target types that an engine does not know: they are not offered, and a trigger that has one is still part of the level.</summary>
+[TestClass]
+public class MisreadTriggersTests
+{
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, false)]
+    [DataRow(TRVersion.Game.TR2, true)]
+    [DataRow(TRVersion.Game.TR3, true)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TR1X, true)]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    public void AnAntitriggerIsOfferedFromTr2On_AndInTr1X(TRVersion.Game version, bool expected)
+    {
+        var settings = new LevelSettings { GameVersion = version };
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TriggerType = TriggerType.Antitrigger, TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) };
+
+        Assert.AreEqual(expected, TriggerSlots.TypesOf(settings).Contains(TriggerType.Antitrigger));
+        Assert.IsTrue(TriggerSlots.TypesOf(settings, existing).Contains(TriggerType.Antitrigger));
+        Assert.IsTrue(TriggerSlots.IsValid(settings, existing), "The compiler leaves out a trigger that is not valid, and this one was written before.");
+        Assert.AreEqual(expected ? 0 : 1, TriggerMisreads.Of(settings, existing).Count());
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TR5, false)]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void ASecretIsNoTargetInTr5(TRVersion.Game version, bool expected)
+    {
+        var settings = new LevelSettings { GameVersion = version };
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(2), Timer = new TriggerParameterUshort(0) };
+
+        Assert.AreEqual(expected, TriggerSlots.TargetTypesOf(settings, TriggerType.Trigger).Contains(TriggerTargetType.Secret));
+        Assert.IsTrue(TriggerSlots.TargetTypesOf(settings, TriggerType.Trigger, existing).Contains(TriggerTargetType.Secret));
+        Assert.IsTrue(TriggerSlots.IsValid(settings, existing), "The compiler leaves out a trigger that is not valid, and this one was written before.");
+        Assert.AreEqual(expected ? 0 : 1, TriggerMisreads.Of(settings, existing).Count());
+    }
+
+    [TestMethod]
+    public void AFinishTriggerOfTr5OffersTheNextLevelOnly_AndKeepsAnotherNumber()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR5);
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) };
+
+        CollectionAssert.AreEqual(new[] { "0: The next level" }, ChoicesFor(null));
+        CollectionAssert.AreEqual(new[] { "0: The next level", "3: 3" }, ChoicesFor(existing));
+        Assert.IsTrue(TriggerSlots.IsValid(level.Settings, existing));
+        StringAssert.Contains(TriggerMisreads.Of(level.Settings, existing).Single().Problem, "always goes to the next level");
+
+        existing.Target = new TriggerParameterUshort(0);
+        Assert.AreEqual(0, TriggerMisreads.Of(level.Settings, existing).Count());
+
+        string[] ChoicesFor(TriggerInstance? trigger)
+            => [.. TriggerSlots.For(level.Settings, TriggerType.Trigger, TriggerTargetType.FinishLevel, null, null, null, trigger).Target.Choices(level)!.Select(static choice => $"{choice.Number}: {choice.Name}")];
+    }
+}

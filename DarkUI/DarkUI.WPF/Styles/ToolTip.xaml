@@ -1,27 +1,31 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type ToolTip}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+
+		<!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+		<Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+		<Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+		<Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_High}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ToolTip_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Strong}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-					Left="{x:Static local:Defaults.MediumThicknessWidth}"
-					Right="{x:Static local:Defaults.MediumThicknessWidth}"
-					Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 			</Setter.Value>
 		</Setter>
 
@@ -34,7 +38,7 @@
 						BorderThickness="{TemplateBinding BorderThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
 						<Border.Effect>
-							<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+							<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 						</Border.Effect>
 
 						<ContentPresenter

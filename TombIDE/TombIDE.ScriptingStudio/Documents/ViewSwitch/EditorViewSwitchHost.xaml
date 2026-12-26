@@ -1,0 +1,29 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Documents.ViewSwitch.EditorViewSwitchHost"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:local="clr-namespace:TombIDE.ScriptingStudio.Documents.ViewSwitch"
+	Focusable="False"
+	IsTabStop="False">
+
+	<!-- The text editor of a file that can have a designer (the string table of a language file) with a strip above it: the way into the designer, as visible as the way out of it is.
+		The strip shows while the file has a designer, and the text editor below it is the one of every other file. -->
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
+	</UserControl.Resources>
+
+	<DockPanel>
+		<Border
+			DockPanel.Dock="Top"
+			Padding="4,2"
+			Background="{DynamicResource Brush_Surface_Header}"
+			BorderBrush="{DynamicResource Brush_Border_Subtle}"
+			BorderThickness="0,0,0,1"
+			Visibility="{Binding IsDesignerAvailable, Converter={StaticResource BooleanToVisibility}}">
+			<local:ViewSwitchButton HorizontalAlignment="Right" Command="{Binding ViewDesignerCommand}" Kind="Designer" />
+		</Border>
+
+		<ContentPresenter x:Name="Body" />
+	</DockPanel>
+</UserControl>

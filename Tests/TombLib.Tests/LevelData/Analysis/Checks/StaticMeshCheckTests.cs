@@ -1,0 +1,132 @@
+using System.Numerics;
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.Wad;
+
+namespace TombLib.Tests.LevelData.Analysis.Checks;
+
+/// <summary>The check of the placed static meshes: one finding for each static mesh, at the first place where it stands, whatever number of them is placed.</summary>
+[TestClass]
+public class StaticMeshCheckTests
+{
+    private const uint Hill = 7;
+
+    [TestMethod]
+    public void AStaticThatReachesTooFarIsOneFindingAtItsFirstPlace_AndNoneWhereItIsNotPlaced()
+    {
+        LevelBuilder builder = Level(out RoomBuilder room, Static(Hill, new BoundingBox(new Vector3(39936, 500, 0), new Vector3(99328, 0, 100))));
+
+        Assert.AreEqual(0, new StaticMeshCheck().Run(builder.Build()).Count(), "A static mesh that stands nowhere is in the wads only.");
+
+        Place(room, Hill, 2, 3);
+        Place(room, Hill, 4, 3);
+
+        LevelFinding finding = new StaticMeshCheck().Run(builder.Build()).Single();
+
+        Assert.AreEqual((room.Room, new VectorInt2(2, 3)), (finding.Room, finding.Sector));
+        StringAssert.Contains(finding.Message, "99328 units");
+    }
+
+    [TestMethod]
+    public void ALargeBodyWithoutACollisionBoxIsFound_TheLargestFirst()
+    {
+        WadStatic car = Body(1, "car", new Vector3(-875, 0, -350), new Vector3(875, 540, 350));
+        WadStatic wardrobe = Body(2, "wardrobe", new Vector3(-250, 0, -200), new Vector3(250, 850, 200));
+        WadStatic counter = Body(3, "counter", new Vector3(-500, 0, -150), new Vector3(500, 400, 150));
+
+        counter.CollisionBox = counter.VisibilityBox;
+
+        LevelBuilder builder = Level(out RoomBuilder room, wardrobe, car, counter);
+
+        Place(room, 2, 5, 5);
+        Place(room, 1, 2, 3);
+        Place(room, 1, 4, 3);
+        Place(room, 3, 2, 5);
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        CollectionAssert.AreEqual(new[] { new VectorInt2(2, 3), new VectorInt2(5, 5) }, findings.Select(static finding => finding.Sector).ToArray());
+        StringAssert.Contains(findings[0].Message, "(car), 1750 x 540 x 700 units");
+    }
+
+    [TestMethod]
+    public void GrassSmallThingsAndWhatSheCannotReachStayQuiet()
+    {
+        WadStatic crate = Body(1, "crate", new Vector3(-150, 0, -150), new Vector3(150, 300, 150));
+        WadStatic lamp = Body(2, "lamp", new Vector3(-400, 800, -400), new Vector3(400, 1200, 400));
+        WadStatic slab = Body(3, "slab", new Vector3(-1000, 0, -1000), new Vector3(1000, 100, 1000));
+        WadStatic hill = Body(4, "hill", new Vector3(20000, 0, 0), new Vector3(30000, 5000, 9000));
+        var grass = new WadStatic(new WadStaticId(5)) { Mesh = new WadMesh { Name = "grass" } };
+
+        // Two upright squares that cross, larger than a sector.
+        AddQuad(grass.Mesh, new Vector3(-600, 0, 0), new Vector3(-600, 700, 0), new Vector3(600, 700, 0), new Vector3(600, 0, 0));
+        AddQuad(grass.Mesh, new Vector3(0, 0, -600), new Vector3(0, 700, -600), new Vector3(0, 700, 600), new Vector3(0, 0, 600));
+
+        LevelBuilder builder = Level(out RoomBuilder room, crate, lamp, slab, hill, grass);
+
+        for (uint id = 1; id <= 5; id++)
+            Place(room, id, 3, (int)id);
+
+        Assert.AreEqual(string.Empty, string.Join(' ', new StaticMeshCheck().Run(builder.Build()).Select(static finding => finding.Message)));
+    }
+
+    [TestMethod]
+    public void WhatHangsAboveHerHead_IsInTheWayOfALargerLara()
+    {
+        LevelBuilder builder = Level(out RoomBuilder room, Body(2, "lamp", new Vector3(-400, 800, -400), new Vector3(400, 1200, 400)));
+
+        Place(room, 2, 3, 3);
+        Assert.AreEqual(0, new StaticMeshCheck().Run(builder.Build()).Count());
+
+        builder.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 1000 };
+        Assert.AreEqual(1, new StaticMeshCheck().Run(builder.Build()).Count());
+    }
+
+    // A box with its six faces and without a collision box.
+    private static WadStatic Body(uint id, string name, Vector3 low, Vector3 high)
+    {
+        var mesh = new WadMesh { Name = name };
+
+        Vector3 At(int x, int y, int z)
+            => new(x == 0 ? low.X : high.X, y == 0 ? low.Y : high.Y, z == 0 ? low.Z : high.Z);
+
+        AddQuad(mesh, At(0, 0, 0), At(0, 1, 0), At(1, 1, 0), At(1, 0, 0));
+        AddQuad(mesh, At(1, 0, 1), At(1, 1, 1), At(0, 1, 1), At(0, 0, 1));
+        AddQuad(mesh, At(0, 0, 1), At(0, 1, 1), At(0, 1, 0), At(0, 0, 0));
+        AddQuad(mesh, At(1, 0, 0), At(1, 1, 0), At(1, 1, 1), At(1, 0, 1));
+        AddQuad(mesh, At(0, 1, 0), At(0, 1, 1), At(1, 1, 1), At(1, 1, 0));
+        AddQuad(mesh, At(0, 0, 1), At(0, 0, 0), At(1, 0, 0), At(1, 0, 1));
+
+        return new WadStatic(new WadStaticId(id)) { Mesh = mesh, VisibilityBox = new BoundingBox(low, high) };
+    }
+
+    private static void AddQuad(WadMesh mesh, params Vector3[] corners)
+    {
+        int first = mesh.VertexPositions.Count;
+
+        mesh.VertexPositions.AddRange(corners);
+        mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Quad, Index0 = first, Index1 = first + 1, Index2 = first + 2, Index3 = first + 3 });
+    }
+
+    private static WadStatic Static(uint id, BoundingBox box)
+        => new(new WadStaticId(id)) { VisibilityBox = box, CollisionBox = box };
+
+    private static void Place(RoomBuilder room, uint id, int x, int z)
+        => room.Add(new StaticInstance { WadObjectId = new WadStaticId(id), Position = new Vector3((x + 0.5f) * 1024, 0, (z + 0.5f) * 1024) });
+
+    // A room of 8 by 8 sectors, and a wad with the static meshes.
+    private static LevelBuilder Level(out RoomBuilder room, params WadStatic[] statics)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        foreach (WadStatic wadStatic in statics)
+            wad.Statics.Add(wadStatic.Id, wadStatic);
+
+        builder.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        room = builder.AddRoom("Hall", 8, 8);
+
+        return builder;
+    }
+}

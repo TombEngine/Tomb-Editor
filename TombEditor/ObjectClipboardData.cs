@@ -1,16 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TombEditor.Controls.FlybyTimeline;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 
 namespace TombEditor
 {
-    [Serializable]
-    public class ObjectClipboardData
+    public class ObjectClipboardData : IClipboardData<ObjectClipboardData>
     {
         private readonly byte[] _data;
         private readonly string _levelPath;
@@ -33,8 +30,29 @@ namespace TombEditor
                     objectInstances.Add(editor.SelectedObject);
 
                 Prj2Writer.SaveToPrj2OnlyObjects(stream, editor.Level, objectInstances);
-                _data = stream.GetBuffer();
+                _data = stream.ToArray();
             }
+        }
+
+        private ObjectClipboardData(string levelPath, byte[] data)
+        {
+            _levelPath = levelPath;
+            _data = data;
+        }
+
+        /// <inheritdoc/>
+        public static ObjectClipboardData Read(BinaryReader reader)
+        {
+            string levelPath = reader.ReadString();
+
+            return new ObjectClipboardData(levelPath, ClipboardHelper.ReadByteArray(reader));
+        }
+
+        /// <inheritdoc/>
+        public void Write(BinaryWriter writer)
+        {
+            writer.Write(_levelPath);
+            ClipboardHelper.WriteByteArray(writer, _data);
         }
 
         public Prj2Loader.LoadedObjects CreateObjects(Level level)
@@ -47,13 +65,25 @@ namespace TombEditor
             }
         }
 
-        public ObjectInstance MergeGetSingleObject(Editor editor)
+        /// <summary>
+        /// Creates the object of the clipboard, or a group when it holds several, and takes the imported geometry and the event sets that it needs over into the level. What that changes in
+        /// the level is an undo step, so open a step around it and the placement of the object.
+        /// </summary>
+        /// <param name="editor">The editor whose level gets the object.</param>
+        /// <param name="mergeSettings">Whether the level takes over what the object needs; <see langword="false"/> only looks at what the clipboard holds.</param>
+        public ObjectInstance MergeGetSingleObject(Editor editor, bool mergeSettings = true)
         {
             var newLevelSettings = editor.Level.Settings.Clone();
             var loadedObjects = CreateObjects(editor.Level);
 
             if (loadedObjects.Objects.Count == 0)
                 return null;
+
+            // The copy of the settings shares the list of the event sets with the level.
+            if (!mergeSettings)
+                newLevelSettings.VolumeEventSets = [.. newLevelSettings.VolumeEventSets];
+
+            var eventSets = mergeSettings && loadedObjects.Objects.OfType<VolumeInstance>().Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
 
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
@@ -74,9 +104,16 @@ namespace TombEditor
             })
             .ToList();
 
-            NormalizePastedFlybyCameras(editor, unpackedObjects);
+            // The pasted cameras join the sequence that the flyby timeline shows, or sequence 0 when it shows none.
+            FlybyPasteNumbering.ContinueSequence(editor.Level, editor.SelectedFlybySequence ?? 0, unpackedObjects.OfType<FlybyCameraInstance>());
 
-            editor.UpdateLevelSettings(newLevelSettings);
+            if (mergeSettings)
+            {
+                editor.UndoManager.UpdateLevelSettingsWithUndo(newLevelSettings);
+
+                if (eventSets is not null)
+                    editor.UndoManager.PushEventSetsChanged(eventSets);
+            }
 
             if (unpackedObjects.Count == 0)
                 return null;
@@ -91,16 +128,17 @@ namespace TombEditor
 
         private static void ResolveIdentifierCollisions(Editor editor, ObjectInstance obj)
         {
-            ResetCollidingScriptId(editor, obj);
+            ResetUnusableScriptId(editor, obj);
             ResetCollidingLuaName(editor, obj);
         }
 
-        private static void ResetCollidingScriptId(Editor editor, ObjectInstance obj)
+        // A pasted object is new in the level: it brings no ID that another object has, and none that the game does not use.
+        private static void ResetUnusableScriptId(Editor editor, ObjectInstance obj)
         {
             if (obj is not IHasScriptID scriptObject || !scriptObject.ScriptId.HasValue)
                 return;
 
-            if (editor.Level.GlobalScriptingIdsTable[(int)scriptObject.ScriptId.Value] != null)
+            if (!editor.Level.Settings.Engine.Objects.HasScriptIds || editor.Level.GlobalScriptingIdsTable[(int)scriptObject.ScriptId.Value] != null)
                 scriptObject.ScriptId = null;
         }
 
@@ -111,52 +149,6 @@ namespace TombEditor
 
             if (editor.Level.GetAllObjects().OfType<IHasLuaName>().Any(existingObject => existingObject.LuaName == luaObject.LuaName))
                 luaObject.LuaName = string.Empty;
-        }
-
-        private static void NormalizePastedFlybyCameras(Editor editor, IReadOnlyCollection<ObjectInstance> unpackedObjects)
-        {
-            var pastedFlybys = unpackedObjects.OfType<FlybyCameraInstance>().ToList();
-
-            if (pastedFlybys.Count == 0)
-                return;
-
-            // Reassign all pasted cameras to the currently visible sequence, or sequence 0 when none exists.
-            ushort targetSequence = editor.SelectedFlybySequence ?? 0;
-
-            foreach (var camera in pastedFlybys)
-                camera.Sequence = targetSequence;
-
-            var nextNumberBySequence = editor.Level.GetAllObjects()
-                .OfType<FlybyCameraInstance>()
-                .GroupBy(camera => camera.Sequence)
-                .ToDictionary(group => group.Key, group => group.Max(camera => (int)camera.Number) + 1);
-
-            foreach (var sequenceGroup in pastedFlybys.GroupBy(camera => camera.Sequence))
-            {
-                // Start numbering for the target sequence from the next available number, or 0 when no existing cameras are present.
-                nextNumberBySequence.TryGetValue(sequenceGroup.Key, out int nextNumber);
-
-                var remappedNumbers = new Dictionary<ushort, ushort>();
-                var orderedSequenceGroup = sequenceGroup.OrderBy(camera => camera.Number).ToList();
-
-                foreach (var camera in orderedSequenceGroup)
-                {
-                    ushort originalNumber = camera.Number;
-                    ushort remappedNumber = (ushort)nextNumber++;
-
-                    camera.Number = remappedNumber;
-                    remappedNumbers[originalNumber] = remappedNumber;
-                }
-
-                foreach (var camera in orderedSequenceGroup)
-                {
-                    if ((camera.Flags & FlybyConstants.FlagCameraCut) != 0 &&
-                        remappedNumbers.TryGetValue((ushort)camera.Timer, out ushort remappedTarget))
-                    {
-                        camera.Timer = (short)remappedTarget;
-                    }
-                }
-            }
         }
     }
 }

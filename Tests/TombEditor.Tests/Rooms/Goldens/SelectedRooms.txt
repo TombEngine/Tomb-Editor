@@ -1,0 +1,29 @@
+== water
+  SelectedRoomChanged Room 0, Room 2
+  returns [Room 0, Room 2]
+  selected rooms [Room 0, Room 2] object nothing sectors none action none
+== quicksand
+  returns [Room 1]
+  selected rooms [Room 1] object nothing sectors none action none
+== sky
+  SelectedRoomChanged Room 2
+  returns [Room 2]
+  selected rooms [Room 2] object nothing sectors none action none
+== outside
+  SelectedRoomChanged Room 3
+  returns [Room 3]
+  selected rooms [Room 3] object nothing sectors none action none
+== outside, of which there are none
+  returns []
+  selected rooms [Room 1] object nothing sectors none action none
+== one of the tags
+  SelectedRoomChanged Room 0, Room 3
+  returns [Room 0, Room 3]
+  selected rooms [Room 0, Room 3] object nothing sectors none action none
+== all of the tags
+  SelectedRoomChanged Room 0
+  returns [Room 0]
+  selected rooms [Room 0] object nothing sectors none action none
+== a tag that no room has
+  returns []
+  selected rooms [Room 1] object nothing sectors none action none

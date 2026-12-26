@@ -1,0 +1,80 @@
+== connected rooms
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomPositionChanged Room 0
+  RoomPositionChanged Room 1
+  RoomPositionChanged Room 2
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <1, 256, -2> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #1 changed 'Room 1' at <19, 256, -2> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <37, 256, -2> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+== a room away from its neighbors, without an undo step
+  HasUnsavedChangesChanged
+  RoomSectorPropertiesChanged Room 0
+  RoomSectorPropertiesChanged Room 2
+  RoomSectorPropertiesChanged Room 1
+  RoomPositionChanged Room 1
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #1 changed 'Room 1' at <18, 256, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4320
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+== in the lighting mode
+  HasUnsavedChangesChanged
+  RoomSectorPropertiesChanged Room 1
+  RoomSectorPropertiesChanged Room 0
+  RoomPositionChanged Room 0
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 256, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4320
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== no locked rooms
+  returns False
+  selected rooms [Room 1] object nothing sectors none action none
+== locked rooms, unlocked
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomPropertiesChanged Room 0
+  RoomPropertiesChanged Room 2
+  returns False
+  undo steps 1, newest 'Change room properties'
+  selected rooms [Room 1] object nothing sectors none action none
+  #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4212
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 1' None None
+      Trigger <5, 5> to <5, 5> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+== locked rooms, left locked
+  returns True
+  selected rooms [Room 1] object nothing sectors none action none
+== locked rooms with a message alone
+  Message Info: Can't move rooms because some rooms are locked.|Locked rooms: Room 0 ,Room 2
+  returns True
+  selected rooms [Room 1] object nothing sectors none action none
+== unlock no locked room
+  selected rooms [Room 1] object nothing sectors none action none

@@ -1,0 +1,73 @@
+<Window
+	x:Class="TombIDE.Views.ShellWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+	xmlns:views="clr-namespace:TombIDE.Views"
+	d:DataContext="{d:DesignInstance Type=shell:ShellViewModel}"
+	Title="{Binding WindowTitle}"
+	Width="1280"
+	Height="800"
+	MinWidth="1000"
+	MinHeight="500"
+	Background="{DynamicResource Brush_Surface}"
+	Icon="pack://application:,,,/TombIDE;component/TIDE.ico"
+	Style="{DynamicResource CustomWindowStyle}"
+	UseLayoutRounding="True"
+	WindowStartupLocation="CenterScreen"
+	darkUI:WindowOptions.TitleBarHeight="40"
+	mc:Ignorable="d">
+
+	<!-- The title bar is 40 px tall and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
+	<WindowChrome.WindowChrome>
+		<WindowChrome
+			CaptionHeight="35"
+			GlassFrameThickness="{StaticResource Metric_MediumThickness}"
+			ResizeBorderThickness="{StaticResource Metric_SmallThickness}"
+			UseAeroCaptionButtons="False" />
+	</WindowChrome.WindowChrome>
+
+	<!--
+		The regions of the shell: the title bar (the content slot of the DarkUI window style, filled in the code behind), the main region and the status bar. The main region shows MainContent, whose type
+		picks the view through the data templates of ShellTemplates.xaml; the status bar item is the engine of the project in front.
+	-->
+	<Grid>
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="Auto" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+
+		<views:SidebarView
+			x:Name="SidebarRegion"
+			Grid.Column="0"
+			DataContext="{Binding Sidebar}" />
+
+		<Grid Grid.Column="1">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+
+			<!--  The notices: the update of the suite and the notices of the page in front, over the page, in one region that takes no room while it has none.  -->
+			<views:NoticeRegionView
+				Grid.Row="0"
+				DataContext="{Binding Notices}" />
+
+			<ContentControl
+				x:Name="MainRegion"
+				Grid.Row="1"
+				Content="{Binding MainContent}"
+				Focusable="False"
+				IsTabStop="False" />
+
+			<views:StatusBarView
+				x:Name="StatusBarRegion"
+				Grid.Row="2"
+				DataContext="{Binding StatusBar}" />
+		</Grid>
+	</Grid>
+</Window>

@@ -12,7 +12,7 @@
     <sound id="9" name="LARA_RELOAD" ten="9" />
     <sound id="10" name="LARA_RICOCHET" ten="10" />
     <sound id="11" name="LARA_FLARE_IGNITE" ten="379" />
-    <sound id="12" name="LARA_FLARE_BURN" ten="373" />
+    <sound id="12" name="LARA_FLARE_BURN" ten="378" />
     <sound id="15" name="LARA_HARPOON_FIRE" ten="374" />
     <sound id="16" name="LARA_HARPOON_LOAD" ten="373" />
     <sound id="17" name="LARA_WET_FEET" ten="17" />
@@ -116,7 +116,7 @@
     <sound id="117" name="ENEMY_HEELS" ten="499" />
     <sound id="118" name="ENEMY_FIRE_SILENCER" ten="488" />
     <sound id="119" name="ENEMY_AH_DYING" ten="479" />
-    <sound id="120" name="ENEMY_OOH_DYING" ten="484" />
+    <sound id="120" name="ENEMY_OOH_DYING" ten="504" />
     <sound id="121" name="ENEMY_THUMP" ten="505" />
     <sound id="122" name="SPIDER_MOVING" ten="511" />
     <sound id="123" name="LARA_MINI_LOAD" ten="123" />
@@ -187,7 +187,7 @@
     <sound id="193" name="SCUBA_DIVER_DIVING" ten="594" />
     <sound id="194" name="BOAT_START" ten="616" />
     <sound id="195" name="BOAT_IDLE" ten="613" />
-    <sound id="196" name="BOAT_ACCELERATE" ten="619" />
+    <sound id="196" name="BOAT_ACCELERATE" ten="609" />
     <sound id="197" name="BOAT_MOVING" ten="614" />
     <sound id="198" name="BOAT_STOP" ten="617" />
     <sound id="199" name="BOAT_SLOW_DOWN" ten="615" />
@@ -195,13 +195,13 @@
     <sound id="201" name="CLATTER_1" ten="639" />
     <sound id="202" name="CLATTER_2" ten="640" />
     <sound id="203" name="CLATTER_3" ten="641" />
-    <sound id="204" name="DOOR_SLIDE" ten="204" />
-    <sound id="205" name="LARA_FLESH_WOUND" ten="205" />
+    <sound id="204" name="DOOR_SLIDE" ten="147" />
+    <sound id="205" name="LARA_FLESH_WOUND" ten="56" />
     <sound id="206" name="SAW_REVVING" ten="678" />
     <sound id="207" name="SAW_STOP" ten="672" />
     <sound id="208" name="DOOR_CHIME" ten="208" />
     <sound id="209" name="CHAIN_CREAK_SNAP" ten="656" />
-    <sound id="210" name="SWINGING" ten="210" />
+    <sound id="210" name="SWINGING" ten="682" />
     <sound id="211" name="BREAKING1" ten="211" />
     <sound id="212" name="PULLEY_MOVE" ten="670" />
     <sound id="213" name="AIRPLANE_IDLE" ten="650" />
@@ -216,8 +216,8 @@
     <sound id="224" name="ROLLING" ten="224" />
     <sound id="225" name="ROLLING_STOP1" ten="225" />
     <sound id="226" name="ROLLING_STOP2" ten="226" />
-    <sound id="227" name="ROLLING2" ten="227" />
-    <sound id="228" name="ROLLING2_HIT" ten="228" />
+    <sound id="227" name="ROLLING2" ten="1200" />
+    <sound id="228" name="ROLLING2_HIT" ten="1201" />
     <sound id="229" name="SIDE_BLADE_SWING" ten="865" />
     <sound id="230" name="SIDE_BLADE_BACK" ten="864" />
     <sound id="231" name="ROLLING_BLADE" ten="671" />
@@ -252,7 +252,7 @@
     <sound id="260" name="WARRIOR_BLADE_SWING1" ten="579" />
     <sound id="261" name="WARRIOR_BLADE_SWING2" ten="580" />
     <sound id="262" name="WARRIOR_GROWL" ten="583" />
-    <sound id="263" name="KNIFETHROWER_HICCUP" ten="601" />
+    <sound id="263" name="KNIFETHROWER_HICCUP" ten="630" />
     <sound id="264" name="WARROPR_BURP" ten="589" />
     <sound id="265" name="WARRIOR_GROWL1" ten="582" />
     <sound id="267" name="WARRIOR_WAKE" ten="588" />
@@ -296,18 +296,18 @@
     <sound id="314" name="WARRIOR_SWORD_CLANK" ten="314" />
     <sound id="315" name="WARRIOR_SWORD_SLICE" ten="587" />
     <sound id="316" name="BIRDS_CHIRP" ten="651" />
-    <sound id="317" name="CRUNCH1" ten="641" />
-    <sound id="318" name="CRUNCH2" ten="642" />
+    <sound id="317" name="CRUNCH1" ten="642" />
+    <sound id="318" name="CRUNCH2" ten="643" />
     <sound id="319" name="DOOR_CREAK" ten="319" />
     <sound id="320" name="BREAKING3" ten="508" />
     <sound id="321" name="BIG_SPIDER_SNARL" ten="508" />
     <sound id="322" name="BIG_SPIDER_FEET" ten="507" />
     <sound id="323" name="BIG_SPIDER_DEATH" ten="509" />
     <sound id="324" name="T_REX_ROAR" ten="324" />
-    <sound id="325" name="T_REX_FEET" ten="325" />
+    <sound id="325" name="T_REX_FEET" ten="393" />
     <sound id="326" name="T_REX_GROWL1" ten="326" />
     <sound id="327" name="T_REX_DEATH" ten="327" />
-    <sound id="329" name="DRIPS_REVERB" ten="662" />
+    <sound id="329" name="DRIPS_REVERB" ten="664" />
     <sound id="330" name="STAGE_BACKDROP" ten="676" />
     <sound id="331" name="STONE_DOOR_SLIDE" ten="331" />
     <sound id="332" name="PLATFORM_ALARM" ten="669" />
@@ -315,7 +315,7 @@
     <sound id="334" name="DOORBELL" ten="659" />
     <sound id="335" name="BURGLAR_ALARM" ten="654" />
     <sound id="336" name="BOAT_ENGINE" ten="610" />
-    <sound id="337" name="BOAT_INTO_WATER" ten="337" />
+    <sound id="337" name="BOAT_INTO_WATER" ten="612" />
     <sound id="338" name="UNKNOWN1" ten="338" />
     <sound id="339" name="UNKNOWN2" ten="339" />
     <sound id="340" name="UNKNOWN3" ten="340" />
@@ -330,7 +330,7 @@
     <sound id="349" name="SPIDER_EXPLODE" ten="513" />
     <sound id="350" name="SHARK_BITE" ten="596" />
     <sound id="351" name="LAVA_BUBBLES" ten="351" />
-    <sound id="352" name="EXPLOSION2" ten="352" />
+    <sound id="352" name="EXPLOSION2" ten="106" />
     <sound id="353" name="BURGLARS" ten="655" />
-    <sound id="354" name="ZIPPER" ten="354" />
+    <sound id="354" name="ZIPPER" ten="677" />
 </sounds>

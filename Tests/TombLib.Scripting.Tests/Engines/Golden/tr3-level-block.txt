@@ -1,0 +1,8 @@
+LEVEL: My Level
+
+	LOAD_PIC: pix\house.bmp
+	TRACK: 5
+	GAME: data\mylevel.tr2
+	COMPLETE:
+
+END:

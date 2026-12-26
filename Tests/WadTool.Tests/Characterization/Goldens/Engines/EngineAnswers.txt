@@ -1,0 +1,213 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== New and converted wads ==                            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+new wad window: offers the engine                       | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | no        | no        | yes
+new wad window: the engine that is chosen at first      | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4
+wad.new                                                 | accepted  | accepted  | accepted  | accepted  | accepted  | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1X TR2X TR3X TRNG TRNGCE: The game version is one of TR1, TR2, TR3, TR4, TR5, TombEngine, not "{engine}".
+wad.info: the engine of the wad                         | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
+    a = TR1
+    b = TR2
+    c = TR3
+    d = TR4
+    e = TR5
+    f = TR1X
+    g = TR2X
+    h = TR3X
+    i = TRNG
+    j = TRNGCE
+    k = TombEngine
+wad.convertToTombEngine                                 | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | Failed
+    TEN: The destination wad is a Tomb Engine wad already.
+wad.convertToTombEngine: the slots of the converted wad | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = moveable 0, moveable 341, moveable 368, moveable 374
+    b = moveable 12, moveable 104, moveable 106
+    c = moveable 0, moveable 249, moveable 277, moveable 302
+    d = moveable 0, moveable 180, moveable 181, moveable 255, sprites 1354
+    e = moveable 0, moveable 185, moveable 186, moveable 187
+    f = Failed
+    TEN: The destination wad is a Tomb Engine wad already.
+wad.validate: the problems of the wad                   | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = commandNotInGame, shineOnVertexColors, unknownSlot, meshWithoutNormals
+    b = unknownSlot, commandNotInGame, shineOnVertexColors, meshWithoutNormals
+    c = unknownSlot
+
+== Slots, and copies between wads ==                                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+slot window: the number of moveables to choose from in an empty wad                           | 140       | 210       | 285       | 516       | 457       | 140       | 210       | 285       | 516       | 516       | 997
+slot window: the first of the moveables                                                       | (0) Lara  | (0) Lara  | (0) Lara  | (0) LARA  | (0) Lara  | (0) Lara  | (0) Lara  | (0) Lara  | (0) LARA  | (0) LARA  | (0) LARA
+slot window: the number of statics to choose from in an empty wad                             | 0         | 0         | 0         | 160       | 0         | 0         | 0         | 0         | 160       | 160       | 10
+slot window: the first of the statics                                                         | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = none
+    b = (0) PLANT0
+    c = (50) SHATTER0
+slot window: the number of sprite sequences to choose from in an empty wad                    | 53        | 51        | 0         | 5         | 3         | 53        | 51        | 0         | 5         | 5         | 36
+slot window: the first of the sprite sequences                                                | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = (84) Pistols
+    b = (89) Boat wake (Venice, Bartoli)
+    c = none
+    d = (460) Sky graphics
+    e = (455) Sky graphics
+    f = (1353) SKY_GRAPHICS
+copy window, to a wad of TR4: the number of moveables that it asks a slot for                 | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+copy window, to a wad of TR4: the number of moveables that get another slot                   | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+object.copy, to a wad of TR4: the number of moveables that need a slot from the caller        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+object.copy, to a wad of TR4: the number of moveables that get another slot                   | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+object.copy, to a wad of TR4: the reference wad is used                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+object.copy of the moveable 35, to a wad of TR4                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+copy window, to a wad of TombEngine: the number of moveables that it asks a slot for          | 1074      | 1015      | 981       | 760       | 823       | 1074      | 1015      | 981       | 760       | 760       | 0
+copy window, to a wad of TombEngine: the number of moveables that get another slot            | 125       | 185       | 217       | 439       | 376       | 125       | 185       | 217       | 439       | 439       | 0
+object.copy, to a wad of TombEngine: the number of moveables that need a slot from the caller | 1074      | 1015      | 981       | 760       | 823       | 1074      | 1015      | 981       | 760       | 760       | 0
+object.copy, to a wad of TombEngine: the number of moveables that get another slot            | 125       | 185       | 217       | 439       | 376       | 125       | 185       | 217       | 439       | 439       | 0
+object.copy, to a wad of TombEngine: the reference wad is used                                | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+object.copy of the moveable 35, to a wad of TombEngine                                        | accepted  | arguments | accepted  | accepted  | accepted  | accepted  | arguments | accepted  | accepted  | accepted  | accepted
+    TR2 TR2X: (35) Moveable #35 has no counterpart in the newer engine: give the slot to copy it to.
+
+== Animations ==                                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+animation command editor: the commands                                                                               | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Set Position, Set Jump Distance, Empty Hands, Kill Entity, Play Sound, Flip Effect
+    b = Set Position, Set Jump Distance, Empty Hands, Kill Entity, Play Sound, Flip Effect, Disable Interpolation
+animation command editor: the conditions of a sound                                                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Always, Land, Water
+    b = Always, Land, Water, Quicksand, Underwater
+animation command editor: the condition of a flip effect can be chosen                                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+animation.setCommands: SetPosition                                                                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: SetJumpDistance                                                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: EmptyHands                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: KillEntity                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: PlaySound                                                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: FlipEffect                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: DisableInterpolation                                                                          | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Command 0: a wad of {engine} has no command DisableInterpolation.
+animation.setCommands: a sound that plays in Always                                                                  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: a sound that plays in Land                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: a sound that plays in Water                                                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: a sound that plays in Quicksand                                                               | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Command 0: a wad of {engine} plays a sound only in Always, Land, Water.
+animation.setCommands: a sound that plays in Underwater                                                              | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Command 0: a wad of {engine} plays a sound only in Always, Land, Water.
+animation.setCommands: an effect for Always                                                                          | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setCommands: an effect for LeftFoot                                                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | arguments
+    TEN: Command 0: an effect of a wad of TombEngine always plays; it has no foot condition.
+animation.setCommands: an effect for RightFoot                                                                       | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | arguments
+    TEN: Command 0: an effect of a wad of TombEngine always plays; it has no foot condition.
+animation.setStateChanges                                                                                            | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animation.setStateChanges with nextHighFrame                                                                         | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: State change 0: nextHighFrame, blendFrames and blendCurve are only for a wad of TombEngine.
+animation.setStateChanges with blendFrames                                                                           | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: State change 0: nextHighFrame, blendFrames and blendCurve are only for a wad of TombEngine.
+animation.setStateChanges with blendCurve                                                                            | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: State change 0: nextHighFrame, blendFrames and blendCurve are only for a wad of TombEngine.
+animation.setStateChanges: the highest frame that the next animation starts at, with nothing about a next high frame | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7
+animation.get: tells nextHighFrame                                                                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+animation.get: tells blendFrames                                                                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+animation.get: tells blendCurve                                                                                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+state changes window: shows the next high frame and the blend                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+animation editor: shows the blending, the root motion and the option to draw the skin                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+animation editor: the sound condition after a restart with Land                                                      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land
+animation editor: the sound condition that a click takes after Land                                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = LandWithMaterial
+animation editor: a footstep makes the sound of the material, with Land                                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+animation editor: the sound condition after a restart with LandWithMaterial                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = LandWithMaterial
+animation editor: the sound condition that a click takes after LandWithMaterial                                      | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water
+animation editor: a footstep makes the sound of the material, with LandWithMaterial                                  | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+animation editor: the sound condition after a restart with Water                                                     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water     | Water
+animation editor: the sound condition that a click takes after Water                                                 | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Quicksand
+animation editor: a footstep makes the sound of the material, with Water                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+animation editor: the sound condition after a restart with Quicksand                                                 | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Quicksand
+animation editor: the sound condition that a click takes after Quicksand                                             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Land
+    b = Underwater
+animation editor: a footstep makes the sound of the material, with Quicksand                                         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+animation editor: the sound condition after a restart with Underwater                                                | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Land
+    b = Underwater
+animation editor: the sound condition that a click takes after Underwater                                            | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land      | Land
+animation editor: a footstep makes the sound of the material, with Underwater                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+animation editor: how the preview moves Lara in the state 5, with a speed of 1 2 3                                   | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3    | 1 2 -3
+animation editor: how the preview moves Lara in the state 86, with a speed of 1 2 3                                  | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 -3
+animation editor: how the preview moves Lara in the state 163, with a speed of 1 2 3                                 | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 -3
+animation editor: how the preview moves Lara in the state 21, with a speed of 1 2 3                                  | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1     | 3 0 1
+animation editor: how the preview moves Lara in the state 22, with a speed of 1 2 3                                  | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1   | -3 0 -1
+animation editor: how the preview moves Lara in the state 2, with a speed of 1 2 3                                   | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3     | 1 2 3
+animation.fix: the name that the catalog gives the first animation of Lara                                           | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN       | RUN
+
+== Meshes and textures ==                                                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+mesh editor: the blend modes                                                               | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = Normal, Additive
+    b = Normal, Additive, Subtract, Exclude, Screen, Lighten
+    c = Normal, Additive, Subtract, Exclude, Screen, Lighten, Alpha Test, Distortion
+mesh.setFaces with the blend mode Normal                                                   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+mesh.setFaces with the blend mode AlphaTest                                                | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not AlphaTest.
+    TR4 TRNG TRNGCE: The meshes of a wad for {engine} have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, not AlphaTest.
+mesh.setFaces with the blend mode Additive                                                 | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+mesh.setFaces with the blend mode Distortion                                               | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Distortion.
+    TR4 TRNG TRNGCE: The meshes of a wad for {engine} have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, not Distortion.
+mesh.setFaces with the blend mode NoZTest                                                  | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not NoZTest.
+    TR4 TRNG TRNGCE: The meshes of a wad for {engine} have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, not NoZTest.
+    TEN: The meshes of a wad for TombEngine have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, AlphaTest, Distortion, not NoZTest.
+mesh.setFaces with the blend mode Subtract                                                 | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Subtract.
+mesh.setFaces with the blend mode Wireframe                                                | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Wireframe.
+    TR4 TRNG TRNGCE: The meshes of a wad for {engine} have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, not Wireframe.
+    TEN: The meshes of a wad for TombEngine have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, AlphaTest, Distortion, not Wireframe.
+mesh.setFaces with the blend mode Exclude                                                  | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Exclude.
+mesh.setFaces with the blend mode Screen                                                   | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Screen.
+mesh.setFaces with the blend mode Lighten                                                  | arguments | arguments | arguments | accepted  | arguments | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not Lighten.
+mesh.setFaces with the blend mode AlphaBlend                                               | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR5 TR1X TR2X TR3X: The meshes of a wad for {engine} have the blend modes Normal, Additive, not AlphaBlend.
+    TR4 TRNG TRNGCE: The meshes of a wad for {engine} have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, not AlphaBlend.
+    TEN: The meshes of a wad for TombEngine have the blend modes Normal, Additive, Subtract, Exclude, Screen, Lighten, AlphaTest, Distortion, not AlphaBlend.
+mesh editor of an object: shows the materials and the animated textures                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+mesh editor of the wad: shows the materials and the animated textures                      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+mesh editor: the highest vertex of a mesh of 100 that a skin joint connects to             | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | 127       | no limit
+mesh editor: the highest vertex of a mesh of 300 that a skin joint connects to             | 43        | 43        | 43        | 43        | 43        | 43        | 43        | 43        | 43        | 43        | no limit
+convert to UV-mapped: the size of the texture page of a face with a texture of 1024 pixels | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 0 x 0
+    b = 1023 x 1023
+animatedSets.add Frames                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+animatedSets.add PFrames                                                                   | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted  | accepted  | arguments
+    TR1 TR2 TR3 TR1X TR2X TR3X: The game version of the wad ({engine}) does not play animated sets of the kind PFrames; it plays Frames.
+    TR4 TR5: The game version of the wad ({engine}) does not play animated sets of the kind PFrames; it plays Frames, UVRotate.
+    TEN: The game version of the wad (TombEngine) does not play animated sets of the kind PFrames; it plays Frames, Video, UVRotate.
+animatedSets.add UVRotate                                                                  | arguments | arguments | arguments | accepted  | accepted  | arguments | arguments | arguments | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR1X TR2X TR3X: The game version of the wad ({engine}) does not play animated sets of the kind UVRotate; it plays Frames.
+animatedSets.add RiverRotate                                                               | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR1X TR2X TR3X: The game version of the wad ({engine}) does not play animated sets of the kind RiverRotate; it plays Frames.
+    TR4 TR5: The game version of the wad ({engine}) does not play animated sets of the kind RiverRotate; it plays Frames, UVRotate.
+    TRNG TRNGCE: The game version of the wad ({engine}) does not play animated sets of the kind RiverRotate; it plays Frames, UVRotate, PFrames.
+    TEN: The game version of the wad (TombEngine) does not play animated sets of the kind RiverRotate; it plays Frames, Video, UVRotate.
+animatedSets.add HalfRotate                                                                | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
+    TR1 TR2 TR3 TR1X TR2X TR3X: The game version of the wad ({engine}) does not play animated sets of the kind HalfRotate; it plays Frames.
+    TR4 TR5: The game version of the wad ({engine}) does not play animated sets of the kind HalfRotate; it plays Frames, UVRotate.
+    TRNG TRNGCE: The game version of the wad ({engine}) does not play animated sets of the kind HalfRotate; it plays Frames, UVRotate, PFrames.
+    TEN: The game version of the wad (TombEngine) does not play animated sets of the kind HalfRotate; it plays Frames, Video, UVRotate.
+animatedSets.add Video                                                                     | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR2 TR3 TR1X TR2X TR3X: The game version of the wad ({engine}) does not play animated sets of the kind Video; it plays Frames.
+    TR4 TR5: The game version of the wad ({engine}) does not play animated sets of the kind Video; it plays Frames, UVRotate.
+    TRNG TRNGCE: The game version of the wad ({engine}) does not play animated sets of the kind Video; it plays Frames, UVRotate, PFrames.
+
+== Skeletons, statics and Lua properties ==                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+skeleton editor: shows the skin mesh                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+skeleton editor: the slot whose meshes stand for the empty meshes of Lara   | 0         | 0         | 315       | 8         | 8         | 0         | 0         | 315       | 8         | 8         | 12
+static editor: the shatter option can be changed                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+static editor: the sound of the shatter can be chosen                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+static editor: the static 50 shatters after a reset                         | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+static.setProperties: shatter                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+Lua properties window: the number of moveables that have properties         | 107       | 138       | 169       | 0         | 0         | 107       | 138       | 169       | 0         | 0         | 149
+Lua properties window: the first moveable that has properties, and how many | 0 with 1  | 0 with 1  | 0 with 1  | none      | none      | 0 with 1  | 0 with 1  | 0 with 1  | none      | none      | 51 with 3
+Lua properties window: says that a moveable without properties has none     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+object.setLuaProperties: a property that the catalog of TombEngine has      | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | accepted
+    TR1 TR1X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Movable cubical block (pushable). It has none.
+    TR2 TR2X: The catalogs define no Lua property "VehicleWakeEnable" for (51) Black snowmobile (with guns). Its properties are max_hit_points.
+    TR3 TR3X: The catalogs define no Lua property "VehicleWakeEnable" for (51) London goon. Its properties are max_hit_points, damage, final_shot_damage.
+    TR4 TRNG TRNGCE: The catalogs define no Lua property "VehicleWakeEnable" for (51) CROCODILE. It has none.
+    TR5: The catalogs define no Lua property "VehicleWakeEnable" for (51) Armed baddy 2. It has none.

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+	<Name>Fixture Project</Name>
+	<GameVersion>TR4</GameVersion>
+	<LevelsPath>$(ProjectDirectory)\Levels</LevelsPath>
+	<ScriptPath>$(ProjectDirectory)\Custom Scripts</ScriptPath>
+	<LaunchFilePath>$(ProjectDirectory)\PLAY.exe</LaunchFilePath>
+	<Levels>
+		<ProjectLevel>
+			<Name>Moss Garden</Name>
+			<DataFileName>mossgarden</DataFileName>
+			<FolderPath>$(ProjectDirectory)\Levels\Moss Garden</FolderPath>
+			<SpecificFile>Moss Garden.prj2</SpecificFile>
+		</ProjectLevel>
+		<ProjectLevel>
+			<Name>Salt Cellar</Name>
+			<FolderPath>$(ProjectDirectory)\Levels\Salt Cellar</FolderPath>
+			<SpecificFile>$(LatestFile)</SpecificFile>
+		</ProjectLevel>
+		<ProjectLevel>
+			<Name>Other Drive</Name>
+			<FolderPath>D:\Elsewhere\Harbor Vault</FolderPath>
+		</ProjectLevel>
+		<ProjectLevel>
+			<Name>Share</Name>
+			<FolderPath>\\fileserver\share\Levels\Vault</FolderPath>
+		</ProjectLevel>
+		<ProjectLevel>
+			<Name>Sibling</Name>
+			<FolderPath>$(ProjectDirectory)2\Levels\Sibling Level</FolderPath>
+		</ProjectLevel>
+		<ProjectLevel>
+			<Name>Spaced</Name>
+			<FolderPath>$(ProjectDirectory) Assets\Cave</FolderPath>
+		</ProjectLevel>
+	</Levels>
+</Project>

@@ -1,0 +1,75 @@
+#nullable enable
+
+using System.Collections.Generic;
+using TombLib.LevelData.LevelOptions;
+
+namespace TombLib.LevelData.Engines.Specs;
+
+/// <summary>What TR3X can do: everything of Tomb Raider III, and the differences here.</summary>
+internal static class Tr3X
+{
+    public static EngineSpec Spec { get; } = Tr3.Spec with
+    {
+        Version = TRVersion.Game.TR3X,
+        Name = "TR3X",
+        AgentGuide = "trx.md",
+        OwnLimits = TrxLimits.OfTr3X,
+
+        Rooms = Tr3.Spec.Rooms with
+        {
+            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            MaxFlipGroupInRoomPanel = 14,
+            HasCold = true,
+            HasDamage = true,
+            HasVerticalPortalsToEveryRoom = true,
+            MoreRoomVerticesNote = null,
+            PlaysPipeAsLarge = true
+        },
+
+        Cameras = Tr3.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),
+            WritesGlideOut = true,
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames,
+            FlybyStopCamera = FlybyStopCamera.Last
+        },
+
+        Textures = Tr3.Spec.Textures with
+        {
+            LastFootStepSound = TextureFootStep.Type.Custom2
+        },
+
+        Options = Tr3.Spec.Options with
+        {
+            Used =
+            [
+                .. Tr3.Spec.Options.Used,
+                LevelOption.TrxTextureBitDepth,
+                LevelOption.TrxConvertFlybysToCinematicFrames,
+                LevelOption.TrxUseAlternateGroups
+            ]
+        },
+
+        Objects = Tr3.Spec.Objects with
+        {
+            // The engine reads the color of the sprite and draws it without.
+            RoomSpriteTint = RoomSpriteTint.None,
+            HasLuaNames = true,
+            HasLuaProperties = true
+        },
+
+        Triggers = Tr3.Spec.Triggers with
+        {
+            Types = [.. Tr3.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
+            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
+            MaxFlipMap = null
+        },
+
+        Sounds = Tr3.Spec.Sounds with
+        {
+            HasMainSfx = false,
+            HasGrowingMap = true
+        }
+    };
+}

@@ -1,0 +1,108 @@
+== an empty clipboard, mode Geometry
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 3> action none
+== an empty clipboard, mode Map2D
+  Message Error: Clipboard contains no room data.
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 3> action none
+== a camera
+  ActionChanged
+  returns clipboard objects
+  selected rooms [Room 1] object nothing sectors none action EditorActionPlace
+== a trigger without a selection
+  Message Error: Select sectors to paste trigger.
+  returns clipboard objects
+  selected rooms [Room 1] object nothing sectors none action none
+== a trigger over sectors
+  HasUnsavedChangesChanged
+  ObjectChanged Add TriggerInstance in Room 1
+  RoomSectorPropertiesChanged Room 1
+  UndoStackChanged
+  returns clipboard objects
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 4> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <2, 2> to <3, 4> Trigger Camera CameraInstance 
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== a trigger over another shape
+  Message Info: Pasting a trigger needs a rectangle of sectors, not a selection of another shape.
+  returns clipboard objects
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 7> action none
+== sectors without a selection
+  returns clipboard sectors 3x3
+  selected rooms [Room 1] object nothing sectors none action none
+== sectors on one
+  UndoStackChanged
+  SuspendRendering
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ResumeRendering
+  RoomSectorPropertiesChanged Room 1
+  returns 6,6:1024 6,7:1280 6,8:1536 7,6:1792 7,7:2048 7,8:2304 8,6:2560 8,7:2816 8,8:3072
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <6, 6> to <6, 6> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 9aa6ba45 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4248
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== sectors on fewer
+  UndoStackChanged
+  SuspendRendering
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ResumeRendering
+  RoomSectorPropertiesChanged Room 1
+  returns 6,6:1024 7,6:1792
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 6> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 4fbab6a5 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4146
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== sectors on another shape
+  UndoStackChanged
+  SuspendRendering
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ResumeRendering
+  RoomSectorPropertiesChanged Room 1
+  returns 6,6:1024 6,7:1280 7,6:1792
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 7> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 6e5d3b85 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4164
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== sectors that reach over the border of the room
+  UndoStackChanged
+  SuspendRendering
+  HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
+  ResumeRendering
+  RoomGeometryChanged Room 2
+  RoomSectorPropertiesChanged Room 1
+  returns 18,18:1024
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <18, 18> to <18, 18> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 631478c5 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4116
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4218
+      CameraInstance <2048, 0, 2048> id 9
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
+== sectors on the border
+  returns 
+  selected rooms [Room 1] object nothing sectors <19, 19> to <19, 19> action none

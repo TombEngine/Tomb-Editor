@@ -1,0 +1,222 @@
+11 objects saved, 11 loaded
+chunks magic=PRJ2 compressed=no length=*
+TeSettings size=5716
+  TeFontTextureFilePath size=0
+  TeSkyTextureFilePath size=0
+  TeTr5ExtraSpritesFilePath size=0
+  TeOldWadSoundPaths size=958
+    TeOldWadSoundUpdateTag1_0_8 size=0
+    TeOldWadSoundPath size=15
+      TePath size=6
+    TeOldWadSoundPath size=14
+      TePath size=5
+    TeOldWadSoundPath size=23
+      TePath size=14
+    TeOldWadSoundPath size=22
+      TePath size=13
+    TeOldWadSoundPath size=18
+      TePath size=9
+    TeOldWadSoundPath size=17
+      TePath size=8
+    TeOldWadSoundPath size=26
+      TePath size=17
+    TeOldWadSoundPath size=25
+      TePath size=16
+    TeOldWadSoundPath size=21
+      TePath size=12
+    TeOldWadSoundPath size=20
+      TePath size=11
+    TeOldWadSoundPath size=29
+      TePath size=20
+    TeOldWadSoundPath size=28
+      TePath size=19
+    TeOldWadSoundPath size=40
+      TePath size=31
+    TeOldWadSoundPath size=43
+      TePath size=34
+    TeOldWadSoundPath size=46
+      TePath size=37
+    TeOldWadSoundPath size=39
+      TePath size=30
+    TeOldWadSoundPath size=64
+      TePath size=55
+    TeOldWadSoundPath size=42
+      TePath size=33
+  TeGameDirectory size=23
+  TeGameLevelFilePath size=38
+  TeGameExecutableFilePath size=26
+  TeGameEnableQuickStartFeature size=1
+  TeGameEnableExtraBlendingModes size=1
+  TeGameEnableExtraReverbPresets size=1
+  TeGameVersion size=1
+  TeTr5LaraType size=1
+  TeTr5Weather size=1
+  TeTexturePadding size=1
+  TeRemapAnimTextures size=1
+  TeRearrangeRooms size=1
+  TeRemoveUnusedObjects size=1
+  TeEnableCustomSampleRate size=1
+  TeCustomSampleRate size=3
+  TeRoom32BitLighting size=1
+  TeDitherTextures size=1
+  TeAgressiveTexturePacking size=1
+  TeTextureCompression size=1
+  TeTrxTextureDepth size=1
+  TeTrxConvertFlybysToCinematicFrames size=1
+  TeTrxUseAlternateGroups size=1
+  TeAgressiveFloordataPacking size=1
+  TeDefaultAmbientLight size=12
+  TeDefaultLightQuality size=1
+  TeOverrideLightQuality size=1
+  TeScriptDirectory size=18
+  TeSoundSystem size=1
+  TeLastRoom size=1
+  TenLuaScriptFile size=35
+  TeWads size=1
+  TeSoundsCatalogs size=1
+  TeSelectedSounds size=1
+  TeTextures size=1
+  TeDefaultTextures size=33
+  TeImportedGeometries size=148
+    TeImportedGeometry size=124
+      TeI size=1
+      TeName size=5
+      TePath size=16
+      TeScale size=8
+      TePosAxisFlags size=1
+      TeTexAxisFlags size=1
+      TeMappedUV size=1
+      TeInvertFaces size=1
+  TeAnimatedTextureSets size=1
+  TeGlobalEventSets size=1
+  TeVolumeEventSets size=1443
+    TeEventSet size=1427
+      TeEventSetIndex size=1
+      TeEventSetName size=11
+      TeEventSetFolder size=5
+      TeEventSetLUEI size=1
+      TeEventSetActivators size=1
+      TeEvent size=140
+        TeEventType size=1
+        TeEventMode size=1
+        TeEventFunction size=11
+        TeEventArgument size=4
+        TeEventCallCounter size=1
+        TeEventEnabled size=1
+        TeEventNodePos size=8
+      TeEvent size=125
+        TeEventType size=1
+        TeEventMode size=1
+        TeEventFunction size=0
+        TeEventArgument size=0
+        TeEventCallCounter size=1
+        TeEventEnabled size=1
+        TeEventNodePos size=8
+      TeEvent size=1017
+        TeEventType size=1
+        TeEventMode size=1
+        TeEventFunction size=0
+        TeEventArgument size=0
+        TeEventCallCounter size=1
+        TeEventEnabled size=1
+        TeEventNodePos size=8
+        TeEventNodeNext size=396
+          TeNodeType size=1
+          TeNodeName size=4
+          TeNodeSize size=2
+          TeNodeScrPos size=8
+          TeNodeColor size=12
+          TeNodeLocked size=1
+          TeNodeFunc size=14
+          TeNodeArg2 size=40
+            TeNodeArgName size=6
+            TeNodeArgValue size=2
+          TeEventNodeNext size=189
+            TeNodeType size=1
+            TeNodeName size=3
+            TeNodeSize size=2
+            TeNodeScrPos size=8
+            TeNodeColor size=12
+            TeNodeLocked size=1
+            TeNodeFunc size=8
+            TeNodeArg2 size=49
+              TeNodeArgName size=4
+              TeNodeArgValue size=13
+        TeEventNodeNext size=456
+          TeNodeType size=1
+          TeNodeName size=7
+          TeNodeSize size=2
+          TeNodeScrPos size=8
+          TeNodeColor size=12
+          TeNodeLocked size=1
+          TeNodeFunc size=12
+          TeNodeArg2 size=41
+            TeNodeArgName size=4
+            TeNodeArgValue size=5
+          TeNodeArg2 size=45
+            TeNodeArgName size=8
+            TeNodeArgValue size=5
+          TeEventNodeElse size=187
+            TeNodeType size=1
+            TeNodeName size=8
+            TeNodeSize size=2
+            TeNodeScrPos size=8
+            TeNodeColor size=12
+            TeNodeLocked size=1
+            TeNodeFunc size=8
+            TeNodeArg2 size=42
+              TeNodeArgName size=4
+              TeNodeArgValue size=6
+  TeMergeStatics size=1
+  TePalette size=1922
+TeObjects size=*
+  TeMovTn3 size=*
+  TeStaTn3 size=*
+  TeLig5 size=*
+    \x01 size=*
+  TeCamTen size=*
+  TeSinTen size=*
+  TeSoundTen size=*
+  TeVolume4 size=*
+  TeFly3 size=*
+  TeFly3 size=*
+  TeMemo2 size=*
+  TeImp4 size=*
+    TeImpLM size=*
+    TeShEdg size=*
+    TeImpHidden size=*
+    TeImpAlphaTest size=*
+end at=*
+
+loaded settings: the level dump changes (- new settings, + loaded settings)
+  - settings FontTextureFilePath=null
+  + settings FontTextureFilePath=''
+  - settings GameEnableExtraBlendingModes=null
+  + settings GameEnableExtraBlendingModes=false
+  - settings LevelFilePath=null
+  + settings LevelFilePath='fixture.prj2'
+  - settings SkyTextureFilePath=null
+  + settings SkyTextureFilePath=''
+  - settings Tr5ExtraSpritesFilePath=null
+  + settings Tr5ExtraSpritesFilePath=''
+  + settings importedGeometry[0] FlipUV_V=false FlipX=false FlipY=true FlipZ=true InvertFaces=true MappedUV=true Name='Crate' Path='models/crate.obj' Scale=0.500 SwapXY=false SwapXZ=true SwapYZ=false
+  + settings volumeEventSet[0] name='Trap events' folder='traps' lastUsed=OnVolumeEnter activators=Player, NPCs
+  + settings volumeEventSet[0] event OnVolumeEnter mode=LevelScript function='OnTrapEnter' argument='1, 2' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+  + settings volumeEventSet[0] event OnVolumeInside mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+  + settings volumeEventSet[0] event OnVolumeLeave mode=NodeEditor function='' argument='' enabled=true callCounter=2 nodes=2 nodePosition=(5.000,5.000)
+  + settings volumeEventSet[0] event OnVolumeLeave node[0] TriggerNodeAction Color=(0.200,0.800,0.400) Function='Lara.SetHealth' Locked=false Name='Heal' ScreenPosition=(10.000,20.000) Size=400 arguments=['amount'='50'] previous=none next=#1
+  + settings volumeEventSet[0] event OnVolumeLeave node[1] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Log' ScreenPosition=(10.000,60.000) Size=400 arguments=['text'='healed \'once\''] previous=#0 next=none
+  + settings volumeEventSet[0] event OnVolumeLeave node[2] TriggerNodeCondition Color=(0.000,0.000,0.000) Function='Lara.HasItem' Locked=true Name='Has key' ScreenPosition=(10.000,100.000) Size=400 arguments=['item'='KEY_1', 'operator'='Equal'] previous=none next=none else=#3
+  + settings volumeEventSet[0] event OnVolumeLeave node[3] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Else log' ScreenPosition=(120.000,100.000) Size=400 arguments=['text'='no key'] previous=#2 next=none
+loaded objects, added to an empty room of a level that takes the loaded settings
+  room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#10
+  room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=null WadObjectId=static#3
+  room[0] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
+  room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+  room[0] obj[4] SinkInstance LuaName='' Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
+  room[0] obj[5] SoundSourceInstance LuaName='' PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
+  room[0] obj[6] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
+  room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
+  room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
+  room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+  room[0] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false

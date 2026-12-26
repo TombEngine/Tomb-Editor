@@ -1,0 +1,180 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		A tab control that lives inside a pane: the tab strip is flush with the edge of the pane on the header-row tone, the selected tab takes the pane tone and opens into the content, and the
+		content has no border of its own. The strip is at the top, or at the bottom with TabStripPlacement="Bottom". Opt in by setting the Style of a TabControl to "EmbeddedTabControlStyle"; its
+		tab items use "EmbeddedTabItemStyle" on their own. Put the control in a pane that has the Background_Low tone (the control draws that tone behind its content), and give the content its
+		own inset.
+	-->
+
+	<Style x:Key="EmbeddedTabItemStyle" TargetType="{x:Type TabItem}">
+		<!--  Layout  -->
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+
+		<!--  Brushes  -->
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+
+		<!--  Thicknesses  -->
+		<Setter Property="Padding">
+			<Setter.Value>
+				<StaticResource ResourceKey="Metric_Padding_SmallByLarge" />
+			</Setter.Value>
+		</Setter>
+
+		<!--  Template  -->
+		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type TabItem}">
+					<!--
+						One element draws the tab background, its rule and, above the content, the outline. The item has no focus visual, so the outline is its keyboard focus signal. It has no hover fill: the tab spans
+						the rule row of the strip, and the opaque tab hover overlay would cut the rule under a hovered tab; the hover stays the text color.
+					-->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							ContentSource="Header"
+							RecognizesAccessKey="True" />
+					</controls:ControlChrome>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
+						</Trigger>
+
+						<!--  The selected tab is the pane: it has the pane tone, the strip's rule stops under it, and its sides are the rule of the pane.  -->
+						<Trigger Property="IsSelected" Value="True">
+							<Setter Property="Panel.ZIndex" Value="1" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
+							<Setter Property="Margin" Value="0,0,0,-1" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
+							<Setter TargetName="Chrome" Property="BorderThickness">
+								<Setter.Value>
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRight" />
+								</Setter.Value>
+							</Setter>
+						</Trigger>
+
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<!--  Outlines, weakest first: hovered, then keyboard focused, then selected  -->
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Focus}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
+
+						<!--  A strip at the bottom: the selected tab opens upward into the content, so it overlaps the rule above the strip.  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="TabStripPlacement" Value="Bottom" />
+								<Condition Property="IsSelected" Value="True" />
+							</MultiTrigger.Conditions>
+							<Setter Property="Margin" Value="0,-1,0,0" />
+						</MultiTrigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="EmbeddedTabControlStyle" TargetType="{x:Type TabControl}">
+		<!--  Layout  -->
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+
+		<!--  Brushes  -->
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+
+		<!--  Thicknesses  -->
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="Padding" Value="0" />
+
+		<!--  Template  -->
+		<Setter Property="ItemContainerStyle" Value="{StaticResource EmbeddedTabItemStyle}" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type TabControl}">
+					<Grid
+						KeyboardNavigation.TabNavigation="Local"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<Grid.RowDefinitions>
+							<RowDefinition x:Name="firstRow" Height="Auto" />
+							<RowDefinition x:Name="secondRow" Height="*" />
+						</Grid.RowDefinitions>
+
+						<!--  The strip: the header-row tone with the rule of the pane under it (over it when the strip is at the bottom).  -->
+						<Border
+							x:Name="stripBorder"
+							Background="{DynamicResource Brush_Surface_Header}"
+							BorderBrush="{DynamicResource Brush_Border_Subtle}"
+							BorderThickness="0,0,0,1" />
+						<TabPanel
+							x:Name="headerPanel"
+							Panel.ZIndex="1"
+							Background="Transparent"
+							IsItemsHost="True"
+							KeyboardNavigation.TabIndex="1" />
+
+						<Border
+							x:Name="contentPanel"
+							Grid.Row="1"
+							Background="{TemplateBinding Background}"
+							KeyboardNavigation.DirectionalNavigation="Contained"
+							KeyboardNavigation.TabIndex="2"
+							KeyboardNavigation.TabNavigation="Local">
+							<ContentPresenter
+								x:Name="PART_SelectedContentHost"
+								Margin="{TemplateBinding Padding}"
+								ContentSource="SelectedContent" />
+						</Border>
+					</Grid>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="TabStripPlacement" Value="Bottom">
+							<Setter TargetName="firstRow" Property="Height" Value="*" />
+							<Setter TargetName="secondRow" Property="Height" Value="Auto" />
+							<Setter TargetName="contentPanel" Property="Grid.Row" Value="0" />
+							<Setter TargetName="stripBorder" Property="Grid.Row" Value="1" />
+							<Setter TargetName="stripBorder" Property="BorderThickness" Value="0,1,0,0" />
+							<Setter TargetName="headerPanel" Property="Grid.Row" Value="1" />
+						</Trigger>
+
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="PART_SelectedContentHost" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+</ResourceDictionary>
