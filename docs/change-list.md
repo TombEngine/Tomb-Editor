@@ -168,7 +168,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Ctrl+drag of rooms in the 2D map left an undo step for a move that did not happen, and undo then moved the original rooms | Only a real move is a step |
 | fix | A click on the gizmo, and commands of the geometry that changed nothing (realign, smooth, flatten, set floor and others, also Y and H on a sector without a split), left an undo step that did nothing and emptied the redo list | Nothing changes: no step, redo stays, and the level is not marked as changed |
 | fix | A new default texture and a change of the palette could not be undone | Each is one undo step |
-| new | Nothing in the toolbar said that the fly mode is on | Its button is pressed while the camera flies, and its entry in the menu has a check mark |
+| new | Nothing in the toolbar said that the fly mode is on | Its button is pressed while the camera flies |
 | fix | The fly mode did not start during the preview of a camera or a flyby sequence | Its button and Shift+Z end the preview and start it |
 | fix | The floating toolboxes over the 3D view disappeared while another window was in front, and otherwise lay on top of all windows, also of the editor's own floating panels | They stay, and go behind other windows together with the main window, as in the classic editor |
 | fix | The grip of the floating toolboxes was smaller and brighter than the one of the nodes | Both have the same one, as in the classic editor |

@@ -197,6 +197,12 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
   `gameflow.json5` and `strings.json5`. Old.
 - **The tool palette keeps its old size** when the scale of the screen changes while Tomb Editor runs, until the main window is
   minimized and restored (run 13, 13). Seen once.
+- **The check mark of "Toggle fly mode" is never seen**: the menu cannot be opened during fly mode, and opening it in another way ends the mode
+  (run 13, 18). The mark can go when the menu is worked on.
+- **Tomb Engine refuses a level in which no face is visible** ("Level has no textured room geometry"), and Tomb Editor compiles it without a
+  message (run 13, 19).
+- **A Collada animation that starts at frame 1**, as Blender writes it, gets an empty first frame and one frame with doubled angles (run 13, 20).
+  Old, the same in 2.0.2.
 
 ### Kept on purpose for now
 
@@ -329,6 +335,11 @@ references](agents) list; the entries below are wider than one command.
 - `view.look` draws no light meshes, bounding boxes or slope tints, and shows no flyby camera.
 - `view.current` names a face or an object, not a place in its texture: how a face with a bad seam meets its neighbors is
   still asked from `textures.check` or `seams.list`. Its list of faces takes no account of the objects in front of them.
+  From run 13 (15): neither it nor `sectors.get` says that a texture is turned or mirrored, and `textures.check` looks at the edges only, so a
+  tile that is turned alone is not found; with an object under the pointer, `face` is the wall behind it; the mark of the pointer can cover a small
+  tile; the refusal does not say whether the 2D map is open or the window is minimized.
+- The answer after a preview that kept nothing says `levelChanged: true`, and `edit.session-summary` lists the steps of another connection as
+  those of the one that asks (run 13, 15).
 - **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
   a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
