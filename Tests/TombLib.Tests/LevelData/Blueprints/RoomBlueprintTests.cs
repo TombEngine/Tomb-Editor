@@ -229,6 +229,21 @@ public class RoomBlueprintTests
     }
 
     [TestMethod]
+    [DataRow("6", false)]
+    [DataRow("16", true)]
+    public void TheWallsOfANewRoomKeepTheDefaultCeiling_SoAHigherRoomHasThemInTwoPieces(string ceiling, bool divided)
+    {
+        (Level level, _, _, _) = BlueprintFixture.Build(withHall: false);
+        string box = "plan\nz\\x 0 1 2\n 2 # # #\n 1 # . #\n 0 # # #\nceiling\nz\\x 0 1 2\n 2 # # #\n 1 # " + ceiling + " #\n 0 # # #";
+
+        Room room = RoomBlueprintBuilder.Create(level, RoomBlueprintPlanner.Plan(RoomBlueprint.Parse(box), null), "Box");
+        room.Rebuild(false);
+
+        Assert.AreEqual(Room.DefaultHeight, room.Sectors[0, 1].Ceiling.Min);
+        Assert.AreEqual(divided, room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(0, 1, SectorFace.Wall_PositiveX_WS)));
+    }
+
+    [TestMethod]
     [DataRow("plan\nz\\x 0 1 2\n 2 # # #\n 1 # h #\n 0 # # #", 4, 6, "not a cell of the plan grid")]
     [DataRow("plan\nz\\x 0 1 2\n 2 # # #\n 0 # # #", 4, 2, "one z after the other")]
     [DataRow("plan\nz\\x 0 1 2\n 2 # # #\n 1 # . # #\n 0 # # #", 4, 10, "has 4 cells")]

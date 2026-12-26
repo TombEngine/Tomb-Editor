@@ -35,6 +35,7 @@ public static class PathfindingLevels
         ["WallPortals"] = WallPortals,
         ["FloorPortals"] = FloorPortals,
         ["FlipRooms"] = FlipRooms,
+        ["JoinedFlipRooms"] = JoinedFlipRooms,
         ["GhostBlocks"] = GhostBlocks,
         ["GhostBlocksOnRaisedFloors"] = GhostBlocksOnRaisedFloors,
         ["GhostBridges"] = GhostBridges,
@@ -270,6 +271,25 @@ public static class PathfindingLevels
         RoomBuilder flooded = builder.AddFlipRoom(vault.Room, 2).Walls(new RectangleInt2(3, 1, 3, 4));
         flooded.Room.Properties.Type = RoomType.Water;
         vault.Portal(new RectangleInt2(7, 1, 7, 4), PortalDirection.WallPositiveX, vaultSide.Room);
+    }
+
+    // Flip rooms on both sides of a portal, all of one flip map: two halls side by side, of which one has a raised floor behind the portal after the flip, and a
+    // hall over a pit, which the flip fills to one click below the hall. The way through the portal exists in one of the two states only.
+    private static void JoinedFlipRooms(LevelBuilder builder)
+    {
+        RoomBuilder hall = builder.AddRoom("Hall", 8, 6);
+        RoomBuilder side = builder.AddRoom("Side", 8, 6, new VectorInt3(6, 0, 0));
+
+        hall.Portal(new RectangleInt2(7, 1, 7, 4), PortalDirection.WallPositiveX, side.Room);
+        builder.AddFlipRoom(hall.Room, 1).Floor(new RectangleInt2(1, 1, 2, 4), Click);
+        builder.AddFlipRoom(side.Room, 1).Floor(new RectangleInt2(1, 1, 3, 4), 6 * Click);
+
+        RoomBuilder bridge = builder.AddRoom("Bridge", 9, 6, new VectorInt3(0, 0, 10));
+        RoomBuilder pit = builder.AddRoom("Pit", 5, 6, new VectorInt3(2, -8 * Click, 10), ceiling: 8 * Click);
+
+        bridge.Portal(new RectangleInt2(3, 1, 5, 4), PortalDirection.Floor, pit.Room);
+        builder.AddFlipRoom(bridge.Room, 1);
+        builder.AddFlipRoom(pit.Room, 1).Floor(new RectangleInt2(1, 1, 3, 4), 7 * Click);
     }
 
     // Ghost blocks on a flat floor: raised as a whole, one corner raised, two corners raised, lowered, a ghost block with only a ceiling over a raised

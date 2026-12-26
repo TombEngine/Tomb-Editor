@@ -89,3 +89,6 @@ compared byte by byte. One level for the classic engines and one for TombEngine.
 ## 8. To decide
 
 A lower or parallel zip compression would write TR4, TR5, TRNG and TombEngine levels faster, but the file would no longer be the same byte for byte. It is kept apart from everything above.
+
+Lighting rooms only in the lighting mode stays for now (2026-12-25). A single edit is lit fast enough to do it always, but a whole level still takes seconds. Measure again after this work,
+and then decide whether the rule still has a purpose.

@@ -20,6 +20,7 @@ namespace TombLib.LevelData.Analysis.Texturing;
 /// </param>
 /// <param name="MeasureAfterFix">For a texture that breaks at an edge, the color jump across the edge with the fix; otherwise <see langword="null"/>.</param>
 /// <param name="Fix">The suggested change of the face, or <see langword="null"/> for a stretched or scaled face, which is re-textured instead.</param>
+/// <param name="IsBySlope">Whether a stretched floor or ceiling is stretched only by its slope: seen from above it shows its texture evenly, so no other rectangle of a repeating tile looks better.</param>
 public sealed record TextureFinding(
     TextureFindingKind Kind,
     TexturedFace Face,
@@ -27,4 +28,5 @@ public sealed record TextureFinding(
     double Measure,
     double Reference,
     double? MeasureAfterFix,
-    TextureFaceFix? Fix);
+    TextureFaceFix? Fix,
+    bool IsBySlope = false);

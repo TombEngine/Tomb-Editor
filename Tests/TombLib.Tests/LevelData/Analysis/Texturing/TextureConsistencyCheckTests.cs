@@ -123,6 +123,26 @@ public class TextureConsistencyCheckTests
     }
 
     [TestMethod]
+    public void AFloorThatOnlyItsSlopeStretchesIsMarked_AndComesAfterTheOthers()
+    {
+        var texture = new TexturePictures.Picture(TexturePictures.ColoredTiles(Tile, Tile, Tile));
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder corridor = builder.AddRoom("Slopes", 6, 3, ceiling: 4096);
+
+        // Two floors of the same steep slope: the first shows a whole tile, the second a quarter of one.
+        corridor.FloorSlope(new RectangleInt2(1, Row, 2, Row), Direction.PositiveX, 1280);
+        corridor.FloorSlope(new RectangleInt2(3, Row, 3, Row), Direction.PositiveX, 1280);
+        builder.Build();
+        corridor.Room.Sectors[1, Row].SetFaceTexture(SectorFace.Floor, Place(texture, s_firstTile));
+        corridor.Room.Sectors[3, Row].SetFaceTexture(SectorFace.Floor, Place(texture, new RectangleInt2(0, 0, Tile, 16)));
+
+        IReadOnlyList<TextureFinding> findings = Check(TexturedFaces.Of(corridor.Room), new TextureCheckOptions(Scale: false, Turned: false, Misaligned: false)).Findings;
+
+        CollectionAssert.AreEqual(new[] { (3, false), (1, true) }, findings.Select(static finding => (finding.Face.Identity.Position.X, finding.IsBySlope)).ToArray());
+        Assert.AreEqual(1.6, findings[1].Measure / findings[1].Reference, 0.01);
+    }
+
+    [TestMethod]
     public void ARunOfFloorsShownOutOfStepWithTheRunBeforeIt_IsNoFinding_SinceShiftingOneFloorOnlyMovesTheSeam()
     {
         // Floors 1 to 3 show the pattern in step, floors 4 to 7 a quarter tile further on: each run joins within itself, and only the edge between the runs breaks.

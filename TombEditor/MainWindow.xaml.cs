@@ -446,6 +446,7 @@ public partial class MainWindow : Window, IShellCommands
         _panel3D.ShowLightMeshes = settings.Get(ViewportSettings.ShowLightRadius);
         _panel3D.ShowLightingWhiteTextureOnly = settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
         _panel3D.ShowRealTintForObjects = settings.Get(ViewportSettings.ShowRealTintForObjects);
+        _panel3D.ShowFlyModeCrosshair = settings.Get(ViewportSettings.ShowFlyModeCrosshair);
 
         _panel3D.Invalidate();
     }

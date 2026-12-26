@@ -1841,7 +1841,9 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     the upper piece with 2x2 and a texture of two rows, and drag along the wall: the rows meet at the same pieces everywhere, and one undo takes the
     whole drag back. The tick is still there after a restart. Off again, the texture goes over the whole wall.
 18. Fly mode: while it is on, its button on the toolbar looks pressed. It goes out with the button, the key and Escape, and "Toggle fly mode" in the
-    View menu has a check mark for as long.
+    View menu has a check mark for as long. During the preview of a camera and while a flyby sequence plays, the button and Shift+Z end the preview and
+    start the fly mode, and the timeline stops. With "Draw horizon" on and a wad whose horizon reaches more than 7,800 units from its origin, no
+    black hole shows in the middle of the view while the camera turns.
 19. The repairs that change a compiled level, each seen once in the game. [change-list.md](change-list.md) says what was wrong before.
     - A pool under a hall that also has one lower square away from the pool: the surface shimmers, reflects and moves as without that square (any engine).
     - A room whose faces are all invisible, with a bright colored light in it, and Lara inside: the light colors her (TR4 or TRNG, and TombEngine).
@@ -1856,9 +1858,54 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     version and of 2.0.2. Skeleton, meshes and animations are the same. A cube with hard edges in a TombEngine level keeps them in the game (#1080).
 21. All test projects once, as in step 3 of "How to run the checks". Five recorded levels fail, since the repairs of point 19 change them and only Windows can record
     them again: `Shading.classic.windows.txt`, and `Ceilings`, `DetachedHalves`, `Portals` and `Shading.tombengine.windows.txt`. Put the measured
-    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests.
+    files (`GoldenActual` in the folder for temporary files) into the folder of the report, and change nothing in the tests. Three levels have no
+    recorded values from Windows yet, and their tests end as inconclusive: `Edges`, `Effects` and `Lights`, each with `.classic.windows.txt` and
+    `.tombengine.windows.txt`. After the run of all tests, run `ClassicCompiledOutputGoldenTests` and `TombEngineCompiledOutputGoldenTests` once
+    with the environment variable `TE_UPDATE_GOLDENS=1` (they fail on purpose), copy these six new files into the folder of the report, and then
+    undo every change in the `Goldens` folders. `DevelopOutputTests` passes; if it does not, copy its message.
 
-## Run 14: the new work on WadTool
+## Run 14: what came after run 13
+
+Points 1 to 5 were built after the commit of run 13 (`d6c2ad850`) and have only been tested automatically. The points from 6 on are what run 13
+had to leave out.
+
+1. Level settings, the preview beside the path of a texture and of a wad: open it, then click beside it, on another row, and into the 3D view behind.
+   The preview closes and Tomb Editor stays in front, also with the window of another program right behind it.
+2. "Edit volume event sets" and "Edit global event sets": open the window of a saved level and press Cancel at once, then the same with the X and with
+   Escape. The level is not marked as changed. Change something and press Cancel: it is taken back, and the title and the 3D view fit.
+3. TombIDE, Game page: rename the launcher of a project and press Undo in the status bar as fast as possible, ten times. The old name is back each
+   time, without an error, and so is the row on the start page. While the launcher runs or another program holds it, the rename either
+   works or is refused with a message after about one and a half seconds, and the page does not freeze meanwhile.
+4. `level.style` with `style` "tomb-raider-4" through a real agent, in a small level and in the largest one that is there: it answers within some
+   seconds, the window can be used meanwhile, the level is not marked as changed, and three numbers that can be counted by hand (enemies,
+   secrets, triggers with a fixed camera) are right.
+5. The guides through a real agent: `rules.guide`, `rules.engine-guide` in a Tomb Engine and in a TR4 level, `rules.design-guide` for Tomb
+   Raider 4 with and without `reference`. Let the agent build two bare rooms after them and note what it did not understand, which command it
+   missed and which number did not fit. In Tomb Engine it takes a volume for a part of a sector and a trigger for a whole one; in TR4 it asks for no volume.
+6. Two monitors with 100 and 150 percent: points 1 and 13 of run 13.
+7. The accent key "^" and "e" in the palette over the 3D view, with a keyboard layout that has it.
+8. Point 11 of run 13, the refused undo: type into the tab of a file that an agent created, and undo the creation from the history of the
+   agent, not from the tab. If no way leads to the refusal, say so.
+9. Point 20 of run 13 with 3ds Max, if it is there.
+10. All test projects once with the screen at 100 percent, and at 125 percent with `__COMPAT_LAYER=DPIUNAWARE` set. In run 13, 34 tests failed at
+    125 percent because of the scale alone. `TombIDE.ScriptingStudio.Tests` belongs to them: GitHub does not run it for a pull request.
+11. A grate in the 3D view with bilinear filtering on: its soft edge shows the room behind it, not the horizon. With the filtering off, the
+    textures get hard pixels, and the icons of lights and cameras and the arrows of the sectors stay smooth.
+12. Fly mode shows a small white cross in the middle of the 3D view, sharp at 100, 125 and 150 percent, readable on a white and on a black
+    texture. It goes with Escape and with the start of a camera preview. "Draw crosshair in Fly Mode" in the options turns it off, also after
+    a restart. Aim at a wall with it and tell the agent "this texture is wrong": it names that wall.
+13. The scripts of [play-test-guide.md](play-test-guide.md), as they stand there, in a copy of a Tomb Engine game (Windows PowerShell 5.1). They were written
+    new after scripts that ran, and were only compiled and tried with stand-ins so far.
+    - The folder without `PLAY-TEST-COPY.txt`: the script refuses it and deletes no log.
+    - The usual run: the game never shows, `ROBOT OK arrived` and `ROBOT END` come, two pictures lie in `Screenshots`, the sound says `muted` at the start
+      and `open` at the end, and the level of the sound is above 0.
+    - With `-Program` set to a file that is not there: the answer names the error, and no game and no mute is left.
+    - The script killed in the middle: the game closes too. The next run takes the mute back.
+    - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
+      says why.
+    - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?
+
+## Run 15: the new work on WadTool
 
 A wad with Lara, an enemy and a static is needed, and Blender.
 

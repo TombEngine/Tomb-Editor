@@ -23,6 +23,7 @@ phases and a design that the owner approves first.
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
 | 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is planned |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
+| 14 | Playing a level out of sight and without sound, for agents | small in the engine, medium in a library | scoped, open |
 
 ## 2. Export of animations and models
 
@@ -236,6 +237,39 @@ the engines and not an estimate. Read in the sources so far:
 - **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
+
+## 14. Playing a level out of sight and without sound
+
+Scope only, nothing is built. An agent that plays a level should take neither the screen, the keyboard nor the speakers of the user. There are
+three places where this can live.
+
+**In the engine (the best place).** A start option such as `/background`: the window stays hidden and the game makes its sounds without playing
+them. It is the same on every system, needs no trick of the system, and nothing has to be put back after a crash.
+
+- Tomb Engine opens its window and reads its input through SDL 3 and has parts for Windows, Linux and macOS, so a hidden window is one flag. It
+  draws with DirectX 11 only, so it does not run on the other two without a layer such as Wine yet. Besides the flag it needs: the volume of the
+  whole output at 0 (`EnableSound` off is wrong, the sound functions then return at once and no trigger of a sound can be checked), no pause and
+  no locked input for a window that never has the focus (`HandleWindowFocusLost`), and pictures of a window that is not shown (untried). The
+  decision is the engine team's.
+- TRX has `--headless`: no window, no sound, the log names each music track, on all three systems. It works only together with `--test-replay`, a
+  file of recorded keys. A replay can hold expectations as well. Whether an agent can write such a file by hand is untried.
+
+**In a library of the Toolkit**, for games that cannot be changed (TRNG and the original engines). It is general: "run a program out of sight,
+silent, and end it with me". The packages `Nickelony.Toolkit.Subprocess` and `.Windows` already start programs and end them with their parent, so
+it would be a small package beside them, which says per system what it can do.
+
+| System | Out of sight | Silent |
+|---|---|---|
+| Windows | A desktop of its own (tried in more than 60 runs with Tomb Engine 2.0.2) | The mute of its audio session (tried) |
+| Linux | A display of its own (Xvfb; the window tests of this repository run that way) | A sound output that goes nowhere, set for this program alone (untried) |
+| macOS | No public way found | From 14.2 through an audio tap, which asks the user for the right to record sound (read, untried) |
+
+The games that would need it exist for Windows only.
+
+**In the hands of the agent**, with a guide and scripts. Works now on Windows, changes no program, and the agent can adapt it to its system.
+
+**Recommendation:** the guide now; the option in Tomb Engine when its team agrees, and `level.play` then only passes it on; the library only
+when agents often play TRNG levels. "Play from here" and "A picture from the game for agents" below gain from the same option.
 
 ## Other improvements for level designers
 

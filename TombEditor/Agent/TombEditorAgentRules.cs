@@ -14,6 +14,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Navigation;
@@ -37,13 +38,13 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
-/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>objects.get-lua-properties</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
+/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>objects.get-lua-properties</c>, <c>placeables.list</c> (what the wads offer to place), <c>placeables.describe</c> (what these objects do), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
-/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the guide on its engine <c>rules.engine-guide</c>, the guides on the design of levels <c>rules.design-guide</c>, the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
+/// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, what to take for which wish <c>rules.toolbox</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the guide on its engine <c>rules.engine-guide</c>, the guides on the design of levels <c>rules.design-guide</c>, the guide on playing a level on the side <c>rules.play-guide</c>, the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
 /// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c> and the sounds of the sound
 /// catalogs <c>sounds.list</c>, the level checks
-/// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c> and the log of the last compile <c>level.compile-log</c>.
+/// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c>, the proportions of the level beside those of a style <c>level.style</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
@@ -141,9 +142,12 @@ public static class TombEditorAgentRules
         RulesCommandIds.SetMovement,
         RulesCommandIds.ResetMovement,
         RulesCommandIds.SetOnlySquares,
+        LevelGuideCommandIds.ReadToolbox,
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
         LevelGuideCommandIds.ReadDesign,
+        LevelGuideCommandIds.ReadPlay,
+        LevelStyleCommandIds.Measure,
 
         // Rooms.
         RoomCommandIds.List,
@@ -190,6 +194,7 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.Get,
         ObjectsCommandIds.GetLuaProperties,
         PlaceablesCommandIds.List,
+        PlaceablesCommandIds.Describe,
         ObjectsCommandIds.Rotate,
         ObjectsCommandIds.Move,
         ObjectsCommandIds.MoveToRoom,

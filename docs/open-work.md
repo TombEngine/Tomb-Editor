@@ -71,8 +71,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   outside 0 to 256, while the option for the size of the node grid goes to 1024.
 - **Settings changed by another program while Tomb Editor writes them**: the change is taken over, but the views that
   wait for the notice of a changed configuration do not follow it.
-- **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. Old behavior; a fix
-  changes the lighting of existing levels.
+- **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. It also takes the whole sector of a
+  diagonal wall as solid, so a light in the open half does not reach other sectors unless the geometry does not block it. Old behavior; a
+  fix changes the lighting of existing levels.
 - **A merge of rooms can cut a trigger or a floor portal that lies over a border wall.** `RoomMerge.IsSectorOfRoom` compares the position of
   the wall in its room with the areas of the other rooms in the level. So it depends on the position of the rooms whether the part over
   the wall stays.
@@ -189,6 +190,16 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
 - **A new project for TR1X, TR2X or TR3X does not start its game** (run 9, 5.3). The shipped `gameflow.json5` names a first level that does not exist
   (`level1.phd`, `level1.tr2`), and a level made in TombIDE becomes the second one. The game plays when the first entry is taken out of
   `gameflow.json5` and `strings.json5`. Old.
+- **The tool palette keeps its old size** when the scale of the screen changes while Tomb Editor runs, until the main window is
+  minimized and restored (run 13, 13). Seen once.
+- **The check mark of "Toggle fly mode" is never seen**: the menu cannot be opened during fly mode, and opening it in another way ends the mode
+  (run 13, 18). The mark can go when the menu is worked on.
+- **Tomb Engine refuses a level in which no face is visible** ("Level has no textured room geometry"), and Tomb Editor compiles it without a
+  message (run 13, 19).
+- **34 window tests fail while the screen stands at 125 percent** (run 13, 21), nearly all in `DarkUI.WPF.Tests`. `Tests/Shared/UnscaledWpfTestProcess.cs`
+  should keep the scale away from them, but the process becomes aware of it after about a second. They pass with `__COMPAT_LAYER=DPIUNAWARE`.
+- **A Collada animation that starts at frame 1**, as Blender writes it, gets an empty first frame and one frame with doubled angles (run 13, 20).
+  Old, the same in 2.0.2.
 
 ### Kept on purpose for now
 
@@ -321,6 +332,11 @@ references](agents) list; the entries below are wider than one command.
 - `view.look` draws no light meshes, bounding boxes or slope tints, and shows no flyby camera.
 - `view.current` names a face or an object, not a place in its texture: how a face with a bad seam meets its neighbors is
   still asked from `textures.check` or `seams.list`. Its list of faces takes no account of the objects in front of them.
+  From run 13 (15): neither it nor `sectors.get` says that a texture is turned or mirrored, and `textures.check` looks at the edges only, so a
+  tile that is turned alone is not found; with an object under the pointer, `face` is the wall behind it; the mark of the pointer can cover a small
+  tile; the refusal does not say whether the 2D map is open or the window is minimized.
+- The answer after a preview that kept nothing says `levelChanged: true`, and `edit.session-summary` lists the steps of another connection as
+  those of the one that asks (run 13, 15).
 - **A picture is brighter than the game.** The default shading `textured` draws without light. `lit` uses the light of the rooms, but
   a light above 1 adds a gray (`RoomGeometry.hlsl`: the texture plus 0.37 of the rest), where Tomb Engine multiplies the texture
   (`Rooms.hlsl`), so bright places come out paler. Shadows, ambient occlusion, fog, reflections and the post-processing of the game
@@ -356,6 +372,60 @@ references](agents) list; the entries below are wider than one command.
   findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
+
+### Tomb Editor, wishes of an agent that built a whole level
+
+The most useful first. Nothing of it is begun.
+
+- **Keep the texture when a wall is divided.** The piece that keeps its name shows the whole tile on a smaller face, and the new pieces have none, in
+  the editor as well as for an agent. Cut the tile with the wall, so that the wall looks as before. Today the answers only list the faces. When a
+  division falls on the last one that is used, the same piece of wall also gets another name and loses its texture.
+- **`seams.fix`** for a room or an area: carry out what `seams.list` proposes, with the textures kept (above). An opening needs the same divisions on
+  both sides, so it has to work across portals. The same could be a button at the seam cracks of the 3D view. Whether seams can be closed at the compile
+  instead is told in [seam-repair.md](seam-repair.md).
+- **Divisions that nothing needs**, as information in `level.check`: no corner of a neighbor at that height, and the same texture runs through on
+  both sides. With it a command that takes one division away; today only `geometry.reset` does, and it sets back the whole sector.
+- **Move a strip of sectors by one**, with its portal, its heights and its textures, for example a doorway along its wall. Today that is a few hundred
+  calls, because each height that `sectors.get` answers has to become a distance first (exact heights, below, are the other half of it).
+- **Whether an obstacle can be skipped**: `level.playability` with one way taken out, such as a sector or a ledge that Lara is meant to need.
+- **Pickups that float**: `level.check` or the 3D view could show the height that the game gives a pickup. TombEngine, TR4 and TRNG lift it by the lower
+  edge of its bounds (`InitializePickup`).
+- **Switches that lock Lara out**: a `LEVER_SWITCH` or a ceiling switch of TombEngine whose trigger has a timer opens a door once and stays pulled.
+  `level.playability` could name it.
+- **`textures.replace` with a list of pairs** in one undo step, all places read before one is written, animated sets included. With one area in a call, a
+  call can hit a place that the one before has just filled.
+- **Objects that hang in the air or sink into the floor**, as information in `level.check`: the lowest points of the model against the floor below.
+- **Exact heights.** Set the corners and the divisions of sectors to given heights (see Diagonal halves and selection), and name the corner for
+  `sectors.set-diagonal` instead of a turn (below). Bring open neighbors that differ by less than a given amount to one height, and find the steps
+  under half a click between open neighbors.
+- **Which rooms a person changed** since the last edit or save of the agent, for example a count of changes in `rooms.list`, so that an agent can ask before
+  it builds such a room again.
+- **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
+- **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
+  [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+- **`build.slope` through a corner**: take diagonal walls along and move their open halves with the slope.
+- **Tiles that belong together corner by corner**, such as a set of 16 for broken walls: a command that lays them from a list of broken corners, or a
+  check that takes the set and names the corners that do not agree.
+- **Set a sector as `sectors.get` answers it**, with its corners, splits and textures, in one command. Then a sector can be read, changed and put back.
+- **One check after a change of the shape**: cracks and bare faces (`level.check` does both), squeezed tiles, and objects that now hang in the air or lie in
+  the ground, for one room.
+- **An index by wish** in the building guide ("a slope around a corner", "a hidden crawl way", "a broken wall") with the commands for each.
+- Suspected only: two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark; the next ones were right.
+  It did not come back in two tries.
+- **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
+  they should, and the few real ones were lost among them.
+- **Places that Lara cannot use**: an opening between two sectors that is lower than she is, although both sectors are high enough; a solid static in a passage
+  one sector wide; a crawlspace without room to stand up at its end; an uneven floor before a keyhole or a pedestal; a pit without a way out that does not
+  kill.
+- **Compare the two versions of a flip room** in heights and textures. Static meshes that only one version has are listed already.
+- **Animated sets after a changed picture**: when the file of a texture was changed, name the sets whose places look different now.
+- **A tile shown two by two** in `textures.preview`, because a fault at its edge shows only beside a copy.
+- **Walls of `rooms.build`**: the walls of a new room get their floor at 0 and their ceiling at 12 clicks whatever the blueprint says, so in a room with a
+  floor below 0 or a higher ceiling each wall is drawn in two pieces, which nobody asked for. They could take the lowest floor and the highest
+  ceiling of the blueprint, as the new sectors of a room that grows do.
+- Suspected only: a scrolling animated set (`uvRotate`) of a wad on a static mesh showed other tiles of its sheet in the game. The compiled data is
+  right: the atlas of the animation is exactly the frame, and faces that leave out 0.6 pixels at each edge still go from edge to edge of it, on a
+  static mesh as in a room (`ScrollingWadTextureTests`). The engine draws both in the same way. The cause is not known; it needs the level or the wad.
 
 ### WadTool
 
@@ -456,6 +526,14 @@ references](agents) list; the entries below are wider than one command.
 
 General-purpose features that the suite would use from the Nickelony packages. None is in 1.0.0-preview.83.13.
 
+### Command palette
+
+- **A command typed in full does not come first** (`QuickPickRanker.FilterByWords`): the recently used entries stand in the order of their
+  last use, and "clockwise" also matches "counterclockwise", so Enter can run the other command. An entry whose name equals
+  the text goes first.
+- **An accent key and the space bar give only a space** in a palette that opens over the 3D view; "~" is lost. After a
+  letter, or when the box had the keyboard before, it arrives.
+
 ### Commands and MCP
 
 - **Resources and prompts** (`Nickelony.Toolkit.Commands.Mcp`). The server answers tools only. Wanted:
@@ -521,9 +599,10 @@ General-purpose features that the suite would use from the Nickelony packages. N
 
 ## Windows checks still open
 
-[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 12 (there is no
+[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 13 (there is no
 report 8) covered the builds, every test project, the goldens and the shaders, and runs 9, 11 and 12 played small levels for most engines in the
-game. Run 13 is prepared there. What no run covered needs a person, a game or a real agent.
+game. Run 13 went through its 21 points; run 14 is prepared there, with what came later. What no run covered needs a person, a
+game or a real agent.
 
 ### By hand, all tools
 

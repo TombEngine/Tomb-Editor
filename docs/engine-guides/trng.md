@@ -320,8 +320,8 @@ light on a mesh (A48, F87).
   C9 to C11, for a distance `GT_DISTANCE_FROM_ITEM`, for a touch `GT_COLLIDE_ITEM`.
 - **No moving rooms and no water that rises smoothly.** Flip maps change a room at once; several in a row by an
   Organizer look like a rising level. A moving floor is a bridge, a raising block or an elevator.
-- **A static or an animating is no floor.** Use a bridge, unseen under the model or as `NEF_SET_AS_BRIDGE_FLAT`, or a
-  ghost block. F310 to F329 do nothing, although their words speak of the collision of a sector.
+- **A static or an animating is no floor.** Raise the floor of the room under a static. An animating gets the floor of a
+  bridge with `NEF_SET_AS_BRIDGE_FLAT`. F310 to F329 do nothing, although their words speak of the collision of a sector.
 - **No more than five thinking enemies.** Wake them in groups; kill or hide the far ones with a trigger.
 - **A key fits only the hole of its number.** For anything else that an item should do, use `GT_USED_INVENTORY_ITEM`.
 

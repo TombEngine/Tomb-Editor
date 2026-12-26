@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombLib.LevelData.Analysis.Texturing;
 using TombLib.LevelData.SectorEnums;
 
@@ -61,6 +62,7 @@ public sealed record TextureFixInfo(
 /// <param name="TypicalStep">The color step next to the edge.</param>
 /// <param name="Fix">The suggested change.</param>
 /// <param name="Advice">What to do, in words.</param>
+/// <param name="BySlope">Whether a stretched floor or ceiling is stretched by its slope alone; otherwise <see langword="null"/> (then left out of the answer).</param>
 public sealed record TextureFindingInfo(
     [property: Description("stretched, scale, turned or misaligned, as the kinds argument describes them.")] TextureFindingKind Kind,
     [property: Description("The face.")] TextureFaceRef Face,
@@ -74,18 +76,23 @@ public sealed record TextureFindingInfo(
     [property: Description("For turned and misaligned: the color jump across that edge with the fix.")] double? DifferenceAfterFix,
     [property: Description("For turned and misaligned: the typical color step from pixel to pixel next to that edge; an edge is seamless when the jump is at most 1.5 times this plus 6.")] double? TypicalStep,
     [property: Description("For turned and misaligned: the change of this face that makes the texture run on; null for stretched and scale, which are fixed by texturing the face again.")] TextureFixInfo? Fix,
-    [property: Description("What the finding means and how to fix it, in words. A seam can be meant, so apply a fix only when the texture should run on.")] string Advice);
+    [property: Description("What the finding means and how to fix it, in words. A seam can be meant, so apply a fix only when the texture should run on.")] string Advice,
+    [property: Description("True for a stretched floor or ceiling that is stretched by its slope alone: from above it shows its tile evenly, so no other tile area is better, and it is usually fine as it is. These findings come after all others. Left out for the others.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? BySlope = null);
 
 /// <summary>How many findings there are of each kind.</summary>
 /// <param name="Stretched">The stretched faces.</param>
 /// <param name="Scale">The faces at another scale.</param>
 /// <param name="Turned">The turned textures.</param>
 /// <param name="Misaligned">The shifted textures.</param>
+/// <param name="StretchedBySlope">The stretched faces that only their slope stretches.</param>
 public sealed record TextureFindingCounts(
-    [property: Description("The number of stretched faces.")] int Stretched,
+    [property: Description("The number of stretched faces, those of stretchedBySlope included.")] int Stretched,
     [property: Description("The number of faces that show their texture at another scale than most faces with it.")] int Scale,
     [property: Description("The number of faces whose texture runs on when turned or mirrored.")] int Turned,
-    [property: Description("The number of faces whose texture runs on when shifted.")] int Misaligned);
+    [property: Description("The number of faces whose texture runs on when shifted.")] int Misaligned,
+    [property: Description("How many of the stretched faces are floors and ceilings that only their slope stretches (bySlope), which are usually fine.")] int StretchedBySlope);
 
 /// <summary>How the shared edges of the checked faces join.</summary>
 /// <param name="Count">The compared edges.</param>

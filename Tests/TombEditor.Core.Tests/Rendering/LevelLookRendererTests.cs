@@ -210,13 +210,42 @@ public sealed class LevelLookRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    [DataRow(1000.0f, DisplayName = "A small horizon")]
+    [DataRow(20000.0f, DisplayName = "A horizon that is larger than the view reaches")]
+    public void TheHorizonIsDrawnWhole_HoweverLargeItIs(float size)
+    {
+        (Level level, Room west, _) = CreateTwoRooms();
+        var horizon = new WadMoveable(new WadMoveableId(level.Settings.Engine.Wads.HorizonSlot!.Value));
+
+        horizon.Bones.Add(new WadBone { Mesh = CreatePlate(size, CreateColor(0, 0, 255), height: -size) });
+
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        wad.Moveables.Add(horizon.Id, horizon);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+        // Straight down beside the rooms, where nothing hides the horizon.
+        Vector3 middle = new(7.0f * Level.SectorSizeUnit, 0.0f, 3.0f * Level.SectorSizeUnit);
+        LookCamera camera = LookCamera.Create(middle, 0.0f, 90.0f, 1000.0f, 50.0f);
+        using var device = CreateDevice();
+        LookPicture picture = new LevelLookRenderer(device).Render(new LookRequest(level, camera, 96, 64, new LookOptions(Rooms: LookRoomScope.Room)) { Room = west });
+
+        Assert.AreEqual(0xFF0000FFu, PixelAt(picture, camera, middle));
+        AssertNoValidationErrors(device);
+    }
+
     // A level square of one color that faces up, above the floor.
-    private static WadMesh CreatePlate(float half, ImageC color)
+    private static WadMesh CreatePlate(float half, ImageC color, float height = 100.0f)
     {
         var mesh = new WadMesh();
         var texture = new TextureArea { Texture = new WadTexture(color), TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY, DoubleSided = true };
 
-        mesh.VertexPositions.AddRange([new Vector3(-half, 100.0f, -half), new Vector3(-half, 100.0f, half), new Vector3(half, 100.0f, half), new Vector3(half, 100.0f, -half)]);
+        mesh.VertexPositions.AddRange([new Vector3(-half, height, -half), new Vector3(-half, height, half), new Vector3(half, height, half), new Vector3(half, height, -half)]);
         mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Quad, Index0 = 0, Index1 = 1, Index2 = 2, Index3 = 3, Texture = texture });
         mesh.BoundingBox = mesh.CalculateBoundingBox();
 

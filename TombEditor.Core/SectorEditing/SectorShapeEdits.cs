@@ -134,16 +134,29 @@ public static class SectorShapeEdits
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>
     /// <param name="ceiling">Whether the ceiling loses its step instead of the floor.</param>
-    public static void SetSurface(Room room, SectorRegion region, bool ceiling)
+    /// <param name="wholeWalls">
+    /// Whether a diagonal wall loses the diagonal of its floor and of its ceiling, which belong to the same wall. Without it the other surface keeps it as a diagonal step.
+    /// </param>
+    public static void SetSurface(Room room, SectorRegion region, bool ceiling, bool wholeWalls = false)
     {
         foreach (Sector sector in SectorsOf(room, region))
         {
             if (sector.Type == SectorType.BorderWall)
                 continue;
 
+            bool both = wholeWalls && sector.Type == SectorType.Wall;
+
             sector.Type = SectorType.Floor;
 
-            ref SectorSurface surface = ref ceiling ? ref sector.Ceiling : ref sector.Floor;
+            if (both || !ceiling)
+                TakeStepOff(ref sector.Floor);
+
+            if (both || ceiling)
+                TakeStepOff(ref sector.Ceiling);
+        }
+
+        static void TakeStepOff(ref SectorSurface surface)
+        {
             surface.DiagonalSplit = DiagonalSplit.None;
             surface.JoinStepHalf();
         }

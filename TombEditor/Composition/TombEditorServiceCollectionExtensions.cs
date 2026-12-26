@@ -17,6 +17,7 @@ using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
@@ -258,6 +259,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level guide: the guide for agents on building spaces that Lara can use and on lighting them, with the movement limits of the level filled in.
         services.AddSingleton<ILevelGuideServices, LevelGuideServices>();
         services.AddCommandGroup<LevelGuideCommandContributor>();
+
+        // Level style: the proportions of the level beside those of the sample levels of a design guide.
+        services.AddSingleton<ILevelStyleServices, LevelStyleServices>();
+        services.AddCommandGroup<LevelStyleCommandContributor>();
 
         // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
         services.AddSingleton<ISeamServices, SeamServices>();

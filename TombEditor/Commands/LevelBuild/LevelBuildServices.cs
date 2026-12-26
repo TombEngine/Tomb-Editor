@@ -196,12 +196,12 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         AnswerPage.Check(arguments.Offset, arguments.Limit);
 
         Level level = editor.Current.Level;
-        Room? room = arguments.Room is int slot ? RoomLookup.Get(level, slot) : null;
+        HashSet<Room>? rooms = RoomLookup.GetAsked(level, arguments.Room, arguments.Rooms)?.Select(static room => room.Room).ToHashSet();
         IReadOnlyList<ILevelCheck> checks = arguments.Checks is { Count: > 0 } ids ? [.. ids.Select(FindCheck)] : LevelChecks.All;
         IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level, checks);
 
         LevelFindingEntry[] matches = [.. findings
-            .Where(finding => (room is null || finding.Room == room) && (arguments.Severity is null || finding.Severity == arguments.Severity))
+            .Where(finding => (rooms is null || finding.Room is { } room && rooms.Contains(room)) && (arguments.Severity is null || finding.Severity == arguments.Severity))
             .Select(finding => Entry(level, finding))];
         (IReadOnlyList<LevelFindingEntry> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
 

@@ -52,10 +52,10 @@ public sealed record LightSettings(
 /// <param name="Settings">The settings that differ from the defaults of the type.</param>
 public sealed record AddLightArguments(
     [property: Description("The slot of the room.")] int Room,
-    [property: Description("The sector column in the room, from 0. The light sits at the middle of the sector.")] int X,
+    [property: Description("The sector column in the room, from 0. The light sits at the middle of the sector, or of the open half of a sector with a diagonal wall.")] int X,
     [property: Description("The sector row in the room, from 0.")] int Z,
     [property: Description("The type of the light: point (a bulb that lights around it), shadow (a point light that darkens), spot (a cone with a direction), effect (a small point light that is only baked), sun (a direction that lights every face turned toward it, wherever it is) or fogBulb (volumetric fog, TR4 and later).")] LightType Type,
-    [property: Description("The height of the light above the floor at the middle of the sector, in world units (256 are a click, 1024 a sector); 0 puts it on the floor as the editor does.")] float Height = 0.0f,
+    [property: Description("The height of the light above the floor at that place, in world units (256 are a click, 1024 a sector); 0 puts it on the floor as the editor does.")] float Height = 0.0f,
     [property: Description("The settings that differ from the defaults of the type (white, intensity 0.5 or -0.5 for a shadow light, ranges 1 and 5 sectors, angles 20 and 25 degrees, pointing level toward +z).")] LightSettings? Settings = null);
 
 /// <summary>The arguments of <c>lights.move</c>.</summary>
@@ -65,9 +65,9 @@ public sealed record AddLightArguments(
 /// <param name="ToZ">The new z coordinate.</param>
 public sealed record MoveLightArguments(
     [property: Description("The light: its room, index and fingerprint from lights.list or objects.list.")] ObjectTarget Target,
-    [property: Description("The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays.")] float? ToX = null,
+    [property: Description("The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall, or in the open half of one with a diagonal wall. Left out, x stays.")] float? ToX = null,
     [property: Description("The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays.")] float? ToY = null,
-    [property: Description("The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays.")] float? ToZ = null);
+    [property: Description("The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall, or in the open half of one with a diagonal wall. Left out, z stays.")] float? ToZ = null);
 
 /// <summary>The arguments of <c>lights.edit</c>.</summary>
 /// <param name="Target">The light.</param>

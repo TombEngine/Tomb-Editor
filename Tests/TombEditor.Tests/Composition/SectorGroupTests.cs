@@ -1,6 +1,7 @@
 using CharacterizationRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Nickelony.Toolkit.Commands;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
@@ -9,7 +10,9 @@ using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.Composition;
 
@@ -214,6 +217,181 @@ public class SectorGroupTests
 
         int[] expected = [.. before.Select((height, corner) => (SectorEdge)corner == SectorEdge.XnZp ? height : height + 256)];
         CollectionAssert.AreEqual(expected, after, "The sloped half moves its three corners and the level half stays.");
+    }
+
+    [TestMethod]
+    [DataRow("qa", 512)]
+    [DataRow("ws", -512)]
+    public void OneCornerOfTheOpenHalfOfADiagonalWallCanBeRaised_AndTheWallStays(string part, int amount)
+    {
+        int[]? before = null;
+        int[]? after = null;
+        StepHalfHeights? open = null;
+        CommandRunResult? run = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector wall = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+
+            // The wall half of the sector has the corner xnZp, the open half the corner xpZn.
+            wall.Type = SectorType.Wall;
+            wall.Floor.DiagonalSplit = wall.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+            string call = "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}, \"part\": \"" + part + "\", \"amount\": " + amount + ", \"halves\": [{\"x\": 6, \"z\": 3, \"corner\": \"xpZn\"}]";
+
+            // The open half goes no higher than the wall half, which nobody sees, so that one moves first, as the answer says.
+            HostRuns.Run(editor, SectorCommandIds.Raise, call + ", \"oppositeDiagonal\": true}", asAgent: true);
+            before = Corners(wall);
+            run = HostRuns.Run(editor, SectorCommandIds.Raise, call + ", \"arrow\": \"cornerNE\"}", asAgent: true);
+            after = Corners(wall);
+
+            SectorInfo read = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}}", asAgent: true).ReadValue<SectorsResult>()!.Sectors.Single();
+            open = (part == "qa" ? read.Floor : read.Ceiling).StepHalf;
+        });
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, run!.Outcome, run.Message);
+        CollectionAssert.AreEqual(before, after, "The four corners of the sector stay: those of the wall, and the corner of the open half that was not named.");
+
+        int apex = before![(int)SectorEdge.XpZn];
+        Assert.AreEqual(new StepHalfHeights(apex, apex + amount), open, run.ReadValue<JsonElement>().GetRawText());
+
+        int[] Corners(Sector sector)
+            => [.. Enumerable.Range(0, 4).Select(corner => (part == "qa" ? sector.Floor : sector.Ceiling).GetHeight((SectorEdge)corner))];
+    }
+
+    [TestMethod]
+    public void ASplitOfAWallInAnOpeningSaysWhenTheSectorBehindCoversIt()
+    {
+        string?[]? notes = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            RectangleInt2 opening = hall.Portals.First(static portal => portal.Direction is not PortalDirection.Floor and not PortalDirection.Ceiling).Area;
+            RoomSectorPair behind = hall.GetSectorTryThroughPortal(opening.Start);
+
+            notes = [Raise(), null];
+            behind.Sector!.ExtraCeilingSplits.Add(new SectorSplit(behind.Sector.Ceiling.Max));
+            notes[1] = Raise();
+
+            string? Raise()
+            {
+                CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Raise, FormattableString.Invariant(
+                    $"{{{Hall}, \"area\": {{\"x0\": {opening.X0}, \"z0\": {opening.Y0}, \"x1\": {opening.X0}, \"z1\": {opening.Y0}}}, \"part\": \"ceiling2\", \"amount\": 256}}"), asAgent: true);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+                return run.ReadValue<JsonElement>().GetRawText();
+            }
+        });
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.IsFalse(notes![0]!.Contains("Move the split of the sector behind", StringComparison.Ordinal), notes[0]);
+        StringAssert.Contains(notes[1], "Move the split of the sector behind");
+    }
+
+    [TestMethod]
+    public void ARaiseThatTheOtherHalfStopsSaysSo_AndHowManySectorsMoved()
+    {
+        const string DiagonalWall = Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}";
+        const string Neighbor = Hall + ", \"area\": {\"x0\": 7, \"z0\": 3, \"x1\": 7, \"z1\": 3}";
+        const string WithItsNeighbor = Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 7, \"z1\": 3}";
+
+        // Each half moves toward the other one, which it already touches; then away from it; then half of the way back is free.
+        (string Json, int Changed, string? Note)[] runs =
+        [
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\", \"oppositeDiagonal\": true}", 0, "1 of 1 sectors did not move: (6, 3). The wall half of the ceiling (corner xnZp) is in the way: move that half first, without oppositeDiagonal."),
+            ("{" + DiagonalWall + ", \"amount\": 512, \"part\": \"qa\", \"oppositeDiagonal\": true}", 0, "The wall half of the floor"),
+            ("{" + DiagonalWall + ", \"amount\": 512, \"part\": \"ws\"}", 0, "The open half of the ceiling (corner xpZn) is in the way: move that half first, with oppositeDiagonal."),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"qa\"}", 0, "The open half of the floor"),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\"}", 1, null),
+            ("{" + DiagonalWall + ", \"amount\": -512, \"part\": \"ws\", \"oppositeDiagonal\": true}", 1, null),
+            ("{" + WithItsNeighbor + ", \"amount\": -256, \"part\": \"ws\", \"oppositeDiagonal\": true}", 0, "The ceiling has no diagonal split"),
+            ("{" + Neighbor + ", \"amount\": 256, \"part\": \"floor2\"}", 0, "There is no wall for the split: the floor is not higher than those beside it"),
+            ("{" + Neighbor + ", \"amount\": 256, \"part\": \"floor3\"}", 0, "The split before this one does not exist yet"),
+            ("{" + Neighbor + ", \"amount\": 25600}", 1, "moved by less than the amount: (7, 3). The ceiling is in the way")
+        ];
+
+        var answers = new List<(CommandRunResult Run, bool Changed)>();
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+
+            foreach (string json in runs.Select(static run => run.Json))
+            {
+                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+
+                answers.Add((HostRuns.Run(editor, SectorCommandIds.Raise, json, asAgent: true), before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+            }
+        });
+
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        for (int index = 0; index < runs.Length; index++)
+        {
+            (string json, int changed, string? note) = runs[index];
+            (CommandRunResult run, bool levelChanged) = answers[index];
+            SectorEditResult? result = run.ReadValue<SectorEditResult>();
+            string notes = string.Join("\n", result?.Notes ?? []);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, json + ": " + run.Message);
+            Assert.AreEqual(changed, result?.SectorsChanged, json + ": " + notes);
+            Assert.AreEqual(changed > 0, levelChanged, json);
+
+            if (note is null)
+                Assert.IsFalse(notes.Contains("sectors did not move", StringComparison.Ordinal) || notes.Contains("less than the amount", StringComparison.Ordinal), json + ": " + notes);
+            else
+                StringAssert.Contains(notes, note, json);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("floor")]
+    [DataRow("ceiling")]
+    public void ADiagonalWallThatBecomesOpenKeepsNoHalfInTheOtherSurface(string kind)
+    {
+        CommandRunResult? run = null;
+        (DiagonalSplit Floor, DiagonalSplit Ceiling)? left = null;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[6, 3];
+
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+            run = HostRuns.Run(editor, SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 3, \"x1\": 6, \"z1\": 3}, \"kind\": \"" + kind + "\"}", asAgent: true);
+            left = (sector.Floor.DiagonalSplit, sector.Ceiling.DiagonalSplit);
+        });
+
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, run?.Outcome, run?.Message);
+        Assert.AreEqual((DiagonalSplit.None, DiagonalSplit.None), left);
+    }
+
+    [TestMethod]
+    public void ACommandThatFindsNothingToChangeAnswersThatNoSectorChanged()
+    {
+        string area = "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}";
+        List<CoreRun> runs = RunCoresInTurn([(SectorCommandIds.Flatten, area), (SectorCommandIds.Flatten, area), (SectorCommandIds.Realign, area)], static _ => { });
+
+        Assert.IsTrue(runs[0].Changed);
+        Assert.IsTrue(runs[0].Result.ReadValue<SectorEditResult>()?.SectorsChanged > 0);
+
+        foreach (CoreRun run in runs.Skip(1))
+        {
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
+            Assert.IsFalse(run.Changed);
+            Assert.AreEqual(0, run.Result.ReadValue<SectorEditResult>()?.SectorsChanged);
+        }
     }
 
     [TestMethod]

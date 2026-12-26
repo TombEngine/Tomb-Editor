@@ -33,8 +33,13 @@
   </ItemGroup>
   <!-- The level-building guide for agents is documentation, kept in docs with the rest, and built into the program so the agent bridge can serve it. -->
   <ItemGroup>
+    <EmbeddedResource Include="..\docs\level-toolbox.md" LogicalName="TombEditor.Commands.LevelGuide.level-toolbox.md" Link="Commands\LevelGuide\level-toolbox.md" />
+    <EmbeddedResource Include="..\docs\level-objects.md" LogicalName="TombEditor.Commands.Placeables.level-objects.md" Link="Commands\Placeables\level-objects.md" />
     <EmbeddedResource Include="..\docs\level-building-guide.md" LogicalName="TombEditor.Commands.LevelGuide.level-building-guide.md" Link="Commands\LevelGuide\level-building-guide.md" />
+    <EmbeddedResource Include="..\docs\play-test-guide.md" LogicalName="TombEditor.Commands.LevelGuide.play-test-guide.md" Link="Commands\LevelGuide\play-test-guide.md" />
     <EmbeddedResource Include="..\docs\design-guides\*.md" LogicalName="TombEditor.Commands.LevelGuide.Design.%(Filename)%(Extension)" LinkBase="Commands\LevelGuide\Design" />
+    <EmbeddedResource Include="..\docs\design-guides\references\*.md" LogicalName="TombEditor.Commands.LevelGuide.DesignReference.%(Filename)%(Extension)" LinkBase="Commands\LevelGuide\DesignReference" />
+    <EmbeddedResource Include="..\docs\design-guides\*.json" LogicalName="TombEditor.Commands.LevelGuide.DesignNumbers.%(Filename)%(Extension)" LinkBase="Commands\LevelGuide\Design" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />

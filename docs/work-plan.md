@@ -63,6 +63,7 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | A window frame of its own with the command search in the title bar, as in TombIDE | Needs a larger pass over the interface. The search box stays as it is until then; WadTool is not planned for it | - |
 | A panel with the problems of the level; pathfinding boxes in the 3D view (#884); an arrow for the direction of an object (#1290); moving objects to another room (#46); linked rooms (#1105) ([feature-proposals.md](feature-proposals.md)) | No date. Linked rooms need the engine too | - |
 | "Play from here", starting the game at a chosen place ([feature-proposals.md](feature-proposals.md)) | No date | - |
+| A start of the game out of sight and without sound, for agents ([feature-proposals.md](feature-proposals.md), 14) | A guide for agents comes first | the Tomb Engine team |
 | A gizmo with the same size from any distance, and moving along two axes ([feature-proposals.md](feature-proposals.md), 12) | Changes how it feels for everybody, so it is only noted | - |
 | The import of old `.prj` files: open reports about it, and its cleanup | To be looked at in the new year | the owner |
 

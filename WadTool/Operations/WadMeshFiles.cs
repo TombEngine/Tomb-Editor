@@ -41,6 +41,16 @@ internal static class WadMeshFiles
         return scale is { } units ? settings with { Scale = units } : settings;
     }
 
+    /// <summary>Names the axes on which an import changes the sign, after it swapped axes.</summary>
+    /// <param name="settings">The settings of the import.</param>
+    /// <returns>The axes of the wad: x, y and z, or fewer.</returns>
+    public static IReadOnlyList<string> GetMirroredAxes(IOGeometrySettings settings)
+    {
+        (bool Flips, string Axis)[] axes = [(settings.FlipX, "x"), (settings.FlipY, "y"), (settings.FlipZ, "z")];
+
+        return [.. axes.Where(static axis => axis.Flips).Select(static axis => axis.Axis)];
+    }
+
     /// <summary>Finds an export preset of the 3D window.</summary>
     /// <param name="name">The name, or <see langword="null"/> for the default.</param>
     /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>

@@ -112,7 +112,7 @@ public class LegacyConfigurationShape : ConfigurationBase
     public bool Rendering3D_SelectSplitSectorHalves { get; set; } = true;
     public bool Rendering3D_AutoBookmarkSelectedObject { get; set; } = false;
     public bool Rendering3D_CursorWarping { get; set; } = true;
-    public int Rendering3D_FlyModeMoveSpeed { get; set; } = 5;
+    public int Rendering3D_FlyModeMoveSpeed { get; set; } = 15;
     public bool Rendering3D_ShowLightRadius { get; set; } = true;
     public bool Rendering3D_HighQualityLightPreview { get; set; } = false;
     public bool Rendering3D_ShowRealTintForObjects { get; set; } = true;

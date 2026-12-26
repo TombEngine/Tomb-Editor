@@ -198,8 +198,8 @@ An agent can:
 - see what you mean: say "this texture is misaligned, fix it" in Tomb Editor while you look at the texture or have the mouse
   on it. `view.current` tells the agent your camera, the face or object in the middle of the 3D view, the one where your
   mouse last rested or clicked, and on request a picture of the same view. Rest the mouse on the place for a moment before
-  you go to the chat window. Leave the 3D view open: the agent sees nothing while the 2D map is open or the window is
-  minimized;
+  you go to the chat window; in fly mode the crosshair in the middle marks the place instead. Leave the 3D view open: the
+  agent sees nothing while the 2D map is open or the window is minimized;
 - undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
   the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes
   back the agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,

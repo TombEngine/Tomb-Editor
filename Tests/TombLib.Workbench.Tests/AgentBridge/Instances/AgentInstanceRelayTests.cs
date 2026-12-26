@@ -122,6 +122,7 @@ public class AgentInstanceRelayTests
         JsonObject afterStop = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
 
         StringAssert.StartsWith(TextOf(afterStop), "NoInstance:", "The user stopped the agents: the relay does not go back by itself.");
+        StringAssert.Contains(TextOf(afterStop), "\"instance\": \"" + wadTool.Name + "\"", "The answer names the only window that runs, so the agent needs no list.");
 
         _ = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = wadTool.Name });
 

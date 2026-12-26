@@ -26,7 +26,7 @@ internal static class LegacyKeyFilterOracle
     /// <param name="flyMode">The <c>FlyMode</c> of the editor.</param>
     /// <param name="previewMode"><see langword="true"/> when the <c>CameraPreviewMode</c> of the editor is not <c>None</c>.</param>
     /// <param name="isToggleFlyModeKey">Whether <c>UI_Hotkeys["ToggleFlyMode"]</c> holds the key.</param>
-    /// <param name="isPreviewCameraKey">Whether <c>UI_Hotkeys["PreviewCamera"]</c> holds the key.</param>
+    /// <param name="isPreviewCameraKey">Whether <c>UI_Hotkeys["PreviewCamera"]</c> holds the key. The callers also pass the key of <c>ToggleFlyMode</c>, which the filter swallowed during a preview.</param>
     /// <param name="focused">The element with the keyboard focus.</param>
     /// <returns>What the filter did.</returns>
     public static Decision Run(Keys keyData, bool flyMode, bool previewMode, bool isToggleFlyModeKey, bool isPreviewCameraKey, IInputElement? focused)
