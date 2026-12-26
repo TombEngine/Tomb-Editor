@@ -11,8 +11,8 @@ How to read the entries:
 
 - **FAULT**: the tool did something wrong. **GUIDE**: a hint is missing, wrong or misleading. **WISH**: it works,
   but could be better. **OK**: tried on purpose, and right. **ENGINE**: about Tomb Engine, not about the editor.
-- *Editor*: seen in the editor. *Game*: seen in the running game. *Read*: read in the public source of the engine.
-  *Suspected*: not proved.
+- *Editor*: seen in the editor. *Game*: seen in the running game. *Read*: read in the public source. *Suspected*:
+  not proved.
 
 ## The entries that matter most
 
@@ -24,6 +24,8 @@ How to read the entries:
 6. The base of a diagonal wall can be slanted, but no guide says so (1.6).
 7. Tiles that belong together corner by corner need a check, or a command that lays them (2.5).
 8. Fires: when to take a `FLAME_EMITTER`, when a script, and how close Lara may come (4.3).
+9. Music, ambience and scenes as volumes: what moves well, what stays in the script, and a trap with `LevelFuncs`
+   (4.4).
 
 ## 1. Shape and jumps
 
@@ -280,6 +282,52 @@ Which one to take:
   few seconds showed it.
 - Keep the old script and the old places until the person has seen the new ones. Going back took one command here.
 
+### 4.4 GUIDE: moving music, ambience and scenes from the loop of the script into volumes
+
+My script asked for Lara's room or place in every frame. Now 30 volumes and 17 event sets do that, and the person
+can move them in the editor. All commands worked at the first try. What I found on the way:
+
+- **Ambience: one volume on each side of a doorway**, all with the event set of their part and the track as the
+  argument. One function does the rest: it returns when that track is already playing. Rooms between two parts need
+  no volume, they keep the last track. *Game: the same tracks as before at 10 doorways.*
+- **Enter comes when the box of Lara touches the volume**, not when she changes the room. A volume 0.6 sector behind
+  the doorway came about 10 frames later than the old script. *Game.*
+- **Music that plays once**: `callCounter` 1. The counter is in the saved game: after a load the music did not play
+  a second time (*Game*). It belongs to the event set and not to the volume (*Read*), so two entrances can share one
+  set.
+- **Things that only happen in one place** (a camera that goes along with Lara, sparkle, a glow) belong into
+  `onVolumeInside`. Scripted cameras at two ledges went the same way as from `OnLoop`, at most 0.1 sector apart.
+  *Game.*
+- **Taking something**: a global set with `onPickup`. The function gets the item that was taken, so one function
+  with its Lua name can start a scene, count a secret or set a value. No list of rooms and no look into the
+  inventory is needed.
+- **A game saved before the change still loads**, with no error, and the volumes work in it. *Game, one saved game.*
+- **What stays in the script**: scenes that run by a clock, flames, water that rises, and everything that waits for
+  the state of an object (a door that has shut, an enemy that has died).
+
+GUIDE: **`LevelFuncs.X` read from Lua is a reference by name, not the function.** This ends in "C stack overflow":
+
+```lua
+local old = LevelFuncs.Ambience
+LevelFuncs.Ambience = function(who, track) old(who, track) end -- calls itself for ever
+```
+
+The guide has a warning for `LevelFuncs` inside `LevelVars`, but none for this. Way out: write the function as a
+`local` first and put that into `LevelFuncs`. *Game.*
+
+WISH: **`volumes.add` with a name and an area in sectors.** Each of my volumes took four calls: `volumes.add` on the
+middle of a sector, `objects.rename`, `objects.list` to read where it stands, `objects.move` by the distance to the
+right place. An area from a corner to a corner, in parts of a sector and with a lower and an upper height, would
+make it one call.
+
+WISH: **simple nodes for an agent.** An agent can only call Lua functions from an event set. The sound nodes of the
+editor can play a track without a script. If an agent could set one node with its values, music would need no Lua at
+all, and a person could change it in the event set editor. *Read, in the node catalog.*
+
+ENGINE: "Can't get random box number, LOT data structures are not initialized." stood once in the log when a trigger
+woke several enemies of the slot DOG. They ran and fought as they should, and it came with and without volumes. The
+reason is only suspected: one of them has no box to walk to in its first frame. *Game.*
+
 ## 5. Hints for other agents
 
 Each of these cost me time, or saved some. All were tried in this level unless marked.
@@ -333,7 +381,15 @@ Each of these cost me time, or saved some. All were tried in this level unless m
 - Play each secret from the main way and back again. Some of my scenes failed only because Lara was put into the
   middle.
 
-### 5.5 Working with the person
+### 5.5 Moving behaviour without changing it
+
+- Let the old rule run next to the new one in a test copy, and log only where they differ for longer than a second
+  or two.
+- A test that fails is not yet a fault: play the same steps with the version before the change. An item that "could
+  not be taken" failed there in the same way, because my test stood 0.1 sector too far from it.
+- Draw the volumes on a plan of the level, one colour for each kind. The person sees at once what is where.
+
+### 5.6 Working with the person
 
 - Small groups of rooms, one picture each, then wait. The best corrections of this level came from such a pause.
 - Ask before you build something again that they may have changed by hand.
