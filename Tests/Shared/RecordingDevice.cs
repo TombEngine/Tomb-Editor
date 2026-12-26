@@ -1,6 +1,6 @@
 using TombLib.Rendering.Graphics.Rhi;
 
-namespace TombEditor.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>
 /// A graphics device that draws nothing and keeps what a renderer hands to it: the content of each buffer and the buffers that were drawn. The buffers have the names that the renderers give them, so

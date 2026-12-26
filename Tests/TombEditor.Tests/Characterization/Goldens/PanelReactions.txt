@@ -306,6 +306,7 @@ texturePanel.IsTextureSoundsEnabled
 texturePanel.IsBumpMapsEnabled
 event SelectedLevelTextureChangedSetEvent
 texturePanel.IsDoubleSided
+toolPalette.IsTextureEraserChecked
 event SelectedTexturesChangedEvent
 
 == the settings are applied
@@ -491,6 +492,7 @@ itemProperties.GroupedProperties
 itemProperties.Categories
 event SelectedObjectChangedEvent
 texturePanel.IsDoubleSided
+toolPalette.IsTextureEraserChecked
 event SelectedTexturesChangedEvent
 event UndoStackChangedEvent
 rooms.Rooms Reset
@@ -853,3 +855,48 @@ contentBrowser.FilteredItems Reset
 event LoadedImportedGeometriesChangedEvent
 event LevelFileNameChangedEvent
 event HasUnsavedChangesChangedEvent
+
+== the mode of the objects starts
+toolPalette.IsSelectionChecked
+toolPalette.IsBrushChecked
+objectBrush.IsDensityEnabled
+objectBrush.IsAdjacentRoomsEnabled
+objectBrush.IsOrthogonalEnabled
+objectBrush.IsRandomRotationEnabled
+objectBrush.IsFollowMouseDirectionEnabled
+objectBrush.IsFitToGroundEnabled
+objectBrush.IsRandomScaleEnabled
+event ToolChangedEvent
+toolPalette.CurrentMode
+toolPalette.IsGeometryToolsVisible
+toolPalette.IsFaceEditToolsVisible
+toolPalette.IsObjectPlacementToolsVisible
+toolPalette.IsFillVisible
+toolPalette.IsSeparator2Visible
+toolPalette.IsToolboxVisible
+event ModeChangedEvent
+
+== the eraser of the objects is taken
+toolPalette.IsBrushChecked
+toolPalette.IsObjectEraserChecked
+toolPalette.GridSize
+toolPalette.GridPaintTooltip
+toolPalette.GridPaintIconSource
+objectBrush.IsOrthogonalEnabled
+objectBrush.IsRandomRotationEnabled
+objectBrush.IsFollowMouseDirectionEnabled
+objectBrush.IsFitToGroundEnabled
+objectBrush.IsRandomScaleEnabled
+event ToolChangedEvent
+
+== the brush changes
+toolPalette.IsBrushShapeCircleChecked
+toolPalette.IsBrushShapeSquareChecked
+objectBrush.Radius
+event ObjectBrushSettingsChangedEvent
+
+== the user changes the brush
+event ObjectBrushSettingsChangedEvent
+objectBrush.IsRandomRotation
+
+== the texture is erased

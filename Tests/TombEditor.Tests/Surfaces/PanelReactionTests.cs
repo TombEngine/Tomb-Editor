@@ -1,5 +1,8 @@
 using System.IO;
+using System.Reflection;
+using System.Windows;
 using TestSupport;
+using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
@@ -32,7 +35,8 @@ public sealed class PanelReactionTests
             ("sectorOptions", window.sectorOptionsView.DataContext), ("rooms", window.roomsView.DataContext), ("roomOptions", window.roomOptionsView.DataContext),
             ("itemBrowser", window.itemBrowserView.DataContext), ("importedGeometryBrowser", window.importedGeometryBrowserView.DataContext), ("triggerList", window.triggerListView.DataContext),
             ("objectList", window.objectListView.DataContext), ("lighting", window.lightingView.DataContext), ("contentBrowser", window.contentBrowserView.DataContext),
-            ("palette", window.paletteView.DataContext), ("texturePanel", window.texturePanelView.DataContext), ("itemProperties", window.itemPropertiesView.propertyGrid.ViewModel)
+            ("palette", window.paletteView.DataContext), ("texturePanel", window.texturePanelView.DataContext), ("itemProperties", window.itemPropertiesView.propertyGrid.ViewModel),
+            ("toolPalette", ToolboxOf(window, "_toolPaletteView")), ("objectBrush", ToolboxOf(window, "_objectBrushView"))
         })
         {
             log.Follow(name, model);
@@ -70,6 +74,17 @@ public sealed class PanelReactionTests
         Step("a second level opens", () => editor.Level = FixtureLevel.CreateLevel().Level);
         Step("a third level opens, which is almost empty", () => editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TR4));
 
+        Step("the mode of the objects starts", () => editor.Mode = EditorMode.ObjectPlacement);
+        Step("the eraser of the objects is taken", () => editor.Tool = new EditorTool { Tool = EditorToolType.Eraser, GridSize = PaintGridSize.Grid3x3 });
+        Step("the brush changes", () =>
+        {
+            _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, 2.0f * Level.SectorSizeUnit).Result;
+            _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Square).Result;
+            editor.ObjectBrushSettingsChange();
+        });
+        Step("the user changes the brush", () => ((ObjectBrushToolboxViewModel)ToolboxOf(window, "_objectBrushView")).IsRandomRotation ^= true);
+        Step("the texture is erased", () => editor.SelectedTexture = TextureArea.None);
+
         Golden.Verify(s_goldens, "PanelReactions", log.ToString());
 
         void Step(string name, Action change)
@@ -79,4 +94,7 @@ public sealed class PanelReactionTests
             SurfaceRig.Pump();
         }
     });
+
+    private static object ToolboxOf(MainWindow window, string field)
+        => ((FrameworkElement)typeof(MainWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).DataContext;
 }
