@@ -71,9 +71,10 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
     /// <inheritdoc />
     public TriggerGuideAnswer ReadTriggers(LevelGuideArguments arguments)
     {
-        GuideText guide = TriggerGuide.Embedded;
+        TRVersion.Game game = session.Level.Settings.GameVersion;
+        GuideText guide = TriggerGuide.Embedded.Of(game);
 
-        return new TriggerGuideAnswer(guide.Sections, arguments.Section, TextOf(guide, arguments.Section));
+        return new TriggerGuideAnswer(game, guide.Sections, arguments.Section, TextOf(guide, arguments.Section));
     }
 
     /// <inheritdoc />

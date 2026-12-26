@@ -25,7 +25,7 @@ public interface ILevelGuideServices
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>
     EngineGuideAnswer ReadEngine(LevelGuideArguments arguments);
 
-    /// <summary>Reads the guide on triggers, volumes and currents, or one section of it.</summary>
+    /// <summary>Reads the guide on triggers and currents for the engine of the level, or one section of it.</summary>
     /// <param name="arguments">The section to read.</param>
     /// <returns>The guide.</returns>
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The guide has no section of the given id.</exception>

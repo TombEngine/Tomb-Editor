@@ -111,6 +111,32 @@ none). The engine asks each one in every frame; a kind that names an event (item
   to F270 run a clock, shown or not. Global ones go along to the next level; local ones are there again when Lara
   comes back.
 
+## Plugin triggers
+
+A plugin is an extension that a level builder adds to the game. It brings flip effects, actions and conditions of its
+own.
+
+A plugin trigger is an ordinary trigger whose effect comes from a plugin instead of the engine. In the trigger window
+the user chooses the plugin in the field Plugin, and the lists below it then show what this plugin offers. Plugin 0,
+`Tomb_NextGeneration`, is the engine itself.
+
+1. **See what is installed:** `plugins.list` in TombIDE. A missing one is added with `plugins.install` from the zip
+   file or folder that the user names.
+2. **Find its number:** `triggers.options` with `targetType` `flipEffect` and `choices` `plugin`.
+3. **Read what it offers:** `triggers.options` with that number as `plugin`. `choices` `target` lists the flip
+   effects. For actions (`targetType` `actionNg`) and conditions (`type` `conditionNg`, `targetType` `parameterNg`)
+   `choices` `timer` lists them.
+4. **Read the other values** of the one you want: ask again with its number as `target` or `timer`, and with
+   `choices` for the parameter that is still open. The words come from the author of the plugin; its manual tells
+   more.
+5. **Place it:** `triggers.add` with the same values and `plugin` with `number`.
+
+- A plugin counts in Tomb Editor when `Script.txt` names it with a `Plugin=` line and its `.trg` file lies in the
+  folder `Plugins` of the project. `plugins.install` does both. A script that is open with unsaved changes must be
+  saved first.
+- `triggers.add` refuses a plugin that is not there. Do not take the trigger with the same number from plugin 0
+  instead: it is another effect.
+
 ## Lara
 
 - **Moves of TR4**: walk, run, sprint with dive, roll, all standing and running jumps, swan dive, crouch, crawl, climb

@@ -278,10 +278,12 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   `level.style` measures the open level with the same code (`LevelProportions`) and shows both; when the way of counting
   changes, measure the sample levels again, because a test only holds the table of the guide and that file together.
   [play-test-guide.md](play-test-guide.md) tells how to play a level on a desktop of its own while the user goes on working,
-  with the scripts for it; `rules.play-guide` hands it over. [trigger-guide.md](trigger-guide.md) covers triggers, volumes
-  and currents for every engine; `rules.trigger-guide` hands it over, and a test checks that no trigger type is
-  forgotten. `triggers.options` without a target type answers what every target type takes in the open level, and with
-  `plugin` what one plugin of TRNG offers.
+  with the scripts for it; `rules.play-guide` hands it over. [trigger-guide.md](trigger-guide.md) covers triggers
+  and currents. It is written once for every engine: like the toolbox it names the engines of an entry in square
+  brackets, `- [TR4, TRNG]`, also at a row of a table or a heading (`EngineMarkedText`). `rules.trigger-guide` hands
+  over what counts for the open level, and a test checks that no trigger type of an engine is forgotten.
+  `triggers.options` without a target type answers what every target type takes in the open level, and with `plugin`
+  what one plugin of TRNG offers.
   The building guide covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from

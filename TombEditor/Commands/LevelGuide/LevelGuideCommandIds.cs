@@ -14,7 +14,7 @@ public static class LevelGuideCommandIds
     /// <summary>Reads the guide on what the engine of the level can do (<see cref="LevelGuideArguments"/>, answering <see cref="TombLib.AgentGuides.EngineGuideAnswer"/>).</summary>
     public const string ReadEngine = "rules.engine-guide";
 
-    /// <summary>Reads the guide on triggers, volumes and currents (<see cref="LevelGuideArguments"/>, answering <see cref="TriggerGuideAnswer"/>).</summary>
+    /// <summary>Reads the guide on triggers and currents for the engine of the level (<see cref="LevelGuideArguments"/>, answering <see cref="TriggerGuideAnswer"/>).</summary>
     public const string ReadTriggers = "rules.trigger-guide";
 
     /// <summary>Reads the guide on playing a level on the side (<see cref="LevelGuideArguments"/>, answering <see cref="PlayTestGuideAnswer"/>).</summary>

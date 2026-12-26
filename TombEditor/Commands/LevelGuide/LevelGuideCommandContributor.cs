@@ -9,7 +9,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.LevelGuide;
 
 /// <summary>
-/// The level guide command group: the Query <c>rules.toolbox</c>, which answers what to take for which wish, the Query <c>rules.engine-guide</c>, which answers what the engine of the level can do, the Query <c>rules.trigger-guide</c>, which answers how triggers, volumes and currents work, the Query <c>rules.design-guide</c>, which answers how the levels of a game are designed, the Query <c>rules.play-guide</c>, which answers how to play a level on the side, and the Query <c>rules.guide</c>, which answers the guide for agents on building spaces that Lara can use and on lighting them
+/// The level guide command group: the Query <c>rules.toolbox</c>, which answers what to take for which wish, the Query <c>rules.engine-guide</c>, which answers what the engine of the level can do, the Query <c>rules.trigger-guide</c>, which answers how triggers and currents work in the engine of the level, the Query <c>rules.design-guide</c>, which answers how the levels of a game are designed, the Query <c>rules.play-guide</c>, which answers how to play a level on the side, and the Query <c>rules.guide</c>, which answers the guide for agents on building spaces that Lara can use and on lighting them
 /// (<see cref="ILevelGuideServices"/>). It sits in the Rules category of the palette, beside the movement limits that it fills in. The group claims no interactive command.
 /// </summary>
 /// <remarks>

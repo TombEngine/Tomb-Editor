@@ -1,18 +1,26 @@
-# Triggers, volumes and currents
+# Triggers and currents
 
 How to make something happen in a level: which trigger goes off when, what several triggers on one sector do
-together, and the usual setups for doors, holes, pickups, enemies, cameras and currents. It covers all engines. An
-engine is named where a line counts only for it; `TRX` stands for TR1X, TR2X and TR3X, and `TRNG` for the Community
-Edition too.
+together, and the usual setups for doors, holes, pickups, enemies, cameras and currents. The text holds what counts
+for the engine of this level.
 
-- Names such as `triggers.add` are commands of Tomb Editor. "(guide: water)" is that section of `rules.guide`,
-  "(engine: objects)" that section of `rules.engine-guide`.
+- [TR1, TR2, TR3, TR4, TR5] Names such as `triggers.add` are commands of Tomb Editor. "(guide: water)" is that
+  section of `rules.guide`.
+- [TRNG, TRX, TombEngine] Names such as `triggers.add` are commands of Tomb Editor. "(guide: water)" is that section
+  of `rules.guide`, "(engine: objects)" that section of `rules.engine-guide`.
 - **Ask `triggers.options` once before the first trigger**, without a target type. It answers the trigger types of
   the level and what every target type takes. Ask again with a `type`, a `targetType` and `choices` for the names
   behind the numbers, such as the flip effects.
-- The facts were read in the source of the engines: `Game/control/trigger.cpp` (TombEngine),
-  `game/rooms/floor_data.c` and `game/rooms/triggers` (TRX), `game/control.cpp` (TR3, TR4, TR5). Another file is
-  named beside its fact.
+- [TombEngine] **For an area that is not a whole sector from floor to ceiling, or for a function of the level
+  script,** take a volume with an event set instead of a trigger. (engine: ways-to-make-something-happen)
+- [TRNG] **Effects, actions and conditions of TRNG** go into triggers too (engine: the-four-building-blocks), and so do
+  those of a plugin (engine: plugin-triggers). What the script does without a trigger is told in `rules.engine-guide`.
+- [TombEngine] The facts were read in the source of the engine, in `Game/control/trigger.cpp`. Another file is named
+  beside its fact.
+- [TRX] The facts were read in the source of the engine, in `game/rooms/triggers`. Another file is named beside its
+  fact.
+- [TR3, TR4, TR5, TRNG] The facts were read in the source of the game, in `game/control.cpp`. Another file is named
+  beside its fact.
 
 ## How a trigger works
 
@@ -40,8 +48,9 @@ A trigger lies on one or more sectors and has three parts:
 Most setups are more than one trigger on the same sectors: one for the door, one for the camera, one for what the
 camera looks at. The level compiler joins them into a single trigger with one condition and a list of targets.
 
-- **One trigger leads the sector.** The oldest `switch`, `key`, `pickup`, `heavy`, `heavySwitch`, `heavyAntitrigger`
-  or `conditionNg` trigger leads. Without one of these, the oldest trigger does.
+- **One trigger leads the sector.** The oldest `switch`, `key`, `pickup` or heavy trigger leads. Without one of
+  these, the oldest trigger does.
+- [TRNG] A `conditionNg` trigger leads too.
 - **The leader decides when the sector goes off.** All the others then act in the same moment, whatever type they
   have themselves. A camera on the sector of a switch waits for the switch.
 - **For a `switch`, `key` or `pickup`, the first target is what is waited for**: the switch, the hole or the item.
@@ -51,12 +60,15 @@ camera looks at. The level compiler joins them into a single trigger with one co
 
 | Value | Counts for |
 |---|---|
-| `timer` and `oneShot` of a camera, `oneShot` of a flyby | that trigger alone |
-| `timer` of an event (it chooses the event), and of an effect of TRNG | that trigger alone |
+| `timer` and `oneShot` of a camera | that trigger alone |
+| [TR4, TR5, TRNG, TRX, TombEngine] `oneShot` of a flyby | that trigger alone |
+| [TombEngine] `timer` of an event (it chooses the event) | that trigger alone |
+| [TRNG] `timer` of a flip effect, an action or a condition | that trigger alone |
 | type, `codeBits`, `timer` and `oneShot` of everything else | the whole sector: the values of the leader |
 
-Any number of objects can be on one sector. Of several flip maps one changes in a frame, and of several flip effects
-only the last one runs; TRNG runs them all.
+- Any number of objects can be on one sector. Of several flip maps one changes in a frame.
+- [TR1, TR2, TR3, TR4, TR5, TRX, TombEngine] Of several flip effects only the last one runs.
+- [TRNG] All flip effects and actions of a sector run.
 
 ### Common sets
 
@@ -87,10 +99,11 @@ The triggers of a line stand on the same sectors, unless it says something else.
   view back. With timer 0 the view stays until she steps off the sector.
 - **On a `heavy` trigger** the view runs its full time wherever Lara is. Give it a timer: with 0 it stays until
   another camera takes over.
-- A drawn weapon that aims at an enemy, or the look key, breaks the view. `cameras.edit` with `mode` `locked`
-  prevents that in TR4, TR5, TRNG, TRX and TombEngine. A `combat` trigger starts no fixed camera.
+- A drawn weapon that aims at an enemy, or the look key, breaks the view. A `combat` trigger starts no fixed camera.
+- [TR4, TR5, TRNG, TRX, TombEngine] `cameras.edit` with `mode` `locked` keeps the view in both cases.
 - **`target` without a camera** makes Lara turn her head to the object, once, when it is in front of her.
-- **A flyby** needs no `target`. It runs to its end by itself. Give it `oneShot`, or it starts again while she is there.
+- [TR4, TR5, TRNG, TRX, TombEngine] **A flyby** needs no `target`. It runs to its end by itself. Give it `oneShot`,
+  or it starts again while she is there.
 
 ## The common types
 
@@ -102,19 +115,29 @@ The triggers of a line stand on the same sectors, unless it says something else.
 | `key` | the hole of the first target was filled | key holes and puzzle holes |
 | `pickup` | the item of the first target was taken | traps and doors at an item |
 | `heavy` | an object does it, not Lara | a block at its goal, a ball, an enemy at its goal |
-| `antitrigger` | Lara is in the sector | switches its objects off: a door shuts, a trap stops |
+| [TR2, TR3, TR4, TR5, TRNG, TRX, TombEngine] `antitrigger` | Lara is in the sector | switches its objects off: a door shuts, a trap stops |
 | `antipad` | her feet are on the floor | as `antitrigger`, but only for steps |
-| `dummy` | never | gives a bridge its floor where the engine needs that |
+| [TR1, TR2, TR3, TR4, TR5, TRNG] `dummy` | never | names a bridge, so that it carries Lara |
+| [TRX, TombEngine] `dummy` | never | nothing; bridges carry Lara without it |
 | `combat` | she is in the sector with a weapon in her hands | an enemy or a door that waits for her to draw |
 
-- **`pad` and `antipad` on a bridge or trapdoor:** in TombEngine they do not feel Lara there. In TR3, TR4, TR5, TRNG
-  and TRX they do.
-- **What sets off `heavy`:** a pushable block at the end of a push, a rolling ball on its way, an enemy at the goal
-  of its AI object, a flyby camera that is set to do so, a static mesh that is smashed, and some vehicles.
-- **An antitrigger flips no room back**, and in TR1 it does not exist: the game takes it as a `trigger`. Use
-  `antipad` there. In TR1X and TR2X it takes away only its own code bits, in the later engines all five.
-
-The types for moves of Lara and for special conditions are in "Rare types" at the end.
+- [TombEngine] **`pad` and `antipad`** do not feel Lara on a bridge or a trapdoor.
+- [TR3, TR4, TR5, TRNG, TRX] **`pad` and `antipad`** feel Lara on a bridge or a trapdoor too.
+- [TR1, TR2] **What sets off `heavy`:** a pushable block at the end of a push, a rolling ball on its way.
+- [TR3] **What sets off `heavy`:** a pushable block at the end of a push, a rolling ball on its way, an enemy at the
+  goal of its AI object, and some vehicles.
+- [TRX] **What sets off `heavy`:** a pushable block at the end of a push, a rolling ball on its way, an enemy at the
+  goal of its AI object, a flyby camera that is set to do so, and some vehicles.
+- [TR4, TR5, TRNG, TombEngine] **What sets off `heavy`:** a pushable block at the end of a push, a rolling ball on
+  its way, an enemy at the goal of its AI object, a flyby camera that is set to do so, a static mesh that is smashed,
+  and some vehicles.
+- [TR1] **There is no `antitrigger`:** `antipad` switches off. It flips no room back.
+- [TR2] **An antitrigger** flips no room back.
+- [TR1X, TR2X] **An antitrigger** takes only its own code bits away from the object, and it flips no room back.
+- [TR3, TR4, TR5, TRNG, TR3X, TombEngine] **An antitrigger** takes all five code bits away from the object, and it
+  flips no room back.
+- [TR4, TR5, TRNG, TRX, TombEngine] The types for moves of Lara and for special conditions are in "Rare types" at the
+  end.
 
 ## What a trigger acts on
 
@@ -123,35 +146,65 @@ The types for moves of Lara and for special conditions are in "Rare types" at th
 | `object` | opens a door, starts a trap, wakes an enemy, lights a fire | the timer is how long it stays on |
 | `camera` | shows the view of a fixed camera | see "Cameras in a set" |
 | `target` | the object that the camera looks at | needs no timer |
-| `flyByCamera` | starts a flyby | not in TR1, TR2, TR3; name any camera of the sequence |
-| `flipMap` | changes the rooms of a flip group | groups 0 to 9 in TR1 to TR4 and TRX |
+| [TR4, TR5, TRNG, TRX, TombEngine] `flyByCamera` | starts a flyby | name any camera of the sequence |
+| [TR1, TR2, TR3, TR4, TRX] `flipMap` | changes the rooms of a flip group | groups 0 to 9 |
+| [TR5, TRNG, TombEngine] `flipMap` | changes the rooms of a flip group | see "Room that changes" |
 | `flipOn`, `flipOff` | changes them in one direction only | only after `flipMap` triggers have set all its bits |
-| `playAudio` | plays a sound track | give it `oneShot`; TR4 and TombEngine play music once anyway |
-| `secret` | counts a secret and plays its tune | each number once; not in TR5 |
+| [TR1, TR2, TR1X, TR2X] `playAudio` | plays a sound track | give it `oneShot` to play it once |
+| [TR3, TR4, TR5, TRNG, TR3X, TombEngine] `playAudio` | plays a sound track | once for each trigger; see "Code bits" |
+| [TR1, TR2, TR3, TR4, TRNG, TRX, TombEngine] `secret` | counts a secret and plays its tune | each number once |
 | `finishLevel` | ends the level | see "End of the level" |
 | `sink` | pulls Lara through water | see "Currents: sinks" |
-| `flipEffect` | runs a small effect by its number | each engine has its own numbers; look for an object first |
-| `volumeEvent`, `globalEvent` | runs an event of a set | only TombEngine; the timer chooses the event |
-| `actionNg`, `parameterNg`, `fmvNg`, `timerfieldNg` | effects of TRNG | only TRNG; see its engine guide |
+| `flipEffect` | runs a small effect by its number | `triggers.options` names them; look for an object first |
+| [TombEngine] `volumeEvent`, `globalEvent` | runs an event of a set | the timer chooses the event |
+| [TRNG] `actionNg` | an action on one object | (engine: the-four-building-blocks) |
+| [TRNG] `parameterNg` | the subject of a condition | only on a `conditionNg` trigger |
+| [TRNG] `fmvNg`, `timerfieldNg` | a film; a time value | ask `triggers.options` |
 
-## Timer, code bits, one shot and OCB
+## Timer, one shot and OCB
 
 - **`timer`** on an object is the number of seconds that it stays on, 0 for always. At a `switch` it runs from the
   pull, and the switch goes back when it ends. On a plain `trigger` it runs from the moment Lara leaves the sectors.
 - **A timer of 1 is one frame**, not a second. Take 2 or more.
-- **A negative timer** is a delay: the object starts after that many seconds. All engines but TR1 and TR2 have it.
-  There the longest timer is 127, and the longest delay 128 seconds.
-- **`codeBits`** are five parts of one condition, as a number from 0 to 31. An object starts when all five are set.
-  All five (31) is the usual value. For two conditions give one trigger 7 and the other 24.
-- A `switch` turns its bits round: the second pull takes them away again and shuts the door. Other types only add
+- [TR3, TR4, TR5, TRNG, TRX, TombEngine] **A negative timer** is a delay: the object starts after that many seconds.
+  The longest timer is 127, the longest delay 128 seconds.
+- **`oneShot`** on an object means that it stays as it is after this trigger, whatever comes later. On a camera it
+  means "once in the level".
+- **The OCB belongs to the object, not to the trigger.**
+- [TR4, TR5, TRNG, TombEngine] A `pickup` trigger sees only an item with 64 in its OCB. Add 64 to the value that the
+  item has, and never use 128 with it.
+
+## Code bits
+
+`codeBits` are five switches of one condition, as a number from 0 to 31: the sum of 1, 2, 4, 8 and 16. The usual
+value is 31, all five. The object keeps the bits that it has been given, and it waits for the rest.
+
+| Target | What the bits do |
+|---|---|
+| `object`, `flipMap` | it waits until all five are set, by one trigger or by several |
+| `flipOn`, `flipOff` | they set no bits; `flipMap` triggers must have set all five of the group |
+| [TR3, TR4, TR5, TRNG, TRX, TombEngine] `playAudio` | they work in a way of their own, see below |
+| every other target | nothing: a camera, a flip effect or the end of the level does not wait for them |
+
+- **Two conditions:** one trigger with 7, the other with 24. **Five conditions:** five triggers on the same object,
+  with 1, 2, 4, 8 and 16.
+- **A `switch` turns its bits round:** the second pull takes them away again and shuts the door. Other types only add
   bits.
-- **`oneShot`** on an object means that it stays as it is after this trigger, whatever comes later. On a camera, a
-  flyby and a track it means "once in the level".
+- **The bits count for the whole sector.** With a part of them at a lever, the camera there shows the door at once,
+  also when it is still waiting for the other lever.
 - **All `codeBits` set on the object itself** (`objects.edit`) turn it round: it is on from the start, and a trigger
   switches it off.
-- **The OCB belongs to the object, not to the trigger.** One value matters here: in TR4, TR5, TRNG and TombEngine a
-  `pickup` trigger sees only an item with 64 in its OCB. Add 64 to the value that the item has, and never use 128
-  with it.
+- [TR3, TR4, TR5, TRNG, TR3X] **An audio track** remembers the bits that it has been played with, and `oneShot` as a
+  sixth. It plays when the trigger brings one that is new, so the same trigger plays it once in the level. To play it
+  again at another place, give that trigger another part of the bits. With 0 and no `oneShot` it stays silent. Tracks
+  for the background ignore the bits.
+- [TombEngine] **An audio track** remembers the bits that it has been played with. It plays when the trigger brings a
+  new one, so the same trigger plays it once in the level. To play it again at another place, give that trigger
+  another part of the bits. With 0 it plays each time. A looped track ignores the bits (`Sound/sound.cpp`).
+- [TR1X] **An audio track** plays when all five bits are set, as an object does, and stops when a trigger leaves it
+  with less (`game/music/common.c`).
+- [TR2X] **An audio track** does not wait for all bits. With `oneShot` it remembers the bits of the trigger, and no
+  trigger that shares one of them plays it again. A `timer` delays it while Lara stays (`game/music/common.c`).
 
 ## Recipes
 
@@ -161,8 +214,8 @@ Every recipe says what is placed, on which sectors the triggers stand and what t
 
 - Place the hole on the wall, and a key or puzzle item with the same number somewhere before it.
 - **Triggers:** on the sector in front of the hole, where Lara stands: `key` with the hole, then `key` with the door.
-- A hole without a trigger of its own does nothing: the engine reads what to do from the sector of the hole
-  (`Objects/Generic/puzzles_keys.cpp` in TombEngine). `build.door` with the opener `key` makes all of it.
+- A hole without a trigger of its own does nothing: what it opens is read from its sector. `build.door` with the
+  opener `key` makes all of it.
 
 ### Switch on a wall
 
@@ -178,26 +231,26 @@ Every recipe says what is placed, on which sectors the triggers stand and what t
 
 - **Triggers:** as for a switch on a wall, with a `timer` on the `switch` trigger that names the switch. The door
   shuts when the time is up, and the lever goes back.
-- Measure the way with `space.route` and leave a player a few seconds more. In TombEngine not every kind of switch
-  goes back by itself. (engine: objects)
+- Measure the way with `space.route` and leave a player a few seconds more.
+- [TombEngine] Not every kind of switch goes back by itself. (engine: objects)
 
-### Door with two conditions
+### Door with several conditions
 
-- **Triggers:** each switch has its own set on its own sector, and both sets name the door. The set of the first
-  switch has `codeBits` 7, the set of the second 24.
+- **Triggers:** each switch has its own set on its own sector, and every set names the door. For two switches the
+  sets have `codeBits` 7 and 24, for five switches 1, 2, 4, 8 and 16.
 - The conditions can be of different kinds, such as a switch and a `heavy` trigger for a block.
-- In TR3 to TR5, TRNG, TR3X and TombEngine an antitrigger on the door takes all bits away, and Lara starts again.
+- [TR3, TR4, TR5, TRNG, TR3X, TombEngine] An antitrigger on the door takes all bits away, and Lara starts again.
 
 ### Item that sets something off
 
-- Add 64 to the OCB of the item in TR4, TR5, TRNG and TombEngine.
+- [TR4, TR5, TRNG, TombEngine] Add 64 to the OCB of the item.
 - **Triggers:** on the sector of the item and on the ones beside it where Lara may stand: `pickup` with the item,
   then `pickup` with the trap or the door. The trigger goes off once, as soon as she is on one of these sectors.
 
 ### Item on a pedestal
 
-- Place the item at the height of the top. TombEngine needs an OCB of 3 or 4 for it, with 64 added when a trigger
-  must see it: 67 or 68. (guide: floors-that-open-and-items-on-furniture)
+- Place the item at the height of the top. (guide: floors-that-open-and-items-on-furniture)
+- [TombEngine] The item needs an OCB of 3 or 4, with 64 added when a trigger must see it: 67 or 68.
 - **Triggers:** as for an item on the floor, on the sectors around the pedestal.
 
 ### Enemy that wakes
@@ -205,11 +258,11 @@ Every recipe says what is placed, on which sectors the triggers stand and what t
 - **Triggers:** `trigger` with the enemy on sectors that Lara must cross, a moment before she sees it.
 - One trigger over the whole width of a passage is surer than a single sector.
 
-### Something happens when an enemy has died
+### [TR4, TRNG, TRX, TombEngine] Something happens when an enemy has died
 
 - **Triggers:** `switch` with the enemy, then `switch` with the door, on all sectors where Lara may be or pass
   afterwards. Give it no timer. It goes off once, when she is on one of them.
-- It works in TR4, TRNG, TRX and TombEngine. TombEngine and TRX can also do it in the level script.
+- [TRX, TombEngine] The level script can do it too.
 
 ### Pushed block
 
@@ -221,13 +274,15 @@ Every recipe says what is placed, on which sectors the triggers stand and what t
 - **Triggers:** `trigger` with the ball on the sectors where Lara starts it. Where the ball shall open or break
   something, `heavy` with that object on its way.
 
-### Enemy with a task
+### [TR3, TR4, TR5, TRNG, TR3X, TombEngine] Enemy with a task
 
 - Place an AI object where the enemy stands, in the same room: with `AI_GUARD` it stands and watches, with
   `AI_PATROL1` it walks to an `AI_PATROL2` and back, with `AI_AMBUSH` it runs to a second `AI_AMBUSH`. A guard or a
-  patrol gives up its task when it notices Lara. The AI object at the enemy and the goal have the same OCB, in TR3X
-  the same rotation. The goal must be on ground that the enemy can reach (`pathfinding.reach`). TR4, TR5, TRNG, TR3X
-  and TombEngine have AI objects, and not every kind of enemy obeys them. (engine: objects)
+  patrol gives up its task when it notices Lara. Not every kind of enemy obeys (`placeables.describe`).
+- [TR4, TR5, TRNG, TombEngine] The AI object at the enemy and the goal have the same OCB.
+- [TR3, TR3X] The AI object at the enemy and the goal have the same rotation. An ambush begins when the enemy is
+  hurt, or at once with an `AI_MODIFY` beside the first `AI_AMBUSH`.
+- The goal must be on ground that the enemy can reach (`pathfinding.reach`).
 - **Triggers:** one that wakes the enemy. A `heavy` trigger on the goal of a patrol or an ambush goes off on its
   arrival.
 
@@ -246,34 +301,10 @@ Every recipe says what is placed, on which sectors the triggers stand and what t
 ### End of the level
 
 - **Triggers:** `finishLevel` over the whole width of the last passage, so that nobody walks past it.
-- TR3 and TR5 always go on with the next level. In TR4, TRNG, TRX and TombEngine the number names the level; 0 is the
-  next one in TRX and TombEngine. The `timer` is the number of the start position in the new level (TR4, TRNG,
-  TombEngine).
-
-## Volumes
-
-Only TombEngine has volumes. A volume is a box or a sphere anywhere in a room. It runs an event of its event set when
-something comes in, stays inside or goes out.
-
-- **Take a trigger** for what a classic trigger does with whole sectors: doors, switches, holes, items, enemies.
-- **Take a volume** for a part of a sector or of its height, for a turned or round area, when coming in and going out
-  do different things, and for a function of the level script.
-- **Make it in two steps:** `eventSets.add` with the function that each event calls, then `volumes.add` with the
-  shape, the size and the event set. Without an event set, or with an event that names no function, nothing happens.
-
-| Setting | Meaning |
-|---|---|
-| `onVolumeEnter` | once, when something comes in |
-| `onVolumeInside` | in every frame while it stays inside |
-| `onVolumeLeave` | once, a moment after it has left |
-| `activators` | who counts: Lara (also in a vehicle), enemies, other moveables, static meshes, flybys |
-| `callCounter` | how often an event can run; 0 is without limit |
-| `detectInAdjacentRooms` | needed when the volume reaches through a portal into the next room |
-
-- A volume has no collision: Lara goes through it.
-- It belongs to its room. In a room with a flip map it works only in the version that is active.
-- A trigger can run an event too, with the target type `volumeEvent`. More, with an example:
-  (engine: ways-to-make-something-happen)
+- [TR3, TR5] The game always goes on with the next level.
+- [TR4, TRNG] The number names the level, and the `timer` is the number of the start position there.
+- [TRX] The number names the level, 0 the next one.
+- [TombEngine] The number names the level, 0 the next one, and the `timer` is the number of the start position there.
 
 ## Currents: sinks
 
@@ -283,33 +314,29 @@ where the pull is felt.
 - **The pull acts only as long as she is on these sectors.** Use a plain `trigger`. A `switch`, `key` or `pickup`
   trigger pulls for one frame only, and `timer`, `oneShot` and `codeBits` do nothing.
 - **To switch a current on or off**, make a flip room with the trigger in one version only.
-- She is pulled under water and on the surface, not while she walks or wades. A kayak and a UPV are pulled too.
+- She is pulled under water and on the surface, not while she walks or wades.
+- [TR3, TRX, TombEngine] A kayak and a UPV are pulled too.
 - **She is also pulled to the height of the sink.** Place it where she shall swim: near the surface for a river,
   lower to draw her down. Under water she cannot stay more than 3 clicks above or below it.
-- **TombEngine, TR3, TR4, TR5, TRNG and TR3X pull in a straight line**, also when a wall is in the way. Give each
-  stretch of a bent channel its own sink. **TR1, TR2, TR1X and TR2X pull along the water**, round corners as well.
-
-`sinks.edit` sets the strength from 1 to 32. With 1 there is no pull to the side. From these strengths on Lara cannot
-swim against the current:
-
-| Engine | Under water | On the surface |
-|---|---|---|
-| TombEngine | 14 | 6 |
-| TR3, TR4, TR5, TRNG, TR3X | 14 | 5 |
-| TR1, TR2, TR1X, TR2X | 10 | 4 |
-
-The values are for the usual swimming speed (`Game/Lara/lara_collide.cpp` in TombEngine, `game/laraswim.cpp` in TR4,
-`game/lara/control.c` in TRX).
-
+- [TR3, TR4, TR5, TRNG, TR3X, TombEngine] **The pull goes in a straight line**, also when a wall is in the way. Give
+  each stretch of a bent channel its own sink.
+- [TR1, TR2, TR1X, TR2X] **The pull goes along the water**, round corners as well.
+- **`sinks.edit` sets the strength** from 1 to 32. With 1 there is no pull to the side.
+- [TombEngine] From 14 on under water, and from 6 on at the surface, Lara cannot swim against it at her usual speed
+  (`Game/Lara/lara_collide.cpp`).
+- [TR3, TR4, TR5, TRNG, TR3X] From 14 on under water, and from 5 on at the surface, Lara cannot swim against it at
+  her usual speed (`laraswim.cpp`).
+- [TR1, TR2, TR1X, TR2X] From 10 on under water, and from 4 on at the surface, Lara cannot swim against it at her
+  usual speed (TRX `game/lara/control.c`).
 - **A current along a channel:** cover a stretch with the trigger and place the sink 1 to 6 sectors beyond its end,
   in the same water. For a long channel let the next stretch name the next sink, so that she never reaches one: at
   the sink itself she hangs in place. Strength 5 to 9 is felt under water, and she can still turn back.
 - **A way of no return:** the same with 15 to 25. Think of her air, and let the ride end in a place where she can
   breathe. (guide: water)
-- **Keep her away from a place:** triggers on the sectors in front of it, and a sink of at least the strength in the
-  table on the side she comes from.
-- In the sample levels of TR4 half of the sinks have a strength of 13 or more, and one sink often serves several
-  triggers.
+- **Keep her away from a place:** triggers on the sectors in front of it, and a sink on the side she comes from, so
+  strong that she cannot swim against it.
+- [TR3, TR4, TR5, TRNG, TR3X, TombEngine] In the sample levels of TR4 half of the sinks have a strength of 13 or
+  more, and one sink often serves several triggers.
 
 ## When nothing happens
 
@@ -317,56 +344,32 @@ The values are for the usual swimming speed (`Game/Lara/lara_collide.cpp` in Tom
 |---|---|
 | The hole takes the key, the door stays shut | the `key` triggers stand on another sector, or do not name the hole first |
 | The switch moves, the door does not | the same for `switch`; or the door gets only a part of the `codeBits` |
-| Taking the item sets nothing off | 64 is missing in its OCB, or Lara stood on a sector without the trigger |
+| [TR1, TR2, TR3, TRX] Taking the item sets nothing off | Lara stood on a sector without the trigger |
+| [TR4, TR5, TRNG, TombEngine] Taking the item sets nothing off | 64 is missing in its OCB, or Lara stood on a sector without the trigger |
 | The door opens too early | a plain `trigger` with the door on a sector that she crosses before |
 | The trigger never goes off, or together with others | another trigger leads the sector |
 | The object is on for a blink | the timer is 1 |
 | The camera ends at once | she leaves the sectors of the camera |
-| Lara falls through a bridge | no trigger names it (TR3, TR4, TR5, TRNG) |
+| [TR3, TR4, TR5, TRNG, TR3X, TombEngine] The music stays silent | the track was played with these `codeBits` before; see "Code bits" |
+| [TR3, TR4, TR5, TRNG] Lara falls through a bridge | no trigger names it |
 | The trap never starts | a trigger must reach it; look with `level.check`, `sleeping` |
 | It works only before or only after the flip | the trigger stands in one version of the room |
 
-## Plugin triggers
+## [TR4, TR5, TRNG, TRX, TombEngine] Rare types
 
-Only TRNG has them, the Community Edition included. A plugin is an extension that a level builder adds to the game.
-It brings flip effects, actions and conditions of its own.
+Types for a move of Lara or for a special condition.
 
-A plugin trigger is an ordinary trigger whose effect comes from a plugin instead of the engine. In the trigger window
-the user chooses the plugin in the field Plugin, and the lists below it then show what this plugin offers. Plugin 0,
-`Tomb_NextGeneration`, is the engine itself.
+| Type | Goes off when |
+|---|---|
+| `heavyAntitrigger` | an object does it, as with `heavy`; it switches off |
+| `heavySwitch` | an object with the same `codeBits` does it; acts like a `switch` |
+| [TR4, TR5, TRX, TombEngine] `monkey` | Lara swings along the ceiling |
+| [TR5, TRX, TombEngine] `crawl` | she crouches or crawls |
+| [TR5, TRX, TombEngine] `climb` | she climbs a wall or hangs from an edge |
+| [TR5, TombEngine] `tightRope` | she is on a tightrope |
+| [TR5] `skeleton` | as `trigger`; made for a scene of the game |
+| [TRNG] `conditionNg` | its condition is true; the other triggers of the sector then act |
 
-1. **See what is installed:** `plugins.list` in TombIDE. A missing one is added with `plugins.install` from the zip
-   file or folder that the user names.
-2. **Find its number:** `triggers.options` with `targetType` `flipEffect` and `choices` `plugin`.
-3. **Read what it offers:** `triggers.options` with that number as `plugin`. `choices` `target` lists the flip
-   effects. For actions (`targetType` `actionNg`) and conditions (`type` `conditionNg`, `targetType` `parameterNg`)
-   `choices` `timer` lists them.
-4. **Read the other values** of the one you want: ask again with its number as `target` or `timer`, and with
-   `choices` for the parameter that is still open. The words come from the author of the plugin; its manual tells
-   more.
-5. **Place it:** `triggers.add` with the same values and `plugin` with `number`.
-
-- A plugin counts in Tomb Editor when `Script.txt` names it with a `Plugin=` line and its `.trg` file lies in the
-  folder `Plugins` of the project. `plugins.install` does both. A script that is open with unsaved changes must be
-  saved first.
-- `triggers.add` refuses a plugin that is not there. Do not take the trigger with the same number from plugin 0
-  instead: it is another effect.
-
-## Rare types
-
-Types for a move of Lara, for a special condition or for one game. `triggers.options` lists those of the level.
-
-| Type | Goes off when | Engines |
-|---|---|---|
-| `heavyAntitrigger` | an object does it, as with `heavy`; it switches off | TR4, TR5, TRNG, TRX, TombEngine |
-| `heavySwitch` | an object with the same `codeBits` does it; acts like a `switch` | TR4, TR5, TRNG, TRX, TombEngine |
-| `monkey` | Lara swings along the ceiling | TR4, TR5, TRX, TombEngine |
-| `crawl` | she crouches or crawls | TR5, TRX, TombEngine |
-| `climb` | she climbs a wall or hangs from an edge | TR5, TRX, TombEngine |
-| `tightRope` | she is on a tightrope | TR5, TombEngine |
-| `skeleton` | as `trigger`; made for a scene of the game | TR5 |
-| `conditionNg` | its condition is true; the other triggers of the sector then act | TRNG |
-
-**The trigger triggerer** keeps the triggers of a sector asleep until something wakes them: set the flag
-`triggerTriggerer` on the sector (`sectors.set-flag`), place the object `TRIGGER_TRIGGERER` on it, and let another
-trigger switch that object on. TR4, TR5, TRNG and TombEngine have the object.
+- [TR4, TR5, TRNG, TombEngine] **The trigger triggerer** keeps the triggers of a sector asleep until something wakes
+  them: set the flag `triggerTriggerer` on the sector (`sectors.set-flag`), place the object `TRIGGER_TRIGGERER` on
+  it, and let another trigger switch that object on.
