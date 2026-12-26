@@ -134,6 +134,7 @@ internal static class Tr1
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [2],
+            SleepingMoveables = SleepingSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -194,6 +195,7 @@ internal static class Tr1
             KeepsTimerOfEffects = false,
             HasSignedTimer = false,
             HasFinishTimer = false,
+            NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = false,
             HasOneShotEffects = false,
             HasOneShotAudio = true

@@ -41,11 +41,11 @@ public class SpatialQueryTests
     }
 
     [TestMethod]
-    public void ASectorIsReadWithItsMovesAndLimits_AndAFlipRoomOrAWallIsRefused()
+    public void ASectorIsReadWithItsMovesAndLimits_AndAWallIsRefused()
     {
-        (SectorAnswer open, CommandRunResult flipped, CommandRunResult wall) = WithFixture(static editor => (
+        (SectorAnswer open, SectorAnswer flipped, CommandRunResult wall) = WithFixture(static editor => (
             Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 1, 1)),
-            HostRuns.Run(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1), asAgent: true),
+            Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1)),
             HostRuns.Run(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 2, 4), asAgent: true)));
 
         Assert.AreEqual(new PlaceInfo(FixtureLevel.HallSlot, 1, 1, 0, false), open.Place);
@@ -54,8 +54,7 @@ public class SpatialQueryTests
         Assert.AreEqual(MoveKind.Wall, open.Moves.Single(static move => move.Side == Side.West).Kind, "West of (1, 1) is the border wall.");
         Assert.AreEqual(762, open.Limits.Headroom);
         Assert.IsNotNull(open.Limits.CrawlHeight, "TombEngine has crawling.");
-        Assert.AreEqual(CommandRunOutcome.InvalidArguments, flipped.Outcome);
-        StringAssert.Contains(flipped.Message, "flip room");
+        Assert.AreEqual(FixtureLevel.FlippedSlot, flipped.Place.Room, "A flip room is read with its flip map on.");
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, wall.Outcome);
     }
 
@@ -104,6 +103,25 @@ public class SpatialQueryTests
         Assert.AreEqual(JumpOutcome.Lands, jump.Outcome);
         Assert.AreEqual(1.0f, jump.Gap);
         StringAssert.Contains(jump.Basis, "rules of thumb");
+    }
+
+    [TestMethod]
+    public void AJumpInAFlipRoomIsJudged_AndAJumpThatOnlyTheLimitsRefuseSaysSo()
+    {
+        (JumpAnswer flipped, JumpAnswer high) = WithFixture(static editor =>
+        {
+            TombLib.LevelData.Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            JumpAnswer inFlipRoom = Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.FlippedSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.FlippedSlot, 1, 2) + "}");
+
+            hall.Sectors[1, 5].Floor.SetHeight(hall.Sectors[1, 7].Floor.Max + 768);
+
+            return (inFlipRoom, Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}"));
+        });
+
+        Assert.AreEqual(FixtureLevel.FlippedSlot, flipped.To.Room);
+        Assert.IsNull(flipped.AtMost);
+        Assert.AreEqual(JumpObstacle.TooHigh, high.Obstacle);
+        Assert.IsTrue(high.AtMost, "The animations get her up there, the limits of the level do not.");
     }
 
     private static string Sector(int room, int x, int z)

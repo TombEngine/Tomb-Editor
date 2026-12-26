@@ -59,5 +59,12 @@ namespace TombLib.LevelData
         private float _scale = 1.0f;
 
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
+
+        public override ObjectInstance Clone()
+        {
+            var result = (StaticInstance)base.Clone();
+            result.LuaProperties = LuaProperties.Clone();
+            return result;
+        }
     }
 }

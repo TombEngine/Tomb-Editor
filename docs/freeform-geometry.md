@@ -18,7 +18,7 @@ other paths are in this repository. "Not checked" means: assumed, or only read a
 - **The game can already do more than we thought.** TombEngine has "bridges". A bridge box works at any angle and any
   place: Lara stands on it, and the code finds its edges for grabbing at any angle. But it has one size per object
   slot. Brushes of any size need a small engine change.
-- **Brushes come after sculpting and painting.** Those two work without an engine change, as another editor has shown
+- **Brushes come after sculpting and painting.** Those two work without an engine change, as Jujumanjiji's experiment has shown
   (section 14). Sculpting stays for looks only.
 - **Animated textures are the hardest texture problem, not the number of texture infos.** Scrolling textures look
   solvable in the compiler alone. Animations by frames need a small shader change to be cheap.
@@ -264,7 +264,7 @@ So **a brush with many splits is cheap as long as each cell shows a whole tile.*
 - TombEngine: there is no limit (`Limits.xml`), and each polygon has its own coordinates in the level file. So the pieces
   of a divided face need **no info of their own**. They keep the number of the info of the whole face, and each corner
   takes its share between the corners of that info when the coordinates are written
-  (`Compilers/TombEngine/Rooms.cs`, `PrepareRoomBuckets`). The other editor does it this way, and it works in the game.
+  (`Compilers/TombEngine/Rooms.cs`, `PrepareRoomBuckets`). It is proven in a game (section 14).
   It also saves the search for each piece.
 - Trap: a face that is textured anew loses its `ParentArea`, unless the texture is a picked part
   (`FaceTexturing.KeepParentAreaOfPart`). A subdivided face must set it when it makes its pieces.
@@ -345,7 +345,7 @@ What limits it:
   section 5). So along the border the light is the same on both sides. There is no hard step, but the change happens
   within one cell.
 - The light of the plain corners can be mixed over all inner points. Then a divided sector looks like its neighbor.
-  Cheap and safe. It is shown during a stroke. The other editor always does it. It stays the way out if the finer light
+  Cheap and safe. It is shown during a stroke. It stays the way out if the finer light
   looks wrong in a game.
 
 **Around a pillar.** A plain floor does not know the pillar. The options:
@@ -361,7 +361,7 @@ Recommended: rely on SSAO first (its strength was not judged in a game). Then le
 "darken" option. The paint tool can do it better later.
 
 **Bake time.** It grows with the number of corners. An 8x8 surface has 81 points instead of 4. The largest known room
-took up to 1650 ms for light (`docs/feature-proposals.md:183`). Unchanged light is kept today, so only the changed
+took up to 1650 ms for light. Unchanged light is kept today, so only the changed
 surface is new work. Bake at the end of a stroke, not while the mouse moves.
 
 ## 7. Collision in TombEngine

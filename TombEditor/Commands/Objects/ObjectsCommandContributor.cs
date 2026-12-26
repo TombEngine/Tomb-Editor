@@ -62,7 +62,7 @@ public sealed class ObjectsCommandContributor(
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
-        yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", arguments => objects.List(arguments.Room));
+        yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", objects.List);
         yield return Query<GetObjectArguments, ObjectDetailsResult>(ObjectsCommandIds.Get, "Objects.Get", arguments => objects.Get(objects.Resolve(arguments.Target)));
 
         yield return Core<RotateObjectArguments, ObjectResult>(ObjectsCommandIds.Rotate, "Objects.Rotate", Rotate);

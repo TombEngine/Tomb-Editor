@@ -1,8 +1,15 @@
 #nullable enable
 
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Numerics;
 using TombEditor.Rendering;
+using TombEditor.Viewport;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Graphics.Text;
 using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D;
@@ -17,19 +24,37 @@ public partial class Panel3D
         if (_levelRenderer is null || _editor?.Level is null || _editor.SelectedRoom is null || Camera is null)
             return;
 
+        UpdateDisplayedCamera();
+
+        var rooms = CollectVisibleRooms();
+
+        _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine), rooms);
+    }
+
+    /// <summary>Takes the camera of the next frame: the matrix that the frame is drawn with, and that the pointer picks with until the frame after it.</summary>
+    internal void UpdateDisplayedCamera()
+    {
         var size = ClientSize;
-        _viewProjection = _viewport.CameraPreview != CameraPreviewType.None && _flybyPreview is { } preview &&
-            (preview.StaticFrame.HasValue || !preview.IsFinished)
-            ? preview.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView)
+        bool showsPreview = _viewport.CameraPreview != CameraPreviewType.None && _flybyPreview is { } shown && (shown.StaticFrame.HasValue || !shown.IsFinished);
+
+        _viewProjection = showsPreview
+            ? _flybyPreview!.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView)
             : Camera.GetViewProjectionMatrix(size.Width, size.Height);
 
         _displayedCameraPosition = Camera.GetPosition();
+        _displayedSize = size;
+        _displayedCameraMode = showsPreview ? ViewCameraMode.Preview : _viewport.FlyMode ? ViewCameraMode.Fly : ViewCameraMode.Orbit;
+        _displayedPivot = _displayedCameraMode is ViewCameraMode.Orbit ? Camera.Target : null;
+    }
 
-        var rooms = CollectVisibleRooms();
+    // The scene of the last camera as the settings of the view show it, for the view itself and for a picture of it in another size.
+    private RenderScene CreateScene(ReadOnlySpan<Room> rooms, Camera camera, Size size, IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine)
+    {
         var view = View;
-        var scene = new RenderScene(
+
+        return new RenderScene(
             level: _editor.Level,
-            camera: Camera,
+            camera: camera,
             viewportSize: size,
             viewProjection: _viewProjection,
             selectedRoom: _editor.SelectedRoom,
@@ -57,7 +82,7 @@ public partial class Panel3D
             gizmoState: _gizmo is not null && CanUseGizmo() ? _gizmo.GetPublicState() : null,
             highlighted: _highlightedObjects,
             selectionTint: view.Colors.ColorSelection,
-            labels: BuildSceneLabels(rooms, out var heightLine),
+            labels: labels,
             objectQuality: (ObjectTextureQuality)view.ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, view.FontName, view.FontSize, view.FontIsBold),
             showGhostBlocks: ShowGhostBlocks,
@@ -79,7 +104,6 @@ public partial class Panel3D
             showRealTintForObjects: ShowRealTintForObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: _editor.Mode == EditorMode.Lighting && _viewport.SelectionHidden);
-        _levelRenderer.RenderFrame(commands, scene, rooms);
     }
 
     private void InvalidateRoom(Room? room)

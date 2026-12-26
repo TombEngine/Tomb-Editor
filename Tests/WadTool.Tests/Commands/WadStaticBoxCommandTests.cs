@@ -108,6 +108,59 @@ public sealed class WadStaticBoxCommandTests : WadCommandTestBase
         }
     }
 
+    [TestMethod]
+    [DataRow("Normal scale to TR scale")]
+    [DataRow("Metasequoia MQO unscaled")]
+    [DataRow("Blender PLY")]
+    public void AnImportNamesTheAxesThatItsPresetMirrors(string preset)
+    {
+        string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");
+
+        try
+        {
+            File.WriteAllText(file, "o Step\nv 1 2 3\nv 4 2 3\nv 4 5 6\nv 1 5 6\nf 1 2 3 4\n");
+
+            ObjectDetails imported = Get<ObjectDetails>(WadToolCommandIds.StaticImport, new ImportStaticArguments(file, Slot: 50, Preset: preset));
+            Vector3 position = Wad.Statics[new WadStaticId(50)].Mesh.VertexPositions[0];
+            string[] mirrored = [.. new[] { (position.X, "x"), (position.Y, "y"), (position.Z, "z") }.Where(static axis => axis.Item1 < 0.0f).Select(static axis => axis.Item2)];
+
+            CollectionAssert.AreEqual(mirrored, imported.MirroredAxes?.ToArray(), "Every position of the file is above 0.");
+            CollectionAssert.AreEqual(mirrored, Get<ObjectDetails>(WadToolCommandIds.MeshImport, new ImportMeshArguments(s_static, file, Preset: preset)).MirroredAxes?.ToArray());
+            Assert.IsNull(Get<ObjectDetails>(WadToolCommandIds.ObjectGet, new ObjectArguments(s_static)).MirroredAxes);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public void AMeshThatTheBoxesOfTheAnimationsDoNotHoldIsImportedWithAWarning_UntilTheyAreCalculatedAgain()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "WadStaticBoxCommandTests-" + System.Guid.NewGuid().ToString("N") + ".obj");
+        var moveable = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 37);
+        var import = new ImportMeshArguments(moveable, file, Bone: 1, Scale: 1.0f);
+        var calculate = new SetBoundingBoxesArguments(moveable, BoundingBoxAction.Calculate);
+
+        try
+        {
+            File.WriteAllText(file, "o Tall\nv 0 0 0\nv 256 0 0\nv 256 2048 0\nv 0 2048 0\nf 1 2 3 4\n");
+
+            _ = Get<SetBoundingBoxesResult>(WadToolCommandIds.AnimationSetBoundingBoxes, calculate);
+            string? warning = Get<ObjectDetails>(WadToolCommandIds.MeshImport, import).Warning;
+
+            StringAssert.Contains(warning, "in 3 of 3 key frames");
+            StringAssert.Contains(warning, WadToolCommandIds.AnimationSetBoundingBoxes);
+
+            _ = Get<SetBoundingBoxesResult>(WadToolCommandIds.AnimationSetBoundingBoxes, calculate);
+            Assert.IsNull(Get<ObjectDetails>(WadToolCommandIds.MeshImport, import).Warning, "The boxes hold the mesh now.");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     private static void AssertBoxesLieAroundTheMesh(WadStatic wadStatic)
     {
         // What "Calculate collision box" and "Calculate visibility box" of the static editor set.

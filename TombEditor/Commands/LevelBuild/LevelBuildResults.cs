@@ -29,11 +29,13 @@ public sealed record CompileStatistics(
 /// <param name="Description">What the check looks for.</param>
 /// <param name="Errors">The number of its findings that are errors.</param>
 /// <param name="Warnings">The number of its findings that are warnings.</param>
+/// <param name="Information">The number of its findings that are information.</param>
 public sealed record LevelCheckSummary(
     [property: Description("The id of the check, which the checks argument of level.check takes.")] string Id,
     [property: Description("What the check looks for.")] string Description,
     [property: Description("The number of findings of the check that are errors, in the whole level.")] int Errors,
-    [property: Description("The number of findings of the check that are warnings, in the whole level.")] int Warnings);
+    [property: Description("The number of findings of the check that are warnings, in the whole level.")] int Warnings,
+    [property: Description("The number of findings of the check that are information, in the whole level: facts that need no change.")] int Information);
 
 /// <summary>What <c>level.compile</c> answers.</summary>
 /// <param name="Outcome">How the compile ended.</param>
@@ -99,7 +101,7 @@ public sealed record CompileLogResult(
 /// <param name="Suggestion">How to fix it, or <see langword="null"/>.</param>
 public sealed record LevelFindingEntry(
     [property: Description("The id of the check that found the problem.")] string Check,
-    [property: Description("How bad the problem is: error (the level does not play as built: no start, or the engine skips or misreads part of it) or warning (it plays, but probably not as meant; it may be on purpose).")] LevelFindingSeverity Severity,
+    [property: Description("How bad the problem is: error (the level does not play as built: no start, or the engine skips or misreads part of it), warning (it plays, but probably not as meant; it may be on purpose) or information (a fact worth knowing; nothing has to be done).")] LevelFindingSeverity Severity,
     [property: Description("The slot of the room of the problem, as rooms.list numbers them (a flip room has a slot of its own), or null when the problem concerns the level as a whole.")] int? Room,
     [property: Description("The name of the room, or null for the level as a whole.")] string? RoomName,
     [property: Description("The sector of the problem on X in the room, in sectors from the corner of the room (1024 world units each), or null when it concerns the whole room or the level.")] int? X,
@@ -115,8 +117,8 @@ public sealed record LevelFindingEntry(
 /// <param name="Remaining">The number of matching findings after the page.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record LevelCheckResult(
-    [property: Description("The checks that ran, in their order, each with what it looks for and its numbers of errors and warnings in the whole level, whatever the room and severity filters.")] IReadOnlyList<LevelCheckSummary> Checks,
-    [property: Description("The findings of this page: the errors before the warnings, each in the order of the checks, the seams last. Empty when the level passes.")] IReadOnlyList<LevelFindingEntry> Findings,
+    [property: Description("The checks that ran, in their order, each with what it looks for and its numbers of errors, warnings and information in the whole level, whatever the room and severity filters.")] IReadOnlyList<LevelCheckSummary> Checks,
+    [property: Description("The findings of this page: the errors before the warnings and the information, each in the order of the checks, the seams last. Empty when the level passes.")] IReadOnlyList<LevelFindingEntry> Findings,
     [property: Description("The number of findings that match the filters, on all pages.")] int Total,
     [property: Description("The position of the first finding of this page among the matches, from 0.")] int Offset,
     [property: Description("The number of matching findings after this page; ask again with a larger offset to read them.")] int Remaining,

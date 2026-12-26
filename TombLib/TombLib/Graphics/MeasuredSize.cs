@@ -41,7 +41,7 @@ public sealed record MeasuredSize(
         return new MeasuredSize(MathF.Round(MathF.Abs(size.X)), height, MathF.Round(MathF.Abs(size.Z)), MathF.Round(height / laraHeight, 2));
     }
 
-    /// <summary>Measures the meshes of an object: a static mesh as it is, and the bones of a moveable as they stand in its first key frame.</summary>
+    /// <summary>Measures the meshes of an object: a static mesh as it is, and the bones of a moveable as they stand in its first key frame, Lara as she stands still.</summary>
     /// <param name="wadObject">The object of a wad.</param>
     /// <param name="scale">The scale that the object is placed with.</param>
     /// <param name="laraHeight">How tall Lara stands, in world units: the headroom of the level, or <see cref="LaraHeight"/> where no level is known.</param>
@@ -68,7 +68,7 @@ public sealed record MeasuredSize(
 
     private static BoundingBox Posed(WadMoveable moveable)
     {
-        var pose = new AnimationPose(moveable, false);
+        var pose = new AnimationPose(moveable.Id == WadMoveableId.Lara ? LaraStance.Of(moveable) : moveable, false);
         KeyFrame? first = pose.Animations.SelectMany(static animation => animation.KeyFrames).FirstOrDefault();
 
         // Without a key frame the bones stand at their offsets.

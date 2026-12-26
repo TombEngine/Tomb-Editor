@@ -182,7 +182,7 @@ namespace TombLib.LevelData.Compilers
                                     // Last chance: is above sector climbable?
                                     if (sector.CeilingPortal != null)
                                     {
-                                        Room adjoiningRoom = sector.CeilingPortal.AdjoiningRoom;
+                                        Room adjoiningRoom = PortalNeighbors.RoomBehind(sector.CeilingPortal);
                                         VectorInt2 adjoiningPos = new VectorInt2(x, z) + (room.SectorPos - adjoiningRoom.SectorPos);
 
                                         // FIXME: Integrity check for broken portals which can be present if room was split or merged.
@@ -198,7 +198,7 @@ namespace TombLib.LevelData.Compilers
                                     }
                                     else
                                     {
-                                        Room adjoiningRoom = portal.AdjoiningRoom;
+                                        Room adjoiningRoom = PortalNeighbors.RoomBehind(portal);
                                         VectorInt2 adjoiningPos = new VectorInt2(x, z) + (room.SectorPos - adjoiningRoom.SectorPos);
 
                                         // FIXME: Integrity check for broken portals which can be present if room was split or merged.
@@ -219,8 +219,9 @@ namespace TombLib.LevelData.Compilers
                             if (IsWallSurroundedByWalls(x, z, room))
                                 continue;
 
-                            // Get new coordinates
-                            Room adjoining = portal.AdjoiningRoom;
+                            // Get new coordinates. The sectors come from the room that is in the game together with this one, but the level file always names
+                            // the base room, because the engines keep its number when they flip.
+                            Room adjoining = PortalNeighbors.RoomBehind(portal);
                             int x2 = room.Position.X + x - adjoining.Position.X;
                             int z2 = room.Position.Z + z - adjoining.Position.Z;
 

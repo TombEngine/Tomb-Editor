@@ -117,18 +117,30 @@ public enum SectorFlag
 /// <param name="Notes">The diagonal steps of the area that the collision of the engine does not hold as they are drawn, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="NewTriangles">The floors and ceilings that the run was allowed to make into triangles, or <see langword="null"/>.</param>
 /// <param name="AlsoMoved">The sectors beyond the addressed ones that <c>geometry.raise</c> or <c>geometry.smooth</c> moved, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="SectorsChanged">The number of addressed sectors whose shape changed, or <see langword="null"/> (then left out of the answer) for the commands that set a flag or a portal.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
     [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
     [property: Description("The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command.")] IReadOnlyList<SectorHalfArgument>? Halves = null,
-    [property: Description("What to know about the result: for geometry.raise the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know.")]
+    [property: Description("What to know about the result: for geometry.raise without smooth the sectors that did not move, or moved by less than the amount, with what is in the way, and the wall sectors of the area in the opening of a portal, which move the room behind it, and the diagonal steps of the area that the collision of the engine does not hold as they are drawn (rules.get diagonalSteps). Left out when there is nothing to know.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? Notes = null,
     [property: Description(TriangleGuard.ListDescription)] IReadOnlyList<TriangleSector>? NewTriangles = null,
     [property: Description("For geometry.raise and geometry.smooth: the sectors beyond the addressed ones that moved too, by room: the floor and the ceiling behind the opening of a portal when a wall sector in the opening was addressed, and the sectors whose corners smoothing takes along, also in other rooms. Left out when no other sector moved.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<MovedSectors>? AlsoMoved = null);
+    IReadOnlyList<MovedSectors>? AlsoMoved = null,
+    [property: Description("How many of the addressed sectors have another shape now (kind, heights or splits); 0 when the run left all of them as they were. Left out for sectors.set-flag and geometry.add-portal.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? SectorsChanged = null,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>A floor or a ceiling that is not square.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -160,7 +172,7 @@ public sealed record RaiseArguments(
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
     [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells.")] bool Smooth = false,
     [property: Description("Whether to move the other diagonal half: the step half of a split floor or ceiling held whole (the keys for the diagonal step), or the half across the diagonal from a half named in halves. A surface with no diagonal split has no step half and does not move.")] bool OppositeDiagonal = false,
-    [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, which sectors.get answers as stepHalf, and a half moves past the other half at one of the two diagonal corners but not at both: the halves may cross in the middle of the sector (rules.get diagonalSteps says whether the engine holds that). With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
+    [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, which sectors.get answers as stepHalf, and a half moves past the other half at one of the two diagonal corners but not at both: the halves may cross in the middle of the sector (rules.get diagonalSteps says whether the engine holds that). In an area of several whole sectors the diagonal steps keep their shape: an edge or a diagonal leaves them alone, and a corner moves only the steps whose split names it; name one step, or its halves, to shape it. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
     [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
     [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step: it moves past the other half at one of the two diagonal corners but not at both, so the halves may cross in the middle of the sector. The open half of a diagonal wall never passes the wall. oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null,
     [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false,
@@ -310,13 +322,15 @@ public sealed record SetSectorKindArguments(
 /// <summary>The arguments of <c>sectors.set-flag</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
-/// <param name="Flag">The flag to toggle.</param>
+/// <param name="Flag">The flag.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+/// <param name="On">Whether the sectors have the flag afterwards, or <see langword="null"/> to toggle it.</param>
 public sealed record SetSectorFlagArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
-    [property: Description("The flag to toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag,
-    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The flag to set or toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
+    [property: Description("Whether the sectors have the flag afterwards: true sets it, false clears it, on every sector. Without it the flag is toggled.")] bool? On = null);
 
 /// <summary>The arguments of <c>sectors.set-diagonal</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

@@ -18,6 +18,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
@@ -82,13 +83,14 @@ public class TombEditorAgentRulesTests
         [FlipMapsCommandIds.RemoveRoom] = "the selected flip room is deleted, so the editor selects its base room"
     };
 
-    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests): what they do depends on the history,
+    // The commands of the history and the view, which other tests cover (AgentUndoTests, AgentSessionQueryTests, NavigationCommandTests, LookCommandTests, CurrentViewCommandTests): what they do depends on the history,
     // moves the selection on purpose or needs a graphics device, so the runs of the fixture and the tests of the selection leave them out.
     private static readonly HashSet<string> s_historyAndView = new(StringComparer.Ordinal)
     {
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look
     };
 
@@ -126,6 +128,7 @@ public class TombEditorAgentRulesTests
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
         LevelGuideCommandIds.ReadDesign,
+        LevelStyleCommandIds.Measure,
         RoomCommandIds.List,
         RoomCommandIds.Get,
         SectorCommandIds.Get,
@@ -153,6 +156,7 @@ public class TombEditorAgentRulesTests
         LevelSetupCommandIds.ListSounds,
         LightingAssistantCommandIds.Levels,
         LightingAssistantCommandIds.Check,
+        NavigationCommandIds.Current,
         NavigationCommandIds.Look,
         NavigationCommandIds.Selection,
         AgentSessionCommandIds.Summary
@@ -614,6 +618,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));
+        runs.TryAdd(LevelStyleCommandIds.Measure, (Characterization.Selection.InRoom, (_, _) => "{\"style\": \"tomb-raider-4\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(TextViewCommandIds.Section, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0, \"axis\": \"x\", \"at\": 2}"));
         runs.TryAdd(TexturingAssistantCommandIds.Tiles, (Characterization.Selection.InRoom, (_, _) => "{\"texture\": 0}"));

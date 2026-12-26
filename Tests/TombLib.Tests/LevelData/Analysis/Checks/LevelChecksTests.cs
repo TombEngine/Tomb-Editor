@@ -86,6 +86,19 @@ public class LevelChecksTests
     }
 
     [TestMethod]
+    public void AWallPortalThatAResizeLeftInsideItsRoomIsAnErrorOfThatRoom()
+    {
+        LevelBuilder builder = Connected(out RoomBuilder first, out _);
+        Level level = builder.Build();
+        first.Room.Resize(level, new RectangleInt2(0, 0, first.Room.NumXSectors + 1, first.Room.NumZSectors - 1));
+
+        LevelFinding finding = new PortalCheck().Run(level).First(finding => finding.Room == first.Room);
+
+        Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
+        StringAssert.Contains(finding.Message, "stands inside the room, not at its east wall");
+    }
+
+    [TestMethod]
     public void APortalThatTheEditorMadePassesFromBothSides_FlipRoomsIncluded()
     {
         LevelBuilder builder = Rooms(out RoomBuilder first, out RoomBuilder second);

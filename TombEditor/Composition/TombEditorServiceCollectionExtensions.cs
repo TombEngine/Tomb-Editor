@@ -17,6 +17,7 @@ using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelGuide;
+using TombEditor.Commands.LevelStyle;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.LightingAssistant;
@@ -216,11 +217,12 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();
         services.AddCommandGroup<LevelInfoCommandContributor>();
 
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, and the look that draws the level offscreen for an agent. A
+        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, the look that draws the level offscreen for an agent, and the read of what the user sees. A
         // caller that has no view registers a graphics device source of its own first.
         services.AddSingleton<INavigationServices, NavigationServices>();
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.AddSingleton<ILookServices, LookServices>();
+        services.AddSingleton<ICurrentViewServices, CurrentViewServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
 
         // View: the camera commands and the drawing and picking options of the 3D view, under their interactive ids.
@@ -257,6 +259,10 @@ public static class TombEditorServiceCollectionExtensions
         // Level guide: the guide for agents on building spaces that Lara can use and on lighting them, with the movement limits of the level filled in.
         services.AddSingleton<ILevelGuideServices, LevelGuideServices>();
         services.AddCommandGroup<LevelGuideCommandContributor>();
+
+        // Level style: the proportions of the level beside those of the sample levels of a design guide.
+        services.AddSingleton<ILevelStyleServices, LevelStyleServices>();
+        services.AddCommandGroup<LevelStyleCommandContributor>();
 
         // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
         services.AddSingleton<ISeamServices, SeamServices>();

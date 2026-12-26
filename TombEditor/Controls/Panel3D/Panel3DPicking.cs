@@ -61,8 +61,9 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="ghost">The ghost block.</param>
         /// <param name="ray">The ray, in the world.</param>
         /// <param name="nearest">The distance of what the ray hits already; a handle behind it is not hit.</param>
+        /// <param name="select">Whether to select the handle; without it the ray only looks.</param>
         /// <returns>The distance of the handle, or <see langword="null"/> when none was hit and the selected handle stays.</returns>
-        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest)
+        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest, bool select = true)
         {
             float? picked = null;
 
@@ -75,7 +76,9 @@ namespace TombEditor.Controls.Panel3D
 
                     if (Collision.RayIntersectsBox(ray, box, out float distance) && distance < nearest)
                     {
-                        ghost.SelectHandle(floor, corner, half);
+                        if (select)
+                            ghost.SelectHandle(floor, corner, half);
+
                         picked = nearest = distance;
                     }
                 }
@@ -84,10 +87,11 @@ namespace TombEditor.Controls.Panel3D
             return picked;
         }
 
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
+        // With onlyLook the ray finds what is there: it passes the gizmo, which belongs to no level, and leaves the selected corner of a ghost block as it is.
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLook = false)
         {
             // The gizmo has the priority because it always drawn on top
-            PickingResult? result = CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
+            PickingResult? result = !onlyLook && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
             if (result != null)
                 return result;
 
@@ -161,7 +165,7 @@ namespace TombEditor.Controls.Panel3D
                     {
                         if (_editor.SelectedObject == ghost && ghost.Editable)
                         {
-                            if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
+                            if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity, !onlyLook) is { } handleDistance)
                                 result = new PickingResultObject(handleDistance, ghost);
                         }
                         else if (_viewport.CameraPreview == CameraPreviewType.None)
@@ -175,7 +179,9 @@ namespace TombEditor.Controls.Panel3D
                             if (hit && (result is null || distance < result.Distance))
                             {
                                 result = new PickingResultObject(distance, ghost);
-                                ghost.SelectedCorner = null;
+
+                                if (!onlyLook)
+                                    ghost.SelectedCorner = null;
                             }
                         }
                     }

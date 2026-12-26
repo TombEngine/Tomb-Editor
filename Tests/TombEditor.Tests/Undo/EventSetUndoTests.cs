@@ -464,6 +464,32 @@ public class EventSetUndoTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ACancelMarksTheLevelAsChangedOnlyWhenItTookSomethingBack(bool isEdited)
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var first = AddVolumeSet(editor, "First");
+
+        AddVolume(editor, first);
+        editor.HasUnsavedChanges = false;
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+
+        viewModel.SelectedSet = first;
+        viewModel.SelectedEventType = EventType.OnVolumeInside;
+
+        if (isEdited)
+            viewModel.Name = "Renamed";
+
+        Close(viewModel, accept: false);
+
+        Assert.AreEqual("First", first.Name);
+        Assert.AreEqual(isEdited, editor.HasUnsavedChanges);
+    }
+
+    [TestMethod]
     public void OlderEntriesThatHoldAVolumeStayValid()
     {
         using var scope = new DialogServiceScope();

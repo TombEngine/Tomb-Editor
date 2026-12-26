@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Compilers.Util;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -28,8 +29,8 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         RoomProperties properties = room.Properties;
         RoomLightEffect effect = EffectOf(properties, waterGlows);
 
-        var waterPortals = portals.Where(p => (properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor && p.AdjoiningRoom.Properties.Type >= RoomType.Water) ||
-                                              (properties.Type >= RoomType.Water && p.Direction == PortalDirection.Ceiling && p.AdjoiningRoom.Properties.Type == RoomType.Normal)).ToList();
+        var waterPortals = portals.Where(p => (properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor && PortalNeighbors.RoomBehind(p).Properties.Type >= RoomType.Water) ||
+                                              (properties.Type >= RoomType.Water && p.Direction == PortalDirection.Ceiling && PortalNeighbors.RoomBehind(p).Properties.Type == RoomType.Normal)).ToList();
 
         RoomLightInterpolationMode interpolationMode = properties.LightInterpolationMode;
 
@@ -56,7 +57,9 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
     }
 
     // A dry room above water whose effect is the default, mist or reflection takes its scheme from the first water room below it. Otherwise the
-    // strength of the effect gives it. The classic engines break with a raw scheme of 1, so a glow of strength 0 has none.
+    // strength of the effect gives it. The scheme is a row of the water table of the engines (init_water_table). Row 1 has a negative brightness in an
+    // unsigned byte, which draws the vertices white, so row 2 stands in for it. Rows 2 to 4 are a rising shimmer without a movement. Row 8 is the next
+    // brighter one, with the weakest movement, while row 5 shimmers less than row 2.
     private static byte WaterSchemeOf(RoomProperties properties, RoomLightEffect effect, List<PortalInstance> waterPortals)
     {
         RoomLightEffect ownEffect = properties.LightEffect;
@@ -64,14 +67,21 @@ internal readonly record struct RoomLighting(RoomLightEffect Effect, byte WaterS
         if (waterPortals.Count > 0 && properties.Type < RoomType.Water &&
             (ownEffect == RoomLightEffect.Default || ownEffect == RoomLightEffect.Reflection || ownEffect == RoomLightEffect.Mist))
         {
-            Room waterRoom = waterPortals.First().AdjoiningRoom;
-            return (byte)((waterRoom.Properties.LightEffectStrength * 4) + properties.LightEffectStrength);
+            Room waterRoom = PortalNeighbors.RoomBehind(waterPortals.First());
+            int scheme = (waterRoom.Properties.LightEffectStrength * 4) + properties.LightEffectStrength;
+
+            return (byte)(scheme == 1 ? 2 : scheme);
         }
 
         return effect switch
         {
             RoomLightEffect.GlowAndMovement or RoomLightEffect.Movement or RoomLightEffect.None => (byte)(properties.LightEffectStrength * 5.0f),
-            RoomLightEffect.Glow or RoomLightEffect.Mist => (byte)(properties.LightEffectStrength == 0 ? 0 : properties.LightEffectStrength + 1),
+            RoomLightEffect.Glow or RoomLightEffect.Mist => properties.LightEffectStrength switch
+            {
+                0 => 0,
+                4 => 8,
+                byte strength => (byte)(strength + 1)
+            },
             _ => 0
         };
     }

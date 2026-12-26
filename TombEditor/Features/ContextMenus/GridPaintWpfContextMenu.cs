@@ -1,5 +1,6 @@
 #nullable enable
 using System.Windows.Controls;
+using TombEditor.Settings;
 using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 
 namespace TombEditor.Features.ContextMenus;
@@ -16,6 +17,13 @@ internal static class GridPaintWpfContextMenu
             () => SwitchGridPaintTool(editor, PaintGridSize.Grid3x3)));
         menu.Items.Add(Item("Grid Paint (4x4)", "Toolbox/GridPaint4x4",
             () => SwitchGridPaintTool(editor, PaintGridSize.Grid4x4)));
+
+        bool countsWallPieces = editor.Settings.Get(UiStateSettings.GridPaintCountsWallPieces);
+
+        menu.Items.Add(Sep());
+        menu.Items.Add(Item("Count wall pieces as rows", null,
+            () => _ = editor.Settings.SetAsync(UiStateSettings.GridPaintCountsWallPieces, !countsWallPieces),
+            isChecked: countsWallPieces));
 
         return menu;
     }

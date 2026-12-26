@@ -1,0 +1,128 @@
+# Edits of ordinary rooms as the develop branch of Tomb Editor does them, recorded with its compiled commit 3d178d6fd.
+# Each line: the edit: checksums of the sectors, of the drawn faces with their light, and of the objects.
+move QA by 1 clicks: sectors n=195 fnv=be1c34f8e33f9fd2, faces n=3423 fnv=acc05caf68229c90, objects n=12 fnv=08588cfb77d86639
+move QA by 1 clicks as a step: sectors n=195 fnv=be1c34f8e33f9fd2, faces n=3423 fnv=acc05caf68229c90, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of QA by 1 clicks: sectors n=195 fnv=b9815dc781166268, faces n=3495 fnv=2273f501ce2a4e50, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of QA by 1 clicks: sectors n=195 fnv=2c66393052cb24b6, faces n=3504 fnv=d980a08001397449, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of QA by 1 clicks: sectors n=195 fnv=f30630403bd40786, faces n=3486 fnv=52f80a19b939b2ad, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of QA by 1 clicks: sectors n=195 fnv=c7ae6f8df2c3484c, faces n=3465 fnv=6aa9b7179faaba0a, objects n=12 fnv=08588cfb77d86639
+move QA by -1 clicks: sectors n=195 fnv=3b2bfa143dd13d3c, faces n=3525 fnv=c7b6cc323b65d315, objects n=12 fnv=08588cfb77d86639
+move QA by -1 clicks as a step: sectors n=195 fnv=3b2bfa143dd13d3c, faces n=3525 fnv=c7b6cc323b65d315, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of QA by -1 clicks: sectors n=195 fnv=1529e5188181fd9d, faces n=3528 fnv=9bd2920241950f6b, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of QA by -1 clicks: sectors n=195 fnv=b7a63f9ee0d6763d, faces n=3537 fnv=4811076714dab33f, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of QA by -1 clicks: sectors n=195 fnv=c5487885cc01baaf, faces n=3507 fnv=5740c2e5127ab42c, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of QA by -1 clicks: sectors n=195 fnv=db3b94450a8f1b71, faces n=3510 fnv=cd7a267a7b84bb3c, objects n=12 fnv=08588cfb77d86639
+move QA by 3 clicks: sectors n=195 fnv=d785d0d2c519dd71, faces n=3363 fnv=aafd229b9345eef7, objects n=12 fnv=08588cfb77d86639
+move QA by 3 clicks as a step: sectors n=195 fnv=d785d0d2c519dd71, faces n=3363 fnv=aafd229b9345eef7, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of QA by 3 clicks: sectors n=195 fnv=03fef7f92df76b1c, faces n=3483 fnv=d5d00403768ddf84, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of QA by 3 clicks: sectors n=195 fnv=2ccbdd4b22186b70, faces n=3522 fnv=c1d27ddbe8eb808b, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of QA by 3 clicks: sectors n=195 fnv=f04361f455de4816, faces n=3561 fnv=a2d73697b4c25d8e, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of QA by 3 clicks: sectors n=195 fnv=589b94e19b4e18b1, faces n=3519 fnv=998391f2423bd889, objects n=12 fnv=08588cfb77d86639
+move WS by 1 clicks: sectors n=195 fnv=c844824b53646687, faces n=3420 fnv=defaa989f23d2529, objects n=12 fnv=08588cfb77d86639
+move WS by 1 clicks as a step: sectors n=195 fnv=c844824b53646687, faces n=3420 fnv=defaa989f23d2529, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of WS by 1 clicks: sectors n=195 fnv=c399e66c5612393a, faces n=3366 fnv=16e43b19dbe73eda, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of WS by 1 clicks: sectors n=195 fnv=a5e11b2c2ab6064c, faces n=3372 fnv=84074f5d735b9a43, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of WS by 1 clicks: sectors n=195 fnv=421f06fcea59dafc, faces n=3393 fnv=439e5ac035f21270, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of WS by 1 clicks: sectors n=195 fnv=a497917e13dbafd7, faces n=3390 fnv=8819d0f36dc5cf6a, objects n=12 fnv=08588cfb77d86639
+move WS by -1 clicks: sectors n=195 fnv=82d219a4a17438fa, faces n=3297 fnv=7c439c2d3c70bb26, objects n=12 fnv=08588cfb77d86639
+move WS by -1 clicks as a step: sectors n=195 fnv=82d219a4a17438fa, faces n=3297 fnv=7c439c2d3c70bb26, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of WS by -1 clicks: sectors n=195 fnv=0da7c1ff186dc8c9, faces n=3381 fnv=9cf3168fd3ecd8e3, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of WS by -1 clicks: sectors n=195 fnv=ba921c20572c43f6, faces n=3324 fnv=4e439bd1217bc2bf, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of WS by -1 clicks: sectors n=195 fnv=ee382abb1408eefc, faces n=3312 fnv=fff1c3ca92f74a2e, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of WS by -1 clicks: sectors n=195 fnv=d1df0e821dcee0fb, faces n=3381 fnv=4ad61139b78ab0b7, objects n=12 fnv=08588cfb77d86639
+move WS by 3 clicks: sectors n=195 fnv=ee65ee14769e7a77, faces n=3597 fnv=011efeec4d6f78ea, objects n=12 fnv=08588cfb77d86639
+move WS by 3 clicks as a step: sectors n=195 fnv=ee65ee14769e7a77, faces n=3597 fnv=011efeec4d6f78ea, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of WS by 3 clicks: sectors n=195 fnv=fda72f09acb9d252, faces n=3495 fnv=70ce0f0968e40a79, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of WS by 3 clicks: sectors n=195 fnv=9028c9b31261d29a, faces n=3477 fnv=01e7315e16676fc7, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of WS by 3 clicks: sectors n=195 fnv=5899a303becc7e51, faces n=3486 fnv=1ed6cedd2dc5c6e4, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of WS by 3 clicks: sectors n=195 fnv=2e28a3ad1456ebf8, faces n=3528 fnv=39d2a40b4bf12980, objects n=12 fnv=08588cfb77d86639
+move Floor2 by 1 clicks: sectors n=195 fnv=365bf843c13aeff2, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Floor2 by 1 clicks as a step: sectors n=195 fnv=365bf843c13aeff2, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Floor2 by 1 clicks: sectors n=195 fnv=07bbbf8de41612fc, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Floor2 by 1 clicks: sectors n=195 fnv=1f507b59bb3337f8, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Floor2 by 1 clicks: sectors n=195 fnv=c2cdf8f54b294e98, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Floor2 by 1 clicks: sectors n=195 fnv=35c740e726e0901c, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Floor2 by -1 clicks: sectors n=195 fnv=8a5470b5bfcf896a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Floor2 by -1 clicks as a step: sectors n=195 fnv=8a5470b5bfcf896a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Floor2 by -1 clicks: sectors n=195 fnv=900200aa05615e36, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Floor2 by -1 clicks: sectors n=195 fnv=676e6a03937fc2d2, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Floor2 by -1 clicks: sectors n=195 fnv=a65a53c9be148fe2, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Floor2 by -1 clicks: sectors n=195 fnv=103491c9315b78ae, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Floor2 by 3 clicks: sectors n=195 fnv=a81da99444113f0e, faces n=3411 fnv=b2aed8d633b9eaf7, objects n=12 fnv=08588cfb77d86639
+move Floor2 by 3 clicks as a step: sectors n=195 fnv=a81da99444113f0e, faces n=3411 fnv=b2aed8d633b9eaf7, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Floor2 by 3 clicks: sectors n=195 fnv=054f5b15d885ae5c, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Floor2 by 3 clicks: sectors n=195 fnv=e3c60943e6340c22, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Floor2 by 3 clicks: sectors n=195 fnv=26d2eb7faabe441c, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Floor2 by 3 clicks: sectors n=195 fnv=f4d1b51a5f70c6e2, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by 1 clicks: sectors n=195 fnv=4a199fa113cbec12, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by 1 clicks as a step: sectors n=195 fnv=4a199fa113cbec12, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Ceiling2 by 1 clicks: sectors n=195 fnv=6c4ed38491b0038a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Ceiling2 by 1 clicks: sectors n=195 fnv=1b43cd0305fc450a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Ceiling2 by 1 clicks: sectors n=195 fnv=989c83b968d6776a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Ceiling2 by 1 clicks: sectors n=195 fnv=5370c50cc822ed2a, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by -1 clicks: sectors n=195 fnv=22d4cebc008b0f26, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by -1 clicks as a step: sectors n=195 fnv=22d4cebc008b0f26, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Ceiling2 by -1 clicks: sectors n=195 fnv=54ec550f592e4541, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Ceiling2 by -1 clicks: sectors n=195 fnv=53890b7a504f916f, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Ceiling2 by -1 clicks: sectors n=195 fnv=902b146dd6e44c09, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Ceiling2 by -1 clicks: sectors n=195 fnv=feba02cc80746947, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by 3 clicks: sectors n=195 fnv=892edc70aeaf02ae, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move Ceiling2 by 3 clicks as a step: sectors n=195 fnv=892edc70aeaf02ae, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZp of Ceiling2 by 3 clicks: sectors n=195 fnv=adb0c9070abe2283, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZp of Ceiling2 by 3 clicks: sectors n=195 fnv=b3544ec0672b5779, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XpZn of Ceiling2 by 3 clicks: sectors n=195 fnv=650df8495b742b43, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+move the corner XnZn of Ceiling2 by 3 clicks: sectors n=195 fnv=80d2da44c73009c1, faces n=3357 fnv=d45cab15d75ff399, objects n=12 fnv=08588cfb77d86639
+join heights that cross: sectors n=195 fnv=22e3275376edc81f, faces n=2847 fnv=6b0492dcb78c2d50, objects n=12 fnv=08588cfb77d86639
+join one corner of the floor: sectors n=195 fnv=f0d36e29990675fc, faces n=3315 fnv=72e45b9f0f771899, objects n=12 fnv=08588cfb77d86639
+add splits that are level with the floor and the ceiling in a corner: sectors n=195 fnv=4313d4f8d762d14f, faces n=3573 fnv=64fcd2f0c5f9e4f0, objects n=12 fnv=08588cfb77d86639
+turn by 90 degrees sectors: sectors n=195 fnv=e6e714ecd80953c1, faces n=3351 fnv=91423fa882fcbbb4, objects n=12 fnv=08588cfb77d86639
+turn by 180 degrees sectors: sectors n=195 fnv=a3c1ddd356a32ada, faces n=3345 fnv=c7df644a188b4ab1, objects n=12 fnv=08588cfb77d86639
+turn by 270 degrees sectors: sectors n=195 fnv=3c82f9cbaa16cf64, faces n=3282 fnv=f5d926646ed99c6a, objects n=12 fnv=08588cfb77d86639
+mirror sectors: sectors n=195 fnv=ddf3e8cbf7e3a7c8, faces n=3339 fnv=db19c4126fb9d01a, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees sectors: sectors n=195 fnv=80721af8011bc1d4, faces n=3360 fnv=185d6307c6fcd087, objects n=12 fnv=08588cfb77d86639
+turn by 90 degrees floors: sectors n=195 fnv=a82dfb0e20aa186c, faces n=3354 fnv=34df0a8912b9de1b, objects n=12 fnv=08588cfb77d86639
+turn by 180 degrees floors: sectors n=195 fnv=cfe97f50fea80397, faces n=3330 fnv=e9f02b2063fafc33, objects n=12 fnv=08588cfb77d86639
+turn by 270 degrees floors: sectors n=195 fnv=1b20d86c65ef5eef, faces n=3336 fnv=befe412b8f5fb0eb, objects n=12 fnv=08588cfb77d86639
+mirror floors: sectors n=195 fnv=f1e5d75bfa7532b6, faces n=3348 fnv=ce20721bf3f55cd2, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees floors: sectors n=195 fnv=7e79687c93142703, faces n=3336 fnv=e233aa96f5d38953, objects n=12 fnv=08588cfb77d86639
+turn by 90 degrees ceilings: sectors n=195 fnv=1aad998a1e1ada43, faces n=3354 fnv=977fb884445c2446, objects n=12 fnv=08588cfb77d86639
+turn by 180 degrees ceilings: sectors n=195 fnv=99d56bd3430a7b47, faces n=3372 fnv=951a400891a4d1ab, objects n=12 fnv=08588cfb77d86639
+turn by 270 degrees ceilings: sectors n=195 fnv=9c6f5057deb8ed99, faces n=3303 fnv=8b8706e4fa560b60, objects n=12 fnv=08588cfb77d86639
+mirror ceilings: sectors n=195 fnv=612ba69e67f60b7e, faces n=3348 fnv=8aab8768744edd27, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees ceilings: sectors n=195 fnv=9859d3e3e48b6db3, faces n=3381 fnv=fb5b1630497ffeb5, objects n=12 fnv=08588cfb77d86639
+take over the sectors of another room: sectors n=195 fnv=a2d99b64006e79d4, faces n=3474 fnv=712363d5637b5f0d, objects n=12 fnv=08588cfb77d86639
+move floors and ceilings through portals: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=69fa86faf819629a, objects n=15 fnv=da0714caebe17ce2
+turn by 90 degrees one room: sectors n=195 fnv=5e0d652d629fda5f, faces n=3399 fnv=77e72d7ca624aaaa, objects n=12 fnv=2d8de950f6e5a4a3
+turn by 90 degrees two rooms: sectors n=390 fnv=12fa2dccd83dd4fc, faces n=6972 fnv=118941c5624442b5, objects n=15 fnv=ad5bb1c09b28edb8
+turn by 180 degrees one room: sectors n=195 fnv=3ead0e00409448c7, faces n=3396 fnv=b682b969dbd95407, objects n=12 fnv=891b9e844c586a97
+turn by 180 degrees two rooms: sectors n=390 fnv=e929733b548e78db, faces n=6972 fnv=a3645ff7f4ada5ad, objects n=15 fnv=ad0e8aef9badc5aa
+turn by 270 degrees one room: sectors n=195 fnv=b389d86cab3229eb, faces n=3399 fnv=ffa16460de6ee3bf, objects n=12 fnv=785ff20a2a96004d
+turn by 270 degrees two rooms: sectors n=390 fnv=b531ee94cc3cdc3f, faces n=6972 fnv=ea9b03ac14e82d6b, objects n=15 fnv=4d96f5bc3b5d1d0e
+mirror one room: sectors n=195 fnv=612b8c3a7837a5a4, faces n=3363 fnv=682f3ef1e67339b9, objects n=12 fnv=0ff963d700d0e932
+mirror two rooms: sectors n=390 fnv=c5527481a7fe4bda, faces n=6972 fnv=47549f2d902e9084, objects n=15 fnv=940de2803407120b
+mirror and turn by 180 degrees one room: sectors n=195 fnv=3037944fbd8b527b, faces n=3393 fnv=130d78dcab5969f3, objects n=12 fnv=e9a245b63702cc30
+mirror and turn by 180 degrees two rooms: sectors n=390 fnv=adfbd2de8ac9578e, faces n=6900 fnv=4aaae6adcf9ad1bc, objects n=15 fnv=0a86da850d993a11
+cut a room: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
+cut a room and keep the floor: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
+enlarge a room: sectors n=363 fnv=8216d0085d00fc15, faces n=7158 fnv=b530136a284d4e95, objects n=12 fnv=488f4fe34dd28e8a
+enlarge a room with walls: sectors n=267 fnv=7467f3d4bc348172, faces n=3411 fnv=35fe6537a5513625, objects n=12 fnv=08588cfb77d86639
+split a room at 0 0 4 7: sectors n=246 fnv=ae440feb5fdd863a, faces n=3357 fnv=f77dbe7e83cc0c9a, objects n=18 fnv=c5803b77840ac993
+split a room at 3 0 7 7: sectors n=246 fnv=c2f02ea8622cd0aa, faces n=3357 fnv=ef6d71199dd718d8, objects n=18 fnv=142ab679da77dd7f
+split a room at 0 0 7 4: sectors n=246 fnv=a2b2786548578c62, faces n=3357 fnv=be1fce5410170e6f, objects n=24 fnv=e440147a8586f0dd
+split a room at 0 3 7 7: sectors n=246 fnv=695e6a2c9f2ac55a, faces n=3357 fnv=9b1bd22b2a224ab7, objects n=24 fnv=c6667f200866d625
+split a room at 2 2 5 5: sectors n=246 fnv=bfc41a8f606c292b, faces n=3582 fnv=6049129f57f6d58c, objects n=18 fnv=ef48df95fdbc0783
+copy a room: sectors n=195 fnv=6068c5e746151db2, faces n=3513 fnv=269897736c51e0b6, objects n=6 fnv=534d01ffd1d6e95e
+move a room to its floor: sectors n=195 fnv=469554efef570eab, faces n=3396 fnv=9fe7aba31277eb81, objects n=12 fnv=fc0f97ca3f28c6ce
+light a room by Point: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=6df57385a31267ac, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Point in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=cde1b3c28688dc7c, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Shadow: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=25c087db7a8bc963, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Shadow in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=97cc960704ef3dcc, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Spot: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=7d3e5897b4ad37b5, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Spot in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=16817f43fc2ec589, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Sun: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=6594d1428b899e91, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Sun in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=ed347c328c4b856a, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Effect: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=0e919f805547da6a, objects n=21 fnv=11771e6ad69e4ac2
+light a room by Effect in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=0e919f805547da6a, objects n=21 fnv=11771e6ad69e4ac2
+light a room by FogBulb: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=4c11dd6ed31cd764, objects n=21 fnv=11771e6ad69e4ac2
+light a room by FogBulb in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=4c11dd6ed31cd764, objects n=21 fnv=11771e6ad69e4ac2
+answers about sectors: n=108 fnv=04bf819bd263c192

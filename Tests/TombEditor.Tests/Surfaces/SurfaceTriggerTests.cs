@@ -7,11 +7,13 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Tests.KeyBindings;
+using TombEditor.Viewport;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests.Surfaces;
@@ -47,6 +49,36 @@ public class SurfaceTriggerTests
             Assert.AreEqual(1, notices.Count, "One notice for one id, though it was named twice: " + string.Join(", ", notices.Select(static notice => notice.Id)));
             Assert.AreEqual("Paste", notices[0].Id);
             Assert.AreEqual(uiThread, notices[0].Thread, "The notice is raised on the thread of the dispatcher.");
+        });
+    }
+
+    [TestMethod]
+    public void TheButtonOfTheFlyModeIsPressedWhileTheCameraFlies_AlsoWhenTheViewEndsTheFlight()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+
+            ToggleButton button = rig.Toolbar.ToolBarTray.ToolBars.Single().Items.OfType<ToggleButton>()
+                .Single(static item => EditorToolButton.GetCommand(item) == "ToggleFlyMode");
+
+            MenuItem menuItem = rig.Menu.Single(static entry => entry.Command == "ToggleFlyMode").Item;
+            var viewport = rig.Provider.GetRequiredService<IViewportService>();
+
+            SurfaceRig.Pump();
+            Assert.IsFalse(button.IsChecked);
+            Assert.IsFalse(menuItem.IsChecked);
+
+            // The 3D view reports both, whether a command, the Escape key or the loss of the focus was the reason.
+            viewport.SetFlyMode(true);
+            SurfaceRig.Pump();
+            Assert.IsTrue(button.IsChecked);
+            Assert.IsTrue(menuItem.IsChecked);
+
+            viewport.SetFlyMode(false);
+            SurfaceRig.Pump();
+            Assert.IsFalse(button.IsChecked);
+            Assert.IsFalse(menuItem.IsChecked);
         });
     }
 

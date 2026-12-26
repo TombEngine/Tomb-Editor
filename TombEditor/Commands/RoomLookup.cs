@@ -3,6 +3,7 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombEditor.Commands;
 
@@ -48,6 +49,27 @@ internal static class RoomLookup
         }
 
         return room;
+    }
+
+    /// <summary>
+    /// Gets the room in a slot for a query that reads one version of each room, and refuses the other version.
+    /// </summary>
+    /// <param name="space">The space with the versions that the query reads.</param>
+    /// <param name="slot">The slot in <c>Level.Rooms</c>.</param>
+    /// <param name="reader">What reads the level, for the message, for example <c>The spatial queries read</c>.</param>
+    /// <returns>The room, which the space holds.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The slot is outside the list, has no room, or holds the other version of a room.</exception>
+    public static Room GetIn(LevelSpace space, int slot, string reader)
+    {
+        Room room = Get(space.Level, slot);
+        Room version = space.VersionOf(room);
+
+        if (version == room)
+            return room;
+
+        return room.AlternateBaseRoom is not null
+            ? GetBase(space.Level, slot, reader)
+            : throw new CommandInvalidArgumentsException($"The flip map of group {room.AlternateGroup} is on, so room {GetSlot(space.Level, version)} is there instead of room {slot}. Pass room {GetSlot(space.Level, version)}.");
     }
 
     /// <summary>

@@ -46,12 +46,12 @@ public sealed record CompileLogArguments(
 /// <summary>The arguments of <c>level.check</c>: the checks to run, the filters and the page.</summary>
 /// <param name="Checks">The ids of the checks to run, or <see langword="null"/> for every check.</param>
 /// <param name="Room">Only findings in this room, or <see langword="null"/> for every room and the level.</param>
-/// <param name="Severity">Only findings of this severity, or <see langword="null"/> for both.</param>
+/// <param name="Severity">Only findings of this severity, or <see langword="null"/> for all.</param>
 /// <param name="Offset">How many matching findings to skip.</param>
 /// <param name="Limit">The most findings to answer.</param>
 public sealed record LevelCheckArguments(
     [property: Description("The ids of the checks to run, as the answer lists them (for example lara, portals, reachability, seams, untextured). Without it every check.")] IReadOnlyList<string>? Checks = null,
     [property: Description("Only findings in the room of this slot, as rooms.list numbers them. Without it the findings of every room and those of the level as a whole.")] int? Room = null,
-    [property: Description("Only findings of this severity: error (the level does not play as built) or warning (probably not as meant). Without it both.")] LevelFindingSeverity? Severity = null,
+    [property: Description("Only findings of this severity: error (the level does not play as built), warning (probably not as meant) or information (a fact that needs no change). Without it all.")] LevelFindingSeverity? Severity = null,
     [property: Description("How many matching findings to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its findings.")] int Offset = 0,
     [property: Description("The most findings to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

@@ -1,3 +1,4 @@
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
@@ -124,6 +125,72 @@ public class UntexturedCheckTests
         raised.SetFaceTexture(SectorFace.Floor, TextureArea.None);
 
         Assert.AreEqual(new VectorInt2(2, 2), new UntexturedCheck().Run(level).Single().Sector);
+    }
+
+    [TestMethod]
+    public void ANewFaceWithThePlaceholderOfANewLevelIsFound_AndARoomOfThemIsOneFinding()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        TextureArea placeholder = FaceTextures.Tile;
+        placeholder.Texture = new LevelTexture { Path = @"$(LevelDirectory)\..\Assets\Textures\default.png" };
+        level.Settings.DefaultTexture = placeholder;
+        room.Room.Rebuild(relight: false);
+
+        LevelFinding whole = new UntexturedCheck().Run(level).Single();
+
+        Assert.IsNull(whole.Sector);
+        StringAssert.Contains(whole.Message, "default.png");
+
+        FaceTextures.Fill(level);
+        room.Floor(new RectangleInt2(2, 2, 2, 2), 512);
+        room.Room.Rebuild(relight: false);
+
+        LevelFinding raised = new UntexturedCheck().Run(level).Single();
+
+        Assert.AreEqual(new VectorInt2(2, 2), raised.Sector);
+        Assert.AreEqual(LevelFindingSeverity.Warning, raised.Severity);
+        StringAssert.Contains(raised.Message, "4 faces of sector (2, 2) still have the white placeholder");
+    }
+
+    [TestMethod]
+    public void ThePictureOfThePlaceholderPassesWhereNoFaceGetsItByItself()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        TextureArea chosen = FaceTextures.Tile;
+        chosen.Texture = new LevelTexture { Path = @"$(LevelDirectory)\Textures\default.png" };
+
+        foreach (SectorFaceIdentity face in room.Room.RoomGeometry.VertexRangeLookup.Keys)
+            room.Room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, chosen);
+
+        Assert.AreEqual(0, new UntexturedCheck().Run(level).Count(), "Somebody chose it.");
+    }
+
+    [TestMethod]
+    public void FacesWithADefaultTextureThatTheBuilderChoseAreOneInformation_AndARoomThatIsMostlyOfItPasses()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder first = builder.AddRoom("First", 5, 5);
+        builder.AddRoom("Stone", 5, 5, new VectorInt3(10, 0, 0));
+        TextureArea stone = FaceTextures.Tile;
+        builder.Level.Settings.DefaultTexture = stone;
+        Level level = builder.Build();
+
+        Assert.AreEqual(0, new UntexturedCheck().Run(level).Count(), "Both rooms are of the default texture.");
+
+        TextureArea wood = stone;
+        wood.TexCoord1 = new Vector2(32, 0);
+
+        foreach (SectorFaceIdentity face in first.Room.RoomGeometry.VertexRangeLookup.Keys)
+            first.Room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, wood);
+
+        first.Floor(new RectangleInt2(2, 2, 2, 2), 512);
+        first.Room.Rebuild(relight: false);
+
+        LevelFinding finding = new UntexturedCheck().Run(level).Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        StringAssert.Contains(finding.Message, "4 faces");
+        StringAssert.Contains(finding.Message, "First (4)");
     }
 
     private static void CheckSide(Level level, Room room, Room other, VectorInt2 sector, VectorInt2 otherSector, SectorFace face, SectorFace otherFace)

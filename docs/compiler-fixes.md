@@ -228,6 +228,143 @@ engines it affects and what changes in an existing level when it is compiled aga
 - What changes in existing levels: only triangles with a scrolling texture that were turned or stood still. One golden changes,
   `ScrollingAnimations.packing`: its turned triangles share the texture info of the quad. Not tried in a game yet.
 
+## The water effects of a flip room follow the flip rooms around it
+
+- Issue: [TombEngine/Tomb-Editor#964](https://github.com/TombEngine/Tomb-Editor/issues/964).
+- Engines: all. The engines swap the whole room and show what the compiler stored in its vertices.
+- Cause: `PortalInstance.AdjoiningRoom` always names the base room behind a portal. The compilers asked its type and its
+  light effect also for a flip room, which is seen together with the flip rooms around it. A pool that a flip map fills
+  had no reflection and no moving surface in the flip room above it, and one that a flip map empties kept both.
+- Fix: `PortalNeighbors.RoomBehind` gives the flip room behind the portal when the room of the portal is a flip room of the
+  same group. Where the engine flips all groups at once (TR1, TR2, TR3), the group does not matter.
+- What stays: a room without a flip room has one set of vertices, so it shows the effect of the base state always. The
+  room above the water needs a flip room too.
+- What changes in existing levels: only flip rooms with a portal to a room whose flip room has another type, light effect
+  or strength.
+
+## Rooms that only touch keep their own light at a portal
+
+- Issue: [TombEngine/Tomb-Editor#728](https://github.com/TombEngine/Tomb-Editor/issues/728).
+- Engines: all. The colors of the vertices are in the level file.
+- Cause: the compilers give the vertices that rooms share at a portal one color. They kept these colors by the place of
+  the vertex in the level, so all rooms with a portal corner at one place shared a color, also rooms that no portal
+  joins. A dark pair of rooms beside a bright pair got the light of the bright one at the common corner (in TR4 the
+  brightness 4 became 23).
+- Fix: `PortalShadeMatcher` first collects which vertices meet through a portal and joins them into groups
+  (`JoinedVertices`); each group has a color of its own. Rooms that meet by way of another room are one group. Every
+  flip map has groups of its own on top of those of the base state.
+- What stays: how two colors are blended. The meetings are blended one after the other, so the shared color
+  depends on the order of the rooms and is not the exact mean.
+- What changes in existing levels: the color of vertices at portal corners where rooms meet that no portal joins there,
+  also those of flip rooms. No golden changes.
+
+## A lower square elsewhere in the room does not switch the water effects off
+
+- Issue: [TombEngine/Tomb-Editor#975](https://github.com/TombEngine/Tomb-Editor/issues/975).
+- Engines: all. The effects are flags or strengths of the vertices in the level file.
+- Cause: to find the vertices on the surface of a floor or ceiling portal, the compilers compared the height of a vertex
+  with the lowest or highest corner of the whole room. One lowered square anywhere in a hall moved that height away from
+  the surface of the pool, and the hall lost its reflection, its mist and its moving vertices there.
+- Fix: `PortalSurface` holds the planes of the open sectors of the portal, which `PortalBuilder` already works out for
+  the portals of the level file. It is made once for each portal of a room.
+- What changes in existing levels: vertices at a portal that is not at the lowest (floor) or highest (ceiling) height of
+  its room get their reflection, mist and movement, and those of a surface on several levels or on a slope get them
+  everywhere. The vertices that must stand still at a portal do so there too: the flag for no movement in TR2 and TR3,
+  the locked vertices of Tomb Engine, and the edge of a glow or movement of the room. Vertices at the same height as the
+  lowest square but not at the opening, for example around a portal whose two rooms do not touch, are no longer taken
+  for the surface.
+- The goldens of the levels Ceilings, DetachedHalves, Portals and Shading change for this reason: in the first three,
+  vertices at the opening are locked now, and floor corners beside it are not; in Shading, the portal between hall and
+  pool has no opening, so 9 vertices of each room lose the flag for no movement in TR2 and TR3.
+
+## A room without faces keeps its lights
+
+- Issue: [TombEngine/Tomb-Editor#799](https://github.com/TombEngine/Tomb-Editor/issues/799).
+- Engines: TR4, TRNG and TombEngine. TR5, TR3 and TRX read the lights of a room whatever its vertices are.
+- Cause: a room whose faces are all invisible was written with no vertex. TR4 sets the number of its lights to 0 then
+  (`ProcessRoomData`), and TombEngine goes on to the next room before it reads them (`RendererCompatibility.cpp`).
+- Fix: a room that has lights but no vertex gets one vertex that no face uses, in every engine. A vertex without a face
+  is nothing new for the engines: every room sprite of the first games has one. TR4 gives it an empty normal, TombEngine
+  has no bucket that names it.
+- What changes in existing levels: only rooms without any drawn face, with at least one light that reaches moveables.
+
+## Enemies follow the floors of the flip rooms after a flip map
+
+- Issue: none (found by reading the code).
+- Engines: all. The level file has the zones of the enemies twice, and the engines take the second set after a flip map
+  (`ground_zone[zone][flip_status]` in TR4, `Zones[zone][FlipStatus]` in TombEngine). The flip itself swaps the
+  contents of the two rooms and keeps their numbers (`FlipMap`, `FlipRooms`), so all portals lead to the flipped rooms.
+- Cause: portals name the base room, and the generator read the floors of the base room behind a portal also for the
+  second set. Only the room above water was read right. A box that is the same in both states also names the base room,
+  so an overlap from it to a floor that the flip map moves was tested against the old floor.
+- Fix: `PathfindingGenerator.InState` gives the version of a room for the state that is built, at every portal and at
+  the start of the tests for an edge and a jump.
+- What changes in existing levels: boxes, overlaps and zones of levels with flip rooms, where a flip room has another
+  floor than its base room. No golden changes. The flip maps of all groups count as one state, as in the engines.
+
+## Walls of a flip room lead to the flip room above
+
+- Issue: none (found by reading the code).
+- Engines: TR1 to TR5, TRNG and TRX for a wall under a ceiling portal, TombEngine for the corner of a room.
+- Cause: a wall under a ceiling portal gets a door to the room above when the square above it is open, so that Lara can
+  climb on (`GetDoor` in `GetFloor` and `GetHeight`, `control.cpp` of TR4). The sector in the corner of a TombEngine room
+  gets the room behind the wall beside it (`SidePortalRoomNumber`). Both read the square in the base room of the
+  portal, also for a flip room. After the flip map the engines have the flip rooms there (`FlipMap`, `FlipRooms`).
+- Fix: `PortalNeighbors.RoomBehind` gives the room whose square is read. The number that is written stays the one of the
+  base room, which the engines keep when they flip.
+- What changes in existing levels: single wall sectors of flip rooms, where the flip room above or behind is open and its
+  base room is not, or the other way round. No golden changes.
+
+## The strongest glow is the strongest
+
+- Issue: [TombEngine/Tomb-Editor#777](https://github.com/TombEngine/Tomb-Editor/issues/777).
+- Engines: TR3, TR4, TR5 and TRNG. TombEngine reads the scheme of a room but does not use it.
+- Cause: the water scheme of a room is a row of a table (`init_water_table`, `gamemain.cpp` of TR4, `init.cpp` of TR3).
+  Rows 2, 3 and 4 shimmer by 64, 96 and 127, and the strengths 1 to 3 of glow and mist use them. Strength 4 took the
+  next row, 5, which is the first one of the movement and shimmers by 31. Row 1 has the brightness -3 in an unsigned
+  byte, so the engines add 253 and draw white. Glow left it out, but a room of strength 1 above water of strength 0
+  got it (0 * 4 + 1).
+- Fix: strength 4 writes row 8. It shimmers by 127 like row 4, and its brightness is 16 in place of 8. No row shimmers
+  wider. Its sign is the other way round, which is half a turn later in the same wave; each row has its own random start
+  for every vertex, so two rows never ran together. The movement of the row only acts on vertices with the flag for
+  movement. The scheme 1 becomes 2.
+- What changes in existing levels: rooms with glow or mist of strength 4 that do not lie above water, and rooms of
+  strength 1 above water of strength 0. No golden changes.
+
+## Rooms beside the horizon show the lens flare
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine. Its only use of the flag 0x40 of a room (`ENV_FLAG_NOT_NEAR_SKYBOX`) is in `LensFlare.cpp`, which
+  draws no lens flare of the sun while the camera is in such a room. The horizon itself does not depend on it.
+- Cause: the flag is for rooms that neither have the horizon nor lie beside a room with it. The compiler asked the room of
+  the portal, which is the room itself, instead of the room behind the portal.
+- Fix: it asks `PortalNeighbors.RoomBehind`, so a flip room looks at the flip room beside it.
+- What changes in existing levels: the flag 0x40 is gone from every room without the horizon that has a portal to a room
+  with it. A level with a lens flare shows it there when nothing hides the sun.
+
+## Merged statics keep their movement in TombEngine
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine. The shader scales glow and movement separately (`DecodeGlow`, `DecodeMove` in
+  `VertexEffects.hlsli`).
+- Cause: the movement of the room was given to a vertex without a glow, where a vertex without a movement was meant
+  (`SetEffects`). The vertices of a room itself were right, because the compiler sets the movement before the glow.
+- Fix: the test asks for the movement.
+- What changes in existing levels: merged statics whose vertices have a glow or a movement of their own, in rooms with the
+  effects "Movement" or "Glow and movement", in quicksand and at water surfaces. No golden changes.
+
+## Strong lights stay strong
+
+- Issue: none (found by reading the code).
+- Engines: TR1, TR2, TR4 and TRNG, also with TRX. TR3 has 32 bits for the intensity, TR5 keeps it apart.
+- Cause: the intensity of a light is written as intensity * 8191 in an unsigned word, and the engines read a signed one
+  (`Intensity` in `types.h` of TR4, `M_ReadShade` in `rooms.c` of TRX). Above 4 it turns negative. TR4 takes the absolute
+  value (`ProcessRoomData`, `drawroom.cpp`), so 5 became 3 and 8 became 0.
+- Fix: `ClassicFileFormat.MaxLightIntensity` ends the value at 32767, which is 4, where the engine reads a signed word.
+- What changes in existing levels: lights with an intensity above 4, and only the light on moveables. The light on the
+  faces of the rooms is computed by the compiler and stays.
+- Beside it: the warning about too many dynamic lights no longer counts effect lights, which no level file has.
+
 ## An imported geometry with vertex colors keeps its hard color edges in the classic engines
 
 - Issue: none; pull request [TombEngine/Tomb-Editor#1197](https://github.com/TombEngine/Tomb-Editor/pull/1197),

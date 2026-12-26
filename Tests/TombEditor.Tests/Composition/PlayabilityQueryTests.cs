@@ -120,6 +120,25 @@ public class PlayabilityQueryTests
     }
 
     [TestMethod]
+    public void WithItsFlipMapOnTheFlipRoomIsAnswered_AndItsBaseRoomAndAFlipRoomThatIsNotThereAreRefused()
+    {
+        (PlayabilityResult flipped, CommandRunOutcome both, CommandRunOutcome wrongLink) = WithFixture(static editor =>
+        {
+            int group = editor.Level.Rooms[FixtureLevel.FlippedSlot].AlternateGroup;
+            string flipMaps = "\"flipMaps\": [" + group + "]";
+            int baseSlot = Array.IndexOf(editor.Level.Rooms, editor.Level.Rooms[FixtureLevel.FlippedSlot].AlternateBaseRoom);
+
+            return (Run(editor, "{" + flipMaps + ", \"room\": " + FixtureLevel.FlippedSlot + "}"),
+                HostRuns.Run(editor, PlayabilityCommandIds.Check, "{" + flipMaps + ", \"room\": " + baseSlot + "}", asAgent: true).Outcome,
+                HostRuns.Run(editor, PlayabilityCommandIds.Check, "{\"links\": [{\"from\": {\"room\": " + FixtureLevel.FlippedSlot + ", \"x\": 1, \"z\": 1}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 1}}]}", asAgent: true).Outcome);
+        });
+
+        Assert.IsTrue(flipped.Entries.Count > 0 && flipped.Entries.All(static entry => entry.Room == FixtureLevel.FlippedSlot));
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, both);
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, wrongLink);
+    }
+
+    [TestMethod]
     public void TheQueryMakesNoStepOfTheUndoHistory()
     {
         int steps = WithFixture(static editor =>

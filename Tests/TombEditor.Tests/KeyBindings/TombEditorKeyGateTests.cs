@@ -14,7 +14,7 @@ namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
 /// The gate of the key router against the legacy key filter of the main window: every rule of the filter, for every key of a table, in every mode and with every kind of focus. The legacy filter is copied into
-/// <see cref="LegacyKeyFilterOracle"/>, so the gate is checked against what the filter did.
+/// <see cref="LegacyKeyFilterOracle"/>, so the gate is checked against what the filter did. A combo box without a text field is the exception: the filter kept keys from it that it has no use for.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -73,7 +73,7 @@ public class TombEditorKeyGateTests
         ("TextBox", static () => new TextBox()),
         ("RichTextBox", static () => new RichTextBox()),
         ("PasswordBox", static () => new PasswordBox()),
-        ("ComboBox", static () => new ComboBox()),
+        ("editable ComboBox", static () => new ComboBox { IsEditable = true }),
         ("ListBox", static () => new ListBox()),
         ("DataGrid", static () => new DataGrid()),
         ("Button", static () => new Button()),
@@ -126,7 +126,7 @@ public class TombEditorKeyGateTests
                                 fly,
                                 preview,
                                 oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
-                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData),
+                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData) || oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
                                 focused);
                             string context = $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}";
 
@@ -150,6 +150,35 @@ public class TombEditorKeyGateTests
             }
         });
     }
+
+    [TestMethod]
+    public void AComboBoxWithoutATextField_KeepsTheKeysThatChooseAnEntry_AndLetsTheOthersRunTheirCommands()
+        => StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+            Window window = OffscreenWindow.Create();
+
+            try
+            {
+                PresentationSource source = OffscreenWindow.GetSource(window);
+                var list = new ComboBox();
+                var gate = new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, () => list);
+
+                rig.FocusedElement = list;
+
+                foreach (Key key in new[] { Key.Z, Key.Y, Key.S })
+                    Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, key, ModifierKeys.Control)), $"Ctrl+{key}");
+
+                foreach (Key key in new[] { Key.Q, Key.Enter, Key.Space, Key.Down })
+                    Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, key)), key.ToString());
+
+                Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q, ModifierKeys.Shift)), "A capital letter also looks for an entry.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
 
     [TestMethod]
     public void TheFlyModeLetsTheKeyOfToggleFlyModeThrough_WhateverTheUserBoundItTo()
@@ -186,7 +215,7 @@ public class TombEditorKeyGateTests
     }
 
     [TestMethod]
-    public void TheCameraPreviewLetsTheKeyOfPreviewCameraThrough_AndEscapeLeavesIt()
+    public void TheCameraPreviewLetsTheKeysOfPreviewCameraAndOfTheFlyModeThrough_AndEscapeLeavesIt()
     {
         StaUiThread.Run(() =>
         {
@@ -203,6 +232,7 @@ public class TombEditorKeyGateTests
                 var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
 
                 Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F8)), "F8 is the key of PreviewCamera.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "Shift+Z is the key of ToggleFlyMode, which ends the preview and flies.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "Every other key is consumed.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Left)), "The arrow keys too: the preview has no camera to move.");
 
@@ -296,7 +326,7 @@ public class TombEditorKeyGateTests
                                 fly,
                                 preview,
                                 oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
-                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData),
+                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData) || oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
                                 rig.FocusedElement);
 
                             Assert.AreEqual(expected.Swallowed, e.Handled, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: consumed");

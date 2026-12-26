@@ -191,12 +191,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     break;
 
                 case RoomLightEffect.Movement:
-                    vertex.Move = vertex.Glow == 0f ? value : vertex.Move;
+                    vertex.Move = vertex.Move == 0f ? value : vertex.Move;
                     break;
 
                 case RoomLightEffect.GlowAndMovement:
                     vertex.Glow = vertex.Glow == 0f ? value : vertex.Glow;
-                    vertex.Move = vertex.Glow == 0f ? value : vertex.Move;
+                    vertex.Move = vertex.Move == 0f ? value : vertex.Move;
                     break;
 
                 default:

@@ -22,6 +22,7 @@ namespace TombEditor.Commands.Playability;
 /// <param name="Offset">The number of matching entries skipped before the page.</param>
 /// <param name="Remaining">The number of matching entries after the page.</param>
 /// <param name="Exhausted">Whether the check stopped at its limit of places before it followed the whole level.</param>
+/// <param name="Unfollowed">The ropes, poles and monkey swings that Lara gets to and that the check does not follow.</param>
 /// <param name="Limits">The movement limits that Lara's moves were judged by.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record PlayabilityResult(
@@ -37,8 +38,22 @@ public sealed record PlayabilityResult(
     [property: Description("The number of matching entries skipped before this page.")] int Offset,
     [property: Description("The number of matching entries after this page; pass offset plus the listed count to read them.")] int Remaining,
     [property: Description("Whether the check stopped at its limit of 100000 places before it followed the whole level; the reach is then incomplete, and what Lara does not reach, open or use by then is notJudged.")] bool Exhausted,
+    [property: Description("The ropes, poles, tight ropes and monkey swings that Lara gets to, at most 50. The check does not follow them, so what it calls not reached may lie behind one: pass a link from there when it does.")] IReadOnlyList<PlayUnfollowed> Unfollowed,
     [property: Description("The movement limits of the level (rules.get) that Lara's moves were judged by.")] MovementLimits Limits,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
+
+/// <summary>A place that Lara gets to and from which she may get further in a way that the check does not follow.</summary>
+/// <param name="Kind">What is there.</param>
+/// <param name="Room">The slot of the room.</param>
+/// <param name="X">The sector on X, in the room.</param>
+/// <param name="Z">The sector on Z, in the room.</param>
+/// <param name="Sectors">The number of its sectors.</param>
+public sealed record PlayUnfollowed(
+    [property: Description("What is there: rope, pole, tightRope or monkeySwing.")] UnfollowedWayKind Kind,
+    [property: Description("The slot of the room.")] int Room,
+    [property: Description("The sector on X, in the room: of the rope or the pole, or the first of the monkey swing that Lara gets under.")] int X,
+    [property: Description("The sector on Z, in the room.")] int Z,
+    [property: Description("How many sectors a monkey swing has; 1 for the others.")] int Sectors);
 
 /// <summary>How many entries of a kind there are and how many Lara reaches.</summary>
 /// <param name="Kind">The kind.</param>

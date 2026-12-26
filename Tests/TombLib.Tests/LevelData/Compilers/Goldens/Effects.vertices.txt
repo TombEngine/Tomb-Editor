@@ -1,0 +1,28 @@
+== TombEngine ==
+room Glow 1: vertices n=18 fnv=473286947f3b016f, polygons n=17 fnv=358d779a10607f73
+room Glow 4: vertices n=18 fnv=61262e87d2f30a51, polygons n=17 fnv=358d779a10607f73
+room Mist 4: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=358d779a10607f73
+room Movement 3: vertices n=18 fnv=c90373e9d78812c1, polygons n=17 fnv=358d779a10607f73
+room GlowAndMovement 4: vertices n=18 fnv=36048a7b9d1a9431, polygons n=17 fnv=358d779a10607f73
+room Mist hall: vertices n=98 fnv=67c62dd61e2c4a11, polygons n=109 fnv=8985cc32a12e8d5b
+room Mist pool: vertices n=46 fnv=ed52ac9eb470146b, polygons n=45 fnv=83d0bedd768e3eb9
+room Reflection hall: vertices n=102 fnv=fb85def63591c231, polygons n=113 fnv=55ece689b77dadd3
+room Reflection pool: vertices n=46 fnv=c7daba340a2dbd33, polygons n=45 fnv=83d0bedd768e3eb9
+room Statics: vertices n=72 fnv=94b9a5000e4224c7, polygons n=69 fnv=8ce6b6627f2dd927
+room Open: vertices n=50 fnv=c015d2a8576bc989, polygons n=51 fnv=110dc14a60d780c2
+room Beside: vertices n=50 fnv=473aef20465b6535, polygons n=46 fnv=3253143bdf00a09e
+room Away: vertices n=50 fnv=9442a0fa44b467bd, polygons n=50 fnv=7436394e14914d25
+== TR5 ==
+room Glow 1: vertices n=18 fnv=27dd85ea1c23981a
+room Glow 4: vertices n=18 fnv=27dd85ea1c23981a
+room Mist 4: vertices n=18 fnv=909650eeea476f22
+room Movement 3: vertices n=18 fnv=342b3856586a9e6a
+room GlowAndMovement 4: vertices n=18 fnv=cc4c49a27f7a0352
+room Mist hall: vertices n=98 fnv=30802e80153267c6
+room Mist pool: vertices n=46 fnv=9b34a699d4023a05
+room Reflection hall: vertices n=102 fnv=157cebc2ed8ed969
+room Reflection pool: vertices n=46 fnv=9b34a699d4023a05
+room Statics: vertices n=72 fnv=6e5cb5ccc2e219fe
+room Open: vertices n=50 fnv=e080b412d3a0848c
+room Beside: vertices n=50 fnv=ebaaa709a32ea9fc
+room Away: vertices n=50 fnv=1a623cdffa7185b0

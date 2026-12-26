@@ -53,6 +53,10 @@ public static class SectorRegionRaise
     /// other one (<see cref="SectorHalf.RaisesDiagonalStep"/>). Smoothing takes the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed
     /// instead: it moves that triangle of the sectors held whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
     /// <para>
+    /// An edge, corner or diagonal arrow of the raise keys and of a drag leaves the diagonal steps of a region of several whole sectors in their shape
+    /// (<see cref="SectorArrowEdit.KeepsSteps"/>).
+    /// </para>
+    /// <para>
     /// With <paramref name="raiseConnectedHalves"/>, a raise of the whole floor or ceiling of more than one sector without smoothing and without the other diagonal half (or the step
     /// triangle grabbed by a drag) also moves the halves of the split sectors held whole that meet the sectors around them (<see cref="ConnectedHalvesPlan"/>), so the area does not tear
     /// along its diagonal steps and diagonal walls.
@@ -75,6 +79,9 @@ public static class SectorRegionRaise
     {
         RectangleInt2 area = region.Bounds;
         bool raisesWholeFace = !smooth && arrow == ArrowType.EntireFace;
+
+        // The keys for the other diagonal half name the steps themselves.
+        bool keepsSteps = SectorArrowEdit.KeepsSteps(region) && (grabbedFace || !oppositeDiagonalCorner);
 
         // Planned before any sector moves, so the plan reads the room as it was.
         ConnectedHalvesPlan connectedHalves = raiseConnectedHalves && raisesWholeFace && !oppositeDiagonalCorner
@@ -260,7 +267,9 @@ public static class SectorRegionRaise
                 EditSector:
                 {
                     if (!ConnectedHalvesPlan.Apply(targetSector, vertical, connectedMove, increment)
-                        && !SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, half, autoSwitchDiagonals))
+                        && !(keepsSteps
+                            ? SectorArrowEdit.ApplyKeepingSteps(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, half, autoSwitchDiagonals)
+                            : SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, half, autoSwitchDiagonals)))
                     {
                         continue;
                     }

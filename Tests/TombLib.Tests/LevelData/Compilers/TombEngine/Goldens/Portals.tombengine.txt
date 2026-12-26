@@ -3,7 +3,7 @@ warnings: 1
 rooms: 9
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
-    Vertices: n=147 fnv=ba2de9f937588dcf
+    Vertices: n=147 fnv=a2faa8af4a79cebc
     Buckets: n=5 fnv=72651fcd024dd628
     Portals: n=3 fnv=b51ab61a58e44af3
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=256 Z=4096}, {X=2048 Y=256 Z=4096}, {X=2048 Y=256 Z=1024}, {X=6144 Y=256 Z=1024}] Direction=Floor}
@@ -22,7 +22,7 @@ rooms: 9
     AlternateGroup: -1
   1 Pit:
     Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
-    Vertices: n=75 fnv=c20a6bbc34fd477f
+    Vertices: n=75 fnv=57b2b53d39bb2672
     Buckets: n=4 fnv=186425ebad415c9d
     Portals: n=1 fnv=0672816b2e26c888
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=5120 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=4096}, {X=5120 Y=-1537 Z=4096}] Direction=Ceiling}
@@ -39,7 +39,7 @@ rooms: 9
     AlternateGroup: -1
   2 RampX:
     Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
-    Vertices: n=22 fnv=fb618287023477f0
+    Vertices: n=22 fnv=cc570b3cc20a1a6d
     Buckets: n=4 fnv=c283dd4f39ee2cbb
     Portals: n=1 fnv=3d5d4f8fe5b0a81e
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
@@ -56,7 +56,7 @@ rooms: 9
     AlternateGroup: -1
   3 RampXZ:
     Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
-    Vertices: n=24 fnv=af80e9add3b583bb
+    Vertices: n=24 fnv=7b35a9cf1269f542
     Buckets: n=4 fnv=8dfb6af5f9db9514
     Portals: n=1 fnv=286cc11962a3140b
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}

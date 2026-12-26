@@ -9,6 +9,8 @@ and triggers in Tomb Editor. The owner watched and played it. This lists what ne
 Build tested: the Debug x64 build of `f97f79760`. Nothing in the product code was changed. "Checked" means that it was
 reproduced or read in the code for this report; "seen" means that it was only noticed during the work.
 
+Since then 1 to 3 are fixed, and what is left of 4 to 8 is in [open-work.md](open-work.md).
+
 ## Summary
 
 | # | What | Kind | State |

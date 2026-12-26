@@ -32,6 +32,10 @@ What a reader has to know:
 - **Pages, borders and the file stay separate**, because the engines really differ there.
 - The stored results of `TexturePackingGoldenTests` hold the output of both packers. When the cleanup of a part changes one, the code is wrong and not the result.
 
+- **Waterfalls of TR4, TR5 and TRNG lie at the top of a page and have no border above them** (`TextureRequest.TopmostAndUnpadded`), because TR4 scrolls their texture by
+  moving its corners down from there (`tomb4: specific/file.cpp` and `game/objects.cpp`). It holds for the textures of the objects `WATERFALL1` to `WATERFALL3` only. The packer of
+  TombEngine does not need it. Read in the sources, not looked at in a game after the rewrite of the packers.
+
 ## What decals need
 
 The condition for the turn ([face-overlays.md](face-overlays.md)) comes with the first face that has one. It is a new value of `TextureRequest`, and three places have to respect it:

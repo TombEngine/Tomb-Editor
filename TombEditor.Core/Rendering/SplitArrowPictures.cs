@@ -13,7 +13,7 @@ namespace TombEditor.Rendering;
 /// moves (<see cref="SectorArrowEdit.MovedCorners"/>), so the half shows what its keys do to it: the main half what the raise keys do, the step half what the keys for the other
 /// diagonal half do, and a selected half what the raise keys do to it.
 /// <list type="bullet">
-/// <item>none of its corners: the cross, the arrow has no effect on the half;</item>
+/// <item>none of its corners: the cross, the arrow has no effect on the half, as on the main half of a step that keeps its shape in a larger selection;</item>
 /// <item>all three: no picture, the whole half moves, as with the whole face;</item>
 /// <item>one corner: the corner arrow toward it;</item>
 /// <item>the two corners of a side: the arrow toward that side;</item>
@@ -43,10 +43,11 @@ public static class SplitArrowPictures
     /// <param name="arrow">The arrow of the selection.</param>
     /// <param name="split">The diagonal split of the surface; not <see cref="DiagonalSplit.None"/>.</param>
     /// <param name="half">The half.</param>
+    /// <param name="keepsStep">Whether the half belongs to a diagonal step of a region that keeps its steps (<see cref="SectorArrowEdit.KeepsSteps"/>).</param>
     /// <returns>The picture, in the orientation of the sector (north up); <see cref="SectorTexture.None"/> for the plain selection colour.</returns>
-    public static SectorTexture Get(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    public static SectorTexture Get(ArrowType arrow, DiagonalSplit split, SurfaceHalf half, bool keepsStep = false)
     {
-        (Move move, SectorCorners moved) = Read(arrow, split, half);
+        (Move move, SectorCorners moved) = Read(arrow, split, half, keepsStep);
 
         // The arrow across the diagonal points at the corner opposite the half's own corner, which the triangle fit puts in the middle of the diagonal.
         SectorCorners pointedAt = move == Move.Diagonal ? SectorCorners.All & ~SplitHalves.Corners(split, half) : moved;
@@ -84,10 +85,11 @@ public static class SplitArrowPictures
     /// <param name="arrow">The arrow of the selection.</param>
     /// <param name="split">The diagonal split of the surface; not <see cref="DiagonalSplit.None"/>.</param>
     /// <param name="half">The half.</param>
+    /// <param name="keepsStep">Whether the half belongs to a diagonal step of a region that keeps its steps (<see cref="SectorArrowEdit.KeepsSteps"/>).</param>
     /// <returns>The square in the sector, X east and Y south, from 0 to 1, as the pictures are laid out.</returns>
-    public static Rectangle2 GetSquare(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    public static Rectangle2 GetSquare(ArrowType arrow, DiagonalSplit split, SurfaceHalf half, bool keepsStep = false)
     {
-        (Move move, SectorCorners moved) = Read(arrow, split, half);
+        (Move move, SectorCorners moved) = Read(arrow, split, half, keepsStep);
         SectorEdge ownCorner = split.GetOwnCorner(half);
 
         // The place along the side toward the moved diagonal corner, from the half's own corner.
@@ -113,10 +115,10 @@ public static class SplitArrowPictures
         return new Rectangle2(start, start + new Vector2(SquareSize));
     }
 
-    private static (Move Move, SectorCorners Moved) Read(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    private static (Move Move, SectorCorners Moved) Read(ArrowType arrow, DiagonalSplit split, SurfaceHalf half, bool keepsStep)
     {
         SectorCorners corners = SplitHalves.Corners(split, half);
-        SectorCorners moved = SectorArrowEdit.MovedCorners(arrow, split, half);
+        SectorCorners moved = keepsStep && half == SurfaceHalf.Main ? SectorArrowEdit.MovedCornersOfKeptStep(arrow, split) : SectorArrowEdit.MovedCorners(arrow, split, half);
         SectorCorners ownCorner = split.GetOwnCorner(half).ToCorners();
 
         Move move = moved switch

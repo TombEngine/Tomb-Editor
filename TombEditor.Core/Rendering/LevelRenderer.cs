@@ -102,7 +102,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Flags);
 
     private ArrowTable _arrows;
-    private ArrowType? _cachedArrow;
+    private (ArrowType Arrow, bool KeepsSteps)? _cachedArrow;
     private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
@@ -306,8 +306,10 @@ public sealed class LevelRenderer : IDisposable
             EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
 
             // The texture views draw the arrows on the faces without a texture too.
-            if (_cachedArrow != scene.SelectionArrow)
-                UpdateArrowTable(scene.SelectionArrow, _atlas!);
+            bool keepsSteps = SectorArrowEdit.KeepsSteps(scene.Selection);
+
+            if (_cachedArrow != (scene.SelectionArrow, keepsSteps))
+                UpdateArrowTable(scene.SelectionArrow, keepsSteps, _atlas!);
 
             vp.Arrows = _arrows;
         }
@@ -614,7 +616,7 @@ public sealed class LevelRenderer : IDisposable
         // The shader reads bit 1 of the tile as "the main half" (RoomGeometry.hlsl, FaceShowsPart), so the bit does not follow the order of SurfaceHalf.
         => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (half == SurfaceHalf.Main ? 1 : 0)) * 2 + (isWall ? 1 : 0);
 
-    private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
+    private void UpdateArrowTable(ArrowType arrow, bool keepsSteps, TextureAtlas atlas)
     {
         SetTile(ArrowIndex(Direction.None, default, default), SectorTextureDefault.GetSelectionTexture(arrow, Direction.None, default, default), 0u);
 
@@ -633,17 +635,17 @@ public sealed class LevelRenderer : IDisposable
             {
                 for (var half = SurfaceHalf.Main; half <= SurfaceHalf.Step; half++)
                 {
-                    SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
-                    uint fitFlags = SplitHalfFitFlags(arrow, split, half);
-
-                    // A diagonal step and a diagonal wall show the same picture; the shader reads the tile of a face to find its half, so both keep their tiles.
+                    // The shader reads the tile of a face to find its half and whether it is a wall.
                     foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])
-                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), picture, fitFlags);
+                    {
+                        bool keepsStep = keepsSteps && !isWall;
+                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), SplitArrowPictures.Get(arrow, split, half, keepsStep), SplitHalfFitFlags(arrow, split, half, keepsStep));
+                    }
                 }
             }
         }
 
-        _cachedArrow = arrow;
+        _cachedArrow = (arrow, keepsSteps);
 
         void SetTile(int index, SectorTexture texture, uint fitFlags)
         {
@@ -659,11 +661,11 @@ public sealed class LevelRenderer : IDisposable
     }
 
     // The fit flags of the tile of a half (see ArrowTile).
-    private uint SplitHalfFitFlags(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    private uint SplitHalfFitFlags(ArrowType arrow, DiagonalSplit split, SurfaceHalf half, bool keepsStep)
     {
         if (_splitArrowFit == SplitArrowFit.Unstretched)
         {
-            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
+            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half, keepsStep);
             return (2u << 1) | (PackSquarePart(square.Start.X) << 5) | (PackSquarePart(square.Start.Y) << 13) | (PackSquarePart(square.End.X - square.Start.X) << 21);
         }
 

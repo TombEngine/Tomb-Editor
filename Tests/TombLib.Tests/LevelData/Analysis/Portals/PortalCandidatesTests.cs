@@ -48,6 +48,39 @@ public class PortalCandidatesTests
     }
 
     [TestMethod]
+    [DataRow(PortalDirection.WallPositiveX)]
+    [DataRow(PortalDirection.WallNegativeX)]
+    [DataRow(PortalDirection.WallPositiveZ)]
+    [DataRow(PortalDirection.WallNegativeZ)]
+    public void AWallPortalIsNotOffered_WhereItWouldCutACornerOfTheOtherRoom(PortalDirection wall)
+    {
+        (Level level, Room hall, Room first, _) = CreateLevel(wall, overlap: 2);
+        bool isAlongX = wall is PortalDirection.WallPositiveZ or PortalDirection.WallNegativeZ;
+        int middle = Size / 2;
+
+        // Two neighbors side by side behind the wall: they share their two wall columns in the middle of it.
+        VectorInt3 along = isAlongX ? new VectorInt3(1, 0, 0) : new VectorInt3(0, 0, 1);
+        VectorInt3 behind = first.Position;
+        var second = new Room(level, Size, Size, Vector3.Zero, "Second") { Position = behind + along * middle };
+
+        first.Position = behind - along * (Size - 2 - middle);
+        level.AssignRoomToFree(second);
+
+        CollectionAssert.AreEqual(new[] { Tuple.Create(wall, first) }, PortalCandidates.Find(level, hall, Columns(middle, middle)), "The corner of the second room.");
+        CollectionAssert.AreEqual(new[] { Tuple.Create(wall, second) }, PortalCandidates.Find(level, hall, Columns(middle + 1, middle + 1)), "The corner of the first room.");
+        Assert.AreEqual(0, PortalCandidates.Find(level, hall, Columns(middle, middle + 1)).Count, "A corner of both.");
+        CollectionAssert.AreEqual(new[] { Tuple.Create(wall, first) }, PortalCandidates.Find(level, hall, Columns(middle - 1, middle)));
+
+        RectangleInt2 Columns(int from, int to) => wall switch
+        {
+            PortalDirection.WallPositiveX => new RectangleInt2(Size - 1, from, Size - 1, to),
+            PortalDirection.WallNegativeX => new RectangleInt2(0, from, 0, to),
+            PortalDirection.WallPositiveZ => new RectangleInt2(from, Size - 1, to, Size - 1),
+            _ => new RectangleInt2(from, 0, to, 0)
+        };
+    }
+
+    [TestMethod]
     public void AFloorOrCeilingPortalIsOffered_ToARoomAboveOrBelow()
     {
         Level level = Level.CreateSimpleLevel();

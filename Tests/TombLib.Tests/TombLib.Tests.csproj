@@ -68,6 +68,7 @@
     <Compile Include="..\Shared\Characterization\LineDiff.cs" Link="Shared\Characterization\LineDiff.cs" />
     <Compile Include="..\Shared\Characterization\PathfindingLevels.cs" Link="Shared\Characterization\PathfindingLevels.cs" />
     <Compile Include="..\Shared\Characterization\RoomBuilder.cs" Link="Shared\Characterization\RoomBuilder.cs" />
+    <Compile Include="..\Shared\Characterization\RoomLevels.cs" Link="Shared\Characterization\RoomLevels.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
     <Compile Include="..\Shared\Characterization\TriggerLevel.cs" Link="Shared\Characterization\TriggerLevel.cs" />
     <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
@@ -78,6 +79,7 @@
     <Compile Include="..\Shared\InMemoryWad.cs" Link="Shared\InMemoryWad.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\FaceTextureCorners.cs" Link="Shared\FaceTextureCorners.cs" />
     <Compile Include="..\Shared\FaceTextures.cs" Link="Shared\FaceTextures.cs" />
     <Compile Include="..\Shared\TexturePictures.cs" Link="Shared\TexturePictures.cs" />
     <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
