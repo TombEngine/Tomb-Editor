@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
+using System.Numerics;
 using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
@@ -14,6 +15,7 @@ using TombEditor.Commands.Volumes;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
 using TombLib;
+using TombLib.AgentGuides;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -285,6 +287,28 @@ public class LevelDataCommandTests
 
             CollectionAssert.AreEqual(new[] { "timer" }, edited.Changed.ToArray());
             Assert.IsTrue(edited.Notes.Any(static note => note.StartsWith("The flyby sequence 12 is above 7", StringComparison.Ordinal)), string.Join(" ", edited.Notes));
+        });
+    }
+
+    [TestMethod]
+    public void TheCallsInTheGuideOnTombEngineMakeAVolumeThatRunsAScriptFunctionOnce()
+    {
+        WithRig(rig =>
+        {
+            string guide = EngineGuide.Of(TRVersion.Game.TombEngine)!.Whole;
+
+            Run<EventSetResult>(VolumesCommandIds.AddEventSet);
+            Run<VolumeResult>(VolumesCommandIds.Add);
+
+            VolumeInstance volume = rig.Handles.Hall.Objects.OfType<VolumeInstance>().Last();
+            Event entered = volume.EventSet!.Events[EventType.OnVolumeEnter];
+
+            Assert.AreEqual(("Scene", 1, true), (entered.Function, entered.CallCounter, entered.Enabled));
+            Assert.AreEqual(VolumeActivators.Player, ((VolumeEventSet)volume.EventSet).Activators);
+            Assert.AreEqual(new Vector3(3072.0f, 512.0f, 1024.0f), ((BoxVolumeInstance)volume).Size);
+
+            void Run<T>(string id)
+                => Assert.IsNotNull(rig.Run(id, guide.Split('\n').Single(line => line.StartsWith(id + " {", StringComparison.Ordinal))[id.Length..]).ReadValue<T>(), id);
         });
     }
 

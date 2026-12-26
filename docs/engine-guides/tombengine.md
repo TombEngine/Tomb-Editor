@@ -37,6 +37,25 @@ There are four, and they mix freely. An event runs a function of the level scrip
 - A trigger can call an event of a set too: `targetType` `volumeEvent` or `globalEvent`. The chosen event of a volume
   set still needs a fitting activator.
 
+Which to take is a suggestion, and one level can mix them:
+
+- **Sector triggers** stay fine for doors, switches, keys, traps and enemies, and for a level in the classic way.
+- **A volume with an event set** suits what is not a whole sector from floor to ceiling: a part of a room, one height, a
+  turned or round area. Also when entering and leaving do different things, or when something other than Lara sets it
+  off: an enemy or an object that is active, a static mesh as it breaks, a flyby camera on its way.
+- It also suits what a script function does: a scene, staging, music, a camera at the right moment. Take it instead of
+  asking for Lara's room or position in `OnLoop`, and instead of an object as a sign for the script (see `EARTHQUAKE`).
+- **The style of an old game is about look and play, not about old technique**: a level in the style of Tomb Raider 4
+  can use volumes, unless the user wants classic triggers only.
+
+Two calls make a scene that runs once, when Lara comes into the lower two clicks of three sectors. The first names the
+function `LevelFuncs.Scene` of the level script, which you write there:
+
+```
+eventSets.add {"kind":"volume","name":"Scene","events":[{"type":"onVolumeEnter","function":"Scene","callCounter":1}]}
+volumes.add {"room":0,"x":4,"z":6,"shape":"box","size":{"x":3072,"y":512,"z":1024},"eventSet":{"name":"Scene"}}
+```
+
 ### Nodes: the way without Lua
 
 The node editor of Tomb Editor (in the event set window) builds an event from ready-made conditions ("if ...") and
