@@ -388,6 +388,12 @@ references](agents) list; the entries below are wider than one command.
   findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
+- **What changed since the last save** (not started): a query that lists each change since the level was saved, with its
+  name, its time, who made it (user or agent), the rooms, and whether an undo took it back. `edit.session-summary` lists
+  the steps of agents only, and `level.summary` only says that something is unsaved. The list belongs where the level is
+  marked as changed (`LevelDocument`) and not in the undo history: a new favorite of the content browser, for example,
+  marks the level as changed without an undo step. The undo library needs nothing new; `UndoHistory.UndoSteps` already
+  gives the names and authors of the steps.
 
 ### Tomb Editor, wishes of an agent that built a whole level
 
