@@ -2,10 +2,10 @@
 file: bytes=216358 fnv=66ece7a7b2a9dbbf
 
 == TR2 ==
-file: bytes=611924 fnv=af5a44e01057be2f
+file: bytes=611924 fnv=4046f0b25fea072f
 
 == TR3 ==
-file: bytes=611592 fnv=ca9ad6617e8be1ad
+file: bytes=611592 fnv=416c84e6c5a8a1ad
 
 == TR4 ==
 file: bytes=175948 fnv=9cf73e18c66b76b9
@@ -27,10 +27,10 @@ sounds and trailer: bytes=4 fnv=4d25767f9dce13f5
 file: bytes=216358 fnv=736d7e8c46740faf
 
 == TR2X ==
-file: bytes=611924 fnv=524dc4c571f5df3f
+file: bytes=611924 fnv=e33a7097c188283f
 
 == TR3X ==
-file: bytes=611592 fnv=ca9ad6617e8be1ad
+file: bytes=611592 fnv=416c84e6c5a8a1ad
 
 == TRNG ==
 file: bytes=214469 fnv=afe5ee2a332f2e4a
