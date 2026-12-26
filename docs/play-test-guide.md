@@ -5,8 +5,8 @@ takes no screen, keyboard or mouse from them, and its sound is muted. The short 
 of `rules.guide`; this guide tells how to do it.
 
 **Tried** means that more than sixty runs did it with Tomb Engine 2.0.2 on Windows. **Not tried** means that it is only an
-assumption or was only read in the source of the engine. The scripts at the end were written new after those runs. They
-were compiled and tried with stand-ins, but have **not run on Windows in this form yet**.
+assumption or was only read in the source of the engine. The scripts at the end ran as they stand here on Windows 11
+with the same engine, also for two games at the same time.
 
 ## When it is worth it
 
@@ -54,6 +54,17 @@ were compiled and tried with stand-ins, but have **not run on Windows in this fo
   choosing it (read in `Game/gui.cpp`). In the inventory itself a key that the script pushed counts as held, and the item is
   not used (tried).
 - `pcall` around each step writes a script error to the log. Without it the script of the level stops.
+- **It only walks.** When Lara starts in water, the test at the end of the file answers `BAD did not arrive` (tried):
+  put her on dry ground first, or write steps that swim.
+- **The name of the room in `put` must be the one that holds the place.** With another one she falls through the floor
+  and every later step fails (tried). Let a `picture` follow `put`: its line shows the height and the room.
+- **In a crawlspace** pushed keys do not turn her (tried).
+- **A key that is a letter**, pushed with `PushKey`, is not seen by `IsKeyHit` and `IsKeyHeld` (tried). When a script
+  waits for letters, let the robot write a line for each and press the real key from outside, as `play-test.ps1` does
+  for F12.
+- **To save and load in a test**: `TEN.Flow.SaveGame(slot)`, then `TEN.Flow.LoadGame(slot)`. Loading starts the script
+  and the robot from the first step again, so set a value in `LevelVars` before you save, and ask for it at the start
+  (tried).
 - After her death the game goes back to the title. Put what may kill her last, or into a run of its own.
 - Useful states of `Lara:GetState()`: 1 runs, 2 stands, 3 jumps forward, 8 is dead, 10 hangs, 30 and 31 shimmy.
 
