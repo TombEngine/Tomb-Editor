@@ -6663,7 +6663,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `kinds` | array of (one of: stretched, scale, turned, misaligned) or null | no |  | What to look for, all of them when left out: stretched (a face squeezes its texture: one direction shows many more pixels per world unit than the other), scale (a face shows its texture much larger or smaller than most faces with the same texture), turned (a texture breaks at an edge and runs on when the texture of one face is turned or mirrored) and misaligned (a texture breaks at an edge and runs on when one face shows it shifted to continue its neighbor). |
 | `stretchRatio` | number | no | `1.5` | How many times denser one direction of a face must show its texture than the other to count as stretched, from 1.1 to 100; 1.5 by default. |
 | `scaleRatio` | number | no | `2` | How many times larger or smaller than the middle value of the faces with the same texture a face must show it to count, from 1.1 to 100; 2 by default. Needs at least 4 checked faces with that texture. |
-| `offset` | integer | no | `0` | How many findings to skip, from 0; the findings are in the order of the rooms, then the sectors and faces. For the next page, pass the offset of the previous answer plus the number of its findings. |
+| `offset` | integer | no | `0` | How many findings to skip, from 0; the findings are in the order of the rooms, then the sectors and faces, with the floors and ceilings that only their slope stretches at the end. For the next page, pass the offset of the previous answer plus the number of its findings. |
 | `limit` | integer | no | `32` | The most findings to answer, from 1 to 100; 32 by default. |
 | `room` | integer or null | no |  | The slot of the one room to check; the same as rooms with one slot. Give room or rooms, not both. |
 
@@ -6680,10 +6680,11 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `edges.inherentSeams` | integer | The edges where both faces show the same rectangle the same way and the tile does not repeat seamlessly in that direction: only another tile hides these seams (textures.tiles tells which tiles repeat). |
 | `edges.otherSeams` | integer | The other edges that break and that no change of one face fixes: usually a seam by design between unrelated pictures, such as a trim next to a wall, or the edge between two runs of faces that show a texture out of step, which only a change of a whole run fixes. They are not findings. |
 | `counts` | object | The number of findings of each kind. |
-| `counts.stretched` | integer | The number of stretched faces. |
+| `counts.stretched` | integer | The number of stretched faces, those of stretchedBySlope included. |
 | `counts.scale` | integer | The number of faces that show their texture at another scale than most faces with it. |
 | `counts.turned` | integer | The number of faces whose texture runs on when turned or mirrored. |
 | `counts.misaligned` | integer | The number of faces whose texture runs on when shifted. |
+| `counts.stretchedBySlope` | integer | How many of the stretched faces are floors and ceilings that only their slope stretches (bySlope), which are usually fine. |
 | `total` | integer | The number of findings, on every page. |
 | `offset` | integer | The number of findings skipped before this page. |
 | `findings` | array of object | The findings of this page, at most limit. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on. |
@@ -6726,6 +6727,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `findings[].fix.corners[].u` | number | The column, in pixels of the texture from its left edge. |
 | `findings[].fix.corners[].v` | number | The row, in pixels of the texture from its top edge. |
 | `findings[].advice` | string | What the finding means and how to fix it, in words. A seam can be meant, so apply a fix only when the texture should run on. |
+| `findings[].bySlope` | boolean or null | True for a stretched floor or ceiling that is stretched by its slope alone: from above it shows its tile evenly, so no other tile area is better, and it is usually fine as it is. These findings come after all others. Left out for the others. |
 | `remaining` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the textures of the faces of the checked rooms (or area): it changes when any of them changes. |
 

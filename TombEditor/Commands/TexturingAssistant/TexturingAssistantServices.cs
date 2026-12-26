@@ -124,7 +124,8 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Stretched),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Scale),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Turned),
-                report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Misaligned)),
+                report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Misaligned),
+                report.Findings.Count(static finding => finding.IsBySlope)),
             report.Findings.Count,
             arguments.Offset,
             findings,
@@ -262,7 +263,11 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
             TextureFindingKind.Stretched => new TextureFindingInfo(
                 finding.Kind, face, texture, TextureRect.From(bounds), neighbors,
                 Math.Round(finding.Measure / finding.Reference, 2), measure, reference, null, null, null, null,
-                Invariant($"The face squeezes its texture: one sector of it shows {measure:0} pixels along one direction and {reference:0} along the other, {finding.Measure / finding.Reference:0.0} times as many. Texture it again with uvMode fit, or with a rectangle of the proportions of the face, unless the squeeze is meant.")),
+                Invariant($"The face squeezes its texture: one sector of it shows {measure:0} pixels along one direction and {reference:0} along the other, {finding.Measure / finding.Reference:0.0} times as many. ")
+                    + (finding.IsBySlope
+                        ? "Only its slope does that: from above it shows the tile evenly, as the floors around it, and no other part of the tile is better. Leave it unless the slope looks wrong."
+                        : "Texture it again with uvMode fit, or with a rectangle of the proportions of the face, unless the squeeze is meant."),
+                finding.IsBySlope ? true : null),
             TextureFindingKind.Scale => new TextureFindingInfo(
                 finding.Kind, face, texture, TextureRect.From(bounds), neighbors,
                 null, measure, reference, null, null, null, null,
