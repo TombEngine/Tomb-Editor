@@ -61,7 +61,7 @@ public static class ObjectDescriber
             groups = [.. chapter.Entries.GroupBy(static entry => entry.Group).Select(static group => new PlaceableGroup(group.Key, [.. group.Select(static entry => entry.Names)]))];
         }
 
-        var result = new PlaceableDescribeResult(game, [.. entries.Select(entry => DescriptionOf(settings, entry))], notes, groups, string.Empty);
+        var result = new PlaceableDescribeResult(game, [.. entries.Select(entry => DescriptionOf(settings, entry))], notes, string.Empty, groups);
 
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
@@ -80,7 +80,7 @@ public static class ObjectDescriber
     public static PlacedObjectHint? HintOf(TRVersion.Game game, ObjectInstance instance)
     {
         if (instance is StaticInstance)
-            return new PlacedObjectHint(null, null, StaticIsNoFloor);
+            return new PlacedObjectHint(Stand: StaticIsNoFloor);
 
         if (instance is not MoveableInstance moveable)
             return null;
@@ -91,7 +91,7 @@ public static class ObjectDescriber
         if (chapter.Find(slot) is { } entry)
             return new PlacedObjectHint(entry.Brings, entry.Needs, s_plainNo.Contains(entry.Stand) ? null : entry.Stand);
 
-        return chapter.FindRemark(slot) is { } remark ? new PlacedObjectHint(null, remark, null) : null;
+        return chapter.FindRemark(slot) is { } remark ? new PlacedObjectHint(Needs: remark) : null;
     }
 
     private static List<ObjectHandbookEntry> EntriesOf(TRVersion.Game game, ObjectHandbook.Chapter chapter, IReadOnlyList<string> slots, List<string> notes)
@@ -146,9 +146,9 @@ public static class ObjectDescriber
             entry.Purpose,
             entry.Brings,
             entry.Needs,
+            entry.Stand,
             entry.Ocb,
-            entry.Place,
-            entry.Stand);
+            entry.Place);
     }
 
     // 5, 6, 7 and 9 are written as "5-7, 9".
