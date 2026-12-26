@@ -237,13 +237,13 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private TombEngineRoomMesh BuildMesh(Room room)
         {
-            var mesh = new TombEngineRoomMesh(room, _roomTextures, _progressReporter);
+            var mesh = new TombEngineRoomMesh(room, _roomTextures, _roomNormals, _progressReporter);
             mesh.AddOwnFaces();
 
             if (!_level.Settings.FastMode)
                 mesh.AddMergedStatics();
 
-            mesh.AddImportedGeometry(_roomNormals.SmoothedFaces);
+            mesh.AddImportedGeometry();
             return mesh;
         }
 

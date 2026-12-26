@@ -5,7 +5,7 @@ rooms: 2
   0 Vault:
     Info: {X=0 Z=0 YBottom=0 YTop=-3584}
     Vertices: n=373 fnv=c7e62fa944220e2b
-    Buckets: n=6 fnv=62823f97223156e3
+    Buckets: n=6 fnv=0e3e3e2ace8996a9
     Portals: n=1 fnv=7512cbd557082763
       {AdjoiningRoom=1 Normal={X=0 Y=1 Z=0} Vertices=[{X=12288 Y=-3073 Z=7168}, {X=10240 Y=-3073 Z=7168}, {X=10240 Y=-3073 Z=10240}, {X=12288 Y=-3073 Z=10240}] Direction=Ceiling}
     NumZSectors: 12
@@ -22,7 +22,7 @@ rooms: 2
   1 Loft:
     Info: {X=8192 Z=6144 YBottom=-3072 YTop=-6144}
     Vertices: n=48 fnv=356af97c2fa51f47
-    Buckets: n=4 fnv=44c90efae7db5a5a
+    Buckets: n=4 fnv=f32ad49d7d016350
     Portals: n=1 fnv=1782472482dde698
       {AdjoiningRoom=0 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-3072 Z=4096}, {X=2048 Y=-3072 Z=4096}, {X=2048 Y=-3072 Z=1024}, {X=4096 Y=-3072 Z=1024}] Direction=Floor}
     NumZSectors: 6

@@ -4,7 +4,7 @@ rooms: 4
   0 Shore:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=df49b4b4dc04ed5d
-    Buckets: n=4 fnv=c28ced3d048cf169
+    Buckets: n=4 fnv=ce953f63b347d101
     Portals: n=1 fnv=481c4b176dbe51a4
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=4096}, {X=7168 Y=-3072 Z=4096}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 5
@@ -21,7 +21,7 @@ rooms: 4
   1 Lagoon:
     Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=6ef608f82edf9523
-    Buckets: n=4 fnv=92d611ec427939cf
+    Buckets: n=4 fnv=5189dc4f33f56ad0
     Portals: n=1 fnv=3b6f4bf6cdeb18ee
       {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=4096}, {X=1023 Y=0 Z=4096}] Direction=WallNegativeX}
     NumZSectors: 5
@@ -38,7 +38,7 @@ rooms: 4
   2 Beach:
     Info: {X=0 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=df49b4b4dc04ed5d
-    Buckets: n=4 fnv=c28ced3d048cf169
+    Buckets: n=4 fnv=ce953f63b347d101
     Portals: n=1 fnv=37dd280bdc0d3b78
       {AdjoiningRoom=3 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=1024 Z=4096}, {X=7168 Y=-3072 Z=4096}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=1024 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 5
@@ -55,7 +55,7 @@ rooms: 4
   3 Pool:
     Info: {X=6144 Z=10240 YBottom=1024 YTop=-3072}
     Vertices: n=74 fnv=e5759dc8f757c246
-    Buckets: n=4 fnv=6c10c33801ac66e3
+    Buckets: n=4 fnv=17b978ad22fc8ed7
     Portals: n=1 fnv=0afde8b43e948316
       {AdjoiningRoom=2 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=1024 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=4096}, {X=1023 Y=1024 Z=4096}] Direction=WallNegativeX}
     NumZSectors: 5

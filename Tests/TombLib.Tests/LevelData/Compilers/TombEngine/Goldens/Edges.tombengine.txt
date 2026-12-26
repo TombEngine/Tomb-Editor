@@ -7,7 +7,7 @@ rooms: 15
   0 Low:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=113 fnv=65635b28953d0c99
-    Buckets: n=5 fnv=0a771e0db0b2c98f
+    Buckets: n=5 fnv=563509d4a51ecc0c
     Portals: n=1 fnv=a0f04133b89d5ca1
       {AdjoiningRoom=1 Normal={X=0 Y=1 Z=0} Vertices=[{X=6144 Y=-3073 Z=1024}, {X=1024 Y=-3073 Z=1024}, {X=1024 Y=-3073 Z=7168}, {X=6144 Y=-3073 Z=7168}] Direction=Ceiling}
     NumZSectors: 8
@@ -24,7 +24,7 @@ rooms: 15
   1 Upper:
     Info: {X=0 Z=0 YBottom=-3072 YTop=-6144}
     Vertices: n=83 fnv=b7edbd8e93dde705
-    Buckets: n=5 fnv=bd8b54b9c33a4adc
+    Buckets: n=5 fnv=3a6954a6f1458cc4
     Portals: n=3 fnv=5c53306322a51bd7
       {AdjoiningRoom=0 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=-3072 Z=7168}, {X=1024 Y=-3072 Z=7168}, {X=1024 Y=-3072 Z=1024}, {X=6144 Y=-3072 Z=1024}] Direction=Floor}
       {AdjoiningRoom=2 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=-3072 Z=6144}, {X=7168 Y=-6144 Z=6144}, {X=7168 Y=-6144 Z=1024}, {X=7168 Y=-3072 Z=1024}] Direction=WallPositiveX}
@@ -43,7 +43,7 @@ rooms: 15
   2 Side:
     Info: {X=6144 Z=0 YBottom=-3072 YTop=-6144}
     Vertices: n=56 fnv=2a440b1627c804ab
-    Buckets: n=4 fnv=fcc5f9b24e12dcb1
+    Buckets: n=4 fnv=a2cbc9cad0373b42
     Portals: n=1 fnv=3177c18f7dd7a52b
       {AdjoiningRoom=1 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=-3072 Z=1024}, {X=1023 Y=-6144 Z=1024}, {X=1023 Y=-6144 Z=6144}, {X=1023 Y=-3072 Z=6144}] Direction=WallNegativeX}
     NumZSectors: 8
@@ -60,7 +60,7 @@ rooms: 15
   3 Balcony:
     Info: {X=0 Z=6144 YBottom=-3072 YTop=-6144}
     Vertices: n=56 fnv=31950258836e3529
-    Buckets: n=4 fnv=c9e60a15610eae92
+    Buckets: n=4 fnv=4b66fbc12a89c5ac
     Portals: n=1 fnv=68be9a01a1d9500d
       {AdjoiningRoom=1 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-6144 Z=1023}, {X=2048 Y=-6144 Z=1023}, {X=2048 Y=-3072 Z=1023}, {X=5120 Y=-3072 Z=1023}] Direction=WallNegativeZ}
     NumZSectors: 5
@@ -77,7 +77,7 @@ rooms: 15
   4 Center:
     Info: {X=20480 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=98 fnv=a711a0ddee2bd321
-    Buckets: n=4 fnv=1833d2a19fa4f552
+    Buckets: n=4 fnv=19cf36282676b91d
     Portals: n=2 fnv=9e7b84728898ba32
       {AdjoiningRoom=5 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=-3072 Z=6144}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}, {X=7168 Y=0 Z=6144}] Direction=WallPositiveX}
       {AdjoiningRoom=6 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=7168}, {X=7168 Y=-3072 Z=7168}, {X=7168 Y=0 Z=7168}, {X=1024 Y=0 Z=7168}] Direction=WallPositiveZ}
@@ -95,7 +95,7 @@ rooms: 15
   5 Right:
     Info: {X=26624 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=3b637235b4021fe3
-    Buckets: n=4 fnv=e83c23981b518c52
+    Buckets: n=4 fnv=a9b66e17abbb2414
     Portals: n=1 fnv=c4d53ecfde3d418e
       {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=6144}, {X=1023 Y=0 Z=6144}, {X=1023 Y=0 Z=1024}] Direction=WallNegativeX}
     NumZSectors: 8
@@ -112,7 +112,7 @@ rooms: 15
   6 Behind:
     Info: {X=20480 Z=6144 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=2b3e60f3eb7bba81
-    Buckets: n=4 fnv=3c1f1350403c64cd
+    Buckets: n=4 fnv=b4ede5a328755dd0
     Portals: n=1 fnv=2000e2a302468d56
       {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=7168 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=7168 Y=0 Z=1023}] Direction=WallNegativeZ}
     NumZSectors: 5
@@ -129,7 +129,7 @@ rooms: 15
   7 Quicksand:
     Info: {X=0 Z=12288 YBottom=0 YTop=-3072}
     Vertices: n=18 fnv=31556f42b9f72e03
-    Buckets: n=4 fnv=96a7fc0aa56f5c75
+    Buckets: n=4 fnv=cf62bf1c29d3c25b
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4
@@ -145,7 +145,7 @@ rooms: 15
   8 Rain:
     Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
     Vertices: n=18 fnv=b7a7441cbb8526fd
-    Buckets: n=4 fnv=96a7fc0aa56f5c75
+    Buckets: n=4 fnv=cf62bf1c29d3c25b
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4
@@ -161,7 +161,7 @@ rooms: 15
   9 Snow:
     Info: {X=12288 Z=12288 YBottom=0 YTop=-3072}
     Vertices: n=18 fnv=b7a7441cbb8526fd
-    Buckets: n=4 fnv=96a7fc0aa56f5c75
+    Buckets: n=4 fnv=cf62bf1c29d3c25b
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4
@@ -177,7 +177,7 @@ rooms: 15
   10 Skyscraper:
     Info: {X=20480 Z=14336 YBottom=-31744 YTop=-34816}
     Vertices: n=21 fnv=45f46bdf6e6da474
-    Buckets: n=4 fnv=faef34219a46187a
+    Buckets: n=4 fnv=343fa795a3d4b6f9
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4
@@ -193,7 +193,7 @@ rooms: 15
   11 Steep:
     Info: {X=28672 Z=14336 YBottom=0 YTop=-35328}
     Vertices: n=35 fnv=20556772972a32ca
-    Buckets: n=5 fnv=bd784a2ac1da56bb
+    Buckets: n=5 fnv=2dce4177994f86e1
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 6
@@ -209,7 +209,7 @@ rooms: 15
   12 Long:
     Info: {X=0 Z=20480 YBottom=0 YTop=-3072}
     Vertices: n=132 fnv=753697602d878eab
-    Buckets: n=4 fnv=8999b8d96e6a85be
+    Buckets: n=4 fnv=625b0df0a7153446
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 3
     NumXSectors: 34
@@ -225,7 +225,7 @@ rooms: 15
   13 Outside:
     Info: {X=-2048 Z=26624 YBottom=0 YTop=-3072}
     Vertices: n=18 fnv=b7a7441cbb8526fd
-    Buckets: n=4 fnv=96a7fc0aa56f5c75
+    Buckets: n=4 fnv=cf62bf1c29d3c25b
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 4
@@ -241,7 +241,7 @@ rooms: 15
   14 Triggers:
     Info: {X=8192 Z=26624 YBottom=0 YTop=-3072}
     Vertices: n=42 fnv=c0b4a0a6e33556dd
-    Buckets: n=4 fnv=123ddc97d0920c25
+    Buckets: n=4 fnv=27442028761b46cd
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 4
     NumXSectors: 8

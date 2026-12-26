@@ -87,7 +87,7 @@ rooms: 103
   36 split floor:
     n=15 fnv=adb8f862dac888a9
   37 split ceiling:
-    n=15 fnv=838b2fd99b7e3f76
+    n=15 fnv=562f134bc6c7e126
   38 targets:
     n=15 fnv=46a1447c4f44311e
   39 trigger type Trigger:
@@ -273,95 +273,95 @@ warnings: 3
   1 of the 6 selected sounds are left out of the level, because none of their samples were found: #11 COMPILE_TONE. Check the sound sample folders in the level settings.
 rooms: 45
   0 0 None 0:
-    n=17 fnv=fd797fd6e7cf7921
+    n=17 fnv=11859424212bcb15
   1 0 below:
-    n=16 fnv=6b2da86a8def48b4
+    n=16 fnv=63ead6679590068b
   2 1 Reflection 2:
-    n=18 fnv=3441b943ad291b55
+    n=18 fnv=d1cbd93a22fd3146
   3 1 below:
-    n=16 fnv=47ea0d861f197854
+    n=16 fnv=3ad0723159abf927
   4 2 Glow 2:
-    n=18 fnv=bfb1e2e868eb9636
+    n=18 fnv=efd37e11611390a3
   5 2 below:
-    n=16 fnv=5d74b517fdf05aa5
+    n=16 fnv=cbac8f97717f7f40
   6 3 Glow 2:
-    n=18 fnv=9febb772f3b28d86
+    n=18 fnv=00c860c49cf2938f
   7 3 below:
-    n=16 fnv=4708224f24ec47e6
+    n=16 fnv=830726df8a14e22d
   8 4 Glow 3:
-    n=18 fnv=86ad4bd38ac140af
+    n=18 fnv=4e81c2ee9bedbcec
   9 4 below:
-    n=16 fnv=c6cbff4cbcdd4e72
+    n=16 fnv=47b77f515d0fc4e1
   10 5 Movement 1:
-    n=18 fnv=f15bf7e645b826e6
+    n=18 fnv=305818c41026b7b1
   11 5 below:
-    n=16 fnv=17cc83f152a03abe
+    n=16 fnv=965821b22db6093d
   12 6 Movement 1:
-    n=18 fnv=b5c1d8fd8b488184
+    n=18 fnv=866176e92e65f04d
   13 6 below:
-    n=16 fnv=2b20829aa2873ad7
+    n=16 fnv=8fbf43dd79bec4fe
   14 7 Movement 3:
-    n=18 fnv=8f3254a82f282ee3
+    n=18 fnv=0ba2f0fc8f5501f4
   15 7 below:
-    n=16 fnv=381f666746738aed
+    n=16 fnv=5d60b841f8e7a9d4
   16 8 GlowAndMovement 2:
-    n=18 fnv=b7ad76d53f28c89f
+    n=18 fnv=7178e5897f55f142
   17 8 below:
-    n=16 fnv=45b7f173afbe6527
+    n=16 fnv=a5327bcb47baa1bc
   18 9 GlowAndMovement 2:
-    n=18 fnv=7b43ba48d957855d
+    n=18 fnv=cc15f2f13cc3dc74
   19 9 below:
-    n=16 fnv=950855097197df96
+    n=16 fnv=2264da74f667854f
   20 10 Mist 2:
-    n=18 fnv=c8b941d0ae5e28ee
+    n=18 fnv=ac1b9feb50a8d92d
   21 10 below:
-    n=16 fnv=6eb59c9af026d71f
+    n=16 fnv=293ccef2d75fdb0e
   22 11 Default 1:
-    n=17 fnv=d3aee970943a46ce
+    n=17 fnv=a4dff097d38821a4
   23 11 below:
-    n=16 fnv=19dda56a03d40319
+    n=16 fnv=160335c3ab066fd6
   24 faces Normal:
-    n=15 fnv=976879cd74a7676b
+    n=15 fnv=a4604739f8d847db
   25 faces AlphaTest:
-    n=15 fnv=f980d16c5f132986
+    n=15 fnv=0299903a09d1c058
   26 faces Additive:
-    n=15 fnv=782855a594213399
+    n=15 fnv=8627fbf9e2c0b613
   27 faces Distortion:
-    n=15 fnv=05affa745f7a41d0
+    n=15 fnv=2ad639bf40545b50
   28 faces NoZTest:
-    n=15 fnv=031786f44254683a
+    n=15 fnv=3d602eed170ad2a2
   29 faces Subtract:
-    n=15 fnv=18bec9a143bed669
+    n=15 fnv=c558703a2f64474b
   30 faces Wireframe:
-    n=15 fnv=5fdaeff5785cef10
+    n=15 fnv=4cf6cbfb6760daad
   31 faces Exclude:
-    n=15 fnv=7898ba8a69a494a9
+    n=15 fnv=5e89770f43ee5788
   32 faces Screen:
-    n=15 fnv=b14527f0356a75d8
+    n=15 fnv=7f559e7a78f692b6
   33 faces Lighten:
-    n=15 fnv=510307039c63568a
+    n=15 fnv=9d3b10e2e5575a4e
   34 faces AlphaBlend:
-    n=15 fnv=119206dbd68f4ea1
+    n=15 fnv=399cba1d03fa06bd
   35 faces with two sides:
-    n=15 fnv=a4830b7e5e62d8a9
+    n=15 fnv=7b7a640636ee9c4e
   36 merged mesh, plain:
-    n=15 fnv=5dd8f5545b87cae0
+    n=15 fnv=3dc5df8b57773a9a
   37 merged mesh, shades as effect:
-    n=15 fnv=d5802d2297733457
+    n=15 fnv=ba57cf6fbb4875a5
   38 merged mesh, tint as ambient:
-    n=15 fnv=dca3b22391f4b5ef
+    n=15 fnv=eec56f5d97b80755
   39 merged mesh, clear shades:
-    n=15 fnv=be37704be695d9c6
+    n=15 fnv=d5da9a05bb48fa50
   40 colored moveable:
-    n=15 fnv=78f57227f0238430
+    n=15 fnv=1a3ddd857ca5af45
   41 sprites:
-    n=15 fnv=f80eb315a2dda0d9
+    n=15 fnv=d9c578ae58576eac
   42 flip:
-    n=15 fnv=d30e91581aa9443b
+    n=15 fnv=75da3ddc022434d0
   43 flipped:
-    n=15 fnv=40fe856f212d25d4
+    n=15 fnv=ab77d7730756709b
   44 cameras:
-    n=15 fnv=8704257121a6df75
+    n=15 fnv=4177d34cec35f310
 floor data: 0 words
 animated textures: bytes=7144 fnv=fbffaff223d3e0c2
 meshes: n=14 fnv=eebc5c60c716186b

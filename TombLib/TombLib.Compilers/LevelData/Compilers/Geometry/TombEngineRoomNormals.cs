@@ -16,11 +16,23 @@ internal sealed class TombEngineRoomNormals
     // The cosine of about 95 degrees. Faces at a portal with a larger angle between them keep an edge.
     private const float SmoothedPortalCosine = -0.1f;
 
+    // The faces with a texture on both sides, each with its back.
+    private readonly List<(TombEnginePolygon Front, TombEnginePolygon Back)> _backFaces = [];
+
     /// <summary>
     /// Gets the faces that the normal of a vertex is averaged over, for the vertices where they are more than the faces that share it. They are filled while
     /// the rooms are built.
     /// </summary>
     public Dictionary<TombEngineVertex, List<NormalHelper>> SmoothedFaces { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Adds the back of a face, which has the same vertices. It takes its normals from the front, because the normals of its vertices are those of one side
+    /// only.
+    /// </summary>
+    /// <param name="front">The face.</param>
+    /// <param name="back">Its back.</param>
+    public void AddBackFace(TombEnginePolygon front, TombEnginePolygon back)
+        => _backFaces.Add((front, back));
 
     /// <summary>Gives the corners of the faces their normals, tangents and binormals. The faces must have their texture coordinates.</summary>
     /// <param name="rooms">The rooms of the level.</param>
@@ -37,6 +49,9 @@ internal sealed class TombEngineRoomNormals
             foreach (List<Corner> cluster in ClustersOf(corners))
                 AssignAtPortal(cluster);
         }
+
+        foreach ((TombEnginePolygon front, TombEnginePolygon back) in _backFaces)
+            AssignBack(front, back);
     }
 
     private static void SetTangents(TombEngineRoom room)
@@ -158,6 +173,22 @@ internal sealed class TombEngineRoomNormals
 
         foreach (Corner corner in cluster)
             SetCorner(corner, normal);
+    }
+
+    // Turns the normals of a face around for its back. The texture lies on the same place of both, so its directions are the same.
+    private static void AssignBack(TombEnginePolygon front, TombEnginePolygon back)
+    {
+        back.Tangent = front.Tangent;
+        back.Binormal = front.Binormal;
+
+        for (int i = 0; i < back.Indices.Count; i++)
+        {
+            int frontCorner = front.Indices.IndexOf(back.Indices[i]);
+
+            back.Normals[i] = -front.Normals[frontCorner];
+            back.Tangents[i] = front.Tangents[frontCorner];
+            back.Binormals[i] = front.Binormals[frontCorner];
+        }
     }
 
     private static void SetCorner(Corner corner, Vector3 normal)

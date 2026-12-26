@@ -24,17 +24,20 @@ internal sealed class TombEngineRoomMesh
     private readonly Room _room;
     private readonly LevelSettings _settings;
     private readonly TombEngineRoomTextures _textures;
+    private readonly TombEngineRoomNormals _normals;
     private readonly IProgressReporter _progressReporter;
 
     /// <summary>Initializes a new instance of the <see cref="TombEngineRoomMesh"/> class, without vertices and faces.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
     /// <param name="textures">Receives the textures of the faces.</param>
+    /// <param name="normals">Receives what the normals of the faces need, beside the faces themselves.</param>
     /// <param name="progressReporter">Receives the warnings.</param>
-    public TombEngineRoomMesh(Room room, TombEngineRoomTextures textures, IProgressReporter progressReporter)
+    public TombEngineRoomMesh(Room room, TombEngineRoomTextures textures, TombEngineRoomNormals normals, IProgressReporter progressReporter)
     {
         _room = room;
         _settings = room.Level.Settings;
         _textures = textures;
+        _normals = normals;
         _progressReporter = progressReporter;
     }
 
@@ -61,10 +64,10 @@ internal sealed class TombEngineRoomMesh
             BlendMode blendMode = _textures.BlendModeOf(face.Texture);
             int material = _textures.MaterialOf(face.Texture.Texture);
 
-            AddFace(vertices, _textures.Add(face.FrontTexture, isTriangle, blendMode), blendMode, material);
+            TombEnginePolygon front = AddFace(vertices, _textures.Add(face.FrontTexture, isTriangle, blendMode), blendMode, material);
 
             if (face.Texture.DoubleSided)
-                AddBackFace(vertices, _textures.Add(face.BackTexture, isTriangle, blendMode), blendMode, material);
+                AddBackFace(front, vertices, _textures.Add(face.BackTexture, isTriangle, blendMode), blendMode, material);
         }
     }
 
@@ -81,8 +84,7 @@ internal sealed class TombEngineRoomMesh
     }
 
     /// <summary>Adds the imported geometry.</summary>
-    /// <param name="smoothedFaces">Receives the faces that the normal of a vertex is averaged over, where they are more than the faces that share it.</param>
-    public void AddImportedGeometry(Dictionary<TombEngineVertex, List<NormalHelper>> smoothedFaces)
+    public void AddImportedGeometry()
     {
         var importedVertices = new TombEngineImportedGeometryVertices(Vertices);
 
@@ -105,7 +107,7 @@ internal sealed class TombEngineRoomMesh
             }
 
             if (!geometry.SharpEdges)
-                importedVertices.SmoothAcrossColors(firstVertex, smoothedFaces);
+                importedVertices.SmoothAcrossColors(firstVertex, _normals.SmoothedFaces);
         }
     }
 
@@ -131,13 +133,12 @@ internal sealed class TombEngineRoomMesh
             });
         }
 
-        foreach (WadPolygon polygon in mesh.Polys)
-            AddMergedPolygon(polygon, firstVertex, isBack: false);
+        List<TombEnginePolygon> fronts = mesh.Polys.ConvertAll(polygon => AddMergedPolygon(polygon, firstVertex));
 
-        foreach (WadPolygon polygon in mesh.Polys)
+        for (int i = 0; i < fronts.Count; i++)
         {
-            if (polygon.Texture.DoubleSided)
-                AddMergedPolygon(polygon, firstVertex, isBack: true);
+            if (mesh.Polys[i].Texture.DoubleSided)
+                AddMergedPolygon(mesh.Polys[i], firstVertex, fronts[i]);
         }
     }
 
@@ -174,7 +175,8 @@ internal sealed class TombEngineRoomMesh
         return (Math.Max(attributes.Glow, 0) / 64.0f, Math.Max(attributes.Move, 0) / 64.0f);
     }
 
-    private void AddMergedPolygon(WadPolygon polygon, int firstVertex, bool isBack)
+    // Adds a polygon of a merged static mesh, or its back when the front is given.
+    private TombEnginePolygon AddMergedPolygon(WadPolygon polygon, int firstVertex, TombEnginePolygon? front = null)
     {
         TextureArea texture = polygon.Texture;
         texture.ClampToBounds();
@@ -183,16 +185,15 @@ internal sealed class TombEngineRoomMesh
             ? [polygon.Index0 + firstVertex, polygon.Index1 + firstVertex, polygon.Index2 + firstVertex]
             : [polygon.Index0 + firstVertex, polygon.Index1 + firstVertex, polygon.Index2 + firstVertex, polygon.Index3 + firstVertex];
 
-        if (isBack)
+        if (front is not null)
             texture.Mirror(polygon.IsTriangle);
 
         BlendMode blendMode = _textures.BlendModeOf(texture);
         int material = _textures.MaterialOf(texture.Texture);
 
-        if (isBack)
-            AddBackFace(vertices, _textures.AddMerged(BackOf(polygon, vertices), texture, blendMode), blendMode, material);
-        else
-            AddFace(vertices, _textures.AddMerged(polygon, texture, blendMode), blendMode, material);
+        return front is null
+            ? AddFace(vertices, _textures.AddMerged(polygon, texture, blendMode), blendMode, material)
+            : AddBackFace(front, vertices, _textures.AddMerged(BackOf(polygon, vertices), texture, blendMode), blendMode, material);
     }
 
     // The back of a polygon needs another texture info than its front, so it stands for itself with its corners in the room.
@@ -291,18 +292,27 @@ internal sealed class TombEngineRoomMesh
         => LevelCompilerTombEngine.NormalizeColorRange(MergedGeometryLight.Sum(_room, position, normal, forImportedGeometry, ambientColor * 128)) * (1.0f / 128.0f);
 
     // Adds a face that counts for the normals of its vertices.
-    private void AddFace(int[] vertices, FaceTexture texture, BlendMode blendMode, int material)
+    private TombEnginePolygon AddFace(int[] vertices, FaceTexture texture, BlendMode blendMode, int material)
     {
         TombEnginePolygon polygon = PolygonOf(vertices, texture, blendMode, material);
         Polygons.Add(polygon);
 
         foreach (int index in vertices)
             Vertices[index].NormalHelpers.Add(new NormalHelper(polygon));
+
+        return polygon;
     }
 
-    // Adds the back of a face, with the vertices of its front. Its normal is the opposite of that of the front, so it does not count for theirs.
-    private void AddBackFace(int[] frontVertices, FaceTexture texture, BlendMode blendMode, int material)
-        => Polygons.Add(PolygonOf([.. Enumerable.Reverse(frontVertices)], texture, blendMode, material));
+    // Adds the back of a face, with the vertices of its front. It does not count for their normals: it would cancel the front out.
+    private TombEnginePolygon AddBackFace(TombEnginePolygon front, int[] frontVertices, FaceTexture texture, BlendMode blendMode, int material)
+    {
+        TombEnginePolygon back = PolygonOf([.. Enumerable.Reverse(frontVertices)], texture, blendMode, material);
+
+        Polygons.Add(back);
+        _normals.AddBackFace(front, back);
+
+        return back;
+    }
 
     private TombEnginePolygon PolygonOf(int[] vertices, FaceTexture texture, BlendMode blendMode, int material)
         => vertices.Length == 3
