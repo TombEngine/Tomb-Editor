@@ -7,7 +7,7 @@ namespace TombEditor.Commands.Lights;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An edit pushes the undo instances of the editor (one step for a command run) and relights through the editor (<see cref="Editor.UpdateRoomLighting"/>), which bakes the lights at once in the
+/// An edit pushes the undo instances of the editor (one step for a command run) and relights through <see cref="Lighting.ILevelLighting.UpdateRoom"/>, which bakes the lights at once in the
 /// Lighting mode and marks the rooms otherwise; <see cref="Relight"/> bakes them whatever the mode.
 /// </para>
 /// <para>

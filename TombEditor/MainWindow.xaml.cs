@@ -504,9 +504,8 @@ internal partial class MainWindow : Window, IShellCommands
         _messages.Stop(this);
         _shellAttachment.Dispose();
 
-        // Each view listens for the changes of the editor since it was made or attached;
-        // Cleanup() stops that and releases ViewModels. Without this the Editor leaks event
-        // handlers across MainWindow lifetimes (and ViewModels go on receiving events).
+        // Each view hears messages since it was made or attached; Cleanup() stops that and releases
+        // the view models, which would go on receiving messages otherwise.
         roomsView?.Cleanup();
         roomOptionsView?.Cleanup();
         sectorOptionsView?.Cleanup();
