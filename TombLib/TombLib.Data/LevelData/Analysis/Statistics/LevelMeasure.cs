@@ -55,5 +55,20 @@ public enum LevelMeasure
     Lights,
 
     /// <summary>The triggers that play music or a sound track.</summary>
-    AudioTriggers
+    AudioTriggers,
+
+    /// <summary>The triggers that show a fixed camera.</summary>
+    FixedCameras,
+
+    /// <summary>The flyby sequences.</summary>
+    Flybys,
+
+    /// <summary>The enemies.</summary>
+    Enemies,
+
+    /// <summary>The weapons, the ammunition, the medipacks and the other items to pick up, without keys and puzzle items.</summary>
+    Supplies,
+
+    /// <summary>The secrets.</summary>
+    Secrets
 }

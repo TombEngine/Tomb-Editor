@@ -33,6 +33,11 @@ public static class LevelStyleText
         LevelMeasure.TextureBreaks => "Percent of the edges between two textured faces of a room, floor to floor, ceiling to ceiling or wall to wall, where the picture does not run on.",
         LevelMeasure.Lights => "Lights for 100 floor sectors.",
         LevelMeasure.AudioTriggers => "Triggers that play an audio track, in the whole level. Sounds that a volume or a script plays are not counted.",
+        LevelMeasure.FixedCameras => "Triggers that show a fixed camera, in the whole level.",
+        LevelMeasure.Flybys => "Flyby sequences, in the whole level.",
+        LevelMeasure.Enemies => "Enemies, in the whole level.",
+        LevelMeasure.Supplies => "Weapons, ammunition, medipacks and other items to pick up, in the whole level, without keys and puzzle items.",
+        LevelMeasure.Secrets => "Secrets, in the whole level.",
         _ => throw new ArgumentOutOfRangeException(nameof(measure), measure, "The measure has no words.")
     };
 
@@ -52,7 +57,7 @@ public static class LevelStyleText
         if (level.Rooms < FewRooms)
         {
             text += $" The numbers come from few rooms ({level.Rooms}), so one room moves them a lot. The size, the headroom, the steps and the level pieces already tell something, the shares and the numbers "
-                + "of the whole level (largestRoom, texturePieces, audioTriggers) only when more is built.";
+                + "of the whole level (largestRoom, texturePieces and the counts from audioTriggers on) only when more is built.";
         }
 
         return text;

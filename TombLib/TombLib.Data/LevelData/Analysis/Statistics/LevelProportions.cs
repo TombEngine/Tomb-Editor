@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis.Flybys;
+using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Analysis.Texturing;
 using TombLib.LevelData.SectorEnums;
@@ -74,7 +76,12 @@ public static class LevelProportions
             TexturePieces(faces),
             TextureBreaks(faces),
             Lights(level, space, floors, places.All.Count),
-            AudioTriggers(space)
+            Count(LevelMeasure.AudioTriggers, space, static room => TriggersOf(room, TriggerTargetType.PlayAudio).Count()),
+            Count(LevelMeasure.FixedCameras, space, static room => TriggersOf(room, TriggerTargetType.Camera).Count()),
+            Whole(LevelMeasure.Flybys, space, FlybySequences.Of(level).Count),
+            Count(LevelMeasure.Enemies, space, room => CountOf(room, level.Settings.GameVersion, PlaceableCategory.Enemy)),
+            Count(LevelMeasure.Supplies, space, room => CountOf(room, level.Settings.GameVersion, PlaceableCategory.Pickup)),
+            Whole(LevelMeasure.Secrets, space, SecretsOf(space).Distinct().Count())
         ]);
     }
 
@@ -191,12 +198,22 @@ public static class LevelProportions
             [.. floors.Select(floor => new RoomNumber(floor.Key, Percent(lights[floor.Key], floor.Count()) ?? 0.0, floor.Count()))]);
     }
 
-    private static LevelNumber AudioTriggers(LevelSpace space)
-    {
-        int triggers = space.Rooms.Sum(static room => room.Triggers.Count(static trigger => trigger.TargetType == TriggerTargetType.PlayAudio));
+    // A count over all rooms. No single room makes it large or small, so none is named.
+    private static LevelNumber Count(LevelMeasure measure, LevelSpace space, Func<Room, int> countOf)
+        => Whole(measure, space, space.Rooms.Sum(countOf));
 
-        return new LevelNumber(LevelMeasure.AudioTriggers, space.Rooms.Count == 0 ? null : triggers, []);
-    }
+    private static LevelNumber Whole(LevelMeasure measure, LevelSpace space, int count)
+        => new(measure, space.Rooms.Count == 0 ? null : count, []);
+
+    private static IEnumerable<TriggerInstance> TriggersOf(Room room, TriggerTargetType target)
+        => room.Triggers.Where(trigger => trigger.TargetType == target);
+
+    private static int CountOf(Room room, TRVersion.Game game, PlaceableCategory category)
+        => room.Objects.OfType<MoveableInstance>().Count(moveable => PlaceableCategories.OfMoveable(game, moveable.WadObjectId.TypeId) == category);
+
+    // Several triggers can find one secret, which its number tells.
+    private static IEnumerable<ushort> SecretsOf(LevelSpace space)
+        => space.Rooms.SelectMany(static room => TriggersOf(room, TriggerTargetType.Secret)).Select(static trigger => trigger.Target).OfType<TriggerParameterUshort>().Select(static secret => secret.Key);
 
     private static double? Percent(int part, int whole)
         => whole == 0 ? null : Math.Round(100.0 * part / whole, 1);

@@ -85,6 +85,31 @@
       "lowest": 5,
       "middle": 9,
       "highest": 24
+    },
+    "fixedCameras": {
+      "lowest": 0,
+      "middle": 5,
+      "highest": 9
+    },
+    "flybys": {
+      "lowest": 0,
+      "middle": 2,
+      "highest": 6
+    },
+    "enemies": {
+      "lowest": 13,
+      "middle": 20,
+      "highest": 26
+    },
+    "supplies": {
+      "lowest": 20,
+      "middle": 30.5,
+      "highest": 36
+    },
+    "secrets": {
+      "lowest": 0,
+      "middle": 3,
+      "highest": 5
     }
   }
 }

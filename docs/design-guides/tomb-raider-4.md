@@ -56,6 +56,11 @@ under the same names, and names the rooms to look at.
 | `textureBreaks` | Edges of faces where the picture does not run on, percent | 12.8 | 14.4 | 22.6 |
 | `lights` | Lights for 100 floor sectors | 19.1 | 26.4 | 46.5 |
 | `audioTriggers` | Triggers that play an audio track | 5 | 9 | 24 |
+| `fixedCameras` | Triggers that show a fixed camera | 0 | 5 | 9 |
+| `flybys` | Flyby sequences | 0 | 2 | 6 |
+| `enemies` | Enemies | 13 | 20 | 26 |
+| `supplies` | Weapons, ammunition, medipacks and other items, without keys | 20 | 30.5 | 36 |
+| `secrets` | Secrets | 0 | 3 | 5 |
 
 So a level is many small rooms, packed close: they lie over, under and around each other, and all of Cleopal fits into
 49 by 49 sectors. When a hall looks small in the plan, it is probably right.

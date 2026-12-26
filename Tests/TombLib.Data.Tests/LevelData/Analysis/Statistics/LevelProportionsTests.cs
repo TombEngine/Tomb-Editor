@@ -4,6 +4,7 @@ using TombLib.LevelData.Analysis.Statistics;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombLib.Data.Tests.LevelData.Analysis.Statistics;
 
@@ -29,7 +30,8 @@ public class LevelProportionsTests
         AssertValues(numbers,
             (LevelMeasure.UsualRoom, 30), (LevelMeasure.LargeRooms, 0), (LevelMeasure.LargestRoom, 30), (LevelMeasure.NarrowPlaces, 0), (LevelMeasure.WidePlaces, 0), (LevelMeasure.NarrowHeadroom, null),
             (LevelMeasure.OpenHeadroom, 10), (LevelMeasure.LongestWall, 6), (LevelMeasure.FloorSteps, 0), (LevelMeasure.CeilingSteps, 0), (LevelMeasure.LevelFloor, 30), (LevelMeasure.LevelCeiling, 30),
-            (LevelMeasure.Platforms, 0), (LevelMeasure.TexturePieces, null), (LevelMeasure.TextureBreaks, null), (LevelMeasure.Lights, 0), (LevelMeasure.AudioTriggers, 0));
+            (LevelMeasure.Platforms, 0), (LevelMeasure.TexturePieces, null), (LevelMeasure.TextureBreaks, null), (LevelMeasure.Lights, 0), (LevelMeasure.AudioTriggers, 0),
+            (LevelMeasure.FixedCameras, 0), (LevelMeasure.Flybys, 0), (LevelMeasure.Enemies, 0), (LevelMeasure.Supplies, 0), (LevelMeasure.Secrets, 0));
     }
 
     [TestMethod]
@@ -136,6 +138,35 @@ public class LevelProportionsTests
         room.Add(new TriggerInstance(new RectangleInt2(4, 1, 4, 1)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0) });
 
         AssertValues(LevelProportions.Measure(builder.Build()), (LevelMeasure.Lights, 5), (LevelMeasure.AudioTriggers, 1));
+    }
+
+    [TestMethod]
+    public void CamerasEnemiesSuppliesAndSecretsCountOverTheWholeLevel()
+    {
+        const uint skeleton = 35;
+        const uint smallMedipack = 369;
+        const uint keyItem = 203;
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder room = builder.AddRoom("Room", 8, 8);
+        CameraInstance camera = room.Add(new CameraInstance());
+
+        room.Add(Moveable(skeleton));
+        room.Add(Moveable(smallMedipack));
+        room.Add(Moveable(smallMedipack));
+        room.Add(Moveable(keyItem));
+        room.Add(new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.Camera, Target = camera });
+
+        // Two cameras of one sequence are one flyby.
+        room.Add(new FlybyCameraInstance { Sequence = 3, Number = 0 });
+        room.Add(new FlybyCameraInstance { Sequence = 3, Number = 1 });
+
+        // The first secret has two triggers, one for each way to it.
+        foreach ((int x, ushort number) in new[] { (2, (ushort)0), (3, (ushort)0), (4, (ushort)1) })
+            room.Add(new TriggerInstance(new RectangleInt2(x, 1, x, 1)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(number) });
+
+        AssertValues(LevelProportions.Measure(builder.Build()), (LevelMeasure.FixedCameras, 1), (LevelMeasure.Flybys, 1), (LevelMeasure.Enemies, 1), (LevelMeasure.Supplies, 2), (LevelMeasure.Secrets, 2));
+
+        static MoveableInstance Moveable(uint id) => new() { WadObjectId = new WadMoveableId(id) };
     }
 
     [TestMethod]
