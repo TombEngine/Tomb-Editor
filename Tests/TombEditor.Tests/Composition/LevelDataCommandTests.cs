@@ -490,6 +490,16 @@ public class LevelDataCommandTests
             Assert.AreEqual(0, sound.Samples);
             Assert.IsNull(sound.SamplesFound, "A sound without samples has no count of found samples.");
 
+            Assert.AreEqual((100, 10, 100, null), (sound.Volume, sound.Range, sound.Chance, sound.Note), "The values of a new sound.");
+            Assert.IsTrue(before.Sounds.All(static entry => entry.Volume is null && entry.Range is null && entry.Chance is null && entry.Note is null));
+
+            rig.Editor.Level.Settings.SoundCatalogs[catalog].Sounds.SoundInfos.Single().Chance = 60;
+
+            SoundEntry uncertain = ListSounds(rig, Json(new { catalog })).Sounds.Single();
+
+            Assert.AreEqual(60, uncertain.Chance);
+            StringAssert.Contains(uncertain.Note, "TombEngine plays the sound in about 60 of 100 calls");
+
             CollectionAssert.AreEqual(new[] { 42 }, ListSounds(rig, Json(new { name = "new_" })).Sounds.Select(static entry => entry.Id).ToArray(), "The name filter ignores case.");
             CollectionAssert.AreEqual(new[] { 3, 7 }, ListSounds(rig, Json(new { selectedOnly = true })).Sounds.Select(static entry => entry.Id).ToArray());
 

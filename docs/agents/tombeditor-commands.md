@@ -9311,7 +9311,7 @@ Removes a sound catalog by its index, checked with the fingerprint of levelSetti
 
 **List sounds**. Query: it reads and never asks.
 
-Lists the sounds of the level as the sound list of the level settings window shows them, by id: every sound of the loaded sound catalogs once (from the first catalog that holds its id) and the selected sounds that no catalog holds. Each with its id (the soundId of objects.edit and the ids of selectSounds and deselectSounds of levelSettings.edit), its name (the soundName of objects.edit), the index of its catalog, whether it is selected for the compiler, and how many of its sample files are found. Filtered by a part of the name, a catalog and selected only, and paged (offset and limit, 50 by default, at most 200). Answers the page, the total and the numbers of sounds in the catalogs and selected, with a fingerprint of its values. Changes nothing.
+Lists the sounds of the level as the sound list of the level settings window shows them, by id: every sound of the loaded sound catalogs once (from the first catalog that holds its id) and the selected sounds that no catalog holds. Each with its id (the soundId of objects.edit and the ids of selectSounds and deselectSounds of levelSettings.edit), its name (the soundName of objects.edit), the index of its catalog, whether it is selected for the compiler, how many of its sample files are found, and its volume, range and chance as SoundTool shows them. A sound with a chance below 100 stays silent in some calls, which its note says: choose another one where a sound has to be heard. Filtered by a part of the name, a catalog and selected only, and paged (offset and limit, 50 by default, at most 200). Answers the page, the total and the numbers of sounds in the catalogs and selected, with a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -9334,6 +9334,10 @@ Lists the sounds of the level as the sound list of the level settings window sho
 | `sounds[].selected` | boolean | Whether the sound is selected, so the compiler includes it in the level; select and deselect sounds with levelSettings.edit. |
 | `sounds[].samples` | integer | The number of sample files (wav) that the catalog names for the sound; 0 for a sound that no catalog holds. |
 | `sounds[].samplesFound` | integer or null | The number of those sample files that are found in the sound folders of the level settings; 0 means that none is found. Null when the game version takes its samples from MAIN.SFX (TR2 and TR3) or the catalog names none. |
+| `sounds[].volume` | integer or null | The volume of the sound as SoundTool shows it, in percent of the full volume. Null for a sound that no catalog holds. |
+| `sounds[].range` | integer or null | The range as SoundTool shows it: the distance at which the sound fades out, in sectors of 1024 units. Null for a sound that no catalog holds. |
+| `sounds[].chance` | integer or null | The chance as SoundTool shows it: how often the sound plays when the game, a trigger or a script calls for it, in percent. Null for a sound that no catalog holds. |
+| `sounds[].note` | string or null | How many calls the engine of the level leaves silent because of the chance of the sound; left out when it plays every call. |
 | `total` | integer | The number of sounds that match the filters, on all pages. |
 | `offset` | integer | The position of the first sound of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching sounds after this page; ask again with a larger offset to read them. |
