@@ -186,14 +186,14 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 Only the preview changes, never the compiled level. What the engines do, with the places in their sources, is in [light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md).
 In this order:
 
-**The fade of the light at portals.** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms share
-at a portal (`PortalShadeMatcher`), so the game fades from one room to the other, and the 3D view shows a hard edge. The blend is 3/4 of the room with the lower number and 1/4 of the
-other one, not a mean; it stays, because a change would alter existing levels, and the view shows the same.
+**The fade of the light at portals (built).** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms
+share at a portal (`PortalShadeMatcher`), so the game fades from one room to the other. The blend is 3/4 of the room with the lower number and 1/4 of the other one, not a mean; it stays,
+because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
-- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
-  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
-  blends twice.
-- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
+- `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
+  (`RoomGeometry.VertexColors`) stay as they are, or the compiler would blend twice.
+- A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
+- **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
 - **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
   share a texture. That can move the cut, and is known only after packing.

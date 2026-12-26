@@ -10,6 +10,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -46,6 +47,8 @@ public sealed class LevelRenderer : IDisposable
     private readonly SectorTextureDefault _sectorTextures = new() { HideHiddenRooms = false };
     private readonly SectorTextureGetDelegate _getSectorTexture;
     private float _maxTexCoordSpan;
+    // The light of the rooms as the compiler blends it at portals, in the lighting view.
+    private PortalLight? _portalLight;
 
     private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind);
     // Moveables / statics / imported geometry pass.
@@ -340,6 +343,9 @@ public sealed class LevelRenderer : IDisposable
                 _maxTexCoordSpan = maxTexCoordSpan;
                 DropRoomMeshes();
             }
+
+            if (scene.DrawKind == RenderScene.RoomDrawKind.Lighting)
+                UpdatePortalLight(scene.Level, visibleRooms);
 
             UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.DrawKind == RenderScene.RoomDrawKind.Geometry ? scene.SelectionArrow : null);
 
@@ -721,6 +727,24 @@ public sealed class LevelRenderer : IDisposable
         return mesh;
     }
 
+    // The light of a room changes the edges of the rooms beyond its portals, whose meshes were not called old.
+    private void UpdatePortalLight(Level level, ReadOnlySpan<Room> visibleRooms)
+    {
+        if (_portalLight is null || !_portalLight.IsOf(level))
+        {
+            _portalLight = PortalLight.For(level);
+
+            foreach (var key in _roomMeshes.Keys)
+                InvalidateRoomMesh(key.Room, RenderScene.RoomDrawKind.Lighting);
+        }
+
+        foreach (Room room in visibleRooms)
+        {
+            if (_portalLight.Refresh(room))
+                InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+        }
+    }
+
     // Keep references so edits to heights and handles are visible without rebuilding the list.
     internal ReadOnlySpan<GhostBlockInstance> GetGhostBlocks(Room room)
     {
@@ -766,6 +790,7 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidateRoomTextures(Room room)
     {
         _atlas?.InvalidateRoom(room);
+        _portalLight?.Invalidate(room);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
@@ -789,13 +814,21 @@ public sealed class LevelRenderer : IDisposable
         if (ReferenceEquals(room, _selectionMaskRoom))
             _selectionMaskRegion = null;
 
+        _portalLight?.Invalidate(room);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Geometry);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
     /// <summary>Only the lighting mesh stores the baked vertex colors.</summary>
-    internal void InvalidateRoomLighting(Room room) => InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+    internal void InvalidateRoomLighting(Room room)
+    {
+        _portalLight?.InvalidateLight(room);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+    }
+
+    /// <summary>Refreshes the light at the portals of a room after one of them changed. The faces of the room stay as they are.</summary>
+    internal void InvalidatePortals(Room room) => _portalLight?.Invalidate(room);
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
@@ -808,6 +841,7 @@ public sealed class LevelRenderer : IDisposable
     {
         _sprites?.ClearDisplayedSprites();
         DropRoomMeshes();
+        _portalLight = null;
         _atlas?.Dispose();
         _atlas = null;
         _atlasLevel = null;
@@ -897,6 +931,7 @@ public sealed class LevelRenderer : IDisposable
 
         // Preserve the extended lighting range in the same packed vertex format.
         float colorScale = lighting ? 128.0f : 255.0f;
+        IReadOnlyList<Vector3> colors = lighting && _portalLight is not null ? _portalLight.GetColors(room) : geom.VertexColors;
 
         SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
@@ -949,9 +984,9 @@ public sealed class LevelRenderer : IDisposable
 
                 if (lighting)
                 {
-                    c0 = geom.VertexColors[i * 3 + 0];
-                    c1 = geom.VertexColors[i * 3 + 1];
-                    c2 = geom.VertexColors[i * 3 + 2];
+                    c0 = colors[i * 3 + 0];
+                    c1 = colors[i * 3 + 1];
+                    c2 = colors[i * 3 + 2];
                 }
                 else
                 {

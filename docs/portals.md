@@ -79,7 +79,7 @@ commit 837015a and tomb4-legacy commit a0620f4; the function names are stable.
   in the other room, does not see the portal. `PortalOracleTests.APortalFacesACameraOneUnitInsideTheRoomThatOwnsIt`
   holds this.
 - **TombEngine extras.** The TombEngine compiler then joins the portals of a room to one adjoining room through one
-  wall, the floor or the ceiling into one portal over their box (`MergePortals`); a joined floor or ceiling portal is
+  wall, the floor or the ceiling into one portal over their box (`TombEngineRoomPortals`); a joined floor or ceiling portal is
   level, at the lowest point of a floor and the highest point of a ceiling, and faces straight up or down. A portal with
   the classic mirror effect also gets a mirror: a plane in world coordinates, one per tilt of a floor or ceiling mirror,
   through the corners of its quad. TombEngine reflects in that plane (`Matrix::CreateReflection`, `LoadMirrors`,

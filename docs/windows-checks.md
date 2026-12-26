@@ -1907,3 +1907,6 @@ had to leave out.
     - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
       says why.
     - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?
+14. Lighting mode, two rooms with clearly different ambient light and a portal between them: the light fades over the last sector on both sides, without a
+    hard edge. Move a light near the portal: the edge of the other room follows at once, and dragging is as smooth as before. Make the portal solid: the hard
+    edge is back. Build the level and compare the place with the game, once for TR4 and once for Tomb Engine.

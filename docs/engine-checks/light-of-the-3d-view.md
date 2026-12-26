@@ -6,7 +6,7 @@ The numbers come from the formulas of the code, worked out beside it. What is pl
 
 **Short answer**
 - For room faces with light up to 1.0 the preview is right to within one screen step for TRX, TR4, TRNG, TR5 and TombEngine.
-- It is wrong above 1.0, in the cut of quads (new find), at portals (known), in water rooms (TR1-3), and for objects, which show no room lights at all.
+- It is wrong above 1.0, in the cut of quads (new find), at portals (repaired since), in water rooms (TR1-3), and for objects, which show no room lights at all.
 - The engines really differ, mostly above 1.0. One rule per engine covers that.
 - The compilers have two small faults of their own: the portal blend and the order of TR4 fog bulbs.
 
@@ -65,7 +65,7 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 - Repair: choose the cut when the vertices for the view are filled (`LevelRenderer.cs:853-990`), not in RG, whose vertex order the compiler reads.
 - Tried to refute: a texture packed turned by 1 or 3 corners swaps the cut again (`FaceCorners.Turn`), so no preview without packing is right for every face. The back of a double-sided face and TRX's affine option also use the other cut. **Check one lit floor in a game before changing anything.**
 
-**4. Portals: the averaging is not shown (known). Size M, risk medium.** The view keeps a hard seam that the compiled level does not have. The 3D view could run the matcher, but settle (c)1 first.
+**4. Portals: repaired after this check.** The view kept a hard seam that the compiled level does not have. It now shows the colors of the compiler's matcher (`Lighting/PortalLight.cs`).
 
 **5. Water rooms are not tinted (TR1-3). Proven. Size S to M, risk low. Needs a new engine rule.**
 - TR3: red x0.5, green x0.875 (`hwinsert.cpp:407-447`, `output.cpp:104-112`). TR2 has the same factors. TRX: TR1 `72FFFF`, TR2/3 `80E0FF` (`map_tr*.def:41`).

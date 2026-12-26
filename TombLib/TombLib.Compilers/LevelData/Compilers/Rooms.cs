@@ -22,8 +22,6 @@ namespace TombLib.LevelData.Compilers
 {
     public sealed partial class LevelCompilerClassicTR
     {
-        private static readonly PortalBuilder s_portalBuilder = new(ClassicPortalRules.Instance);
-
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
@@ -791,7 +789,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Build portals
-            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
+            ConvertPortals(room, newRoom);
             ConvertSectors(room, newRoom);
 
             foreach (var instance in room.Objects.OfType<StaticInstance>())
@@ -1037,27 +1035,21 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private void ConvertPortals(Room room, IEnumerable<PortalInstance> portals, tr_room newRoom)
+        private void ConvertPortals(Room room, tr_room newRoom)
         {
-            foreach (var portal in portals)
+            foreach ((PortalInstance portal, tr_vertex[] vertices, tr_vertex normal) in ClassicRoomPortals.Of(room))
             {
-                foreach (PortalQuad quad in s_portalBuilder.Quads(room, portal))
+                var portalToAdd = new tr_room_portal
                 {
-                    var portalToAdd = new tr_room_portal
-                    {
-                        AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
-                        Vertices = [.. quad.Vertices.Select(ToVertex)],
-                        Normal = ToVertex(quad.Normal)
-                    };
+                    AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
+                    Vertices = vertices,
+                    Normal = normal
+                };
 
-                    _portalRemapping.TryAdd(portalToAdd, portal);
-                    newRoom.Portals.Add(portalToAdd);
-                }
+                _portalRemapping.TryAdd(portalToAdd, portal);
+                newRoom.Portals.Add(portalToAdd);
             }
         }
-
-        private static tr_vertex ToVertex(VectorInt3 point)
-            => new tr_vertex((short)point.X, (short)point.Y, (short)point.Z);
 
         internal static Tuple<ushort, ushort> PackLightColor(Vector3 color, LevelSettings settings)
         {
