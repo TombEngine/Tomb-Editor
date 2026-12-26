@@ -6,7 +6,7 @@ using TombLib.Services;
 namespace TombEditor.Tests.Undo;
 
 /// <summary>What several undo tests put into the level.</summary>
-internal static partial class UndoTestSupport
+internal static class UndoTestSupport
 {
     /// <summary>
     /// Adds a room under the first room of the level, joins them with a floor portal and selects the portal.

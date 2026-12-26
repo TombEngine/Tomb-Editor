@@ -17,7 +17,7 @@ namespace TombEditor.Tests.Infrastructure;
 /// <remarks>
 /// The services that most tests need have a name here; every other one comes from <see cref="Get{T}"/>. A service of the level is the one of the level that is open at the moment of the call.
 /// </remarks>
-public sealed partial class Workspace : IDisposable
+public sealed class Workspace : IDisposable
 {
     private readonly IServiceProvider _services;
     private readonly ServiceProvider? _ownServices;
