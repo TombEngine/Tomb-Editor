@@ -225,6 +225,26 @@ How to read the entries:
 - OK: `sprite.add` from a png and `wad.save` in WadTool; Tomb Editor took the changed wad with the next compile.
   *Editor.*
 
+### 3.7 GUIDE: `mesh.import` of an OBJ file, what the tool does with it
+
+Fifteen body parts, fourteen joints and a tail, one `mesh.import` each. What I had to find out by trying:
+
+- Without `vn` lines every face keeps corners of its own, and the model looks cut from paper. `mesh.setProperties`
+  with `normals: weighted` or `average` changes nothing then, because no corner is shared. With `vn` lines in the
+  file the normals are kept, and corners with the same place and normal become one. A sentence in the description
+  would save an hour. *WadTool, game.*
+- The import mirrors z and nothing else. *WadTool.*
+- The order of the vertices is the order of their first use: all triangles first, in the order of the file, then all
+  quads. That matters where the engine names vertices by number (4.5). *WadTool.*
+- WISH: each import adds the texture of the material to the object once more. An object of 15 bones has the same
+  sheet of 512 x 704 pixels 15 times, and the wad grew by 2 MB. An import that finds the texture already there could
+  use it. *WadTool.*
+- WISH: one call for a whole figure, a folder or a list of files with their bones. I needed 41 calls. *WadTool.*
+- `object.copy` from the source wad to another slot works for `MESHSWAP` slots too, and `texture.export` and
+  `texture.replace` make a recoloured copy without touching the original. *WadTool, game.*
+- `objects.edit` says "tint" in its description, and the argument is called `color`. The refusal lists the right
+  names. *Editor.*
+
 ## 4. Tomb Engine
 
 ### 4.1 GUIDE: a camera with a move timer of 0 stutters when a script moves it
@@ -339,6 +359,42 @@ ENGINE: "Can't get random box number, LOT data structures are not initialized." 
 woke several enemies of the slot DOG. They ran and fought as they should, and it came with and without volumes. The
 reason is only suspected: one of them has no box to walk to in its first frame. *Game.*
 
+### 4.5 GUIDE: an outfit that the player puts on
+
+An item of the inventory changes Lara into another figure and back, with a head, a tail and hands of its own. Engine
+2.0.2.
+
+- `Lara:SetSkin(skin, joints, scream, hair1, hair2)` does it: five object slots, `nil` leaves one as it is.
+  `MESHSWAP` slots are good places. `Lara:GetSkin()` answers a table, so `Lara:GetSkin()[1]` is the body. Neither is
+  in the scripts folder `.API`, where an editor for Lua looks for its help; `SetJointOffset` and
+  `SetAdditionalJointRotation` are missing there too. *Game.*
+- The skin is kept in saved games. A variable of the script that says "worn" is not needed: ask `GetSkin` in
+  `OnLoad`. *Game.*
+- The number of meshes must be the same as Lara's, else the engine refuses with a line in the log. *Read.*
+- The ponytail hangs on four vertices of the head, 37, 39, 40 and 38, named in the settings (`Hair`, `indices`). A
+  head of your own needs corners with these numbers at the place of the hair tie. In the file I put triangles first
+  that use exactly 37 corners, and then the ones of the tie. Changing `indices` may be the shorter way; not tried.
+  *Game.*
+- While Lara holds a weapon or a flare the engine shows the hands of the weapon slot, with her own skin. Copies of
+  these slots with other hands, and `Lara:SwapMesh` in a `POST_LOOP` callback, when `GetMeshSwapped` names the slot
+  of the weapon, solve it. *Game.*
+- Use the slot of the body also for `scream`, else her old head comes back while she fires. *Read.*
+- A second tail besides the hair: a moveable of its own, whose script lets a few points swing. The rotations of
+  `SetAdditionalJointRotation` do not carry the next bones along, so each piece needs its place by `SetJointOffset`
+  as well. *Read, game.*
+- `SetVisible(true)` switches the collision on again. The tail pushed Lara 1.5 sectors aside until
+  `SetCollidable(false)` came after it. *Game.*
+- `DisplayString` takes `translated` before `flags`. The other way round writes the name of the string on the
+  screen, with an error in the log. *Game.*
+- `Logic.AddCallback` in `OnStart` and in `OnLoad` warns after a load in the same session: "already registered". Ask
+  `Logic.HasCallback` first. *Game.*
+- A typed cheat works with the letters of `Input.ActionID` (`A` to `Z`) and `IsKeyHit` in each frame. *Game.*
+- The engine refuses a saved game of the same level when the level file has changed, and goes back to the title. The
+  loop of the level runs once before that without `OnStart` and `OnLoad`, so a script that counts on its `LevelVars`
+  stops with an error there. *The rule read; a refused load and the error seen in the game.*
+- An item with `Flow.ItemAction.USE` calls `LevelFuncs.OnUseItem` with its slot. `TEN.Inventory.ClearUsedItem()`
+  must follow. *Game.*
+
 ## 5. Hints for other agents
 
 Each of these cost me time, or saved some. All were tried in this level unless marked.
@@ -394,6 +450,17 @@ Each of these cost me time, or saved some. All were tried in this level unless m
   camera above a low ceiling or outside a room shows the sky and missing walls, which are no faults.
 - Look at the last pictures in the game as well. The stone slab in place of the window (1.8) was in my pictures of
   the editor too, and I missed it there.
+
+- A figure for Lara: take her own bones and the corners at the joints from the wad first (`mesh.getVertices`), and
+  build around them. Parts that overlap a little at the joints show no gaps when she crawls or climbs.
+- Straps, buckles and other things that lie on the skin need some distance from it, or the skin shows through. Judge
+  fur and cloth at the size it has in the game: strong relief looks like bark.
+- To test an item of the inventory, open the inventory with a real key message (Escape), not with
+  `Input.PushKey(INVENTORY)`. The pushed key counts as held while the inventory is open, and the engine uses an item
+  only when no key is held: the item seems dead. Arrow keys of 150 ms sometimes move the ring two places, 55 ms
+  moved it one. Few items in the inventory help too. *Game.*
+- Put a lamp beside the camera of a test picture (`EmitLight` in each frame). In a dark room a new model shows
+  nothing.
 
 ### 5.4 Ways, secrets and shortcuts
 
