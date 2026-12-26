@@ -901,10 +901,11 @@ Runs the checks of the level and lists what they find, each finding with its che
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `checks` | array of string or null | no |  | The ids of the checks to run, as the answer lists them (for example lara, portals, reachability, seams, untextured). Without it every check. |
-| `room` | integer or null | no |  | Only findings in the room of this slot, as rooms.list numbers them. Without it the findings of every room and those of the level as a whole. |
+| `room` | integer or null | no |  | Only findings in the room of this slot, as rooms.list numbers them. Without room and rooms the findings of every room and those of the level as a whole. |
 | `severity` | one of: error, warning, information, null | no |  | Only findings of this severity: error (the level does not play as built), warning (probably not as meant) or information (a fact that needs no change). Without it all. |
 | `offset` | integer | no | `0` | How many matching findings to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its findings. |
 | `limit` | integer | no | `50` | The most findings to answer, from 1 to 200; 50 by default. |
+| `rooms` | array of integer or null | no |  | Only findings in the rooms of these slots. Give room or rooms, not both. |
 
 **Answer**
 
@@ -3083,14 +3084,15 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `room` | integer or null | no |  | The slot of the room to check; without it every room of the level, in the order of the slots. |
-| `area` | object or null | no |  | The sectors whose faces to report, in the coordinates of the room; without it the whole room. Needs room. |
+| `room` | integer or null | no |  | The slot of the room to check; without room and rooms every room of the level, in the order of the slots. |
+| `area` | object or null | no |  | The sectors whose faces to report, in the coordinates of the room; without it the whole room. Needs room (or rooms with exactly one room). |
 | `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `offset` | integer | no | `0` | The number of findings to skip, to read the next page: the offset of the answer plus the findings it listed. |
 | `limit` | integer | no | `50` | The most findings to answer, from 1 to 200; 50 by default. |
+| `rooms` | array of integer or null | no |  | The slots of several rooms to check, for example a room and its neighbors. Give room or rooms, not both. |
 
 **Answer**
 
@@ -6652,7 +6654,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `rooms` | array of integer or null | no |  | The slots of the rooms to check; every room of the level when left out. One check takes at most 16000 textured faces: a larger level is refused with the first rooms that fit, so check it in groups of rooms. Edges between two checked rooms are checked too (through portals); edges to a room that is not checked are left out. A room and its flip room are never compared. |
-| `area` | object or null | no |  | The sectors to check, in the coordinates of the room, when rooms names exactly one room; the whole room when left out. |
+| `area` | object or null | no |  | The sectors to check, in the coordinates of the room, with room (or rooms with exactly one room); the whole room when left out. |
 | `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
@@ -6662,6 +6664,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `scaleRatio` | number | no | `2` | How many times larger or smaller than the middle value of the faces with the same texture a face must show it to count, from 1.1 to 100; 2 by default. Needs at least 4 checked faces with that texture. |
 | `offset` | integer | no | `0` | How many findings to skip, from 0; the findings are in the order of the rooms, then the sectors and faces. For the next page, pass the offset of the previous answer plus the number of its findings. |
 | `limit` | integer | no | `32` | The most findings to answer, from 1 to 100; 32 by default. |
+| `room` | integer or null | no |  | The slot of the one room to check; the same as rooms with one slot. Give room or rooms, not both. |
 
 **Answer**
 
