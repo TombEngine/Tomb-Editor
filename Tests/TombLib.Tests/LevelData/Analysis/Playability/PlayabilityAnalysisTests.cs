@@ -85,6 +85,46 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
+    public void AFinishThatLaraGetsTo_IsDoubtedWhenAScriptOpensTheDoorOrAKeyIsLeftBehind()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        door.LuaName = "last_door";
+        level.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        Assert.IsNull(Doubt(), "She does not get there.");
+
+        level.SwitchFor(door, level.West, 2, 3);
+        Assert.IsNull(Doubt(), "She pulls the switch and gets there.");
+
+        level.West.Walls(new RectangleInt2(1, 3, 1, 3));
+        MoveableInstance key = level.Item("KEY_ITEM1", level.West, 1, 3);
+        StringAssert.Contains(Doubt(), "she does not get 1 key or puzzle item (" + PlayabilityText.NameOf(key, TRVersion.Game.TombEngine));
+
+        Doorway scripted = Doorway.Build();
+        scripted.Door().LuaName = "last_door";
+        scripted.East.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
+
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllText(path, "GetMoveableByName(\"last_door\"):Enable()");
+            scripted.Level.Settings.TenLuaScriptFile = path;
+            level = scripted;
+
+            StringAssert.Contains(Doubt(), "as open, because a script or a TRNG trigger may open it");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        string? Doubt()
+            => PlayabilityText.FinishDoubt(PlayabilityAnalysis.Run(level.Level), TRVersion.Game.TombEngine)?.Message;
+    }
+
+    [TestMethod]
     public void AShutDoorThatNoTriggerOpensKeepsLaraOut_AndTheRoomBehindItIsAWarning()
     {
         Doorway level = Doorway.Build();

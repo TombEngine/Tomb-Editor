@@ -124,9 +124,11 @@ public class TombEditorAgentRulesTests
         SpatialCommandIds.Jump,
         SpatialCommandIds.LineOfSight,
         RulesCommandIds.Get,
+        LevelGuideCommandIds.ReadToolbox,
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
         LevelGuideCommandIds.ReadDesign,
+        LevelGuideCommandIds.ReadPlay,
         LevelStyleCommandIds.Measure,
         RoomCommandIds.List,
         RoomCommandIds.Get,
@@ -147,6 +149,7 @@ public class TombEditorAgentRulesTests
         TexturingAssistantCommandIds.Tiles,
         TexturingAssistantCommandIds.Check,
         PlaceablesCommandIds.List,
+        PlaceablesCommandIds.Describe,
         TriggersCommandIds.Options,
         FlipMapsCommandIds.List,
         CamerasCommandIds.ListFlybys,
@@ -614,8 +617,10 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.SetMovement, (Characterization.Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
         runs.TryAdd(RulesCommandIds.ResetMovement, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(RulesCommandIds.SetOnlySquares, (Characterization.Selection.InRoom, (_, _) => "{\"onlySquares\": true}"));
+        runs.TryAdd(LevelGuideCommandIds.ReadToolbox, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"cameras\"}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
+        runs.TryAdd(LevelGuideCommandIds.ReadPlay, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"limits\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));
         runs.TryAdd(LevelStyleCommandIds.Measure, (Characterization.Selection.InRoom, (_, _) => "{\"style\": \"tomb-raider-4\"}"));
         runs.TryAdd(TextViewCommandIds.Map, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
@@ -629,6 +634,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(PathfindingCommandIds.Reach, (Characterization.Selection.InRoom, (_, _) => "{\"kind\": \"basic\", \"from\": {\"room\": 0, \"x\": 1, \"z\": 1}, \"to\": {\"room\": 1, \"x\": 5, \"z\": 5}}"));
         runs.TryAdd(BlueprintCommandIds.Build, (Characterization.Selection.InRoom, (_, _) => "{\"blueprint\": \"plan\\nz\\\\x 0 1 2\\n2 # # #\\n1 # . #\\n0 # # #\", \"x\": 60, \"z\": 60}"));
         runs.TryAdd(PlaceablesCommandIds.List, (Characterization.Selection.InRoom, (_, _) => "{\"category\": \"enemy\"}"));
+        runs.TryAdd(PlaceablesCommandIds.Describe, (Characterization.Selection.InRoom, (_, _) => "{\"wish\": \"fire\"}"));
         runs.TryAdd(LightingAssistantCommandIds.Levels, (Characterization.Selection.InRoom, (_, _) => "{\"room\": 0}"));
         runs.TryAdd(LightingAssistantCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"all\": true}"));
         runs.TryAdd(SectorCommandIds.Get, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));

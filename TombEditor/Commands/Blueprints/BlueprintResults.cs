@@ -28,7 +28,7 @@ namespace TombEditor.Commands.Blueprints;
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 /// <param name="NewTriangles">The floors and ceilings that the build was allowed to make into triangles, or <see langword="null"/>.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record BuildRoomResult(
     [property: Description("The slot of the room that was built or reshaped.")] int Room,
     [property: Description("The name of the room.")] string Name,

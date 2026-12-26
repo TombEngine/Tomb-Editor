@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using TombEditor.Commands.Texturing;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
@@ -33,10 +34,10 @@ public enum VerticalDirection
 /// <summary>What a sector is set to.</summary>
 public enum SectorKind
 {
-    /// <summary>A floor sector; its floor has no diagonal step.</summary>
+    /// <summary>A floor sector; its floor has no diagonal step, and a diagonal wall is gone from its ceiling too.</summary>
     Floor,
 
-    /// <summary>A floor sector; its ceiling has no diagonal step.</summary>
+    /// <summary>A floor sector; its ceiling has no diagonal step, and a diagonal wall is gone from its floor too.</summary>
     Ceiling,
 
     /// <summary>A wall.</summary>
@@ -119,7 +120,7 @@ public enum SectorFlag
 /// <param name="AlsoMoved">The sectors beyond the addressed ones that <c>geometry.raise</c> or <c>geometry.smooth</c> moved, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="SectorsChanged">The number of addressed sectors whose shape changed, or <see langword="null"/> (then left out of the answer) for the commands that set a flag or a portal.</param>
 /// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
-/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, and the squares that kept the half tile of a triangle, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
@@ -376,7 +377,7 @@ public sealed record SurfaceHeights(
     [property: Description("The height of the corner of the higher X and the lower Z, in units.")] int XpZn,
     [property: Description("The height of the corner of the higher X and the higher Z, in units.")] int XpZp,
     [property: Description("The height of the corner of the lower X and the higher Z, in units.")] int XnZp,
-    [property: Description("The diagonal step of the surface: which corner the diagonal cuts off (xnZp, xpZp, xpZn or xnZn), or none. On a wall sector a split makes it a diagonal wall, whose floor and ceiling are the triangle that is left.")] DiagonalSplit Split,
+    [property: Description("The diagonal step of the surface: which corner the diagonal cuts off (xnZp, xpZp, xpZn or xnZn), or none. On a wall sector a split makes it a diagonal wall, whose floor and ceiling are the triangle that is left: the corner opposite the split and the two heights of stepHalf (all three at the height of that corner without a stepHalf). The other corners belong to the wall.")] DiagonalSplit Split,
     [property: Description("The diagonal along which the surface is cut into its two triangles: xnZnToXpZp or xpZnToXnZp. A diagonal step decides it; on a flat or a plain sloped surface it is the direction that geometry.flip-split flips.")] SurfaceDiagonal Diagonal,
     [property: Description("Only for a split surface whose step half is detached: the heights of the step half at its diagonal corner of the lower x and of the higher x, in units relative to the y of the room. The four corners above are the main half (the triangle at the split corner) and the apex, the corner opposite the split, which the step half has alone; the step half is the triangle of the apex and these two heights. Left out while the step half is not detached: it is then flat at the height of the apex. geometry.detach-halves detaches it, a raise with an edge, corner or diagonal arrow and oppositeDiagonal moves its corners, and geometry.join-halves makes it flat again.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -401,6 +402,9 @@ public sealed record SplitHeights(
 /// <param name="BlendMode">The blending mode.</param>
 /// <param name="DoubleSided">Whether the face is double-sided.</param>
 /// <param name="Drawn">Whether the room draws the face.</param>
+/// <param name="QuarterTurns">The quarter turns of the texture, or <see langword="null"/> when no rectangle gives it.</param>
+/// <param name="Mirror">Whether the texture is mirrored, or <see langword="null"/> when no rectangle gives it.</param>
+/// <param name="UvMode">How the corners of the texture went to the corners of the face, when not fitted.</param>
 public sealed record FaceTexture(
     [property: Description("The face: floor and floor_Triangle2 (the two triangles of the floor), ceiling and ceiling_Triangle2, or a wall face named wall_<Side>_<Part>, where the side is PositiveZ (north), NegativeZ (south), PositiveX (east), NegativeX (west) or Diagonal, and the part is QA (the floor step), Floor2 to Floor9 (the extra floor splits), Middle (between the floor and the ceiling), WS (the ceiling step) or Ceiling2 to Ceiling9; for example wall_PositiveX_QA. A diagonal step whose halves cross also has wall_Diagonal_QA_Reverse (floor) or wall_Diagonal_WS_Reverse (ceiling), the wall past the crossing, which faces the other way.")] SectorFace Face,
     [property: Description("The index of the texture in the level textures of textures.list, or null when the face is invisible or shows a texture that is not one of them.")] int? Texture,
@@ -408,7 +412,12 @@ public sealed record FaceTexture(
     [property: Description("The rectangle of the texture that the face shows, in pixels (the box around its texture coordinates); null for an invisible face.")] TextureRect? Area,
     [property: Description("The blending mode of the face: normal, alphaTest, additive, subtract and so on.")] BlendMode BlendMode,
     [property: Description("Whether the face is drawn from both sides.")] bool DoubleSided,
-    [property: Description("Whether the room draws the face. False: the geometry has no such face now, for example since its step was levelled; the texture is only kept for the day the face comes back, and textures.apply-faces skips the face.")] bool Drawn);
+    [property: Description("Whether the room draws the face. False: the geometry has no such face now, for example since its step was levelled; the texture is only kept for the day the face comes back, and textures.apply-faces skips the face. False too for floor_Triangle2 and ceiling_Triangle2 where the surface is flat and drawn as one square: the first face shows the whole square, and the second is no bare or wrong face; textures.apply-faces takes it all the same, so that it is textured when a slope or a split brings it out.")] bool Drawn,
+    [property: Description("The quarter turns of the texture, from 0 to 3, as textures.apply-faces takes them: that command with this texture, area, blendMode, doubleSided, quarterTurns, mirror and uvMode gives the face the same texture again. Null when no rectangle of a texture gives this one (it was spread over several faces, cut freely, or the face changed its shape since and shows a squeezed texture), and for a face that is invisible or that textures.apply-faces skips; textures.copy-room copies such a texture as it is.")] int? QuarterTurns,
+    [property: Description("Whether the texture is mirrored, before the turns, as textures.apply-faces takes it; null when quarterTurns is.")] bool? Mirror,
+    [property: Description("raw when the corners of the texture went to the corners of the face as they are; left out for fit, the default of textures.apply-faces.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    TextureUvMode? UvMode = null);
 
 /// <summary>A sector as <c>sectors.get</c> answers it.</summary>
 /// <param name="X">The column of the sector in the room.</param>

@@ -7,6 +7,7 @@ using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.Composition;
 
@@ -123,6 +124,29 @@ public class SpatialQueryTests
         Assert.IsNull(flipped.AtMost);
         Assert.AreEqual(JumpObstacle.TooHigh, high.Obstacle);
         Assert.IsTrue(high.AtMost, "The animations get her up there, the limits of the level do not.");
+    }
+
+    [TestMethod]
+    public void AJumpOntoASteepSlopeSaysThatSheSlides()
+    {
+        (JumpAnswer flat, JumpAnswer steep) = WithFixture(static editor =>
+        {
+            const string Hall = "{\"from\": {0}, \"to\": {1}}";
+            string arguments = Hall.Replace("{0}", Sector(FixtureLevel.HallSlot, 1, 7)).Replace("{1}", Sector(FixtureLevel.HallSlot, 1, 5));
+            ref SectorSurface floor = ref editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[1, 5].Floor;
+            JumpAnswer before = Run<JumpAnswer>(editor, SpatialCommandIds.Jump, arguments);
+
+            floor.XnZp -= 1024;
+            floor.XpZp -= 1024;
+
+            return (before, Run<JumpAnswer>(editor, SpatialCommandIds.Jump, arguments));
+        });
+
+        Assert.IsFalse(flat.Slides);
+        Assert.AreEqual(0, flat.Notes.Count);
+        Assert.AreEqual(JumpOutcome.Lands, steep.Outcome);
+        Assert.IsTrue(steep.Slides);
+        StringAssert.Contains(steep.Notes.Single(), "slides");
     }
 
     private static string Sector(int room, int x, int z)

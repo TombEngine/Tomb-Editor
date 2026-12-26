@@ -42,6 +42,25 @@ public class RampPlannerTests
     }
 
     [TestMethod]
+    public void ADiagonalWallInTheAreaIsRefused_AndTheMessageNamesTheWayToSlopeItsOpenHalf()
+    {
+        (LevelBuilder builder, RoomBuilder hall) = BuildingLevels.Hall();
+        hall.DiagonalWall(5, 1, DiagonalSplit.XnZn).Walls(new RectangleInt2(8, 1, 8, 1));
+        builder.Build();
+
+        string diagonal = Refusal(new RectangleInt2(4, 1, 5, 2));
+        string wall = Refusal(new RectangleInt2(8, 1, 9, 2));
+
+        StringAssert.Contains(diagonal, "is a diagonal wall");
+        StringAssert.Contains(diagonal, "geometry.raise");
+        StringAssert.Contains(wall, "is a wall");
+        Assert.IsFalse(wall.Contains("geometry.raise", StringComparison.Ordinal));
+
+        string Refusal(RectangleInt2 area)
+            => Assert.ThrowsException<BuildRefusedException>(() => RampPlanner.Stairs(hall.Room, area, Direction.PositiveX, 512, null, s_profile, Level.FullClickHeight)).Message;
+    }
+
+    [TestMethod]
     public void StairsRisingWest_StartAtTheEastEdgeOfTheArea()
     {
         (LevelBuilder builder, RoomBuilder hall) = BuildingLevels.Hall();

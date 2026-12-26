@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Analysis.Texturing;
@@ -56,7 +57,7 @@ public static class TextureConsistencyCheck
         TextureEdgeCounts? counts = options.Turned || options.Misaligned ? CheckEdges(Context.Create(faces, tileSizeOf), options, findings) : null;
 
         return new TextureCheckReport(
-            [.. findings.OrderBy(static entry => entry.Face).ThenBy(static entry => entry.Finding.Kind).Select(static entry => entry.Finding)],
+            [.. findings.OrderBy(static entry => entry.Finding.IsBySlope).ThenBy(static entry => entry.Face).ThenBy(static entry => entry.Finding.Kind).Select(static entry => entry.Finding)],
             faces.Count,
             counts);
     }
@@ -121,7 +122,7 @@ public static class TextureConsistencyCheck
                 continue;
 
             if (options.Stretched && density.Larger > options.StretchRatio * density.Smaller)
-                yield return (i, new TextureFinding(TextureFindingKind.Stretched, faces[i], [], density.Larger * Level.SectorSizeUnit, density.Smaller * Level.SectorSizeUnit, null, null));
+                yield return (i, new TextureFinding(TextureFindingKind.Stretched, faces[i], [], density.Larger * Level.SectorSizeUnit, density.Smaller * Level.SectorSizeUnit, null, null, IsBySlope(faces[i], options.StretchRatio)));
 
             if (options.Scale && typical.TryGetValue(faces[i].Texture, out double middle)
                 && (density.Mean > options.ScaleRatio * middle || density.Mean * options.ScaleRatio < middle))
@@ -129,6 +130,17 @@ public static class TextureConsistencyCheck
                 yield return (i, new TextureFinding(TextureFindingKind.Scale, faces[i], [], density.Mean * Level.SectorSizeUnit, middle * Level.SectorSizeUnit, null, null));
             }
         }
+    }
+
+    // A floor or a ceiling whose tile is even from above gets longer with its slope and nothing else; the tiles beside it stay in step only with the same tile.
+    private static bool IsBySlope(TexturedFace face, double stretchRatio)
+    {
+        if (!face.Identity.Face.IsNonWall())
+            return false;
+
+        var flat = new TexturedFace(face.Room, face.Identity, face.Texture, [.. face.Corners.Select(static corner => corner with { Y = 0.0f })], face.Uvs);
+
+        return Density(flat) is { } density && density.Larger <= stretchRatio * density.Smaller;
     }
 
     // The pixels per world unit of a face: the densest and the sparsest direction of its most stretched triangle, and the mean over its triangles.

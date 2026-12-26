@@ -86,6 +86,8 @@ Tomb Editor - changes and improvements:
  * Improved lighting of large rooms: it is faster, and an edit only calculates the lights that it can reach.
  * Improved the node editor: copy and paste between volume and global events, Ctrl+mouse wheel zoom, and nodes stay on the canvas.
  * Improved the toolbar: the button for fly mode stays pressed while fly mode is on.
+ * Added a crosshair in the middle of the 3D view during fly mode. "Draw crosshair in Fly Mode" in the options turns it off.
+ * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
  * Changed the lists of object files, sound catalogs and sample paths in the level settings: rows are moved with the Move up and Move down buttons only, not by dragging.
  * Improved the object list: several selected rows are selected in the editor, so move, delete and copy work on all of them.

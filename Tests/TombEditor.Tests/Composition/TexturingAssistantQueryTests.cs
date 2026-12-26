@@ -106,6 +106,9 @@ public class TexturingAssistantQueryTests
             _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5) + "], \"texture\": " + tile + "}, \"uvMode\": \"raw\"}");
             _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(3, 3) + "], \"texture\": " + tile + ", \"quarterTurns\": 1}, \"uvMode\": \"raw\"}");
 
+            // The second triangle of a flat floor is no face of its own, so what it stores is not checked.
+            _ = Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [" + Floors(1, 5).Replace("\"floor\"", "\"floor_Triangle2\"", StringComparison.Ordinal) + "], \"texture\": " + tile + ", \"quarterTurns\": 3}, \"uvMode\": \"raw\"}");
+
             int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
             const string Arguments = "{\"rooms\": [0], \"area\": {\"x0\": 1, \"z0\": 8, \"x1\": 5, \"z1\": 8}, \"kinds\": [\"turned\"]}";
             TextureCheckResult check = Run<TextureCheckResult>(workspace, TexturingAssistantCommandIds.Check, Arguments);

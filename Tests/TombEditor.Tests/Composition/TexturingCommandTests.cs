@@ -385,7 +385,7 @@ public class TexturingCommandTests
 
         Assert.IsFalse(faces.Single(static face => face.Face == SectorFace.Wall_PositiveX_QA).Drawn);
         Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor).Drawn);
-        Assert.IsTrue(faces.Single(static face => face.Face == SectorFace.Floor_Triangle2).Drawn, "The second triangle of a flat floor is drawn with the first.");
+        Assert.IsFalse(faces.Single(static face => face.Face == SectorFace.Floor_Triangle2).Drawn, "A flat floor is one square, which the first face shows.");
 
         Assert.AreEqual(CommandRunOutcome.Completed, textured.Outcome, textured.Message);
         Assert.IsTrue(changed);
@@ -398,6 +398,60 @@ public class TexturingCommandTests
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, "Nothing is left to texture.");
         StringAssert.Contains(refused.Message, "Wall_PositiveX_Floor2");
     }
+
+    [TestMethod]
+    public void WhatSectorsGetAnswersForAFaceGivesItTheSameTextureAgain()
+        => WithFixture(static workspace =>
+        {
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
+
+            hall.Sectors[3, 3].Floor.XpZp += 3 * Level.FullClickHeight;
+            hall.Sectors[3, 3].Ceiling.XnZp -= 2 * Level.FullClickHeight;
+            hall.BuildGeometry();
+
+            foreach ((int x, SectorFace[] kinds) in new[] { (2, new[] { SectorFace.Floor, SectorFace.Floor_Triangle2, SectorFace.Ceiling }), (3, [SectorFace.Floor, SectorFace.Floor_Triangle2, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2]) })
+            {
+                string faces = string.Join(", ", kinds.Select(face => $"{{\"x\": {x}, \"z\": 3, \"face\": \"{face}\"}}"));
+
+                foreach (string uvMode in new[] { "fit", "raw" })
+                for (int variant = 0; variant < 8; variant++)
+                {
+                    string mirror = variant >= 4 ? "true" : "false";
+
+                    Apply($"[{faces}]", $"\"area\": {{\"x0\": 8, \"y0\": 16, \"x1\": 40, \"y1\": 32}}, \"quarterTurns\": {variant % 4}, \"mirror\": {mirror}, \"doubleSided\": true", uvMode);
+
+                    foreach (SectorFace kind in kinds)
+                    {
+                        TextureArea before = hall.Sectors[x, 3].GetFaceTexture(kind);
+                        FaceTexture read = Run<SectorsResult>(workspace, SectorCommandIds.Get, $"{{\"room\": 0, \"area\": {{\"x0\": {x}, \"z0\": 3, \"x1\": {x}, \"z1\": 3}}, \"faces\": true}}")
+                            .Sectors.Single().Faces!.Single(face => face.Face == kind);
+                        string name = $"{x} {kind} {uvMode} {variant}: {read}";
+
+                        Assert.IsNotNull(read.QuarterTurns, name);
+
+                        if (uvMode == "fit")
+                            Assert.AreEqual((variant % 4, variant >= 4, null), (read.QuarterTurns, read.Mirror, read.UvMode), name);
+
+                        string face = $"[{{\"x\": {x}, \"z\": 3, \"face\": \"{kind}\"}}]";
+                        TextureRect area = read.Area!;
+
+                        Apply(face, "\"tile\": 3", "fit");
+                        Assert.AreNotEqual(before, hall.Sectors[x, 3].GetFaceTexture(kind), name);
+
+                        Apply(
+                            face,
+                            $"\"area\": {{\"x0\": {area.X0}, \"y0\": {area.Y0}, \"x1\": {area.X1}, \"y1\": {area.Y1}}}, \"quarterTurns\": {read.QuarterTurns}, \"mirror\": {(read.Mirror == true ? "true" : "false")}, \"doubleSided\": true",
+                            read.UvMode is null ? "fit" : "raw");
+                        Assert.AreEqual(before, hall.Sectors[x, 3].GetFaceTexture(kind), name);
+                    }
+                }
+            }
+
+            return 0;
+
+            void Apply(string faces, string texture, string uvMode)
+                => Run<TexturingResult>(workspace, TexturingCommandIds.ApplyFaces, $"{{\"room\": 0, \"faces\": {faces}, \"texture\": {{\"texture\": 0, {texture}}}, \"uvMode\": \"{uvMode}\"}}");
+        });
 
     [TestMethod]
     public void ABlendModeThatTheEngineLacks_AndAStaleFingerprint_AreRefused()
@@ -474,6 +528,15 @@ public class TexturingCommandTests
         };
 
         return path;
+    }
+
+    private static T Run<T>(Workspace workspace, string id, string argumentsJson)
+    {
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+        return run.ReadValue<T>()!;
     }
 
     private static T WithFixture<T>(Func<Workspace, T> body)

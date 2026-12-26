@@ -521,6 +521,51 @@ public sealed class CurrentViewTests
         });
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void TheCrosshairShowsOnlyWhileTheCameraFliesAndTheOptionIsOn()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
+
+        WithView((_, panel) =>
+        {
+            using var device = new VkDevice(WindowSystem.Headless);
+            panel.ShowRoomNames = false;
+            panel.ShowCardinalDirections = false;
+            Aim(panel, new Vector3(5.5f * Sector, 1500.0f, 4.5f * Sector), new Vector3(5.5f * Sector, 0.0f, 6.5f * Sector));
+
+            Assert.IsTrue(panel.ShowFlyModeCrosshair, "The crosshair is on until a person turns it off.");
+            Assert.IsFalse(IsMarked(), "The pointer shows the place while the camera does not fly.");
+
+            panel.ToggleFlyMode(true);
+
+            try
+            {
+                panel.UpdateDisplayedCamera();
+                Assert.IsTrue(IsMarked());
+
+                panel.ShowFlyModeCrosshair = false;
+                Assert.IsFalse(IsMarked(), "The option turns it off.");
+                panel.ShowFlyModeCrosshair = true;
+            }
+            finally
+            {
+                panel.ToggleFlyMode(false);
+            }
+
+            panel.UpdateDisplayedCamera();
+            Assert.IsFalse(IsMarked(), "The end of the flight takes it away.");
+            Assert.AreEqual(0, device.ValidationErrorCount);
+
+            bool IsMarked()
+            {
+                ImageC picture = panel.Draw(device, 320, 240, []);
+                return picture.GetPixel(160, 120) is { R: 255, G: 255, B: 255 } && picture.GetPixel(160, 115) is { R: 255, G: 255, B: 255 };
+            }
+        });
+    }
+
     // A view of a level with one room, 20 by 20 sectors with its corner at the origin, in a window of 320 pixels, without a graphics device.
     private static void WithView(Action<SurfaceRig, LevelPanel> verify)
         => StaUiThread.Run(() =>

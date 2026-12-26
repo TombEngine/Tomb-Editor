@@ -99,7 +99,7 @@ public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoS
     /// <inheritdoc />
     public TextureCheckResult Check(TextureCheckArguments arguments)
     {
-        IReadOnlyList<(int Slot, Room Room)> rooms = SelectRooms(arguments.Rooms);
+        IReadOnlyList<(int Slot, Room Room)> rooms = SelectRooms(arguments.Room, arguments.Rooms);
         RectangleInt2? area = SelectArea(arguments.Area, rooms);
         TextureCheckOptions options = ToOptions(arguments);
 
@@ -124,7 +124,8 @@ public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoS
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Stretched),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Scale),
                 report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Turned),
-                report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Misaligned)),
+                report.Findings.Count(static finding => finding.Kind == TextureFindingKind.Misaligned),
+                report.Findings.Count(static finding => finding.IsBySlope)),
             report.Findings.Count,
             arguments.Offset,
             findings,
@@ -198,25 +199,20 @@ public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoS
     private static TileJoinInfo ToInfo(TileJoin join)
         => new(join.Tile, join.Side, join.Orientation.QuarterTurns, join.Orientation.Mirror, Math.Round(join.Join.Difference, 1), Math.Round(join.Join.Typical, 1));
 
-    private IReadOnlyList<(int Slot, Room Room)> SelectRooms(IReadOnlyList<int>? slots)
+    private IReadOnlyList<(int Slot, Room Room)> SelectRooms(int? room, IReadOnlyList<int>? rooms)
     {
-        if (slots is null)
+        if (RoomLookup.GetAsked(Level, room, rooms) is { } asked)
+            return asked;
+
+        var all = new List<(int Slot, Room Room)>();
+
+        for (int slot = 0; slot < Level.Rooms.Length; slot++)
         {
-            var rooms = new List<(int Slot, Room Room)>();
-
-            for (int slot = 0; slot < Level.Rooms.Length; slot++)
-            {
-                if (Level.Rooms[slot] is { } room)
-                    rooms.Add((slot, room));
-            }
-
-            return rooms;
+            if (Level.Rooms[slot] is { } present)
+                all.Add((slot, present));
         }
 
-        if (slots.Count == 0)
-            throw new CommandInvalidArgumentsException("Give at least one room, or leave rooms out to check every room.");
-
-        return [.. slots.Distinct().Select(slot => (slot, RoomLookup.Get(Level, slot)))];
+        return all;
     }
 
     private static RectangleInt2? SelectArea(SectorRect? area, IReadOnlyList<(int Slot, Room Room)> rooms)
@@ -225,7 +221,7 @@ public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoS
             return null;
 
         if (rooms.Count != 1)
-            throw new CommandInvalidArgumentsException("An area belongs to one room: name exactly one room in rooms, or leave the area out.");
+            throw new CommandInvalidArgumentsException("An area belongs to one room: name it in room, or leave the area out.");
 
         return area.ToArea(rooms[0].Slot, rooms[0].Room);
     }
@@ -267,7 +263,11 @@ public sealed class TexturingAssistantServices(LevelSession session, ILevelInfoS
             TextureFindingKind.Stretched => new TextureFindingInfo(
                 finding.Kind, face, texture, TextureRect.From(bounds), neighbors,
                 Math.Round(finding.Measure / finding.Reference, 2), measure, reference, null, null, null, null,
-                Invariant($"The face squeezes its texture: one sector of it shows {measure:0} pixels along one direction and {reference:0} along the other, {finding.Measure / finding.Reference:0.0} times as many. Texture it again with uvMode fit, or with a rectangle of the proportions of the face, unless the squeeze is meant.")),
+                Invariant($"The face squeezes its texture: one sector of it shows {measure:0} pixels along one direction and {reference:0} along the other, {finding.Measure / finding.Reference:0.0} times as many. ")
+                    + (finding.IsBySlope
+                        ? "Only its slope does that: from above it shows the tile evenly, as the floors around it, and no other part of the tile is better. Leave it unless the slope looks wrong."
+                        : "Texture it again with uvMode fit, or with a rectangle of the proportions of the face, unless the squeeze is meant."),
+                finding.IsBySlope ? true : null),
             TextureFindingKind.Scale => new TextureFindingInfo(
                 finding.Kind, face, texture, TextureRect.From(bounds), neighbors,
                 null, measure, reference, null, null, null, null,

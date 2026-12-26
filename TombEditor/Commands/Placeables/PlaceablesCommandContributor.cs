@@ -8,7 +8,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Placeables;
 
 /// <summary>
-/// The Placeables command group: the Query that lists what the loaded wads of the level offer to place (<see cref="IPlaceablesServices"/>). The group claims no interactive command: the content browser and
+/// The Placeables command group: the Queries that list what the loaded wads of the level offer to place and that describe what these objects do (<see cref="IPlaceablesServices"/>). The group claims no interactive command: the content browser and
 /// the item lists of the user interface stay as they are.
 /// </summary>
 /// <param name="runner">Runs the interactive commands.</param>
@@ -32,5 +32,6 @@ public sealed class PlaceablesCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<PlaceableListArguments, PlaceableListResult>(PlaceablesCommandIds.List, "Placeables.List", arguments => services.Value.List(arguments));
+        yield return Query<PlaceableDescribeArguments, PlaceableDescribeResult>(PlaceablesCommandIds.Describe, "Placeables.Describe", arguments => services.Value.Describe(arguments));
     }
 }

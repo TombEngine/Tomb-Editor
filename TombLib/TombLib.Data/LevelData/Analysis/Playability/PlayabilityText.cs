@@ -43,6 +43,48 @@ public static class PlayabilityText
             "When the level is meant to be played to its end, add a trigger with the target type finishLevel where it ends.");
     }
 
+    /// <summary>Tells why a level that Lara finishes in the check may still not be finished in the game: the check took doors as open, or left keys and holes behind.</summary>
+    /// <param name="report">The report.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text, or <see langword="null"/> when Lara does not finish the level or nothing speaks against it.</returns>
+    public static PlayText? FinishDoubt(PlayabilityReport report, TRVersion.Game game)
+    {
+        if (report.Finishes.All(static finish => finish.FiredAt is null))
+            return null;
+
+        DoorReach[] takenAsOpen = [.. report.Doors.Where(static door => door.OpenedAt is not null && (door.ScriptedIn is not null || door.IsAssumed))];
+        ItemReach[] items = [.. report.Items.Where(static item => item.Quest is not null && item.ReachedAt is null)];
+        LockReach[] holes = [.. report.Locks.Where(static hole => hole.UsedAt is null && hole.Problem != PlayProblem.NoTrigger)];
+        var reasons = new List<string>();
+
+        if (takenAsOpen.Length > 0)
+            reasons.Add($"the check took {Listed(takenAsOpen, game)} as open, because a script or a TRNG trigger may open it");
+
+        if (items.Length > 0)
+            reasons.Add($"she does not get {Counted(items.Length, "key or puzzle item")} ({Named(items.Select(static item => item.Item), game)})");
+
+        if (holes.Length > 0)
+            reasons.Add($"she does not use {Counted(holes.Length, "hole")} ({Named(holes.Select(static hole => hole.Hole), game)})");
+
+        if (reasons.Count == 0)
+            return null;
+
+        return new PlayText(
+            "Lara gets to a trigger that finishes the level in this check, but " + string.Join("; ", reasons) + ". So this is no proof that the level can be finished.",
+            "Find out whether the way to the end needs what is missing, and pass flipMaps, links and openDoors for what the check does not follow.");
+    }
+
+    private static string Counted(int count, string noun)
+        => count == 1 ? "1 " + noun : $"{count} {noun}s";
+
+    private static string Named(IEnumerable<MoveableInstance> moveables, TRVersion.Game game)
+    {
+        MoveableInstance[] all = [.. moveables];
+        string named = string.Join(", ", all.Take(MaxNamedDoors).Select(moveable => $"{NameOf(moveable, game)} in the room '{moveable.Room?.Name}'"));
+
+        return all.Length > MaxNamedDoors ? named + $" and {all.Length - MaxNamedDoors} more" : named;
+    }
+
     /// <summary>Tells that the game does not have an object that is placed in the level.</summary>
     /// <param name="moveable">The object, which no loaded wad has.</param>
     /// <param name="game">The game version of the level.</param>

@@ -123,12 +123,30 @@ public class ObjectsCommandTests
             Assert.AreEqual("flybyCamera", list.Objects[7].Kind);
             Assert.IsTrue(list.Objects.Any(item => item.Kind == "portal" && item.Area is not null && item.Position is null), "A sector based object has its sectors and no position.");
 
-            rig.Run(ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x = 8 })).AssertCompleted();
+            CommandRunResult moved = rig.Run(ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x = 8 }));
+
+            moved.AssertCompleted();
+            Assert.IsNull(moved.ReadValue<ObjectResult>()!.Notes);
 
             Assert.AreNotEqual(list.Fingerprint, rig.List(FixtureLevel.HallSlot).Fingerprint, "A position is part of the fingerprint.");
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(ObjectsCommandIds.List, Json(new { room = 99 })).Outcome);
         });
     }
+
+    [TestMethod]
+    [DataRow(7680, 0, 0)]
+    [DataRow(-7690, 0, 0)]
+    [DataRow(0, 0, 20480)]
+    [DataRow(0, 30000, 0)]
+    [DataRow(0, -30000, 0)]
+    public void AMoveThatTakesAnObjectOutOfItsRoomSaysSo(int x, int y, int z)
+        => WithRig(rig =>
+        {
+            CommandRunResult moved = rig.Run(ObjectsCommandIds.Move, Json(new { target = new { luaName = "door_main" }, x, y, z }));
+
+            moved.AssertCompleted();
+            StringAssert.Contains(moved.ReadValue<ObjectResult>()!.Notes!.Single(), "outside its room");
+        });
 
     [TestMethod]
     public void AnAddressFromAnOlderListIsRefusedBeforeAnythingChanges_WhenAnotherObjectWasAddedOrDeletedInTheRoom()

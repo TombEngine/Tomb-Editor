@@ -399,7 +399,14 @@ The most useful first. Nothing of it is begun.
   both sides, so it has to work across portals. The same could be a button at the seam cracks of the 3D view. Whether seams can be closed at the compile
   instead is told in [seam-repair.md](seam-repair.md).
 - **Divisions that nothing needs**, as information in `level.check`: no corner of a neighbor at that height, and the same texture runs through on
-  both sides.
+  both sides. With it a command that takes one division away; today only `geometry.reset` does, and it sets back the whole sector.
+- **Move a strip of sectors by one**, with its portal, its heights and its textures, for example a doorway along its wall. Today that is a few hundred
+  calls, because each height that `sectors.get` answers has to become a distance first (exact heights, below, are the other half of it).
+- **Whether an obstacle can be skipped**: `level.playability` with one way taken out, such as a sector or a ledge that Lara is meant to need.
+- **Pickups that float**: `level.check` or the 3D view could show the height that the game gives a pickup. TombEngine, TR4 and TRNG lift it by the lower
+  edge of its bounds (`InitializePickup`).
+- **Switches that lock Lara out**: a `LEVER_SWITCH` or a ceiling switch of TombEngine whose trigger has a timer opens a door once and stays pulled.
+  `level.playability` could name it.
 - **`textures.replace` with a list of pairs** in one undo step, all places read before one is written, animated sets included. With one area in a call, a
   call can hit a place that the one before has just filled.
 - **Objects that hang in the air or sink into the floor**, as information in `level.check`: the lowest points of the model against the floor below.
@@ -411,6 +418,15 @@ The most useful first. Nothing of it is begun.
 - **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
 - **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
   [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+- **`build.slope` through a corner**: take diagonal walls along and move their open halves with the slope.
+- **Tiles that belong together corner by corner**, such as a set of 16 for broken walls: a command that lays them from a list of broken corners, or a
+  check that takes the set and names the corners that do not agree.
+- **Set a sector as `sectors.get` answers it**, with its corners, splits and textures, in one command. Then a sector can be read, changed and put back.
+- **One check after a change of the shape**: cracks and bare faces (`level.check` does both), squeezed tiles, and objects that now hang in the air or lie in
+  the ground, for one room.
+- **An index by wish** in the building guide ("a slope around a corner", "a hidden crawl way", "a broken wall") with the commands for each.
+- Suspected only: two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark; the next ones were right.
+  It did not come back in two tries.
 - **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
   they should, and the few real ones were lost among them.
 - **Places that Lara cannot use**: an opening between two sectors that is lower than she is, although both sectors are high enough; a solid static in a passage

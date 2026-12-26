@@ -106,7 +106,8 @@ internal partial class Panel3D
             showBrushTextures: view.Brush.ShowTextures,
             showRealTintForObjects: ShowRealTintForObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
-            hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden);
+            hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
+            crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f);
     }
 
     private void InvalidateRoom(Room? room)

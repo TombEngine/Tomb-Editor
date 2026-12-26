@@ -52,21 +52,17 @@ public sealed class SeamServices(LevelSession session) : ISeamServices
 
     private static IReadOnlyList<SeamFinding> Check(Level level, SeamListArguments arguments)
     {
-        if (arguments.Room is not int slot)
-        {
-            if (arguments.Area is not null)
-                throw new CommandInvalidArgumentsException("An area is in the coordinates of one room: pass room with it, or leave area out to check the whole level.");
+        IReadOnlyList<(int Slot, Room Room)>? rooms = RoomLookup.GetAsked(level, arguments.Room, arguments.Rooms);
 
-            return SeamCheck.Check(level);
-        }
+        if (arguments.Area is null)
+            return rooms is null ? SeamCheck.Check(level) : [.. rooms.SelectMany(static room => SeamCheck.Check(room.Room))];
 
-        Room room = RoomLookup.Get(level, slot);
-        IReadOnlyList<SeamFinding> findings = SeamCheck.Check(room);
+        if (rooms is not [(int slot, Room only)])
+            throw new CommandInvalidArgumentsException("An area is in the coordinates of one room: pass room with it, or leave area out.");
 
-        if (arguments.Area?.ToArea(slot, room) is not RectangleInt2 area)
-            return findings;
+        RectangleInt2 area = arguments.Area.ToArea(slot, only);
 
-        return [.. findings.Where(finding => area.Contains(finding.Sector))];
+        return [.. SeamCheck.Check(only).Where(finding => area.Contains(finding.Sector))];
     }
 
     private static SeamEntry Entry(SeamFinding finding, RoomSlots slots)

@@ -56,6 +56,7 @@ public sealed class LevelRenderer : IDisposable
     private TombLib.Rendering.Preview.GizmoRenderer? _gizmo;
     // Text overlay (room names, coordinates, object labels, cardinal directions, FPS).
     private TextRenderer?                       _text;
+    private CrosshairRenderer?                  _crosshair;
     // TR1 / TR2 sprite-instance pass (no-op on higher engines).
     private SpriteRenderer?                     _sprites;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
@@ -248,6 +249,7 @@ public sealed class LevelRenderer : IDisposable
         _services  = new ServiceObjectRenderer(_device);
         _gizmo     = new TombLib.Rendering.Preview.GizmoRenderer(_device);
         _text      = new TextRenderer(_device);
+        _crosshair = new CrosshairRenderer(_device);
         _sprites   = new SpriteRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device);
     }
@@ -465,6 +467,8 @@ public sealed class LevelRenderer : IDisposable
             if (_text is not null && labels is { Count: > 0 })
                 _text.Render(cl, labels, Matrix4x4.Identity, scene.ViewportSize.Width, scene.ViewportSize.Height);
 
+            if (scene.CrosshairScale > 0.0f)
+                _crosshair?.Render(cl, scene.ViewportSize, scene.CrosshairScale);
         }
 
     }
@@ -1044,6 +1048,7 @@ public sealed class LevelRenderer : IDisposable
         _services?.Dispose();
         _gizmo?.Dispose();
         _text?.Dispose();
+        _crosshair?.Dispose();
         _sprites?.Dispose();
         _editorGeo?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);

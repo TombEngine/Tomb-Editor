@@ -148,8 +148,12 @@ public static class ViewportSettings
         "Animate camera on reset", "Moves the camera smoothly when it is reset.");
 
     public static SettingDescriptor<int> FlyModeMoveSpeed { get; } = Whole(
-        "viewport.flyModeMoveSpeed", CameraGroup, 5, 0, 100,
+        "viewport.flyModeMoveSpeed", CameraGroup, 15, 0, 100,
         "Fly Mode move speed", "How fast the camera moves in fly mode.");
+
+    public static SettingDescriptor<bool> ShowFlyModeCrosshair { get; } = Flag(
+        "viewport.showFlyModeCrosshair", CameraGroup, true,
+        "Draw crosshair in Fly Mode", "Marks the middle of the 3D view with a small cross while the camera flies and the pointer is hidden.");
 
     public static SettingDescriptor<string> FontName { get; } = Text(
         "viewport.fontName", TextGroup, "Segoe UI",
@@ -273,8 +277,8 @@ public static class ViewportSettings
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom, SelectSplitSectorHalves,
         RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
-        AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, FontName, FontSize, FontIsBold, DrawFontOverlays,
-        ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowCardinalDirections, ShowMoveables,
+        AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowCardinalDirections, ShowMoveables,
         ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

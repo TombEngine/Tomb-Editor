@@ -104,6 +104,52 @@ public class JumpReachTests
     }
 
     [TestMethod]
+    [DataRow(1024, 0, JumpOutcome.CannotReach, JumpObstacle.NoEdge)]
+    [DataRow(768, 0, JumpOutcome.CannotReach, JumpObstacle.NoEdge)]
+    [DataRow(1024, -1024, JumpOutcome.NeedsGrab, JumpObstacle.None)]
+    [DataRow(-1024, 0, JumpOutcome.NeedsGrab, JumpObstacle.None)]
+    public void TheEdgeIsWhereTheFloorInFrontMeetsTheTarget_SoTheTopOfASlopeIsNone(int rise, int top, JumpOutcome expected, JumpObstacle obstacle)
+    {
+        // Two empty sectors, a slope, then the far side; the last case falls toward the far side.
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 2, Row), -2048)
+            .FloorSlope(new RectangleInt2(TakeOffX + 3, Row, TakeOffX + 3, Row), Direction.PositiveX, rise, rise > 0 ? top - rise : top));
+
+        JumpResult jump = Judge(rules, corridor, 3);
+
+        Assert.AreEqual(expected, jump.Outcome);
+        Assert.AreEqual(obstacle, jump.Obstacle);
+        Assert.AreEqual(new RoomCell(corridor, TakeOffX + 3, Row), jump.Front);
+    }
+
+    [TestMethod]
+    public void ASlopeThatLaraSlidesOnIsJumpedFromOnlyDownward()
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(1, Row, 10, Row), -2048)
+            .Floor(new RectangleInt2(2, Row, 2, Row), 0)
+            .FloorSlope(new RectangleInt2(4, Row, 4, Row), Direction.PositiveX, 1024, -1024)
+            .Floor(new RectangleInt2(6, Row, 6, Row), 0));
+
+        var slope = new RoomCell(corridor, 4, Row);
+
+        Assert.AreEqual(JumpObstacle.Slope, JumpReach.Judge(rules, slope, slope.WorldSector + new VectorInt2(2, 0)).Obstacle);
+        Assert.AreNotEqual(JumpObstacle.Slope, JumpReach.Judge(rules, slope, slope.WorldSector + new VectorInt2(-2, 0)).Obstacle);
+    }
+
+    [TestMethod]
+    [DataRow(Direction.PositiveZ, 1024.0f)]
+    [DataRow(Direction.PositiveX, 0.0f)]
+    public void TheEdgeOfATargetRisesFromSideToSide(Direction rising, float expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 2, Row), -2048)
+            .FloorSlope(new RectangleInt2(TakeOffX + 3, Row, TakeOffX + 3, Row), rising, 1024, -512));
+
+        Assert.AreEqual(expected, JumpReach.EdgeRise(Judge(rules, corridor, 2)));
+    }
+
+    [TestMethod]
     public void ALowCeilingOverTheFarSideOnlyLeavesTheJumpAsItIs()
     {
         (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room

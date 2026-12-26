@@ -1,9 +1,12 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.Seams;
+using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -107,6 +110,38 @@ public class SeamQueryTests
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 6).ToArray(), outcomes);
+    }
+
+    [TestMethod]
+    [DataRow(SeamCommandIds.List, "findings")]
+    [DataRow(TexturingAssistantCommandIds.Check, "rooms")]
+    [DataRow(LevelBuildCommandIds.Check, "findings")]
+    public void EachCheckOfRoomsTakesOneRoomOrAListOfRooms(string id, string expected)
+    {
+        (string one, string list, string both, CommandRunOutcome[] refused) = WithFixture(editor =>
+        {
+            RaiseCorner(editor);
+            FaceTextures.Fill(editor.Level);
+
+            return (Answer("{\"room\": 0}"), Answer("{\"rooms\": [0]}"), Answer("{\"rooms\": [0, " + FixtureLevel.FlippedSlot + "]}"),
+                new[] { Outcome("{\"room\": 0, \"rooms\": [0]}"), Outcome("{\"rooms\": []}"), Outcome("{\"rooms\": [99]}") });
+
+            string Answer(string arguments)
+            {
+                CommandRunResult run = HostRuns.Run(editor, id, arguments, asAgent: true);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+                return run.ReadValue<JsonElement>().GetRawText();
+            }
+
+            CommandRunOutcome Outcome(string arguments)
+                => HostRuns.Run(editor, id, arguments, asAgent: true).Outcome;
+        });
+
+        StringAssert.Contains(one, "\"" + expected + "\"");
+        Assert.AreEqual(one, list);
+        Assert.AreNotEqual(one, both);
+        CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 3).ToArray(), refused);
     }
 
     [TestMethod]

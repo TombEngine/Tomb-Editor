@@ -11,11 +11,26 @@ namespace TombEditor.Commands.LevelGuide;
 
 /// <summary>
 /// The core of the level guide group (see <see cref="ILevelGuideServices"/>). The service belongs to one level session: it reads the game version and the movement setting of its
-/// level when the core runs, the notes of the user from their files, and the text from <see cref="LevelBuildingGuide.Embedded"/> and <see cref="EngineGuide"/>.
+/// level when the core runs, the notes of the user from their files, and the text from <see cref="LevelToolbox.Embedded"/>, <see cref="LevelBuildingGuide.Embedded"/> and <see cref="EngineGuide"/>.
 /// </summary>
 /// <param name="session">The level session whose level the guide follows.</param>
 public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServices
 {
+    /// <inheritdoc />
+    public ToolboxAnswer ReadToolbox(ToolboxArguments arguments)
+    {
+        LevelSettings settings = session.Level.Settings;
+        GuideText toolbox = LevelToolbox.Embedded.Of(settings.GameVersion);
+
+        string text = arguments.Section is null
+            ? toolbox.Whole
+            : toolbox.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(toolbox.DescribeMissing(arguments.Section));
+
+        var answer = new ToolboxAnswer(settings.GameVersion, toolbox.Sections, arguments.Section, text, NotesOf(settings), string.Empty);
+
+        return answer with { Fingerprint = QueryFingerprint.Of(answer) };
+    }
+
     /// <inheritdoc />
     public LevelGuideAnswer Read(LevelGuideArguments arguments)
     {
@@ -35,8 +50,7 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
                 ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
         }
 
-        AgentNotesAnswer notes = AgentNotesAnswer.OfLevel(settings.LevelFilePath, settings.MakeAbsolute(settings.GameDirectory));
-        var answer = new LevelGuideAnswer(settings.GameVersion, MovementProfile.IsDefaultOf(settings), guide.Sections, arguments.Section, text, notes, string.Empty);
+        var answer = new LevelGuideAnswer(settings.GameVersion, MovementProfile.IsDefaultOf(settings), guide.Sections, arguments.Section, text, NotesOf(settings), string.Empty);
 
         return answer with { Fingerprint = QueryFingerprint.Of(answer) };
     }
@@ -52,6 +66,18 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
         {
             throw new CommandInvalidArgumentsException(exception.Message);
         }
+    }
+
+    /// <inheritdoc />
+    public PlayTestGuideAnswer ReadPlay(LevelGuideArguments arguments)
+    {
+        GuideText guide = PlayTestGuide.Embedded;
+
+        string text = arguments.Section is null
+            ? guide.Whole
+            : guide.FindSection(arguments.Section) ?? throw new CommandInvalidArgumentsException(guide.DescribeMissing(arguments.Section));
+
+        return new PlayTestGuideAnswer(guide.Sections, arguments.Section, text);
     }
 
     /// <inheritdoc />
@@ -76,4 +102,7 @@ public sealed class LevelGuideServices(LevelSession session) : ILevelGuideServic
 
         return new DesignGuideAnswer(DesignGuides.List, id, arguments.Reference, guide.Sections, arguments.Section, text);
     }
+
+    private static AgentNotesAnswer NotesOf(LevelSettings settings)
+        => AgentNotesAnswer.OfLevel(settings.LevelFilePath, settings.MakeAbsolute(settings.GameDirectory));
 }

@@ -103,6 +103,8 @@ public readonly struct RenderScene
     public readonly float GhostBlockUnfold;
     // A moveable that is not part of the level, such as the Lara that a look stands in its picture to show the scale.
     public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
+    // The scale of the cross over the middle of the view; 0 draws none.
+    public readonly float CrosshairScale;
 
     public RenderScene(
         Level             level,
@@ -156,7 +158,8 @@ public readonly struct RenderScene
         float ghostBlockUnfold = 1.0f,
         IReadOnlyList<Room>? selectedRooms = null,
         bool showSeamCracks = false,
-        (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null)
+        (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
+        float crosshairScale = 0.0f)
     {
         Level                         = level;
         Camera                        = camera;
@@ -205,6 +208,7 @@ public readonly struct RenderScene
         GhostBlockColor               = ghostBlockColor;
         GhostBlockUnfold              = ghostBlockUnfold;
         ScaleFigure                   = scaleFigure;
+        CrosshairScale                = crosshairScale;
         ShowRealTintForObjects = showRealTintForObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;
