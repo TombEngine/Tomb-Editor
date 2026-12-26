@@ -5,6 +5,8 @@ using System.Windows.Threading;
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor;
 using TombEditor.Settings;
 using TombIDE.Hosting;
@@ -27,7 +29,7 @@ internal static class RenderHost
 {
     private static readonly List<string> s_unhandled = [];
 
-    private static Editor? s_editor;
+    private static ServiceProvider? s_editor;
 
     private static HostKind s_kind;
 
@@ -99,8 +101,12 @@ internal static class RenderHost
         Dispatcher.PushFrame(frame);
     }
 
+    /// <summary>Gets the services of the level that the views of Tomb Editor show, or <see langword="null"/> when the host shows the views of another program.</summary>
+    public static IServiceProvider? LevelServices
+        => s_editor?.GetRequiredService<ILevelSessionHost>().Current?.Services;
+
     /// <summary>
-    /// Gives the views of Tomb Editor a new editor over the simple level that the tests use, which is all that they read. Every view gets an editor of its own, so that nothing a view did to
+    /// Gives the views of Tomb Editor new services over the simple level that the tests use, which is all that they read. Every view gets services of its own, so that nothing a view did to
     /// the shared state (the configuration, the level, a timer that it started) reaches the next one.
     /// </summary>
     public static void ResetEditor()
@@ -110,12 +116,19 @@ internal static class RenderHost
 
         if (s_editor is not null)
         {
-            // Whatever the last view left on the dispatcher runs against the editor it was made for.
+            // Whatever the last view left on the dispatcher runs against the services it was made for.
             Quiesce();
-            s_editor.Dispose();
+            s_editor.GetRequiredService<EditorStart>().Stop();
         }
 
-        s_editor = new Editor(new ImmediateSynchronizationContext(), TombEditorSettingsHost.CreateInMemory().Settings, Level.CreateSimpleLevel());
+        var services = new ServiceCollection();
+
+        services.AddSingleton(TombEditorSettingsHost.CreateInMemory().Settings);
+        services.AddTombEditorState();
+
+        // The services of the last view are not disposed: a view that outlives its turn still reads its level.
+        s_editor = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        s_editor.GetRequiredService<EditorStart>().Start(new ImmediateSynchronizationContext(), Level.CreateSimpleLevel());
     }
 
     /// <summary>Lets the work that views started on their own (timers, delayed bindings) finish: the dispatcher runs for a short time, in several passes.</summary>
@@ -206,7 +219,7 @@ internal static class RenderHost
         };
     }
 
-    // The editor posts work to the thread that made it; here the work runs where it is posted.
+    // The views hear the messages on the UI thread; here the work runs where it is posted.
     private sealed class ImmediateSynchronizationContext : SynchronizationContext
     {
         public override void Post(SendOrPostCallback d, object? state)
