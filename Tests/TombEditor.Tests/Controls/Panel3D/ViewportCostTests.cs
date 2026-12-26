@@ -75,13 +75,13 @@ public sealed class ViewportCostTests
         });
     }
 
-    // The drag of a ramp builds the geometry of the room anew, in parallel, so its number moves by some thousands.
+    // The drag of a ramp builds the geometry of the room anew, in parallel. How much of it falls to the thread of the view depends on the load of the machine, so the bytes of all threads count there.
     private static readonly Dictionary<string, (long Bytes, int Draws)> s_ceilings = new()
     {
         ["hover over sectors"] = (80, 0),
         ["hover with the grid paint tool"] = (1024, 60),
         ["sector drag"] = (4752, 60),
-        ["drag of a ramp"] = (140000, 60),
+        ["drag of a ramp"] = (223500, 60),
         ["camera rotation"] = (176, 60),
         ["texture stroke"] = (376, 1),
         ["hover of the object brush"] = (224, 0),
@@ -137,7 +137,7 @@ public sealed class ViewportCostTests
 
             Use(EditorMode.Geometry, EditorToolType.Ramp);
             _editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8), Arrow = ArrowType.EdgeN };
-            yield return Measure("drag of a ramp", LeftDown, LeftUp, 1, At(6, 7) - (30 << 16), At(6, 7) - (60 << 16));
+            yield return Measure("drag of a ramp", LeftDown, LeftUp, 1, At(6, 7) - (30 << 16), At(6, 7) - (60 << 16), allThreads: true);
 
             Use(EditorMode.Geometry, EditorToolType.Selection);
             yield return Measure("camera rotation", RightDown, RightUp, 2, At(4, 4), At(4, 4) + 40);
@@ -169,7 +169,7 @@ public sealed class ViewportCostTests
         }
 
         // The moves of a gesture go back and forth between two points. The first rounds also pay for what the runtime compiles.
-        private Cost Measure(string name, uint down, uint up, nint buttons, nint first, nint second, nint start = 0, Action? check = null)
+        private Cost Measure(string name, uint down, uint up, nint buttons, nint first, nint second, nint start = 0, Action? check = null, bool allThreads = false)
         {
             long smallest = long.MaxValue;
 
@@ -183,10 +183,10 @@ public sealed class ViewportCostTests
                 // What the first move of a drag records belongs to the press.
                 Send(MouseMove, buttons, first);
 
-                long before = GC.GetAllocatedBytesForCurrentThread();
+                long before = AllocatedBytes(allThreads);
 
                 Go(buttons, first, second);
-                smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+                smallest = Math.Min(smallest, AllocatedBytes(allThreads) - before);
 
                 if (up != 0)
                     Send(up, 0, first);
@@ -214,6 +214,9 @@ public sealed class ViewportCostTests
 
             return new Cost(name, smallest / Moves, draws);
         }
+
+        private static long AllocatedBytes(bool allThreads)
+            => allThreads ? GC.GetTotalAllocatedBytes(precise: true) : GC.GetAllocatedBytesForCurrentThread();
 
         private void Go(nint buttons, nint first, nint second)
         {
