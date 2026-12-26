@@ -314,32 +314,6 @@ public class ProjectModelTests
 	}
 
 	[TestMethod]
-	public void ALevelFileIsReadWithItsNameAndStartupFile()
-	{
-		using var workspace = new FixtureWorkspace();
-		string path = FixtureProjects.WriteText(workspace.Root, "Some Level/project.trlvl", "<?xml version=\"1.0\"?><LevelProject FileFormatVersion=\"1.0\"><Name>Tide Pool</Name><StartupFile>Tide.prj2</StartupFile></LevelProject>");
-
-		Assert.AreEqual(new LevelFile("Tide Pool", "Tide.prj2"), LevelFile.Read(path));
-
-		FixtureProjects.WriteText(workspace.Root, "Some Level/project.trlvl", "<LevelProject><StartupFile> </StartupFile></LevelProject>");
-
-		Assert.AreEqual(new LevelFile("Some Level", null), LevelFile.Read(path), "No name gives the folder name; a blank startup file is the latest file.");
-	}
-
-	[TestMethod]
-	public void ALevelFileWithADocumentTypeOrAnotherRootIsRejected()
-	{
-		using var workspace = new FixtureWorkspace();
-		string path = FixtureProjects.WriteText(workspace.Root, "L/project.trlvl", "<!DOCTYPE x [<!ENTITY e \"boom\">]><LevelProject><Name>&e;</Name></LevelProject>");
-
-		_ = Assert.ThrowsException<System.Xml.XmlException>(() => LevelFile.Read(path));
-
-		FixtureProjects.WriteText(workspace.Root, "L/project.trlvl", "<Project><Name>X</Name></Project>");
-
-		_ = Assert.ThrowsException<System.Xml.XmlException>(() => LevelFile.Read(path));
-	}
-
-	[TestMethod]
 	public void AStoredPathIsRelativeInsideTheProjectFolderAndAbsoluteOutsideOfIt()
 	{
 		using var workspace = new FixtureWorkspace();

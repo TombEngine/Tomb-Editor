@@ -105,50 +105,20 @@ public class LevelFolderScannerTests
 	}
 
 	[TestMethod]
-	public async Task AFolderThatHasALevelFileKeepsTheNameInIt()
+	public async Task TheLevelFileOfAnOlderReleaseIsNeitherReadNorChanged()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
 		string folder = fixture.Absolute("Levels/Folder Name");
 
 		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
-		FixtureProjects.WriteText(folder, "project.trlvl", "<LevelProject><Name>Chosen Name</Name><StartupFile>Main.prj2</StartupFile></LevelProject>");
+		FixtureProjects.WriteText(folder, "project.trlvl", "<LevelProject><Name>Other Name</Name><StartupFile>Main.prj2</StartupFile></LevelProject>");
 
 		string trlvl = File.ReadAllText(Path.Combine(folder, "project.trlvl"));
 
 		LevelScanResult result = await _scanner.ScanAsync(project);
 
-		Assert.AreEqual(new LevelEntry("Chosen Name", "Levels/Folder Name", "Main.prj2"), result.AddedLevels.Single());
-		Assert.AreEqual(trlvl, File.ReadAllText(Path.Combine(folder, "project.trlvl")), "The level file is not rewritten");
-	}
-
-	[TestMethod]
-	public async Task AFolderWithSeveralLevelFilesIsNamedAfterItsFolder()
-	{
-		(FixtureProject fixture, Project project) = CreateProject();
-		string folder = fixture.Absolute("Levels/Two Files");
-
-		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
-		FixtureProjects.WriteText(folder, "a.trlvl", "<LevelProject><Name>A</Name></LevelProject>");
-		FixtureProjects.WriteText(folder, "b.trlvl", "<LevelProject><Name>B</Name></LevelProject>");
-
-		LevelScanResult result = await _scanner.ScanAsync(project);
-
-		Assert.AreEqual("Two Files", result.AddedLevels.Single().Name);
-		Assert.AreEqual(2, Directory.GetFiles(folder, "*.trlvl").Length);
-	}
-
-	[TestMethod]
-	public async Task AStartupFileOfTheLevelFileThatIsGoneIsLeftOut()
-	{
-		(FixtureProject fixture, Project project) = CreateProject();
-		string folder = fixture.Absolute("Levels/Folder Name");
-
-		_ = Prj2Fixtures.Write(Path.Combine(folder, "Main.prj2"));
-		FixtureProjects.WriteText(folder, "project.trlvl", "<LevelProject><Name>Chosen Name</Name><StartupFile>Old.prj2</StartupFile></LevelProject>");
-
-		LevelScanResult result = await _scanner.ScanAsync(project);
-
-		Assert.AreEqual(new LevelEntry("Chosen Name", "Levels/Folder Name", null), result.AddedLevels.Single());
+		Assert.AreEqual(new LevelEntry("Folder Name", "Levels/Folder Name", null), result.AddedLevels.Single());
+		Assert.AreEqual(trlvl, File.ReadAllText(Path.Combine(folder, "project.trlvl")));
 	}
 
 	[TestMethod]

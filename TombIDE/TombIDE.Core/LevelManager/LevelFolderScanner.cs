@@ -14,7 +14,7 @@ namespace TombIDE.Core.LevelManager;
 
 /// <summary>
 /// The scan of the levels folder when a project is opened. Every folder in the levels folder that the project does not list yet and that has
-/// a <c>.prj2</c> file of a level (not a backup of the level editor) becomes a level of the project, and the game settings of its files are set to those of the project. Folders
+/// a <c>.prj2</c> file of a level (not a backup of the level editor) becomes a level of the project, named after its folder, and the game settings of its files are set to those of the project. Folders
 /// that have only backups are skipped. A <c>.prj2</c> file that lies directly in the levels folder is not a level; the scan reports it, so that the user can be warned.
 /// </summary>
 public sealed class LevelFolderScanner : ILevelFolderScanner
@@ -95,8 +95,6 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		if (Prj2Files.ListLevelFiles(folder).Count == 0)
 			return null;
 
-		(string name, string? startupFile) = ReadLevelFile(folder);
-
 		if (updateGameSettings)
 		{
 			foreach (string prj2 in Prj2Files.ListLevelFiles(folder))
@@ -117,30 +115,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 			}
 		}
 
-		return new LevelEntry(name, StoredPath.From(folder, project.Root), startupFile);
-	}
-
-	// A level is named after its folder. One level file of an older release in the folder gives it the name and the startup file that it had there; a startup file that is
-	// not in the folder any more is left out.
-	private static (string Name, string? StartupFile) ReadLevelFile(string folder)
-	{
-		string[] files = FolderReader.GetFiles(folder, "*.trlvl");
-
-		if (files.Length == 1)
-		{
-			try
-			{
-				LevelFile level = LevelFile.Read(files[0]);
-
-				return (level.Name, level.StartupFile is { } startupFile && File.Exists(Path.Combine(folder, startupFile)) ? startupFile : null);
-			}
-			catch (Exception exception) when (exception is IOException or System.Xml.XmlException or UnauthorizedAccessException)
-			{
-				s_logger.Warn(exception, "The level file {0} cannot be read; the level is named after its folder.", files[0]);
-			}
-		}
-
-		return (Path.GetFileName(folder), null);
+		return new LevelEntry(Path.GetFileName(folder), StoredPath.From(folder, project.Root), null);
 	}
 
 	private sealed record LevelScan(List<LevelEntry> Added, IReadOnlyList<string> StrayFiles, List<Prj2UpdateFailure> Failures, List<Prj2Repair> Repairs);

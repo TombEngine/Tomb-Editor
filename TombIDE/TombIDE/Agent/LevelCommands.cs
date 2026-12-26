@@ -47,7 +47,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<ProjectArguments, LevelListResult>(AgentCommandIds.ListLevels, CommandKind.Query, ListAsync)
 			.WithTitle("List Levels")
 			.WithCategory(Category)
-			.WithDescription("Lists the levels of a project in the order of its list: the name, the folder, the .prj2 file that the level opens and builds, the .prj2 files of the folder, and whether the level can be used. A level folder of the levels folder with a .trlvl file joins the list.");
+			.WithDescription("Lists the levels of a project in the order of its list: the name, the folder, the .prj2 file that the level opens and builds, the .prj2 files of the folder, and whether the level can be used. A new folder with a .prj2 file in the levels folder joins the list when the Level Manager reads the levels folder: when the project opens and when the list is refreshed.");
 
 		yield return CommandDescriptor
 			.Create<CreateLevelArguments, LevelChangeResult>(AgentCommandIds.CreateLevel, CommandKind.Action, CreateAsync)
