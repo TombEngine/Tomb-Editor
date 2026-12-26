@@ -245,6 +245,9 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 - `WATERFALLMIST`: the last two digits of the OCB are the size, the hundreds the width in units: 1064 is one sector
   wide. **The last two digits must not be 00** (100, 1000): the game hangs in an endless loop. OCB 0 is fine.
 - `EARTHQUAKE`: shakes for OCB seconds, once; a negative number is only the sound, 0 a sound without end.
+  **Never use one as a sign for a script**: flip effect 7 (`RubbleFX`, `Game/control/flipeffect.cpp`) shakes the camera,
+  but in a level with an `EARTHQUAKE` it switches on the first one instead. Doors play that effect: in the stock wad of
+  TombEngine the closing animation of `DOOR_TYPE1`, `DOOR_TYPE4`, `DOOR_TYPE5` and `DOOR_TYPE8` to `DOOR_TYPE11` does.
 - `ANIMATING1` to `128` play their animation when triggered; OCB 2 hides them again after an antitrigger.
 
 ### Enemies
