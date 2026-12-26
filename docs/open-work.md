@@ -397,8 +397,9 @@ The most useful first. Nothing of it is begun.
 - **Walls of `rooms.build`**: the walls of a new room get their floor at 0 and their ceiling at 12 clicks whatever the blueprint says, so in a room with a
   floor below 0 or a higher ceiling each wall is drawn in two pieces, which nobody asked for. They could take the lowest floor and the highest
   ceiling of the blueprint, as the new sectors of a room that grows do.
-- Suspected only: a scrolling animated set (`uvRotate`) showed parts of the neighboring tiles in the game. By the code of the compiler such a set gets
-  an atlas of its own; it was not reproduced.
+- Suspected only: a scrolling animated set (`uvRotate`) of a wad on a static mesh showed other tiles of its sheet in the game. The compiled data is
+  right: the atlas of the animation is exactly the frame, and faces that leave out 0.6 pixels at each edge still go from edge to edge of it, on a
+  static mesh as in a room (`ScrollingWadTextureTests`). The engine draws both in the same way. The cause is not known; it needs the level or the wad.
 
 ### WadTool
 
