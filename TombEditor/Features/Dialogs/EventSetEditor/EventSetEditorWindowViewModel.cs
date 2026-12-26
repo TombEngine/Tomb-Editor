@@ -221,7 +221,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 SelectedSet = _instance!.EventSet;
         }
 
-        /// <summary>Rebuilds the set list after an external change (EventSetsChangedEvent).</summary>
+        /// <summary>Rebuilds the set list after an external change (<see cref="EventSetsChangedMessage"/>).</summary>
         private void RepopulateSets()
         {
             if (_repopulating)

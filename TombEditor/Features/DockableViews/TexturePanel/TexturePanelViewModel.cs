@@ -70,7 +70,7 @@ internal partial class TexturePanelViewModel : ObservableObject
             UpdateButtonStates();
             RequestResetVisibleTexture?.Invoke(this, value);
 
-            // Every change of the visible level texture is announced to the editor,
+            // Every change of the visible level texture is announced to the program,
             // including list rebuilds and selection changes coming from the editor itself.
             _picks.Value.AnnounceShownTexture(value);
         }

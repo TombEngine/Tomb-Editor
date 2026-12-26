@@ -3,7 +3,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NLog.Extensions.Logging;
-using System;
 using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.AgentSession;
@@ -53,11 +52,10 @@ namespace TombEditor.Composition;
 public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the editor accessor and, per slice, one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
+    /// Registers the services of the program, per slice with one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
     /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
-    /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
     /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <param name="paletteRecentsFile">The full path of the file that keeps the commands that the palette ran last, or <see langword="null"/> for <c>TombEditorCommandPaletteRecents.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <param name="agentSettingsFile">The full path of the agent settings file of the suite, or <see langword="null"/> for the file of the user; a test gives a file of its own.</param>
@@ -69,18 +67,16 @@ public static class TombEditorServiceCollectionExtensions
     /// </para>
     /// <para>
     /// Every registration is lazy: nothing is created until a service is asked for, so batch mode and a second instance, which build the container and never
-    /// use the host, create no service of the root (they still load the assemblies of the workbench when this method runs). The container is built before the
-    /// <see cref="Editor"/> exists, so the editor comes through the <see cref="EditorAccessor"/>.
+    /// use the host, create no service of the root (they still load the assemblies of the workbench when this method runs). The container is built before a level
+    /// is open; <see cref="EditorStart"/> opens the first one.
     /// </para>
     /// <para>
-    /// The editor is never registered, and neither are the narrow interfaces that it implements (<c>TombEditor.Services</c>): a service that the container makes from a
-    /// factory belongs to the container, which would dispose the editor with itself, and a contributor that took a view could not be resolved before the editor exists.
-    /// A contributor takes a handle on the services of the open level (<see cref="ICurrent{T}"/>), which it asks when a command runs, and the
-    /// <see cref="InteractiveCommandRunner"/> for the commands of the menus.
+    /// A contributor of commands lives as long as the program, so it takes a handle on the services of the open level (<see cref="ICurrent{T}"/>), which it asks when a command
+    /// runs, and the <see cref="InteractiveCommandRunner"/> for the commands of the menus.
     /// </para>
     /// <para>
-    /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
-    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the opener of levels (<c>AddTombEditorDocuments</c>) opens a session for each level, and
+    /// <see cref="AddTombEditorState"/> registers the state of the program and of its levels and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
+    /// <c>TombEditor.Core</c>) serve the whole program; the opener of levels (<c>AddTombEditorDocuments</c>) opens a session for each level, and
     /// the state of a level (the selection, the picks, the level document, the watcher of its files of <see cref="AddTombEditorLevelFileWatcher"/>, the undo history of
     /// <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>, the statistics and the lighting of the rooms) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// The mode service, the state of the 3D view, the coloring of the sectors and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>,
@@ -94,7 +90,6 @@ public static class TombEditorServiceCollectionExtensions
     /// </remarks>
     public static IServiceCollection AddTombEditor(
         this IServiceCollection services,
-        Func<Editor?>? getEditor = null,
         string? keyBindingsFile = null,
         string? paletteRecentsFile = null,
         string? agentSettingsFile = null)
@@ -102,7 +97,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddLogging(static builder => builder.AddNLog());
 
         return services
-            .AddTombEditorState(getEditor)
+            .AddTombEditorState()
             .AddTombEditorAutoSave()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
             .AddTombEditorCommandHost()
@@ -114,23 +109,18 @@ public static class TombEditorServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests and its events to the views: everything that
-    /// <see cref="EditorServices.From"/> reads, and the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the way to rooms and objects
+    /// Registers the state of the program and of its levels, what changes it, and what carries requests and messages to the views: the messenger, the notifications, the mode, the state of
+    /// the 3D view and the requests to the views of the program; the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the way to rooms and objects
     /// (<c>AddTombEditorRoomNavigation</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
     /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
-    /// (<c>AddTombEditorLighting</c>) of each level session, which the editor resolves in the scope of each session it takes, and the announcer of applied settings
-    /// (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them for
-    /// the program, and an editor made without them makes a small container of its own with them.
+    /// (<c>AddTombEditorLighting</c>) of each level session, and the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them
+    /// for the program; a test that needs no command host is content with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
-    /// <param name="getEditor">Returns the editor, or <see langword="null"/> for <see cref="Editor.Instance"/>.</param>
     /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTombEditorState(this IServiceCollection services, Func<Editor?>? getEditor = null)
-    {
-        services.AddSingleton(new EditorAccessor(getEditor));
-
-        return services
+    public static IServiceCollection AddTombEditorState(this IServiceCollection services)
+        => services
             .AddTombEditorMessenger()
             .AddTombEditorNotifications()
             .AddLevelSessionServices()
@@ -157,7 +147,6 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorInteractiveCommands()
             .AddTombEditorDockPanels()
             .AddTombEditorWindows();
-    }
 
     /// <summary>
     /// Registers the autosave (one for the program, <see cref="LevelAutoSave"/>): its timer outlives a level and saves the level of the current session. Its timer runs on the
@@ -174,7 +163,7 @@ public static class TombEditorServiceCollectionExtensions
 
     /// <summary>
     /// Registers the watcher of the files of a level (<see cref="LevelFileWatcher"/>, one per level session, so it watches the files of its level and ends with it). It passes a
-    /// reload to the UI thread through the <c>IUiDispatcher</c> of the container; a container without one (the small container of an editor made without services) reloads on the
+    /// reload to the UI thread through the <c>IUiDispatcher</c> of the container; a container without one (which a test can build) reloads on the
     /// thread of the watcher.
     /// </summary>
     /// <param name="services">The service collection, with the messenger, the level session services and the settings.</param>

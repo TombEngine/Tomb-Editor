@@ -5,7 +5,7 @@ using TombLib.LevelData;
 namespace TombEditor.Documents;
 
 /// <summary>
-/// Sent on the messenger of the editor after a level became the open level of the editor (<see cref="ILevelOpener.Open"/>): its level session is current and the session of the
+/// Sent on the messenger of the program after a level became the open level of the editor (<see cref="ILevelOpener.Open"/>): its level session is current and the session of the
 /// previous level ended. What the level brings is announced after it (<see cref="ILevelOpener.Open"/>), and the new level is marked as saved at the end, so a change that a
 /// recipient reports does not leave the new level marked as changed.
 /// </summary>

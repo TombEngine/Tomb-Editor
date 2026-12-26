@@ -9,7 +9,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombEditor.Features.FlybyTimeline.UI;
-using TombEditor.Services;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Input;
@@ -51,7 +50,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     private const string ToggleFlyMode = "ToggleFlyMode";
     private const string PreviewCamera = "PreviewCamera";
 
-    private readonly Func<IEditorMode?> _getMode;
+    private readonly IKeyGateCamera _camera;
     private readonly WorkbenchKeyBindings _keys;
     private readonly IEditorFocusProbe _focus;
     private readonly Func<IInputElement?> _getFocusedElement;
@@ -59,13 +58,13 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <summary>
     /// Initializes a new instance of the <see cref="TombEditorKeyGate"/> class.
     /// </summary>
-    /// <param name="getMode">Returns the mode of the editor, or <see langword="null"/> while there is no editor; with no editor there is no fly mode and no camera preview, and the other rules apply.</param>
+    /// <param name="camera">The camera of the 3D view, which tells whether it flies or previews.</param>
     /// <param name="keys">The key bindings, which tell whether a press is the key of <c>ToggleFlyMode</c> or of <c>PreviewCamera</c>.</param>
     /// <param name="focus">Tells whether the keyboard focus is outside a text input (<see cref="TombEditorEditingFocus"/>).</param>
     /// <param name="getFocusedElement">Returns the element that has the keyboard focus, or <see langword="null"/> for the keyboard focus (<see cref="Keyboard.FocusedElement"/>); a test gives its own.</param>
-    public TombEditorKeyGate(Func<IEditorMode?> getMode, WorkbenchKeyBindings keys, IEditorFocusProbe focus, Func<IInputElement?>? getFocusedElement = null)
+    public TombEditorKeyGate(IKeyGateCamera camera, WorkbenchKeyBindings keys, IEditorFocusProbe focus, Func<IInputElement?>? getFocusedElement = null)
     {
-        _getMode = getMode;
+        _camera = camera;
         _keys = keys;
         _focus = focus;
         _getFocusedElement = getFocusedElement ?? (static () => Keyboard.FocusedElement);
@@ -74,17 +73,16 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <inheritdoc />
     public KeyGateDecision Check(KeyEventArgs e)
     {
-        IEditorMode? mode = _getMode();
         Keys keyData = EditorKeyData.From(e);
 
-        if (mode is { FlyMode: true } && !IsKeyOf(ToggleFlyMode, e))
+        if (_camera.FlyMode && !IsKeyOf(ToggleFlyMode, e))
             return keyData.HasFlag(Keys.Alt) ? KeyGateDecision.Handle : KeyGateDecision.Ignore;
 
-        if (mode is { } previewing && previewing.CameraPreviewMode != CameraPreviewType.None)
+        if (_camera.IsPreviewing)
         {
             if (keyData == Keys.Escape)
             {
-                previewing.ToggleCameraPreview(false);
+                _camera.EndPreview();
 
                 return KeyGateDecision.Handle;
             }

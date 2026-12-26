@@ -303,39 +303,4 @@ internal sealed class ObjectInteractiveCommands(
         Clipboard.SetText(sb.ToString());
         notifications.NotifyOrClear("Object statistics copied into clipboard!", PopupType.Info);
     }
-
-    /// <summary>Cuts a sector object along the selected sectors.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="instance">The object.</param>
-    public static void SplitOnSelection(Editor editor, SectorBasedObjectInstance? instance)
-        => For(editor).SplitOnSelection(instance);
-
-    /// <summary>Colors the static meshes of the selected rooms.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
-    public static void ColorStaticMeshes(Editor editor, Vector3? color)
-        => For(editor).ColorStaticMeshes(color);
-
-    /// <summary>Asks for a color and gives it to the static meshes of the selected rooms.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void PickColorOfStaticMeshes(Editor editor)
-        => For(editor).PickColorOfStaticMeshes();
-
-    /// <summary>Shows the next object of the item that is chosen in the browsers.</summary>
-    /// <param name="editor">The editor.</param>
-    public static void LocateItem(Editor editor)
-        => SelectionFor(editor).LocateItem();
-
-    /// <summary>Shows the next object that shows an imported geometry.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="geometry">The geometry, or <see langword="null"/> for none, which shows nothing.</param>
-    public static void LocateImportedGeometry(Editor editor, ImportedGeometry? geometry)
-        => SelectionFor(editor).LocateImportedGeometry(geometry);
-
-    // For the callers that still have the editor and not the services of the session.
-    private static ObjectInteractiveCommands For(Editor editor)
-        => editor.Service<ObjectInteractiveCommands>();
-
-    private static ObjectSelectionCommands SelectionFor(Editor editor)
-        => editor.Service<ObjectSelectionCommands>();
 }

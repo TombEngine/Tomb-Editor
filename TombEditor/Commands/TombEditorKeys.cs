@@ -113,8 +113,7 @@ internal sealed class TombEditorKeys(
             shortcuts.Attach(keys);
             highlightKeys.Attach(keys);
 
-            var gateCamera = new KeyGateCamera(viewport, camera);
-            var gate = new TombEditorKeyGate(() => gateCamera, keys, focus);
+            var gate = new TombEditorKeyGate(new KeyGateCamera(viewport, camera), keys, focus);
             WorkbenchKeyRouter router = CreateRouter(keys, gate);
 
             Attach(router, window, scopes, managers);

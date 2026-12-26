@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
@@ -14,7 +13,6 @@ using TombEditor.Notifications;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
-using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
@@ -594,7 +592,7 @@ namespace TombEditor
         /// <param name="shell">The requests to the main window, which stops drawing the 3D view while a step rebuilds rooms.</param>
         /// <param name="settings">The settings, which give the depth of the history and the quality of the light preview.</param>
         /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
-        /// <param name="messenger">The messenger of the editor, on which every change of the history is announced.</param>
+        /// <param name="messenger">The messenger of the program, on which every change of the history is announced.</param>
         /// <param name="texts">The words of the history in the language of the user.</param>
         public EditorUndoManager(
             LevelSession session,

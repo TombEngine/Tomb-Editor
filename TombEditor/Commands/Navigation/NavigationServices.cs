@@ -16,7 +16,7 @@ using TombLib.LevelData;
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The cores of the Navigation commands over the editor. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as a request
+/// The cores of the Navigation commands. The camera target is computed without the renderer (<see cref="ViewFocus"/>) and handed to the 3D view as a request
 /// (<see cref="ICameraRequests.FocusCamera"/>), which the view applies to its camera.
 /// </summary>
 /// <remarks>

@@ -7,7 +7,7 @@ namespace TombEditor.Sessions;
 /// </summary>
 public interface ILevelSessionHandover
 {
-    /// <summary>Announces the differences on the messenger of the editor.</summary>
+    /// <summary>Announces the differences on the messenger of the program.</summary>
     /// <param name="previous">The session that is replaced; it ends after the handover.</param>
     /// <param name="current">The session that is current now.</param>
     void Announce(LevelSession previous, LevelSession current);

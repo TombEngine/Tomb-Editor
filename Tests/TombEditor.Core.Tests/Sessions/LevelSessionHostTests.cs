@@ -21,18 +21,16 @@ public sealed class LevelSessionHostTests
     private static readonly SectorSelection s_area = new() { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 3) };
 
     [TestMethod]
-    public void OpeningALevelMakesItsSessionCurrent_AndAnnouncesIt()
+    public void OpeningALevelMakesItsSessionCurrent()
     {
         using ServiceProvider services = CreateServices();
         var host = services.GetRequiredService<ILevelSessionHost>();
-        List<LevelSessionChangedMessage> changes = Record<LevelSessionChangedMessage>(services.GetRequiredService<IMessenger>());
         Level level = Level.CreateSimpleLevel();
 
         LevelSession session = host.Open(level);
 
         Assert.AreSame(session, host.Current);
         Assert.AreSame(level, session.Level);
-        CollectionAssert.AreEqual(new[] { new LevelSessionChangedMessage(null, session) }, changes);
     }
 
     [TestMethod]
@@ -54,7 +52,7 @@ public sealed class LevelSessionHostTests
     }
 
     [TestMethod]
-    public void ThePreviousSessionWorksWhileTheChangeIsAnnounced_AndEndsAfterIt()
+    public void ThePreviousSessionWorksWhileItsStateIsAnnouncedAsGone_AndEndsAfterIt()
     {
         using ServiceProvider services = CreateServices();
         var host = services.GetRequiredService<ILevelSessionHost>();
@@ -65,8 +63,9 @@ public sealed class LevelSessionHostTests
         var recipient = new object();
 
         previousSelection.SelectSectors(s_area);
-        messenger.Register<object, LevelSessionChangedMessage>(recipient, (_, message) =>
-            seen.Add((message.Previous!.IsClosed, host.Current == message.Current, message.Previous.Services.GetRequiredService<ISelectionService>().Sectors)));
+        previous.Services.GetRequiredService<IPickService>().SelectTexture(new TextureArea { Texture = TextureInvisible.Instance });
+        messenger.Register<object, SelectedTextureChangedMessage>(recipient, (_, _) =>
+            seen.Add((previous.IsClosed, host.Current != previous, previous.Services.GetRequiredService<ISelectionService>().Sectors)));
 
         LevelSession current = host.Open(Level.CreateSimpleLevel());
 
@@ -97,27 +96,25 @@ public sealed class LevelSessionHostTests
         picks.SelectTexture(texture);
         picks.SetBookmark(sink);
 
-        Hear<LevelSessionChangedMessage>();
         Hear<ObjectSelectionChangedMessage>();
         Hear<ChosenItemsChangedMessage>();
         Hear<SelectedTextureChangedMessage>();
         Hear<BookmarkChangedMessage>();
 
-        LevelSession current = host.Open(Level.CreateSimpleLevel());
+        host.Open(Level.CreateSimpleLevel());
 
-        Assert.AreEqual(5, heard.Count);
-        Assert.AreEqual(new LevelSessionChangedMessage(previous, current), heard[0], "Who keeps services of the session takes the new ones first.");
-        Assert.AreEqual(new ObjectSelectionChangedMessage(sink, null), heard[1]);
-        Assert.AreSame(items[0], ((ChosenItemsChangedMessage)heard[2]).Previous.Single());
-        Assert.AreEqual(0, ((ChosenItemsChangedMessage)heard[2]).Current.Count);
-        Assert.AreEqual(new SelectedTextureChangedMessage(texture, TextureArea.None), heard[3]);
-        Assert.AreEqual(new BookmarkChangedMessage(sink, null), heard[4]);
+        Assert.AreEqual(4, heard.Count);
+        Assert.AreEqual(new ObjectSelectionChangedMessage(sink, null), heard[0]);
+        Assert.AreSame(items[0], ((ChosenItemsChangedMessage)heard[1]).Previous.Single());
+        Assert.AreEqual(0, ((ChosenItemsChangedMessage)heard[1]).Current.Count);
+        Assert.AreEqual(new SelectedTextureChangedMessage(texture, TextureArea.None), heard[2]);
+        Assert.AreEqual(new BookmarkChangedMessage(sink, null), heard[3]);
         Assert.IsTrue(stateWhenHeard.TrueForAll(static state => state is { PreviousClosed: false, Selected: null }), "The new state is read while the previous session still works.");
 
         heard.Clear();
         host.Open(Level.CreateSimpleLevel());
 
-        Assert.AreEqual(1, heard.Count, "Nothing was selected or picked, so nothing is announced as gone.");
+        Assert.AreEqual(0, heard.Count, "Nothing was selected or picked, so nothing is announced as gone.");
 
         void Hear<TMessage>() where TMessage : class
         {

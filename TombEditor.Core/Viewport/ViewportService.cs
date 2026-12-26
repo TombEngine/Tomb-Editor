@@ -6,7 +6,7 @@ namespace TombEditor.Viewport;
 /// <summary>
 /// The state of the 3D view, kept as one immutable state that a change replaces, so a reader on another thread always sees values that belong together.
 /// </summary>
-/// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+/// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
 public sealed class ViewportService(IMessenger messenger) : IViewportService
 {
     private State _state = new(false, CameraPreviewType.None, false);

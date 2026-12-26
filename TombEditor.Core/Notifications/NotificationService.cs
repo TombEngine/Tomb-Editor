@@ -6,7 +6,7 @@ using TombLib.Utils;
 namespace TombEditor.Notifications;
 
 /// <summary>
-/// Posts the messages for the user on the messenger of the editor, where the main window picks them up. Work in the background posts messages too, so they are announced on the UI
+/// Posts the messages for the user on the messenger of the program, where the main window picks them up. Work in the background posts messages too, so they are announced on the UI
 /// thread, to which the views belong; the caller goes on when everybody heard the message.
 /// </summary>
 public sealed class NotificationService : INotificationService
@@ -17,7 +17,7 @@ public sealed class NotificationService : INotificationService
     /// <summary>
     /// Initializes a new instance of the <see cref="NotificationService"/> class.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the messages are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the messages are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which the messages are announced; without one, they are announced on the thread that posts them.</param>
     public NotificationService(IMessenger messenger, IUiDispatcher? dispatcher = null)
     {

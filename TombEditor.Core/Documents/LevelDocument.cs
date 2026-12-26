@@ -31,7 +31,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     /// <param name="session">The level session, whose level this is the document of.</param>
     /// <param name="settings">The settings, which give the step height and the quality of the light preview.</param>
     /// <param name="lighting">The lighting of the session, which lights the rooms again when new level settings give the lights another quality.</param>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which the changes are announced; without one, they are announced on the thread that announces them.</param>
     public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {

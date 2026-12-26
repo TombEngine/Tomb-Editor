@@ -8,7 +8,7 @@ namespace TombEditor.Picks;
 /// <summary>
 /// Announces that what was picked in the previous level (the chosen items, the texture and the bookmark) is not picked in the new one.
 /// </summary>
-/// <param name="messenger">The messenger of the editor.</param>
+/// <param name="messenger">The messenger of the program.</param>
 public sealed class PicksHandover(IMessenger messenger) : ILevelSessionHandover
 {
     /// <inheritdoc/>

@@ -17,7 +17,7 @@ namespace TombEditor.Statistics;
 
 /// <summary>
 /// The statistics of the level of one level session. The objects of the rooms and the geometry of the selected room are counted on the thread of the request, which is the UI
-/// thread of the editor, the meshes in the selected room on a thread of the pool, and the result is announced back on the thread of the request.
+/// thread, the meshes in the selected room on a thread of the pool, and the result is announced back on the thread of the request.
 /// </summary>
 /// <remarks>
 /// An edit changes the lists of a room and its geometry in place, so only the thread that edits can read them. The objects of 512 rooms of 12 by 12 sectors take about 1 ms, and
@@ -48,7 +48,7 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
     /// <param name="selection">The selection of the session, whose selected room is counted apart.</param>
     /// <param name="settings">The settings, which tell whether the statistics bar is shown.</param>
     /// <param name="messenger">
-    /// The messenger of the editor, on which the statistics are announced and the changes of the selected rooms and an apply of the settings (which may show the statistics
+    /// The messenger of the program, on which the statistics are announced and the changes of the selected rooms and an apply of the settings (which may show the statistics
     /// bar) are heard, on the channel of the session.
     /// </param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which a compile is taken; without one, it is taken on the thread that compiled.</param>

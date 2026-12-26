@@ -9,7 +9,7 @@ namespace TombEditor;
 
 /// <summary>
 /// The words of the undo bridge: the names of the steps that no command run names, and the messages of a step that is refused. The English words are here, so the bridge works
-/// without a language file (the editor of a test has none); the program gives a lookup that answers from the language file of the user (<see cref="Lookup"/>).
+/// without a language file (a test has none); the program gives a lookup that answers from the language file of the user (<see cref="Lookup"/>).
 /// </summary>
 public sealed class LegacyUndoTexts
 {

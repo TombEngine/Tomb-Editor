@@ -10,7 +10,7 @@ namespace TombEditor.Undo;
 /// Announces the undo history of the new level, which is empty, so the menus and the toolbar no longer offer the steps of the previous one. It is announced for every level that
 /// replaces another, as every change of a history is.
 /// </summary>
-/// <param name="messenger">The messenger of the editor.</param>
+/// <param name="messenger">The messenger of the program.</param>
 public sealed class UndoHistoryHandover(IMessenger messenger) : ILevelSessionHandover
 {
     /// <inheritdoc/>

@@ -6,7 +6,7 @@ namespace TombEditor.Modes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="ModeChangedMessage"/>, <see cref="ToolChangedMessage"/>,
+/// A change is committed first and then announced on the messenger of the program (<see cref="ModeChangedMessage"/>, <see cref="ToolChangedMessage"/>,
 /// <see cref="ActionChangedMessage"/>, <see cref="HighlightedSplitChangedMessage"/>), once per change and never for a value equal to the one before.
 /// </para>
 /// <para>

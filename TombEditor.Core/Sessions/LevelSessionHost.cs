@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -14,7 +13,6 @@ namespace TombEditor.Sessions;
 public sealed class LevelSessionHost : ILevelSessionHost, IDisposable
 {
     private readonly IServiceScopeFactory _scopes;
-    private readonly IMessenger _messenger;
     private readonly IEnumerable<ILevelSessionStart> _starts;
     private readonly IEnumerable<ILevelSessionHandover> _handovers;
 
@@ -25,13 +23,11 @@ public sealed class LevelSessionHost : ILevelSessionHost, IDisposable
     /// Initializes a new instance of the <see cref="LevelSessionHost"/> class.
     /// </summary>
     /// <param name="scopes">Makes the service scope of each session.</param>
-    /// <param name="messenger">The messenger of the editor, on which a new session is announced.</param>
     /// <param name="starts">What starts with every session, in the order in which it runs.</param>
     /// <param name="handovers">What announces the differences between two sessions, in the order in which it runs.</param>
-    public LevelSessionHost(IServiceScopeFactory scopes, IMessenger messenger, IEnumerable<ILevelSessionStart> starts, IEnumerable<ILevelSessionHandover> handovers)
+    public LevelSessionHost(IServiceScopeFactory scopes, IEnumerable<ILevelSessionStart> starts, IEnumerable<ILevelSessionHandover> handovers)
     {
         _scopes = scopes;
-        _messenger = messenger;
         _starts = starts;
         _handovers = handovers;
     }
@@ -52,7 +48,6 @@ public sealed class LevelSessionHost : ILevelSessionHost, IDisposable
 
         try
         {
-            _messenger.Send(new LevelSessionChangedMessage(previous, session));
             HandOver(previous, session);
         }
         finally

@@ -33,7 +33,7 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     /// <param name="session">The level session, whose rooms are lit.</param>
     /// <param name="modes">The mode service, which tells whether a change is lit at once.</param>
     /// <param name="settings">The settings, which give the quality of the light preview.</param>
-    /// <param name="messenger">The messenger of the editor, on which the lit rooms are announced and a switch of the mode is heard.</param>
+    /// <param name="messenger">The messenger of the program, on which the lit rooms are announced and a switch of the mode is heard.</param>
     public LevelLightingService(LevelSession session, IModeService modes, ISettings settings, IMessenger messenger)
     {
         _session = session;

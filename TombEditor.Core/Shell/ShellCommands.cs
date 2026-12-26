@@ -8,7 +8,7 @@ namespace TombEditor.Shell;
 /// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. Each request but the one for a
 /// texture is also announced on the messenger before the window hears of it, with or without a window.
 /// </summary>
-/// <param name="messenger">The messenger of the editor, on which the requests are announced.</param>
+/// <param name="messenger">The messenger of the program, on which the requests are announced.</param>
 public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 {
     private readonly RequestTarget<IShellCommands> _window = new();

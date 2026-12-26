@@ -8,12 +8,12 @@ namespace TombEditor.Agent;
 
 /// <summary>
 /// Keeps the journal of the undo steps that agents make in a session of Tomb Editor (<see cref="AgentSessionJournal{TChanges}"/>), which <c>edit.session-summary</c> reads: it follows the
-/// history of the editor (<see cref="LegacyUndoBridge.StepChanged"/>) and the agent session (<see cref="TombEditorAgentSession"/>).
+/// history of the open level (<see cref="LegacyUndoBridge.StepChanged"/>) and the agent session (<see cref="TombEditorAgentSession"/>).
 /// </summary>
 /// <remarks>
 /// <para>
 /// A step of an agent is recorded with what it changed (<see cref="UndoStepChanges"/>, read against the level when the step is recorded); an undo or a redo of any step and a step that
-/// leaves the history are passed on, and the journal ignores the steps that it did not record. The history of the editor is attached by the undo contributor the first time it sees it
+/// leaves the history are passed on, and the journal ignores the steps that it did not record. The history of the open level is attached by the undo contributor the first time it sees it
 /// (<see cref="Attach"/>), before the first run of a command makes a step.
 /// </para>
 /// <para>
@@ -38,7 +38,7 @@ public sealed class TombEditorAgentSteps : IDisposable
         _sessions = sessions;
     }
 
-    /// <summary>Follows the history of an editor; the history that was followed before is left.</summary>
+    /// <summary>Follows the history of a level; the history that was followed before is left.</summary>
     /// <param name="bridge">The history.</param>
     public void Attach(LegacyUndoBridge bridge)
     {

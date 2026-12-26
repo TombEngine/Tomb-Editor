@@ -16,7 +16,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <para>
 /// The class that holds the body of a command is a service of the level session. An entry names it, and the table asks the session that is open for it each time the command runs: the table is built
-/// once for the program, without an editor, and must not keep the class of a level that closed.
+/// once for the program, without an open level, and must not keep the class of a level that closed.
 /// </para>
 /// </remarks>
 internal class InteractiveCommandTable

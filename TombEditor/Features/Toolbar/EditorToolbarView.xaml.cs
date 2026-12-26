@@ -145,8 +145,7 @@ public partial class EditorToolbarView : UserControl
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
     {
-        // Edit the live UI_ToolbarButtons. Applying raises ConfigurationChangedEvent(UpdateToolbarLayout:
-        // true), which rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
+        // Edits the setting of the toolbar buttons; the message of the applied settings rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
         if (_windows?.Value is not { } windows)
             return;
 

@@ -31,7 +31,7 @@ namespace TombEditor.Composition;
 public static class TombEditorCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the messenger of the editor: one strong-reference messenger for the whole run, through which the services announce what changed. Nobody uses the static default of
+    /// Registers the messenger of the program: one strong-reference messenger for the whole run, through which the services announce what changed. Nobody uses the static default of
     /// the toolkit. A recipient registers in its constructor and unregisters when it ends, because a strong messenger keeps it alive until then.
     /// </summary>
     /// <param name="services">The service collection.</param>

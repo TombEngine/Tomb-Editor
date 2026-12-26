@@ -10,7 +10,6 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Rooms;
-using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -65,7 +64,7 @@ public class TombEditorCompositionTests
         string folder = Path.Combine(Path.GetTempPath(), "te-composition-" + Guid.NewGuid().ToString("N"));
         var services = new ServiceCollection();
 
-        // What WPFInitializer registers and a constructor of the editor's services takes. The services that it makes by factories are not checked, as no factory runs.
+        // What WPFInitializer registers and a constructor of the services takes. The services that it makes by factories are not checked, as no factory runs.
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTombEditorDialogServices(static () => null);
@@ -128,7 +127,7 @@ public class TombEditorCompositionTests
     }
 
     [TestMethod]
-    public void TheRootRegistersNoInstanceOfItsOwn_ExceptTheAccessorOfTheEditor()
+    public void TheRootRegistersNoInstanceOfItsOwn()
     {
         var services = new ServiceCollection();
 
@@ -136,51 +135,7 @@ public class TombEditorCompositionTests
 
         object[] own = [.. services.Select(static descriptor => descriptor.ImplementationInstance).OfType<object>().Where(static instance => instance.GetType().Namespace?.StartsWith("TombEditor", StringComparison.Ordinal) == true)];
 
-        Assert.AreEqual(1, own.Length, "A registration that creates its service at once would run in batch mode and in a second instance.");
-        Assert.IsInstanceOfType(own[0], typeof(EditorAccessor));
-    }
-
-    [TestMethod]
-    public void TheAccessorHasNoEditorUntilTheSourceGivesOne()
-    {
-        Editor? editor = null;
-        var accessor = new EditorAccessor(() => editor);
-
-        Assert.IsFalse(accessor.IsAvailable);
-        Assert.ThrowsException<InvalidOperationException>(() => accessor.Current);
-
-        // The constructor of the editor sets Editor.Instance; the run goes on with what it was.
-        Editor? previous = Editor.Instance;
-
-        try
-        {
-            using var created = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-
-            editor = created;
-
-            Assert.IsTrue(accessor.IsAvailable);
-            Assert.AreSame(created, accessor.Current);
-        }
-        finally
-        {
-            Editor.Instance = previous;
-        }
-    }
-
-    [TestMethod]
-    public void TheContainerNeverOwnsTheEditor_SoDisposingItNeverDisposesTheEditor()
-    {
-        // Dispose of the editor leaves no trace that a test can read from outside, so the test closes the ways that the container could own it: a service that is the
-        // editor or one of its narrow interfaces (a factory service that is disposable belongs to the container), and an instance of the editor in a registration.
-        var services = new ServiceCollection();
-
-        services.AddTombEditor();
-
-        Type[] views = [typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IUndoService)];
-
-        Assert.IsFalse(services.Any(descriptor => descriptor.ServiceType == typeof(Editor) || views.Contains(descriptor.ServiceType)), "The editor is read from the accessor, never registered.");
-        Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationInstance is Editor));
-        Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationType == typeof(Editor)));
+        Assert.AreEqual(0, own.Length, "A registration that creates its service at once would run in batch mode and in a second instance.");
     }
 
     [TestMethod]

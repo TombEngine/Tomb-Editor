@@ -199,7 +199,7 @@ internal sealed class FlybyPreviewController(ICurrent<ILevelDocument> document, 
     }
 
     /// <summary>
-    /// Called when an external preview exit is detected via editor event (e.g. ESC key).
+    /// Called when an external preview exit is announced by a message (e.g. ESC key).
     /// </summary>
     public void OnExternalPreviewExit()
     {

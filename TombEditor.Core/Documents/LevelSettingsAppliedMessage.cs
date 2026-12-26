@@ -4,7 +4,7 @@ using TombLib.LevelData;
 namespace TombEditor.Documents;
 
 /// <summary>
-/// Sent on the messenger of the editor right after new settings were applied to the level of the current level session (<see cref="ILevelDocument.UpdateLevelSettings"/>),
+/// Sent on the messenger of the program right after new settings were applied to the level of the current level session (<see cref="ILevelDocument.UpdateLevelSettings"/>),
 /// before the changed parts are announced one by one, such as <see cref="LoadedWadsChangedMessage"/>, and before <see cref="LevelSettingsReplacedMessage"/>. The services of the
 /// session that follow the settings as a whole hear it on the channel of the session.
 /// </summary>

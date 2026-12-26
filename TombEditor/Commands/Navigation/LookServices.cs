@@ -23,7 +23,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The core of <c>view.look</c> over the editor. The camera is framed without the renderer (<see cref="LookCamera"/>, from the same <see cref="ViewFocus"/> as <c>view.focus</c>), and the
+/// The core of <c>view.look</c>. The camera is framed without the renderer (<see cref="LookCamera"/>, from the same <see cref="ViewFocus"/> as <c>view.focus</c>), and the
 /// picture is drawn by a <see cref="LevelLookRenderer"/> on the device of the views of the editor, on the UI thread that runs the command.
 /// </summary>
 /// <remarks>

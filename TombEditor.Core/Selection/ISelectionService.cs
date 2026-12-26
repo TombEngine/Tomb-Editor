@@ -10,7 +10,7 @@ namespace TombEditor.Selection;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
+/// A change is committed first and then announced on the messenger of the program (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
 /// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
 /// is one step: a recipient of the room message already reads the sectors as cleared. The values can be read on any thread; the changes are made on the UI thread.
 /// </para>

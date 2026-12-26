@@ -37,7 +37,7 @@ public sealed class LevelFileWatcher : IDisposable
     /// <param name="session">The level session, whose level settings name the files.</param>
     /// <param name="document">The level document of the session, which announces a reload as a change of the level.</param>
     /// <param name="settings">The settings, whose switch turns the watching on and off.</param>
-    /// <param name="messenger">The messenger of the editor, on which the changes of the lists of files are heard.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes of the lists of files are heard.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, to which a reload is passed; without one, a reload runs on the thread of the watcher.</param>
     public LevelFileWatcher(LevelSession session, ILevelDocument document, ISettings settings, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {

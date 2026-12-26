@@ -1002,7 +1002,7 @@ internal partial class MainWindow : Window, IShellCommands
         layout = layout with { ToolboxPosition = new PixelPoint((int)_toolPalette.Position.X, (int)_toolPalette.Position.Y) };
 
         // The object-brush toolbox only exists in ObjectPlacement mode; when it is hidden its last
-        // position was already written into the active layout by OnEditorEventForFloatingToolboxes.
+        // position was already written into the active layout when the toolbox was hidden.
         return _objectBrushToolbox.IsShown
             ? layout with { ObjectBrushToolboxPosition = new PixelPoint((int)_objectBrushToolbox.Position.X, (int)_objectBrushToolbox.Position.Y) }
             : layout;

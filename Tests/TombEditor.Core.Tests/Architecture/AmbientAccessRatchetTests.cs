@@ -4,11 +4,10 @@ using TombEditor.Tests.Infrastructure;
 namespace TombEditor.Tests.Architecture;
 
 /// <summary>
-/// Ratchets over the ways into the state of Tomb Editor that bypass injection (<see cref="AmbientAccessScan"/>): the uses of the editor singleton <c>Editor.Instance</c>, the
-/// mentions of <c>EditorAccessor</c>, which hands the editor to the services of the container, the uses of the service locator of TombLib.WPF, the services that are looked up
-/// in a container outside of the composition and the mutable static state, counted in the sources of each project of the editor. Each top folder has a ceiling of its own, and its
-/// count must equal it: a count that grows fails with the files that hold the uses, and a count that drops fails until its ceiling is lowered to it, so a later change cannot take the
-/// room back.
+/// Ratchets over the ways into the state of Tomb Editor that bypass injection (<see cref="AmbientAccessScan"/>): the uses of the service locator of TombLib.WPF, the
+/// services that are looked up in a container outside of the composition and the mutable static state, counted in the sources of each project of the editor. Each top folder has a
+/// ceiling of its own, and its count must equal it: a count that grows fails with the files that hold the uses, and a count that drops fails until its ceiling is lowered to it, so a
+/// later change cannot take the room back.
 /// </summary>
 /// <remarks>
 /// The sources are read as syntax, so the rules run on Linux although TombEditor is a WPF application. A count that has to grow on purpose raises its ceiling below by hand
@@ -21,21 +20,15 @@ public sealed class AmbientAccessRatchetTests
     // Lower one when its count drops, and remove it at 0; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor: Editor.Instance"] = 1,
-        ["TombEditor: Editor.Service"] = 11,
         ["TombEditor: ServiceLocator"] = 7,
-        ["TombEditor: Service lookup"] = 13,
-        ["TombEditor: Mutable static state"] = 4,
+        ["TombEditor: Service lookup"] = 12,
+        ["TombEditor: Mutable static state"] = 3,
 
         ["TombEditor/Agent: Service lookup"] = 6,
 
-        ["TombEditor/Commands: Editor.Service"] = 4,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 4,
         ["TombEditor/Commands: Mutable static state"] = 3,
-
-        ["TombEditor/Composition: Editor.Instance"] = 1,
-        ["TombEditor/Composition: EditorAccessor"] = 1,
 
         ["TombEditor/Features: ServiceLocator"] = 63,
         ["TombEditor/Features: Service lookup"] = 6,
@@ -70,21 +63,6 @@ public sealed class AmbientAccessRatchetTests
     /// <summary>Gets the rules, each with the scan that finds its uses.</summary>
     internal static IReadOnlyList<AmbientAccessRule> Rules { get; } =
     [
-        new(
-            "Editor.Instance",
-            "uses of the editor singleton Editor.Instance",
-            "New code takes the services it needs by injection and adds no use of Editor.Instance (AGENTS.md, Architecture and Composition; docs/editor-state.md, section 6).",
-            static source => AmbientAccessScan.FindMemberUses(source, "Editor", "Instance")),
-        new(
-            "EditorAccessor",
-            "mentions of EditorAccessor, which hands the editor to the services of the container",
-            "Take the service of the state by injection; where the state still lives in Editor, read it through the accessor that the class already has, in one place (docs/editor-state.md, section 6).",
-            static source => AmbientAccessScan.FindNames(source, "EditorAccessor")),
-        new(
-            "Editor.Service",
-            "services asked of the editor",
-            "A class takes the service by constructor; this way through the editor is for the callers that were not moved yet (docs/editor-state.md, section 6).",
-            static source => AmbientAccessScan.FindCalls(source, "Service")),
         new(
             "ServiceLocator",
             "uses of the service locator of TombLib.WPF",

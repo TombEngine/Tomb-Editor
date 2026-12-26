@@ -11,7 +11,7 @@ namespace TombEditor.Picks;
 /// palette color and no flyby sequence.
 /// </summary>
 /// <remarks>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="SelectedTextureChangedMessage"/>, <see cref="ChosenItemsChangedMessage"/>,
+/// A change is committed first and then announced on the messenger of the program (<see cref="SelectedTextureChangedMessage"/>, <see cref="ChosenItemsChangedMessage"/>,
 /// <see cref="BookmarkChangedMessage"/>, <see cref="PaletteColorChangedMessage"/>, <see cref="FlybySequenceChangedMessage"/>), once per change and never for a value equal to the one before. The values can be read on any
 /// thread; the changes are made on the UI thread. Once its session ends, the service keeps its last
 /// values and ignores every change.

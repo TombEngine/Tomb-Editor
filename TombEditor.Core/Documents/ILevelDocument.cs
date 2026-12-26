@@ -5,7 +5,7 @@ namespace TombEditor.Documents;
 
 /// <summary>
 /// The level document of one level session: the level, whether it has changes that were not saved, the changes of the level, the apply of new level settings and the step height
-/// of a move in it. Each change is announced on the messenger of the editor; a document whose session ended announces nothing and changes nothing.
+/// of a move in it. Each change is announced on the messenger of the program; a document whose session ended announces nothing and changes nothing.
 /// </summary>
 /// <remarks>
 /// It is a service of the level session: the scope of a session makes one, and it ends with the session. A new level gets a new document, which starts with no unsaved changes;

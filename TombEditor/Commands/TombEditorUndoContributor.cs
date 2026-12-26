@@ -18,7 +18,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the editor (<see cref="LegacyUndoBridge"/>), and makes every command run one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the open level (<see cref="LegacyUndoBridge"/>), and makes every command run one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -118,7 +118,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     }
 
     /// <summary>
-    /// Stops listening to the history of the editor, which outlives the host when the container is disposed first (a test builds one host for each case).
+    /// Stops listening to the history of the open level, which outlives the host when the container is disposed first (a test builds one host for each case).
     /// </summary>
     public void Dispose()
     {
@@ -218,7 +218,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
             : bridge.BeginRun(title, AgentRunOrigin.UserAuthor, descriptor.Id);
     }
 
-    // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an editor there is no history to hold it.
+    // The step of a batch is named as the step of a run is: by its title, with the word Agent in front when an agent runs it. Without an open level there is no history to hold it.
     private ICommandUndoHandle? BeginBatch(string title)
     {
         if (GetBridge() is not { } bridge)

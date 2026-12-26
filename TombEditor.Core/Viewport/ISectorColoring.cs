@@ -7,7 +7,7 @@ namespace TombEditor.Viewport;
 /// color goes first, which a change brings forward with a short animation. One instance serves the whole program: the coloring holds no level data.
 /// </summary>
 /// <remarks>
-/// Each step of the animation is announced on the messenger of the editor (<see cref="SectorColoringChangedMessage"/>); a change of a color of the view in the settings is taken
+/// Each step of the animation is announced on the messenger of the program (<see cref="SectorColoringChangedMessage"/>); a change of a color of the view in the settings is taken
 /// at once and drawn with the next change of the settings. The coloring is used on the UI thread.
 /// </remarks>
 public interface ISectorColoring

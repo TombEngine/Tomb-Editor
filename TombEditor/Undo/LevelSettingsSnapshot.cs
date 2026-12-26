@@ -284,7 +284,7 @@ public sealed class LevelSettingsSnapshot
     }
 
     /// <summary>
-    /// Applies the settings of the snapshot to the editor, raising the same events as a change of the level settings, and then puts
+    /// Applies the settings of the snapshot to the level, with the same messages as a change of the level settings, and then puts
     /// back the faces, models and animated texture frames that were destroyed.
     /// </summary>
     /// <param name="undo">The undo history of the level, whose level document applies the settings and announces what came back.</param>

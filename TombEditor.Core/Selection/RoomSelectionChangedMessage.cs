@@ -4,7 +4,7 @@ using TombLib.LevelData;
 namespace TombEditor.Selection;
 
 /// <summary>
-/// Sent on the messenger of the editor after the selected rooms of the current level session changed, and after another level was opened, with the rooms that were selected in the
+/// Sent on the messenger of the program after the selected rooms of the current level session changed, and after another level was opened, with the rooms that were selected in the
 /// level before. It is sent once per change and never for a list equal to the one before.
 /// When the change cleared the sectors, <see cref="SectorSelectionChangedMessage"/> follows it, and the sectors already read as cleared while this one is delivered.
 /// </summary>

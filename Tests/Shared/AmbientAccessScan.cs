@@ -6,7 +6,7 @@ using System.IO;
 namespace TestSupport;
 
 /// <summary>
-/// Finds the ways into the state of an application that bypass injection, in C# source as syntax (no compilation): the uses of a static member such as an editor
+/// Finds the ways into the state of an application that bypass injection, in C# source as syntax (no compilation): the uses of a static member such as a
 /// singleton, the mentions of a type, the subscriptions to an event of a hub, and mutable static state. A name in a comment, an XML documentation reference or a string is
 /// never a finding. Each application lists its rules beside its ceilings (<see cref="AmbientAccessRule"/>), and checks the count of each rule in each of its projects with
 /// <see cref="AssertAtCeiling"/>.
@@ -20,8 +20,8 @@ internal static class AmbientAccessScan
     private static readonly CSharpParseOptions s_debugBuild = CSharpParseOptions.Default.WithPreprocessorSymbols("DEBUG");
 
     /// <summary>
-    /// Finds the reads and writes of a static member, however its type is qualified: <c>Editor.Instance</c>, <c>TombEditor.Editor.Instance</c> and
-    /// <c>global::TombEditor.Editor.Instance</c>. The type's own use of its member without a qualifier is not a finding.
+    /// Finds the reads and writes of a static member, however its type is qualified: <c>DialogHost.Current</c>, <c>Dialogs.DialogHost.Current</c> and
+    /// <c>global::Dialogs.DialogHost.Current</c>. The type's own use of its member without a qualifier is not a finding.
     /// </summary>
     /// <param name="source">The C# source text.</param>
     /// <param name="type">The simple name of the type.</param>
@@ -217,7 +217,7 @@ internal static class AmbientAccessScan
     private static SyntaxNode Parse(string source)
         => CSharpSyntaxTree.ParseText(source, s_debugBuild).GetRoot();
 
-    // The right-most name of an expression: Editor in Editor, TombEditor.Editor and global::TombEditor.Editor.
+    // The right-most name of an expression: Host in Host, Dialogs.Host and global::Dialogs.Host.
     private static string? LastNameOf(ExpressionSyntax expression) => expression switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,

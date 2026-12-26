@@ -16,7 +16,7 @@ namespace TombEditor.Documents;
 /// <param name="sessions">The level session host, which opens a session for the level.</param>
 /// <param name="modes">The mode service, whose action ends before the level changes: the action belongs to the program, which outlives the level.</param>
 /// <param name="camera">The requests to the camera of the 3D view, which frames the selected room of the new level.</param>
-/// <param name="messenger">The messenger of the editor, on which the open level is announced.</param>
+/// <param name="messenger">The messenger of the program, on which the open level is announced.</param>
 public sealed class LevelOpener(ILevelSessionHost sessions, IModeService modes, ICameraRequests camera, IMessenger messenger) : ILevelOpener
 {
     /// <inheritdoc/>

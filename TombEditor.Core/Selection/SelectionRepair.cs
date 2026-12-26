@@ -33,7 +33,7 @@ public sealed class SelectionRepair : IDisposable
     /// <param name="selection">The selection of the session, which is repaired.</param>
     /// <param name="picks">The picks of the session, whose bookmark a removed object leaves.</param>
     /// <param name="camera">The requests to the camera of the 3D view, which frames the new selected room when the selected room left the level.</param>
-    /// <param name="messenger">The messenger of the editor, on which the changes of the level are heard.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes of the level are heard.</param>
     public SelectionRepair(LevelSession session, ISelectionService selection, IPickService picks, ICameraRequests camera, IMessenger messenger)
     {
         _session = session;

@@ -130,25 +130,4 @@ internal sealed class ObjectDeletionCommands(
         history.Push(step);
         step.Delete();
     }
-
-    /// <summary>
-    /// Deletes objects with the triggers that point at them. The user is asked first when the settings say so and always about a trigger or a portal; without a question the number of the triggers
-    /// that went is told afterwards.
-    /// </summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="objects">The objects. A group stands for its members.</param>
-    /// <param name="owner">The window that owns the question; without one nothing is asked.</param>
-    /// <param name="recordUndo">Whether the deletion is an undo step; a caller that records it itself passes <see langword="false"/>.</param>
-    public static void Delete(Editor editor, IReadOnlyCollection<ObjectInstance> objects, IWindowOwner? owner, bool recordUndo = true)
-        => For(editor).Delete(objects, owner, recordUndo);
-
-    /// <summary>Deletes objects and triggers, with the triggers that point at them, as one undo step; without an object nothing happens. It asks nothing.</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="objects">The objects and triggers.</param>
-    public static void DeleteInOneStep(Editor editor, IEnumerable<ObjectInstance> objects)
-        => For(editor).DeleteInOneStep(objects);
-
-    // For the callers that still have the editor and not the services of the session.
-    private static ObjectDeletionCommands For(Editor editor)
-        => editor.Service<ObjectDeletionCommands>();
 }

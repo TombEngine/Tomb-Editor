@@ -8,7 +8,7 @@ namespace TombEditor.Selection;
 /// Announces that the object that was selected in the previous level is not selected in the new one. The selected rooms are announced later, when the level was opened
 /// (<see cref="Documents.ILevelOpener"/>): the views need the list of the rooms of the new level first.
 /// </summary>
-/// <param name="messenger">The messenger of the editor.</param>
+/// <param name="messenger">The messenger of the program.</param>
 public sealed class SelectionHandover(IMessenger messenger) : ILevelSessionHandover
 {
     /// <inheritdoc/>

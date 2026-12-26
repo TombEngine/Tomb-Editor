@@ -24,7 +24,7 @@ public sealed class PickService : IPickService, IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="PickService"/> class with nothing picked, the default palette color and no flyby sequence.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="session">The level session that the picks belong to.</param>
     public PickService(IMessenger messenger, LevelSession session)
     {

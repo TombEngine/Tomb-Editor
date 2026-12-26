@@ -13,7 +13,7 @@ namespace TombEditor.Viewport;
 /// (<see cref="CameraResetMessage"/>) and the start or the end of a flight (<see cref="FlyModeToggledMessage"/>) or of a preview (<see cref="CameraPreviewToggledMessage"/>) are
 /// announced after the view did it, whether a view is attached or not.
 /// </summary>
-/// <param name="messenger">The messenger of the editor, on which the requests that others follow are announced.</param>
+/// <param name="messenger">The messenger of the program, on which the requests that others follow are announced.</param>
 public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
 {
     private readonly RequestTarget<ICameraRequests> _view = new();

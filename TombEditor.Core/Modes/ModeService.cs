@@ -27,7 +27,7 @@ public sealed class ModeService : IModeService, IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="ModeService"/> class in the geometry mode, with the tool that the geometry mode used last, no action and no split.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced and an apply of the settings is heard.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced and an apply of the settings is heard.</param>
     /// <param name="settings">The settings, which keep the tool of each mode and tell whether a switch of the mode discards the selected sectors.</param>
     /// <param name="notifications">The notifications, whose message a switch between the 2D map and a 3D mode clears.</param>
     /// <param name="sessions">The level sessions, whose current selection a switch of the mode and a change of the tool change.</param>
