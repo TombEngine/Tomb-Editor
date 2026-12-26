@@ -50,7 +50,7 @@ public sealed class LegacyConfigurationReaderTests
     }
 
     [TestMethod]
-    public void AFileOfTheDefaults_ReadsAsTheDefaults_TheSeparatorOfOneSpaceIncluded()
+    public void AFileOfTheOldDefaults_ReadsAsTheDefaults_ButForTheSlowerFlight_TheSeparatorOfOneSpaceIncluded()
     {
         string file = SettingsFolder.Fixture("Defaults.xml");
         LegacyConfigurationContent content = LegacyConfigurationReader.ReadFile(file) ?? throw new AssertFailedException("The file is read.");
@@ -67,7 +67,8 @@ public sealed class LegacyConfigurationReaderTests
         // The default separator is one space, which the serializer writes as an element of white space; the earlier versions read it back as the space.
         SettingDescriptor[] changed = [.. content.Values.Where(static value => !SettingValueComparer.AreEqual(value.Descriptor.DefaultValue, value.Value)).Select(static value => value.Descriptor)];
 
-        Assert.AreEqual(0, changed.Length, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
+        CollectionAssert.AreEqual(new SettingDescriptor[] { ViewportSettings.FlyModeMoveSpeed }, changed, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
+        Assert.AreEqual(5, read[ViewportSettings.FlyModeMoveSpeed], "The default is faster now, and an old file keeps the speed that it holds.");
         Assert.AreEqual(" ", read[GeneralSettings.AutoSaveNameSeparator]);
     }
 

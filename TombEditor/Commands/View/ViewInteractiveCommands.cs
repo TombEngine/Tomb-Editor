@@ -48,6 +48,7 @@ internal static class ViewInteractiveCommands
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.DisablePickingForHiddenRooms));
         table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowAllRooms));
         table.Add("DrawCardinalDirections", "Draw cardinal directions", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowCardinalDirections));
+        table.Add("DrawFlyModeCrosshair", "Draw crosshair in fly mode", CommandType.View, args => SettingToggle.Toggle(args.Editor, ViewportSettings.ShowFlyModeCrosshair));
     }
 
     /// <summary>

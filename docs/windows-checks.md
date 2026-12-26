@@ -1889,3 +1889,8 @@ had to leave out.
 9. Point 20 of run 13 with 3ds Max, if it is there.
 10. All test projects once with the screen at 100 percent, and at 125 percent with `__COMPAT_LAYER=DPIUNAWARE` set. In run 13, 34 tests failed at
     125 percent because of the scale alone. `TombIDE.ScriptingStudio.Tests` belongs to them: GitHub does not run it for a pull request.
+11. A grate in the 3D view with bilinear filtering on: its soft edge shows the room behind it, not the horizon. With the filtering off, the
+    textures get hard pixels, and the icons of lights and cameras and the arrows of the sectors stay smooth.
+12. Fly mode shows a small white cross in the middle of the 3D view, sharp at 100, 125 and 150 percent, readable on a white and on a black
+    texture. It goes with Escape and with the start of a camera preview. "Draw crosshair in Fly Mode" in the options turns it off, also after
+    a restart. Aim at a wall with it and tell the agent "this texture is wrong": it names that wall.

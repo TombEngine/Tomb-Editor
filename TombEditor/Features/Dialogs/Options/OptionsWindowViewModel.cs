@@ -465,7 +465,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_Rendering3D_InvertMouseZoom", ViewportSettings.InvertMouseZoom),
                     Bool("Opt_Rendering3D_CursorWarping", ViewportSettings.CursorWarping)),
                 Group(Loc("Group_Other"),
-                    Num("Opt_Rendering3D_FlyModeMoveSpeed", ViewportSettings.FlyModeMoveSpeed))));
+                    Num("Opt_Rendering3D_FlyModeMoveSpeed", ViewportSettings.FlyModeMoveSpeed),
+                    Bool("Opt_Rendering3D_ShowFlyModeCrosshair", ViewportSettings.ShowFlyModeCrosshair))));
 
             // Gizmo
             Tabs.Add(Tab(Loc("Tab_Gizmo"),

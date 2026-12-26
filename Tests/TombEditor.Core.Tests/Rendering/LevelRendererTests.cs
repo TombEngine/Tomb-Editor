@@ -886,6 +886,63 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(64, 48, 1.0f, 2, 2, 14)]
+    [DataRow(65, 49, 1.0f, 1, 1, 13)]
+    [DataRow(64, 49, 1.0f, 2, 1, 14)]
+    [DataRow(128, 96, 2.0f, 2, 2, 26)]
+    [DataRow(129, 97, 1.25f, 1, 1, 17)]
+    public void TheCrosshairMarksTheExactMiddleOverTheScene(int width, int height, float scale, int columns, int rows, int length)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, width, height);
+
+        byte[] Draw(float crosshairScale)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(width, height), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f, crosshairScale: crosshairScale);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        byte[] plain = Draw(0.0f);
+        byte[] marked = Draw(scale);
+        var white = new List<(int X, int Y)>();
+        var changed = new List<(int X, int Y)>();
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                uint before = BitConverter.ToUInt32(plain, (y * width + x) * 4) & 0xFFFFFF;
+                uint after = BitConverter.ToUInt32(marked, (y * width + x) * 4) & 0xFFFFFF;
+
+                if (after != before)
+                    changed.Add((x, y));
+
+                if (after != before && after == 0xFFFFFF)
+                    white.Add((x, y));
+            }
+        }
+
+        // The same number of pixels on both sides of the middle, in both directions.
+        Assert.AreEqual(width - 1, white.Min(pixel => pixel.X) + white.Max(pixel => pixel.X));
+        Assert.AreEqual(height - 1, white.Min(pixel => pixel.Y) + white.Max(pixel => pixel.Y));
+        Assert.AreEqual(columns, white.Where(pixel => pixel.Y == white.Min(other => other.Y)).Count());
+        Assert.AreEqual(rows, white.Where(pixel => pixel.X == white.Min(other => other.X)).Count());
+        Assert.AreEqual((width - length) / 2, white.Min(pixel => pixel.X));
+
+        // The dark edge goes around the white cross, and the rest of the picture stays as it was.
+        Assert.AreEqual(width - 1, changed.Min(pixel => pixel.X) + changed.Max(pixel => pixel.X));
+        Assert.IsTrue(changed.Min(pixel => pixel.X) < white.Min(pixel => pixel.X));
+        Assert.IsTrue(changed.Min(pixel => pixel.Y) < white.Min(pixel => pixel.Y));
+        Assert.IsTrue(changed.Count < 20 * 20 * scale * scale);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void TexturedSelectionUsesSchemeOutlineAndHighlightBrightensTheFace()
     {
         var (level, camera, projection) = CreateRedFloor();

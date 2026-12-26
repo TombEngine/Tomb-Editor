@@ -1423,6 +1423,7 @@
         "Opt_Rendering3D_DrawRoomsMaxDepth": "Maximum portal room depth in 'Draw portals' mode:",
         "Opt_Rendering3D_FieldOfView": "Field of view:",
         "Opt_Rendering3D_FlyModeMoveSpeed": "Fly Mode move speed:",
+        "Opt_Rendering3D_ShowFlyModeCrosshair": "Draw crosshair in Fly Mode",
         "Opt_Rendering3D_CursorWarping": "Warp cursor on edges",
         "Opt_Rendering3D_InvertMouseZoom": "Invert mouse zoom",
         "Opt_Rendering3D_DragMouseSensitivity": "Mouse drag tools sensitivity:",
