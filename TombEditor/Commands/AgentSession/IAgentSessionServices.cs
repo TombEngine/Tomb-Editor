@@ -14,8 +14,8 @@ public interface IAgentSessionServices
     /// <returns>The page.</returns>
     AgentSummaryResult Summary(AgentSummaryArguments arguments);
 
-    /// <summary>Lists what changed in the level since it was saved or opened, whoever changed it, a page at a time and the newest change first (<c>edit.unsaved-changes</c>).</summary>
+    /// <summary>Lists the history of the level since it was opened, with each save, whoever changed it, a page at a time and the newest entry first (<c>edit.history</c>).</summary>
     /// <param name="arguments">The arguments.</param>
     /// <returns>The page.</returns>
-    UnsavedChangesResult UnsavedChanges(UnsavedChangesArguments arguments);
+    LevelHistoryResult History(LevelHistoryArguments arguments);
 }

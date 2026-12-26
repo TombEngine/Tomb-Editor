@@ -12,12 +12,16 @@ using TombLib.Workbench.AgentBridge;
 namespace TombEditor.Undo;
 
 /// <summary>
-/// Keeps what changed in a level since it was saved or opened, whoever changed it, so that an agent can tell the user why the level is unsaved: every undo step with what became of it, and the
-/// changes that no undo step records.
+/// Keeps the history of a level since it was opened, whoever changed it, so that an agent can tell the user what happened: every undo step with what became of it, the changes that no undo step
+/// records, and each save.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Steps.</b> The history of the level reports each step (<see cref="HandleStep"/>). A step from before the save is listed once it is undone or redone, because the level then differs from its file.
+/// <b>Steps.</b> The undo history of the level reports each step (<see cref="HandleStep"/>). A step stays listed when it leaves the undo history.
+/// </para>
+/// <para>
+/// <b>Saves.</b> A save is an entry of its own (<see cref="NoteSaved"/>), and every change remembers whether it was in the level then. So the log knows which changes the file lacks, and those that it
+/// still holds although they were undone since.
 /// </para>
 /// <para>
 /// <b>Changes without a step.</b> The level document reports each change (<see cref="Note"/>), nearly all of which belong to a step. The changes of one moment (until the UI thread is free again) are
@@ -26,14 +30,17 @@ namespace TombEditor.Undo;
 /// because a command can record its step last.
 /// </para>
 /// <para>
-/// <b>Bounded.</b> The log keeps the newest <see cref="Capacity"/> changes and counts the older ones. It holds rooms by name and slot, and the object of a step only while the step is in the history.
+/// <b>Bounded.</b> The log keeps at most <see cref="Capacity"/> entries, which is more than the undo history can hold, and counts those it dropped: the oldest first, but never a step that can still be
+/// undone or redone. It holds rooms by name and slot, and the object of a step only while the step is in the undo history.
 /// The members are safe to call from any thread.
 /// </para>
 /// </remarks>
 public sealed class LevelChangeLog : ILevelChangeLog
 {
-    /// <summary>The number of changes that the log keeps.</summary>
-    public const int Capacity = 1000;
+    /// <summary>The most entries that the log keeps: twice the greatest depth of the undo history.</summary>
+    public const int Capacity = 2000;
+
+    private const string SaveTitle = "The level was saved";
 
     private readonly LevelSession _session;
     private readonly IUiDispatcher? _dispatcher;
@@ -44,7 +51,8 @@ public sealed class LevelChangeLog : ILevelChangeLog
     private readonly Dictionary<object, Change> _byStep = new(ReferenceEqualityComparer.Instance);
 
     private Moment? _moment;
-    private DateTimeOffset _since;
+    private Change? _lastSave;
+    private DateTimeOffset _start;
     private int _nextNumber = 1;
     private int _droppedCount;
 
@@ -57,7 +65,7 @@ public sealed class LevelChangeLog : ILevelChangeLog
         _session = session;
         _dispatcher = dispatcher;
         _time = time ?? TimeProvider.System;
-        _since = _time.GetLocalNow();
+        _start = _time.GetLocalNow();
     }
 
     /// <inheritdoc/>
@@ -70,6 +78,24 @@ public sealed class LevelChangeLog : ILevelChangeLog
     }
 
     /// <inheritdoc/>
+    public void NoteSaved()
+    {
+        lock (_gate)
+        {
+            EndMoment();
+
+            foreach (Change change in _changes)
+            {
+                change.SavedState = change.State;
+                change.IsSinceSave = false;
+            }
+
+            _lastSave = new Change(_nextNumber++, _time.GetLocalNow(), SaveTitle, AgentRunOrigin.UndoAuthor) { Kind = LevelHistoryEntryKind.Save, IsSinceSave = false };
+            Add(_lastSave);
+        }
+    }
+
+    /// <inheritdoc/>
     public void Restart()
     {
         lock (_gate)
@@ -79,7 +105,8 @@ public sealed class LevelChangeLog : ILevelChangeLog
             _byStep.Clear();
             _nextNumber = 1;
             _droppedCount = 0;
-            _since = _time.GetLocalNow();
+            _lastSave = null;
+            _start = _time.GetLocalNow();
         }
     }
 
@@ -108,14 +135,14 @@ public sealed class LevelChangeLog : ILevelChangeLog
     }
 
     /// <summary>Reads the log.</summary>
-    /// <returns>The changes since the level was saved or opened.</returns>
+    /// <returns>The history of the level since it was opened.</returns>
     public LevelChangeLogSnapshot Read()
     {
         lock (_gate)
         {
             EndMoment();
 
-            return new LevelChangeLogSnapshot(_since, [.. _changes.Select(static change => change.ToRecord())], _droppedCount);
+            return new LevelChangeLogSnapshot(_start, _lastSave?.ToRecord(), [.. _changes.Select(static change => change.ToRecord())], _droppedCount);
         }
     }
 
@@ -125,26 +152,35 @@ public sealed class LevelChangeLog : ILevelChangeLog
         string author = e.Author ?? e.Actor;
 
         // What a command announced before it recorded its step was listed by itself when a moment ended in between.
-        if (_changes.Last is { Value: { IsStep: false } last } node && last.Author == author && last.Notices.All(notice => IsOf(notice, changes.Counts)))
+        if (_changes.Last is { Value: { Kind: LevelHistoryEntryKind.Change } last } node && last.Author == author && last.Notices.All(notice => IsOf(notice, changes.Counts)))
             _changes.Remove(node);
 
-        Add(new Change(_nextNumber++, _time.GetLocalNow(), e.Description, author) { CommandId = e.CommandId, Step = e.Step, IsStep = true, Rooms = changes.Rooms, Counts = changes.Counts });
+        Add(new Change(_nextNumber++, _time.GetLocalNow(), e.Description, author) 
+        {
+            Kind = LevelHistoryEntryKind.Step,
+            CommandId = e.CommandId,
+            Step = e.Step,
+            Rooms = changes.Rooms,
+            Counts = changes.Counts
+        });
     }
 
     private void Play(LegacyStepEventArgs e)
     {
         DateTimeOffset now = _time.GetLocalNow();
+        AgentStepState state = e.Change is LegacyStepChange.Undone ? AgentStepState.Undone : AgentStepState.Applied;
 
+        // Only a step from before the log started is not listed.
         if (!_byStep.TryGetValue(e.Step, out Change? change))
         {
             UndoStepChanges changes = UndoStepChanges.Of(e.Instances, _session.Level);
 
             change = new Change(_nextNumber++, now, e.Description, e.Author ?? e.Actor)
             {
+                Kind = LevelHistoryEntryKind.Step,
                 CommandId = e.CommandId,
                 Step = e.Step,
-                IsStep = true,
-                IsFromBefore = true,
+                SavedState = state is AgentStepState.Undone ? AgentStepState.Applied : AgentStepState.Undone,
                 Rooms = changes.Rooms,
                 Counts = changes.Counts
             };
@@ -152,25 +188,31 @@ public sealed class LevelChangeLog : ILevelChangeLog
             Add(change);
         }
 
-        change.State = e.Change is LegacyStepChange.Undone ? AgentStepState.Undone : AgentStepState.Applied;
+        change.State = state;
         change.LastPlayedBy = e.Actor;
         change.LastTime = now;
+        change.IsSinceSave = true;
     }
 
     private void Add(Change change)
     {
         _changes.AddLast(change);
 
-        if (change.Step is { } step)
-            _byStep[step] = change;
+        if (change.Step is { } added)
+            _byStep[added] = change;
 
         if (_changes.Count <= Capacity)
             return;
 
-        if (_changes.First!.Value.Step is { } oldest)
-            _byStep.Remove(oldest);
+        LinkedListNode<Change> dropped = _changes.First!;
 
-        _changes.RemoveFirst();
+        while (dropped.Value.Step is not null && dropped.Next is { } next)
+            dropped = next;
+
+        if (dropped.Value.Step is { } step)
+            _byStep.Remove(step);
+
+        _changes.Remove(dropped);
         _droppedCount++;
     }
 
@@ -206,7 +248,7 @@ public sealed class LevelChangeLog : ILevelChangeLog
             return;
 
         Change? last = _changes.Last?.Value;
-        LevelChangeNotice[] left = last is { IsStep: true } ? [.. moment.Notices.Where(notice => !IsOf(notice, last.Counts))] : [.. moment.Notices];
+        LevelChangeNotice[] left = last is { Kind: LevelHistoryEntryKind.Step } ? [.. moment.Notices.Where(notice => !IsOf(notice, last.Counts))] : [.. moment.Notices];
 
         if (left.Length > 0)
             AddWithoutStep(left, moment.Author, last);
@@ -219,7 +261,7 @@ public sealed class LevelChangeLog : ILevelChangeLog
         UndoStepRoom[] rooms = ListRooms(notices);
 
         // The same change again, such as a value that is dragged, goes on with its entry.
-        if (last is { IsStep: false } && last.Author == author && last.Title == title && last.Rooms.SequenceEqual(rooms))
+        if (last is { Kind: LevelHistoryEntryKind.Change } && last.Author == author && last.Title == title && last.Rooms.SequenceEqual(rooms))
         {
             last.LastTime = now;
             return;
@@ -234,7 +276,7 @@ public sealed class LevelChangeLog : ILevelChangeLog
         // Without the rooms and objects, which the entry must not keep alive.
         LevelChangeNotice[] kept = [.. notices.DistinctBy(static notice => notice.Title).Select(static notice => notice with { Room = null, Thing = null })];
 
-        Add(new Change(_nextNumber++, now, title, author) { Notices = kept, Rooms = rooms, Counts = counts });
+        Add(new Change(_nextNumber++, now, title, author) { Kind = LevelHistoryEntryKind.Change, Notices = kept, Rooms = rooms, Counts = counts });
     }
 
     private UndoStepRoom[] ListRooms(LevelChangeNotice[] notices)
@@ -271,9 +313,7 @@ public sealed class LevelChangeLog : ILevelChangeLog
 
         public string? CommandId { get; init; }
 
-        public bool IsStep { get; init; }
-
-        public bool IsFromBefore { get; init; }
+        public required LevelHistoryEntryKind Kind { get; init; }
 
         public IReadOnlyList<LevelChangeNotice> Notices { get; init; } = [];
 
@@ -286,11 +326,16 @@ public sealed class LevelChangeLog : ILevelChangeLog
 
         public AgentStepState State { get; set; } = AgentStepState.Applied;
 
+        // Whether the file has the change: a change that was made since the save is missing there, like one that was undone before it.
+        public AgentStepState SavedState { get; set; } = AgentStepState.Undone;
+
+        public bool IsSinceSave { get; set; } = true;
+
         public string? LastPlayedBy { get; set; }
 
         public DateTimeOffset LastTime { get; set; } = time;
 
         public LevelChangeRecord ToRecord()
-            => new(number, time, LastTime, Title, Author, CommandId, IsStep, State, IsFromBefore, Step is not null, LastPlayedBy, Rooms, Counts);
+            => new(number, time, LastTime, Title, Author, CommandId, Kind, State, Kind is not LevelHistoryEntryKind.Save && State != SavedState, IsSinceSave, Step is not null, LastPlayedBy, Rooms, Counts);
     }
 }

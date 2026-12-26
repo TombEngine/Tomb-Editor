@@ -194,7 +194,7 @@ public sealed class LevelFileServices(
 
         opener.Open(level);
         GC.Collect(); // Clean up memory
-        document.Value.MarkSaved();
+        document.Value.MarkOpened();
 
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];

@@ -34,7 +34,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     /// <param name="lighting">The lighting of the session, which lights the rooms again when new level settings give the lights another quality.</param>
     /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which the changes are announced; without one, they are announced on the thread that announces them.</param>
-    /// <param name="changeLog">The log of the changes since the last save, or <see langword="null"/> for none.</param>
+    /// <param name="changeLog">The log of the changes, or <see langword="null"/> for none.</param>
     public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger, IUiDispatcher? dispatcher = null, ILevelChangeLog? changeLog = null)
     {
         _session = session;
@@ -65,6 +65,15 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
     /// <inheritdoc/>
     public void MarkSaved()
+    {
+        if (!_isDisposed)
+            _changeLog?.NoteSaved();
+
+        SetUnsavedChanges(false);
+    }
+
+    /// <inheritdoc/>
+    public void MarkOpened()
     {
         if (!_isDisposed)
             _changeLog?.Restart();

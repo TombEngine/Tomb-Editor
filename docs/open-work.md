@@ -388,8 +388,9 @@ references](agents) list; the entries below are wider than one command.
   findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
-- `edit.unsaved-changes` lists what changed since the last save, for agents only. Left: the same for WadTool and SoundTool,
-  and a window or a panel that shows the user the list. The names of changes without an undo step are English.
+- `edit.history` lists what happened to a level since it was opened, with its saves, for agents only. Left: the same for WadTool
+  and SoundTool, and a window or a panel that shows the user the list. The names of changes without an undo step are English.
+  Several agents count as one author until the undo history knows them apart.
 
 ### Tomb Editor, wishes of an agent that built a whole level
 

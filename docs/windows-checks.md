@@ -1914,10 +1914,11 @@ had to leave out.
     - A game that ends by itself, one that is frozen from outside, and one that writes no log (another program as `-Program`): the script ends each time and
       says why.
     - `-Arguments '-level Data\<file>.ten'` instead of the title script: does the level start by itself?
-14. `edit.unsaved-changes` through a real agent, after a save: drag an object, paint some faces, type a light value, let the agent change a room, undo one step, star a
-    favorite in the content browser, and save a texture of the level in a picture editor. Ask the agent why the level is unsaved. Each of these is there once, with the
-    right author and time, no drag has a second line without an undo step, and the undone one says so. Save: the list is empty. Undo a step from before the save: it is
-    listed as made before the save.
+14. `edit.history` through a real agent: drag an object, paint some faces, type a light value, let the agent change a room, undo one step, star a favorite in the content
+    browser, and save a texture of the level in a picture editor. Save the level, change something else and undo a step from before the save. Then ask the agent, without
+    naming the command: what changed since the save, why the level is unsaved, what happened to one of the rooms, and who changed it. It answers from the history and not by comparing
+    files. Each change is there once, with the right author and time, no drag has a second line without an undo step, the save stands between the changes, and the undone steps
+    say so. Save again and open another level: its history is empty.
 15. TombIDE with a project of release 2.0.2 whose level folders hold `project.trlvl`: names and startup files are right, the files stay as they are, and a new level, a
     rename and another startup file write none. Copy a level folder with such a file into the levels folder and refresh: the level is named after its folder.
 

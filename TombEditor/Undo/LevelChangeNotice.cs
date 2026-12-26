@@ -5,7 +5,7 @@ using TombLib.LevelData;
 
 namespace TombEditor.Undo;
 
-/// <summary>What the message of a change of the level tells the log of the unsaved changes (<see cref="LevelChangeLog"/>).</summary>
+/// <summary>What the message of a change of the level tells the log of the changes (<see cref="LevelChangeLog"/>).</summary>
 /// <param name="Title">What changed, in English words, for a change that no undo step names.</param>
 /// <param name="Kinds">The kind of the change first, then the other kinds of an undo step that lead to the same message.</param>
 /// <param name="Room">The room of the change, or <see langword="null"/>.</param>

@@ -16,7 +16,7 @@ public static class TombEditorUndoServiceCollectionExtensions
     /// <summary>
     /// Registers the undo history of a level (<see cref="EditorUndoManager"/>, one per level session, so the history ends with its level) and the words of the history (<see cref="LegacyUndoTexts"/>, one for the program, so every
     /// history speaks the language of the user from its first step). The empty history of a level is announced when the level replaces another.
-    /// The log of the changes since the last save (<see cref="LevelChangeLog"/>, one per level session) follows the history and the level document.
+    /// The log of everything that changed the level and of its saves (<see cref="LevelChangeLog"/>, one per level session) follows the history and the level document.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the notifications, the level session services, the level document, the mode service and the requests to the main window of

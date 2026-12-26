@@ -71,8 +71,8 @@ namespace TombEditor.Agent;
 /// <b>History.</b> Every step of an agent records the agent as its author. <c>edit.undo-own</c> takes back the newest steps of the agent and stops at the first step of the user, so an agent can
 /// correct its own work and never undo the user's. <c>edit.undo</c> and <c>edit.redo</c> play the newest step whoever made it, so only Full control reaches them (<see cref="FullControlOnly"/>):
 /// an agent that undid could take back the work of the user, and its next change would clear the redo list of the user. <c>edit.session-summary</c> is a Query of the history: it lists the steps
-/// that agents made in the session, what each changed and whether it is still applied, for the user to review. <c>edit.unsaved-changes</c> is a Query as well: it lists what the user and the agents
-/// changed since the level was saved, so an agent can say why the level is unsaved.
+/// that agents made in the session, what each changed and whether it is still applied, for the user to review. <c>edit.history</c> is a Query as well: it lists what the user and the agents
+/// did to the level since it was opened, with each save, so an agent can say what happened and why the level is unsaved.
 /// </para>
 /// <para>
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
@@ -217,7 +217,7 @@ public static class TombEditorAgentRules
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
-        AgentSessionCommandIds.UnsavedChanges,
+        AgentSessionCommandIds.History,
         NavigationCommandIds.Focus,
         NavigationCommandIds.Selection,
         NavigationCommandIds.Current,
