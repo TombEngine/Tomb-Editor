@@ -121,6 +121,7 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 | `GetHP`, `SetHP`, `GetOCB`, `SetOCB`, `SetItemFlags(value, index)` | health and the numbers that steer an object |
 | `SetProperty(name, value)`, `GetProperty(name)` | named settings, the newer way instead of an OCB |
 | `SetColor`, `SetScale`, `SwapMesh`, `SetMeshVisible`, `SetEffect` | looks only; a scale does not change collision |
+| `GetScale` | a `Vec3`, also for a static mesh, where `SetScale` takes a number too: a script that calculates with the answer as with a number stops with an error |
 | `Shatter`, `Explode`, `Destroy` | away for good; the first two only if it is switched on, `Destroy` always |
 | `ShowInteractionHighlight([type])`, `HideInteractionHighlight()` | the action icon, for this frame only |
 
@@ -139,12 +140,17 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 
 - `Flow`: `EndLevel(level, startPosition)`, `FlipMap(group)`, `GetFlipMapStatus(group)`, `AddSecret(number)`,
   `SaveGame(slot)`, `SetFreezeMode(mode)`, `GetSettings`, `SetSettings`, `GetCurrentLevel()`.
-- `Inventory`: `GiveItem`, `TakeItem`, `GetItemCount`, `SetItemCount`, `GetUsedItem`, `ClearUsedItem`.
+- `Inventory`: `GiveItem`, `TakeItem`, `GetItemCount`, `SetItemCount`, `GetUsedItem`, `ClearUsedItem`. `UseItem`
+  uses an item as if the player had chosen it, `LevelFuncs.OnUseItem` included; `SetUsedItem` only notes it as the last one
+  that was used and calls no function.
 - `View`: `PlayFlyby(sequence)`, `FadeIn`, `FadeOut`, `SetCineBars`, `SetFOV`, `SetPostProcess`, `FlashScreen`,
   `PlayVideo`, `DisplaySprite`, `DisplayItem` (a model on the screen).
 - `Sound`: `PlayAudioTrack`, `SetAmbientTrack`, `StopAudioTracks`, `PlaySound(id, position)`.
 - `Effects`: `EmitLight`, `EmitSpotLight`, `EmitParticle`, `EmitFire`, `EmitLightningArc`, `EmitShockwave`,
   `EmitWaterfallMist`, `MakeExplosion`, `MakeEarthquake` and more. The lasting ones are called in every frame.
+  `EmitFire(position, size)` is only the picture of a fire for one frame: no sound, no light, no harm, no trigger, no color,
+  and nothing to see in the editor. For a fire in the level place a `FLAME_EMITTER` (Traps and effects); keep `EmitFire` for what
+  the object cannot do, such as a fire that a script moves.
 - `Strings.ShowString(DisplayString(...), seconds)` for text; `Input.IsKeyHit`, `IsKeyHeld`; `Collision.Probe` and
   `Collision.Ray` to ask about floors, walls and lines of sight.
 - Ready modules: `require("Engine.Timer")`, `Engine.EventSequence`, `Engine.CustomBar`, `Engine.CustomDiary`.
@@ -184,6 +190,11 @@ nonzero OCB can win over a property of the whole slot, never over one of the obj
   wall hole, 7 custom (by `SetItemFlags`). Any other number is an animation of Lara, the next one is for switching
   off; below 0 she cannot use it. 3 and 4 work once, or again if the trigger has a timer. Only 3 works in water.
 - Slots of their own: jump, underwater, ceiling, crowbar, turn, lever and airlock switches.
+- **For a door that shuts again after a time take a `SWITCH_TYPE` or a jump switch**: they go back by themselves when the
+  timer of their trigger runs out, and Lara can use them again. `LEVER_SWITCH` and the ceiling switches count the other
+  way round (`SwitchTrigger`, `Game/control/trigger.cpp`): the door shuts, but they stay pulled. A ceiling switch is then
+  of no use any more, and the lever can only be pushed back from its other side, which does not open the door at once.
+  So Lara can be locked out.
 - `PULLEY`: the OCB is the number of pulls, 0 is one. With a negative OCB its switch trigger never goes off.
 - `COG_SWITCH` with OCB 0 winds up the door (with OCB 1) that comes right after it in its trigger; with any other OCB
   it can be turned without a door.
@@ -217,6 +228,10 @@ nonzero OCB can win over a property of the whole slot, never over one of the obj
 - Add 128 for ammunition that comes back when Lara has none left of it. Any other item with 128 is gone for good.
 - With OCB 0 an item inside a pushable or a raising block goes to the floor under it: Lara finds it when the block is
   gone. An item above a bridge lands on the bridge.
+- **The engine lifts the item by the lower edge of its bounds** with OCB 0, 3, 4, 7, 8 and 11, so its lowest point comes to
+  the height at which the object was placed (`InitializePickup`, `Game/pickup/pickup.cpp`). So place the object at the
+  height of the plinth itself, with 64 added to the OCB as well: a model whose middle is its origin then sinks into the
+  plinth in the editor and is right in the game. One that looks right in the editor floats in the game.
 - A pickup on the same spot and height as an enemy, a search object or a sarcophagus is **carried** by it: the enemy
   drops it when it dies, the search object gives it to Lara.
 - The health of a pickup, if above 0, is the amount. `Flow.EnableMassPickup(true)`: one action takes all.
@@ -231,7 +246,7 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 | `TRAPDOOR1` to `3` | a floor while closed; a trigger opens it (never with a negative OCB), an antitrigger shuts it |
 | `FLOOR_TRAPDOOR1`, `CEILING_TRAPDOOR1` and `2` | Lara opens them by hand, from the edge or with a jump from below |
 | `CRUMBLING_FLOOR` | shakes and falls under her; OCB is the delay in frames, a negative one waits for a trigger |
-| `FALLING_BLOCK` | falls when she steps on it; with an OCB only when triggered, and that many frames later |
+| `FALLING_BLOCK` | a floor without any trigger; falls when she steps on it or when triggered; with an OCB only when triggered, and that many frames later |
 | `RAISING_BLOCK` | grows out of the floor when triggered and sinks again; OCB 1 shakes the camera |
 | `EXPANDING_PLATFORM` | slides out of the wall and pushes her along |
 | `TWOBLOCK_PLATFORM` | triggered, it rises OCB / 16 clicks and stays; the rest is the speed, never 0 |
@@ -250,20 +265,32 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 ### Traps and effects
 
 - `TEETH_SPIKES`: OCB 0 comes and goes, 1 stays out, 2 comes out once, any other number is the pause in frames. They
-  may be turned to a wall or a ceiling.
-- `DART_EMITTER`: OCB is the damage, a negative one also poisons. Its darts leave 230 units above the emitter: 3 clicks
+  may be turned to a wall or a ceiling. **Until a trigger switches them on they are neither seen nor dangerous**, with OCB 1
+  too; all `codeBits` set on the object itself switch them on from the start.
+  With OCB 1, once they are out, Lara stands and walks among them unharmed: running costs 8 health a frame, falling onto them
+  kills, and so do spikes that rise under her. With every other OCB each touch harms (`ControlTeethSpikes`,
+  `Objects/TR4/Trap/tr4_teethspike.cpp`). So a pit that looks deadly can be a hidden way for somebody who walks.
+- `DART_EMITTER`: OCB is the damage (0 means 25), a negative one also poisons. Its darts leave 230 units above the emitter: 3 clicks
   above the floor they pass over Lara, who is 3 clicks tall, 2 clicks above it they hit her.
 - `ROLLINGBALL`: OCB 1 is silent. Only a difference in floor height moves it, so on a level floor a trigger does not
   start it: put it on a slope.
 - `ROPE` hangs only while triggered. Lara catches it in the falling half of a jump, with Action held, at a point 2 clicks
   below the top of her head and within an eighth of a sector (5/16 in a jump straight up): its end must hang that low.
-- Lasers: a positive OCB kills Lara, a negative one sets off the heavy trigger under the laser when she touches it.
-  The number is the width of a barrier in sectors, or how thick a beam is.
-- `FLAME_EMITTER`: OCB 0 a fire, negative a jet. `FLAME_EMITTER2`: size by OCB 0, 1, 3, 4; a negative number flips
-  that group once. `SMOKE_EMITTER`: 0 smoke, other numbers steam jets, a negative one harmless; under water bubbles.
+- `LASER_BARRIER` and `LASER_BEAM`: a positive OCB kills Lara; a negative one, and 0 too, only sets off the heavy trigger under
+  the laser when she touches it. The number is the width of a barrier in sectors, or how thick a beam is.
+- **A fire is an object, not a script.** `FLAME_EMITTER`, OCB 0 a fire, negative a jet: it brings its own sound and its own
+  flickering light, sets Lara on fire, and she can light a torch at it or light it with her torch. **Place no sound source and
+  no light beside it.** Its model is never drawn in the game. It burns while a trigger has it switched on, or from the start with
+  all `codeBits` set on the object (`Objects/Effects/flame_emitters.cpp`).
+- `FLAME_EMITTER2`: size by OCB 0, 1, 3, 4 (2 creeps along the floor, against the way it is turned); a negative number flips
+  that group once. It has the sound at every size, but a light only with OCB 0 and 2, and it sets nobody on fire by itself. Turned by
+  0, 90, 180 or 270 degrees, it burns a quarter of a sector ahead of its place, the way it is turned (80 units with OCB 2).
+- **A colored fire needs no script either**: the color of a `FLAME_EMITTER` or `FLAME_EMITTER2` colors its flame and its light.
+- `SMOKE_EMITTER`: 0 smoke, other numbers steam jets, a negative one harmless; under water bubbles.
 - `WATERFALLMIST`: the last two digits of the OCB are the size, the hundreds the width in units: 1064 is one sector
   wide. **The last two digits must not be 00** (100, 1000): the game hangs in an endless loop. OCB 0 is fine.
-- `EARTHQUAKE`: shakes for OCB seconds, once; a negative number is only the sound, 0 a sound without end.
+- `EARTHQUAKE`: shakes for OCB seconds, once; a negative number is only the sound; 0 shakes and rumbles without end, now
+  stronger and now weaker, until an antitrigger.
   **Never use one as a sign for a script**: flip effect 7 (`RubbleFX`, `Game/control/flipeffect.cpp`) shakes the camera,
   but in a level with an `EARTHQUAKE` it switches on the first one instead. Doors play that effect: in the stock wad of
   TombEngine the closing animation of `DOOR_TYPE1`, `DOOR_TYPE4`, `DOOR_TYPE5` and `DOOR_TYPE8` to `DOOR_TYPE11` does.
@@ -271,7 +298,10 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 
 ### Enemies
 
-- Enemies are **not in the game until something triggers them**, and then they appear where they stand.
+- Enemies are **not in the game until something triggers them**, and then they appear where they stand. All `codeBits` set
+  on the object wake one from the start. Some are seen before their trigger, asleep or as a statue: `SWORD_GUARDIAN`,
+  `SPEAR_GUARDIAN`, `SHIVA`, `ROMAN_GOD1` and `2`, `AUTO_GUN_VCI`, `ENEMY_JEEP`, `DOG` with an OCB, `MUMMY` with OCB 2 and
+  `SKELETON` with OCB 3.
 - An AI object on the same spot gives an enemy a task: `AI_GUARD` stands watch, `AI_PATROL1` walks to and from
   `AI_PATROL2`, `AI_AMBUSH` runs to a place first, `AI_FOLLOW` goes to its goal until it is hit. The goal is a second
   `AI_AMBUSH` or `AI_FOLLOW` with the same OCB as the one under the enemy, on ground it can reach. A heavy trigger at
@@ -310,6 +340,10 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
   sequence; each camera can fade in or out, wait, change the depth of field, hide Lara (until the end), lock the
   controls (with black bars), jump to another camera, or set off heavy triggers and volumes where it passes. The first
   camera decides on looping, tracking Lara and the cut back to her. Look skips a flyby unless that camera forbids it.
+- **The move timer of a fixed camera** (`moveTimer` of `cameras.edit`): 0 cuts to its place at once, a higher number
+  glides there, the slower the higher. A script that moves a camera in each frame (`Camera:SetPosition`) wants 1: with 0 the
+  engine turns the smoothing between two frames off (`RefreshFixedCamera`, `Game/camera.cpp`), and the picture stutters
+  on a screen with more than 30 pictures a second. With 1 the camera follows its place a little behind.
 - **Sinks** pull Lara through water; `Sink:SetStrength` changes how much.
 - **Sky and weather** belong to the level in `Gameflow.lua`: two sky layers, two horizons, `starfield`, `lensFlare`,
   `fog`, `storm`, `weather` (`RAIN`, `SNOW`), `weatherStrength`, `farView`. A level script changes the same fields

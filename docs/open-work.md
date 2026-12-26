@@ -389,7 +389,14 @@ The most useful first. Nothing of it is begun.
   both sides, so it has to work across portals. The same could be a button at the seam cracks of the 3D view. Whether seams can be closed at the compile
   instead is told in [seam-repair.md](seam-repair.md).
 - **Divisions that nothing needs**, as information in `level.check`: no corner of a neighbor at that height, and the same texture runs through on
-  both sides.
+  both sides. With it a command that takes one division away; today only `geometry.reset` does, and it sets back the whole sector.
+- **Move a strip of sectors by one**, with its portal, its heights and its textures, for example a doorway along its wall. Today that is a few hundred
+  calls, because each height that `sectors.get` answers has to become a distance first (exact heights, below, are the other half of it).
+- **Whether an obstacle can be skipped**: `level.playability` with one way taken out, such as a sector or a ledge that Lara is meant to need.
+- **Pickups that float**: `level.check` or the 3D view could show the height that the game gives a pickup. TombEngine, TR4 and TRNG lift it by the lower
+  edge of its bounds (`InitializePickup`).
+- **Switches that lock Lara out**: a `LEVER_SWITCH` or a ceiling switch of TombEngine whose trigger has a timer opens a door once and stays pulled.
+  `level.playability` could name it.
 - **`textures.replace` with a list of pairs** in one undo step, all places read before one is written, animated sets included. With one area in a call, a
   call can hit a place that the one before has just filled.
 - **Objects that hang in the air or sink into the floor**, as information in `level.check`: the lowest points of the model against the floor below.

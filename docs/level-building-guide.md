@@ -115,6 +115,13 @@ The user often does something else at the computer while you play, so the game m
   - They turn or toggle: `sectors.set-diagonal` and `rooms.transform` turn by a quarter with every call,
     `geometry.flip-split` and `sectors.toggle-force-floor-solid` go back and forth. `sectors.set-flag` with `on` and
     `rooms.set-flag` with `value` do not.
+- **Know what was there.** Before a larger change keep a copy of the level file and of each texture sheet that you will touch, read
+  the sectors with `faces` true, and take a few pictures with `view.look` from places that you write down. Then before and after
+  can be compared, and it is clear whether a fault is old or new.
+- **Objects stay where they are** when the floor below them moves: spikes, pickups, lights. List those of the area first.
+- **A changed texture file is read again by itself.** There is no command for it.
+- **Hand over in small groups of rooms** with a picture of each, and say which faults were your own: that tells the user where
+  else to look.
 - **Try it first** with `preview` of `run_batch`: the commands run, answer and are taken back, so you see what each one
   would do and which one is refused.
 
@@ -126,6 +133,8 @@ the wish of the user and the style of the rooms that are there come first.
 - **What a crack is.** Where a corner of a face meets the middle of the upright edge of a wall instead of its end, the
   light jumps and the picture can show a thin gap (a T-junction). `seams.list` finds them in a room and across its
   portals, and names the face, the corner, the heights and a way to close each.
+- **Few heights.** Choose the heights of a wall first and keep every ledge, division and pillar on them. Then the tiles meet by
+  themselves, and cracks are rare. Close a crack by moving a height onto a division that is there already, if one is near.
 - **Shape first.** Neighbors that are meant to have one height get exactly one height, and no tiny step is left over by
   chance. That closes many cracks without a new face.
 - **Then divide, where a corner still meets the middle of an edge.** A division has a reason: it meets a corner of a
@@ -158,6 +167,9 @@ For a level where platforming is the game:
   can rest. Then build the rooms around it.
 - **Let the player find the way.** Show the goal early, out of reach, and let light, a ledge or a pickup hint at the
   next move. A way that leads around, above or back through a room is worth more than a straight line of jumps.
+- **Try to get around a hard place**: the longest running jump from each ledge, also at an angle, and every way to climb out of
+  the pit. `level.playability` proves that a way is open, not that it is the only one.
+- **A secret** needs a small sign, such as some light, and does not lie on the main way.
 - **Vary the moves**, and chain them: a running jump to a ledge, a shimmy around a corner, a climb, a slide with a jump at
   its end. `rules.get` tells which moves the engine has.
 - **Platforms belong to the place**: broken floors, beams, pillars, rock ledges, roofs, balconies. Blocks that
@@ -568,11 +580,32 @@ such as a pane of glass over a pool, use one of these:
 - **A ghost block** makes a floor that is not drawn, for example under a model, and it can stand in one version only.
   Not over a floor portal: one version with a ghost block there closes the portal in both.
 
+**Clutter must not stop Lara.** What looks as if one could walk over it gets no collision: rubble, small stones, bones,
+leaves, planks or shards on a way that she takes. She then walks through it, so keep it so low that her feet do not vanish in
+it, and out of the middle of the way when it is higher. What looks like an obstacle stays solid: a statue, a column, a crate,
+a boulder, furniture. **Whatever she shall walk on top of is made of sectors**, raised or sloped; models on it are only
+decoration, without collision and close to the surface.
+
+- **Look for it**: `space.route` and `level.playability` do not see static meshes. `objects.list` answers where they stand, but
+  not how large they are; WadTool answers `static.collisionBox` in `object.get`. Compare the two along each main way, or walk it
+  in the game.
+- **For every copy of a static mesh**: `static.setProperties` of WadTool with a `collisionBox` of six zeros. The visibility box
+  stays. Every engine takes such a box as no collision. It counts in every level that uses the wad: when the mesh is needed both
+  ways, or other levels use the wad, `object.copy` it to a free slot and empty the box of the copy. **Ask before you change a
+  wad that is not only for this level.**
+- **Without touching the wad**: in TRNG `objects.edit` with `ngFlags` `disableCollision`, for a single one. In TombEngine a script,
+  `Static:SetCollidable(false)`, for one with a Lua name or for all that `Objects.GetStaticsBySlot` finds; once in `OnStart` is
+  enough, saved games keep it.
+- A static mesh that is merged into the room (level settings) keeps its collision box all the same.
+- In TR4 and TRNG do not sink a mesh with an empty box below the floor: the game then closes its sector to pushable blocks
+  (`stopper`).
+
 **An item on a table, a fountain or a pedestal.** In TombEngine it needs an OCB: with OCB 0 the engine puts a pickup on
 the floor of the sector when the level starts, wherever it was placed, so it ends up inside the furniture and cannot be
-seen. OCB 3 and 4 keep its height and let Lara take it from a pedestal, from a high and from a low one
-(`InitializePickup`, `Game/pickup/pickup.cpp`). TR4, TRNG and TRX do not move it. In TR4 and TRNG, OCB 3 and 4 only
-choose how she takes it.
+seen. OCB 3 and 4 leave it up there and let Lara take it from a pedestal, from a high and from a low one
+(`InitializePickup`, `Game/pickup/pickup.cpp`). TR4, TRNG and TRX do not put it on the floor. In TR4 and TRNG, OCB 3 and 4
+choose how she takes it. TombEngine, TR4 and TRNG lift the item with OCB 0, 3 and 4 by the lower edge of its model, so give
+the object the height of the top of the pedestal: when the model looks right in the editor, the item floats in the game.
 
 **One key for one lock.** When an answer was an error or did not come, read `objects.list` before you add an item
 again, and read it once more at the end: two keys at the same place look like one. `rooms.duplicate` copies the items
@@ -598,6 +631,12 @@ of a room too.
   the same shape with `textures.copy-room`.
 - **Check**: `textures.check` finds faces that are squeezed, turned, mirrored or shifted against their neighbors. It
   does not find two pictures that do not belong together, nor one cut off at the top of a wall: look for those.
+- **Tiles that belong together corner by corner**, such as a set for broken walls (whole blocks, bare rock, and a tile for each
+  mix): decide once for every corner of the wall what it is, and let each tile follow from its four corners. Two
+  neighbors fit when they agree at the two corners that they share. Chosen by eye, many do not.
+- **Look with `textured` shading for faults and with `lit` for the mood**: a dark room hides a wrong tile. `statics` false takes
+  a light beam or another static mesh out of the way of the picture. Two kinds of rock with a different tint look like a hard cut
+  side by side.
 
 ## Lighting
 
