@@ -90,3 +90,59 @@ levels in two windows. Each session selected its window, and both added 15 objec
 in its own level. `level.open` refused the level of the other window in both directions, also with
 `discardUnsavedChanges`. `levels.openInTombEditor` for a level that is open answers `alreadyOpen` and opens no third
 window.
+
+## 8. Turning and mirroring a room with ghost blocks: works
+
+A room with four ghost blocks: a diagonal in the floor, one in the ceiling, one on a diagonal wall, and a plain one.
+The room had a name of its own and a flip map with group 3. Checked by the values of every corner, before and after,
+in both rooms of the pair.
+
+- Rotate clockwise and counterclockwise, mirror on X and on Z (agent command `rooms.transform`): the corners, the
+  side of the diagonal, the two heights of the step half and the half of the wall all go with the room.
+- The name and the flip map stay. One undo brings back exactly the old state. Four turns give the start again.
+- By hand, one turn and one mirroring with one Ctrl+Z each: the same.
+
+Found on the way: **the command palette can run another command than the one that was typed in full.** The entries of
+"recently used" stand in the order of their last use, not in the order of how well they fit
+(`08-palette-wrong-entry.png`). Steps: run "Rotate rooms clockwise", then "Rotate rooms counterclockwise". Open the
+palette, type "rotate rooms clockwise", press Enter. Expected: clockwise. Happened: counterclockwise. The same with
+"mirror rooms on x axis", which mirrored on Z (the log shows `MirrorRoomsZ`). Not compared with the old build.
+
+## 9. Notes box: works
+
+By keyboard, in the level settings (page "Agents") and on the Game page of TombIDE.
+
+- Shift+Tab leaves the box backwards in both programs, and Tab comes back into it. In the level settings the page
+  list keeps the page.
+- The box now has the name "Notes for agents" for a screen reader.
+- TombIDE: typed text, changed the file outside at the same time, clicked on another page. The question has
+  "Replace the File", "Drop My Text" and "Cancel". Escape goes back to the page, and the text is still there
+  (`09-notes-kept.png`); the file was not touched.
+- Level settings: the text stays when another page is opened and closed again.
+
+## 10. "Import TRLE level..." with a real `.prj`: works
+
+A copy of the tutorial project of the TRLE from 2000, with a foreign `.prj2` of the same name beside it. The import
+asked for the wad, whose old path does not exist, and ended with "Level loaded correctly!". The first Save asks
+(`10-first-save.png`):
+
+- Cancel: the file and the level are as before (compared by checksum).
+- No: opens "Save as". Cancelled there, the file is as before.
+- Yes: replaces the file. The second Save does not ask.
+
+## 11. Undo of a file that an agent created: works, the refused case was not reached
+
+TombIDE, script editor, by hand. After typing into the tab of the new file, the first Ctrl+Z takes the typing back and
+the tab stays. The second one deletes the file, and its tab closes. The same when the typing was saved in between.
+Ctrl+Z in another tab or in the file explorer does not touch the new file. **The case "refused because of the typing"
+could not be produced by hand**, because the undo always takes the typing first; it was not seen.
+
+## 12. Reflection and flip maps: works in TRNG, TR4 and TombEngine
+
+Seen in the game. One hall with the effect "Reflection" and two pools, all with a flip room in the same group: the
+left pool dry first, the right one water first. A trigger flips the group. The pictures show the game on the left and
+what changes over 14 pictures on the right (`12-reflection-tr4.jpg`: two rows TRNG, two rows TR4;
+`12-reflection-tombengine.jpg`).
+
+- Before the flip only the wall and the floor beside the right pool shimmer.
+- After it only those beside the left pool do. The reflection of the pool that is dry now is gone.
