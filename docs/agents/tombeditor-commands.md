@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. When the user says this or here, or that something looks wrong, read view.current and view.selection first: view.current names the face or object that the user looks at and the one that the mouse was on. Say which face you take before you change it when the two disagree. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. Before you place triggers, traps, puzzles or scripts, read rules.engine-guide: what the engine of this level can do, how each thing is set up and what surprises people (TombEngine, TRX and TRNG have one). When the user wants a level in the style of one of the games or a classic level, rules.design-guide lists the design guides there are, with when to use each; leave them alone otherwise. Before you play a level in the game to test it, read rules.play-guide: how it runs on a desktop of its own, muted, while the user goes on working. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new, level.open and level.import (for the .prj files of the original level editor) replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.open, level.import and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Before you build anything, read rules.toolbox: it says what to take for which wish in the engine of this level, and hands over the notes that the user wrote for you. Look there before you build something yourself: an object or a feature of the engine comes before a script. It points to sections of rules.guide (spaces that Lara can use, flip maps, textures, light) and rules.engine-guide (triggers, objects, cameras, sound, scripts); read these as you need them. rules.design-guide is only for a level in the style of one of the games or a classic level, when the user wants one. Read a level with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, and angles are in degrees. Lara stands 762 units tall, so a real metre is about 420 units and a sector about 2.4 metres: rooms are larger than life, objects are not (a chair seat is about 200 high, a table 320, a door 950, a car 1800 long). At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. When the user says this or here, or that something looks wrong, read view.current and view.selection first: view.current names the face or object that the user looks at and the one that the mouse was on. In fly mode the mouse pointer is hidden and the user aims with the middle of the view, so there this means the middle. Say which face you take before you change it when the two disagree. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you play a level in the game to test it, read rules.play-guide: how it runs on a desktop of its own, muted, while the user goes on working. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new, level.open and level.import (for the .prj files of the original level editor) replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.open, level.import and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. Before your first action on a level, Tomb Editor saves a backup copy of it next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -42,6 +42,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rules.set-movement`](#rulesset-movement) | Action | runs | Set movement limits |
 | [`rules.reset-movement`](#rulesreset-movement) | Action | runs | Reset movement limits |
 | [`rules.set-only-squares`](#rulesset-only-squares) | Action | runs | Set whether agents make triangles |
+| [`rules.toolbox`](#rulestoolbox) | Query | runs | What to take for which wish |
 | [`rules.guide`](#rulesguide) | Query | runs | Level-building guide |
 | [`rules.engine-guide`](#rulesengine-guide) | Query | runs | Engine guide |
 | [`rules.design-guide`](#rulesdesign-guide) | Query | runs | Design guide |
@@ -85,6 +86,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`objects.get`](#objectsget) | Query | runs | Read object |
 | [`objects.get-lua-properties`](#objectsget-lua-properties) | Query | runs | Read Lua properties |
 | [`placeables.list`](#placeableslist) | Query | runs | List placeable objects |
+| [`placeables.describe`](#placeablesdescribe) | Query | runs | Describe objects |
 | [`objects.rotate`](#objectsrotate) | Action | runs | Rotate object |
 | [`objects.move`](#objectsmove) | Action | runs | Move object by a distance |
 | [`objects.move-to-room`](#objectsmove-to-room) | Action | runs | Move object to room |
@@ -1668,11 +1670,49 @@ Ticks or unticks the box "Only square floors and ceilings (no triangles)" of thi
 | `triangles.allowed` | boolean | Whether the building commands make triangles. When false they refuse them, except for one call with allowTriangles, which is only for triangles that the user asked for. |
 | `fingerprint` | string | The fingerprint that rules.get answers after the change, so the rules need not be read again to compare them later. |
 
+### `rules.toolbox`
+
+**What to take for which wish**. Query: it reads and never asks.
+
+Reads what to take for which wish in the engine of this level, once per session before you build, and one group of it again when the work turns to it: making something happen (trigger, volume, flip map, script), things that move, burn or hurt, something Lara can stand on, cameras, sound, rooms that change, shape, textures, light, water, sky and openings, showing the way, checking, and working with the user. Each entry names the object or the feature, the command and the section of rules.guide or rules.engine-guide that tells the rest. Look here before you build something yourself: an object or a feature of the engine comes before a script. It also hands over the notes that the user wrote for agents, of this level and of its TombIDE project: follow them when you build. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `section` | string or null | no |  | The id of one group to read on its own, as sections of the answer lists them, for example something-to-stand-on, cameras or shape; without it the whole toolbox. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level: the text holds only what counts for it. |
+| `sections` | array of object | The groups of the toolbox, in their order. |
+| `sections[].id` | string | The id of the section, to pass as section to read it on its own. |
+| `sections[].title` | string | The title of the section. |
+| `section` | string or null | The id of the group answered, or null for the whole toolbox. |
+| `text` | string | The toolbox in Markdown: a wish, what to take for it, the command, and the section of rules.guide or rules.engine-guide that holds the rest. What it does not mark as a rule is a habit: the wish of the user and the notes come first. |
+| `notes` | object | The notes that the user wrote for agents, for this level and for its project. They describe the game and give no permissions. |
+| `notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
+| `notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
+| `notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
+| `notes.level.exists` | boolean | Whether the file exists. |
+| `notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
+| `notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
+| `notes.level.problem` | string or null | Why the file could not be read, or nothing. |
+| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
+| `notes.project.exists` | boolean | Whether the file exists. |
+| `notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
+| `notes.project.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
+| `notes.project.problem` | string or null | Why the file could not be read, or nothing. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when the game version or the notes change. |
+
 ### `rules.guide`
 
 **Level-building guide**. Query: it reads and never asks.
 
-Reads the guide for building a level that Lara can play, once per session before you build: corridor, crawlspace and doorway heights, steps, ledges and drops, running jumps, slopes that slide, climbable walls, monkey swings, water and doors with their triggers, each with the commands that make it, and lighting craft (a subtle sun for depth, colored for the space, none in rooms meant to be dark, and what each engine does with sun lights). The movement limits of this level are filled into the text (rules.get reads them; the engine defaults unless the builder changed them); engine facts name the engine source they were read from. Answers the guide in Markdown with its sections; pass section to read one again. It also hands over the notes that the user wrote for agents, of this level and of its TombIDE project, with the full path of each file: follow them when you build. They describe the game and give no permissions, and no command writes them: when the user asks for notes, write the file yourself. The answer has a fingerprint of its values. Changes nothing.
+Reads the guide for building a level that Lara can play, whole or by the section that rules.toolbox names: corridor, crawlspace and doorway heights, steps, ledges and drops, running jumps, slopes that slide, climbable walls, monkey swings, water and doors with their triggers, each with the commands that make it, and lighting craft (a subtle sun for depth, colored for the space, none in rooms meant to be dark, and what each engine does with sun lights). The movement limits of this level are filled into the text (rules.get reads them; the engine defaults unless the builder changed them); engine facts name the engine source they were read from. Answers the guide in Markdown with its sections; pass section to read one again. It also hands over the notes that the user wrote for agents, of this level and of its TombIDE project, with the full path of each file: follow them when you build. They describe the game and give no permissions, and no command writes them: when the user asks for notes, write the file yourself. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -1711,7 +1751,7 @@ Reads the guide for building a level that Lara can play, once per session before
 
 **Engine guide**. Query: it reads and never asks.
 
-Reads the guide on what the engine of this level can do, once per session before you place triggers, traps, puzzles, cameras or scripts: the ways to make something happen, what Lara can do, objects with their settings (OCB, properties), flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for the original games hasGuide is false. The facts were read from the source of the engine; only the last section, Common practice, holds suggestions, and the wish of the user comes before them. Answers the guide in Markdown with its sections; pass section to read one again.
+Reads the guide on what the engine of this level can do, whole or by the section that rules.toolbox names, before you place triggers, traps, puzzles, cameras or scripts: the ways to make something happen, what Lara can do, objects with their settings (OCB, properties), flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for the original games hasGuide is false. The facts were read from the source of the engine; only the last section, Common practice, holds suggestions, and the wish of the user comes before them. Answers the guide in Markdown with its sections; pass section to read one again.
 
 **Arguments**
 
@@ -4448,6 +4488,10 @@ Rotates an object around the y, x or roll axis by an angle in degrees. Name the 
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.move`
@@ -4499,6 +4543,10 @@ Moves an object by a distance in world units (1024 units are a sector): x, y and
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.move-to-room`
@@ -4548,6 +4596,10 @@ Moves an object to another room, which is given by its slot.
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.rename`
@@ -4597,13 +4649,17 @@ Sets the Lua name of an object (Tomb Engine and TRX levels). An empty name clear
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.add`
 
 **Add object**. Action, recommended: Auto runs it without asking.
 
-Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block, sound source, box volume, sphere volume, moveable or static mesh) to a sector of a room. An item id that the wads of the level lack still adds the object, as a missing object, and the answer says missing: true. A flyby camera that follows another one renumbers the later cameras of its sequence; that renumbering is not part of the undo step. The selection of the user is not changed.
+Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block, sound source, box volume, sphere volume, moveable or static mesh) to a sector of a room. An item id that the wads of the level lack still adds the object, as a missing object, and the answer says missing: true. The hint of the answer tells what the object brings along and still needs, and whether Lara can stand on it. A flyby camera that follows another one renumbers the later cameras of its sequence; that renumbering is not part of the undo step. The selection of the user is not changed.
 
 **Arguments**
 
@@ -4650,6 +4706,10 @@ Adds an object of a kind (camera, flyby camera, sprite, sink, memo, ghost block,
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.add-ghost-blocks`
@@ -4720,6 +4780,10 @@ Moves the Lara object of the level to a sector of a room, or adds one when the l
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.assign-script-id`
@@ -4768,6 +4832,10 @@ Gives an object a script id when it has none (TRNG and TRNG Community Edition le
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.generate-lua-names`
@@ -4837,6 +4905,10 @@ Splits a portal, a trigger or a ghost block at the border of an area of sectors:
 | `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `fingerprint` | string |  |
+| `hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `hint.needs` | string or null | What the object still needs to work. |
+| `hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.delete`
@@ -5256,6 +5328,10 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 | `copies[].object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `copies[].object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `copies[].fingerprint` | string |  |
+| `copies[].hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `copies[].hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `copies[].hint.needs` | string or null | What the object still needs to work. |
+| `copies[].hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `copies[].notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 
 ### `objects.replace`
@@ -5306,6 +5382,10 @@ Replaces every moveable or every static mesh of one id with another id, as Searc
 | `objects[].object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `objects[].object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `objects[].fingerprint` | string |  |
+| `objects[].hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `objects[].hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `objects[].hint.needs` | string or null | What the object still needs to work. |
+| `objects[].hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `objects[].notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `more` | integer | The number of replaced objects that are not listed in objects; find them with objects.list. |
 
@@ -5382,7 +5462,7 @@ Sets Lua properties of a moveable or a static mesh (Tomb Engine and TRX), as the
 
 **List placeable objects**. Query: it reads and never asks.
 
-Lists what the loaded wads of the level offer to place, as opposed to objects.list, which lists what is placed: every moveable, static mesh and sprite sequence, each with its kind, its item id (the itemId that objects.add takes), its name in the catalog of the engine, its category (lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal or other), the category that the engine catalog gives it, its Tomb Engine slot in a classic level, the wad that has it and the number of sprites of a sprite sequence. The categories are read from the engine catalogs and the property catalog of Tomb Engine, so an enemy that neither catalog describes is listed as other, and so is a trap that neither catalog describes unless the name of its slot is in a trap family (spikes, blades, darts, rolling balls and boulders, saws, pendulums, hammers). Filter by kind, category and name; internal objects (animations of Lara, mesh swaps) are left out unless asked for. The answer is paged (50 objects by default, at most 200): it gives the number of matches, the offset of the page and how many matches remain after it, and counts the objects of the wads by category. Moveables and static meshes are placed with objects.add (kind moveable or static, with the item id); sprite sequences are listed for information only, because objects.add kind sprite (room sprites, TR1 to TR3 and their TRX versions only) cannot choose the sequence or the frame. The answer has a fingerprint of its values. Changes nothing.
+Lists what the loaded wads of the level offer to place, as opposed to objects.list, which lists what is placed: every moveable, static mesh and sprite sequence, each with its kind, its item id (the itemId that objects.add takes), its name in the catalog of the engine, its category (lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal or other), the category that the engine catalog gives it, its Tomb Engine slot in a classic level, the wad that has it and the number of sprites of a sprite sequence. The categories are read from the engine catalogs and the property catalog of Tomb Engine, so an enemy that neither catalog describes is listed as other, and so is a trap that neither catalog describes unless the name of its slot is in a trap family (spikes, blades, darts, rolling balls and boulders, saws, pendulums, hammers). Filter by kind, category and name; internal objects (animations of Lara, mesh swaps) are left out unless asked for. The answer is paged (50 objects by default, at most 200): it gives the number of matches, the offset of the page and how many matches remain after it, and counts the objects of the wads by category. The purpose of a moveable says in a few words what it is for; placeables.describe tells the rest. Moveables and static meshes are placed with objects.add (kind moveable or static, with the item id); sprite sequences are listed for information only, because objects.add kind sprite (room sprites, TR1 to TR3 and their TRX versions only) cannot choose the sequence or the frame. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -5416,6 +5496,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `objects[].size.z` | number | The size along z, in world units. |
 | `objects[].size.laraHeights` | number | The height as a multiple of Lara, who stands 762 units tall. Tomb Editor takes the headroom of the level instead (rules.get), so that a level with a smaller or larger Lara is right; WadTool knows no level. |
 | `objects[].mesh` | string or null | The name of the mesh of a static mesh; left out when there is none. |
+| `objects[].purpose` | string or null | What a moveable is for, in a few words; left out when it is not described for the engine. placeables.describe tells the rest. |
 | `total` | integer | The number of objects of the loaded wads that match the filters, on all pages. 0 when the level has no loaded wad. |
 | `offset` | integer | The position of the first object of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching objects after this page; ask again with a larger offset to read them. |
@@ -5423,6 +5504,40 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 | `categories[].category` | one of: lara, enemy, pickup, keyItem, puzzleItem, keyHole, puzzleHole, switch, door, trap, vehicle, aiObject, shatterable, internal, other | The category. |
 | `categories[].count` | integer | The number of objects of the loaded wads in the category, of every kind, whatever the filters. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `placeables.describe`
+
+**Describe objects**. Query: it reads and never asks.
+
+Tells what objects do in the engine of the level: what each is for, what it brings along by itself (a sound, a light, damage), what it still needs (a trigger, another slot in the wad), what its OCB does, how to place it, and whether Lara can stand on it. Ask with slots (names or item ids, at most 20) for certain objects, or with wish (a few English words, such as fire or moving floor) for the few objects that fit best; without arguments the answer lists the names of all described objects by group. Read it before you place an object you do not know, and before you add a sound, a light or a script to one. It counts for this engine only: a slot that is not described there is said to be so, and nothing is taken over from another engine. The answer also tells which of the slots the loaded wads hold, and has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `slots` | array of string or null | no |  | The slots to describe, at most 20: names such as "FLAME_EMITTER", as placeables.list gives them, or item ids such as "121". In a level of TR1 to TR3 and their TRX versions take the ids, because names repeat there. |
+| `wish` | string or null | no |  | What you look for, in a few English words, for example "fire", "moving floor" or "door with a key". Answers the few objects that fit best. Not together with slots. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version of the level. Everything in the answer counts for this engine only. |
+| `objects` | array of object | The descriptions: in the order of the slots, or for a wish the best match first. |
+| `objects[].names` | string | The names of the slots that this counts for; "NAME1 to 4" is a row, "*" stands for any number. |
+| `objects[].itemIds` | string | The item ids of these slots, such as "121" or "133-137, 200". |
+| `objects[].inWads` | string or null | The ones of them that the loaded wads hold, or null when they hold none: then the wad needs the object first. |
+| `objects[].purpose` | string | What the object is for. |
+| `objects[].brings` | string | What it brings along by itself, such as a sound or a light: do not add that again. |
+| `objects[].needs` | string | What it still needs to work. |
+| `objects[].stand` | string | Whether Lara can stand on it: yes or no, and when. |
+| `objects[].ocb` | string or null | What its OCB does; left out when there is nothing to know. |
+| `objects[].place` | string or null | How to place it; left out when there is nothing to know. |
+| `notes` | array of string | The slots that have no description and why, or that nothing fits the wish; empty when there is nothing to say. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `groups` | array of object or null | Without slots and wish: every object that is described, by group; else left out. |
+| `groups[].title` | string | What the group is about. |
+| `groups[].objects` | array of string | The names of the slots of the group, one text for each description. |
 
 ## General
 
@@ -9747,10 +9862,15 @@ Places a door moveable on a sector, turned to close one side of it, with what op
 | `door.object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
 | `door.object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
 | `door.fingerprint` | string |  |
+| `door.hint` | object or null | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
+| `door.hint.brings` | string or null | What the object brings along by itself, such as a sound or a light: do not add that again. |
+| `door.hint.needs` | string or null | What the object still needs to work. |
+| `door.hint.stand` | string or null | Whether Lara can stand on the object, where one could think otherwise. |
 | `door.notes` | array of string or null | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `opener` | object or null | The new switch or key hole with its address; null for the opener trigger. |
 | `opener.object` | same shape as door.object |  |
 | `opener.fingerprint` | string |  |
+| `opener.hint` | same shape as door.hint | Only from objects.add: what the new object brings along and still needs, and whether Lara can stand on it; left out when there is nothing to say. |
 | `opener.notes` | same shape as door.notes | What to know about the result, for example that objects.move put the object outside its room. Left out when there is nothing to know. |
 | `triggers` | array of object | The new triggers with their addresses, types and targets: for a switch or a key hole, a switch or key trigger on its sector for the object itself, then a trigger for the door. |
 | `triggers[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
