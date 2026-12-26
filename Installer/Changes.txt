@@ -105,6 +105,7 @@ Tomb Editor - fixes:
  * Fixed wads, textures, sounds and models getting lost after saving a level into another folder.
  * Fixed triggers still pointing at deleted, rotated, mirrored or merged objects and rooms, which could stop the compile or act on the wrong object.
  * Fixed holes, double faces and missing walls beside extra splits and diagonal steps, especially under sloped ceilings and behind portals.
+ * Fixed the extra splits of walls with a portal, and their textures, getting lost when the level is saved.
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
  * Fixed slide arrows and illegal slope marks being wrong on some diagonal steps.
  * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.

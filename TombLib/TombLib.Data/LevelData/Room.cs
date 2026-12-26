@@ -1879,23 +1879,19 @@ namespace TombLib.LevelData
             return result;
         }
 
+        /// <summary>
+        /// The extra floor splits of a sector that are saved: those that reach above the lowest floor beside it. A sector with a wall portal keeps all of them, because
+        /// the wall below its opening is drawn with them.
+        /// </summary>
         public IEnumerable<SectorVerticalPart> GetValidFloorSplitsForSector(int x, int z)
         {
-            Room targetRoom = this;
-            Sector targetSector = Sectors[x, z];
+            Sector sector = Sectors[x, z];
+            int lowestNeighborFloor = GetLowestNeighborFloor(x, z);
 
-            if (targetSector.WallPortal == null)
+            for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
             {
-                int lowestNeighborFloor = GetLowestNeighborFloor(x, z);
-
-                for (int i = 0; i < targetSector.ExtraFloorSplits.Count; i++)
-                {
-                    SectorSplit split = targetSector.ExtraFloorSplits[i];
-                    bool isInVoid = split.Max + targetRoom.Position.Y <= lowestNeighborFloor;
-
-                    if (!isInVoid)
-                        yield return SectorVerticalPartExtensions.GetExtraFloorSplit(i);
-                }
+                if (sector.WallPortal is not null || sector.ExtraFloorSplits[i].Max + Position.Y > lowestNeighborFloor)
+                    yield return SectorVerticalPartExtensions.GetExtraFloorSplit(i);
             }
         }
 
@@ -1935,23 +1931,19 @@ namespace TombLib.LevelData
             }
         }
 
+        /// <summary>
+        /// The extra ceiling splits of a sector that are saved: those that reach below the highest ceiling beside it. A sector with a wall portal keeps all of them,
+        /// because the wall above its opening is drawn with them.
+        /// </summary>
         public IEnumerable<SectorVerticalPart> GetValidCeilingSplitsForSector(int x, int z)
         {
-            Room targetRoom = this;
-            Sector targetSector = Sectors[x, z];
+            Sector sector = Sectors[x, z];
+            int highestNeighborCeiling = GetHighestNeighborCeiling(x, z);
 
-            if (targetSector.WallPortal == null)
+            for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
             {
-                int highestNeighborCeiling = GetHighestNeighborCeiling(x, z);
-
-                for (int i = 0; i < targetSector.ExtraCeilingSplits.Count; i++)
-                {
-                    SectorSplit split = targetSector.ExtraCeilingSplits[i];
-                    bool isInVoid = split.Min + targetRoom.Position.Y >= highestNeighborCeiling;
-
-                    if (!isInVoid)
-                        yield return SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
-                }
+                if (sector.WallPortal is not null || sector.ExtraCeilingSplits[i].Min + Position.Y < highestNeighborCeiling)
+                    yield return SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
             }
         }
 

@@ -118,6 +118,13 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   level.
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
+- **A new wall portal removes the extra splits of the selected wall, and their textures, without a word** (`RoomPortals.ClearSplits`,
+  `RoomBlueprintBuilder.Open`), the part of the wall that stays visible below or above the opening included. The other side of the portal
+  keeps its splits. The older editor does the same, to show the splits of the room behind. Undo brings them back. Better: keep the
+  splits that divide the part that stays, on both sides. Not decided.
+- **The first press that adds a split to a wall with a portal starts at the wrong height when the two rooms do not lie at the same height**
+  (`Room.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
+  this room). The split then lies below the floor or above the ceiling and is not seen until it is moved far enough.
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
   over a floor of the next one (`RoomMerge.AddSectors`).
 - **Undo of a new room while a trigger elsewhere still points at it.** The undo takes the room away and the trigger keeps the room that is
