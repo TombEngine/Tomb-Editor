@@ -6,7 +6,7 @@ namespace TombLib.LevelData.Compilers;
 internal static class CompilerChoice
 {
     /// <summary>Tells whether the TombEngine compiler builds a level, and not the classic one.</summary>
-    /// <param name="level">The level.</param>
-    public static bool IsTombEngine(Level level)
-        => level.IsTombEngine;
+    /// <param name="settings">The settings of the level.</param>
+    public static bool UsesTombEngineCompiler(LevelSettings settings)
+        => settings.GameVersion == TRVersion.Game.TombEngine;
 }

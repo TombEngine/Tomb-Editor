@@ -48,6 +48,6 @@ internal sealed class MergedStaticVertexLight : ObjectVertexLight
     private static Matrix4x4 TransformOf(StaticInstance instance)
     {
         Matrix4x4 transform = instance.RotationMatrix * Matrix4x4.CreateTranslation(instance.Position);
-        return CompilerChoice.IsTombEngine(instance.Room.Level) ? instance.ScaleMatrix * transform : transform;
+        return CompilerChoice.UsesTombEngineCompiler(instance.Room.Level.Settings) ? instance.ScaleMatrix * transform : transform;
     }
 }

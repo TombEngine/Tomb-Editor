@@ -41,7 +41,7 @@ public sealed class RoomTextureAnimations
         var counter = new TexInfoCounter();
 
         _rules = settings.Engine.Textures;
-        _isTombEngine = settings.GameVersion == TRVersion.Game.TombEngine;
+        _isTombEngine = CompilerChoice.UsesTombEngineCompiler(settings);
         _hasSets = settings.AnimatedTextureSets.Count > 0;
         _animations = _isTombEngine ? TombEngineTexInfoManager.PrepareRoomAnimations(settings, counter) : TexInfoManager.PrepareRoomAnimations(settings, counter);
     }
