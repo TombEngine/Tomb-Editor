@@ -71,8 +71,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   outside 0 to 256, while the option for the size of the node grid goes to 1024.
 - **Settings changed by another program while Tomb Editor writes them**: the change is taken over, but the views that
   wait for the notice of a changed configuration do not follow it.
-- **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. Old behavior; a fix
-  changes the lighting of existing levels.
+- **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. It also takes the whole sector of a
+  diagonal wall as solid, so a light in the open half does not reach other sectors unless the geometry does not block it. Old behavior; a
+  fix changes the lighting of existing levels.
 - **A merge of rooms can cut a trigger or a floor portal that lies over a border wall.** `RoomMerge.IsSectorOfRoom` compares the position of
   the wall in its room with the areas of the other rooms in the level. So it depends on the position of the rooms whether the part over
   the wall stays.
@@ -361,6 +362,43 @@ references](agents) list; the entries below are wider than one command.
   findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
+
+### Tomb Editor, wishes of an agent that built a whole level
+
+The most useful first. Nothing of it is begun.
+
+- **Keep the texture when a wall is divided.** The piece that keeps its name shows the whole tile on a smaller face, and the new pieces have none, in
+  the editor as well as for an agent. Cut the tile with the wall, so that the wall looks as before. Today the answers only list the faces. When a
+  division falls on the last one that is used, the same piece of wall also gets another name and loses its texture.
+- **`seams.fix`** for a room or an area: carry out what `seams.list` proposes, with the textures kept (above). An opening needs the same divisions on
+  both sides, so it has to work across portals. The same could be a button at the seam cracks of the 3D view. Whether seams can be closed at the compile
+  instead is told in [seam-repair.md](seam-repair.md).
+- **Divisions that nothing needs**, as information in `level.check`: no corner of a neighbor at that height, and the same texture runs through on
+  both sides.
+- **`textures.replace` with a list of pairs** in one undo step, all places read before one is written, animated sets included. With one area in a call, a
+  call can hit a place that the one before has just filled.
+- **Objects that hang in the air or sink into the floor**, as information in `level.check`: the lowest points of the model against the floor below.
+- **Exact heights.** Set the corners and the divisions of sectors to given heights (see Diagonal halves and selection), and name the corner for
+  `sectors.set-diagonal` instead of a turn (below). Bring open neighbors that differ by less than a given amount to one height, and find the steps
+  under half a click between open neighbors.
+- **Which rooms a person changed** since the last edit or save of the agent, for example a count of changes in `rooms.list`, so that an agent can ask before
+  it builds such a room again.
+- **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
+- **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
+  [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+- **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
+  they should, and the few real ones were lost among them.
+- **Places that Lara cannot use**: an opening between two sectors that is lower than she is, although both sectors are high enough; a solid static in a passage
+  one sector wide; a crawlspace without room to stand up at its end; an uneven floor before a keyhole or a pedestal; a pit without a way out that does not
+  kill.
+- **Compare the two versions of a flip room** in heights and textures. Static meshes that only one version has are listed already.
+- **Animated sets after a changed picture**: when the file of a texture was changed, name the sets whose places look different now.
+- **A tile shown two by two** in `textures.preview`, because a fault at its edge shows only beside a copy.
+- **Walls of `rooms.build`**: the walls of a new room get their floor at 0 and their ceiling at 12 clicks whatever the blueprint says, so in a room with a
+  floor below 0 or a higher ceiling each wall is drawn in two pieces, which nobody asked for. They could take the lowest floor and the highest
+  ceiling of the blueprint, as the new sectors of a room that grows do.
+- Suspected only: a scrolling animated set (`uvRotate`) showed parts of the neighboring tiles in the game. By the code of the compiler such a set gets
+  an atlas of its own; it was not reproduced.
 
 ### WadTool
 
