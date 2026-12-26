@@ -193,9 +193,9 @@ public class EraserBrushUndoTests
         var start = new Vector3(RoomCenter, 0.0f, RoomCenter);
         var next = new Vector3(RoomCenter + 3072.0f, 0.0f, RoomCenter);
 
-        Actions.BeginBrushStroke(editor, room, start);
-        Actions.ContinueBrushStroke(editor, room, next, start, 150.0f);
-        Actions.EndBrushStroke(editor);
+        editor.Service<Actions>().BeginBrushStroke(room, start);
+        editor.Service<Actions>().ContinueBrushStroke(room, next, start, 150.0f);
+        editor.Service<Actions>().EndBrushStroke();
 
         Assert.IsNull(first.Room, "The first step did not erase the first object.");
         Assert.IsNull(second.Room, "The second step did not erase the second object.");
@@ -232,12 +232,12 @@ public class EraserBrushUndoTests
         var before = room.Objects.ToList();
         var start = new Vector3(RoomCenter - 3072.0f, 0.0f, RoomCenter);
 
-        Actions.BeginBrushStroke(editor, room, start);
+        editor.Service<Actions>().BeginBrushStroke(room, start);
 
         for (int step = 1; step <= 6; step++)
-            Actions.ContinueBrushStroke(editor, room, start + new Vector3(step * 1024.0f, 0.0f, 0.0f), start + new Vector3((step - 1) * 1024.0f, 0.0f, 0.0f), 150.0f);
+            editor.Service<Actions>().ContinueBrushStroke(room, start + new Vector3(step * 1024.0f, 0.0f, 0.0f), start + new Vector3((step - 1) * 1024.0f, 0.0f, 0.0f), 150.0f);
 
-        Actions.EndBrushStroke(editor);
+        editor.Service<Actions>().EndBrushStroke();
 
         var after = room.Objects.ToList();
 
@@ -287,7 +287,7 @@ public class EraserBrushUndoTests
         _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushDensity, density).Result;
         Assert.AreEqual(50, Helpers.GetTargetObjectCount(radius, density * 0.3f, shape));
 
-        var objects = Helpers.CollectObjectsToErase(editor, room, RoomCenter, RoomCenter);
+        var objects = editor.Service<Helpers>().CollectObjectsToErase(room, RoomCenter, RoomCenter);
 
         Assert.AreEqual(50, objects.Count);
 
@@ -423,7 +423,7 @@ public class EraserBrushUndoTests
     // One click of the eraser: the stroke begins and ends at the same place.
     private static void Erase(Editor editor, Room room, float worldX, float worldZ)
     {
-        Actions.BeginBrushStroke(editor, room, new Vector3(worldX, 0.0f, worldZ));
-        Actions.EndBrushStroke(editor);
+        editor.Service<Actions>().BeginBrushStroke(room, new Vector3(worldX, 0.0f, worldZ));
+        editor.Service<Actions>().EndBrushStroke();
     }
 }

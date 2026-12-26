@@ -17,8 +17,8 @@ public sealed class ObjectBrushToolboxViewModelTests
     public void AValueOfTheUserIsKeptAsItWasEntered_WhileTheOthersHearOfIt()
     {
         using Editor editor = UndoTestSupport.CreateEditor();
-        var toolbox = new ObjectBrushToolboxViewModel();
-        var other = new ObjectBrushToolboxViewModel();
+        var toolbox = editor.MakePanel<ObjectBrushToolboxViewModel>();
+        var other = editor.MakePanel<ObjectBrushToolboxViewModel>();
         int raised = 0;
 
         editor.EditorEventRaised += change => raised += change is Editor.ObjectBrushSettingsChangedEvent ? 1 : 0;
@@ -40,7 +40,7 @@ public sealed class ObjectBrushToolboxViewModelTests
     public void TheToolboxFollowsASettingThatTheViewChanged()
     {
         using Editor editor = UndoTestSupport.CreateEditor();
-        var toolbox = new ObjectBrushToolboxViewModel();
+        var toolbox = editor.MakePanel<ObjectBrushToolboxViewModel>();
 
         _ = editor.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, 3.0f * Level.SectorSizeUnit).Result;
         editor.ObjectBrushSettingsChange();

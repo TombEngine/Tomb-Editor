@@ -185,6 +185,8 @@ public partial class MainWindow : Window, IShellCommands
 
         _toolPaletteView = new ToolboxView();
         _objectBrushView = new ObjectBrushToolboxView();
+        panels.Attach(_toolPaletteView);
+        panels.Attach(_objectBrushView);
         _toolPalette = new FloatingToolbox(panel3DHost, _toolPaletteView, allowScrolling: false) { IsShown = true };
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 

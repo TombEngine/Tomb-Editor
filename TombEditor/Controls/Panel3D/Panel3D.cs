@@ -153,6 +153,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly ISectorColoring _coloring;
         // Opens the window of an object, which belongs to a feature slice.
         private readonly Action<ObjectInstance, IWindowOwner> _editObject;
+        private readonly ViewportEdits _edits;
         private readonly ViewportMenus _menus;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _readerAttachment;
@@ -214,7 +215,7 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        internal Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject, ViewportMenus menus)
+        internal Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests, ViewReader viewReader, Action<ObjectInstance, IWindowOwner> editObject, ViewportEdits edits, ViewportMenus menus)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
@@ -222,6 +223,7 @@ namespace TombEditor.Controls.Panel3D
             _viewport = viewport;
             _coloring = coloring;
             _editObject = editObject;
+            _edits = edits;
             _menus = menus;
 
             if (Editor.Instance is not null)

@@ -33,8 +33,8 @@ public class FlipRoomObjectsTests
 
         room.AddObject(editor.Level, key);
 
-        AssertRefused(editor, () => ObjectInteractiveCommands.MoveToRoom(editor, key, flipRoom));
-        AssertRefused(editor, () => ObjectInteractiveCommands.MoveToSector(editor, key, flipRoom, s_sector));
+        AssertRefused(editor, () => editor.Service<ObjectInteractiveCommands>().MoveToRoom(key, flipRoom));
+        AssertRefused(editor, () => editor.Service<ObjectInteractiveCommands>().MoveToSector(key, flipRoom, s_sector));
 
         Assert.AreSame(room, key.Room);
     }
@@ -47,7 +47,7 @@ public class FlipRoomObjectsTests
 
         room.AddObject(editor.Level, lara);
 
-        AssertRefused(editor, () => ObjectInteractiveCommands.MoveLara(editor, flipRoom, s_sector));
+        AssertRefused(editor, () => editor.Service<ObjectPlacementCommands>().MoveLara(flipRoom, s_sector));
 
         Assert.AreSame(room, lara.Room);
     }
@@ -59,7 +59,7 @@ public class FlipRoomObjectsTests
         var tree = new StaticInstance { WadObjectId = new WadStaticId(0) };
 
         room.AddObject(editor.Level, tree);
-        ObjectInteractiveCommands.MoveToSector(editor, tree, flipRoom, s_sector);
+        editor.Service<ObjectInteractiveCommands>().MoveToSector(tree, flipRoom, s_sector);
 
         Assert.AreSame(flipRoom, tree.Room);
     }
@@ -92,12 +92,12 @@ public class FlipRoomObjectsTests
 
         if (tool == EditorToolType.Fill)
         {
-            Actions.ExecuteFill(editor, room);
+            editor.Service<Actions>().ExecuteFill(room);
             return;
         }
 
-        Actions.BeginBrushStroke(editor, room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter));
-        Actions.EndBrushStroke(editor);
+        editor.Service<Actions>().BeginBrushStroke(room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter));
+        editor.Service<Actions>().EndBrushStroke();
     }
 
     // The level stays as it is, there is nothing to undo, and the user reads one message.

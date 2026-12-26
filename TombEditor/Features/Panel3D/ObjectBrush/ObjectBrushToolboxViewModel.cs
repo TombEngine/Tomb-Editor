@@ -2,6 +2,8 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using TombEditor.Events;
+using TombEditor.Modes;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
@@ -13,22 +15,39 @@ namespace TombEditor.Features.Panel3D.ObjectBrush;
 /// Manages brush configuration settings (radius, density, rotation, scale, etc.)
 /// and determines which controls are enabled based on the current tool.
 /// </summary>
-public partial class ObjectBrushToolboxViewModel : ObservableObject
+internal partial class ObjectBrushToolboxViewModel : ObservableObject
 {
-	private readonly Editor _editor;
+	private readonly ISettings _settings;
+	private readonly ISettingsAnnouncer _announcer;
+	private readonly IModeService _modes;
+	private readonly ViewMessages _messages;
 	private bool _isLoadingSettings;
 	private bool _isSavingSettings;
 
-	public ObjectBrushToolboxViewModel()
+	/// <summary>Initializes a new instance of the <see cref="ObjectBrushToolboxViewModel"/> class.</summary>
+	/// <param name="settings">The settings of the editor.</param>
+	/// <param name="announcer">Announces the settings of the brush.</param>
+	/// <param name="modes">The mode, the tool and the action of the editor.</param>
+	/// <param name="messages">The messages of the services.</param>
+	public ObjectBrushToolboxViewModel(ISettings settings, ISettingsAnnouncer announcer, IModeService modes, ViewMessages messages)
 	{
-		_editor = Editor.Instance;
-		_editor.EditorEventRaised += OnEditorEventRaised;
+		_settings = settings;
+		_announcer = announcer;
+		_modes = modes;
+		_messages = messages;
+
+		messages.For(this)
+			.On<SettingsAppliedMessage>(static (toolbox, _) => toolbox.OnSettingsChanged())
+			.On<ObjectBrushSettingsChangedMessage>(static (toolbox, _) => toolbox.OnSettingsChanged())
+			.On<ModeChangedMessage>(static (toolbox, _) => toolbox.UpdateControlsForTool())
+			.On<ToolChangedMessage>(static (toolbox, _) => toolbox.UpdateControlsForTool());
+
 		LoadSettings();
 	}
 
 	public void Cleanup()
 	{
-		_editor.EditorEventRaised -= OnEditorEventRaised;
+		_messages.Stop(this);
 	}
 
 	#region Settings Properties
@@ -110,7 +129,7 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 	{
 		_isLoadingSettings = true;
 
-		var config = ObjectBrushSettings.Read(_editor.Settings);
+		var config = ObjectBrushSettings.Read(_settings);
 
 		Radius = Math.Clamp(config.Radius / Level.SectorSizeUnit, Constants.MinRadius, Constants.MaxRadius);
 		Density = Math.Clamp(config.Density, Constants.MinDensity, Constants.MaxDensity);
@@ -134,7 +153,7 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 	{
 		_isSavingSettings = true;
 
-		_ = _editor.Settings.SetValuesAsync(
+		_ = _settings.SetValuesAsync(
 		[
 			new SettingValue(UiStateSettings.ObjectBrushRadius, (float)Radius * Level.SectorSizeUnit),
 			new SettingValue(UiStateSettings.ObjectBrushDensity, (float)Density),
@@ -150,17 +169,17 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 			new SettingValue(UiStateSettings.ObjectBrushPlaceInAdjacentRooms, IsPlaceInAdjacentRooms)
 		]);
 
-		_editor.ObjectBrushSettingsChange();
+		_announcer.AnnounceObjectBrush();
 
 		_isSavingSettings = false;
 	}
 
 	private void UpdateControlsForTool()
 	{
-		if (_editor.Mode != EditorMode.ObjectPlacement)
+		if (_modes.Mode != EditorMode.ObjectPlacement)
 			return;
 
-		var tool = _editor.Tool.Tool;
+		var tool = _modes.Tool.Tool;
 		bool isBrush = tool == EditorToolType.Brush;
 		bool isPencil = tool == EditorToolType.Pencil;
 		bool isLine = tool == EditorToolType.Line;
@@ -188,15 +207,9 @@ public partial class ObjectBrushToolboxViewModel : ObservableObject
 		IsScaleMaxEnabled = allowScale && IsRandomScale;
 	}
 
-	private void OnEditorEventRaised(IEditorEvent obj)
+	private void OnSettingsChanged()
 	{
-		if (!_isSavingSettings &&
-			obj is Editor.ConfigurationChangedEvent or
-			Editor.ObjectBrushSettingsChangedEvent)
+		if (!_isSavingSettings)
 			LoadSettings();
-
-		if (obj is Editor.ModeChangedEvent or
-			Editor.ToolChangedEvent)
-			UpdateControlsForTool();
 	}
 }

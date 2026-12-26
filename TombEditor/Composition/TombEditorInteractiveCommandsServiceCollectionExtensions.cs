@@ -11,6 +11,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
+using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.LevelBuild;
 
 namespace TombEditor.Composition;
@@ -29,11 +30,13 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
     {
         services.TryAddScoped<SectorSelectionArguments>();
 
+        services.TryAddScoped<Actions>();
         services.TryAddScoped<ClipboardInteractiveCommands>();
         services.TryAddScoped<FlybyCameraEditing>();
         services.TryAddScoped<GeneralInteractiveCommands>();
         services.TryAddScoped<GeometryInteractiveCommands>();
         services.TryAddScoped<GhostBlockDiagonalCommands>();
+        services.TryAddScoped<Helpers>();
         services.TryAddScoped<LevelBuildDialogs>();
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();

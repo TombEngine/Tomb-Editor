@@ -117,8 +117,8 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
-    // The namespaces of what stays when another level opens: the panels and the menus.
-    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Features.ContextMenus"];
+    // The namespaces of what stays when another level opens: the panels, the toolboxes of the 3D view and the menus.
+    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus"];
 
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()

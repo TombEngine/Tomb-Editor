@@ -101,6 +101,7 @@ public class EditorViewsThemeTests
         editor.Mode = EditorMode.ObjectPlacement;
 
         var toolbox = new ToolboxView();
+        TestPanels.Of(editor).Attach(toolbox);
 
         toolbox.Measure(new Size(40, 600));
         toolbox.Arrange(new Rect(0, 0, 40, 600));

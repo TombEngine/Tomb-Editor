@@ -75,12 +75,12 @@ namespace TombEditor.Controls.Panel3D
         private void HandleBrushMouseUp()
         {
             if (_brushEngaged)
-                Actions.EndBrushStroke(_editor);
+                _edits.Brush.EndBrushStroke();
 
             _brushEngaged = false;
             _lastBrushWorldPosition = null;
             _lastBrushDirectionAngle = null;
-            Actions.MouseDirectionAngle = null;
+            _edits.Brush.MouseDirectionAngle = null;
         }
 
         // Returns true if the scroll event was consumed by the brush handler.
@@ -109,7 +109,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 float rotation = _editor.Settings.Get(UiStateSettings.ObjectBrushRotation) + steps * Constants.AngleAdjustmentStep;
                 rotation = ((rotation % 360.0f) + 360.0f) % 360.0f;
-                Actions.MouseDirectionAngle = _lastBrushDirectionAngle = SetBrush(UiStateSettings.ObjectBrushRotation,
+                _edits.Brush.MouseDirectionAngle = _lastBrushDirectionAngle = SetBrush(UiStateSettings.ObjectBrushRotation,
                     (float)(Math.Round(rotation / Constants.AngleAdjustmentStep) * Constants.AngleAdjustmentStep));
             }
 
@@ -144,12 +144,12 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.Tool.Tool == EditorToolType.Fill)
             {
                 // Fill executes immediately without brush engagement.
-                Actions.ExecuteFill(_editor, _editor.SelectedRoom);
+                _edits.Brush.ExecuteFill(_editor.SelectedRoom);
             }
             else
             {
                 _brushEngaged = true;
-                _lastBrushWorldPosition = Actions.BeginBrushStroke(_editor, _editor.SelectedRoom, floorHit.Value.WorldPos);
+                _lastBrushWorldPosition = _edits.Brush.BeginBrushStroke(_editor.SelectedRoom, floorHit.Value.WorldPos);
             }
 
             Invalidate();
@@ -203,14 +203,14 @@ namespace TombEditor.Controls.Panel3D
                 delta.Y = 0;
 
                 float proj = Vector3.Dot(delta, rotDir);
-                float spacing = Helpers.ComputeLineSpacing(_editor);
+                float spacing = _edits.Brush.ComputeLineSpacing();
 
                 if (proj < spacing)
                     return true;
 
                 // Snap to exact one-step advance from the last anchor for gapless tiling.
                 var snappedPos = _lastBrushWorldPosition.Value + rotDir * spacing;
-                bool painted = Actions.ContinueBrushStroke(_editor, _editor.SelectedRoom, snappedPos, null, spacing);
+                bool painted = _edits.Brush.ContinueBrushStroke(_editor.SelectedRoom, snappedPos, null, spacing);
 
                 if (painted)
                 {
@@ -223,7 +223,7 @@ namespace TombEditor.Controls.Panel3D
                 // Track mouse movement direction for FollowMouseDirection mode.
                 UpdateMouseDirectionAngle(floorHit.Value.WorldPos);
 
-                bool painted = Actions.ContinueBrushStroke(_editor, _editor.SelectedRoom,
+                bool painted = _edits.Brush.ContinueBrushStroke(_editor.SelectedRoom,
                     floorHit.Value.WorldPos, _lastBrushWorldPosition, quantizationDistance);
 
                 if (painted)
@@ -262,7 +262,7 @@ namespace TombEditor.Controls.Panel3D
             else
                 _lastBrushDirectionAngle = angle;
 
-            Actions.MouseDirectionAngle = _lastBrushDirectionAngle;
+            _edits.Brush.MouseDirectionAngle = _lastBrushDirectionAngle;
         }
 
         #endregion

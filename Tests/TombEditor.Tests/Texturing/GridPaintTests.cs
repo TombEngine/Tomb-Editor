@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
 using TombLib;
@@ -285,7 +286,7 @@ public class GridPaintTests
 
             static MenuItem Option(Editor editor)
             {
-                object[] items = [.. GridPaintWpfContextMenu.Create(editor).Items.Cast<object>()];
+                object[] items = [.. editor.MakePanel<GridPaintWpfContextMenu>().Create().Items.Cast<object>()];
                 Assert.IsInstanceOfType(items[^2], typeof(Separator));
 
                 return (MenuItem)items[^1];

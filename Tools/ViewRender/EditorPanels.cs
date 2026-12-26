@@ -13,6 +13,8 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Sessions;
 
 namespace ViewRender;
@@ -44,6 +46,8 @@ internal static class EditorPanels
             case PaletteView panel: panels.Attach(panel); break;
             case TexturePanelView panel: panels.Attach(panel); break;
             case ItemPropertiesView panel: panels.Attach(panel); break;
+            case ToolboxView panel: panels.Attach(panel); break;
+            case ObjectBrushToolboxView panel: panels.Attach(panel); break;
             case ResourcePreviewView preview: preview.DataContext = panels.Create<ResourcePreviewViewModel>(false); break;
         }
     }

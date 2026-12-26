@@ -27,6 +27,8 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
@@ -174,11 +176,21 @@ internal sealed class DockPanels
     public void Attach(ItemPropertiesView view)
         => view.Attach(Create<ItemPropertiesTracker>(Create<ItemPropertyUndo>()));
 
+    /// <summary>Attaches the tool palette of the 3D view.</summary>
+    /// <param name="view">The palette.</param>
+    public void Attach(ToolboxView view)
+        => view.Attach(Create<ToolboxViewModel>(), Create<GridPaintWpfContextMenu>());
+
+    /// <summary>Attaches the toolbox of the object brush.</summary>
+    /// <param name="view">The toolbox.</param>
+    public void Attach(ObjectBrushToolboxView view)
+        => view.Attach(Create<ObjectBrushToolboxViewModel>());
+
     /// <summary>Makes the 3D view, which hears the messages from now on.</summary>
     /// <param name="editor">The editor, for the data of the clipboard.</param>
     /// <returns>The view. The window owns it.</returns>
     public Panel3D CreateViewport(Editor editor)
-        => new(Get<ILevelSessionHost>(), Get<IViewportService>(), Get<ISectorColoring>(), Get<CameraRequests>(), Get<ViewReader>(), Get<IPanelActions>().EditObject, CreateMenus(editor));
+        => new(Get<ILevelSessionHost>(), Get<IViewportService>(), Get<ISectorColoring>(), Get<CameraRequests>(), Get<ViewReader>(), Get<IPanelActions>().EditObject, Create<ViewportEdits>(), CreateMenus(editor));
 
     /// <summary>Makes the menus of the 3D view.</summary>
     /// <param name="editor">The editor, for the data of the clipboard.</param>
