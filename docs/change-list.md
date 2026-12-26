@@ -463,6 +463,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | Script catalog and problems: the selected row was lost after a search | It is selected again |
 | fix | With two projects open, choosing a layout in the Scripting Studio of one could save its panels over your own layout that was in use in the other | Each project has its own active layout. A project that is opened for the first time still starts in the layout you chose last |
 | fix | When an agent had made a file and you undid that, the tab of the file stayed open. What you typed in it had no unsaved mark, could not be saved and was gone when the tab closed, without a question | The tab closes with its file |
+| fix | Game page: Undo right after the launcher was renamed could fail, because the page was still reading the launcher for its icon | The rename waits up to one and a half seconds until the launcher is free |
 
 ## All tools
 

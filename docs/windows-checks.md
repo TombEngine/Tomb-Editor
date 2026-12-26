@@ -1863,3 +1863,29 @@ What a test under Wine cannot show. [change-list.md](change-list.md) says what e
     `.tombengine.windows.txt`. After the run of all tests, run `ClassicCompiledOutputGoldenTests` and `TombEngineCompiledOutputGoldenTests` once
     with the environment variable `TE_UPDATE_GOLDENS=1` (they fail on purpose), copy these six new files into the folder of the report, and then
     undo every change in the `Goldens` folders. `DevelopOutputTests` passes; if it does not, copy its message.
+
+## Run 14: what came after run 13
+
+Points 1 to 5 were built after the commit of run 13 (`d6c2ad850`) and have only been tested automatically. The points from 6 on are what run 13
+had to leave out.
+
+1. Level settings, the preview beside the path of a texture and of a wad: open it, then click beside it, on another row, and into the 3D view behind.
+   The preview closes and Tomb Editor stays in front, also with the window of another program right behind it.
+2. "Edit volume event sets" and "Edit global event sets": open the window of a saved level and press Cancel at once, then the same with the X and with
+   Escape. The level is not marked as changed. Change something and press Cancel: it is taken back, and the title and the 3D view fit.
+3. TombIDE, Game page: rename the launcher of a project and press Undo in the status bar as fast as possible, ten times. The old name is back each
+   time, without an error, and so is the row on the start page. While the launcher runs or another program holds it, the rename either
+   works or is refused with a message after about one and a half seconds, and the page does not freeze meanwhile.
+4. `level.style` with `style` "tomb-raider-4" through a real agent, in a small level and in the largest one that is there: it answers within some
+   seconds, the window can be used meanwhile, the level is not marked as changed, and three numbers that can be counted by hand (enemies,
+   secrets, triggers with a fixed camera) are right.
+5. The guides through a real agent: `rules.guide`, `rules.engine-guide` in a Tomb Engine and in a TR4 level, `rules.design-guide` for Tomb
+   Raider 4 with and without `reference`. Let the agent build two bare rooms after them and note what it did not understand, which command it
+   missed and which number did not fit. In Tomb Engine it takes a volume for a part of a sector and a trigger for a whole one; in TR4 it asks for no volume.
+6. Two monitors with 100 and 150 percent: points 1 and 13 of run 13.
+7. The accent key "^" and "e" in the palette over the 3D view, with a keyboard layout that has it.
+8. Point 11 of run 13, the refused undo: type into the tab of a file that an agent created, and undo the creation from the history of the
+   agent, not from the tab. If no way leads to the refusal, say so.
+9. Point 20 of run 13 with 3ds Max, if it is there.
+10. All test projects once with the screen at 100 percent, and at 125 percent with `__COMPAT_LAYER=DPIUNAWARE` set. In run 13, 34 tests failed at
+    125 percent because of the scale alone. `TombIDE.ScriptingStudio.Tests` belongs to them: GitHub does not run it for a pull request.
