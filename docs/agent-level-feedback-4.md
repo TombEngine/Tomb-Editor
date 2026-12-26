@@ -539,6 +539,26 @@ Each of these cost me time, or saved some. All were tried in this level unless m
 - Ask before you build something again that they may have changed by hand.
 - Say which faults were your own. It tells them where else to look.
 
+### 5.7 The scripts of `docs/play-test-guide.md` on Windows
+
+Taken out of the guide at `a81f99b68` and run on Windows 11 with Tomb Engine 2.0.2. The guide says that they were only
+tried with stand-ins.
+
+- OK: `play-test.ps1`, `TestGame.cs`, `TestSound.cs`, `robot.lua` and `title.lua` ran as they stand there, without a
+  change. The game was muted, never in front of the person, two pictures came, the mute was taken back, and the game
+  was closed. *Game.*
+- OK: two games side by side, each with a copy and a `-Desktop` name of its own, twice. Each pair took about 36
+  seconds, the refresh of the copies included. *Game.*
+- GUIDE: the robot at the end of the file says `BAD did not arrive` when Lara starts in water, as in my level. It only
+  walks. A word there would save a search for a fault that is none. *Game.*
+- GUIDE: with the name of a wrong room, `put` answers nothing. She falls through the floor, and every later step
+  fails. I made this mistake at once. The robot could write `BAD` when she is still falling after a second. *Game.*
+- GUIDE: `Input.PushKey` with a letter (`ActionID.G`) is not seen by `IsKeyHit` or `IsKeyHeld`. A typed word (a cheat)
+  can only be tested with real key messages, here `PressKey` for each letter when the robot writes a line for it.
+  *Game.*
+- To save and load in a test: loading starts the script again from its first step, so a value in `LevelVars` has to tell
+  the robot that it is the second time. `TEN.Flow.SaveGame(slot)` and `LoadGame(slot)` do the rest. *Game.*
+
 ## 6. What would help most
 
 In this order, from the work so far:
