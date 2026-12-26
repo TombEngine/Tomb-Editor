@@ -22,10 +22,14 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class AgentSessionQueryTests
 {
-    private static readonly GroupCommandRow[] s_rows = [new(AgentSessionCommandIds.Summary, CommandKind.Query, "AgentSession.Summary")];
+    private static readonly GroupCommandRow[] s_rows = 
+    [
+        new(AgentSessionCommandIds.Summary, CommandKind.Query, "AgentSession.Summary"),
+        new(AgentSessionCommandIds.UnsavedChanges, CommandKind.Query, "AgentSession.UnsavedChanges")
+    ];
 
     [TestMethod]
-    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoInteractiveCommand()
+    public void TheCoresOfTheGroupAreQueriesWithTheirEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {
@@ -135,6 +139,40 @@ public class AgentSessionQueryTests
         });
     }
 
+    [TestMethod]
+    public void TheUnsavedChangesListTheStepsOfTheUserAndOfAgentsTogether_NewestFirst_UntilTheLevelIsSaved()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
+
+            workspace.Document.MarkSaved();
+
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 1).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.reshape", null).Outcome);
+            workspace.Document.MarkChanged();
+
+            UnsavedChangesResult all = rig.UnsavedChanges("{}");
+            UnsavedChange reshape = all.Changes[0];
+
+            Assert.AreEqual((true, 2, 2, 0), (all.IsUnsaved, all.ChangeCount, all.Total, all.Remaining));
+            CollectionAssert.AreEqual(new[] { (2, AgentRunOrigin.AgentAuthor), (1, AgentRunOrigin.UserAuthor) }, all.Changes.Select(static change => (change.Number, change.Author)).ToArray());
+            Assert.AreEqual(("Agent: Reshape the room", "test.reshape", true, AgentStepState.Applied), (reshape.Title, reshape.Command, reshape.IsUndoStep, reshape.State));
+            Assert.AreEqual(new AgentStepRoom(0, workspace.Level.Rooms[0]!.Name), reshape.Rooms.Single());
+
+            Assert.AreEqual(1, rig.UnsavedChanges("{\"author\": \"user\"}").Changes.Single().Number);
+            Assert.AreEqual(2, rig.UnsavedChanges("{\"room\": 0}").Changes.Single().Number);
+            Assert.AreEqual((1, 1), (rig.UnsavedChanges("{\"limit\": 1}").Changes.Count, rig.UnsavedChanges("{\"limit\": 1}").Remaining));
+
+            workspace.Document.MarkSaved();
+
+            UnsavedChangesResult saved = rig.UnsavedChanges("{}");
+
+            Assert.AreEqual((false, 0), (saved.IsUnsaved, saved.ChangeCount));
+        });
+    }
+
     private sealed record SetArguments(int Value);
 
     // A host over the editor with a runner of the user and a runner of an agent, and two Actions of the test: one that sets a cell (a change of no kind of the editor) and one that changes
@@ -195,6 +233,15 @@ public class AgentSessionQueryTests
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
             return run.ReadValue<AgentSummaryResult>()!;
+        }
+
+        public UnsavedChangesResult UnsavedChanges(string argumentsJson)
+        {
+            CommandRunResult run = RunAsAgent(AgentSessionCommandIds.UnsavedChanges, argumentsJson);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+            return run.ReadValue<UnsavedChangesResult>()!;
         }
 
         public CommandRunResult RunAsUser(string id, int? value = null)

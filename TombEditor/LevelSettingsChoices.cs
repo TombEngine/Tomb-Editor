@@ -56,6 +56,6 @@ internal sealed class LevelSettingsChoices(LevelSession session, ILevelDocument 
         LevelSettings settings = session.Level.Settings;
 
         if (isFavorite ? settings.Favorites.Add(key) : settings.Favorites.Remove(key))
-            document.MarkChanged();
+            document.MarkChanged(isFavorite ? "A favorite of the content browser was added" : "A favorite of the content browser was removed");
     }
 }

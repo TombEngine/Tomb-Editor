@@ -21,6 +21,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     private readonly ILevelLighting _lighting;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
+    private readonly ILevelChangeLog? _changeLog;
 
     private volatile bool _hasUnsavedChanges;
     private bool _isDisposed;
@@ -33,13 +34,15 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     /// <param name="lighting">The lighting of the session, which lights the rooms again when new level settings give the lights another quality.</param>
     /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which the changes are announced; without one, they are announced on the thread that announces them.</param>
-    public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger, IUiDispatcher? dispatcher = null)
+    /// <param name="changeLog">The log of the changes since the last save, or <see langword="null"/> for none.</param>
+    public LevelDocument(LevelSession session, ISettings settings, ILevelLighting lighting, IMessenger messenger, IUiDispatcher? dispatcher = null, ILevelChangeLog? changeLog = null)
     {
         _session = session;
         _settings = settings;
         _lighting = lighting;
         _messenger = messenger;
         _dispatcher = dispatcher;
+        _changeLog = changeLog;
     }
 
     /// <inheritdoc/>
@@ -57,12 +60,17 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         => IsPreciseGeometryAllowed ? _settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
 
     /// <inheritdoc/>
-    public void MarkChanged()
-        => SetUnsavedChanges(true);
+    public void MarkChanged(string? what = null)
+        => MarkChanged(null, what);
 
     /// <inheritdoc/>
     public void MarkSaved()
-        => SetUnsavedChanges(false);
+    {
+        if (!_isDisposed)
+            _changeLog?.Restart();
+
+        SetUnsavedChanges(false);
+    }
 
     /// <inheritdoc/>
     public void Announce<TChange>(TChange change) where TChange : class, ILevelChange
@@ -82,7 +90,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         if (_isDisposed)
             return;
 
-        MarkChanged();
+        MarkChanged(change, null);
         _messenger.SendThroughSession(change, _session);
     }
 
@@ -108,7 +116,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
         _messenger.SendThroughSession(new LevelSettingsAppliedMessage(previous, level.Settings, changes, changedObjects), _session);
         AnnounceParts(changes, changedObjects);
-        MarkChanged();
+        MarkChanged("The level settings were replaced");
 
         // Last, so that the tools that react to it see the state that the messages before announced.
         if (!ReferenceEquals(previous, level.Settings))
@@ -155,6 +163,14 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         // The preview shows the quality of the lights only when it is of high quality itself.
         if (changes.LightQuality && _settings.Get(ViewportSettings.HighQualityLightPreview))
             _lighting.UpdateRooms(Level.ExistingRooms);
+    }
+
+    private void MarkChanged(ILevelChange? change, string? what)
+    {
+        if (!_isDisposed)
+            _changeLog?.Note(change, what);
+
+        SetUnsavedChanges(true);
     }
 
     private void SetUnsavedChanges(bool value)

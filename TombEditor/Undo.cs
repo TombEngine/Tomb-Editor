@@ -491,6 +491,7 @@ namespace TombEditor
         /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
         /// <param name="messenger">The messenger of the program, on which every change of the history is announced.</param>
         /// <param name="texts">The words of the history in the language of the user.</param>
+        /// <param name="changeLog">The log of the changes since the last save, which follows the steps of the history.</param>
         public EditorUndoManager(
             LevelSession session,
             ILevelDocument document,
@@ -501,7 +502,8 @@ namespace TombEditor
             ISettings settings,
             INotificationService notifications,
             IMessenger messenger,
-            LegacyUndoTexts texts)
+            LegacyUndoTexts texts,
+            LevelChangeLog changeLog)
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
@@ -515,6 +517,7 @@ namespace TombEditor
             Notifications = notifications;
             Bridge = new LegacyUndoBridge(this, settings.Get(GeneralSettings.UndoDepth), texts);
 
+            Bridge.StepChanged += changeLog.HandleStep;
             UndoStackChanged += (_, _) => AnnounceStack();
             MessageSent += (_, e) => ShowWarning(e.Message);
             _blocks.Changed += (_, _) => AnnounceStack();

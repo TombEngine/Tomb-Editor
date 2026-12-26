@@ -398,7 +398,8 @@ level, who may save, and what happens when that person leaves. A first thought w
 
 - **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
   for the user to review. Tomb Editor has it (`edit.session-summary`; the id cannot start with `agent.`, which the
-  bridge keeps for its own switches). WadTool and SoundTool wait for entry notifications of the Toolkit undo history
+  bridge keeps for its own switches). `edit.unsaved-changes` lists what anybody, the user included, changed since the level
+  was saved, also what no undo step records. WadTool and SoundTool wait for entry notifications of the Toolkit undo history
   (the library proposal in [open-work.md](open-work.md#undo)); the journal in `TombLib.Workbench` is ready for them.
 
 ## Not now
