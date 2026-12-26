@@ -1,0 +1,44 @@
+== TR1 ==
+file: bytes=290932 fnv=4061eaa9bb5b5a51
+
+== TR2 ==
+file: bytes=818834 fnv=b17b000e48375bce
+
+== TR3 ==
+file: bytes=818107 fnv=8922ccc0d98efcdf
+
+== TR4 ==
+file: bytes=178970 fnv=a1fd4242608b1bce
+32-bit textures: bytes=1048576 fnv=a6689f8934986f74
+16-bit textures: bytes=524288 fnv=c420886535a8b83e
+font and sky textures: bytes=524288 fnv=6d24267f703527fe
+geometry: bytes=22438 fnv=97dd3915510f6034
+sounds and trailer: bytes=4 fnv=4d25767f9dce13f5
+
+== TR5 ==
+file: bytes=293757 fnv=7f556f82a264003b
+32-bit textures: bytes=1048576 fnv=a6689f8934986f74
+16-bit textures: bytes=524288 fnv=c420886535a8b83e
+font and sky textures: bytes=786432 fnv=eaed7115e097b5b2
+geometry: bytes=36505 fnv=6b9d0fdb6eeead56
+sounds and trailer: bytes=4 fnv=4d25767f9dce13f5
+
+== TR1X ==
+file: bytes=290932 fnv=3d973878b31d03f1
+
+== TR2X ==
+file: bytes=818834 fnv=55876a82ddfc16ae
+
+== TR3X ==
+file: bytes=818107 fnv=8922ccc0d98efcdf
+
+== TRNG ==
+file: bytes=217537 fnv=f995219a34b9ea01
+32-bit textures: bytes=1048576 fnv=a6689f8934986f74
+16-bit textures: bytes=524288 fnv=c420886535a8b83e
+font and sky textures: bytes=524288 fnv=6d24267f703527fe
+geometry: bytes=25794 fnv=bfe982c8253eadc0
+sounds and trailer: bytes=38546 fnv=da340aad2002f02c
+
+== TRNGCE ==
+file: bytes=217537 fnv=5eeb0f2d85e28101

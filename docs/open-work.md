@@ -201,6 +201,8 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
   (run 13, 18). The mark can go when the menu is worked on.
 - **Tomb Engine refuses a level in which no face is visible** ("Level has no textured room geometry"), and Tomb Editor compiles it without a
   message (run 13, 19).
+- **34 window tests fail while the screen stands at 125 percent** (run 13, 21), nearly all in `DarkUI.WPF.Tests`. `Tests/Shared/UnscaledWpfTestProcess.cs`
+  should keep the scale away from them, but the process becomes aware of it after about a second. They pass with `__COMPAT_LAYER=DPIUNAWARE`.
 - **A Collada animation that starts at frame 1**, as Blender writes it, gets an empty first frame and one frame with doubled angles (run 13, 20).
   Old, the same in 2.0.2.
 
