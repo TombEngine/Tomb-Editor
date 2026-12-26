@@ -83,7 +83,7 @@ namespace TombEditor.Controls.Panel3D
                 string? text = GetObjectLabelString(selected);
 
                 if (drag is not null)
-                    text = string.IsNullOrEmpty(text) ? drag : text + "\n" + drag;
+                    text = string.IsNullOrEmpty(text) ? drag : text.TrimEnd() + "\n" + drag;
 
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
                     labels.Add(TextLabel.World(text, anchor, _textWhite, overlay,
