@@ -28,7 +28,7 @@ As of 25 December 2026. Work from the same row can run side by side.
 | 1 | **In work:** whole models, resizing and older faults of WadTool; the undo of several authors in the Toolkit | [open-work.md](open-work.md), [agents.md](agents.md), [wadtool-architecture.md](wadtool-architecture.md) |
 | 2 | One Windows run for all of it, then the pull requests | [windows-checks.md](windows-checks.md) |
 | 3 | Clean up the building of rooms and the floor data in both compilers (packages 3 and 4). The faults that were found first are repaired, so that none is recorded as right | [code-cleanup.md](code-cleanup.md) |
-| 4 | Light at portals and bright lights as in the game, a World/Local switch for the arrows of the gizmo | [feature-proposals.md](feature-proposals.md), 11 and 12 |
+| 4 | Light at portals and bright lights as in the game | [feature-proposals.md](feature-proposals.md), 11 |
 | 5 | The lights of a room on objects in the 3D view | [feature-proposals.md](feature-proposals.md), 11 |
 | 6 | The rework of `Room`, `Sector` and `RoomGeometry`, steps R0 to R6 | [geometry-plan.md](geometry-plan.md), [room-geometry-rework.md](room-geometry-rework.md) |
 | 7 | The mouse tools of the 3D view (package 7) | [code-cleanup.md](code-cleanup.md) |

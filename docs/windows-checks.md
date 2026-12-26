@@ -1915,3 +1915,7 @@ had to leave out.
     - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
     - A large level with many animated faces: moving the camera feels as smooth as with the option off.
     - The button stays pressed after a restart.
+15. "Gizmo arrows along the object" (toolbar, beside the fly mode): a static turned by 30 degrees moves along its own arrows, in steps, and Undo takes the
+    whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
+    of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable
+    and without covering the arrows.

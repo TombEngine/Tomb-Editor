@@ -21,7 +21,7 @@ phases and a design that the owner approves first.
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
-| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is planned |
+| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
 | 14 | Playing a level out of sight and without sound, for agents | small in the engine, medium in a library | scoped, open |
 
@@ -189,10 +189,7 @@ other one, not a mean; it stays, because a change would alter existing levels, a
 
 ## 12. The gizmo
 
-**World and local axes in Tomb Editor.** A switch: the arrows follow the world, or the object as it is turned. While something is dragged, the change is shown beside the gizmo. WadTool gets both
-first; the same code (`BaseGizmo`) then serves Tomb Editor.
-
-**Only noted, because both change how it feels for everybody:**
+The switch between the axes of the world and those of the object is built. **Only noted, because both change how it feels for everybody:**
 
 - **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
   far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
