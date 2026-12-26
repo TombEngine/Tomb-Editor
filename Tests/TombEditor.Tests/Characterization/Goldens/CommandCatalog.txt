@@ -559,8 +559,8 @@ DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showR
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
-DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
+DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
 DrawObjects | - | DrawObjectsMenu | -

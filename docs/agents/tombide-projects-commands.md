@@ -206,7 +206,7 @@ Reads the settings of an open project: its name, engine and installed engine ver
 
 **Get Engine Guide**. Query: it reads and never asks.
 
-Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again.
+Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again, engine for the guide of another engine, and scripting for the second part of the guide on TRNG (scripting in depth).
 
 **Arguments**
 
@@ -214,6 +214,8 @@ Reads the guide on what the engine of an open project can do, once per session b
 |---|---|---|---|---|
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
 | `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them; without it the whole guide. |
+| `engine` | string or null | no |  | The engine whose guide to read, for bringing a level from one engine to another: TombEngine, TR1X, TR2X, TR3X, TRNG or TRNGCE. Without it the engine that you work with. |
+| `scripting` | boolean | no | `false` | Whether to read the second part of the guide instead: scripting in depth, with worked setups. Only TRNG has one. False by default. |
 
 **Answer**
 
@@ -226,6 +228,8 @@ Reads the guide on what the engine of an open project can do, once per session b
 | `sections[].title` | string | The title of the section. |
 | `section` | string or null | The id of the section answered, or null for the whole guide. |
 | `text` | string or null | The guide in Markdown, or null without one. It holds facts read from the source of the engine; only its last section, Common practice, holds suggestions, and the wish of the user comes before them. |
+| `scripting` | boolean | Whether the text is the second part of the guide, on scripting in depth. |
+| `more` | string or null | What the second part of the guide holds and how to read it, or null when there is none or it is the one answered. |
 
 ### `projects.open`
 

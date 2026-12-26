@@ -1887,6 +1887,8 @@ had to leave out.
 5. The guides through a real agent: `rules.guide`, `rules.engine-guide` in a Tomb Engine and in a TR4 level, `rules.design-guide` for Tomb
    Raider 4 with and without `reference`. Let the agent build two bare rooms after them and note what it did not understand, which command it
    missed and which number did not fit. In Tomb Engine it takes a volume for a part of a sector and a trigger for a whole one; in TR4 it asks for no volume.
+   Then `rules.trigger-guide` in a TRNG level and in a Tomb Engine level: each names only what its engine has, and `triggers.options` without a target type gives the
+   overview. In a TRNG level, `rules.engine-guide` with `scripting` true: let the agent make one of its setups in a copy of a project, build it and try it in the game.
 6. Two monitors with 100 and 150 percent: points 1 and 13 of run 13.
 7. The accent key "^" and "e" in the palette over the 3D view, with a keyboard layout that has it.
 8. Point 11 of run 13, the refused undo: type into the tab of a file that an agent created, and undo the creation from the history of the
