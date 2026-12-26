@@ -1,8 +1,11 @@
 # Playing a level on the side
 
-How to play a level in the real game while the user goes on working. The game runs on a desktop of its own, where it
+How to test a level in the real game while the user goes on working. The game runs on a desktop of its own, where it
 takes no screen, keyboard or mouse from them, and its sound is muted. The short rules are in `rules.guide` under
 "Playing the level"; this guide tells how to do it.
+
+All of this is for a test of your own that the user does not see. A game that you show to the user is started in a
+normal window and keeps its sound.
 
 - **Tried** means that more than sixty runs did it with TombEngine 2.0.2 on Windows.
 - **Not tried** means that it is only an assumption or was only read in the source of the engine.
