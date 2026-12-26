@@ -120,8 +120,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
 - **A new wall portal removes the extra splits of the selected wall, and their textures, without a word** (`RoomPortals.ClearSplits`,
   `RoomBlueprintBuilder.Open`), the part of the wall that stays visible below or above the opening included. The other side of the portal
-  keeps its splits. The older editor does the same, to show the splits of the room behind. Undo brings them back. Better: keep the
-  splits that divide the part that stays, on both sides. Not decided.
+  keeps its splits, and so does a wall that the portal digger or "New room" opens (`AdjoiningRooms.Make`). The older editor does the same,
+  to show the splits of the room behind. Undo brings them back. Better: keep the splits that divide the part that stays, on both sides.
+  No date (2026-12-26): few people make a portal between two finished rooms by hand, and it changes what they know.
 - **The first press that adds a split to a wall with a portal starts at the wrong height when the two rooms do not lie at the same height**
   (`Room.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
   this room). The split then lies below the floor or above the ceiling and is not seen until it is moved far enough.
