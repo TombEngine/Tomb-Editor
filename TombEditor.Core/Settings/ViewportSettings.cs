@@ -199,6 +199,10 @@ public static class ViewportSettings
         "viewport.showSlideDirections", DisplayGroup, false,
         "Draw slide directions", "Draws the direction that each slope slides Lara to.");
 
+    public static SettingDescriptor<bool> AnimateTextures { get; } = Flag(
+        "viewport.animateTextures", DisplayGroup, false,
+        "Animate textures", "Plays the animated textures of the rooms.");
+
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
         "Draw cardinal directions", "Writes the cardinal directions around the current room.");
@@ -278,8 +282,8 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom, SelectSplitSectorHalves,
         RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowCardinalDirections, ShowMoveables,
-        ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, AnimateTextures, ShowCardinalDirections,
+        ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping
     ];

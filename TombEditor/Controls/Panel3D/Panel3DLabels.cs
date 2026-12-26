@@ -64,11 +64,14 @@ namespace TombEditor.Controls.Panel3D
             AddDebugString(labels, selected, overlay);
 
             // --- Selected object detailed tag -------------------------------
+            // The gizmo stands at the anchor of the tag, so what a drag changes is written there too.
+            string? drag = _gizmo?.DescribeDrag();
+
             if (selected is ObjectGroup group)
             {
                 labels.Add(TextLabel.World(
                     "Group of " + group.Count() + " objects\n" +
-                    GetObjectPositionString(group.Room, group),
+                    GetObjectPositionString(group.Room, group) + (drag is null ? string.Empty : "\n" + drag),
                     group.Room.WorldPos + group.Position,
                     _textWhite, overlay, _alignTopLeft, _objectTagOffset));
             }
@@ -78,6 +81,10 @@ namespace TombEditor.Controls.Panel3D
                     heightLine = BuildHeightLine(position);
 
                 string? text = GetObjectLabelString(selected);
+
+                if (drag is not null)
+                    text = string.IsNullOrEmpty(text) ? drag : text.TrimEnd() + "\n" + drag;
+
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
                     labels.Add(TextLabel.World(text, anchor, _textWhite, overlay,
                                                _alignTopLeft, _objectTagOffset));

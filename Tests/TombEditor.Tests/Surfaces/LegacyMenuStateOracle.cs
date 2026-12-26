@@ -116,6 +116,9 @@ internal sealed class LegacyMenuStateOracle : IDisposable
     {
         SetChecked("DrawWhiteTextureLightingOnly", _workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly));
         SetChecked("ShowRealTintForObjects", _workspace.Settings.Get(ViewportSettings.ShowRealTintForObjects));
+
+        // The switch of the animated textures came after the old program. It shows its setting, as the two above do.
+        SetChecked("AnimateTextures", _workspace.Settings.Get(ViewportSettings.AnimateTextures));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>

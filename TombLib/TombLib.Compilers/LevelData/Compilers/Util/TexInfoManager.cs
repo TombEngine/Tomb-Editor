@@ -45,13 +45,7 @@ public class TexInfoManager
         _progressReporter = progressReporter;
         _maxTileSize = maxTileSize > 0 && MathC.IsPowerOf2(maxTileSize) ? maxTileSize : DefaultMaxTileSize;
 
-        _animations = new TextureAnimations(TexInfoLookupRules.Classic, _maxTileSize, settings.AnimatedTextureSets, _counter)
-        {
-            FindCopies = settings.RemapAnimatedTextures && !settings.FastMode,
-            ScrollTrianglesAsQuads = settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate)
-        };
-
-        _animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        _animations = PrepareRoomAnimations(settings, _counter, _maxTileSize);
         _collector = new TextureCollector(TexInfoLookupRules.Classic, _animations, _counter);
     }
 
@@ -85,6 +79,22 @@ public class TexInfoManager
     public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<ushort>>> AnimatedTextures
         => _animatedSequences.Select(static sequence => KeyValuePair.Create(sequence.Origin, sequence.Frames.Select(static frame => (ushort)frame.TexInfoIndex).ToList().AsReadOnly()))
             .ToList().AsReadOnly();
+
+    /// <summary>Prepares the animated texture sets of a level, so that the faces of its rooms can show them.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="counter">Numbers the texture infos.</param>
+    /// <param name="maxTileSize">The largest side of the area to which overlapping frames may join, in pixels.</param>
+    internal static TextureAnimations PrepareRoomAnimations(LevelSettings settings, TexInfoCounter counter, int maxTileSize = DefaultMaxTileSize)
+    {
+        var animations = new TextureAnimations(TexInfoLookupRules.Classic, maxTileSize, settings.AnimatedTextureSets, counter)
+        {
+            FindCopies = settings.RemapAnimatedTextures && !settings.FastMode,
+            ScrollTrianglesAsQuads = settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate)
+        };
+
+        animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        return animations;
+    }
 
     /// <summary>Gets the texture info for what a face asks for.</summary>
     /// <param name="request">What the face asks for.</param>

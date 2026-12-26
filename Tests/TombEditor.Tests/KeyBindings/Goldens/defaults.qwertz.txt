@@ -25,6 +25,7 @@ AddTexture | Global | -
 AddTrigger | Global | T
 AddTriggerWithBookmark | Global | Shift+T
 AddWad | Global | -
+AnimateTextures | Global | -
 ApplyRoomProperties | Global | -
 AssignAndClipboardScriptId | Global | -
 AverageCeiling | Global | Control+Alt+J
@@ -94,6 +95,7 @@ FlipCeilingSplit | Global | -
 FlipFloorSplit | Global | -
 GenerateObjectNames | Global | -
 GetObjectStatistics | Global | -
+GizmoFollowsObject | Global | -
 GridWallsIn3 | Global | Control+3
 GridWallsIn3Squares | Global | -
 GridWallsIn5 | Global | Control+5

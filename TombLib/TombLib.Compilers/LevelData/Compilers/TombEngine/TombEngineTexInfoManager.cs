@@ -43,8 +43,7 @@ public class TombEngineTexInfoManager
         _progressReporter = progressReporter;
         _maxTileSize = maxTileSize > 0 && MathC.IsPowerOf2(maxTileSize) ? maxTileSize : DefaultMaxTileSize;
 
-        _animations = new TextureAnimations(TexInfoLookupRules.TombEngine, _maxTileSize, settings.AnimatedTextureSets, _counter);
-        _animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        _animations = PrepareRoomAnimations(settings, _counter, _maxTileSize);
 
         foreach (Wad2 wad in settings.Wads.Select(static reference => reference.Wad))
         {
@@ -78,6 +77,18 @@ public class TombEngineTexInfoManager
     /// <summary>Gets the animated texture set of each animation with the texture infos of its frames.</summary>
     public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<int>>> AnimatedTextures
         => _animatedSequences.Select(static sequence => KeyValuePair.Create(sequence.Origin, sequence.Frames.Select(static frame => frame.TexInfoIndex).ToList().AsReadOnly())).ToList().AsReadOnly();
+
+    /// <summary>Prepares the animated texture sets of a level, so that the faces of its rooms can show them.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="counter">Numbers the texture infos.</param>
+    /// <param name="maxTileSize">The largest side of the area to which overlapping frames may join, in pixels.</param>
+    internal static TextureAnimations PrepareRoomAnimations(LevelSettings settings, TexInfoCounter counter, int maxTileSize = DefaultMaxTileSize)
+    {
+        var animations = new TextureAnimations(TexInfoLookupRules.TombEngine, maxTileSize, settings.AnimatedTextureSets, counter);
+
+        animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        return animations;
+    }
 
     /// <summary>Gets the texture info for what a face asks for.</summary>
     /// <param name="request">What the face asks for.</param>

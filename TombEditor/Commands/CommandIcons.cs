@@ -46,6 +46,7 @@ internal static class CommandIcons
         ["SwitchLightingMode"] = "Actions/light_on",
         ["ResetCamera"] = "Actions/center_direction",
         ["ToggleFlyMode"] = "General/airplane",
+        ["GizmoFollowsObject"] = "General/axis",
 
         // What the views draw and pick
         ["DrawPortals"] = "Actions/DrawPortals",
@@ -61,6 +62,7 @@ internal static class CommandIcons
         ["DrawIllegalSlopes"] = "General/Warning",
         ["DrawSeamCracks"] = "Misc/wireframe",
         ["DrawSlideDirections"] = "Actions/Slide",
+        ["AnimateTextures"] = "Misc/animations",
         ["DrawFlyModeCrosshair"] = "General/target",
         ["DisableGeometryPicking"] = "Actions/HideCustomGeometry_1",
         ["DisableHiddenRoomPicking"] = "Actions/HideHiddenRooms",

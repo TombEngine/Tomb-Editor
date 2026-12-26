@@ -33,6 +33,7 @@ internal partial class Panel3D
             .On<LoadedTexturesChangedMessage>(static (view, _) => view.OnResourcesChanged())
             .On<LoadedImportedGeometriesChangedMessage>(static (view, _) => view.OnResourcesChanged())
             .On<GameVersionChangedMessage>(static (view, _) => view.OnResourcesChanged())
+            .On<AnimatedTexturesChangedMessage>(static (view, _) => view.OnAnimatedTexturesChanged())
             .On<MergedStaticsChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<EventSetsChangedMessage>(static (view, _) => view.RedrawLevel())
 
@@ -59,6 +60,12 @@ internal partial class Panel3D
     {
         if (_modes.Mode != EditorMode.Map2D)
             Invalidate(false);
+    }
+
+    private void OnAnimatedTexturesChanged()
+    {
+        if (AnimateTextures)
+            RedrawLevel();
     }
 
     private void OnLevelOpened()

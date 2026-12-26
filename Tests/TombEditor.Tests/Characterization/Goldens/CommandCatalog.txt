@@ -1,4 +1,4 @@
-commands: 347
+commands: 349
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -26,6 +26,7 @@ AddTexture | Textures | Add texture... | -
 AddTrigger | Objects | Add trigger... | T[84]
 AddTriggerWithBookmark | Objects | Add trigger with bookmarked object | Shift+T[84]
 AddWad | Objects | Add wad... | -
+AnimateTextures | View | Animate textures | -
 ApplyRoomProperties | Rooms | Apply room properties... | -
 AssignAndClipboardScriptId | Objects | Assign and copy script ID to clipboard | -
 AverageCeiling | Geometry | Average ceiling | Ctrl+Alt+J[74]
@@ -95,6 +96,7 @@ FlipCeilingSplit | Geometry | Flip ceiling split in selected area | -
 FlipFloorSplit | Geometry | Flip floor split in selected area | -
 GenerateObjectNames | Objects | Generate Lua names for unnamed objects | -
 GetObjectStatistics | Objects | Copy object statistics into clipboard | -
+GizmoFollowsObject | View | Gizmo arrows along the object | -
 GridWallsIn3 | Geometry | Grid walls in 3 | Ctrl+D3[51]
 GridWallsIn3Squares | Geometry | Grid walls in 3 (squares) | -
 GridWallsIn5 | Geometry | Grid walls in 5 | Ctrl+D5[53]
@@ -404,6 +406,7 @@ View > Relocate camera [RelocateCamera]
 View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
+View > Animate textures [AnimateTextures]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -539,6 +542,7 @@ Undo | Undo | Button | -
 Redo | Redo | Button | -
 CenterCamera | ResetCamera | Button | -
 ToggleFlyMode | ToggleFlyMode | Toggle | -
+GizmoFollowsObject | GizmoFollowsObject | Toggle | flag gizmo.arrowsFollowObject
 DrawPortals | DrawPortals | Toggle | flag viewport.showPortals
 DrawAllRooms | DrawAllRooms | Toggle | flag viewport.showAllRooms
 DrawHorizon | DrawHorizon | Toggle | flag viewport.showHorizon
@@ -553,6 +557,7 @@ DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
+AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
 DrawObjects | - | DrawObjectsMenu | -
@@ -583,7 +588,7 @@ TextureWalls | TextureWalls | Button | -
 EditLevelSettings | EditLevelSettings | Button | -
 Search | Search | Button | -
 SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
-default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections AnimateTextures DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
