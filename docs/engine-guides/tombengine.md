@@ -232,9 +232,9 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 | `FLOOR_TRAPDOOR1`, `CEILING_TRAPDOOR1` and `2` | Lara opens them by hand, from the edge or with a jump from below |
 | `CRUMBLING_FLOOR` | shakes and falls under her; OCB is the delay in frames, a negative one waits for a trigger |
 | `FALLING_BLOCK` | falls when she steps on it; with an OCB only when triggered, and that many frames later |
-| `RAISING_BLOCK` | grows out of the floor when triggered and sinks again; OCB 1 shakes the camera |
+| `RAISING_BLOCK` | grows out of the floor when triggered and sinks again; any OCB other than 0 shakes the camera |
 | `EXPANDING_PLATFORM` | slides out of the wall and pushes her along |
-| `TWOBLOCK_PLATFORM` | triggered, it rises OCB / 16 clicks and stays; the rest is the speed, never 0 |
+| `TWOBLOCK_PLATFORM` | triggered, it rises OCB / 16 clicks and stays; the rest is the speed. OCB 0 sinks a little under her and comes back |
 | `PUSHABLE_OBJECT_CLIMBABLE1` to `10` | a block to push and to climb |
 
 - `PUSHABLE_OBJECT1` to `10` are pushed too, but are no floor. OCB of both, added up: 1 may fall over edges, 2 Lara
@@ -283,7 +283,8 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
 ### Vehicles
 
 - Skidoo, speedboat, quad bike, kayak, rubber boat, minecart, UPV, big gun, jeep and motorbike: Lara gets on with
-  Action from the right side, or by falling onto one of the two boats.
+  Action, or by falling onto one of the two boats. Most take her from the left or the right, the motorbike from one
+  side only, the UPV and the big gun from behind.
 - All but the big gun, which stands still, set off plain triggers as they drive. **Heavy ones only** the skidoo, the
   speedboat, the rubber boat, the jeep and the motorbike.
 
