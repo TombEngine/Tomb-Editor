@@ -248,15 +248,15 @@ public class RoomGroupTests
         string before = string.Empty;
         string after = string.Empty;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            result = HostRuns.Run(editor, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"outside\", \"value\": true}", asAgent: true);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-            after = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            result = HostRuns.Run(workspace, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"outside\", \"value\": true}", asAgent: true);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            after = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -342,12 +342,12 @@ public class RoomGroupTests
         CommandRunResult? refused = null;
         CommandRunResult? moved = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\"}");
-            refused = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\", \"value\": false}");
-            moved = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\"}");
+            refused = HostRuns.Run(workspace, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\", \"value\": false}");
+            moved = HostRuns.Run(workspace, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
         });
 
         using var strict = new DialogServiceScope(strict: true);
@@ -370,17 +370,17 @@ public class RoomGroupTests
         int steps = 0;
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            result = HostRuns.Run(editor, RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\", \"removeOutsidePortals\": true}", asAgent: true);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            result = HostRuns.Run(workspace, RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\", \"removeOutsidePortals\": true}", asAgent: true);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
 
-            HostRuns.RunToCompletion(editor, "edit.undo");
-            undone = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            HostRuns.RunToCompletion(workspace, "edit.undo");
+            undone = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -421,18 +421,18 @@ public class RoomGroupTests
         string undone = string.Empty;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            HostRuns.RunToCompletion(editor, id, json);
-            changed = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            HostRuns.RunToCompletion(workspace, id, json);
+            changed = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
 
-            HostRuns.RunToCompletion(editor, "edit.undo");
-            undone = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            HostRuns.RunToCompletion(workspace, "edit.undo");
+            undone = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -450,18 +450,18 @@ public class RoomGroupTests
         CommandRunResult? result = null;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.RoomPropertiesChangedEvent)
+                if (eventObject is RoomPropertiesChangedMessage)
                     throw new InvalidOperationException("The view failed.");
-            };
+            });
 
-            result = HostRuns.Run(editor, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"locked\"}", asAgent: true);
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            result = HostRuns.Run(workspace, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"locked\"}", asAgent: true);
+            steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
         });
 
         using var strict = new DialogServiceScope(strict: true);
@@ -484,15 +484,15 @@ public class RoomGroupTests
         CommandRunResult? repeated = null;
         int[] selectedAfter = [];
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            byTags = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"absent\"]}", asAgent: true);
+            byTags = HostRuns.Run(workspace, RoomCommandIds.SelectByTags, "{\"tags\": [\"absent\"]}", asAgent: true);
 
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"skybox\", \"value\": false}");
-            byKind = HostRuns.Run(editor, RoomCommandIds.SelectWhere, "{\"kind\": \"sky\"}", asAgent: true);
-            selectedAfter = [.. editor.SelectedRooms.Select(room => Array.IndexOf(editor.Level.Rooms, room))];
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"skybox\", \"value\": false}");
+            byKind = HostRuns.Run(workspace, RoomCommandIds.SelectWhere, "{\"kind\": \"sky\"}", asAgent: true);
+            selectedAfter = [.. workspace.Selection.Rooms.Select(room => Array.IndexOf(workspace.Level.Rooms, room))];
 
-            repeated = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"main\", \"main\"], \"all\": true}", asAgent: true);
+            repeated = HostRuns.Run(workspace, RoomCommandIds.SelectByTags, "{\"tags\": [\"main\", \"main\"], \"all\": true}", asAgent: true);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -547,12 +547,12 @@ public class RoomGroupTests
             string before = string.Empty;
             string after = string.Empty;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
             {
-                RoomSlots.Fill(editor);
-                before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
-                result = HostRuns.Run(editor, id, json, asAgent: true);
-                after = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+                RoomSlots.Fill(workspace);
+                before = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
+                result = HostRuns.Run(workspace, id, json, asAgent: true);
+                after = LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
             });
 
             using var strict = new DialogServiceScope(strict: true);
@@ -574,11 +574,11 @@ public class RoomGroupTests
         CommandRunResult? hall = null;
         CommandRunResult? annex = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            RoomSlots.Fill(editor, keepFree: 1);
-            hall = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
-            annex = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 1, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}", asAgent: true);
+            RoomSlots.Fill(workspace, keepFree: 1);
+            hall = HostRuns.Run(workspace, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
+            annex = HostRuns.Run(workspace, RoomCommandIds.Split, "{\"room\": 1, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}", asAgent: true);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -594,16 +594,16 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
-            RoomSlots.Fill(editor);
+            RoomSlots.Fill(workspace);
 
-            var wrappers = editor.Service<RoomInteractiveCommands>();
+            var wrappers = workspace.Get<RoomInteractiveCommands>();
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             wrappers.Split(null);
             wrappers.CreateAdjoining(RoomSide.Up);
-            CommandRefusedException.ReportOn(editor.Service<INotificationService>(), () => editor.Service<AdjoiningRooms>().Make(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight));
+            CommandRefusedException.ReportOn(workspace.Get<INotificationService>(), () => workspace.Get<AdjoiningRooms>().Make(workspace.Room, workspace.Selection.Sectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight));
             wrappers.Duplicate();
         });
 
@@ -650,14 +650,14 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (workspace, _) =>
         {
             // The step height of the editor can be zero.
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            editor.Service<RoomInteractiveCommands>().MoveSelected(VectorInt3.Zero);
+            workspace.Get<RoomInteractiveCommands>().MoveSelected(VectorInt3.Zero);
 
-            Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
+            Assert.AreEqual(stepsBefore, workspace.Undo.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -672,10 +672,10 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
-            RoomSlots.Fill(editor);
-            editor.Service<RoomInteractiveCommands>().CreateAdjoining(RoomSide.Left);
+            RoomSlots.Fill(workspace);
+            workspace.Get<RoomInteractiveCommands>().CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -736,12 +736,12 @@ public class RoomGroupTests
             CommandRunResult? result = null;
             int steps = -1;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
             {
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-                result = HostRuns.Run(editor, id, arguments.Length == 0 ? null : arguments, asAgent: true);
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                result = HostRuns.Run(workspace, id, arguments.Length == 0 ? null : arguments, asAgent: true);
+                steps = workspace.Undo.Bridge.History.UndoDescriptions.Count - stepsBefore;
             });
 
             Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -760,11 +760,11 @@ public class RoomGroupTests
     {
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, handles) =>
         {
             if (withTrigger)
             {
-                handles.Island.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
+                handles.Island.AddObject(workspace.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
                 {
                     TriggerType = TriggerType.Trigger,
                     TargetType = TriggerTargetType.FlipEffect,
@@ -773,7 +773,7 @@ public class RoomGroupTests
                 });
             }
 
-            result = HostRuns.Run(editor, RoomCommandIds.Delete, "{\"rooms\": [0]}", asAgent: true);
+            result = HostRuns.Run(workspace, RoomCommandIds.Delete, "{\"rooms\": [0]}", asAgent: true);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -789,14 +789,14 @@ public class RoomGroupTests
         int roomsBefore = 0;
         int roomsAfter = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (workspace, _) =>
         {
-            roomsBefore = editor.Level.ExistingRooms.Count;
-            editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
+            roomsBefore = workspace.Level.ExistingRooms.Count;
+            workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) });
 
-            command(editor.Service<RoomInteractiveCommands>());
+            command(workspace.Get<RoomInteractiveCommands>());
 
-            roomsAfter = editor.Level.ExistingRooms.Count;
+            roomsAfter = workspace.Level.ExistingRooms.Count;
         });
 
         (string[] toasts, Exception? failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -810,20 +810,20 @@ public class RoomGroupTests
         bool moved = false;
         bool locked = false;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (workspace, handles) =>
         {
             handles.Island.Properties.Locked = true;
-            _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
+            _ = workspace.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
             var wrappers = new RoomInteractiveCommands(
-                editor.Service<ISelectionService>(),
-                editor.Service<INotificationService>(),
-                editor.Service<ILevelDocument>(),
-                editor.Service<LockedRooms>(),
-                editor.Service<UserRoomServices>(),
-                editor.Service<RoomShapeServices>(),
-                editor.Service<RoomPropertyServices>(),
-                editor.Service<RoomSelectionServices>(),
+                workspace.Get<ISelectionService>(),
+                workspace.Get<INotificationService>(),
+                workspace.Get<ILevelDocument>(),
+                workspace.Get<LockedRooms>(),
+                workspace.Get<UserRoomServices>(),
+                workspace.Get<RoomShapeServices>(),
+                workspace.Get<RoomPropertyServices>(),
+                workspace.Get<RoomSelectionServices>(),
                 question =>
                 {
                     questions++;

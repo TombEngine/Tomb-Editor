@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 
@@ -35,16 +36,16 @@ public class DiagonalStepNotesTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+                (Workspace workspace, FixtureHandles handles) = FixtureWorkspace.Create(kind);
 
-                using (editor)
+                using (workspace)
                 {
                     Sector sector = handles.Hall.Sectors[6, 2];
                     sector.Floor.SetHeight(0);
                     sector.Floor.DiagonalSplit = DiagonalSplit.XpZp;
 
                     // The step half has its apex at xnZn and shares the corners xnZp and xpZn with the main half.
-                    CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Raise, TiltTheStep, asAgent: true);
+                    CommandRunResult run = HostRuns.Run(workspace, SectorCommandIds.Raise, TiltTheStep, asAgent: true);
 
                     Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
                     Assert.AreEqual((256, 0), sector.Floor.GetStepRise());

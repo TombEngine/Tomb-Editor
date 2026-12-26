@@ -41,12 +41,12 @@ public partial class UndoRoundTripThroughTheHostTests
         CommandCase commandCase = CommandCases.Find(command, caseName);
         string golden = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.UndoGoldens, commandCase.GoldenName + ".txt"));
 
-        int directSteps = CommandRunner.Run(commandCase with { Action = (editor, handles) => RunDirect(commandCase, editor, handles) }, static execution => execution.Editor.UndoManager.Bridge.History.UndoDescriptions.Count);
+        int directSteps = CommandRunner.Run(commandCase with { Action = (workspace, handles) => RunDirect(commandCase, workspace, handles) }, static execution => execution.Workspace.Undo.Bridge.History.UndoDescriptions.Count);
         int stepsBefore = 0;
         int stepsAfter = 0;
 
         string text = CommandRunner.Run(
-            commandCase with { Action = (editor, handles) => RunThroughTheHost(commandCase, editor, handles, out stepsBefore, out stepsAfter) },
+            commandCase with { Action = (workspace, handles) => RunThroughTheHost(commandCase, workspace, handles, out stepsBefore, out stepsAfter) },
             execution => Describe(execution),
             withoutUiState: true);
 
@@ -55,33 +55,33 @@ public partial class UndoRoundTripThroughTheHostTests
         Assert.AreEqual(StripStepCounts(golden), StripStepCounts(text), "The undo and the redo through the host leave the level as the golden of the direct run says.");
     }
 
-    private static int RunDirect(CommandCase commandCase, Editor editor, FixtureHandles handles)
+    private static int RunDirect(CommandCase commandCase, Workspace workspace, FixtureHandles handles)
     {
         if (commandCase.Action is { } action)
-            action(editor, handles);
+            action(workspace, handles);
         else
-            CommandHandler.GetCommand(commandCase.Command).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+            CommandHandler.GetCommand(commandCase.Command).Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
-        return editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        return workspace.Undo.Bridge.History.UndoDescriptions.Count;
     }
 
     // The run of the case: the command goes through the host like a key or a menu entry (no owner window, as the runner of the goldens gives). A case that names its own action (a
     // deletion that no single command makes) runs that action, which is not a command run, so its pushes stay separate steps.
-    private static void RunThroughTheHost(CommandCase commandCase, Editor editor, FixtureHandles handles, out int stepsBefore, out int stepsAfter)
+    private static void RunThroughTheHost(CommandCase commandCase, Workspace workspace, FixtureHandles handles, out int stepsBefore, out int stepsAfter)
     {
-        stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         if (commandCase.Action is { } action)
         {
-            action(editor, handles);
+            action(workspace, handles);
         }
         else
         {
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-            services.AddStateOf(editor);
-            services.AddTombEditor(() => editor);
+            services.AddStateOf(workspace);
+            services.AddTombEditor();
 
             using var provider = services.BuildServiceProvider();
 
@@ -91,14 +91,14 @@ public partial class UndoRoundTripThroughTheHostTests
                 throw result.Exception ?? new InvalidOperationException(result.Outcome + ": " + result.Message);
         }
 
-        stepsAfter = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        stepsAfter = workspace.Undo.Bridge.History.UndoDescriptions.Count;
     }
 
     private static string Describe(CommandExecution execution)
     {
         Assert.AreEqual(0, execution.RefusedWindows.Length, "The command tried to open a window: " + string.Join("; ", execution.RefusedWindows));
 
-        Editor editor = execution.Editor;
+        Workspace workspace = execution.Workspace;
         LevelDumpOptions options = LevelDumpOptions.WithoutUiState;
         string fixture = execution.DumpBeforeWithoutUiState;
         string afterCommand = execution.DumpAfterWithoutUiState;
@@ -108,8 +108,8 @@ public partial class UndoRoundTripThroughTheHostTests
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-        services.AddStateOf(editor);
-        services.AddTombEditor(() => editor);
+        services.AddStateOf(workspace);
+        services.AddTombEditor();
 
         using var provider = services.BuildServiceProvider();
 
@@ -152,7 +152,7 @@ public partial class UndoRoundTripThroughTheHostTests
         AppendDifference(text, fixture, afterUndo);
         text.AppendLine("redo restores the level after the command: " + Verdict(afterCommand, afterRedo));
         AppendDifference(text, afterCommand, afterRedo);
-        text.AppendLine("undo and redo possible at the end: " + editor.UndoManager.UndoPossible + " / " + editor.UndoManager.RedoPossible);
+        text.AppendLine("undo and redo possible at the end: " + workspace.Undo.UndoPossible + " / " + workspace.Undo.RedoPossible);
 
         return text.ToString();
     }

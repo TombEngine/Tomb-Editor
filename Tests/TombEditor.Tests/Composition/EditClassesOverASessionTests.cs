@@ -13,11 +13,11 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The classes that edit rooms, sectors, triggers and lights take the services they use, so a level session is enough to run them: no editor is made here.
+/// The classes that edit rooms, sectors, triggers and lights take the services they use, so a level session is enough to run them.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
-public sealed class EditClassesWithoutEditorTests
+public sealed class EditClassesOverASessionTests
 {
     [TestMethod]
     public void EachClassIsMadeByALevelSessionAlone()

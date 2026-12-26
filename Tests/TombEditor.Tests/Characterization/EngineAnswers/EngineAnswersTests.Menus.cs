@@ -2,13 +2,11 @@ using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Features.ContextMenus;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Services;
 
 namespace TombEditor.Tests.Characterization.EngineAnswers;
 
@@ -60,10 +58,10 @@ public partial class EngineAnswersTests
             table.AskIfDifferent($"runs: {command.FriendlyName} ({command.Name})", engine =>
             {
                 _ = bench.Open(engine);
-                Selection.InSectors.Apply(bench.Editor, bench.Handles);
+                Selection.InSectors.Apply(bench.Workspace, bench.Handles);
                 _ = bench.Place(new MoveableInstance { WadObjectId = new TombLib.Wad.WadMoveableId(10) });
 
-                return bench.Do(() => command.Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
+                return bench.Do(() => command.Execute(new CommandArgs(null, bench.Workspace.Get<LevelSession>())));
             });
         }
 
@@ -72,16 +70,16 @@ public partial class EngineAnswersTests
             table.Ask($"runs on a portal: {CommandHandler.GetCommand(command).FriendlyName}", engine =>
             {
                 _ = bench.Open(engine);
-                bench.Editor.SelectedObject = bench.Handles.WallPortal;
+                bench.Workspace.Selection.SelectObject(bench.Handles.WallPortal);
 
-                return bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
+                return bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Workspace.Get<LevelSession>())));
             });
         }
     }
 
     private static void AskWhatTheContextMenusOffer(EngineTable table, EngineBench bench)
     {
-        table.Ask("context menu: items that a sector adds", engine => ItemsOf(bench.Open(engine).Editor.MakeMenus().OfSector.Show(null!, bench.Handles.Hall, new VectorInt2(6, 2), null))
+        table.Ask("context menu: items that a sector adds", engine => ItemsOf(bench.Open(engine).Workspace.MakeMenus().OfSector.Show(null!, bench.Handles.Hall, new VectorInt2(6, 2), null))
             .Where(static item => item.StartsWith("Add ", StringComparison.Ordinal)));
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects)
@@ -90,14 +88,14 @@ public partial class EngineAnswersTests
             {
                 var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
 
-                return ItemsOf(bench.Editor.MakeMenus().OfObject.Show(null!, instance, null));
+                return ItemsOf(bench.Workspace.MakeMenus().OfObject.Show(null!, instance, null));
             });
         }
     }
 
     // A portal is selected, so that the rules of the portal buttons only ask the engine.
     private static void SelectPortal(EngineBench bench)
-        => bench.Editor.SelectedObject = bench.Handles.WallPortal;
+        => bench.Workspace.Selection.SelectObject(bench.Handles.WallPortal);
 
     private static IEnumerable<string> ItemsOf(ContextMenu menu)
     {

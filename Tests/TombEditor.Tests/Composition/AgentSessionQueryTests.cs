@@ -41,19 +41,19 @@ public class AgentSessionQueryTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
-            Room room = editor.Level.Rooms[0]!;
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
+            Room room = workspace.Level.Rooms[0]!;
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 1).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.reshape", null).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 2).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsUser("test.set", 3).Outcome);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int stepsBefore = workspace.Undo.Bridge.History.UndoDescriptions.Count;
             AgentSummaryResult summary = rig.Summary("{}");
 
-            Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The summary makes no step.");
+            Assert.AreEqual(stepsBefore, workspace.Undo.Bridge.History.UndoDescriptions.Count, "The summary makes no step.");
             Assert.AreEqual((2, 2, 0, 0), (summary.StepCount, summary.AppliedCount, summary.UndoneCount, summary.Remaining));
             CollectionAssert.AreEqual(new[] { 1, 2 }, summary.Steps.Select(static step => step.Number).ToArray());
             CollectionAssert.AreEqual(new[] { "Agent: Reshape the room", "Agent: Set the cell" }, summary.Steps.Select(static step => step.Title).ToArray(), "The names that the Edit menu shows.");
@@ -77,8 +77,8 @@ public class AgentSessionQueryTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 1).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", 2).Outcome);
@@ -113,8 +113,8 @@ public class AgentSessionQueryTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = Rig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = Rig.Create(workspace);
 
             for (int value = 1; value <= 3; value++)
                 Assert.AreEqual(CommandRunOutcome.Completed, rig.RunAsAgent("test.set", value).Outcome);
@@ -153,13 +153,13 @@ public class AgentSessionQueryTests
 
         public CommandHost Host { get; }
 
-        public static Rig Create(Editor editor)
+        public static Rig Create(Workspace workspace)
         {
             var services = new ServiceCollection();
 
             services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-            services.AddStateOf(editor);
-            services.AddTombEditor(() => editor);
+            services.AddStateOf(workspace);
+            services.AddTombEditor();
 
             var rig = new Rig(services.BuildServiceProvider());
             var cell = new Cell();
@@ -170,17 +170,17 @@ public class AgentSessionQueryTests
                     int before = cell.Value;
 
                     cell.Set(arguments.Value);
-                    editor.UndoManager.Push(cell.Instance(before));
+                    workspace.Undo.Push(cell.Instance(before));
 
                     return Task.FromResult(arguments.Value);
                 }).WithTitle("Set the cell"),
                 CommandDescriptor.CreateWithoutResult("test.reshape", CommandKind.Action, (_, _) =>
                 {
-                    Room room = editor.Level.Rooms[0]!;
+                    Room room = workspace.Level.Rooms[0]!;
 
-                    editor.UndoManager.PushGeometryChanged(room);
-                    editor.UndoManager.PushRoomPropertiesChanged(room);
-                    editor.UndoManager.PushGeometryChanged(room);
+                    workspace.Undo.PushGeometryChanged(room);
+                    workspace.Undo.PushRoomPropertiesChanged(room);
+                    workspace.Undo.PushGeometryChanged(room);
 
                     return Task.CompletedTask;
                 }).WithTitle("Reshape the room")]);

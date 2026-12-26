@@ -3,20 +3,17 @@ using Moq;
 using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Text.Json;
-using System.Threading.Tasks;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
-using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Shell;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -39,15 +36,15 @@ public class CommandGroupSeamTests
     [TestMethod]
     public void TheContainerOfTheCommandsHoldsTheOpenLevelOfTheEditor_AlsoAfterAnotherOneWasOpened()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        using var rig = GroupHostRig.Create(editor);
+        using var workspace = Workspace.Create();
+        using var rig = GroupHostRig.Create(workspace);
         var document = rig.Services.GetRequiredService<ICurrent<ILevelDocument>>();
 
-        Assert.AreSame(editor.Service<ILevelDocument>(), document.Value);
+        Assert.AreSame(workspace.Get<ILevelDocument>(), document.Value);
 
-        editor.Level = Level.CreateSimpleLevel();
+        workspace.Open(Level.CreateSimpleLevel());
 
-        Assert.AreSame(editor.Level, document.Value.Level);
+        Assert.AreSame(workspace.Level, document.Value.Level);
     }
 
     [TestMethod]
@@ -55,9 +52,9 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var plain = GroupHostRig.Create(editor);
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
+            using var workspace = Workspace.Create();
+            using var plain = GroupHostRig.Create(workspace);
+            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
 
             string[] claimed = [.. plain.Services.GetServices<ICommandGroup>().OfType<ShellCommandContributor>().Single().ClaimedIds];
             string[] plainIds = [.. plain.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
@@ -87,8 +84,8 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
@@ -110,15 +107,15 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
+            using var workspace = Workspace.Create();
+            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
             var toggled = new List<string>();
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.ToolWindowToggleEvent toggle)
+                if (eventObject is ToolWindowToggleRequestedMessage toggle)
                     toggled.Add(toggle.Name);
-            };
+            });
 
             Assert.AreEqual(CommandRunOutcome.Completed, grouped.Run("ShowTriggerList").Outcome);
             CollectionAssert.AreEqual(new[] { "TriggerList" }, toggled);
@@ -130,8 +127,8 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
+            using var workspace = Workspace.Create();
+            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
 
             foreach (string id in s_standInIds)
             {
@@ -161,16 +158,16 @@ public class CommandGroupSeamTests
     [TestMethod]
     public void AClaimedRefusalIsReportedWithTheTextAndTheKindOfTheOldToast()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var toasts = new List<(PopupType Type, string Text)>();
 
-        editor.EditorEventRaised += eventObject =>
+        workspace.Hear(eventObject =>
         {
-            if (eventObject is Editor.MessageEvent message)
-                toasts.Add((message.Type, message.Message));
-        };
+            if (eventObject is NotificationPostedMessage message)
+                toasts.Add((message.Type, message.Text));
+        });
 
-        var notifications = editor.Service<INotificationService>();
+        var notifications = workspace.Get<INotificationService>();
 
         _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Climbing is not supported in current game version.", PopupType.Info));
         _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
@@ -185,9 +182,9 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var plain = GroupHostRig.Create(editor);
-            using var grouped = GroupHostRig.Create(editor, configure: static services =>
+            using var workspace = Workspace.Create();
+            using var plain = GroupHostRig.Create(workspace);
+            using var grouped = GroupHostRig.Create(workspace, configure: static services =>
             {
                 RemoveGroup<ViewCommandContributor>(services);
                 RemoveGroup<ShellCommandContributor>(services);
@@ -252,13 +249,13 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
 
             Exception? failure = null;
 
             try
             {
-                using var rig = GroupHostRig.Create(editor, configure: static services =>
+                using var rig = GroupHostRig.Create(workspace, configure: static services =>
                 {
                     AddStandIn(services);
                     services.AddCommandGroup<RivalGroup>();
@@ -291,18 +288,18 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             using var scope = new DialogServiceScope();
             var toasts = new List<(PopupType Type, string Text)>();
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.MessageEvent message)
-                    toasts.Add((message.Type, message.Message));
-            };
+                if (eventObject is NotificationPostedMessage message)
+                    toasts.Add((message.Type, message.Text));
+            });
 
             // The failure reporter of the editor is resolved over the message service of the scope (a loose fake that counts its calls): it shows an error box for every failed run of the runner of the surfaces.
-            using var rig = GroupHostRig.Create(editor, configure: services =>
+            using var rig = GroupHostRig.Create(workspace, configure: services =>
             {
                 services.AddSingleton(scope.Messages);
                 services.AddCommandContributor<RefusingInteractiveContributor>();
@@ -331,15 +328,15 @@ public class CommandGroupSeamTests
         // by design. Without this case the zero count of the strict rig could not tell a missing box from a box that was never possible.
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             using var scope = new DialogServiceScope();
 
-            CommandRunResult surfaces = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: false);
+            CommandRunResult surfaces = HostRuns.Run(workspace, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: false);
 
             Assert.AreEqual(CommandRunOutcome.Failed, surfaces.Outcome);
             Assert.AreEqual(1, scope.Calls, "The reporter showed the error box of the failed run.");
 
-            CommandRunResult agent = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: true);
+            CommandRunResult agent = HostRuns.Run(workspace, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
             Assert.AreEqual(1, scope.Calls, "The run of an agent shows no box.");

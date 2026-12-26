@@ -47,11 +47,11 @@ public partial class EngineAnswersTests
     // What a menu command gives the mouse to place, or what it says instead.
     private static object? PlacedBy(EngineBench bench, string command)
     {
-        bench.Editor.Action = null;
+        bench.Workspace.Modes.SetAction(null);
 
-        EngineAnswer answer = bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Editor.Service<LevelSession>())));
+        EngineAnswer answer = bench.Do(() => CommandHandler.GetCommand(command).Execute(new CommandArgs(null, bench.Workspace.Get<LevelSession>())));
 
-        return bench.Editor.Action is IEditorActionPlace place ? "places a " + place.CreateInstance(bench.Level, bench.Handles.Hall).GetType().Name : answer;
+        return bench.Workspace.Modes.Action is IEditorActionPlace place ? "places a " + place.CreateInstance(bench.Level, bench.Handles.Hall).GetType().Name : answer;
     }
 
     private static void AskAboutLightColors(EngineTable table, EngineBench bench)
@@ -61,10 +61,10 @@ public partial class EngineAnswersTests
             table.Ask($"color of a new light with a palette color of 128, 64, 32: {type}", engine =>
             {
                 _ = bench.Open(engine);
-                bench.Editor.LastUsedPaletteColorChange(new TombLib.Utils.ColorC(128, 64, 32));
-                bench.Editor.Service<LightInteractiveCommands>().BeginPlacement(type);
+                bench.Workspace.Picks.UsePaletteColor(new TombLib.Utils.ColorC(128, 64, 32));
+                bench.Workspace.Get<LightInteractiveCommands>().BeginPlacement(type);
 
-                return Color(((LightInstance)((EditorActionPlace)bench.Editor.Action).CreateInstance(bench.Level, bench.Handles.Hall)).Color);
+                return Color(((LightInstance)bench.Workspace.StartedAction<EditorActionPlace>().CreateInstance(bench.Level, bench.Handles.Hall)).Color);
             });
         }
 
@@ -83,13 +83,13 @@ public partial class EngineAnswersTests
             _ = bench.Open(engine);
             bench.PickedColor = new Vector3(0.75f, 0.25f, 0.25f);
 
-            return bench.Do(() => bench.Editor.Service<AmbientLightEditor>().EditSelected());
+            return bench.Do(() => bench.Workspace.Get<AmbientLightEditor>().EditSelected());
         });
         table.Ask("ambient light of the room picked as red in the color picker: the light of the room", engine =>
         {
             _ = bench.Open(engine);
             bench.PickedColor = new Vector3(0.75f, 0.25f, 0.25f);
-            bench.Editor.Service<AmbientLightEditor>().EditSelected();
+            bench.Workspace.Get<AmbientLightEditor>().EditSelected();
 
             return Color(bench.Handles.Hall.Properties.AmbientLight);
         });
@@ -103,7 +103,7 @@ public partial class EngineAnswersTests
         {
             _ = opened.Place(new LightInstance(type));
 
-            return opened.Editor.MakePanel<LightingViewModel>();
+            return opened.Workspace.MakePanel<LightingViewModel>();
         }, static panel => panel.Cleanup(), read)(engine);
 
     private static string Color(Vector3 color)

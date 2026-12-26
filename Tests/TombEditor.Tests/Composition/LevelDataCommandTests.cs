@@ -12,14 +12,13 @@ using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
-using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.AgentGuides;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -180,12 +179,12 @@ public class LevelDataCommandTests
             Assert.AreEqual(TriggerTargetType.FlipEffect, added.Trigger.Trigger.TargetType);
 
             int steps = rig.UndoSteps;
-            TriggerResult same = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), target = new { number = 5 } })).ReadValue<TriggerResult>()!;
+            TriggerResult same = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, trigger), target = new { number = 5 } })).ReadValue<TriggerResult>()!;
 
             Assert.AreEqual(0, same.Changed.Count);
             Assert.AreEqual(steps, rig.UndoSteps, "Nothing changed, so there is no undo step.");
 
-            TriggerResult moved = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 } })).ReadValue<TriggerResult>()!;
+            TriggerResult moved = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, trigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 } })).ReadValue<TriggerResult>()!;
 
             CollectionAssert.AreEqual(new[] { "area" }, moved.Changed.ToArray());
             Assert.IsFalse(rig.Handles.Hall.Sectors[2, 5].Triggers.Contains(trigger), "The trigger left the sectors of its old area.");
@@ -204,7 +203,7 @@ public class LevelDataCommandTests
     {
         WithRig(rig =>
         {
-            rig.Editor.Level.Settings.GameVersion = version;
+            rig.Workspace.Level.Settings.GameVersion = version;
 
             var trigger = new TriggerInstance(new RectangleInt2(1, 5, 1, 5))
             {
@@ -214,9 +213,9 @@ public class LevelDataCommandTests
                 Timer = new TriggerParameterUshort(0)
             };
 
-            rig.Handles.Hall.AddObject(rig.Editor.Level, trigger);
+            rig.Handles.Hall.AddObject(rig.Workspace.Level, trigger);
 
-            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
+            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
 
             CollectionAssert.AreEqual(new[] { "codeBits" }, edited.Changed.ToArray());
             Assert.IsTrue(edited.Notes.Any(text => text.Contains(note, StringComparison.Ordinal)), string.Join(" ", edited.Notes));
@@ -235,10 +234,10 @@ public class LevelDataCommandTests
     {
         WithRig(rig =>
         {
-            rig.Editor.Level.Settings.GameVersion = version;
+            rig.Workspace.Level.Settings.GameVersion = version;
 
             object New(int timer, string targetType = "object", ObjectInstance? target = null)
-                => new { room = 0, area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType, target = new { @object = Target(rig.Editor, target ?? rig.Handles.Door) }, timer = new { number = timer } };
+                => new { room = 0, area = new { x0 = 2, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType, target = new { @object = Target(rig.Workspace, target ?? rig.Handles.Door) }, timer = new { number = timer } };
 
             TriggerResult added = rig.Run(TriggersCommandIds.Add, Json(New(-5))).ReadValue<TriggerResult>()!;
             TriggerInstance trigger = rig.Handles.Hall.Sectors[2, 5].Triggers.Single();
@@ -247,13 +246,13 @@ public class LevelDataCommandTests
             Assert.AreEqual(new TriggerParameterUshort(0xFFFB), trigger.Timer);
             Assert.IsFalse(added.Notes.Any(static note => note.Contains("timer", StringComparison.Ordinal)), string.Join(" ", added.Notes));
 
-            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
+            TriggerResult edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, trigger), codeBits = 3 })).ReadValue<TriggerResult>()!;
 
             CollectionAssert.AreEqual(new[] { "codeBits" }, edited.Changed.ToArray());
             Assert.AreEqual(-5, edited.Trigger.Trigger.Timer?.Number);
 
             trigger.Timer = new TriggerParameterUshort(300);
-            edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, trigger), codeBits = 5 })).ReadValue<TriggerResult>()!;
+            edited = rig.Run(TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, trigger), codeBits = 5 })).ReadValue<TriggerResult>()!;
             Assert.AreEqual(300, edited.Trigger.Trigger.Timer?.Number, "A number of the trigger window that the commands do not take stays too.");
 
             foreach (int refused in new[] { -129, 256, 100000 })
@@ -277,13 +276,13 @@ public class LevelDataCommandTests
     {
         WithRig(rig =>
         {
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TR4;
             rig.Handles.FlybyFirst.Sequence = 12;
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 8 })).Outcome);
             rig.Run(CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 7 })).AssertCompleted();
 
-            FlybyResult edited = rig.Run(CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), sequence = 12, timer = 7 })).ReadValue<FlybyResult>()!;
+            FlybyResult edited = rig.Run(CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Workspace, rig.Handles.FlybyFirst), sequence = 12, timer = 7 })).ReadValue<FlybyResult>()!;
 
             CollectionAssert.AreEqual(new[] { "timer" }, edited.Changed.ToArray());
             Assert.IsTrue(edited.Notes.Any(static note => note.StartsWith("The flyby sequence 12 is above 7", StringComparison.Ordinal)), string.Join(" ", edited.Notes));
@@ -327,7 +326,7 @@ public class LevelDataCommandTests
 
             Assert.IsTrue(removed.Volumes > 0, "The box volume ran the set.");
             Assert.IsNull(rig.Handles.BoxVolume!.EventSet);
-            Assert.AreEqual(0, rig.Editor.Level.Settings.VolumeEventSets.Count);
+            Assert.AreEqual(0, rig.Workspace.Level.Settings.VolumeEventSets.Count);
         });
     }
 
@@ -358,7 +357,7 @@ public class LevelDataCommandTests
     {
         WithRig(rig =>
         {
-            SinkResult result = rig.Run(CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 10 })).ReadValue<SinkResult>()!;
+            SinkResult result = rig.Run(CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Workspace, rig.Handles.Sink), strength = 10 })).ReadValue<SinkResult>()!;
 
             Assert.AreEqual(9, rig.Handles.Sink.Strength, "The level stores one less.");
             Assert.AreEqual(10, result.Strength);
@@ -372,11 +371,11 @@ public class LevelDataCommandTests
         WithRig(rig =>
         {
             FlipRoomResult added = rig.Run(FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 2 })).ReadValue<FlipRoomResult>()!;
-            Room flip = rig.Editor.Level.Rooms[added.Pair.FlipRoom]!;
+            Room flip = rig.Workspace.Level.Rooms[added.Pair.FlipRoom]!;
 
             Assert.AreSame(rig.Handles.Annex.AlternateRoom, flip);
             Assert.AreEqual(2, rig.Handles.Annex.AlternateGroup);
-            Assert.AreNotSame(flip, rig.Editor.SelectedRoom, "The new flip room is not selected.");
+            Assert.AreNotSame(flip, rig.Workspace.Selection.Room, "The new flip room is not selected.");
 
             FlipMapListResult list = rig.Run(FlipMapsCommandIds.List, "{}").ReadValue<FlipMapListResult>()!;
 
@@ -403,7 +402,7 @@ public class LevelDataCommandTests
             LevelResourcesResult catalogs = rig.Run(LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile, selectAllSounds = true })).ReadValue<LevelResourcesResult>()!;
 
             Assert.AreEqual(before.SoundCatalogs.Count + 1, catalogs.SoundCatalogs.Count);
-            Assert.IsTrue(rig.Editor.Level.Settings.SelectedSounds.Contains(42), "The sounds of the catalog are selected.");
+            Assert.IsTrue(rig.Workspace.Level.Settings.SelectedSounds.Contains(42), "The sounds of the catalog are selected.");
 
             LevelResourcesResult removed = rig.Run(LevelSetupCommandIds.RemoveWad, Json(new { index = 0, fingerprint = catalogs.Fingerprint })).ReadValue<LevelResourcesResult>()!;
 
@@ -416,14 +415,14 @@ public class LevelDataCommandTests
     {
         WithRig(rig =>
         {
-            rig.Editor.Level.Settings.Wads.Clear();
+            rig.Workspace.Level.Settings.Wads.Clear();
 
             // Asked of the service, because the answer of the command cannot hold the number of the wad.
-            LevelResourcesResult wads = rig.Editor.Service<ILevelSetupServices>().AddWads(new AddWadsArguments([NewerWadFile]));
+            LevelResourcesResult wads = rig.Workspace.Get<ILevelSetupServices>().AddWads(new AddWadsArguments([NewerWadFile]));
 
             Assert.IsTrue(wads.Wads[0].Loaded, wads.Wads[0].Error);
             Assert.IsFalse(wads.EngineChanged);
-            Assert.AreEqual(TRVersion.Game.TombEngine, rig.Editor.Level.Settings.GameVersion);
+            Assert.AreEqual(TRVersion.Game.TombEngine, rig.Workspace.Level.Settings.GameVersion);
         });
     }
 
@@ -444,7 +443,7 @@ public class LevelDataCommandTests
                 CollectionAssert.AreEqual(new[] { "sampleFolders" }, added.Changed.ToArray());
                 Assert.AreEqual(before + 1, added.Settings.SampleFolders.Count);
                 Assert.AreEqual(folder, Path.TrimEndingDirectorySeparator(added.Settings.SampleFolders[^1].Resolved!));
-                CollectionAssert.Contains(rig.Editor.Level.Settings.GetRecursiveListOfSoundPaths(), rig.Editor.Level.Settings.MakeAbsolute(rig.Editor.Level.Settings.WadSoundPaths[^1].Path), "The compiler looks there.");
+                CollectionAssert.Contains(rig.Workspace.Level.Settings.GetRecursiveListOfSoundPaths(), rig.Workspace.Level.Settings.MakeAbsolute(rig.Workspace.Level.Settings.WadSoundPaths[^1].Path), "The compiler looks there.");
                 Assert.AreEqual(steps + 1, rig.UndoSteps);
 
                 EditLevelSettingsResult again = rig.Run(LevelSetupCommandIds.Edit, Json(new { addSampleFolders = new[] { folder } })).ReadValue<EditLevelSettingsResult>()!;
@@ -462,14 +461,14 @@ public class LevelDataCommandTests
                 Assert.AreEqual(steps + 2, rig.UndoSteps);
 
                 // In a saved level the default list has the same folder below the level folder under a variable; only the entry that is named goes.
-                rig.Editor.Level.Settings.LevelFilePath = Path.Combine(folder, "samples.prj2");
+                rig.Workspace.Level.Settings.LevelFilePath = Path.Combine(folder, "samples.prj2");
 
                 string named = Path.Combine("Sound", "Samples");
                 string[] stored = [.. removed.Settings.SampleFolders.Select(static path => path.Stored!)];
 
                 CollectionAssert.Contains(stored, named);
                 Assert.IsTrue(
-                    rig.Editor.Level.Settings.WadSoundPaths.Any(path => path.Path != named && rig.Editor.Level.Settings.MakeAbsolute(path.Path) == Path.Combine(folder, named)),
+                    rig.Workspace.Level.Settings.WadSoundPaths.Any(path => path.Path != named && rig.Workspace.Level.Settings.MakeAbsolute(path.Path) == Path.Combine(folder, named)),
                     "Another entry leads to that folder.");
 
                 EditLevelSettingsResult one = rig.Run(LevelSetupCommandIds.Edit, Json(new { removeSampleFolders = new[] { named } })).ReadValue<EditLevelSettingsResult>()!;
@@ -517,7 +516,7 @@ public class LevelDataCommandTests
             Assert.AreEqual((100, 10, 100, null), (sound.Volume, sound.Range, sound.Chance, sound.Note), "The values of a new sound.");
             Assert.IsTrue(before.Sounds.All(static entry => entry.Volume is null && entry.Range is null && entry.Chance is null && entry.Note is null));
 
-            rig.Editor.Level.Settings.SoundCatalogs[catalog].Sounds.SoundInfos.Single().Chance = 60;
+            rig.Workspace.Level.Settings.SoundCatalogs[catalog].Sounds.SoundInfos.Single().Chance = 60;
 
             SoundEntry uncertain = ListSounds(rig, Json(new { catalog })).Sounds.Single();
 
@@ -545,7 +544,7 @@ public class LevelDataCommandTests
             rig.Run(LevelSetupCommandIds.AddWads, Json(new { paths = new[] { WadFile } })).AssertCompleted();
             rig.Run(LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile })).AssertCompleted();
 
-            LevelSettings settings = rig.Editor.Level.Settings;
+            LevelSettings settings = rig.Workspace.Level.Settings;
             string missing = Path.Combine(s_files.Value, "missing.wad2");
 
             settings.Wads.Add(new ReferencedWad(settings, missing));
@@ -617,7 +616,7 @@ public class LevelDataCommandTests
     [TestMethod]
     public void EveryCoreRunsWithStrictDialogs_AndShowsNothing()
     {
-        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
+        foreach ((string id, CommandRunOutcome outcome, Func<Workspace, FixtureHandles, string?> arguments) in StrictCases())
         {
             StrictCoreRun run = ObjectsCommandTests.RunStrict(id, arguments, SelectionFor(id));
 
@@ -632,15 +631,15 @@ public class LevelDataCommandTests
     internal static Characterization.Selection SelectionFor(string id)
         => id == FlipMapsCommandIds.RemoveRoom ? s_onFlipRoom : Characterization.Selection.InRoom;
 
-    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
+    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Workspace, FixtureHandles, string?> Arguments)> StrictCases()
     {
         const CommandRunOutcome Done = CommandRunOutcome.Completed;
 
         yield return (TriggersCommandIds.Options, Done, (_, _) => Json(new { type = "trigger", targetType = "flipEffect", choices = "target", limit = 5 }));
         yield return (TriggersCommandIds.Add, Done, (_, _) => Json(new { room = 0, area = new { x0 = 1, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType = "flipEffect", target = new { number = 5 } }));
-        yield return (TriggersCommandIds.Edit, Done, (editor, handles) => Json(new { trigger = Target(editor, handles.SwitchTrigger), oneShot = false, codeBits = 31 }));
+        yield return (TriggersCommandIds.Edit, Done, (workspace, handles) => Json(new { trigger = Target(workspace, handles.SwitchTrigger), oneShot = false, codeBits = 31 }));
         yield return (VolumesCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 4, z = 6, shape = "box", size = new { x = 2048, y = 512, z = 1024 }, eventSet = new { name = "Trap events" } }));
-        yield return (VolumesCommandIds.Edit, Done, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), enabled = false }));
+        yield return (VolumesCommandIds.Edit, Done, (workspace, handles) => Json(new { volume = Target(workspace, handles.BoxVolume!), enabled = false }));
         yield return (VolumesCommandIds.AddEventSet, Done, (_, _) => Json(new { kind = "global", name = "Agent set", events = new[] { new { type = "onLevelStart", function = "Begin" } } }));
         yield return (VolumesCommandIds.EditEventSet, Done, (_, _) => Json(new { kind = "volume", set = new { index = 0 }, folder = "agent" }));
         yield return (VolumesCommandIds.RemoveEventSet, Done, (_, _) => Json(new { kind = "global", set = new { index = 0 } }));
@@ -648,27 +647,27 @@ public class LevelDataCommandTests
         yield return (FlipMapsCommandIds.AddRoom, Done, (_, _) => Json(new { room = 1, group = 1 }));
         yield return (FlipMapsCommandIds.RemoveRoom, Done, (_, _) => Json(new { room = FixtureLevel.FlippedSlot }));
         yield return (FlipMapsCommandIds.SetGroup, Done, (_, _) => Json(new { room = 0, group = 3 }));
-        yield return (CamerasCommandIds.EditCamera, Done, (editor, handles) => Json(new { camera = Target(editor, handles.Camera), mode = "default", moveTimer = 2 }));
+        yield return (CamerasCommandIds.EditCamera, Done, (workspace, handles) => Json(new { camera = Target(workspace, handles.Camera), mode = "default", moveTimer = 2 }));
         yield return (CamerasCommandIds.ListFlybys, Done, (_, _) => "{}");
         yield return (CamerasCommandIds.AddFlyby, Done, (_, _) => Json(new { room = 0, x = 4, z = 4, sequence = 2 }));
-        yield return (CamerasCommandIds.EditFlyby, Done, (editor, handles) => Json(new { camera = Target(editor, handles.FlybyFirst), fov = 60, setFlags = new[] { 2 } }));
-        yield return (CamerasCommandIds.EditSink, Done, (editor, handles) => Json(new { sink = Target(editor, handles.Sink), strength = 10 }));
+        yield return (CamerasCommandIds.EditFlyby, Done, (workspace, handles) => Json(new { camera = Target(workspace, handles.FlybyFirst), fov = 60, setFlags = new[] { 2 } }));
+        yield return (CamerasCommandIds.EditSink, Done, (workspace, handles) => Json(new { sink = Target(workspace, handles.Sink), strength = 10 }));
         yield return (ImportedGeometryCommandIds.List, Done, (_, _) => "{}");
         yield return (ImportedGeometryCommandIds.Load, Done, (_, _) => Json(new { path = ModelFile, scale = 1 }));
-        yield return (ImportedGeometryCommandIds.Remove, Done, (editor, _) => Json(new { index = 0, fingerprint = ModelsFingerprint(editor) }));
+        yield return (ImportedGeometryCommandIds.Remove, Done, (workspace, _) => Json(new { index = 0, fingerprint = ModelsFingerprint(workspace) }));
         yield return (ImportedGeometryCommandIds.Add, Done, (_, _) => Json(new { room = 0, x = 4, z = 4, model = new { index = 0 } }));
-        yield return (ImportedGeometryCommandIds.Edit, Done, (editor, handles) => Json(new { geometry = Target(editor, handles.Imported!), scale = 2, hidden = true }));
+        yield return (ImportedGeometryCommandIds.Edit, Done, (workspace, handles) => Json(new { geometry = Target(workspace, handles.Imported!), scale = 2, hidden = true }));
         yield return (LevelSetupCommandIds.Get, Done, (_, _) => null);
         yield return (LevelSetupCommandIds.Edit, Done, (_, _) => Json(new { fastMode = true, texturePadding = 16 }));
         yield return (LevelSetupCommandIds.AddWads, Done, (_, _) => Json(new { paths = new[] { WadFile } }));
-        yield return (LevelSetupCommandIds.RemoveWad, Done, (editor, _) => WithFile(editor, static settings =>
+        yield return (LevelSetupCommandIds.RemoveWad, Done, (workspace, _) => WithFile(workspace, static settings =>
         {
             settings.Wads.Add(new ReferencedWad(settings, WadFile));
 
             return settings.Wads.Count - 1;
         }));
         yield return (LevelSetupCommandIds.AddSoundCatalog, Done, (_, _) => Json(new { path = CatalogFile }));
-        yield return (LevelSetupCommandIds.RemoveSoundCatalog, Done, (editor, _) => WithFile(editor, static settings =>
+        yield return (LevelSetupCommandIds.RemoveSoundCatalog, Done, (workspace, _) => WithFile(workspace, static settings =>
         {
             settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, CatalogFile));
 
@@ -678,7 +677,7 @@ public class LevelDataCommandTests
         yield return (LevelSetupCommandIds.ReloadResources, Done, (_, _) => Json(new { kinds = new[] { "wads", "soundCatalogs", "textures" } }));
 
         // Bad input and refusals: nothing is shown.
-        yield return (VolumesCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), diameter = 512 }));
+        yield return (VolumesCommandIds.Edit, CommandRunOutcome.InvalidArguments, (workspace, handles) => Json(new { volume = Target(workspace, handles.BoxVolume!), diameter = 512 }));
         yield return (FlipMapsCommandIds.AddRoom, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, group = 1 }));
         yield return (LevelSetupCommandIds.RemoveWad, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
         yield return (ImportedGeometryCommandIds.Remove, CommandRunOutcome.Unavailable, (_, _) => Json(new { index = 0, fingerprint = "0000000000000000" }));
@@ -687,23 +686,23 @@ public class LevelDataCommandTests
     private static IEnumerable<(string Name, Func<DataRig, (string Id, string? Arguments)> Build)> UndoCases()
     {
         yield return ("add trigger", static rig => (TriggersCommandIds.Add, Json(new { room = 0, area = new { x0 = 1, z0 = 5, x1 = 2, z1 = 5 }, type = "trigger", targetType = "flipEffect", target = new { number = 5 } })));
-        yield return ("edit trigger", static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 }, codeBits = 31 })));
+        yield return ("edit trigger", static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, rig.Handles.SwitchTrigger), area = new { x0 = 1, z0 = 6, x1 = 1, z1 = 6 }, codeBits = 31 })));
         yield return ("add volume", static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "sphere", diameter = 2048 })));
-        yield return ("edit volume", static rig => (VolumesCommandIds.Edit, Json(new { volume = Target(rig.Editor, rig.Handles.BoxVolume!), size = new { x = 2048, y = 256, z = 512 }, clearEventSet = true })));
+        yield return ("edit volume", static rig => (VolumesCommandIds.Edit, Json(new { volume = Target(rig.Workspace, rig.Handles.BoxVolume!), size = new { x = 2048, y = 256, z = 512 }, clearEventSet = true })));
         yield return ("add event set", static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Doors", activators = new[] { "npcs" }, events = new[] { new { type = "onVolumeEnter", function = "OpenDoors" } } })));
         yield return ("rename event set", static rig => (VolumesCommandIds.EditEventSet, Json(new { kind = "volume", set = new { name = "Trap events" }, name = "Traps" })));
         yield return ("remove event set", static rig => (VolumesCommandIds.RemoveEventSet, Json(new { kind = "volume", set = new { index = 0 } })));
         yield return ("add flip room", static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 1 })));
         yield return ("remove flip room", static rig => (FlipMapsCommandIds.RemoveRoom, Json(new { room = 0 })));
         yield return ("set flip group", static rig => (FlipMapsCommandIds.SetGroup, Json(new { room = FixtureLevel.FlippedSlot, group = 3 })));
-        yield return ("edit camera", static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "default", moveTimer = 2 })));
+        yield return ("edit camera", static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Workspace, rig.Handles.Camera), mode = "default", moveTimer = 2 })));
         yield return ("insert flyby", static rig => (CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 1, number = 0 })));
-        yield return ("edit flyby", static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybySecond), number = 5, flags = 3, depthOfField = new { mode = "front", distance = 2048, range = 512, strength = 0.5 } })));
-        yield return ("edit sink", static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 32 })));
+        yield return ("edit flyby", static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Workspace, rig.Handles.FlybySecond), number = 5, flags = 3, depthOfField = new { mode = "front", distance = 2048, range = 512, strength = 0.5 } })));
+        yield return ("edit sink", static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Workspace, rig.Handles.Sink), strength = 32 })));
         yield return ("load model", static rig => (ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })));
-        yield return ("remove model", static rig => (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = ModelsFingerprint(rig.Editor) })));
+        yield return ("remove model", static rig => (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = ModelsFingerprint(rig.Workspace) })));
         yield return ("add imported geometry", static rig => (ImportedGeometryCommandIds.Add, Json(new { room = 0, x = 4, z = 4, model = new { name = "Crate" }, height = 256, rotationY = 90 })));
-        yield return ("edit imported geometry", static rig => (ImportedGeometryCommandIds.Edit, Json(new { geometry = Target(rig.Editor, rig.Handles.Imported!), color = new { r = 0.5, g = 0.5, b = 1 }, lightingModel = "noLighting" })));
+        yield return ("edit imported geometry", static rig => (ImportedGeometryCommandIds.Edit, Json(new { geometry = Target(rig.Workspace, rig.Handles.Imported!), color = new { r = 0.5, g = 0.5, b = 1 }, lightingModel = "noLighting" })));
         yield return ("edit level settings", static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, texturePadding = 16, selectSounds = new[] { 9 }, deselectSounds = new[] { 3 } })));
         yield return ("add wad", static rig => (LevelSetupCommandIds.AddWads, Json(new { paths = new[] { WadFile } })));
         yield return ("add sound catalog", static rig => (LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile, selectAllSounds = true })));
@@ -719,8 +718,8 @@ public class LevelDataCommandTests
         yield return ("a volume in TR2", Tr2, Refused, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "box" })));
         yield return ("an event set in TR2", Tr2, Refused, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Set" })));
         yield return ("a flyby camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.AddFlyby, Json(new { room = 0, x = 4, z = 4, sequence = 0 })));
-        yield return ("a locked camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), mode = "locked" })));
-        yield return ("a glide out outside TRNG", Ten, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Editor, rig.Handles.Camera), glideOut = true })));
+        yield return ("a locked camera in TR2", Tr2, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Workspace, rig.Handles.Camera), mode = "locked" })));
+        yield return ("a glide out outside TRNG", Ten, Refused, static rig => (CamerasCommandIds.EditCamera, Json(new { camera = Target(rig.Workspace, rig.Handles.Camera), glideOut = true })));
         yield return ("a flip group above 14 in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 20 })));
         yield return ("a second flip group in TR2", Tr2, Invalid, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = 1, group = 1 })));
         yield return ("a second flip room", Ten, Refused, static rig => (FlipMapsCommandIds.AddRoom, Json(new { room = FixtureLevel.FlippedSlot, group = 1 })));
@@ -729,14 +728,14 @@ public class LevelDataCommandTests
         yield return ("a sphere too large", Ten, Invalid, static rig => (VolumesCommandIds.Add, Json(new { room = 0, x = 4, z = 6, shape = "sphere", diameter = 20000 })));
         yield return ("an event set name taken", Ten, Invalid, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "volume", name = "Trap events" })));
         yield return ("a volume event in a global set", Ten, Invalid, static rig => (VolumesCommandIds.AddEventSet, Json(new { kind = "global", name = "Set", events = new[] { new { type = "onVolumeEnter", function = "F" } } })));
-        yield return ("a sink strength of 0", Ten, Invalid, static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Editor, rig.Handles.Sink), strength = 0 })));
-        yield return ("a flyby number above 255", Ten, Invalid, static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Editor, rig.Handles.FlybyFirst), number = 256 })));
-        yield return ("a one shot volume event", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), oneShot = true })));
-        yield return ("an unknown event set", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Editor, rig.Handles.StringTrigger), target = new { text = "No such set" } })));
+        yield return ("a sink strength of 0", Ten, Invalid, static rig => (CamerasCommandIds.EditSink, Json(new { sink = Target(rig.Workspace, rig.Handles.Sink), strength = 0 })));
+        yield return ("a flyby number above 255", Ten, Invalid, static rig => (CamerasCommandIds.EditFlyby, Json(new { camera = Target(rig.Workspace, rig.Handles.FlybyFirst), number = 256 })));
+        yield return ("a one shot volume event", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, rig.Handles.StringTrigger), oneShot = true })));
+        yield return ("an unknown event set", Ten, Invalid, static rig => (TriggersCommandIds.Edit, Json(new { trigger = Target(rig.Workspace, rig.Handles.StringTrigger), target = new { text = "No such set" } })));
         yield return ("an option that Tomb Engine does not use", Ten, Refused, static rig => (LevelSetupCommandIds.Edit, Json(new { fastMode = true, quickStart = true })));
         yield return ("a model removed with a stale fingerprint", Ten, Refused, static rig =>
         {
-            string fingerprint = ModelsFingerprint(rig.Editor);
+            string fingerprint = ModelsFingerprint(rig.Workspace);
 
             rig.Run(ImportedGeometryCommandIds.Load, Json(new { path = ModelFile })).AssertCompleted();
 
@@ -782,14 +781,14 @@ public class LevelDataCommandTests
     }
 
     // The fingerprint of the models of the level, which importedGeometry.remove checks.
-    private static string ModelsFingerprint(Editor editor)
-        => editor.Service<IImportedGeometryServices>().List(new ImportedGeometryListArguments()).Fingerprint;
+    private static string ModelsFingerprint(Workspace workspace)
+        => workspace.Get<IImportedGeometryServices>().List(new ImportedGeometryListArguments()).Fingerprint;
 
     // Adds a wad or a catalog to the level of a run and gives the arguments of its removal: its index with the fingerprint of the settings.
-    private static string WithFile(Editor editor, Func<LevelSettings, int> add)
+    private static string WithFile(Workspace workspace, Func<LevelSettings, int> add)
     {
-        int index = add(editor.Level.Settings);
-        string fingerprint = editor.Service<ILevelSetupServices>().Get().Fingerprint;
+        int index = add(workspace.Level.Settings);
+        string fingerprint = workspace.Get<ILevelSetupServices>().Get().Fingerprint;
 
         return Json(new { index, fingerprint });
     }
@@ -806,9 +805,9 @@ public class LevelDataCommandTests
     private static string Json(object value)
         => JsonSerializer.Serialize(value, s_json);
 
-    private static object Target(Editor editor, ObjectInstance instance)
+    private static object Target(Workspace workspace, ObjectInstance instance)
     {
-        ObjectResult described = editor.Service<ObjectLookup>().Describe(instance);
+        ObjectResult described = workspace.Get<ObjectLookup>().Describe(instance);
 
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }
@@ -822,11 +821,11 @@ public class LevelDataCommandTests
 
                 NgCatalogLoader.EnsureLoaded();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+                (Workspace workspace, FixtureHandles handles) = FixtureWorkspace.Create(kind);
 
                 try
                 {
-                    using var rig = new DataRig(editor, handles);
+                    using var rig = new DataRig(workspace, handles);
 
                     body(rig);
 
@@ -834,28 +833,28 @@ public class LevelDataCommandTests
                 }
                 finally
                 {
-                    editor.Dispose();
+                    workspace.Dispose();
                 }
             });
 
-    /// <summary>An editor over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
+    /// <summary>A workspace over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
     private sealed class DataRig : IDisposable
     {
         private readonly GroupHostRig _rig;
 
-        public DataRig(Editor editor, FixtureHandles handles)
+        public DataRig(Workspace workspace, FixtureHandles handles)
         {
-            Editor = editor;
+            Workspace = workspace;
             Handles = handles;
-            _rig = GroupHostRig.Create(editor);
+            _rig = GroupHostRig.Create(workspace);
         }
 
-        public Editor Editor { get; }
+        public Workspace Workspace { get; }
 
         public FixtureHandles Handles { get; }
 
         public int UndoSteps
-            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            => Workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         public CommandRunResult Run(string id, string? argumentsJson = null)
             => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
@@ -864,7 +863,7 @@ public class LevelDataCommandTests
             => _rig.Run(id, argumentsJson);
 
         public string Dump()
-            => LevelTextDump.Create(Editor.Level, LevelDumpOptions.WithoutUiState);
+            => LevelTextDump.Create(Workspace.Level, LevelDumpOptions.WithoutUiState);
 
         public void Dispose()
             => _rig.Dispose();

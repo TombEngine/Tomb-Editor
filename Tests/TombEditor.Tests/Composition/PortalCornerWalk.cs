@@ -7,6 +7,7 @@ using System.Text.Json;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -16,10 +17,10 @@ namespace TombEditor.Tests.Composition;
 /// <summary>
 /// One random run of the commands that shape rooms (<see cref="PortalCornerTests"/>). It keeps where each corner of the ground has to stand by what each command says it does, and compares.
 /// </summary>
-/// <param name="editor">The editor of the level.</param>
+/// <param name="workspace">The workspace of the level.</param>
 /// <param name="rig">Runs the commands.</param>
 /// <param name="random">Chooses the commands and their arguments.</param>
-internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random random)
+internal sealed class PortalCornerWalk(Workspace workspace, GroupHostRig rig, Random random)
 {
     // The rooms of the runs lie apart from the rooms of the fixture.
     private const int Start = 60;
@@ -34,7 +35,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     private Dictionary<VectorInt2, Ground> _expected = [];
 
     private IReadOnlyList<Room> Rooms
-        => [.. editor.Level.ExistingRooms.Where(static room => room.SectorPos.X >= Start - 20)];
+        => [.. workspace.Level.ExistingRooms.Where(static room => room.SectorPos.X >= Start - 20)];
 
     /// <summary>Runs commands one after the other and compares the ground after each.</summary>
     /// <param name="steps">The number of commands.</param>
@@ -168,7 +169,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     }
 
     private int UndoSteps
-        => editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        => workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
     private bool Command(string id, object arguments)
     {
@@ -181,7 +182,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     }
 
     private int Slot(Room room)
-        => Array.IndexOf(editor.Level.Rooms, room);
+        => Array.IndexOf(workspace.Level.Rooms, room);
 
     private Room Any()
         => Rooms[random.Next(Rooms.Count)];
@@ -543,7 +544,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
             return;
 
         _log.Add($"delete the {portal.Direction} portal of room {Slot(portal.Room)}");
-        portal.Room.RemoveObject(editor.Level, portal);
+        portal.Room.RemoveObject(workspace.Level, portal);
     }
 
     // The commands that work on the area only: the ground beside it stays.

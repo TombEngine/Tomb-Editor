@@ -20,7 +20,7 @@ internal static class ViewportRig
     /// <param name="editObject">Opens the window of an object, or <see langword="null"/> for nothing.</param>
     /// <returns>The view, which the test ends.</returns>
     public static LevelPanel CreatePanel(SurfaceRig rig, Action<ObjectInstance, IWindowOwner?>? editObject = null)
-        => TestPanels.Of(rig.Editor, new Windows(rig.Provider.GetRequiredService<ILevelSessionHost>(), editObject)).CreateViewport();
+        => TestPanels.Of(rig.Workspace, new Windows(rig.Provider.GetRequiredService<ILevelSessionHost>(), editObject)).CreateViewport();
 
     /// <summary>Shows a view in a window beside the screen.</summary>
     /// <param name="panel">The view.</param>

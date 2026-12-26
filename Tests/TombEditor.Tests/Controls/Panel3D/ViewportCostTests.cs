@@ -2,14 +2,14 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using TestSupport;
-using TombEditor.Rooms;
+using TombEditor.Navigation;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -93,7 +93,7 @@ public sealed class ViewportCostTests
 
     private sealed class MeasuredView
     {
-        private readonly Editor _editor;
+        private readonly Workspace _workspace;
         private readonly LevelPanel _panel;
         private readonly FixtureHandles _handles;
 
@@ -101,7 +101,7 @@ public sealed class ViewportCostTests
 
         public MeasuredView(SurfaceRig rig, LevelPanel panel)
         {
-            (_editor, _panel, _handles) = (rig.Editor, panel, rig.Handles);
+            (_workspace, _panel, _handles) = (rig.Workspace, panel, rig.Handles);
 
             var draw = (Action<ICommandList>)s_draw.GetValue(panel)!;
 
@@ -114,12 +114,12 @@ public sealed class ViewportCostTests
 
         public IEnumerable<Cost> MeasureAll()
         {
-            _editor.Settings.SetAsync(ViewportSettings.CursorWarping, false).Wait();
-            _editor.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, Level.SectorSizeUnit * 0.5f).Wait();
-            _editor.Settings.SetAsync(UiStateSettings.ObjectBrushRandomizeRotation, false).Wait();
-            _editor.Settings.SetAsync(UiStateSettings.ObjectBrushRandomizeScale, false).Wait();
-            _editor.SelectRoom(_handles.Hall);
-            _editor.SelectedObject = null;
+            _workspace.Settings.SetAsync(ViewportSettings.CursorWarping, false).Wait();
+            _workspace.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, Level.SectorSizeUnit * 0.5f).Wait();
+            _workspace.Settings.SetAsync(UiStateSettings.ObjectBrushRandomizeRotation, false).Wait();
+            _workspace.Settings.SetAsync(UiStateSettings.ObjectBrushRandomizeScale, false).Wait();
+            _workspace.Get<RoomNavigation>().SelectRoom(_handles.Hall);
+            _workspace.Selection.SelectObject(null);
             _panel.ShowAllRooms = false;
             _panel.ShowPortals = false;
             LookFromAbove();
@@ -136,7 +136,7 @@ public sealed class ViewportCostTests
             Send(LeftUp, 0, At(7, 7));
 
             Use(EditorMode.Geometry, EditorToolType.Ramp);
-            _editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8), Arrow = ArrowType.EdgeN };
+            _workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8), Arrow = ArrowType.EdgeN });
             yield return Measure("drag of a ramp", LeftDown, LeftUp, 1, At(6, 7) - (30 << 16), At(6, 7) - (60 << 16), allThreads: true);
 
             Use(EditorMode.Geometry, EditorToolType.Selection);
@@ -144,11 +144,11 @@ public sealed class ViewportCostTests
             LookFromAbove();
 
             Use(EditorMode.FaceEdit, EditorToolType.Brush);
-            _editor.SelectedTexture = new TextureArea { Texture = _handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) };
+            _workspace.Picks.SelectTexture(new TextureArea { Texture = _handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) });
             yield return Measure("texture stroke", LeftDown, LeftUp, 1, At(6, 6), At(7, 7));
 
             Use(EditorMode.ObjectPlacement, EditorToolType.Pencil);
-            _editor.ChosenItems = [new WadStatic(new WadStaticId(3))];
+            _workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
             yield return Measure("hover of the object brush", 0, 0, 0, At(6, 6), At(7, 7));
             yield return Measure("brush stroke", LeftDown, LeftUp, 1, At(6, 6), At(7, 7));
 
@@ -156,12 +156,12 @@ public sealed class ViewportCostTests
 
             var sink = new SinkInstance { Position = new Vector3(5.5f, 0.5f, 5.5f) * Level.SectorSizeUnit };
 
-            _handles.Hall.AddObject(_editor.Level, sink);
-            _editor.SelectedObject = sink;
+            _handles.Hall.AddObject(_workspace.Level, sink);
+            _workspace.Selection.SelectObject(sink);
             _panel.Camera = new ArcBallCamera(sink.WorldPosition, 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10.0f, 100000.0f, 1.0f);
             _panel.UpdateDisplayedCamera();
 
-            nint tip = At(sink.WorldPosition + Vector3.UnitX * _editor.Settings.Get(GizmoSettings.Size) * 1.13f);
+            nint tip = At(sink.WorldPosition + Vector3.UnitX * _workspace.Settings.Get(GizmoSettings.Size) * 1.13f);
 
             Send(MouseMove, 0, tip);
             yield return Measure("object drag", LeftDown, LeftUp, 1, tip + 40, tip + 60, start: tip,
@@ -226,15 +226,15 @@ public sealed class ViewportCostTests
 
         private void Restore()
         {
-            while (_editor.UndoManager.UndoPossible)
-                _editor.UndoManager.Undo();
+            while (_workspace.Undo.UndoPossible)
+                _workspace.Undo.Undo();
         }
 
         private void Use(EditorMode mode, EditorToolType tool)
         {
-            _editor.Mode = mode;
-            _editor.Tool = new EditorTool { Tool = tool };
-            _editor.SelectedSectors = SectorSelection.None;
+            _workspace.Modes.SwitchMode(mode);
+            _workspace.Modes.SelectTool(new EditorTool { Tool = tool });
+            _workspace.Selection.SelectSectors(SectorSelection.None);
         }
 
         private void LookFromAbove()

@@ -1,7 +1,6 @@
 using System.Numerics;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -19,14 +18,14 @@ public sealed class GizmoUndoTests
     [TestMethod]
     public void ADrag_IsOneStep_AndAClickIsNone()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
 
-        _ = editor.SelectedRoom.AddObject(editor.Level, light);
-        editor.SelectedObject = light;
+        _ = workspace.Room.AddObject(workspace.Level, light);
+        workspace.Selection.SelectObject(light);
 
-        var view = Panel3DSettings.Read(editor.Settings);
-        var gizmo = editor.MakePanel<Gizmo>(() => view);
+        var view = Panel3DSettings.Read(workspace.Settings);
+        var gizmo = workspace.MakePanel<Gizmo>(() => view);
         Vector3 start = light.Position;
         Vector3 origin = light.Position + light.Room.WorldPos;
         PickingResultGizmo cone = Pick(gizmo, origin, view.GizmoSize);
@@ -34,7 +33,7 @@ public sealed class GizmoUndoTests
         gizmo.BeginDrag(cone);
         gizmo.MouseUp();
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "A click moves nothing.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "A click moves nothing.");
 
         gizmo.BeginDrag(cone);
 
@@ -47,12 +46,12 @@ public sealed class GizmoUndoTests
 
         Assert.AreNotEqual(start.X, end.X);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(start, light.Position);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(end, light.Position);
     }

@@ -83,7 +83,7 @@ public class UndoRoundTripTests
     {
         Assert.AreEqual(0, execution.RefusedWindows.Length, "The command tried to open a window: " + string.Join("; ", execution.RefusedWindows));
 
-        EditorUndoManager undo = execution.Editor.UndoManager;
+        EditorUndoManager undo = execution.Workspace.Undo;
         LevelDumpOptions options = LevelDumpOptions.WithoutUiState;
         string fixture = execution.DumpBeforeWithoutUiState;
         string afterCommand = execution.DumpAfterWithoutUiState;

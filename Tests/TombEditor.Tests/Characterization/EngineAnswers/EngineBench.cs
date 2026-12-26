@@ -9,14 +9,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Trigger;
+using TombEditor.Navigation;
+using TombEditor.Notifications;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
-using TombLib.Services;
-using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -26,20 +25,19 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Tests.Characterization.EngineAnswers;
 
 /// <summary>
-/// One editor for the engine answers: <see cref="Open"/> puts the fixture level of an engine into it, and the commands, the windows and the messages of the editor are asked on that level. It keeps
+/// One workspace for the engine answers: <see cref="Open"/> puts the fixture level of an engine into it, and the commands, the windows and the messages of the editor are asked on that level. It keeps
 /// what the editor said and which dialog it tried to open, and gives the texts of the view models as their keys.
 /// </summary>
-/// <remarks>Used on one single-threaded apartment thread at a time, and disposed before the next test: the services and <see cref="Editor.Instance"/> belong to the process.</remarks>
+/// <remarks>Used on one single-threaded apartment thread at a time, and disposed before the next test: the services of <see cref="ServiceLocator"/> belong to the process.</remarks>
 internal sealed partial class EngineBench : IDisposable
 {
-    private readonly Editor? _previousEditor = Editor.Instance;
     private readonly IServiceProvider? _previousServices = ServiceLocator.Current;
     private readonly ISettings _settings = TestSettings.Quiet();
     private readonly GroupHostRig _rig;
     private readonly List<string> _said = [];
     private readonly List<string> _opened = [];
 
-    /// <summary>Creates the bench, with the fixture level of TombEngine in the editor.</summary>
+    /// <summary>Creates the bench, with the fixture level of TombEngine open.</summary>
     public EngineBench()
     {
         if (AppLocalization.Instance.LanguageTag is null)
@@ -76,28 +74,28 @@ internal sealed partial class EngineBench : IDisposable
         (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel(TRVersion.Game.TombEngine);
 
         Handles = handles;
-        Editor = new Editor(new ImmediateSynchronizationContext(), _settings, level);
+        Workspace = new Workspace(_settings, level);
 
-        Editor.EditorEventRaised += message =>
+        Workspace.Hear(message =>
         {
-            if (message is Editor.MessageEvent said)
-                _said.Add(said.Message);
-        };
+            if (message is NotificationPostedMessage said)
+                _said.Add(said.Text);
+        });
 
-        _rig = GroupHostRig.Create(Editor);
+        _rig = GroupHostRig.Create(Workspace);
     }
 
-    /// <summary>Gets the editor.</summary>
-    public Editor Editor { get; }
+    /// <summary>Gets the workspace.</summary>
+    public Workspace Workspace { get; }
 
     /// <summary>Gets the objects of the fixture level that is open.</summary>
     public FixtureHandles Handles { get; private set; }
 
     /// <summary>Gets the level that is open.</summary>
-    public Level Level => Editor.Level;
+    public Level Level => Workspace.Level;
 
     /// <summary>Gets the settings of the level that is open.</summary>
-    public LevelSettings LevelSettings => Editor.Level.Settings;
+    public LevelSettings LevelSettings => Workspace.Level.Settings;
 
     /// <summary>Gets the services of the command host.</summary>
     public IServiceProvider Services => _rig.Services;
@@ -124,10 +122,10 @@ internal sealed partial class EngineBench : IDisposable
 
         change?.Invoke(level.Settings);
         Handles = handles;
-        Editor.HasUnsavedChanges = false;
-        Editor.Level = level;
-        Editor.SelectRoom(handles.Hall);
-        Editor.SelectedObject = null;
+        Workspace.Document.MarkSaved();
+        Workspace.Open(level);
+        Workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
+        Workspace.Selection.SelectObject(null);
         PickerStart = null;
         PickedColor = null;
         TriggerWindow = null;
@@ -141,7 +139,7 @@ internal sealed partial class EngineBench : IDisposable
     /// <returns>The bench.</returns>
     public EngineBench Open(Level level)
     {
-        Editor.Level = level;
+        Workspace.Open(level);
         Forget();
 
         return this;
@@ -253,8 +251,7 @@ internal sealed partial class EngineBench : IDisposable
     public void Dispose()
     {
         _rig.Dispose();
-        Editor.Dispose();
-        Editor.Instance = _previousEditor!;
+        Workspace.Dispose();
 
         if (_previousServices is not null)
             ServiceLocator.Configure(_previousServices);

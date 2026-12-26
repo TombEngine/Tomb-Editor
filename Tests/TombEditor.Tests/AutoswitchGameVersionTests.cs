@@ -1,6 +1,7 @@
 using TestSupport;
 using TombEditor.LevelResources;
-using TombEditor.Tests.Undo;
+using TombEditor.Notifications;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -13,61 +14,60 @@ public class AutoswitchGameVersionTests
     [TestMethod]
     public void NoWadsInTheSettingsAndNoWadsPassedChangesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
-        var events = new EditorEventLog();
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
 
-        editor.EditorEventRaised += events.Add;
+        var events = new MessageLog(workspace);
 
-        bool switched = editor.Service<LevelWadFiles>().MatchGameVersion(settings);
+        bool switched = workspace.Get<LevelWadFiles>().MatchGameVersion(settings);
 
         Assert.IsFalse(switched);
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
-        Assert.IsFalse(events.OfType<Editor.MessageEvent>().Any());
+        Assert.IsFalse(events.OfType<NotificationPostedMessage>().Any());
     }
 
     [TestMethod]
     public void NoWadsInTheSettingsAndAnEmptyListPassedChangesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
 
-        Assert.IsFalse(editor.Service<LevelWadFiles>().MatchGameVersion(settings, []));
+        Assert.IsFalse(workspace.Get<LevelWadFiles>().MatchGameVersion(settings, []));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
     [TestMethod]
     public void WadOfAnotherGameVersionInTheSettingsSwitchesTheVersion()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
 
         settings.Wads.Add(CreateWad(TRVersion.Game.TR3));
 
-        Assert.IsTrue(editor.Service<LevelWadFiles>().MatchGameVersion(settings));
+        Assert.IsTrue(workspace.Get<LevelWadFiles>().MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TR3, settings.GameVersion);
     }
 
     [TestMethod]
     public void IncomingWadOfAnotherGameVersionSwitchesTheVersion()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
         var incoming = new Wad2 { GameVersion = TRVersion.Game.TR2 };
 
-        Assert.IsTrue(editor.Service<LevelWadFiles>().MatchGameVersion(settings, [incoming]));
+        Assert.IsTrue(workspace.Get<LevelWadFiles>().MatchGameVersion(settings, [incoming]));
         Assert.AreEqual(TRVersion.Game.TR2, settings.GameVersion);
     }
 
     [TestMethod]
     public void WadOfTheSameGameVersionChangesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
 
         settings.Wads.Add(CreateWad(TRVersion.Game.TombEngine));
 
-        Assert.IsFalse(editor.Service<LevelWadFiles>().MatchGameVersion(settings));
+        Assert.IsFalse(workspace.Get<LevelWadFiles>().MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
@@ -77,13 +77,13 @@ public class AutoswitchGameVersionTests
     [DataRow(-1)]
     public void WadOfANumberThatNamesNoEngineChangesNothing(int number)
     {
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TombEngine);
-        var settings = editor.Level.Settings;
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var settings = workspace.Level.Settings;
         string output = settings.GameLevelFilePath;
 
         settings.Wads.Add(CreateWad((TRVersion.Game)number));
 
-        Assert.IsFalse(editor.Service<LevelWadFiles>().MatchGameVersion(settings));
+        Assert.IsFalse(workspace.Get<LevelWadFiles>().MatchGameVersion(settings));
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
         Assert.AreEqual(output, settings.GameLevelFilePath);
     }

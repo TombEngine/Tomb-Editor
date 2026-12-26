@@ -7,6 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Composition;
@@ -46,14 +47,14 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheSummaryCountsTheRoomsAndTheObjectsOfTheLevel_AndNamesItsEngine()
     {
-        (LevelSummaryResult summary, int objects, LevelSummaryResult afterChange) = WithFixture(static editor =>
+        (LevelSummaryResult summary, int objects, LevelSummaryResult afterChange) = WithFixture(static workspace =>
         {
-            LevelSummaryResult first = Run<LevelSummaryResult>(editor, LevelInfoCommandIds.Summary, null);
-            int count = editor.Level.ExistingRooms.Sum(static room => ObjectList.Of(room).Count);
+            LevelSummaryResult first = Run<LevelSummaryResult>(workspace, LevelInfoCommandIds.Summary, null);
+            int count = workspace.Level.ExistingRooms.Sum(static room => ObjectList.Of(room).Count);
 
-            editor.Level.Settings.DefaultAmbientLight = new Vector3(0.5f, 0.5f, 0.5f);
+            workspace.Level.Settings.DefaultAmbientLight = new Vector3(0.5f, 0.5f, 0.5f);
 
-            return (first, count, Run<LevelSummaryResult>(editor, LevelInfoCommandIds.Summary, null));
+            return (first, count, Run<LevelSummaryResult>(workspace, LevelInfoCommandIds.Summary, null));
         });
 
         Assert.AreEqual(TRVersion.Game.TombEngine, summary.Engine);
@@ -72,14 +73,14 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheTriggersOfARoomNameTheirTargetsByAddresses_ThatObjectsGetResolvesToTheTargetInFull()
     {
-        (TriggerListResult triggers, ObjectDetailsResult door, string annexFingerprint) = WithFixture(static editor =>
+        (TriggerListResult triggers, ObjectDetailsResult door, string annexFingerprint) = WithFixture(static workspace =>
         {
-            TriggerListResult list = Run<TriggerListResult>(editor, LevelInfoCommandIds.ListTriggers, "{\"room\": 0}");
+            TriggerListResult list = Run<TriggerListResult>(workspace, LevelInfoCommandIds.ListTriggers, "{\"room\": 0}");
             TriggerParameter target = list.Triggers.Single(static entry => entry.Trigger.Type == TriggerType.Switch).Trigger.Target!;
             string json = "{\"target\": {\"room\": " + target.Object!.Room + ", \"index\": " + target.Object.Index + ", \"fingerprint\": \"" + target.Fingerprint + "\"}}";
-            ObjectListResult annex = Run<ObjectListResult>(editor, ObjectsCommandIds.List, "{\"room\": " + FixtureLevel.AnnexSlot + "}");
+            ObjectListResult annex = Run<ObjectListResult>(workspace, ObjectsCommandIds.List, "{\"room\": " + FixtureLevel.AnnexSlot + "}");
 
-            return (list, Run<ObjectDetailsResult>(editor, ObjectsCommandIds.Get, json), annex.Fingerprint);
+            return (list, Run<ObjectDetailsResult>(workspace, ObjectsCommandIds.Get, json), annex.Fingerprint);
         });
 
         Assert.IsTrue(triggers.Triggers.All(static entry => entry.Object.Room == FixtureLevel.HallSlot && entry.Object.Kind == "trigger"));
@@ -116,19 +117,19 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void ObjectsGetRefusesAStaleAddress_AndItsStateFingerprintFollowsAChangeThatKeepsTheListFingerprint()
     {
-        (CommandRunResult stale, ObjectDetailsResult before, ObjectDetailsResult after) = WithFixture(static editor =>
+        (CommandRunResult stale, ObjectDetailsResult before, ObjectDetailsResult after) = WithFixture(static workspace =>
         {
-            ObjectListResult list = Run<ObjectListResult>(editor, ObjectsCommandIds.List, "{\"room\": 0}");
+            ObjectListResult list = Run<ObjectListResult>(workspace, ObjectsCommandIds.List, "{\"room\": 0}");
             string address = "{\"target\": {\"room\": 0, \"index\": 0, \"fingerprint\": \"" + list.Fingerprint + "\"}}";
-            ObjectDetailsResult first = Run<ObjectDetailsResult>(editor, ObjectsCommandIds.Get, address);
+            ObjectDetailsResult first = Run<ObjectDetailsResult>(workspace, ObjectsCommandIds.Get, address);
 
-            ((MoveableInstance)editor.Level.Rooms[FixtureLevel.HallSlot]!.Objects[0]).Ocb = 9;
+            ((MoveableInstance)workspace.Level.Rooms[FixtureLevel.HallSlot]!.Objects[0]).Ocb = 9;
 
-            ObjectDetailsResult second = Run<ObjectDetailsResult>(editor, ObjectsCommandIds.Get, address);
+            ObjectDetailsResult second = Run<ObjectDetailsResult>(workspace, ObjectsCommandIds.Get, address);
 
-            HostRuns.RunToCompletion(editor, ObjectsCommandIds.Add, "{\"room\": 0, \"x\": 2, \"z\": 5, \"kind\": \"sink\"}");
+            HostRuns.RunToCompletion(workspace, ObjectsCommandIds.Add, "{\"room\": 0, \"x\": 2, \"z\": 5, \"kind\": \"sink\"}");
 
-            return (HostRuns.Run(editor, ObjectsCommandIds.Get, address, asAgent: true), first, second);
+            return (HostRuns.Run(workspace, ObjectsCommandIds.Get, address, asAgent: true), first, second);
         });
 
         Assert.AreEqual(before.Fingerprint, after.Fingerprint, "The OCB is no part of the identity of the object list.");
@@ -140,10 +141,10 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void ThePortalsOfTheLevelAreListedFromBothSides_AndARoomFilterListsOneRoom()
     {
-        (PortalListResult all, PortalListResult annex, CommandRunResult missing) = WithFixture(static editor => (
-            Run<PortalListResult>(editor, LevelInfoCommandIds.ListPortals, "{}"),
-            Run<PortalListResult>(editor, LevelInfoCommandIds.ListPortals, "{\"room\": 1}"),
-            HostRuns.Run(editor, LevelInfoCommandIds.ListPortals, "{\"room\": 9}", asAgent: true)));
+        (PortalListResult all, PortalListResult annex, CommandRunResult missing) = WithFixture(static workspace => (
+            Run<PortalListResult>(workspace, LevelInfoCommandIds.ListPortals, "{}"),
+            Run<PortalListResult>(workspace, LevelInfoCommandIds.ListPortals, "{\"room\": 1}"),
+            HostRuns.Run(workspace, LevelInfoCommandIds.ListPortals, "{\"room\": 9}", asAgent: true)));
 
         CollectionAssert.AreEqual(all.Portals.Select(static portal => portal.Object.Room).Order().ToArray(), all.Portals.Select(static portal => portal.Object.Room).ToArray(), "The portals come by room.");
 
@@ -159,10 +160,10 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheLightsAndTheVolumesAreListedWithTheirSettingsInTheirUnits()
     {
-        (LightListResult lights, LightListResult upperLights, VolumeListResult volumes) = WithFixture(static editor => (
-            Run<LightListResult>(editor, LevelInfoCommandIds.ListLights, "{}"),
-            Run<LightListResult>(editor, LevelInfoCommandIds.ListLights, "{\"room\": 2}"),
-            Run<VolumeListResult>(editor, LevelInfoCommandIds.ListVolumes, "{}")));
+        (LightListResult lights, LightListResult upperLights, VolumeListResult volumes) = WithFixture(static workspace => (
+            Run<LightListResult>(workspace, LevelInfoCommandIds.ListLights, "{}"),
+            Run<LightListResult>(workspace, LevelInfoCommandIds.ListLights, "{\"room\": 2}"),
+            Run<VolumeListResult>(workspace, LevelInfoCommandIds.ListVolumes, "{}")));
 
         LightEntry point = lights.Lights.First(static light => light.Object.Room == FixtureLevel.HallSlot);
         LightEntry spot = upperLights.Lights.Single();
@@ -189,9 +190,9 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheEventSetsListTheEventsThatDoSomething_AndTheVolumesThatRunThem()
     {
-        (EventSetListResult sets, int volumes) = WithFixture(static editor => (
-            Run<EventSetListResult>(editor, LevelInfoCommandIds.ListEventSets, null),
-            editor.Level.ExistingRooms.SelectMany(static room => room.Volumes).Count(volume => ReferenceEquals(volume.EventSet, editor.Level.Settings.VolumeEventSets[0]))));
+        (EventSetListResult sets, int volumes) = WithFixture(static workspace => (
+            Run<EventSetListResult>(workspace, LevelInfoCommandIds.ListEventSets, null),
+            workspace.Level.ExistingRooms.SelectMany(static room => room.Volumes).Count(volume => ReferenceEquals(volume.EventSet, workspace.Level.Settings.VolumeEventSets[0]))));
 
         EventSetInfo trap = sets.VolumeEventSets.Single();
 
@@ -211,7 +212,7 @@ public class LevelInfoQueryTests
     [TestMethod]
     public void TheTexturesAreListedByIndex_WithTheFramesOfTheAnimatedSets()
     {
-        TextureListResult textures = WithFixture(static editor => Run<TextureListResult>(editor, LevelInfoCommandIds.ListTextures, null));
+        TextureListResult textures = WithFixture(static workspace => Run<TextureListResult>(workspace, LevelInfoCommandIds.ListTextures, null));
 
         LevelTextureInfo texture = textures.Textures.Single();
         AnimatedSetInfo water = textures.AnimatedSets.Single();
@@ -223,19 +224,19 @@ public class LevelInfoQueryTests
         Assert.AreEqual(new AnimatedFrameInfo(0, new TextureRect(64.0f, 0.0f, 128.0f, 64.0f), 1), water.Frames[1]);
     }
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
 
         return run.ReadValue<T>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

@@ -172,7 +172,7 @@ public partial class EngineAnswersTests
                     }));
                     table.Ask($"a wad of {version} added by the user, {setting}: the engine afterwards", engine => bench.Open(engine).While(GeneralSettings.DefaultGameVersion, newLevels, () =>
                     {
-                        _ = bench.Editor.Service<LevelWadFiles>().MatchGameVersion(bench.LevelSettings, [wad]);
+                        _ = bench.Workspace.Get<LevelWadFiles>().MatchGameVersion(bench.LevelSettings, [wad]);
 
                         return bench.LevelSettings.GameVersion;
                     }));
@@ -185,7 +185,7 @@ public partial class EngineAnswersTests
             }
 
             table.Ask("a wad of TR3 and one of TR4 added by the user",
-                engine => bench.Open(engine).Do(() => bench.Editor.Service<LevelWadFiles>().MatchGameVersion(bench.LevelSettings, [new Wad2 { GameVersion = TRVersion.Game.TR3 }, new Wad2 { GameVersion = TRVersion.Game.TR4 }])));
+                engine => bench.Open(engine).Do(() => bench.Workspace.Get<LevelWadFiles>().MatchGameVersion(bench.LevelSettings, [new Wad2 { GameVersion = TRVersion.Game.TR3 }, new Wad2 { GameVersion = TRVersion.Game.TR4 }])));
         }
         finally
         {
@@ -204,5 +204,5 @@ public partial class EngineAnswersTests
     }
 
     private static Func<TRVersion.Game, object?> OfLevelSettingsWindow(EngineBench bench, Func<LevelSettingsWindowViewModel, object?> read, Action<LevelSettings>? change = null)
-        => Of(bench, static opened => opened.Editor.MakeWindow<LevelSettingsWindowViewModel>(), static window => window.Dispose(), read, change);
+        => Of(bench, static opened => opened.Workspace.MakeWindow<LevelSettingsWindowViewModel>(), static window => window.Dispose(), read, change);
 }

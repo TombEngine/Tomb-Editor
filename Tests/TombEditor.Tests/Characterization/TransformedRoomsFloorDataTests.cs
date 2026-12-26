@@ -25,7 +25,7 @@ public class TransformedRoomsFloorDataTests
         CommandCase commandCase = CommandCases.Find(command, "room-in-timer");
         (int words, bool existsInLevel) = CommandRunner.Run(commandCase, execution =>
         {
-            Level level = execution.Editor.Level;
+            Level level = execution.Workspace.Level;
             TriggerInstance trigger = execution.Handles.Island.Triggers.Single();
 
             // The fixture is a different game version; the extended trigger set is the one that can hold a room in the timer.

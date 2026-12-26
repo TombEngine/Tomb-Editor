@@ -5,9 +5,9 @@ using TombEditor.Commands;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -83,7 +83,7 @@ public class RulesCommandTests
         {
             int steps = rig.UndoSteps;
             MovementResult set = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"grabGap\": 3.15, \"stepHeight\": 384, \"headroom\": 768}");
-            MovementProfile changed = rig.Editor.Level.Settings.MovementProfile;
+            MovementProfile changed = rig.Workspace.Level.Settings.MovementProfile;
 
             CollectionAssert.AreEqual(new[] { "headroom", "grabGap" }, set.Changed.ToArray(), "The step height had that value already.");
             Assert.AreEqual(3.15f, changed.GrabGap);
@@ -98,11 +98,11 @@ public class RulesCommandTests
 
             rig.RunUi("edit.undo").AssertCompleted();
 
-            Assert.AreEqual(MovementProfile.Default, rig.Editor.Level.Settings.MovementProfile, "The undo restores the defaults.");
+            Assert.AreEqual(MovementProfile.Default, rig.Workspace.Level.Settings.MovementProfile, "The undo restores the defaults.");
 
             rig.RunUi("edit.redo").AssertCompleted();
 
-            Assert.AreEqual(changed, rig.Editor.Level.Settings.MovementProfile, "The redo restores the change.");
+            Assert.AreEqual(changed, rig.Workspace.Level.Settings.MovementProfile, "The redo restores the change.");
 
             steps = rig.UndoSteps;
             MovementResult same = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"grabGap\": 3.15}");
@@ -131,7 +131,7 @@ public class RulesCommandTests
             CollectionAssert.AreEqual(new[] { "climbHeight", "landingGap" }, reset.Changed.ToArray());
             Assert.IsTrue(reset.MovementIsDefault);
             Assert.AreEqual(rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, reset.Fingerprint);
-            Assert.AreEqual(MovementProfile.Default, rig.Editor.Level.Settings.MovementProfile);
+            Assert.AreEqual(MovementProfile.Default, rig.Workspace.Level.Settings.MovementProfile);
             Assert.AreEqual(steps + 1, rig.UndoSteps);
         });
     }
@@ -161,7 +161,7 @@ public class RulesCommandTests
     {
         WithRig(rig =>
         {
-            int stored = rig.Editor.Level.Settings.MovementProfile.CrawlHeight;
+            int stored = rig.Workspace.Level.Settings.MovementProfile.CrawlHeight;
 
             Assert.IsTrue(stored > 384, "The fixture keeps the default crawl height, which is above the new headroom.");
 
@@ -171,7 +171,7 @@ public class RulesCommandTests
             CollectionAssert.AreEqual(new[] { "headroom" }, set.Changed.ToArray());
             Assert.AreEqual(384, set.Movement.Headroom);
             Assert.IsNull(set.Movement.CrawlHeight, "TR2 has no crawling.");
-            Assert.AreEqual(384, rig.Editor.Level.Settings.MovementProfile.Headroom);
+            Assert.AreEqual(384, rig.Workspace.Level.Settings.MovementProfile.Headroom);
             Assert.AreEqual(steps + 1, rig.UndoSteps);
         }, FixtureKind.Tr2);
     }
@@ -197,19 +197,19 @@ public class RulesCommandTests
 
             rig.RunUi("edit.undo").AssertCompleted();
 
-            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl);
+            Assert.IsNull(rig.Workspace.Level.Settings.LaraCanCrawl);
             Assert.IsFalse(rig.Read<RulesAnswer>(RulesCommandIds.Get).Moves.Crawl);
 
             rig.RunUi("edit.redo").AssertCompleted();
 
-            Assert.IsTrue(rig.Editor.Level.Settings.LaraCanCrawl);
+            Assert.IsTrue(rig.Workspace.Level.Settings.LaraCanCrawl);
             CollectionAssert.AreEqual(new[] { "crawl" }, rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": false}").Changed.ToArray());
-            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl, "Without crawling is what a level of TR1X starts with, so nothing is stored.");
+            Assert.IsNull(rig.Workspace.Level.Settings.LaraCanCrawl, "Without crawling is what a level of TR1X starts with, so nothing is stored.");
 
             rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"crawl\": true}");
             rig.Read<MovementResult>(RulesCommandIds.ResetMovement);
 
-            Assert.IsNull(rig.Editor.Level.Settings.LaraCanCrawl);
+            Assert.IsNull(rig.Workspace.Level.Settings.LaraCanCrawl);
             Assert.IsTrue(rig.Read<RulesAnswer>(RulesCommandIds.Get).MovementIsDefault);
         }, FixtureKind.TombEngine, TRVersion.Game.TR1X);
     }
@@ -246,7 +246,7 @@ public class RulesCommandTests
 
             rig.RunUi("edit.undo").AssertCompleted();
 
-            Assert.IsFalse(rig.Editor.Level.Settings.OnlySquareSurfaces);
+            Assert.IsFalse(rig.Workspace.Level.Settings.OnlySquareSurfaces);
         });
 
         WithRig(rig =>
@@ -263,13 +263,13 @@ public class RulesCommandTests
         {
             WithRig(rig =>
             {
-                MovementProfile before = rig.Editor.Level.Settings.MovementProfile;
+                MovementProfile before = rig.Workspace.Level.Settings.MovementProfile;
                 int steps = rig.UndoSteps;
                 CommandRunResult run = rig.Run(RulesCommandIds.SetMovement, arguments);
 
                 Assert.AreEqual(outcome, run.Outcome, name + ": " + run.Message);
                 Assert.IsFalse(string.IsNullOrWhiteSpace(run.Message), name + " says why.");
-                Assert.AreEqual(before, rig.Editor.Level.Settings.MovementProfile, name + " changed nothing.");
+                Assert.AreEqual(before, rig.Workspace.Level.Settings.MovementProfile, name + " changed nothing.");
                 Assert.AreEqual(steps, rig.UndoSteps, name + " made no undo step.");
             }, kind);
         }
@@ -298,14 +298,14 @@ public class RulesCommandTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, _) = FixtureEditor.Create(kind);
+                (Workspace workspace, _) = FixtureWorkspace.Create(kind);
 
                 try
                 {
                     if (game is { } version)
-                        editor.Level.Settings.GameVersion = version;
+                        workspace.Level.Settings.GameVersion = version;
 
-                    using var rig = new RulesRig(editor);
+                    using var rig = new RulesRig(workspace);
 
                     body(rig);
 
@@ -313,19 +313,19 @@ public class RulesCommandTests
                 }
                 finally
                 {
-                    editor.Dispose();
+                    workspace.Dispose();
                 }
             });
 
-    /// <summary>An editor over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
-    private sealed class RulesRig(Editor editor) : IDisposable
+    /// <summary>A workspace over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
+    private sealed class RulesRig(Workspace workspace) : IDisposable
     {
-        private readonly GroupHostRig _rig = GroupHostRig.Create(editor);
+        private readonly GroupHostRig _rig = GroupHostRig.Create(workspace);
 
-        public Editor Editor { get; } = editor;
+        public Workspace Workspace { get; } = workspace;
 
         public int UndoSteps
-            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            => Workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         public CommandRunResult Run(string id, string? argumentsJson = null)
             => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();

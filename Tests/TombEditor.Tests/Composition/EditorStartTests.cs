@@ -6,7 +6,6 @@ using TombEditor.FileWatching;
 using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;

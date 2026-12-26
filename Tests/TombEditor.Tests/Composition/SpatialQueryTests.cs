@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombEditor.Tests.Composition;
@@ -43,10 +44,10 @@ public class SpatialQueryTests
     [TestMethod]
     public void ASectorIsReadWithItsMovesAndLimits_AndAWallIsRefused()
     {
-        (SectorAnswer open, SectorAnswer flipped, CommandRunResult wall) = WithFixture(static editor => (
-            Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 1, 1)),
-            Run<SectorAnswer>(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1)),
-            HostRuns.Run(editor, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 2, 4), asAgent: true)));
+        (SectorAnswer open, SectorAnswer flipped, CommandRunResult wall) = WithFixture(static workspace => (
+            Run<SectorAnswer>(workspace, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 1, 1)),
+            Run<SectorAnswer>(workspace, SpatialCommandIds.Sector, Sector(FixtureLevel.FlippedSlot, 1, 1)),
+            HostRuns.Run(workspace, SpatialCommandIds.Sector, Sector(FixtureLevel.HallSlot, 2, 4), asAgent: true)));
 
         Assert.AreEqual(new PlaceInfo(FixtureLevel.HallSlot, 1, 1, 0, false), open.Place);
         Assert.AreEqual(Stance.Stands, open.Stance);
@@ -61,11 +62,11 @@ public class SpatialQueryTests
     [TestMethod]
     public void TheHallAndTheAnnexConnectThroughTheirWallPortal_AndARouteWalksThroughIt_AndAFlipRoomIsRefused()
     {
-        (ConnectionAnswer connection, ConnectionAnswer island, CommandRunResult flipped, RouteAnswer route) = WithFixture(static editor => (
-            Run<ConnectionAnswer>(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.AnnexSlot + "}"),
-            Run<ConnectionAnswer>(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.IslandSlot + "}"),
-            HostRuns.Run(editor, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.FlippedSlot + "}", asAgent: true),
-            Run<RouteAnswer>(editor, SpatialCommandIds.Route, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.AnnexSlot, 5, 5) + "}")));
+        (ConnectionAnswer connection, ConnectionAnswer island, CommandRunResult flipped, RouteAnswer route) = WithFixture(static workspace => (
+            Run<ConnectionAnswer>(workspace, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.AnnexSlot + "}"),
+            Run<ConnectionAnswer>(workspace, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.IslandSlot + "}"),
+            HostRuns.Run(workspace, SpatialCommandIds.Connection, "{\"from\": " + FixtureLevel.HallSlot + ", \"to\": " + FixtureLevel.FlippedSlot + "}", asAgent: true),
+            Run<RouteAnswer>(workspace, SpatialCommandIds.Route, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.AnnexSlot, 5, 5) + "}")));
 
         Assert.IsTrue(connection.Connected);
         Assert.AreEqual(2, connection.Direct.Count, "The portal is listed from both sides.");
@@ -86,10 +87,10 @@ public class SpatialQueryTests
     [TestMethod]
     public void APointUnderTheCeilingPortalIsInTheWaterRoomAbove_AndALineIntoTheAnnexIsClear()
     {
-        (PointAnswer water, SightAnswer sight, JumpAnswer jump) = WithFixture(static editor => (
-            Run<PointAnswer>(editor, SpatialCommandIds.At, "{\"x\": 4608, \"y\": 3500, \"z\": 6656}"),
-            Run<SightAnswer>(editor, SpatialCommandIds.LineOfSight, "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"),
-            Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}")));
+        (PointAnswer water, SightAnswer sight, JumpAnswer jump) = WithFixture(static workspace => (
+            Run<PointAnswer>(workspace, SpatialCommandIds.At, "{\"x\": 4608, \"y\": 3500, \"z\": 6656}"),
+            Run<SightAnswer>(workspace, SpatialCommandIds.LineOfSight, "{\"from\": {\"x\": 1536, \"y\": 1000, \"z\": 3584}, \"to\": {\"x\": 12000, \"y\": 1000, \"z\": 3584}}"),
+            Run<JumpAnswer>(workspace, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}")));
 
         Assert.AreEqual(PointPlace.Open, water.Place);
         Assert.AreEqual(FixtureLevel.UpperSlot, water.Sector?.Room);
@@ -108,14 +109,14 @@ public class SpatialQueryTests
     [TestMethod]
     public void AJumpInAFlipRoomIsJudged_AndAJumpThatOnlyTheLimitsRefuseSaysSo()
     {
-        (JumpAnswer flipped, JumpAnswer high) = WithFixture(static editor =>
+        (JumpAnswer flipped, JumpAnswer high) = WithFixture(static workspace =>
         {
-            TombLib.LevelData.Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
-            JumpAnswer inFlipRoom = Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.FlippedSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.FlippedSlot, 1, 2) + "}");
+            TombLib.LevelData.Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
+            JumpAnswer inFlipRoom = Run<JumpAnswer>(workspace, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.FlippedSlot, 1, 1) + ", \"to\": " + Sector(FixtureLevel.FlippedSlot, 1, 2) + "}");
 
             hall.Sectors[1, 5].Floor.SetHeight(hall.Sectors[1, 7].Floor.Max + 768);
 
-            return (inFlipRoom, Run<JumpAnswer>(editor, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}"));
+            return (inFlipRoom, Run<JumpAnswer>(workspace, SpatialCommandIds.Jump, "{\"from\": " + Sector(FixtureLevel.HallSlot, 1, 7) + ", \"to\": " + Sector(FixtureLevel.HallSlot, 1, 5) + "}"));
         });
 
         Assert.AreEqual(FixtureLevel.FlippedSlot, flipped.To.Room);
@@ -127,19 +128,19 @@ public class SpatialQueryTests
     private static string Sector(int room, int x, int z)
         => "{\"room\": " + room + ", \"x\": " + x + ", \"z\": " + z + "}";
 
-    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    private static T Run<T>(Workspace workspace, string id, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
 
         return run.ReadValue<T>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

@@ -7,6 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelStyle;
 using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
@@ -41,13 +42,13 @@ public class LevelStyleQueryTests
     [TestMethod]
     public void TheQueryMeasuresTheLevel_AndLeavesItUnchanged()
     {
-        (CommandRunResult run, bool changed, int steps) = WithFixture(static editor =>
+        (CommandRunResult run, bool changed, int steps) = WithFixture(static workspace =>
         {
-            editor.HasUnsavedChanges = false;
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-            CommandRunResult answer = HostRuns.Run(editor, LevelStyleCommandIds.Measure, $$"""{"style": "{{Style}}"}""", asAgent: true);
+            workspace.Document.MarkSaved();
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
+            CommandRunResult answer = HostRuns.Run(workspace, LevelStyleCommandIds.Measure, $$"""{"style": "{{Style}}"}""", asAgent: true);
 
-            return (answer, editor.HasUnsavedChanges, editor.UndoManager.Bridge.History.UndoDescriptions.Count - before);
+            return (answer, workspace.Document.HasUnsavedChanges, workspace.Undo.Bridge.History.UndoDescriptions.Count - before);
         });
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
@@ -116,10 +117,10 @@ public class LevelStyleQueryTests
     private static LevelStyleNumber NumberOf(LevelStyleResult result, LevelMeasure measure)
         => result.Numbers.Single(number => number.Measure == measure);
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

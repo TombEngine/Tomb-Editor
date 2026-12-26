@@ -295,21 +295,11 @@ public class OptionsThemePickerTests
 
             themes.ApplyStored();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel());
+            using var workspace = new Workspace(settings, Level.CreateSimpleLevel());
 
-            var previous = Editor.Instance;
-            Editor.Instance = editor;
+            using var window = workspace.MakeWindow<OptionsWindowViewModel>(new Mock<IColorPickerService>().Object, new LocalizationService(), themes);
 
-            try
-            {
-                using var window = editor.MakeWindow<OptionsWindowViewModel>(new Mock<IColorPickerService>().Object, new LocalizationService(), themes);
-
-                test(settings, themes, window);
-            }
-            finally
-            {
-                Editor.Instance = previous;
-            }
+            test(settings, themes, window);
         });
 
     // A command of the window runs to its end; the store and the apply are awaited on the dispatcher of the test.
@@ -369,11 +359,5 @@ public class OptionsThemePickerTests
         }
 
         return found;
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Send(SendOrPostCallback callback, object? state)
-            => callback(state);
     }
 }

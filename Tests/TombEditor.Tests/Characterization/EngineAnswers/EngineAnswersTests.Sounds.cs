@@ -40,7 +40,7 @@ public partial class EngineAnswersTests
         // A selection would bring up the question whether to clear it.
         bench.LevelSettings.SelectedSounds.Clear();
 
-        using var window = bench.Editor.MakeWindow<LevelSettingsWindowViewModel>();
+        using var window = bench.Workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
         window.GameVersion = engine;
 

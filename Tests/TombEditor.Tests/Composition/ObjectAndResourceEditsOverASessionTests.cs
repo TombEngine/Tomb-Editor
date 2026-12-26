@@ -16,11 +16,11 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The classes that edit objects, textures and the resources of a level take the services they use, so a level session is enough to run them: no editor is made here.
+/// The classes that edit objects, textures and the resources of a level take the services they use, so a level session is enough to run them.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
-public sealed class ObjectAndResourceEditsWithoutEditorTests
+public sealed class ObjectAndResourceEditsOverASessionTests
 {
     [TestMethod]
     public void EachClassIsMadeByALevelSessionAlone()

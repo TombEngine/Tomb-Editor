@@ -6,6 +6,7 @@ using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
@@ -27,7 +28,7 @@ public class AgentQueryTests
     [TestMethod]
     public void TheRoomListAnswersEveryRoomOfTheFixtureWithItsSlot()
     {
-        RoomListResult list = WithFixture(static editor => HostRuns.Run(editor, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!);
+        RoomListResult list = WithFixture(static workspace => HostRuns.Run(workspace, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!);
 
         CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, list.Rooms.Select(static room => room.Slot).ToArray());
 
@@ -59,17 +60,17 @@ public class AgentQueryTests
     [TestMethod]
     public void TheRoomListFollowsWhatTheOtherCommandsChange_AndLeavesTheFreedSlotOut()
     {
-        (RoomListResult before, RoomListResult after) = WithFixture(static editor =>
+        (RoomListResult before, RoomListResult after) = WithFixture(static workspace =>
         {
-            RoomListResult first = HostRuns.Run(editor, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!;
+            RoomListResult first = HostRuns.Run(workspace, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!;
 
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}");
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"locked\"}");
-            HostRuns.RunToCompletion(editor, RoomCommandIds.Rename, "{\"room\": 0, \"name\": \"Great hall\"}");
-            HostRuns.RunToCompletion(editor, RoomCommandIds.Delete, "{\"rooms\": [4]}");
-            HostRuns.RunToCompletion(editor, RoomCommandIds.Add, "{\"slot\": 7}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"locked\"}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.Rename, "{\"room\": 0, \"name\": \"Great hall\"}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.Delete, "{\"rooms\": [4]}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.Add, "{\"slot\": 7}");
 
-            return (first, HostRuns.Run(editor, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!);
+            return (first, HostRuns.Run(workspace, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!);
         });
 
         Assert.AreEqual(5, before.Rooms.Count);
@@ -84,11 +85,11 @@ public class AgentQueryTests
     [TestMethod]
     public void TheSectorsOfAnAreaAreAnsweredByColumnThenRow_WithTheHeightsOfTheRoom()
     {
-        (SectorsResult result, Room hall) = WithFixture(static editor =>
+        (SectorsResult result, Room hall) = WithFixture(static workspace =>
         {
-            CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", asAgent: true);
 
-            return (run.ReadValue<SectorsResult>()!, editor.Level.Rooms[FixtureLevel.HallSlot]!);
+            return (run.ReadValue<SectorsResult>()!, workspace.Level.Rooms[FixtureLevel.HallSlot]!);
         });
 
         Assert.AreEqual(0, result.Room);
@@ -114,28 +115,28 @@ public class AgentQueryTests
     {
         const string Area = "\"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}";
 
-        (SectorInfo before, SectorInfo raised, SectorInfo wall, SectorInfo flagged, SectorInfo diagonal, SectorInfo solid, SectorInfo border) = WithFixture(static editor =>
+        (SectorInfo before, SectorInfo raised, SectorInfo wall, SectorInfo flagged, SectorInfo diagonal, SectorInfo solid, SectorInfo border) = WithFixture(static workspace =>
         {
             SectorInfo Read(int x, int z)
-                => HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": " + x + ", \"z0\": " + z + ", \"x1\": " + x + ", \"z1\": " + z + "}}", asAgent: true)
+                => HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": " + x + ", \"z0\": " + z + ", \"x1\": " + x + ", \"z1\": " + z + "}}", asAgent: true)
                     .ReadValue<SectorsResult>()!.Sectors.Single();
 
             SectorInfo first = Read(2, 2);
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", \"amount\": 256}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", \"amount\": 256}");
             SectorInfo afterRaise = Read(2, 2);
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"wall\"}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"wall\"}");
             SectorInfo afterWall = Read(2, 2);
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"floor\"}");
-            HostRuns.RunToCompletion(editor, SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"box\"}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"floor\"}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"box\"}");
             SectorInfo afterFlag = Read(2, 2);
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.SetDiagonal, "{" + Hall + ", " + Area + ", \"target\": \"floorStep\"}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.SetDiagonal, "{" + Hall + ", " + Area + ", \"target\": \"floorStep\"}");
             SectorInfo afterDiagonal = Read(2, 2);
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.ToggleForceFloorSolid, "{" + Hall + ", " + Area + "}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.ToggleForceFloorSolid, "{" + Hall + ", " + Area + "}");
 
             return (first, afterRaise, afterWall, afterFlag, afterDiagonal, Read(2, 2), Read(0, 0));
         });
@@ -158,10 +159,10 @@ public class AgentQueryTests
     {
         const string Area = Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 3}";
 
-        (SectorsResult plain, SectorsResult withFaces, TextureListResult textures) = WithFixture(static editor => (
-            HostRuns.Run(editor, SectorCommandIds.Get, "{" + Area + "}", asAgent: true).ReadValue<SectorsResult>()!,
-            HostRuns.Run(editor, SectorCommandIds.Get, "{" + Area + ", \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
-            HostRuns.Run(editor, LevelInfoCommandIds.ListTextures, null, asAgent: true).ReadValue<TextureListResult>()!));
+        (SectorsResult plain, SectorsResult withFaces, TextureListResult textures) = WithFixture(static workspace => (
+            HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Area + "}", asAgent: true).ReadValue<SectorsResult>()!,
+            HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Area + ", \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
+            HostRuns.Run(workspace, LevelInfoCommandIds.ListTextures, null, asAgent: true).ReadValue<TextureListResult>()!));
 
         // The fixture splits the sector (4, 2) once on the floor and once on the ceiling.
         SectorInfo split = At(plain, 4, 2);
@@ -197,17 +198,17 @@ public class AgentQueryTests
     [TestMethod]
     public void TheSectorFingerprintStaysForTheSameSectors_AndChangesWithTheSplitDirection()
     {
-        (string first, string second, SectorInfo before, SectorsResult after, string other) = WithFixture(static editor =>
+        (string first, string second, SectorInfo before, SectorsResult after, string other) = WithFixture(static workspace =>
         {
             const string Area = "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 2, \"z1\": 3}}";
 
-            SectorsResult read = HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!;
-            string again = HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
-            string elsewhere = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 6, \"x1\": 6, \"z1\": 6}}", asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
+            SectorsResult read = HostRuns.Run(workspace, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!;
+            string again = HostRuns.Run(workspace, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
+            string elsewhere = HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 6, \"x1\": 6, \"z1\": 6}}", asAgent: true).ReadValue<SectorsResult>()!.Fingerprint;
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.FlipSplit, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 2, \"z1\": 3}, \"surface\": \"floor\"}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.FlipSplit, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 3, \"x1\": 2, \"z1\": 3}, \"surface\": \"floor\"}");
 
-            return (read.Fingerprint, again, read.Sectors.Single(), HostRuns.Run(editor, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!, elsewhere);
+            return (read.Fingerprint, again, read.Sectors.Single(), HostRuns.Run(workspace, SectorCommandIds.Get, Area, asAgent: true).ReadValue<SectorsResult>()!, elsewhere);
         });
 
         Assert.AreEqual(16, first.Length);
@@ -220,17 +221,17 @@ public class AgentQueryTests
     [TestMethod]
     public void TheRoomQueryAnswersTheEnvironmentAndThePortalsOfARoom_WithTheAddressesOfTheObjectsCommands()
     {
-        (RoomDetailsResult hall, RoomDetailsResult upper, ObjectListResult hallObjects, RoomDetailsResult flagged) = WithFixture(static editor =>
+        (RoomDetailsResult hall, RoomDetailsResult upper, ObjectListResult hallObjects, RoomDetailsResult flagged) = WithFixture(static workspace =>
         {
             RoomDetailsResult Read(int slot)
-                => HostRuns.Run(editor, RoomCommandIds.Get, "{\"room\": " + slot + "}", asAgent: true).ReadValue<RoomDetailsResult>()!;
+                => HostRuns.Run(workspace, RoomCommandIds.Get, "{\"room\": " + slot + "}", asAgent: true).ReadValue<RoomDetailsResult>()!;
 
             (RoomDetailsResult, RoomDetailsResult, ObjectListResult) first = (
                 Read(FixtureLevel.HallSlot),
                 Read(FixtureLevel.UpperSlot),
-                HostRuns.Run(editor, ObjectsCommandIds.List, "{" + Hall + "}", asAgent: true).ReadValue<ObjectListResult>()!);
+                HostRuns.Run(workspace, ObjectsCommandIds.List, "{" + Hall + "}", asAgent: true).ReadValue<ObjectListResult>()!);
 
-            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{" + Hall + ", \"flag\": \"outside\"}");
+            HostRuns.RunToCompletion(workspace, RoomCommandIds.SetFlag, "{" + Hall + ", \"flag\": \"outside\"}");
 
             return (first.Item1, first.Item2, first.Item3, Read(FixtureLevel.HallSlot));
         });
@@ -261,7 +262,7 @@ public class AgentQueryTests
     [TestMethod]
     public void TheRoomQueryRefusesARoomThatDoesNotExist()
     {
-        CommandRunResult run = WithFixture(static editor => HostRuns.Run(editor, RoomCommandIds.Get, "{\"room\": 42}", asAgent: true));
+        CommandRunResult run = WithFixture(static workspace => HostRuns.Run(workspace, RoomCommandIds.Get, "{\"room\": 42}", asAgent: true));
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, run.Outcome);
         StringAssert.Contains(run.Message, "Room 42 does not exist");
@@ -270,16 +271,16 @@ public class AgentQueryTests
     [TestMethod]
     public void TheSectorQueryReportsTheDeathFlagsOfALoadedLevel_AndSetFlagRefusesThem()
     {
-        (SectorInfo lava, SectorInfo electric, CommandRunResult refused) = WithFixture(static editor =>
+        (SectorInfo lava, SectorInfo electric, CommandRunResult refused) = WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
 
             hall.Sectors[2, 2].Flags |= SectorFlags.DeathLava | SectorFlags.Box;
             hall.Sectors[3, 2].Flags |= SectorFlags.DeathElectricity;
 
-            SectorsResult read = HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 2}}", asAgent: true).ReadValue<SectorsResult>()!;
+            SectorsResult read = HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 2}}", asAgent: true).ReadValue<SectorsResult>()!;
 
-            return (read.Sectors[0], read.Sectors[1], HostRuns.Run(editor, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"flag\": \"deathLava\"}", asAgent: true));
+            return (read.Sectors[0], read.Sectors[1], HostRuns.Run(workspace, SectorCommandIds.SetFlag, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"flag\": \"deathLava\"}", asAgent: true));
         });
 
         CollectionAssert.AreEquivalent(new[] { SectorFlag.Box, SectorFlag.DeathLava }, lava.Flags.ToArray());
@@ -290,11 +291,11 @@ public class AgentQueryTests
     [TestMethod]
     public void TheRoomListGivesANullPartnerForAFlipRoomThatIsNotInTheLevel_AndStillListsTheOtherRooms()
     {
-        RoomListResult list = WithFixture(static editor =>
+        RoomListResult list = WithFixture(static workspace =>
         {
-            editor.Level.Rooms[FixtureLevel.FlippedSlot] = null;
+            workspace.Level.Rooms[FixtureLevel.FlippedSlot] = null;
 
-            return HostRuns.Run(editor, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!;
+            return HostRuns.Run(workspace, RoomCommandIds.List, null, asAgent: true).ReadValue<RoomListResult>()!;
         });
 
         Assert.AreEqual(4, list.Rooms.Count);
@@ -308,16 +309,16 @@ public class AgentQueryTests
         const string Rest = ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}, \"surface\": \"floor\", \"direction\": \"up\", \"sharp\": true, \"seed\": 7";
 
         int[] Run(string step)
-            => WithFixture<int[]>(editor =>
+            => WithFixture<int[]>(workspace =>
             {
                 string area = "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}";
-                int[] before = Corners(HostRuns.Run(editor, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
+                int[] before = Corners(HostRuns.Run(workspace, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
 
-                CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Randomize, "{" + Hall + Rest + step + "}", asAgent: true);
+                CommandRunResult run = HostRuns.Run(workspace, SectorCommandIds.Randomize, "{" + Hall + Rest + step + "}", asAgent: true);
 
                 Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
-                int[] after = Corners(HostRuns.Run(editor, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
+                int[] after = Corners(HostRuns.Run(workspace, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
 
                 return [.. after.Zip(before, static (a, b) => a - b)];
             });
@@ -330,7 +331,7 @@ public class AgentQueryTests
         CollectionAssert.AreEqual(click.Select(static delta => delta / 2).ToArray(), half, "The same seed moves the same corners by steps of the given size.");
         Assert.IsTrue(click.Any(static delta => delta != 0), "The run moved something.");
 
-        CommandRunResult refused = WithFixture(editor => HostRuns.Run(editor, SectorCommandIds.Randomize, "{" + Hall + Rest + ", \"stepHeight\": 0}", asAgent: true));
+        CommandRunResult refused = WithFixture(workspace => HostRuns.Run(workspace, SectorCommandIds.Randomize, "{" + Hall + Rest + ", \"stepHeight\": 0}", asAgent: true));
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
 
@@ -354,13 +355,13 @@ public class AgentQueryTests
             ("{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 39, \"z1\": 7}}", "at most 256 sectors")
         ];
 
-        (CommandRunOutcome Outcome, string Message)[] runs = WithFixture(editor =>
+        (CommandRunOutcome Outcome, string Message)[] runs = WithFixture(workspace =>
         {
-            editor.Level.Rooms[5] = new Room(editor.Level, 40, 40, editor.Level.Settings.DefaultAmbientLight, "Big");
+            workspace.Level.Rooms[5] = new Room(workspace.Level, 40, 40, workspace.Level.Settings.DefaultAmbientLight, "Big");
 
             return cases.Select(row =>
             {
-                CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Get, row.Json, asAgent: true);
+                CommandRunResult run = HostRuns.Run(workspace, SectorCommandIds.Get, row.Json, asAgent: true);
 
                 return (run.Outcome, run.Message ?? string.Empty);
             }).ToArray();
@@ -376,15 +377,15 @@ public class AgentQueryTests
     [TestMethod]
     public void TheCapIs256SectorsOfAnyShape_AndTheLargestAreasAreAnswered()
     {
-        (CommandRunResult square, CommandRunResult wide, CommandRunResult strip, CommandRunResult over) = WithFixture(static editor =>
+        (CommandRunResult square, CommandRunResult wide, CommandRunResult strip, CommandRunResult over) = WithFixture(static workspace =>
         {
-            editor.Level.Rooms[5] = new Room(editor.Level, 40, 40, editor.Level.Settings.DefaultAmbientLight, "Big");
+            workspace.Level.Rooms[5] = new Room(workspace.Level, 40, 40, workspace.Level.Settings.DefaultAmbientLight, "Big");
 
             return (
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 19, \"z1\": 20}}", asAgent: true),
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 31, \"z1\": 7}}", asAgent: true),
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 9, \"x1\": 39, \"z1\": 9}}", asAgent: true),
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 20, \"z1\": 20}}", asAgent: true));
+                HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 19, \"z1\": 20}}", asAgent: true),
+                HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 31, \"z1\": 7}}", asAgent: true),
+                HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 0, \"z0\": 9, \"x1\": 39, \"z1\": 9}}", asAgent: true),
+                HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 5, \"area\": {\"x0\": 4, \"z0\": 5, \"x1\": 20, \"z1\": 20}}", asAgent: true));
         });
 
         Assert.AreEqual(256, SectorServices.MaxReadSectors);
@@ -405,19 +406,19 @@ public class AgentQueryTests
         const string Row = "\"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 2}, \"surface\": \"floor\"";
         DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
 
-        (SectorsResult split, SectorsResult detached, SectorsResult moved, SectorAnswer space, int roomY, SectorsResult joined, string joinedJson) = WithFixture(editor =>
+        (SectorsResult split, SectorsResult detached, SectorsResult moved, SectorAnswer space, int roomY, SectorsResult joined, string joinedJson) = WithFixture(workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
 
             for (int index = 0; index < splits.Length; index++)
                 hall.Sectors[2 + index, 2].Floor.DiagonalSplit = splits[index];
 
             CommandRunResult Read()
-                => HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 2}}", asAgent: true);
+                => HostRuns.Run(workspace, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 2}}", asAgent: true);
 
             SectorsResult first = Read().ReadValue<SectorsResult>()!;
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.DetachHalves, "{" + Hall + ", " + Row + "}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.DetachHalves, "{" + Hall + ", " + Row + "}");
             SectorsResult second = Read().ReadValue<SectorsResult>()!;
 
             // Lowers the step half of each sector at its diagonal corner of the lower X, as the keys of the floor diagonal step do with that corner arrow.
@@ -426,13 +427,13 @@ public class AgentQueryTests
                 string arrow = CornerArrow(splits[index].GetDiagonalCorners().AtLowXEnd);
                 string area = "\"area\": {\"x0\": " + (2 + index) + ", \"z0\": 2, \"x1\": " + (2 + index) + ", \"z1\": 2}";
 
-                HostRuns.RunToCompletion(editor, SectorCommandIds.Raise, "{" + Hall + ", " + area + ", \"amount\": -256, \"arrow\": \"" + arrow + "\", \"oppositeDiagonal\": true}");
+                HostRuns.RunToCompletion(workspace, SectorCommandIds.Raise, "{" + Hall + ", " + area + ", \"amount\": -256, \"arrow\": \"" + arrow + "\", \"oppositeDiagonal\": true}");
             }
 
             SectorsResult third = Read().ReadValue<SectorsResult>()!;
-            SectorAnswer report = HostRuns.Run(editor, SpatialCommandIds.Sector, "{\"room\": 0, \"x\": 2, \"z\": 2}", asAgent: true).ReadValue<SectorAnswer>()!;
+            SectorAnswer report = HostRuns.Run(workspace, SpatialCommandIds.Sector, "{\"room\": 0, \"x\": 2, \"z\": 2}", asAgent: true).ReadValue<SectorAnswer>()!;
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.JoinHalves, "{" + Hall + ", " + Row + "}");
+            HostRuns.RunToCompletion(workspace, SectorCommandIds.JoinHalves, "{" + Hall + ", " + Row + "}");
             CommandRunResult last = Read();
 
             return (first, second, third, report, hall.Position.Y, last.ReadValue<SectorsResult>()!, last.Value!.Value.GetRawText());
@@ -473,10 +474,10 @@ public class AgentQueryTests
         _ => heights.XnZn
     };
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Numerics;
 using System.Text.RegularExpressions;
@@ -6,8 +5,9 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Navigation;
 using TombEditor.Sessions;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -29,7 +29,8 @@ public sealed class InteractiveCommandSessionTests
         Assert.IsTrue(named.Contains(typeof(RoomInteractiveCommands)), "A family is read.");
         Assert.IsTrue(named.Contains(typeof(ClipboardInteractiveCommands)) && named.Contains(typeof(ObjectDeletionCommands)), "The classes of single entries are read.");
 
-        using Editor editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
+        using Workspace workspace = Workspace.Create();
+        var sessions = workspace.Get<ILevelSessionHost>();
         IServiceProvider services = sessions.Current!.Services;
 
         foreach (Type type in named)
@@ -39,22 +40,22 @@ public sealed class InteractiveCommandSessionTests
     [TestMethod]
     public void ACommandWorksOnTheLevelThatIsOpenWhenItRuns()
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
+        using Workspace workspace = Workspace.Create();
         CommandObj move = CommandHandler.GetCommand("MoveRoomRight");
-        Room first = editor.SelectedRoom;
+        Room first = workspace.Room;
 
-        move.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+        move.Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
         VectorInt3 firstMoved = first.Position;
-        Room second = OpenLevel(editor);
+        Room second = OpenLevel(workspace);
         VectorInt3 start = second.Position;
 
-        move.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+        move.Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
         Assert.AreEqual(start + new VectorInt3(1, 0, 0), second.Position);
         Assert.AreEqual(firstMoved, first.Position, "The first level is left alone.");
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(start, second.Position);
     }
@@ -67,14 +68,14 @@ public sealed class InteractiveCommandSessionTests
             .Select(static match => match.Groups["name"].Value)
             .Distinct();
 
-    private static Room OpenLevel(Editor editor)
+    private static Room OpenLevel(Workspace workspace)
     {
         Level level = Level.CreateSimpleLevel();
         var room = new Room(level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
 
         level.Rooms[0] = room;
-        editor.Level = level;
-        editor.SelectRoom(room);
+        workspace.Open(level);
+        workspace.Get<RoomNavigation>().SelectRoom(room);
 
         return room;
     }

@@ -19,10 +19,10 @@ public partial class EngineAnswersTests
 
         table.Ask("trigger window: the title", engine => Window(engine).Title);
         table.Ask("trigger window: the plugin and the script export of TRNG are shown", engine => Same(Window(engine).HasPlugins, Window(engine).HasScriptText));
-        table.Ask("trigger list: the title", Of(bench, static opened => opened.Editor.MakePanel<TriggerListViewModel>(), static list => list.Cleanup(), static list => list.Title));
+        table.Ask("trigger list: the title", Of(bench, static opened => opened.Workspace.MakePanel<TriggerListViewModel>(), static list => list.Cleanup(), static list => list.Title));
         table.Ask("trigger list: the title after a level of the engine was opened", engine =>
         {
-            var list = bench.Editor.MakePanel<TriggerListViewModel>();
+            var list = bench.Workspace.MakePanel<TriggerListViewModel>();
 
             try
             {
@@ -94,7 +94,7 @@ public partial class EngineAnswersTests
                 if (instance is VolumeInstance volume)
                     volume.EventSet = bench.LevelSettings.VolumeEventSets.FirstOrDefault() as VolumeEventSet;
 
-                _ = bench.Do(() => bench.Editor.Service<TriggerDialog>().Add(s_oneSector, instance, null));
+                _ = bench.Do(() => bench.Workspace.Get<TriggerDialog>().Add(s_oneSector, instance, null));
 
                 return bench.TriggerWindow?.Trigger is { } trigger ? $"{trigger.TriggerType}, {trigger.TargetType}, {Target(trigger)}" : "no window";
             });

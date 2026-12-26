@@ -25,7 +25,7 @@ public partial class EngineAnswersTests
     private static void AskTheRoomPanel(EngineTable table, EngineBench bench)
     {
         void Ask(string question, Func<RoomOptionsViewModel, object?> read, Action<LevelSettings>? change = null)
-            => table.Ask(question, Of(bench, static bench => bench.Editor.MakePanel<RoomOptionsViewModel>(), static panel => panel.Cleanup(), read, change));
+            => table.Ask(question, Of(bench, static bench => bench.Workspace.MakePanel<RoomOptionsViewModel>(), static panel => panel.Cleanup(), read, change));
 
         Ask("room types that the room panel offers", static panel => panel.RoomTypes);
         Ask("skybox: enabled in the room panel", static panel => panel.SupportsHorizon);
@@ -55,7 +55,7 @@ public partial class EngineAnswersTests
     {
         bench.Handles.Hall.Properties.Type = type;
 
-        var panel = bench.Editor.MakePanel<RoomOptionsViewModel>();
+        var panel = bench.Workspace.MakePanel<RoomOptionsViewModel>();
 
         try
         {

@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Seams;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Seams;
 
@@ -35,15 +36,15 @@ public class SeamQueryTests
     [TestMethod]
     public void ARaisedFloorBesideTheWallsOfTheHallIsReported_WithItsFixAndTheCountOfTheRoom_AndThePagesFollowEachOther()
     {
-        (SeamFinding[] expected, SeamListResult whole, SeamListResult first, SeamListResult second) = WithFixture(static editor =>
+        (SeamFinding[] expected, SeamListResult whole, SeamListResult first, SeamListResult second) = WithFixture(static workspace =>
         {
-            Room hall = RaiseCorner(editor);
+            Room hall = RaiseCorner(workspace);
 
             return (
                 SeamCheck.Check(hall).ToArray(),
-                Run(editor, "{\"room\": " + FixtureLevel.HallSlot + "}"),
-                Run(editor, "{\"room\": " + FixtureLevel.HallSlot + ", \"limit\": 1}"),
-                Run(editor, "{\"room\": " + FixtureLevel.HallSlot + ", \"limit\": 1, \"offset\": 1}"));
+                Run(workspace, "{\"room\": " + FixtureLevel.HallSlot + "}"),
+                Run(workspace, "{\"room\": " + FixtureLevel.HallSlot + ", \"limit\": 1}"),
+                Run(workspace, "{\"room\": " + FixtureLevel.HallSlot + ", \"limit\": 1, \"offset\": 1}"));
         });
 
         // The border wall west of the sector (1, 2) runs from the floor to the ceiling past the corner where the step of the raised sector (1, 1) ends at four clicks.
@@ -65,12 +66,12 @@ public class SeamQueryTests
     [TestMethod]
     public void AWholeLevelListsTheCountsOfAtMostOneHundredRooms_AndSaysHowManyRoomsWithFindingsAreLeft()
     {
-        (int roomsWithFindings, SeamListResult result) = WithFixture(static editor =>
+        (int roomsWithFindings, SeamListResult result) = WithFixture(static workspace =>
         {
             for (int i = 0; i <= SeamServices.MaxListedRooms; i++)
-                AddRaisedCorridor(editor.Level, i);
+                AddRaisedCorridor(workspace.Level, i);
 
-            return (SeamCheck.Check(editor.Level).Select(static finding => finding.Room).Distinct().Count(), Run(editor, "{\"limit\": 1}"));
+            return (SeamCheck.Check(workspace.Level).Select(static finding => finding.Room).Distinct().Count(), Run(workspace, "{\"limit\": 1}"));
         });
 
         Assert.IsTrue(roomsWithFindings > SeamServices.MaxListedRooms, "Every added corridor has findings.");
@@ -81,11 +82,11 @@ public class SeamQueryTests
     [TestMethod]
     public void AnAreaKeepsTheFindingsOfItsSectors()
     {
-        SeamListResult result = WithFixture(static editor =>
+        SeamListResult result = WithFixture(static workspace =>
         {
-            RaiseCorner(editor);
+            RaiseCorner(workspace);
 
-            return Run(editor, "{\"room\": " + FixtureLevel.HallSlot + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 9}}");
+            return Run(workspace, "{\"room\": " + FixtureLevel.HallSlot + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 9}}");
         });
 
         Assert.IsTrue(result.Findings.Count > 0);
@@ -95,14 +96,14 @@ public class SeamQueryTests
     [TestMethod]
     public void TheQueryRefusesARoomAnAreaAPageAndAnAreaWithoutARoomThatDoNotFit()
     {
-        CommandRunOutcome[] outcomes = WithFixture(static editor => new[]
+        CommandRunOutcome[] outcomes = WithFixture(static workspace => new[]
         {
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"room\": 99}", asAgent: true).Outcome,
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 1, \"z1\": 1}}", asAgent: true).Outcome,
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"limit\": 0}", asAgent: true).Outcome,
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"limit\": 201}", asAgent: true).Outcome,
-            HostRuns.Run(editor, SeamCommandIds.List, "{\"offset\": -1}", asAgent: true).Outcome
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"room\": 99}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 0, \"x1\": 12, \"z1\": 2}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 1, \"z1\": 1}}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"limit\": 0}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"limit\": 201}", asAgent: true).Outcome,
+            HostRuns.Run(workspace, SeamCommandIds.List, "{\"offset\": -1}", asAgent: true).Outcome
         });
 
         CollectionAssert.AreEqual(Enumerable.Repeat(CommandRunOutcome.InvalidArguments, 6).ToArray(), outcomes);
@@ -111,22 +112,22 @@ public class SeamQueryTests
     [TestMethod]
     public void TheQueryMakesNoStepOfTheUndoHistory()
     {
-        int steps = WithFixture(static editor =>
+        int steps = WithFixture(static workspace =>
         {
-            int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int before = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-            _ = Run(editor, null);
+            _ = Run(workspace, null);
 
-            return editor.UndoManager.Bridge.History.UndoDescriptions.Count - before;
+            return workspace.Undo.Bridge.History.UndoDescriptions.Count - before;
         });
 
         Assert.AreEqual(0, steps, "The check only reads the geometry.");
     }
 
     // Raises the floor of the sector (1, 1) of the hall by four clicks, beside its border walls on the west and the south, and rebuilds the geometry.
-    private static Room RaiseCorner(Editor editor)
+    private static Room RaiseCorner(Workspace workspace)
     {
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+        Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
         Sector sector = hall.Sectors[1, 1];
 
         sector.Floor.XnZn = sector.Floor.XnZp = sector.Floor.XpZn = sector.Floor.XpZp = sector.Floor.Max + 1024;
@@ -146,19 +147,19 @@ public class SeamQueryTests
         corridor.BuildGeometry();
     }
 
-    private static SeamListResult Run(Editor editor, string? argumentsJson)
+    private static SeamListResult Run(Workspace workspace, string? argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, SeamCommandIds.List, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, SeamCommandIds.List, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
         return run.ReadValue<SeamListResult>()!;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

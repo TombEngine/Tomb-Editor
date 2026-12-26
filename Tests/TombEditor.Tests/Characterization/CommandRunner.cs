@@ -5,8 +5,17 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Documents;
+using TombEditor.Modes;
+using TombEditor.Notifications;
+using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
+using TombEditor.Statistics;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Undo;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
@@ -14,7 +23,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// Runs one command on a fresh fixture, on its own STA thread under a <see cref="WindowCreationGuard"/>, and hands the live editor with everything that
+/// Runs one command on a fresh fixture, on its own STA thread under a <see cref="WindowCreationGuard"/>, and hands the live workspace with everything that
 /// was measured to a consumer that runs on the same thread: the golden text of the effects is one consumer, the undo round trip is another.
 /// </summary>
 /// <remarks>
@@ -40,10 +49,10 @@ internal static partial class CommandRunner
     // A dialog that cannot find an owner window fails before it creates a window; these frames in the stack of the exception tell it.
     private static readonly string[] s_dialogFrames = ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show", "InputBox.Show"];
 
-    /// <summary>Runs a command on a fresh fixture and lets a consumer use the result and the live editor.</summary>
+    /// <summary>Runs a command on a fresh fixture and lets a consumer use the result and the live workspace.</summary>
     /// <typeparam name="T">The type that the consumer returns.</typeparam>
     /// <param name="commandCase">The command and what is selected when it runs.</param>
-    /// <param name="consume">The consumer; it runs on the thread of the editor, before the editor is disposed.</param>
+    /// <param name="consume">The consumer; it runs on the thread of the run, before the workspace is disposed.</param>
     /// <param name="culture">The culture of the thread of the case, or <see langword="null"/> for the invariant culture.</param>
     /// <param name="withoutUiState">Whether to build the dumps without the state of the user interface too (the undo and random tests compare those).</param>
     public static T Run<T>(CommandCase commandCase, Func<CommandExecution, T> consume, CultureInfo? culture = null, bool withoutUiState = false)
@@ -57,19 +66,19 @@ internal static partial class CommandRunner
 
         using var guard = new WindowCreationGuard();
 
-        Editor editor;
+        Workspace workspace;
         FixtureHandles handles;
 
         try
         {
-            (editor, handles) = FixtureEditor.Create(commandCase.Selection.Fixture);
+            (workspace, handles) = FixtureWorkspace.Create(commandCase.Selection.Fixture);
         }
         catch (Exception exception) when (guard.Refused.Count > 0)
         {
             throw new InvalidOperationException("The fixture could not be created; refused windows: " + string.Join("; ", guard.Refused), exception);
         }
 
-        // The editor and its watchers are disposed before the next case starts: this method ends before the worker thread does, and the worker is joined.
+        // The workspace and its watchers are disposed before the next case starts: this method ends before the worker thread does, and the worker is joined.
         try
         {
             CommandObj command = CommandHandler.GetCommand(commandCase.Command);
@@ -79,46 +88,49 @@ internal static partial class CommandRunner
             var events = new List<string>();
             var foreignEvents = new List<string>();
 
-            commandCase.Selection.Apply(editor, handles);
+            commandCase.Selection.Apply(workspace, handles);
 
             foreach (string preparation in commandCase.Prelude ?? [])
-                CommandHandler.GetCommand(preparation).Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+                CommandHandler.GetCommand(preparation).Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
-            commandCase.Setup?.Invoke(editor, handles);
+            commandCase.Setup?.Invoke(workspace, handles);
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
                 // The statistics are counted in the background, so their event can come at any time.
-                if (eventObject is Editor.StatisticsChangedEvent)
+                if (eventObject is LevelStatisticsChangedMessage)
                     return;
 
                 lock (sync)
                 {
                     if (Environment.CurrentManagedThreadId != threadId)
                     {
-                        foreignEvents.Add(eventObject.GetType().Name);
+                        foreignEvents.Add(MessageNames.Of(eventObject));
                         return;
                     }
 
-                    if (eventObject is Editor.MessageEvent message)
-                        messages.Add($"[{message.Type}] {message.Message.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
+                    if (eventObject is NotificationsClearedMessage)
+                        messages.Add("[None] ");
 
-                    events.Add(DescribeEvent(editor, eventObject));
+                    if (eventObject is NotificationPostedMessage message)
+                        messages.Add($"[{message.Type}] {message.Text.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
+
+                    events.AddRange(MessageNames.Split(eventObject).Select(part => DescribeEvent(workspace, part)));
                 }
-            };
+            });
 
-            string before = LevelTextDump.Create(editor.Level);
-            string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
-            string stateBefore = DescribeEditor(editor);
-            Dictionary<string, string> settingsBefore = SnapshotSettings(editor.Settings);
+            string before = LevelTextDump.Create(workspace.Level);
+            string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
+            string stateBefore = DescribeEditor(workspace);
+            Dictionary<string, string> settingsBefore = SnapshotSettings(workspace.Settings);
             Exception? exception = null;
 
             try
             {
                 if (commandCase.Action is { } action)
-                    action(editor, handles);
+                    action(workspace, handles);
                 else
-                    command.Execute(new CommandArgs(null, editor.Service<LevelSession>()));
+                    command.Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
             }
             catch (Exception caught)
             {
@@ -140,47 +152,47 @@ internal static partial class CommandRunner
             {
                 Case = commandCase,
                 Command = command,
-                Editor = editor,
+                Workspace = workspace,
                 Handles = handles,
                 DumpBefore = before,
                 DumpBeforeWithoutUiState = beforeWithoutUiState,
-                DumpAfter = LevelTextDump.Create(editor.Level),
-                DumpAfterWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty,
+                DumpAfter = LevelTextDump.Create(workspace.Level),
+                DumpAfterWithoutUiState = withoutUiState ? LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState) : string.Empty,
                 EditorBefore = stateBefore,
-                EditorAfter = DescribeEditor(editor),
+                EditorAfter = DescribeEditor(workspace),
                 Exception = exception,
                 RefusedWindows = refused,
                 Messages = messages,
                 Events = events,
-                ConfigurationChanges = DescribeChanges(settingsBefore, SnapshotSettings(editor.Settings))
+                ConfigurationChanges = DescribeChanges(settingsBefore, SnapshotSettings(workspace.Settings))
             };
 
             return consume(execution);
         }
         finally
         {
-            editor.Dispose();
+            workspace.Dispose();
         }
     }
 
-    /// <summary>Describes the state of an editor in one line: mode, selection, action, undo and redo, texture and tool.</summary>
-    /// <param name="editor">The editor.</param>
-    public static string DescribeEditor(Editor editor)
+    /// <summary>Describes the state of a workspace in one line: mode, selection, action, undo and redo, texture and tool.</summary>
+    /// <param name="workspace">The workspace.</param>
+    public static string DescribeEditor(Workspace workspace)
     {
-        Level level = editor.Level;
+        Level level = workspace.Level;
         string Slot(Room? room) => room is null ? "none" : Array.IndexOf(level.Rooms, room).ToString(CultureInfo.InvariantCulture);
 
-        string selectedObject = editor.SelectedObject is { } instance ? DescribeObject(editor, instance) : "none";
-        string sectors = editor.SelectedSectors.Valid
-            ? $"({editor.SelectedSectors.Bounds.X0},{editor.SelectedSectors.Bounds.Y0})-({editor.SelectedSectors.Bounds.X1},{editor.SelectedSectors.Bounds.Y1})"
+        string selectedObject = workspace.Selection.Object is { } instance ? DescribeObject(workspace, instance) : "none";
+        string sectors = workspace.Selection.Sectors.Valid
+            ? $"({workspace.Selection.Sectors.Bounds.X0},{workspace.Selection.Sectors.Bounds.Y0})-({workspace.Selection.Sectors.Bounds.X1},{workspace.Selection.Sectors.Bounds.Y1})"
             : "none";
 
-        return $"mode={editor.Mode} room={Slot(editor.SelectedRoom)} rooms=[{string.Join(", ", editor.SelectedRooms.Select(Slot))}] sectors={sectors}"
-            + $" object={selectedObject} action={editor.Action?.GetType().Name ?? "none"} highlightedSplit={editor.HighlightedSplit}"
-            + $" bookmark={(editor.BookmarkedObject is { } bookmark ? DescribeObject(editor, bookmark) : "none")} flyMode={editor.FlyMode}"
-            + $" cameraPreview={editor.CameraPreviewMode} unsavedChanges={editor.HasUnsavedChanges} undo={editor.UndoManager.UndoPossible}"
-            + $" redo={editor.UndoManager.RedoPossible} tool={editor.Tool.Tool} texture={DescribeTexture(editor.SelectedTexture)}"
-            + $" chosenItems={editor.ChosenItems.Count}";
+        return $"mode={workspace.Modes.Mode} room={Slot(workspace.Room)} rooms=[{string.Join(", ", workspace.Selection.Rooms.Select(Slot))}] sectors={sectors}"
+            + $" object={selectedObject} action={workspace.Modes.Action?.GetType().Name ?? "none"} highlightedSplit={workspace.Modes.HighlightedSplit}"
+            + $" bookmark={(workspace.Picks.Bookmark is { } bookmark ? DescribeObject(workspace, bookmark) : "none")} flyMode={workspace.Get<IViewportService>().FlyMode}"
+            + $" cameraPreview={workspace.Get<IViewportService>().CameraPreview} unsavedChanges={workspace.Document.HasUnsavedChanges} undo={workspace.Undo.UndoPossible}"
+            + $" redo={workspace.Undo.RedoPossible} tool={workspace.Modes.Tool.Tool} texture={DescribeTexture(workspace.Picks.Texture)}"
+            + $" chosenItems={workspace.Picks.ChosenItems.Count}";
     }
 
     private static string DescribeTexture(TextureArea texture)
@@ -200,40 +212,39 @@ internal static partial class CommandRunner
         return $"{texture.BlendMode}/{(texture.DoubleSided ? "double" : "single")}/{Point(texture.TexCoord0)}{Point(texture.TexCoord1)}{Point(texture.TexCoord2)}{Point(texture.TexCoord3)}";
     }
 
-    private static string DescribeObject(Editor editor, ObjectInstance instance, Room? roomOverride = null)
+    private static string DescribeObject(Workspace workspace, ObjectInstance instance, Room? roomOverride = null)
     {
         Room? room = instance.Room ?? roomOverride;
-        int slot = room is null ? -1 : Array.IndexOf(editor.Level.Rooms, room);
+        int slot = room is null ? -1 : Array.IndexOf(workspace.Level.Rooms, room);
         int index = instance is PositionBasedObjectInstance position && room is not null ? room.Objects.ToList().IndexOf(position) : -1;
 
         return $"{instance.GetType().Name}(room {slot.ToString(CultureInfo.InvariantCulture)}{(index >= 0 ? ", obj " + index.ToString(CultureInfo.InvariantCulture) : string.Empty)})";
     }
 
     // The name of every event with what identifies its room or object, so a change in what the editor tells its views shows in the goldens.
-    private static string DescribeEvent(Editor editor, IEditorEvent eventObject)
+    private static string DescribeEvent(Workspace workspace, object eventObject)
     {
-        string name = eventObject.GetType().Name;
-        string Slot(Room? room) => room is null ? "none" : Array.IndexOf(editor.Level.Rooms, room).ToString(CultureInfo.InvariantCulture);
+        string name = MessageNames.Of(eventObject);
+        string Slot(Room? room) => room is null ? "none" : Array.IndexOf(workspace.Level.Rooms, room).ToString(CultureInfo.InvariantCulture);
 
         string details = eventObject switch
         {
-            Editor.ToolWindowToggleEvent toggle => toggle.Name,
-            Editor.SwitchLayoutEvent layout => layout.LayoutIndex.ToString(CultureInfo.InvariantCulture),
-            Editor.DefaultControlActivationEvent control => control.ContainerName,
-            Editor.ToggleFlyModeEvent fly => fly.FlyModeState.ToString(),
-            Editor.ToggleCameraPreviewEvent preview => preview.PreviewState.ToString(),
-            Editor.StepHeightChangedEvent step => $"{step.Previous} -> {step.Current}",
-            Editor.HighlightedSplitChangedEvent split => $"{split.Previous} -> {split.Current}",
-            Editor.ModeChangedEvent mode => $"{mode.Previous} -> {mode.Current}",
-            Editor.ActionChangedEvent action => $"{action.Previous?.GetType().Name ?? "none"} -> {action.Current?.GetType().Name ?? "none"}",
-            Editor.SelectedRoomsChangedEvent rooms => $"[{string.Join(", ", rooms.Current.Select(Slot))}]",
-            Editor.SelectedObjectChangedEvent selected => $"{(selected.Previous is { } previous ? DescribeObject(editor, previous) : "none")} -> {(selected.Current is { } current ? DescribeObject(editor, current) : "none")}",
-            Editor.HasUnsavedChangesChangedEvent unsaved => unsaved.Current.ToString(),
-            Editor.UndoStackChangedEvent stack => $"undo={stack.UndoPossible} redo={stack.RedoPossible}",
-            Editor.ConfigurationChangedEvent configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout}",
-            Editor.ObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
-            IEditorRoomEvent roomEvent => "room " + Slot(roomEvent.Room),
-            _ => string.Empty
+            ToolWindowToggleRequestedMessage toggle => toggle.Name,
+            LayoutSwitchRequestedMessage layout => layout.LayoutIndex.ToString(CultureInfo.InvariantCulture),
+            DefaultControlRequestedMessage control => control.ContainerName,
+            FlyModeToggledMessage fly => fly.On.ToString(),
+            CameraPreviewToggledMessage preview => preview.On.ToString(),
+            StepHeightChangedMessage step => $"{step.Previous} -> {step.Current}",
+            HighlightedSplitChangedMessage split => $"{split.Previous} -> {split.Current}",
+            ModeChangedMessage mode => $"{mode.Previous} -> {mode.Current}",
+            ActionChangedMessage action => $"{action.Previous?.GetType().Name ?? "none"} -> {action.Current?.GetType().Name ?? "none"}",
+            RoomSelectionChangedMessage rooms => $"[{string.Join(", ", rooms.Current.Select(Slot))}]",
+            ObjectSelectionChangedMessage selected => $"{(selected.Previous is { } previous ? DescribeObject(workspace, previous) : "none")} -> {(selected.Current is { } current ? DescribeObject(workspace, current) : "none")}",
+            UnsavedChangesChangedMessage unsaved => unsaved.Current.ToString(),
+            UndoStackChangedMessage stack => $"undo={stack.UndoPossible} redo={stack.RedoPossible}",
+            SettingsAppliedMessage configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout}",
+            ObjectChangedMessage changed => $"{changed.ChangeType} {DescribeObject(workspace, changed.Object, changed.Room)}",
+            _ => MessageNames.RoomOf(eventObject) is { } room ? "room " + Slot(room) : string.Empty
         };
 
         return details.Length == 0 ? name : name + " " + details;
@@ -312,7 +323,7 @@ internal static partial class CommandRunner
             .ToList();
 }
 
-/// <summary>Everything that was measured when one command ran, with the live editor. It is valid on the thread of the editor, while the consumer runs.</summary>
+/// <summary>Everything that was measured when one command ran, with the live workspace. It is valid on the thread of the run, while the consumer runs.</summary>
 internal sealed class CommandExecution
 {
     /// <summary>Gets the command and the selection.</summary>
@@ -321,8 +332,8 @@ internal sealed class CommandExecution
     /// <summary>Gets the command.</summary>
     public required CommandObj Command { get; init; }
 
-    /// <summary>Gets the live editor after the command ran.</summary>
-    public required Editor Editor { get; init; }
+    /// <summary>Gets the live workspace after the command ran.</summary>
+    public required Workspace Workspace { get; init; }
 
     /// <summary>Gets the objects of the fixture.</summary>
     public required FixtureHandles Handles { get; init; }
@@ -363,5 +374,5 @@ internal sealed class CommandExecution
     /// <summary>Creates the dump of the live level, as it is now.</summary>
     /// <param name="options">What to write.</param>
     public string Dump(LevelDumpOptions options)
-        => LevelTextDump.Create(Editor.Level, options);
+        => LevelTextDump.Create(Workspace.Level, options);
 }

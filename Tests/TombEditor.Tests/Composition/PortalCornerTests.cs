@@ -6,9 +6,9 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.SectorEditing;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Composition;
 
@@ -162,9 +162,9 @@ public class PortalCornerTests
             () =>
             {
                 using var guard = new WindowCreationGuard();
-                (Editor editor, FixtureHandles _) = FixtureEditor.Create(FixtureKind.TombEngine);
-                using GroupHostRig rig = GroupHostRig.Create(editor);
-                Level level = editor.Level;
+                (Workspace workspace, FixtureHandles _) = FixtureWorkspace.Create(FixtureKind.TombEngine);
+                using GroupHostRig rig = GroupHostRig.Create(workspace);
+                Level level = workspace.Level;
                 (int slot, Room room) = AddRoom(60);
                 int last = room.NumXSectors - 2;
                 (int otherSlot, Room other) = AddRoom(60 + last);
@@ -208,17 +208,17 @@ public class PortalCornerTests
             () =>
             {
                 using var guard = new WindowCreationGuard();
-                (Editor editor, FixtureHandles _) = FixtureEditor.Create(FixtureKind.TombEngine);
+                (Workspace workspace, FixtureHandles _) = FixtureWorkspace.Create(FixtureKind.TombEngine);
 
                 try
                 {
-                    using var rig = GroupHostRig.Create(editor);
+                    using var rig = GroupHostRig.Create(workspace);
 
-                    return new PortalCornerWalk(editor, rig, new Random(seed)).Run(steps) is { } failure ? $"Seed {seed}: {failure}" : null;
+                    return new PortalCornerWalk(workspace, rig, new Random(seed)).Run(steps) is { } failure ? $"Seed {seed}: {failure}" : null;
                 }
                 finally
                 {
-                    editor.Dispose();
+                    workspace.Dispose();
                 }
             });
     }

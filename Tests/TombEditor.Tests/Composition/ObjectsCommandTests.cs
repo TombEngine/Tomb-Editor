@@ -1,5 +1,4 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
 using System.Text.Json;
@@ -7,8 +6,10 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
+using TombEditor.Navigation;
+using TombEditor.Notifications;
 using TombEditor.Tests.Characterization;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -17,7 +18,6 @@ using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -70,8 +70,8 @@ public class ObjectsCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor, localized: true);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
         });
@@ -82,8 +82,8 @@ public class ObjectsCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             string[] editCommands = ["Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects"];
             string[] expected =
@@ -381,7 +381,7 @@ public class ObjectsCommandTests
             rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_side" }, axis = "y", degrees = 1 })).AssertCompleted();
 
             // A script id: the sink has none yet, and the id then addresses it. Only a TRNG level has them.
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
 
             ObjectListResult list = rig.List(0);
             ObjectSummary sink = list.Objects.First(item => item.Kind == "sink");
@@ -394,7 +394,7 @@ public class ObjectsCommandTests
             rig.Run(ObjectsCommandIds.Move, Json(new { target = new { scriptId = assigned.Object.ScriptId }, y = 8 })).AssertCompleted();
 
             // The sink had no Lua name; it has one now.
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
 
             Assert.IsNull(sink.LuaName);
 
@@ -412,20 +412,20 @@ public class ObjectsCommandTests
         {
             var toasts = new List<string>();
 
-            rig.Editor.EditorEventRaised += eventObject =>
+            rig.Workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.MessageEvent message)
-                    toasts.Add(message.Message);
-            };
+                if (eventObject is NotificationPostedMessage message)
+                    toasts.Add(message.Text);
+            });
 
             // The switch trigger of the fixture points at the door.
-            int triggersBefore = rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count());
+            int triggersBefore = rig.Workspace.Level.ExistingRooms.Sum(room => room.Triggers.Count());
             int stepsBefore = rig.UndoSteps;
 
             Assert.IsNotNull(rig.Handles.SwitchTrigger.Room);
 
             DeleteObjectResult deleted = rig.Run(ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })).ReadValue<DeleteObjectResult>()!;
-            int triggersAfter = rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count());
+            int triggersAfter = rig.Workspace.Level.ExistingRooms.Sum(room => room.Triggers.Count());
 
             Assert.IsTrue(deleted.RemovedTriggers >= 1);
             Assert.AreEqual(triggersBefore - triggersAfter, deleted.RemovedTriggers, "The answer counts exactly the triggers that went.");
@@ -436,7 +436,7 @@ public class ObjectsCommandTests
 
             rig.RunUi("edit.undo").AssertCompleted();
 
-            Assert.AreEqual(triggersBefore, rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count()), "The undo brings the triggers back.");
+            Assert.AreEqual(triggersBefore, rig.Workspace.Level.ExistingRooms.Sum(room => room.Triggers.Count()), "The undo brings the triggers back.");
             Assert.IsNotNull(rig.Handles.SwitchTrigger.Room);
         });
     }
@@ -513,10 +513,10 @@ public class ObjectsCommandTests
                 Timer = new TriggerParameterUshort(0)
             };
 
-            hall.AddObject(rig.Editor.Level, other);
+            hall.AddObject(rig.Workspace.Level, other);
 
-            ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })).ReadValue<ObjectResult>()!;
-            ObjectInstance named = rig.Editor.Service<ObjectLookup>().Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
+            ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Workspace, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })).ReadValue<ObjectResult>()!;
+            ObjectInstance named = rig.Workspace.Get<ObjectLookup>().Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
 
             Assert.AreNotSame(other, named, "The trigger with the same area is not the piece.");
             Assert.IsNull(rig.Handles.SwitchTrigger.Room, "The trigger that was split is gone.");
@@ -557,15 +557,15 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            ObjectProperties objects = rig.Editor.Service<ObjectProperties>();
-            PositionAndScriptBasedObjectInstance door = rig.Editor.Level.GetAllObjects().OfType<PositionAndScriptBasedObjectInstance>().Single(static item => item.LuaName == "door_main");
+            ObjectProperties objects = rig.Workspace.Get<ObjectProperties>();
+            PositionAndScriptBasedObjectInstance door = rig.Workspace.Level.GetAllObjects().OfType<PositionAndScriptBasedObjectInstance>().Single(static item => item.LuaName == "door_main");
 
             objects.Rename(door, "door_side");
 
             Assert.AreEqual("door_side", door.LuaName);
             Assert.AreEqual(1, rig.UndoSteps, "The rename of the user is a step.");
 
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
             objects.AssignScriptId(rig.Handles.Sink);
 
             Assert.IsNotNull(rig.Handles.Sink.ScriptId);
@@ -575,7 +575,7 @@ public class ObjectsCommandTests
 
             Assert.AreEqual(2, rig.UndoSteps, "An object that has a script id keeps it, so nothing changes.");
 
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
 
             rig.Run(ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_side" }, name = "door_side" })).AssertCompleted();
 
@@ -585,12 +585,12 @@ public class ObjectsCommandTests
 
             Assert.AreEqual(3, rig.UndoSteps, "The rename of an agent is a step.");
 
-            rig.Editor.UndoManager.Undo();
-            rig.Editor.UndoManager.Undo();
+            rig.Workspace.Undo.Undo();
+            rig.Workspace.Undo.Undo();
 
             Assert.IsNull(rig.Handles.Sink.ScriptId);
 
-            rig.Editor.UndoManager.Undo();
+            rig.Workspace.Undo.Undo();
 
             Assert.AreEqual("door_main", door.LuaName);
         });
@@ -599,7 +599,7 @@ public class ObjectsCommandTests
     [TestMethod]
     public void EveryCoreRunsWithStrictDialogs_AndShowsNothingWhetherItSucceedsRefusesOrFails()
     {
-        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
+        foreach ((string id, CommandRunOutcome outcome, Func<Workspace, FixtureHandles, string?> arguments) in StrictCases())
         {
             StrictCoreRun run = RunStrict(id, arguments, Characterization.Selection.InSectors);
 
@@ -618,11 +618,11 @@ public class ObjectsCommandTests
         {
             var toasts = new List<(PopupType Type, string Text)>();
 
-            rig.Editor.EditorEventRaised += eventObject =>
+            rig.Workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.MessageEvent message)
-                    toasts.Add((message.Type, message.Message));
-            };
+                if (eventObject is NotificationPostedMessage message)
+                    toasts.Add((message.Type, message.Text));
+            });
 
             foreach (string id in new[] { "AddSprite", "AddItem", "AssignAndClipboardScriptId", "MoveObjectToCurrentRoom", "RotateObjectLeft" })
                 Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi(id).Outcome, id);
@@ -636,12 +636,12 @@ public class ObjectsCommandTests
                 },
                 toasts);
 
-            Assert.IsNull(rig.Editor.Action, "None of them started a placement.");
+            Assert.IsNull(rig.Workspace.Modes.Action, "None of them started a placement.");
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AddBoxVolume").Outcome, "A Tomb Engine level has volumes.");
-            Assert.AreEqual("EditorActionPlace", rig.Editor.Action?.GetType().Name, "AddBoxVolume starts the placement mode.");
+            Assert.AreEqual("EditorActionPlace", rig.Workspace.Modes.Action?.GetType().Name, "AddBoxVolume starts the placement mode.");
 
             toasts.Clear();
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
 
             Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AssignAndClipboardScriptId").Outcome);
             CollectionAssert.AreEqual(new[] { (PopupType.Warning, "Select an object first.") }, toasts, "A TRNG level has script ids.");
@@ -672,27 +672,27 @@ public class ObjectsCommandTests
             Assert.AreEqual(0, rig.Run(ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, ocb = 7 })).ReadValue<ObjectEditResult>()!.Changed.Count);
             Assert.AreEqual(steps, rig.UndoSteps, "An edit to the values that the object has makes no step.");
 
-            ObjectDetailsResult statue = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), scale = 2.5f })).ReadValue<ObjectEditResult>()!.Object;
+            ObjectDetailsResult statue = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), scale = 2.5f })).ReadValue<ObjectEditResult>()!.Object;
 
             Assert.AreEqual(2.5f, statue.Scale);
 
-            ObjectDetailsResult memo = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })).ReadValue<ObjectEditResult>()!.Object;
+            ObjectDetailsResult memo = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })).ReadValue<ObjectEditResult>()!.Object;
 
             Assert.AreEqual("A new note", memo.Memo!.Text);
             Assert.IsFalse(memo.Memo.AlwaysDisplay);
 
-            ObjectDetailsResult sound = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.SoundSource), playMode = "onlyInBaseRoom" })).ReadValue<ObjectEditResult>()!.Object;
+            ObjectDetailsResult sound = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.SoundSource), playMode = "onlyInBaseRoom" })).ReadValue<ObjectEditResult>()!.Object;
 
             Assert.AreEqual(SoundSourcePlayMode.OnlyInBaseRoom, sound.SoundSource!.PlayMode);
 
-            ObjectDetailsResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), opacity = "solidFaces", mirror = true })).ReadValue<ObjectEditResult>()!.Object;
+            ObjectDetailsResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.WallPortal), opacity = "solidFaces", mirror = true })).ReadValue<ObjectEditResult>()!.Object;
 
             Assert.AreEqual(PortalOpacity.SolidFaces, portal.Portal!.Opacity);
             Assert.IsTrue(portal.Portal.Mirror);
 
             string before = rig.Dump();
-            CommandRunResult staticOcb = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 1 }));
-            CommandRunResult light = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light), ocb = 1 }));
+            CommandRunResult staticOcb = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ocb = 1 }));
+            CommandRunResult light = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Light), ocb = 1 }));
             CommandRunResult foreign = rig.Run(ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, text = "x", scale = 2 }));
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, staticOcb.Outcome);
@@ -710,16 +710,16 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            ObjectEditResult ghost = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } }))
+            ObjectEditResult ghost = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } }))
                 .ReadValue<ObjectEditResult>()!;
 
             CollectionAssert.AreEquivalent(new[] { "floorCorners", "ceilingCorners" }, ghost.Changed.ToArray());
             Assert.AreEqual(256, ghost.Object.GhostBlock!.Floor.XnZn);
             Assert.AreEqual(-256, ghost.Object.GhostBlock.Floor.XpZp);
             Assert.AreEqual(-512, ghost.Object.GhostBlock.Ceiling.XpZn);
-            Assert.AreEqual(ghost.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.Ghost) })).ReadValue<ObjectDetailsResult>()!);
+            Assert.AreEqual(ghost.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Workspace, rig.Handles.Ghost) })).ReadValue<ObjectDetailsResult>()!);
 
-            ObjectEditResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false }))
+            ObjectEditResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false }))
                 .ReadValue<ObjectEditResult>()!;
 
             CollectionAssert.AreEquivalent(new[] { "mirror", "reflectLara", "reflectLights" }, portal.Changed.ToArray());
@@ -729,7 +729,7 @@ public class ObjectsCommandTests
 
             rig.RunUi("edit.undo").AssertCompleted();
 
-            Assert.AreEqual(new PortalReflections(true, true, true, true, true), rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal) })).ReadValue<ObjectDetailsResult>()!.Portal!.Reflections,
+            Assert.AreEqual(new PortalReflections(true, true, true, true, true), rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Workspace, rig.Handles.WallPortal) })).ReadValue<ObjectDetailsResult>()!.Portal!.Reflections,
                 "One undo step takes back the mirror and the reflections together.");
             Assert.AreEqual(steps - 1, rig.UndoSteps);
         });
@@ -740,33 +740,33 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            Room room = rig.Editor.Level.Rooms[0];
+            Room room = rig.Workspace.Level.Rooms[0];
             int x = Enumerable.Range(1, room.NumXSectors - 2).First(column => room.Sectors[column, 6] is { HasGhostBlock: false, IsAnyWall: false } sector && sector.Floor.DiagonalSplit == DiagonalSplit.None);
             rig.Run(ObjectsCommandIds.Add, Json(new { room = 0, x, z = 6, kind = "ghostBlock" })).AssertCompleted();
             GhostBlockInstance ghostBlock = room.Sectors[x, 6].GhostBlock;
             int steps = rig.UndoSteps;
 
-            ObjectEditResult step = Edit(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xnZp", floorCorners = new { xnZn = 512, xnZp = 512, xpZp = 512 }, floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } });
+            ObjectEditResult step = Edit(new { target = Target(rig.Workspace, ghostBlock), floorSplit = "xnZp", floorCorners = new { xnZn = 512, xnZp = 512, xpZp = 512 }, floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } });
 
             CollectionAssert.AreEquivalent(new[] { "floorSplit", "floorCorners", "floorStepHalf" }, step.Changed.ToArray());
             Assert.AreEqual(new GhostBlockDetails(new CornerOffsets(512, 0, 512, 512), new CornerOffsets(0, 0, 0, 0), null, DiagonalSplit.XnZp, null, new StepHalfHeights(256, 0)), step.Object.GhostBlock);
             Assert.AreEqual(steps + 1, rig.UndoSteps, "One undo step.");
             Assert.AreEqual((512, 256), (ghostBlock.Floor.GetHeight(SectorEdge.XnZn), ghostBlock.Floor.GetHeight(SectorEdge.XnZn, SurfaceHalf.Step)));
 
-            ObjectEditResult wall = Edit(new { target = Target(rig.Editor, ghostBlock), wallHalf = true });
+            ObjectEditResult wall = Edit(new { target = Target(rig.Workspace, ghostBlock), wallHalf = true });
 
             CollectionAssert.AreEquivalent(new[] { "ceilingSplit", "wallHalf" }, wall.Changed.ToArray());
             Assert.IsTrue(ghostBlock.HasWallHalf);
             Assert.IsTrue(wall.Object.GhostBlock!.WallHalf);
             Assert.AreEqual(DiagonalSplit.XnZp, wall.Object.GhostBlock.CeilingSplit);
-            Assert.AreEqual(wall.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, ghostBlock) })).ReadValue<ObjectDetailsResult>()!);
+            Assert.AreEqual(wall.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Workspace, ghostBlock) })).ReadValue<ObjectDetailsResult>()!);
 
-            ObjectEditResult turned = Edit(new { target = Target(rig.Editor, ghostBlock), ceilingSplit = "xpZn" });
+            ObjectEditResult turned = Edit(new { target = Target(rig.Workspace, ghostBlock), ceilingSplit = "xpZn" });
 
             CollectionAssert.AreEquivalent(new[] { "floorSplit", "floorStepHalf", "ceilingSplit" }, turned.Changed.ToArray(), "The wall stands at one corner.");
-            Assert.AreEqual(0, Edit(new { target = Target(rig.Editor, ghostBlock), wallHalf = true, floorSplit = "xpZn" }).Changed.Count);
+            Assert.AreEqual(0, Edit(new { target = Target(rig.Workspace, ghostBlock), wallHalf = true, floorSplit = "xpZn" }).Changed.Count);
 
-            ObjectEditResult plain = Edit(new { target = Target(rig.Editor, ghostBlock), floorSplit = "none", ceilingSplit = "none", wallHalf = false });
+            ObjectEditResult plain = Edit(new { target = Target(rig.Workspace, ghostBlock), floorSplit = "none", ceilingSplit = "none", wallHalf = false });
 
             Assert.IsNull(plain.Object.GhostBlock!.FloorSplit);
             Assert.IsFalse(plain.Object.GhostBlock.WallHalf);
@@ -790,10 +790,10 @@ public class ObjectsCommandTests
 
             foreach ((object arguments, string expected) in new (object, string)[]
             {
-                (new { target = Target(rig.Editor, ghostBlock), wallHalf = true }, "needs a diagonal"),
-                (new { target = Target(rig.Editor, ghostBlock), wallHalf = true, floorSplit = "xnZp", ceilingSplit = "xpZn" }, "the same corner"),
-                (new { target = Target(rig.Editor, ghostBlock), floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } }, "no step half"),
-                (new { target = Target(rig.Editor, rig.Handles.WallPortal), wallHalf = true }, "has no wallHalf")
+                (new { target = Target(rig.Workspace, ghostBlock), wallHalf = true }, "needs a diagonal"),
+                (new { target = Target(rig.Workspace, ghostBlock), wallHalf = true, floorSplit = "xnZp", ceilingSplit = "xpZn" }, "the same corner"),
+                (new { target = Target(rig.Workspace, ghostBlock), floorStepHalf = new { atLowXEnd = 256, atHighXEnd = 0 } }, "no step half"),
+                (new { target = Target(rig.Workspace, rig.Handles.WallPortal), wallHalf = true }, "has no wallHalf")
             })
             {
                 CommandRunResult refused = rig.Run(ObjectsCommandIds.Edit, Json(arguments));
@@ -806,11 +806,11 @@ public class ObjectsCommandTests
 
             // A drawn step along the other line, and then a drawn wall.
             ghostBlock.Sector.Floor = new SectorSurface { XnZp = 256, XpZp = 256, XnZn = 256, DiagonalSplit = DiagonalSplit.XnZp };
-            StringAssert.Contains(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xpZp" })!.Single(), "along the other line than the drawn fold or step");
-            Assert.IsNull(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xpZn" }));
+            StringAssert.Contains(Notes(new { target = Target(rig.Workspace, ghostBlock), floorSplit = "xpZp" })!.Single(), "along the other line than the drawn fold or step");
+            Assert.IsNull(Notes(new { target = Target(rig.Workspace, ghostBlock), floorSplit = "xpZn" }));
 
             ghostBlock.Sector.Type = SectorType.Wall;
-            StringAssert.Contains(Notes(new { target = Target(rig.Editor, ghostBlock), floorSplit = "xnZp" })!.Single(), "drawn wall");
+            StringAssert.Contains(Notes(new { target = Target(rig.Workspace, ghostBlock), floorSplit = "xnZp" })!.Single(), "drawn wall");
 
             IReadOnlyList<string>? Notes(object arguments) => rig.Run(ObjectsCommandIds.Edit, Json(arguments)).ReadValue<ObjectEditResult>()!.Notes;
         });
@@ -821,7 +821,7 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            Room room = rig.Editor.Level.Rooms[0];
+            Room room = rig.Workspace.Level.Rooms[0];
 
             // A full wall, a diagonal wall and a sector without a wall, side by side.
             int z = Enumerable.Range(1, room.NumZSectors - 2).First(row => Enumerable.Range(1, 3).All(x => !room.Sectors[x, row].HasGhostBlock && !room.Sectors[x, row].IsAnyWall));
@@ -840,11 +840,11 @@ public class ObjectsCommandTests
             Assert.IsFalse(room.Sectors[1, z].HasGhostBlock);
 
             GhostBlockInstance ghostBlock = room.Sectors[2, z].GhostBlock;
-            ObjectEditResult edited = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, ghostBlock), floorCorners = new { xpZn = 256 } })).ReadValue<ObjectEditResult>()!;
+            ObjectEditResult edited = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, ghostBlock), floorCorners = new { xpZn = 256 } })).ReadValue<ObjectEditResult>()!;
 
             Assert.AreEqual(256, edited.Object.GhostBlock!.Floor.XpZn, "The offset is kept.");
             Assert.AreEqual("xpZn", edited.Object.GhostBlock.CornersWithoutEffect);
-            Assert.IsNull(rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, room.Sectors[3, z].GhostBlock) })).ReadValue<ObjectDetailsResult>()!.GhostBlock!.CornersWithoutEffect);
+            Assert.IsNull(rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Workspace, room.Sectors[3, z].GhostBlock) })).ReadValue<ObjectDetailsResult>()!.GhostBlock!.CornersWithoutEffect);
         });
     }
 
@@ -856,11 +856,11 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            Room room = rig.Editor.Level.Rooms[0];
+            Room room = rig.Workspace.Level.Rooms[0];
 
             // A sector with a ghost block and a full wall, side by side.
             int z = Enumerable.Range(1, room.NumZSectors - 2).First(row => Enumerable.Range(1, 2).All(x => !room.Sectors[x, row].HasGhostBlock && !room.Sectors[x, row].IsAnyWall));
-            room.AddObject(rig.Editor.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(1, z) });
+            room.AddObject(rig.Workspace.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(1, z) });
             room.Sectors[2, z].Type = SectorType.Wall;
 
             CommandRunResult refused = rig.Run(ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, area = new { x0, z0 = z, x1, z1 = z } }));
@@ -870,15 +870,15 @@ public class ObjectsCommandTests
 
             var shown = new List<string>();
 
-            rig.Editor.EditorEventRaised += obj =>
+            rig.Workspace.Hear(obj =>
             {
-                if (obj is Editor.MessageEvent message)
-                    shown.Add(message.Message);
-            };
+                if (obj is NotificationPostedMessage message)
+                    shown.Add(message.Text);
+            });
 
-            rig.Editor.SelectRoom(room);
-            rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(x0, z, x1, z) };
-            rig.Editor.Service<ObjectPlacementCommands>().AddGhostBlocksToSelection();
+            rig.Workspace.Get<RoomNavigation>().SelectRoom(room);
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(x0, z, x1, z) });
+            rig.Workspace.Get<ObjectPlacementCommands>().AddGhostBlocksToSelection();
 
             CollectionAssert.AreEqual(new[] { refused.Message }, shown);
         });
@@ -889,9 +889,9 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+            rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
 
-            object statue = Target(rig.Editor, rig.Handles.Statue);
+            object statue = Target(rig.Workspace, rig.Handles.Statue);
             ObjectEditResult flags = rig.Run(ObjectsCommandIds.Edit, Json(new { target = statue, ngFlags = new { disableCollision = true, hardShatter = true } })).ReadValue<ObjectEditResult>()!;
 
             CollectionAssert.AreEqual(new[] { "ngFlags" }, flags.Changed.ToArray());
@@ -900,16 +900,16 @@ public class ObjectsCommandTests
             Assert.IsTrue(flags.Object.Item.NgFlags.HardShatter);
             Assert.IsFalse(flags.Object.Item.NgFlags.Scalable);
 
-            ObjectEditResult scaled = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { scale = 150 } })).ReadValue<ObjectEditResult>()!;
+            ObjectEditResult scaled = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ngFlags = new { scale = 150 } })).ReadValue<ObjectEditResult>()!;
 
             Assert.IsTrue(scaled.Object.Item!.NgFlags!.Scalable);
             Assert.AreEqual(150, scaled.Object.Item.NgFlags.Scale);
             Assert.IsFalse(scaled.Object.Item.NgFlags.DisableCollision, "The standard flags read false while the mesh is scalable.");
 
             string before = rig.Dump();
-            CommandRunResult both = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 1, ngFlags = new { hardShatter = true } }));
-            CommandRunResult standard = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { hardShatter = true } }));
-            CommandRunResult tooLarge = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { scale = 1024 } }));
+            CommandRunResult both = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ocb = 1, ngFlags = new { hardShatter = true } }));
+            CommandRunResult standard = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ngFlags = new { hardShatter = true } }));
+            CommandRunResult tooLarge = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ngFlags = new { scale = 1024 } }));
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, both.Outcome, both.Message);
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, standard.Outcome, standard.Message);
@@ -917,7 +917,7 @@ public class ObjectsCommandTests
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooLarge.Outcome, tooLarge.Message);
             Assert.AreEqual(before, rig.Dump(), "The refused edits changed nothing.");
 
-            ObjectEditResult raw = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 8 })).ReadValue<ObjectEditResult>()!;
+            ObjectEditResult raw = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), ocb = 8 })).ReadValue<ObjectEditResult>()!;
 
             Assert.IsTrue(raw.Object.Item!.NgFlags!.GlassTransparency, "A raw OCB still works and reads back by name.");
         });
@@ -932,7 +932,7 @@ public class ObjectsCommandTests
     {
         WithRig(rig =>
         {
-            LevelSettings settings = rig.Editor.Level.Settings;
+            LevelSettings settings = rig.Workspace.Level.Settings;
 
             settings.GameVersion = game;
 
@@ -946,10 +946,10 @@ public class ObjectsCommandTests
 
             var sprite = new SpriteInstance { Sequence = 1 };
 
-            rig.Editor.SelectedRoom.AddObject(rig.Editor.Level, sprite);
+            rig.Workspace.Room.AddObject(rig.Workspace.Level, sprite);
 
             string before = rig.Dump();
-            CommandRunResult run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), spriteFrame = 1, color = new { r = 1.5f, g = 0.5f, b = 0.25f } }));
+            CommandRunResult run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, sprite), spriteFrame = 1, color = new { r = 1.5f, g = 0.5f, b = 0.25f } }));
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
@@ -958,20 +958,20 @@ public class ObjectsCommandTests
             CollectionAssert.AreEqual(new[] { "spriteFrame", "color" }, edited.Changed.ToArray());
             Assert.AreEqual((1, new Vector3(1.5f, 0.5f, 0.25f)), (sprite.Frame, sprite.Color));
 
-            rig.Editor.UndoManager.Undo();
+            rig.Workspace.Undo.Undo();
             Assert.AreEqual((0, Vector3.One), (sprite.Frame, sprite.Color));
             Assert.AreEqual(before, rig.Dump());
 
-            rig.Editor.UndoManager.Redo();
+            rig.Workspace.Undo.Redo();
             Assert.AreEqual((1, new Vector3(1.5f, 0.5f, 0.25f)), (sprite.Frame, sprite.Color));
 
-            CommandRunResult tooBright = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), color = new { r = 3.0f, g = 1.0f, b = 1.0f } }));
+            CommandRunResult tooBright = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, sprite), color = new { r = 3.0f, g = 1.0f, b = 1.0f } }));
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooBright.Outcome, tooBright.Message);
 
             // The wads need not have the picture for its color to change.
             settings.Wads.RemoveAt(0);
-            run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, sprite), color = new { r = 1.0f, g = 1.0f, b = 1.0f } }));
+            run = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, sprite), color = new { r = 1.0f, g = 1.0f, b = 1.0f } }));
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
             Assert.AreEqual(Vector3.One, sprite.Color);
@@ -1055,7 +1055,7 @@ public class ObjectsCommandTests
                 Assert.AreEqual(original.RotationY, read.Rotation!.Y);
             }
 
-            Room annex = rig.Editor.Level.Rooms[1]!;
+            Room annex = rig.Workspace.Level.Rooms[1]!;
             var raised = (MoveableInstance)annex.Objects.Last(instance => instance is MoveableInstance);
 
             Assert.AreEqual(annex.GetFloorMidpointPosition(2, 2).Y + 256.0f, raised.Position.Y, "The height raises the copy above the floor.");
@@ -1105,26 +1105,26 @@ public class ObjectsCommandTests
         yield return ("add ghost blocks", rig => (ObjectsCommandIds.AddGhostBlocks, Json(new { room = 0, area = new { x0 = 2, z0 = 2, x1 = 5, z1 = 4 } })));
         yield return ("move lara", rig => (ObjectsCommandIds.MoveLara, Json(new { room = 0, x = 1, z = 1 })));
         yield return ("generate names", rig => (ObjectsCommandIds.GenerateLuaNames, null));
-        yield return ("split trigger", rig => (ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })));
+        yield return ("split trigger", rig => (ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Workspace, rig.Handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } })));
         yield return ("delete object", rig => (ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })));
-        yield return ("delete trigger", rig => (ObjectsCommandIds.Delete, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger) })));
+        yield return ("delete trigger", rig => (ObjectsCommandIds.Delete, Json(new { target = Target(rig.Workspace, rig.Handles.SwitchTrigger) })));
         yield return ("color static meshes", rig => (ObjectsCommandIds.ColorStaticMeshes, Json(new { rooms = new[] { 0 }, color = new { r = 1.0f, g = 0.0f, b = 0.0f } })));
         yield return ("edit moveable", rig => (ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, ocb = 7, codeBits = 31, invisible = true, clearBody = true, color = new { r = 1.5f, g = 1.0f, b = 0.5f } })));
-        yield return ("edit static", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), color = new { r = 0.2f, g = 0.4f, b = 0.6f }, scale = 2.5f })));
-        yield return ("edit sound source", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.SoundSource), playMode = "onlyInAlternateRoom" })));
-        yield return ("edit memo", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })));
-        yield return ("edit portal", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), opacity = "traversableFaces", mirror = true })));
+        yield return ("edit static", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Statue), color = new { r = 0.2f, g = 0.4f, b = 0.6f }, scale = 2.5f })));
+        yield return ("edit sound source", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.SoundSource), playMode = "onlyInAlternateRoom" })));
+        yield return ("edit memo", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })));
+        yield return ("edit portal", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.WallPortal), opacity = "traversableFaces", mirror = true })));
         yield return ("duplicate", rig => (ObjectsCommandIds.Duplicate, Json(new { target = new { luaName = "door_main" }, placements = new object[] { new { room = 0, x = 1, z = 1 }, new { room = 1, x = 2, z = 2, height = 256 } } })));
         yield return ("replace", rig => (ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20 })));
-        yield return ("edit ghost block corners", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } })));
+        yield return ("edit ghost block corners", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } })));
         yield return ("set lua properties", rig => (ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } })));
         yield return ("rename", rig => (ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" })));
-        yield return ("assign script id", rig => (ObjectsCommandIds.AssignScriptId, SinkInTrng(rig.Editor, rig.Handles)));
-        yield return ("add flyby camera between two others", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "flybyCamera", after = Target(rig.Editor, rig.Handles.FlybyFirst) })));
-        yield return ("edit portal reflections", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false })));
+        yield return ("assign script id", rig => (ObjectsCommandIds.AssignScriptId, SinkInTrng(rig.Workspace, rig.Handles)));
+        yield return ("add flyby camera between two others", rig => (ObjectsCommandIds.Add, Json(new { room = 0, x = 1, z = 1, kind = "flybyCamera", after = Target(rig.Workspace, rig.Handles.FlybyFirst) })));
+        yield return ("edit portal reflections", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Workspace, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false })));
     }
 
-    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
+    internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Workspace, FixtureHandles, string?> Arguments)> StrictCases()
     {
         const CommandRunOutcome Done = CommandRunOutcome.Completed;
 
@@ -1138,45 +1138,45 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.MoveLara, Done, (_, _) => Json(new { room = 0, x = 1, z = 1 }));
         yield return (ObjectsCommandIds.AssignScriptId, Done, SinkInTrng);
         yield return (ObjectsCommandIds.GenerateLuaNames, Done, (_, _) => null);
-        yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } }));
+        yield return (ObjectsCommandIds.SplitSectorObject, Done, (workspace, handles) => Json(new { target = Target(workspace, handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } }));
         yield return (ObjectsCommandIds.Delete, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
         yield return (ObjectsCommandIds.ColorStaticMeshes, Done, (_, _) => Json(new { rooms = new[] { 0 } }));
         yield return (ObjectsCommandIds.Edit, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, ocb = 9, invisible = true }));
         yield return (ObjectsCommandIds.Duplicate, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 } } }));
         yield return (ObjectsCommandIds.Replace, Done, (_, _) => Json(new { kind = "static", from = 3, to = 5, rooms = new[] { 0 } }));
-        yield return (ObjectsCommandIds.Edit, Done, (editor, handles) => Json(new { target = Target(editor, handles.Ghost), floorCorners = new { xnZn = 256 } }));
-        yield return (ObjectsCommandIds.Edit, Done, (editor, handles) => Json(new { target = Target(editor, handles.WallPortal), reflectSprites = false }));
+        yield return (ObjectsCommandIds.Edit, Done, (workspace, handles) => Json(new { target = Target(workspace, handles.Ghost), floorCorners = new { xnZn = 256 } }));
+        yield return (ObjectsCommandIds.Edit, Done, (workspace, handles) => Json(new { target = Target(workspace, handles.WallPortal), reflectSprites = false }));
         yield return (ObjectsCommandIds.GetLuaProperties, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
         yield return (ObjectsCommandIds.SetLuaProperties, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } }));
 
         // A refusal of the state, bad input and a stale address: nothing is shown and nothing changes.
         yield return (ObjectsCommandIds.Add, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sprite" }));
-        yield return (ObjectsCommandIds.AssignScriptId, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Sink) }));
+        yield return (ObjectsCommandIds.AssignScriptId, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.Sink) }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { scriptId = 1 }, axis = "x", degrees = 5 }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { room = 0, index = 0, fingerprint = "0000000000000000" }, axis = "y", degrees = 5 }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "nobody" }, axis = "y", degrees = 5 }));
         yield return (ObjectsCommandIds.List, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { room = 99 }));
-        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Statue), ocb = 1 }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.Statue), ocb = 1 }));
         yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, text = "a moveable has no text" }));
         yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" } }));
         yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, codeBits = 32 }));
-        yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), placements = new[] { new { room = 0, x = 1, z = 1 } } }));
+        yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.SwitchTrigger), placements = new[] { new { room = 0, x = 1, z = 1 } } }));
         yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 }, new { room = 0, x = 500, z = 1 } } }));
         yield return (ObjectsCommandIds.Replace, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { kind = "moveable", from = 10, to = 10 }));
         yield return (ObjectsCommandIds.Replace, CommandRunOutcome.Unavailable, (_, _) => Json(new { kind = "static", from = 3, to = 5, ocb = 2 }));
-        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Statue), ngFlags = new { hardShatter = true } }));
-        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { target = Target(editor, handles.Ghost), reflectLara = true }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.Statue), ngFlags = new { hardShatter = true } }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (workspace, handles) => Json(new { target = Target(workspace, handles.Ghost), reflectLara = true }));
         yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, values = Array.Empty<object>() }));
-        yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light), values = new[] { new { name = "x", value = "1" } } }));
-        yield return (ObjectsCommandIds.GetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light) }));
+        yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.Light), values = new[] { new { name = "x", value = "1" } } }));
+        yield return (ObjectsCommandIds.GetLuaProperties, CommandRunOutcome.Unavailable, (workspace, handles) => Json(new { target = Target(workspace, handles.Light) }));
     }
 
     // Only the TRNG games have script ids, and the fixture is a level of Tomb Engine.
-    private static string SinkInTrng(Editor editor, FixtureHandles handles)
+    private static string SinkInTrng(Workspace workspace, FixtureHandles handles)
     {
-        editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+        workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
 
-        return Json(new { target = Target(editor, handles.Sink) });
+        return Json(new { target = Target(workspace, handles.Sink) });
     }
 
     private static string Json(object value)
@@ -1185,19 +1185,19 @@ public class ObjectsCommandTests
     private static object Address(ObjectListResult list, int index, string fingerprint)
         => new { room = list.Room, index, fingerprint };
 
-    private static object Target(Editor editor, ObjectInstance instance)
+    private static object Target(Workspace workspace, ObjectInstance instance)
     {
-        ObjectResult described = editor.Service<ObjectLookup>().Describe(instance);
+        ObjectResult described = workspace.Get<ObjectLookup>().Describe(instance);
 
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }
 
-    internal static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Characterization.Selection selection)
+    internal static StrictCoreRun RunStrict(string id, Func<Workspace, FixtureHandles, string?> arguments, Characterization.Selection selection)
     {
         using var strict = new DialogServiceScope(strict: true);
 
         CommandRunResult? result = null;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) => result = HostRuns.Run(editor, id, arguments(editor, handles), null, strict.Messages, asAgent: true));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (workspace, handles) => result = HostRuns.Run(workspace, id, arguments(workspace, handles), null, strict.Messages, asAgent: true));
 
         return CommandRunner.Run(
             commandCase,
@@ -1254,11 +1254,11 @@ public class ObjectsCommandTests
             {
                 using var guard = new WindowCreationGuard();
 
-                (Editor editor, FixtureHandles handles) = FixtureEditor.Create(kind);
+                (Workspace workspace, FixtureHandles handles) = FixtureWorkspace.Create(kind);
 
                 try
                 {
-                    using var rig = new ObjectsRig(editor, handles);
+                    using var rig = new ObjectsRig(workspace, handles);
 
                     body(rig);
 
@@ -1266,28 +1266,28 @@ public class ObjectsCommandTests
                 }
                 finally
                 {
-                    editor.Dispose();
+                    workspace.Dispose();
                 }
             });
 
-    /// <summary>An editor over the fixture with a command host: the agent runner for the cores, the runner of the surfaces for the interactive ids and the undo.</summary>
+    /// <summary>A workspace over the fixture with a command host: the agent runner for the cores, the runner of the surfaces for the interactive ids and the undo.</summary>
     private sealed class ObjectsRig : IDisposable
     {
         private readonly GroupHostRig _rig;
 
-        public ObjectsRig(Editor editor, FixtureHandles handles)
+        public ObjectsRig(Workspace workspace, FixtureHandles handles)
         {
-            Editor = editor;
+            Workspace = workspace;
             Handles = handles;
-            _rig = GroupHostRig.Create(editor);
+            _rig = GroupHostRig.Create(workspace);
         }
 
-        public Editor Editor { get; }
+        public Workspace Workspace { get; }
 
         public FixtureHandles Handles { get; }
 
         public int UndoSteps
-            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            => Workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         public CommandRunResult Run(string id, string? argumentsJson = null)
             => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
@@ -1299,7 +1299,7 @@ public class ObjectsCommandTests
             => Run(ObjectsCommandIds.List, Json(new { room })).ReadValue<ObjectListResult>()!;
 
         public string Dump()
-            => LevelTextDump.Create(Editor.Level, LevelDumpOptions.WithoutUiState);
+            => LevelTextDump.Create(Workspace.Level, LevelDumpOptions.WithoutUiState);
 
         public void Dispose()
             => _rig.Dispose();

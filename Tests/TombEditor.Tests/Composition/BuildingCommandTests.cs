@@ -7,6 +7,7 @@ using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -53,15 +54,15 @@ public class BuildingCommandTests
     [TestMethod]
     public void StairsRiseRowByRow_AndOneUndoTakesTheRunBack()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
-            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
+            Room annex = workspace.Level.Rooms[Annex]!;
+            CommandRunResult run = HostRuns.Run(workspace, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
             Assert.AreEqual((256, 512), (annex.Sectors[3, 1].Floor.XnZp, annex.Sectors[3, 2].Floor.XnZp), "Two rows of one click each.");
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual((0, 0), (annex.Sectors[3, 1].Floor.XnZp, annex.Sectors[3, 2].Floor.XnZp), "One undo step takes the whole run back.");
             return 0;
@@ -75,19 +76,19 @@ public class BuildingCommandTests
         const string Ledge = "{\"room\": 1, \"area\": {\"x0\": 5, \"z0\": 5, \"x1\": 5, \"z1\": 5}, \"height\": 512}";
         const string Blueprint = "{\"room\": 1, \"blueprint\": \"floor\\nz\\\\x 1\\n5 2\"}";
 
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
+            Room annex = workspace.Level.Rooms[Annex]!;
 
             TextureAll(annex, TextureArea.None);
-            Assert.IsNull(HostRuns.Run(editor, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>()?.UntexturedFaces, "Nothing is told of a room that has no texture yet.");
-            editor.UndoManager.Undo();
+            Assert.IsNull(HostRuns.Run(workspace, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>()?.UntexturedFaces, "Nothing is told of a room that has no texture yet.");
+            workspace.Undo.Undo();
 
-            TextureArea tile = FixtureLevel.CreateTextureArea(editor.Level.Settings.Textures[0]);
+            TextureArea tile = FixtureLevel.CreateTextureArea(workspace.Level.Settings.Textures[0]);
 
             TextureAll(annex, tile);
 
-            SectorEditResult? divided = HostRuns.Run(editor, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>();
+            SectorEditResult? divided = HostRuns.Run(workspace, SectorCommandIds.Raise, Wall, asAgent: true).ReadValue<SectorEditResult>();
 
             AssertNames(annex, divided?.UntexturedFaces);
             CollectionAssert.AreEqual(new[] { new FaceAddress(3, 0, SectorFace.Wall_PositiveZ_QA) }, divided?.UntexturedFaces?.Rooms.Single().Faces.ToArray());
@@ -95,14 +96,14 @@ public class BuildingCommandTests
             Assert.AreEqual(tile, annex.Sectors[3, 0].GetFaceTexture(SectorFace.Wall_PositiveZ_Middle), "The texture itself is not touched.");
             annex.Sectors[3, 0].SetFaceTexture(SectorFace.Wall_PositiveZ_QA, tile);
 
-            LedgeAnswer? ledge = HostRuns.Run(editor, BuildingCommandIds.Ledge, Ledge, asAgent: true).ReadValue<LedgeAnswer>();
+            LedgeAnswer? ledge = HostRuns.Run(workspace, BuildingCommandIds.Ledge, Ledge, asAgent: true).ReadValue<LedgeAnswer>();
 
             Assert.AreEqual(4, ledge?.UntexturedFaces?.Count, "A block of its own has four sides.");
             Assert.IsNull(ledge?.ResizedFaces);
             AssertNames(annex, ledge?.UntexturedFaces);
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
-            CommandRunResult built = HostRuns.Run(editor, BlueprintCommandIds.Build, Blueprint, asAgent: true);
+            CommandRunResult built = HostRuns.Run(workspace, BlueprintCommandIds.Build, Blueprint, asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, built.Outcome, built.Message);
             AssertNames(annex, built.ReadValue<BuildRoomResult>()?.UntexturedFaces);
@@ -134,10 +135,10 @@ public class BuildingCommandTests
     [DataRow("ws", "ceiling2", -1, SectorFace.Wall_PositiveZ_WS, SectorFace.Wall_PositiveZ_Ceiling2)]
     public void ADivisionThatGoesBackToTheSurfaceBesideIt_IsGone_AndTheOtherPieceKeepsItsTexture(string surface, string split, int direction, SectorFace piece, SectorFace division)
     {
-        WithFixture(editor =>
+        WithFixture(workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
-            TextureArea tile = FixtureLevel.CreateTextureArea(editor.Level.Settings.Textures[0]);
+            Room annex = workspace.Level.Rooms[Annex]!;
+            TextureArea tile = FixtureLevel.CreateTextureArea(workspace.Level.Settings.Textures[0]);
 
             Raise(surface, 1024);
             annex.Sectors[3, 0].SetFaceTexture(piece, tile);
@@ -155,7 +156,7 @@ public class BuildingCommandTests
             void Raise(string part, int amount)
                 => Assert.AreEqual(
                     CommandRunOutcome.Completed,
-                    HostRuns.Run(editor, SectorCommandIds.Raise, $"{{\"room\": 1, \"area\": {{\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}}, \"amount\": {direction * amount}, \"part\": \"{part}\"}}", asAgent: true).Outcome);
+                    HostRuns.Run(workspace, SectorCommandIds.Raise, $"{{\"room\": 1, \"area\": {{\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}}, \"amount\": {direction * amount}, \"part\": \"{part}\"}}", asAgent: true).Outcome);
 
             bool IsDrawn(SectorFace face)
                 => annex.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(3, 0, face));
@@ -165,10 +166,10 @@ public class BuildingCommandTests
     [TestMethod]
     public void StairsThatLaraCannotWalk_AreRefused_AndTheLevelStaysAsItWas()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
-            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(1024), asAgent: true);
+            Room annex = workspace.Level.Rooms[Annex]!;
+            CommandRunResult run = HostRuns.Run(workspace, BuildingCommandIds.Stairs, StairsJson(1024), asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, "Steps of two clicks are climbs, not steps.");
             StringAssert.Contains(run.Message, "512");
@@ -180,12 +181,12 @@ public class BuildingCommandTests
     [TestMethod]
     public void TheBlocksFollowTheMovementLimitsOfTheLevel_NotTheDefaults()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
-            editor.Level.Settings.MovementProfile = MovementProfile.Default with { StepHeight = 128 };
+            Room annex = workspace.Level.Rooms[Annex]!;
+            workspace.Level.Settings.MovementProfile = MovementProfile.Default with { StepHeight = 128 };
 
-            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, "Steps of one click are climbs for a level whose step is half a click.");
             StringAssert.Contains(run.Message, "128");
@@ -197,25 +198,25 @@ public class BuildingCommandTests
     [TestMethod]
     public void ACorridorIsANewRoomJoinedAtBothEnds_AndOneUndoTakesItAway()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            int pier = AddPier(editor);
-            int rooms = editor.Level.ExistingRooms.Count();
-            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Corridor, CorridorJson(pier), asAgent: true);
+            int pier = AddPier(workspace);
+            int rooms = workspace.Level.ExistingRooms.Count();
+            CommandRunResult run = HostRuns.Run(workspace, BuildingCommandIds.Corridor, CorridorJson(pier), asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
             CorridorAnswer answer = run.ReadValue<CorridorAnswer>()!;
-            Room corridor = editor.Level.Rooms[answer.Corridor.Room.Slot]!;
+            Room corridor = workspace.Level.Rooms[answer.Corridor.Room.Slot]!;
 
-            Assert.AreEqual(rooms + 1, editor.Level.ExistingRooms.Count());
+            Assert.AreEqual(rooms + 1, workspace.Level.ExistingRooms.Count());
             Assert.AreEqual(Heading.East, answer.Along);
-            Assert.AreSame(editor.Level.Rooms[Annex], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallNegativeX).AdjoiningRoom);
-            Assert.AreSame(editor.Level.Rooms[pier], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallPositiveX).AdjoiningRoom);
+            Assert.AreSame(workspace.Level.Rooms[Annex], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallNegativeX).AdjoiningRoom);
+            Assert.AreSame(workspace.Level.Rooms[pier], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallPositiveX).AdjoiningRoom);
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
-            Assert.AreEqual(rooms, editor.Level.ExistingRooms.Count(), "One undo step takes the corridor and both its portals away.");
+            Assert.AreEqual(rooms, workspace.Level.ExistingRooms.Count(), "One undo step takes the corridor and both its portals away.");
             return 0;
         });
     }
@@ -223,12 +224,12 @@ public class BuildingCommandTests
     [TestMethod]
     public void ADoorWithATriggerUnderIt_IsPlacedWithItsTrigger_AndOneUndoTakesBothAway()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room annex = editor.Level.Rooms[Annex]!;
+            Room annex = workspace.Level.Rooms[Annex]!;
             int objects = annex.Objects.Count;
             int triggers = annex.Sectors[5, 5].Triggers.Count;
-            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Door, DoorJson(), asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, BuildingCommandIds.Door, DoorJson(), asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
@@ -239,7 +240,7 @@ public class BuildingCommandTests
             Assert.IsInstanceOfType(trigger.Target, typeof(MoveableInstance));
             Assert.AreEqual(objects + 1, annex.Objects.Count);
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual((objects, triggers), (annex.Objects.Count, annex.Sectors[5, 5].Triggers.Count), "One undo step takes the door and its trigger away.");
             return 0;
@@ -251,9 +252,9 @@ public class BuildingCommandTests
     /// corridor run adds a room to lead to first.
     /// </summary>
     /// <returns>The id of each core and the arguments of its run.</returns>
-    internal static IEnumerable<(string Id, Func<Editor, FixtureHandles, string?> Arguments)> AgentRuns()
+    internal static IEnumerable<(string Id, Func<Workspace, FixtureHandles, string?> Arguments)> AgentRuns()
     {
-        yield return (BuildingCommandIds.Corridor, static (editor, _) => CorridorJson(AddPier(editor)));
+        yield return (BuildingCommandIds.Corridor, static (workspace, _) => CorridorJson(AddPier(workspace)));
         yield return (BuildingCommandIds.ConnectRooms, static (_, _) => "{\"from\": 0, \"to\": 1, \"area\": {\"x0\": 9, \"z0\": 5, \"x1\": 9, \"z1\": 6}}");
         yield return (BuildingCommandIds.Door, static (_, _) => DoorJson());
         yield return (BuildingCommandIds.Stairs, static (_, _) => StairsJson(512));
@@ -283,19 +284,19 @@ public class BuildingCommandTests
     }
 
     // A room of 6 by 6 sectors four sectors east of the annex, over the same rows, for a corridor to lead to.
-    private static int AddPier(Editor editor)
+    private static int AddPier(Workspace workspace)
     {
-        var pier = new Room(editor.Level, 6, 6, editor.Level.Settings.DefaultAmbientLight, "Pier") { Position = new VectorInt3(20, 0, 0) };
-        int slot = editor.Level.AssignRoomToFree(pier);
+        var pier = new Room(workspace.Level, 6, 6, workspace.Level.Settings.DefaultAmbientLight, "Pier") { Position = new VectorInt3(20, 0, 0) };
+        int slot = workspace.Level.AssignRoomToFree(pier);
 
         pier.Rebuild(relight: false);
         return slot;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

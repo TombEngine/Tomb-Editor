@@ -7,7 +7,6 @@ using TombEditor.Features.Toolbar;
 using TestSupport;
 using TombEditor.Settings;
 using TombLib.Input;
-using TombLib.Utils;
 
 namespace TombEditor.Tests.Characterization;
 

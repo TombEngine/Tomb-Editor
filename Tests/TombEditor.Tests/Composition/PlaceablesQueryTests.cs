@@ -7,6 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Placeables;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -43,9 +44,9 @@ public class PlaceablesQueryTests
     [TestMethod]
     public void TheKeyItemsComeInPages_ThatSayHowManyMatchAndHowManyRemain()
     {
-        (PlaceableListResult first, PlaceableListResult second) = WithWads(static editor => (
-            Run(editor, "{\"category\": \"keyItem\", \"limit\": 3}"),
-            Run(editor, "{\"category\": \"keyItem\", \"offset\": 3, \"limit\": 3}")));
+        (PlaceableListResult first, PlaceableListResult second) = WithWads(static workspace => (
+            Run(workspace, "{\"category\": \"keyItem\", \"limit\": 3}"),
+            Run(workspace, "{\"category\": \"keyItem\", \"offset\": 3, \"limit\": 3}")));
 
         Assert.AreEqual(TRVersion.Game.TombEngine, first.Engine);
         Assert.AreEqual((5, 0, 2), (first.Total, first.Offset, first.Remaining));
@@ -58,11 +59,11 @@ public class PlaceablesQueryTests
     [TestMethod]
     public void TheInternalObjectsAreLeftOutUnlessAskedFor_AndTheCategoryCountsCoverTheWholeWad()
     {
-        (PlaceableListResult all, PlaceableListResult withInternal, PlaceableListResult byName, PlaceableListResult statics) = WithWads(static editor => (
-            Run(editor, "{}"),
-            Run(editor, "{\"includeInternal\": true}"),
-            Run(editor, "{\"name\": \"wolf\"}"),
-            Run(editor, "{\"kind\": \"static\"}")));
+        (PlaceableListResult all, PlaceableListResult withInternal, PlaceableListResult byName, PlaceableListResult statics) = WithWads(static workspace => (
+            Run(workspace, "{}"),
+            Run(workspace, "{\"includeInternal\": true}"),
+            Run(workspace, "{\"name\": \"wolf\"}"),
+            Run(workspace, "{\"kind\": \"static\"}")));
 
         Assert.IsFalse(all.Objects.Any(static entry => entry.Category == PlaceableCategory.Internal), "An internal object is not offered unless asked for.");
         Assert.AreEqual(all.Total + 1, withInternal.Total, "The wad has one internal object, the pistol animations.");
@@ -79,16 +80,16 @@ public class PlaceablesQueryTests
     {
         var staticId = new WadStaticId(9);
 
-        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(workspace =>
         {
-            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 381.0f, 100.0f)]);
+            workspace.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 381.0f, 100.0f)]);
 
             var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
-            editor.SelectedRoom.AddObject(editor.Level, instance);
+            workspace.Room.AddObject(workspace.Level, instance);
 
-            var book = new ObjectAddressBook(editor.Level);
+            var book = new ObjectAddressBook(workspace.Level);
 
-            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+            return (Run(workspace, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(workspace.Level, book, book.Find(instance)!));
         });
 
         Assert.AreEqual(new MeasuredSize(200, 381, 100, 0.5f), offered.Objects.Single().Size);
@@ -100,17 +101,17 @@ public class PlaceablesQueryTests
     {
         var staticId = new WadStaticId(9);
 
-        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(editor =>
+        (PlaceableListResult offered, ObjectDetailsResult placed) = WithWads(workspace =>
         {
-            editor.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 500 };
-            editor.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 250.0f, 100.0f)]);
+            workspace.Level.Settings.MovementProfile = MovementProfile.Default with { Headroom = 500 };
+            workspace.Level.Settings.Wads[0].Wad.Statics[staticId].Mesh.VertexPositions.AddRange([new Vector3(0.0f, 0.0f, 0.0f), new Vector3(200.0f, 250.0f, 100.0f)]);
 
             var instance = new StaticInstance { WadObjectId = staticId, Scale = 2.0f };
-            editor.SelectedRoom.AddObject(editor.Level, instance);
+            workspace.Room.AddObject(workspace.Level, instance);
 
-            var book = new ObjectAddressBook(editor.Level);
+            var book = new ObjectAddressBook(workspace.Level);
 
-            return (Run(editor, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(editor.Level, book, book.Find(instance)!));
+            return (Run(workspace, "{\"kind\": \"static\"}"), ObjectDetailsReader.Read(workspace.Level, book, book.Find(instance)!));
         });
 
         Assert.AreEqual(new MeasuredSize(200, 250, 100, 0.5f), offered.Objects.Single().Size);
@@ -122,16 +123,16 @@ public class PlaceablesQueryTests
     {
         var staticId = new WadStaticId(9);
 
-        (PlaceableListResult offered, ObjectSummary[] before, ObjectSummary[] after) = WithWads(editor =>
+        (PlaceableListResult offered, ObjectSummary[] before, ObjectSummary[] after) = WithWads(workspace =>
         {
-            LevelSettings settings = editor.Level.Settings;
+            LevelSettings settings = workspace.Level.Settings;
             settings.Wads[0].Wad.Statics[staticId].Mesh.Name = "Red_Car";
-            editor.SelectedRoom.AddObject(editor.Level, new StaticInstance { WadObjectId = staticId });
+            workspace.Room.AddObject(workspace.Level, new StaticInstance { WadObjectId = staticId });
 
-            ObjectSummary[] one = List(editor);
+            ObjectSummary[] one = List(workspace);
             settings.Wads.Insert(0, InMemoryWad.Create(new Wad2 { GameVersion = TRVersion.Game.TombEngine }));
 
-            return (Run(editor, "{\"name\": \"car\"}"), one, List(editor));
+            return (Run(workspace, "{\"name\": \"car\"}"), one, List(workspace));
         });
 
         Assert.AreEqual((9u, "Red_Car"), (offered.Objects.Single().ItemId, offered.Objects.Single().Mesh), "The name filter reads the name of the mesh too.");
@@ -141,26 +142,26 @@ public class PlaceablesQueryTests
         Assert.IsNull(placed.Wad, "With one wad every object comes from it.");
         Assert.AreEqual(1, after.Single(summary => summary.Index == placed.Index).Wad, "The first wad does not have the static mesh.");
 
-        static ObjectSummary[] List(Editor editor)
-            => [.. HostRuns.Run(editor, ObjectsCommandIds.List, "{\"room\": " + Array.IndexOf(editor.Level.Rooms, editor.SelectedRoom) + "}", asAgent: true).ReadValue<ObjectListResult>()!.Objects];
+        static ObjectSummary[] List(Workspace workspace)
+            => [.. HostRuns.Run(workspace, ObjectsCommandIds.List, "{\"room\": " + Array.IndexOf(workspace.Level.Rooms, workspace.Room) + "}", asAgent: true).ReadValue<ObjectListResult>()!.Objects];
     }
 
     [TestMethod]
     public void APageThatCannotBeRead_IsRefusedAsInvalidArguments()
     {
-        (CommandRunResult noLimit, CommandRunResult tooLarge, CommandRunResult negative) = WithWads(static editor => (
-            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": 0}", asAgent: true),
-            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": " + (AnswerPage.MaxLimit + 1) + "}", asAgent: true),
-            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"offset\": -1}", asAgent: true)));
+        (CommandRunResult noLimit, CommandRunResult tooLarge, CommandRunResult negative) = WithWads(static workspace => (
+            HostRuns.Run(workspace, PlaceablesCommandIds.List, "{\"limit\": 0}", asAgent: true),
+            HostRuns.Run(workspace, PlaceablesCommandIds.List, "{\"limit\": " + (AnswerPage.MaxLimit + 1) + "}", asAgent: true),
+            HostRuns.Run(workspace, PlaceablesCommandIds.List, "{\"offset\": -1}", asAgent: true)));
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, noLimit.Outcome, noLimit.Message);
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooLarge.Outcome, tooLarge.Message);
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, negative.Outcome, negative.Message);
     }
 
-    private static PlaceableListResult Run(Editor editor, string argumentsJson)
+    private static PlaceableListResult Run(Workspace workspace, string argumentsJson)
     {
-        CommandRunResult run = HostRuns.Run(editor, PlaceablesCommandIds.List, argumentsJson, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, PlaceablesCommandIds.List, argumentsJson, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
@@ -168,13 +169,13 @@ public class PlaceablesQueryTests
     }
 
     // The fixture level (Tomb Engine) with one wad: Lara, a wolf, the pistol animations, five key items and a static mesh.
-    private static T WithWads<T>(Func<Editor, T> body)
+    private static T WithWads<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) =>
         {
-            editor.Level.Settings.Wads.Add(InMemoryWad.Create(FixtureWad()));
-            value = body(editor);
+            workspace.Level.Settings.Wads.Add(InMemoryWad.Create(FixtureWad()));
+            value = body(workspace);
         });
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 

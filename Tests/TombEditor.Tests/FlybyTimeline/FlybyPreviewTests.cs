@@ -1,5 +1,4 @@
 using System.Numerics;
-using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.FlybyCameras;
 using TombLib;

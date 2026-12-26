@@ -22,7 +22,7 @@ public partial class EngineAnswersTests
 
         object? Window(TRVersion.Game engine, Func<ImportedGeometryWindowViewModel, object?> read)
         {
-            using var window = bench.Editor.MakeWindow<ImportedGeometryWindowViewModel>(Geometry(engine), bench.LevelSettings);
+            using var window = bench.Workspace.MakeWindow<ImportedGeometryWindowViewModel>(Geometry(engine), bench.LevelSettings);
 
             return read(window);
         }
@@ -38,7 +38,7 @@ public partial class EngineAnswersTests
                 return null;
             });
 
-            return ((ImportedGeometryInstance)bench.Editor.SelectedObject!).UseAlphaTestInsteadOfAlphaBlend;
+            return ((ImportedGeometryInstance)bench.Workspace.Selection.Object!).UseAlphaTestInsteadOfAlphaBlend;
         });
         table.Ask("importedGeometry.edit alpha test", engine =>
         {
@@ -65,7 +65,7 @@ public partial class EngineAnswersTests
             _ = bench.Open(engine).Place(new MoveableInstance { WadObjectId = new WadMoveableId(10) });
 
             var panel = new ItemPropertiesView();
-            TestPanels.Of(bench.Editor).Attach(panel);
+            TestPanels.Of(bench.Workspace).Attach(panel);
 
             try
             {
@@ -93,7 +93,7 @@ public partial class EngineAnswersTests
                 _ = bench.Open(engine).Place(create());
 
                 var palette = new PaletteGrid();
-                TestPanels.Of(bench.Editor).Attach(palette);
+                TestPanels.Of(bench.Workspace).Attach(palette);
 
                 palette.LoadPalette(bench.LevelSettings.Palette);
                 Method(typeof(PaletteGrid), "PickColorFromDialog").Invoke(palette, [false]);
@@ -107,7 +107,7 @@ public partial class EngineAnswersTests
     {
         _ = bench.Place(instance);
 
-        return read(bench.Editor.MakePanel<Gizmo>(() => TombEditor.Controls.Panel3D.Panel3DSettings.Read(bench.Editor.Settings)).GetPublicState());
+        return read(bench.Workspace.MakePanel<Gizmo>(() => TombEditor.Controls.Panel3D.Panel3DSettings.Read(bench.Workspace.Settings)).GetPublicState());
     }
 
     // What a user reaches with the mouse only.

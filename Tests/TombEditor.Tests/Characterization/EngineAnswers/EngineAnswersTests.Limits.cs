@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using Moq;
 using TestSupport;
@@ -31,7 +30,7 @@ public partial class EngineAnswersTests
 
         // The hall has 10 by 10 sectors with its walls.
         ResizeRoomWindowViewModel Window(TRVersion.Game engine, int size = 10)
-            => bench.Open(engine).Editor.MakeWindow<ResizeRoomWindowViewModel>(bench.Handles.Hall, new RectangleInt2(0, 0, size - 1, 9));
+            => bench.Open(engine).Workspace.MakeWindow<ResizeRoomWindowViewModel>(bench.Handles.Hall, new RectangleInt2(0, 0, size - 1, 9));
 
         table.Ask("resize window: the recommended size", engine => Window(engine).RecommendedDimensions);
         table.Ask("resize window: the most sectors that a side grows by", engine => Window(engine).MaxXPositive);
@@ -188,7 +187,7 @@ public partial class EngineAnswersTests
     private static string? Warning(EngineBench bench, LevelStatistics statistics)
     {
         // The statistics of the editor are counted on another thread, so the bar gets them from a stand-in.
-        var bar = bench.Editor.MakePanel<StatisticsBarViewModel>(Mock.Of<ICurrent<ILevelStatistics>>(current => current.Value == Mock.Of<ILevelStatistics>(service => service.Current == statistics)));
+        var bar = bench.Workspace.MakePanel<StatisticsBarViewModel>(Mock.Of<ICurrent<ILevelStatistics>>(current => current.Value == Mock.Of<ILevelStatistics>(service => service.Current == statistics)));
         string? warning = bar.LimitWarning;
 
         bar.Cleanup();
@@ -206,7 +205,7 @@ public partial class EngineAnswersTests
 
             table.Ask($"statistics bar: the step height is shown, with step heights for every engine {setting}", engine =>
                 bench.While(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, everywhere,
-                    () => Of(bench, static opened => opened.Editor.MakePanel<StatisticsBarViewModel>(), static bar => bar.Cleanup(), static bar => bar.IsStepHeightVisible)(engine)));
+                    () => Of(bench, static opened => opened.Workspace.MakePanel<StatisticsBarViewModel>(), static bar => bar.Cleanup(), static bar => bar.IsStepHeightVisible)(engine)));
             table.Ask($"geometry.raise by half a click, with step heights for every engine {setting}", engine =>
                 bench.Open(engine).While(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, everywhere,
                     () => bench.Command("geometry.raise", new { room = 0, area = OneSector, amount = 128, part = "qa" })));

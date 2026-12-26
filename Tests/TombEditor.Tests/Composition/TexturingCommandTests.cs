@@ -7,7 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Characterization;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -63,8 +63,8 @@ public class TexturingCommandTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             string[] expected = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Textures).Select(static command => command.Name).Except(s_portalOpacityCommands)];
             string[] claimedBySectors = [.. rig.Services.GetServices<ICommandGroup>().OfType<SectorsCommandContributor>().Single().ClaimedIds];
@@ -83,10 +83,10 @@ public class TexturingCommandTests
     [TestMethod]
     public void ThePreviewAndTheSheetAttachOnePngEach_NamedInTheAnswer()
     {
-        (CommandRunResult preview, CommandRunResult sheet, string fingerprint) = WithFixture(static editor => (
-            HostRuns.Run(editor, TexturingCommandIds.Preview, "{\"texture\": 0, \"tile\": 5, \"size\": 128}", asAgent: true),
-            HostRuns.Run(editor, TexturingCommandIds.Sheet, "{\"texture\": 0, \"cellSize\": 32}", asAgent: true),
-            Fingerprint(editor)));
+        (CommandRunResult preview, CommandRunResult sheet, string fingerprint) = WithFixture(static workspace => (
+            HostRuns.Run(workspace, TexturingCommandIds.Preview, "{\"texture\": 0, \"tile\": 5, \"size\": 128}", asAgent: true),
+            HostRuns.Run(workspace, TexturingCommandIds.Sheet, "{\"texture\": 0, \"cellSize\": 32}", asAgent: true),
+            Fingerprint(workspace)));
 
         Assert.AreEqual(CommandRunOutcome.Completed, preview.Outcome, preview.Message);
         Assert.AreEqual(CommandRunOutcome.Completed, sheet.Outcome, sheet.Message);
@@ -109,14 +109,14 @@ public class TexturingCommandTests
     public void ALoadedTextureKeepsAPathRelativeToTheLevelFolder_AsTheLoadDialogStoresIt()
     {
         string folder = Path.GetDirectoryName(s_loadableTexture.Value) ?? string.Empty;
-        string stored = WithFixture(editor =>
+        string stored = WithFixture(workspace =>
         {
-            editor.Level.Settings.LevelFilePath = Path.Combine(folder, "level.prj2");
+            workspace.Level.Settings.LevelFilePath = Path.Combine(folder, "level.prj2");
 
-            CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Load, "{\"paths\": [\"loadable.png\"]}", asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, TexturingCommandIds.Load, "{\"paths\": [\"loadable.png\"]}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
-            return editor.Level.Settings.Textures[^1].Path;
+            return workspace.Level.Settings.Textures[^1].Path;
         });
 
         Assert.AreEqual(LevelSettings.VariableCreate(VariableType.LevelDirectory) + Path.DirectorySeparatorChar + "loadable.png", stored, "The level still finds the texture when its folder moves.");
@@ -125,12 +125,12 @@ public class TexturingCommandTests
     [TestMethod]
     public void ApplyTexturesTheFloorsThatTheRuleTakes_AndOneUndoTakesTheRunBack()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
             TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
             TextureArea ceiling = hall.Sectors[6, 6].GetFaceTexture(SectorFace.Ceiling);
-            CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
@@ -141,7 +141,7 @@ public class TexturingCommandTests
             Assert.AreEqual(new TextureRect(64.0f, 0.0f, 128.0f, 64.0f), ToRect(after.GetRect()), "The floor shows tile 1.");
             Assert.AreEqual(ceiling, hall.Sectors[6, 6].GetFaceTexture(SectorFace.Ceiling), "The rule took no ceiling.");
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual(before, hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), "One undo step takes the whole run back.");
             return 0;
@@ -151,10 +151,10 @@ public class TexturingCommandTests
     [TestMethod]
     public void ApplyNamesTheSectorsWhoseUnlikeTrianglesGotTheSameTexture_AndTheHalfFilterTexturesThemApart()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
-            CommandRunResult all = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
+            CommandRunResult all = HostRuns.Run(workspace, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, all.Outcome, all.Message);
 
@@ -163,14 +163,14 @@ public class TexturingCommandTests
 
             Assert.AreEqual((3, 2, TriangleDifference.Slope), (slope.X, slope.Z, slope.Triangles.Difference));
 
-            CommandRunResult top = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 3, \"z1\": 2}, \"faces\": {\"surfaces\": [\"floor\"], \"half\": \"higher\"}, \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true);
+            CommandRunResult top = HostRuns.Run(workspace, TexturingCommandIds.Apply, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 3, \"z1\": 2}, \"faces\": {\"surfaces\": [\"floor\"], \"half\": \"higher\"}, \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true);
             TexturingResult answer = top.ReadValue<TexturingResult>()!;
 
             Assert.AreEqual((1, 1), (answer.FacesMatched, answer.FacesChanged));
             Assert.IsNull(answer.AlikeTriangles, "Only one half took the texture.");
             Assert.AreEqual(answer.Changed[0].Face, slope.Triangles.Higher);
 
-            CommandRunResult read = HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 4, \"z1\": 2}}", asAgent: true);
+            CommandRunResult read = HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 4, \"z1\": 2}}", asAgent: true);
             IReadOnlyList<SectorInfo> sectors = read.ReadValue<SectorsResult>()!.Sectors;
 
             Assert.AreEqual(slope.Triangles, sectors[0].FloorTriangles);
@@ -184,9 +184,9 @@ public class TexturingCommandTests
     [TestMethod]
     public void TheFacePastTheCrossingOfAStepIsAppliedReplacedReadAndClearedLikeAnyWall()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
             Sector sector = hall.Sectors[2, 2];
             int height = sector.Floor.XnZn;
 
@@ -194,23 +194,23 @@ public class TexturingCommandTests
             sector.Floor.SetStepDiagonal(height - Level.FullClickHeight, height + Level.FullClickHeight);
             hall.BuildGeometry();
 
-            CommandRunResult apply = HostRuns.Run(editor, TexturingCommandIds.ApplyFaces,
+            CommandRunResult apply = HostRuns.Run(workspace, TexturingCommandIds.ApplyFaces,
                 "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_Diagonal_QA_Reverse\"}], \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
             Assert.AreEqual(CommandRunOutcome.Completed, apply.Outcome, apply.Message);
             Assert.AreEqual(new TextureRect(64.0f, 0.0f, 128.0f, 64.0f), Face().Area);
             Assert.IsTrue(Face().Drawn);
 
-            CommandRunResult replace = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 1}, \"to\": {\"texture\": 0, \"tile\": 2}, \"rooms\": [0]}", asAgent: true);
+            CommandRunResult replace = HostRuns.Run(workspace, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 1}, \"to\": {\"texture\": 0, \"tile\": 2}, \"rooms\": [0]}", asAgent: true);
             Assert.AreEqual(CommandRunOutcome.Completed, replace.Outcome, replace.Message);
             Assert.AreEqual(new TextureRect(128.0f, 0.0f, 192.0f, 64.0f), Face().Area);
 
-            CommandRunResult clear = HostRuns.Run(editor, TexturingCommandIds.Clear, "{\"room\": 0, \"faces\": {\"surfaces\": [\"wall\"]}}", asAgent: true);
+            CommandRunResult clear = HostRuns.Run(workspace, TexturingCommandIds.Clear, "{\"room\": 0, \"faces\": {\"surfaces\": [\"wall\"]}}", asAgent: true);
             Assert.AreEqual(CommandRunOutcome.Completed, clear.Outcome, clear.Message);
             Assert.IsNull(sector.GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse).Texture);
 
             return 0;
 
-            FaceTexture Face() => HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true)
+            FaceTexture Face() => HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true)
                 .ReadValue<SectorsResult>()!.Sectors.Single().Faces!.Single(static face => face.Face == SectorFace.Wall_Diagonal_QA_Reverse);
         });
     }
@@ -218,22 +218,22 @@ public class TexturingCommandTests
     [TestMethod]
     public void ReplaceMovesTheFacesOfATileToAnother_InTheRoomsGiven_AndOneUndoTakesItBack()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
-            TextureTileZeroOnTheFloors(editor);
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
+            TextureTileZeroOnTheFloors(workspace);
 
             TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
-            int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            int steps = workspace.Undo.Bridge.History.UndoDescriptions.Count;
             // The water set of the fixture has a frame of tile 0, and the frames of the animated sets belong to the level, not to a room: they stay out of this replace.
-            CommandRunResult elsewhere = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [" + FixtureLevel.IslandSlot + "], \"animatedSets\": false}", asAgent: true);
+            CommandRunResult elsewhere = HostRuns.Run(workspace, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [" + FixtureLevel.IslandSlot + "], \"animatedSets\": false}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, elsewhere.Outcome, elsewhere.Message);
             Assert.AreEqual(0, elsewhere.ReadValue<ReplaceTextureResult>()!.FacesChanged, "The island has no face of tile 0.");
             Assert.AreEqual(0, elsewhere.ReadValue<ReplaceTextureResult>()!.FramesChanged, "The frames of the animated sets were left out.");
-            Assert.AreEqual(steps, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A replace that changes nothing makes no step.");
+            Assert.AreEqual(steps, workspace.Undo.Bridge.History.UndoDescriptions.Count, "A replace that changes nothing makes no step.");
 
-            CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [0]}", asAgent: true);
+            CommandRunResult run = HostRuns.Run(workspace, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [0]}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
@@ -243,19 +243,19 @@ public class TexturingCommandTests
             Assert.AreEqual(result.FacesChanged, result.Rooms.Single(static room => room.Room == 0).Faces);
             Assert.AreEqual(1, result.FramesChanged, "The frame of tile 0 of the water set moves with the faces.");
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), result.To);
-            Assert.AreEqual(Fingerprint(editor), result.Fingerprint, "The answer carries the new fingerprint of textures.list, which the animatedSets commands check.");
+            Assert.AreEqual(Fingerprint(workspace), result.Fingerprint, "The answer carries the new fingerprint of textures.list, which the animatedSets commands check.");
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), ToRect(hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).GetRect()), "The floor shows tile 3.");
-            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The replace is one step.");
+            Assert.AreEqual(steps + 1, workspace.Undo.Bridge.History.UndoDescriptions.Count, "The replace is one step.");
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.AreEqual(before, hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), "One undo step takes the whole replace back.");
 
-            CommandRunResult skewed = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 64, \"x1\": 128, \"y1\": 128}}}", asAgent: true);
+            CommandRunResult skewed = HostRuns.Run(workspace, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 64, \"x1\": 128, \"y1\": 128}}}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, skewed.Outcome, "An area scaled across and not down is refused.");
 
-            CommandRunResult cleared = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"rooms\": [0]}", asAgent: true);
+            CommandRunResult cleared = HostRuns.Run(workspace, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"rooms\": [0]}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, cleared.Outcome, cleared.Message);
             Assert.IsNull(cleared.ReadValue<ReplaceTextureResult>()!.To);
@@ -267,22 +267,22 @@ public class TexturingCommandTests
     [TestMethod]
     public void TheFootstepSoundsAndBumpLevelsOfSquaresAreSetAsUndoStepsOfTheLevelSettings()
     {
-        WithFixture(static editor =>
+        WithFixture(static workspace =>
         {
-            LevelTexture texture = editor.Level.Settings.Textures[0];
-            int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-            CommandRunResult sounds = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 0, \"x1\": 128, \"y1\": 128}}, \"sound\": \"grass\"}", asAgent: true);
+            LevelTexture texture = workspace.Level.Settings.Textures[0];
+            int steps = workspace.Undo.Bridge.History.UndoDescriptions.Count;
+            CommandRunResult sounds = HostRuns.Run(workspace, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 0, \"x1\": 128, \"y1\": 128}}, \"sound\": \"grass\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, sounds.Outcome, sounds.Message);
 
             SetFootstepResult footstep = sounds.ReadValue<SetFootstepResult>()!;
 
             Assert.AreEqual((4, 4), (footstep.Squares, footstep.SquaresChanged));
-            Assert.AreEqual(TextureFootStep.Type.Grass, editor.Level.Settings.Textures[0].GetFootStepSound(1, 1));
-            Assert.AreEqual(TextureFootStep.Type.Wood, editor.Level.Settings.Textures[0].GetFootStepSound(3, 0), "A square outside the area keeps its sound.");
-            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "One step of the level settings.");
+            Assert.AreEqual(TextureFootStep.Type.Grass, workspace.Level.Settings.Textures[0].GetFootStepSound(1, 1));
+            Assert.AreEqual(TextureFootStep.Type.Wood, workspace.Level.Settings.Textures[0].GetFootStepSound(3, 0), "A square outside the area keeps its sound.");
+            Assert.AreEqual(steps + 1, workspace.Undo.Bridge.History.UndoDescriptions.Count, "One step of the level settings.");
 
-            CommandRunResult read = HostRuns.Run(editor, TexturingCommandIds.GetTileMaps, "{\"texture\": 0, \"area\": {\"x0\": 64, \"y0\": 0, \"x1\": 256, \"y1\": 128}}", asAgent: true);
+            CommandRunResult read = HostRuns.Run(workspace, TexturingCommandIds.GetTileMaps, "{\"texture\": 0, \"area\": {\"x0\": 64, \"y0\": 0, \"x1\": 256, \"y1\": 128}}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, read.Outcome, read.Message);
 
@@ -293,64 +293,64 @@ public class TexturingCommandTests
             Assert.AreEqual(TextureFootStep.Type.Wood, maps.Sounds[0][2], "Square (3, 0) keeps its sound, and the query reads it.");
             Assert.AreEqual(BumpMappingLevel.None, maps.BumpLevels![0][0]);
             Assert.AreEqual(footstep.Fingerprint, maps.Fingerprint);
-            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The query makes no step.");
+            Assert.AreEqual(steps + 1, workspace.Undo.Bridge.History.UndoDescriptions.Count, "The query makes no step.");
 
-            CommandRunResult count = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"count\"}", asAgent: true);
+            CommandRunResult count = HostRuns.Run(workspace, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"count\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, count.Outcome, "count ends the enumeration and is no sound: " + count.Message);
             StringAssert.Contains(count.Message, "custom8");
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
-            Assert.AreEqual(TextureFootStep.Type.Stone, editor.Level.Settings.Textures[0].GetFootStepSound(1, 1), "The undo puts the sounds back.");
+            Assert.AreEqual(TextureFootStep.Type.Stone, workspace.Level.Settings.Textures[0].GetFootStepSound(1, 1), "The undo puts the sounds back.");
 
-            CommandRunResult same = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 2}, \"level\": \"level2\"}", asAgent: true);
+            CommandRunResult same = HostRuns.Run(workspace, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 2}, \"level\": \"level2\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, same.Outcome, same.Message);
             Assert.AreEqual(0, same.ReadValue<SetBumpResult>()!.SquaresChanged);
-            Assert.AreEqual(steps, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A square that has the level already makes no step.");
+            Assert.AreEqual(steps, workspace.Undo.Bridge.History.UndoDescriptions.Count, "A square that has the level already makes no step.");
 
-            CommandRunResult bump = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0, \"tileSize\": 128}, \"level\": \"level3\"}", asAgent: true);
+            CommandRunResult bump = HostRuns.Run(workspace, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0, \"tileSize\": 128}, \"level\": \"level3\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, bump.Outcome, bump.Message);
             Assert.AreEqual(4, bump.ReadValue<SetBumpResult>()!.SquaresChanged);
-            Assert.AreEqual(BumpMappingLevel.Level3, editor.Level.Settings.Textures[0].GetBumpMapLevel(1, 1));
+            Assert.AreEqual(BumpMappingLevel.Level3, workspace.Level.Settings.Textures[0].GetBumpMapLevel(1, 1));
 
-            string before = TextureMaps(editor);
-            CommandRunResult offGrid = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 32, \"y0\": 0, \"x1\": 128, \"y1\": 64}}, \"sound\": \"mud\"}", asAgent: true);
+            string before = TextureMaps(workspace);
+            CommandRunResult offGrid = HostRuns.Run(workspace, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 32, \"y0\": 0, \"x1\": 128, \"y1\": 64}}, \"sound\": \"mud\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, offGrid.Outcome, offGrid.Message);
             StringAssert.Contains(offGrid.Message, "64");
 
-            editor.Level.Settings.Textures[0].BumpPath = "custom_bump.png";
-            CommandRunResult custom = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"none\"}", asAgent: true);
+            workspace.Level.Settings.Textures[0].BumpPath = "custom_bump.png";
+            CommandRunResult custom = HostRuns.Run(workspace, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"none\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, custom.Outcome, custom.Message);
-            Assert.IsNull(HostRuns.Run(editor, TexturingCommandIds.GetTileMaps, "{\"texture\": 0}", asAgent: true).ReadValue<TileMapsResult>()!.BumpLevels, "A custom bump file takes the place of the levels.");
-            editor.Level.Settings.Textures[0].BumpPath = null;
+            Assert.IsNull(HostRuns.Run(workspace, TexturingCommandIds.GetTileMaps, "{\"texture\": 0}", asAgent: true).ReadValue<TileMapsResult>()!.BumpLevels, "A custom bump file takes the place of the levels.");
+            workspace.Level.Settings.Textures[0].BumpPath = null;
 
-            editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
-            CommandRunResult custom3 = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"custom3\"}", asAgent: true);
+            workspace.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            CommandRunResult custom3 = HostRuns.Run(workspace, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"custom3\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, custom3.Outcome, custom3.Message);
             StringAssert.Contains(custom3.Message, "Tomb Engine");
 
-            editor.Level.Settings.GameVersion = TRVersion.Game.TR2;
-            CommandRunResult tr2 = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"mud\"}", asAgent: true);
-            CommandRunResult tr2Bump = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}", asAgent: true);
+            workspace.Level.Settings.GameVersion = TRVersion.Game.TR2;
+            CommandRunResult tr2 = HostRuns.Run(workspace, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"mud\"}", asAgent: true);
+            CommandRunResult tr2Bump = HostRuns.Run(workspace, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, tr2.Outcome, tr2.Message);
             StringAssert.Contains(tr2.Message, "TR2");
             Assert.AreEqual(CommandRunOutcome.Unavailable, tr2Bump.Outcome, tr2Bump.Message);
-            Assert.AreEqual(before, TextureMaps(editor), "The refused runs changed no square.");
-            Assert.AreSame(texture, editor.Level.Settings.Textures[0], "The live texture object stays; the settings assign the new squares to it.");
+            Assert.AreEqual(before, TextureMaps(workspace), "The refused runs changed no square.");
+            Assert.AreSame(texture, workspace.Level.Settings.Textures[0], "The live texture object stays; the settings assign the new squares to it.");
             return 0;
         });
     }
 
-    private static string TextureMaps(Editor editor)
+    private static string TextureMaps(Workspace workspace)
     {
-        LevelTexture texture = editor.Level.Settings.Textures[0];
+        LevelTexture texture = workspace.Level.Settings.Textures[0];
         var text = new System.Text.StringBuilder();
 
         for (int y = 0; y < texture.FootStepSoundHeight; y++)
@@ -365,9 +365,9 @@ public class TexturingCommandTests
     [TestMethod]
     public void AFaceThatIsNotDrawnIsMarkedInTheSectors_AndSkippedWhenAListIsTextured()
     {
-        (SectorsResult read, CommandRunResult textured, CommandRunResult refused, bool changed) = WithFixture(static editor =>
+        (SectorsResult read, CommandRunResult textured, CommandRunResult refused, bool changed) = WithFixture(static workspace =>
         {
-            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot]!;
             TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
 
             // The step of a flat floor: the texture is stored, the face is gone.
@@ -375,9 +375,9 @@ public class TexturingCommandTests
             hall.Sectors[2, 2].SetFaceTexture(SectorFace.Floor_Triangle2, before);
 
             return (
-                HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
-                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
-                HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
+                HostRuns.Run(workspace, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 2}, \"faces\": true}", asAgent: true).ReadValue<SectorsResult>()!,
+                HostRuns.Run(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_QA\"}, {\"x\": 2, \"z\": 2, \"face\": \"floor\"}, {\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
+                HostRuns.Run(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"wall_PositiveX_Floor2\"}], \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true),
                 before != hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
         });
 
@@ -402,9 +402,9 @@ public class TexturingCommandTests
     [TestMethod]
     public void ABlendModeThatTheEngineLacks_AndAStaleFingerprint_AreRefused()
     {
-        (CommandRunResult blend, CommandRunResult stale) = WithFixture(static editor => (
-            HostRuns.Run(editor, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"floor\"}], \"texture\": {\"texture\": 0, \"tile\": 0, \"blendMode\": \"wireframe\"}}", asAgent: true),
-            HostRuns.Run(editor, TexturingCommandIds.RemoveAnimatedSet, "{\"set\": 0, \"fingerprint\": \"0000000000000000\"}", asAgent: true)));
+        (CommandRunResult blend, CommandRunResult stale) = WithFixture(static workspace => (
+            HostRuns.Run(workspace, TexturingCommandIds.ApplyFaces, "{\"room\": 0, \"faces\": [{\"x\": 2, \"z\": 2, \"face\": \"floor\"}], \"texture\": {\"texture\": 0, \"tile\": 0, \"blendMode\": \"wireframe\"}}", asAgent: true),
+            HostRuns.Run(workspace, TexturingCommandIds.RemoveAnimatedSet, "{\"set\": 0, \"fingerprint\": \"0000000000000000\"}", asAgent: true)));
 
         Assert.AreNotEqual(CommandRunOutcome.Completed, blend.Outcome, "No engine has the blending mode Wireframe for a face.");
         Assert.AreEqual(CommandRunOutcome.Unavailable, stale.Outcome, stale.Message);
@@ -414,7 +414,7 @@ public class TexturingCommandTests
     /// One run of each core of the group that completes on the fixture, with the selection of the user on the hall.
     /// </summary>
     /// <returns>The id of each core and the arguments of its run.</returns>
-    internal static IEnumerable<(string Id, Func<Editor, FixtureHandles, string?> Arguments)> AgentRuns()
+    internal static IEnumerable<(string Id, Func<Workspace, FixtureHandles, string?> Arguments)> AgentRuns()
     {
         yield return (TexturingCommandIds.Preview, static (_, _) => "{\"texture\": 0, \"tile\": 0}");
         yield return (TexturingCommandIds.Sheet, static (_, _) => "{\"texture\": 0}");
@@ -423,28 +423,28 @@ public class TexturingCommandTests
         yield return (TexturingCommandIds.Clear, static (_, _) => "{\"room\": 0, \"faces\": {\"surfaces\": [\"ceiling\"]}}");
         yield return (TexturingCommandIds.CopyRoom, static (_, _) => "{\"sourceRoom\": 0, \"targetRoom\": " + FixtureLevel.FlippedSlot + "}");
         yield return (TexturingCommandIds.Load, static (_, _) => "{\"paths\": [\"" + JsonText(s_loadableTexture.Value) + "\"]}");
-        yield return (TexturingCommandIds.Remove, static (editor, _) => "{\"texture\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
-        yield return (TexturingCommandIds.Replace, static (editor, _) => TextureTileZeroOnTheFloors(editor));
+        yield return (TexturingCommandIds.Remove, static (workspace, _) => "{\"texture\": 0, \"fingerprint\": \"" + Fingerprint(workspace) + "\"}");
+        yield return (TexturingCommandIds.Replace, static (workspace, _) => TextureTileZeroOnTheFloors(workspace));
         yield return (TexturingCommandIds.AddAnimatedSet, static (_, _) => "{\"name\": \"Lava\", \"frames\": [{\"texture\": 0, \"tile\": 0}, {\"texture\": 0, \"tile\": 1}], \"fps\": 4}");
-        yield return (TexturingCommandIds.EditAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\", \"fps\": 12}");
-        yield return (TexturingCommandIds.RemoveAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
+        yield return (TexturingCommandIds.EditAnimatedSet, static (workspace, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(workspace) + "\", \"fps\": 12}");
+        yield return (TexturingCommandIds.RemoveAnimatedSet, static (workspace, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(workspace) + "\"}");
         yield return (TexturingCommandIds.GetTileMaps, static (_, _) => "{\"texture\": 0}");
         yield return (TexturingCommandIds.SetFootstep, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 5}, \"sound\": \"grass\"}");
         yield return (TexturingCommandIds.SetBump, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}");
     }
 
     // Textures the floors of the hall with tile 0, so a replace of tile 0 has faces to move; answers the arguments of that replace.
-    private static string TextureTileZeroOnTheFloors(Editor editor)
+    private static string TextureTileZeroOnTheFloors(Workspace workspace)
     {
-        CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 0}}", asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 0}}", asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
         return "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}}";
     }
 
-    private static string Fingerprint(Editor editor)
-        => HostRuns.Run(editor, LevelInfoCommandIds.ListTextures, null, asAgent: true).ReadValue<TextureListResult>()!.Fingerprint;
+    private static string Fingerprint(Workspace workspace)
+        => HostRuns.Run(workspace, LevelInfoCommandIds.ListTextures, null, asAgent: true).ReadValue<TextureListResult>()!.Fingerprint;
 
     private static string JsonText(string text)
         => text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
@@ -476,10 +476,10 @@ public class TexturingCommandTests
         return path;
     }
 
-    private static T WithFixture<T>(Func<Editor, T> body)
+    private static T WithFixture<T>(Func<Workspace, T> body)
     {
         T? value = default;
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (workspace, _) => value = body(workspace));
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());

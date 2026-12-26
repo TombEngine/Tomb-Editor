@@ -32,48 +32,38 @@ public class EditorViewsThemeTests
             // The toolbox resolves its localization from the service locator; the scope puts the previous provider back, so no later test finds this one.
             using var services = new DialogServiceScope();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
 
-            var previous = Editor.Instance;
-            Editor.Instance = editor;
-
-            try
+            foreach (var theme in new[] { Theme.Dark, Theme.Light, Theme.Black, Theme.WinRoomEdit })
             {
-                foreach (var theme in new[] { Theme.Dark, Theme.Light, Theme.Black, Theme.WinRoomEdit })
+                ThemeManager.Apply(theme);
+
+                var statistics = new StatisticsBarView();
+                TestPanels.Of(workspace).Attach(statistics);
+                var contentBrowser = new ContentBrowserView();
+                var nodeEditor = new NodeEditorView();
+
+                foreach (UIElement view in new UIElement[] { statistics, contentBrowser, new LevelScriptView(), nodeEditor })
                 {
-                    ThemeManager.Apply(theme);
-
-                    var statistics = new StatisticsBarView();
-                    TestPanels.Of(editor).Attach(statistics);
-                    var contentBrowser = new ContentBrowserView();
-                    var nodeEditor = new NodeEditorView();
-
-                    foreach (UIElement view in new UIElement[] { statistics, contentBrowser, new LevelScriptView(), nodeEditor })
-                    {
-                        view.Measure(new Size(600, 400));
-                        view.Arrange(new Rect(0, 0, 600, 400));
-                        view.UpdateLayout();
-                    }
-
-                    // The search field of the content browser is the DarkUI search box.
-                    Assert.AreEqual(1, Descendants<SearchBox>(contentBrowser).Count(), theme + " search box");
-
-                    // The message of an empty browser is the DarkUI empty state, not a text of its own.
-                    Assert.AreEqual(1, Descendants<EmptyState>(contentBrowser).Count(), theme + " empty state");
-
-                    // The texture of the node editor takes the border color of the theme, so it shows on a light surface too.
-                    Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
-
-                    AssertTheGridLinesAreOnlyJustVisible(nodeEditor, theme);
-
-                    statistics.Cleanup();
-
-                    AssertTheToolboxIsMadeOfToolBarParts(editor, theme);
+                    view.Measure(new Size(600, 400));
+                    view.Arrange(new Rect(0, 0, 600, 400));
+                    view.UpdateLayout();
                 }
-            }
-            finally
-            {
-                Editor.Instance = previous;
+
+                // The search field of the content browser is the DarkUI search box.
+                Assert.AreEqual(1, Descendants<SearchBox>(contentBrowser).Count(), theme + " search box");
+
+                // The message of an empty browser is the DarkUI empty state, not a text of its own.
+                Assert.AreEqual(1, Descendants<EmptyState>(contentBrowser).Count(), theme + " empty state");
+
+                // The texture of the node editor takes the border color of the theme, so it shows on a light surface too.
+                Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
+
+                AssertTheGridLinesAreOnlyJustVisible(nodeEditor, theme);
+
+                statistics.Cleanup();
+
+                AssertTheToolboxIsMadeOfToolBarParts(workspace, theme);
             }
         });
     }
@@ -97,12 +87,12 @@ public class EditorViewsThemeTests
     private static byte Blend(byte under, byte over, double opacity)
         => (byte)Math.Round((under * (1.0 - opacity)) + (over * opacity));
 
-    private static void AssertTheToolboxIsMadeOfToolBarParts(Editor editor, Theme theme)
+    private static void AssertTheToolboxIsMadeOfToolBarParts(Workspace workspace, Theme theme)
     {
-        editor.Mode = EditorMode.ObjectPlacement;
+        workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
 
         var toolbox = new ToolboxView();
-        TestPanels.Of(editor).Attach(toolbox);
+        TestPanels.Of(workspace).Attach(toolbox);
 
         toolbox.Measure(new Size(40, 600));
         toolbox.Arrange(new Rect(0, 0, 40, 600));
@@ -137,14 +127,5 @@ public class EditorViewsThemeTests
             foreach (var nested in Descendants<T>(child))
                 yield return nested;
         }
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Post(SendOrPostCallback d, object? state)
-            => d(state);
-
-        public override void Send(SendOrPostCallback d, object? state)
-            => d(state);
     }
 }

@@ -2,7 +2,6 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using System.Windows;
-using System.Windows.Input;
 using TombEditor.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;

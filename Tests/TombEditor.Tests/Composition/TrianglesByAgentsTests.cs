@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -57,11 +58,11 @@ public class TrianglesByAgentsTests
     {
         foreach ((string name, string id, string arguments, Action<Room>? prepare) in s_triangles)
         {
-            WithEditor(FixtureKind.Tr2, prepare, editor => Refused(editor, name, id, arguments, "TR2 has no triangles"));
-            WithEditor(FixtureKind.TombEngine, prepare, editor =>
+            WithWorkspace(FixtureKind.Tr2, prepare, workspace => Refused(workspace, name, id, arguments, "TR2 has no triangles"));
+            WithWorkspace(FixtureKind.TombEngine, prepare, workspace =>
             {
-                editor.Level.Settings.OnlySquareSurfaces = true;
-                Refused(editor, name, id, arguments, "The builder ticked the box");
+                workspace.Level.Settings.OnlySquareSurfaces = true;
+                Refused(workspace, name, id, arguments, "The builder ticked the box");
             });
         }
     }
@@ -71,22 +72,22 @@ public class TrianglesByAgentsTests
     {
         foreach ((string name, string id, string arguments, Action<Room>? prepare) in s_triangles)
         {
-            WithEditor(FixtureKind.Tr2, prepare, editor =>
+            WithWorkspace(FixtureKind.Tr2, prepare, workspace =>
             {
-                JsonElement answer = Completes(editor, name, id, arguments[..^1] + ", \"allowTriangles\": true}");
+                JsonElement answer = Completes(workspace, name, id, arguments[..^1] + ", \"allowTriangles\": true}");
                 JsonElement made = answer.GetProperty("newTriangles");
 
                 Assert.IsTrue(made.GetArrayLength() > 0, name);
 
                 foreach (JsonElement place in made.EnumerateArray())
                 {
-                    Room room = editor.Level.Rooms[place.GetProperty("room").GetInt32()]!;
+                    Room room = workspace.Level.Rooms[place.GetProperty("room").GetInt32()]!;
                     Sector sector = room.Sectors[place.GetProperty("x").GetInt32(), place.GetProperty("z").GetInt32()];
 
                     Assert.IsTrue(sector.IsDiagonalWall || !(place.GetProperty("surface").GetString() == "floor" ? sector.Floor : sector.Ceiling).IsQuad, name);
                 }
 
-                Refused(editor, name, SectorCommandIds.Raise, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 3, \"x1\": 8, \"z1\": 3}, \"amount\": 256, \"arrow\": \"cornerNW\"}", "TR2 has no triangles");
+                Refused(workspace, name, SectorCommandIds.Raise, "{\"room\": 0, \"area\": {\"x0\": 8, \"z0\": 3, \"x1\": 8, \"z1\": 3}, \"amount\": 256, \"arrow\": \"cornerNW\"}", "TR2 has no triangles");
             });
         }
     }
@@ -96,9 +97,9 @@ public class TrianglesByAgentsTests
     {
         foreach ((string name, string id, string arguments, Action<Room>? prepare) in s_squares)
         {
-            WithEditor(FixtureKind.Tr2, prepare, editor =>
+            WithWorkspace(FixtureKind.Tr2, prepare, workspace =>
             {
-                JsonElement answer = Completes(editor, name, id, arguments);
+                JsonElement answer = Completes(workspace, name, id, arguments);
 
                 Assert.AreEqual(JsonValueKind.Null, answer.GetProperty("newTriangles").ValueKind, name);
             });
@@ -109,28 +110,28 @@ public class TrianglesByAgentsTests
     public void WithoutTheBox_AnEngineWithTrianglesTakesThem()
     {
         foreach ((string name, string id, string arguments, Action<Room>? prepare) in s_triangles)
-            WithEditor(FixtureKind.TombEngine, prepare, editor => Completes(editor, name, id, arguments));
+            WithWorkspace(FixtureKind.TombEngine, prepare, workspace => Completes(workspace, name, id, arguments));
     }
 
     [TestMethod]
     public void AGhostBlockThatMakesATriangleOfTheCollisionIsRefusedAsWell()
-        => WithEditor(FixtureKind.TombEngine, null, static editor =>
+        => WithWorkspace(FixtureKind.TombEngine, null, static workspace =>
         {
-            Room room = editor.Level.Rooms[0]!;
+            Room room = workspace.Level.Rooms[0]!;
             var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(6, 2) };
 
-            room.AddObject(editor.Level, ghostBlock);
-            editor.Level.Settings.OnlySquareSurfaces = true;
+            room.AddObject(workspace.Level, ghostBlock);
+            workspace.Level.Settings.OnlySquareSurfaces = true;
 
-            ObjectResult described = editor.Service<ObjectLookup>().Describe(ghostBlock);
+            ObjectResult described = workspace.Get<ObjectLookup>().Describe(ghostBlock);
             string target = $"{{\"target\": {{\"room\": 0, \"index\": {described.Object.Index}, \"fingerprint\": \"{described.Fingerprint}\"}}, ";
 
-            Refused(editor, "one corner", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256}}", "The builder ticked the box");
-            Refused(editor, "a diagonal step", ObjectsCommandIds.Edit, target + "\"ceilingSplit\": \"xnZp\", \"ceilingStepHalf\": {\"atLowXEnd\": 256, \"atHighXEnd\": 256}}", "The builder ticked the box");
-            Refused(editor, "a wall half", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true}", "The builder ticked the box");
+            Refused(workspace, "one corner", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256}}", "The builder ticked the box");
+            Refused(workspace, "a diagonal step", ObjectsCommandIds.Edit, target + "\"ceilingSplit\": \"xnZp\", \"ceilingStepHalf\": {\"atLowXEnd\": 256, \"atHighXEnd\": 256}}", "The builder ticked the box");
+            Refused(workspace, "a wall half", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true}", "The builder ticked the box");
 
-            JsonElement slope = Completes(editor, "a slope", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256, \"xpZp\": 256}}");
-            JsonElement wall = Completes(editor, "a wall half that the user asked for", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true, \"allowTriangles\": true}");
+            JsonElement slope = Completes(workspace, "a slope", ObjectsCommandIds.Edit, target + "\"floorCorners\": {\"xnZp\": 256, \"xpZp\": 256}}");
+            JsonElement wall = Completes(workspace, "a wall half that the user asked for", ObjectsCommandIds.Edit, target + "\"floorSplit\": \"xnZp\", \"wallHalf\": true, \"allowTriangles\": true}");
 
             Assert.IsFalse(slope.TryGetProperty("newTriangles", out _));
             Assert.AreEqual(2, wall.GetProperty("newTriangles").GetArrayLength(), "The floor and the ceiling.");
@@ -139,30 +140,30 @@ public class TrianglesByAgentsTests
 
     [TestMethod]
     public void TheUserIsNeverLimited()
-        => WithEditor(FixtureKind.Tr2, null, static editor =>
+        => WithWorkspace(FixtureKind.Tr2, null, static workspace =>
         {
-            editor.Level.Settings.OnlySquareSurfaces = true;
-            editor.Service<UserSectorServices>().SetDiagonal(new SetDiagonalArguments(0, new SectorRect(6, 2, 6, 2), DiagonalTarget.Wall));
+            workspace.Level.Settings.OnlySquareSurfaces = true;
+            workspace.Get<UserSectorServices>().SetDiagonal(new SetDiagonalArguments(0, new SectorRect(6, 2, 6, 2), DiagonalTarget.Wall));
 
-            Assert.IsTrue(editor.Level.Rooms[0]!.Sectors[6, 2].IsDiagonalWall);
+            Assert.IsTrue(workspace.Level.Rooms[0]!.Sectors[6, 2].IsDiagonalWall);
         });
 
-    private static void Refused(Editor editor, string name, string id, string arguments, string reason)
+    private static void Refused(Workspace workspace, string name, string id, string arguments, string reason)
     {
-        string before = Dump(editor);
-        int steps = Steps(editor);
-        CommandRunResult run = HostRuns.Run(editor, id, arguments, asAgent: true);
+        string before = Dump(workspace);
+        int steps = Steps(workspace);
+        CommandRunResult run = HostRuns.Run(workspace, id, arguments, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, name + ": " + run.Message);
         StringAssert.Contains(run.Message, reason, name);
         StringAssert.Contains(run.Message, "allowTriangles", name);
-        Assert.AreEqual(before, Dump(editor), name + " changed nothing.");
-        Assert.AreEqual(steps, Steps(editor), name + " made no step.");
+        Assert.AreEqual(before, Dump(workspace), name + " changed nothing.");
+        Assert.AreEqual(steps, Steps(workspace), name + " made no step.");
     }
 
-    private static JsonElement Completes(Editor editor, string name, string id, string arguments)
+    private static JsonElement Completes(Workspace workspace, string name, string id, string arguments)
     {
-        CommandRunResult run = HostRuns.Run(editor, id, arguments, asAgent: true);
+        CommandRunResult run = HostRuns.Run(workspace, id, arguments, asAgent: true);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, name + ": " + run.Message);
 
@@ -176,23 +177,23 @@ public class TrianglesByAgentsTests
         (floor.XnZp, floor.XpZp, floor.XpZn, floor.XnZn) = (xnZp, xpZp, xpZn, xnZn);
     }
 
-    private static string Dump(Editor editor)
-        => LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+    private static string Dump(Workspace workspace)
+        => LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState);
 
-    private static int Steps(Editor editor)
-        => editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+    private static int Steps(Workspace workspace)
+        => workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-    private static void WithEditor(FixtureKind kind, Action<Room>? prepare, Action<Editor> body)
+    private static void WithWorkspace(FixtureKind kind, Action<Room>? prepare, Action<Workspace> body)
         => StaWorker.Run("A test of the triangles of agents", () =>
         {
             using var guard = new WindowCreationGuard();
 
-            (Editor editor, _) = FixtureEditor.Create(kind);
+            (Workspace workspace, _) = FixtureWorkspace.Create(kind);
 
-            using (editor)
+            using (workspace)
             {
-                prepare?.Invoke(editor.Level.Rooms[0]!);
-                body(editor);
+                prepare?.Invoke(workspace.Level.Rooms[0]!);
+                body(workspace);
             }
 
             return 0;

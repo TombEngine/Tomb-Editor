@@ -1,3 +1,4 @@
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization;
@@ -8,17 +9,17 @@ namespace TombEditor.Tests.Characterization;
 internal static class RoomSlots
 {
     /// <summary>
-    /// Fills the free slots of the level of an editor with small rooms.
+    /// Fills the free slots of the level of a workspace with small rooms.
     /// </summary>
-    /// <param name="editor">The editor.</param>
+    /// <param name="workspace">The workspace.</param>
     /// <param name="keepFree">The number of free slots (the lowest ones) that stay free.</param>
-    public static void Fill(Editor editor, int keepFree = 0)
+    public static void Fill(Workspace workspace, int keepFree = 0)
     {
         int free = keepFree;
 
-        for (int slot = 0; slot < editor.Level.Rooms.Length; slot++)
+        for (int slot = 0; slot < workspace.Level.Rooms.Length; slot++)
         {
-            if (editor.Level.Rooms[slot] is not null)
+            if (workspace.Level.Rooms[slot] is not null)
                 continue;
 
             if (free > 0)
@@ -28,7 +29,7 @@ internal static class RoomSlots
                 continue;
             }
 
-            editor.Level.Rooms[slot] = new Room(editor.Level, 3, 3, editor.Level.Settings.DefaultAmbientLight, "Filler " + slot);
+            workspace.Level.Rooms[slot] = new Room(workspace.Level, 3, 3, workspace.Level.Settings.DefaultAmbientLight, "Filler " + slot);
         }
     }
 }

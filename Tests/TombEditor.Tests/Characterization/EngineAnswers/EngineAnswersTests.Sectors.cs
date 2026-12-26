@@ -19,7 +19,7 @@ public partial class EngineAnswersTests
         table.Section("Sectors and geometry");
 
         void Ask(string question, Func<SectorOptionsViewModel, object?> read)
-            => table.Ask(question, Of(bench, static bench => bench.Editor.MakePanel<SectorOptionsViewModel>(), static panel => panel.Cleanup(), read));
+            => table.Ask(question, Of(bench, static bench => bench.Workspace.MakePanel<SectorOptionsViewModel>(), static panel => panel.Cleanup(), read));
 
         Ask("climbing: enabled in the sector panel", static panel => panel.SupportsClimbing);
         Ask("monkey swing: enabled in the sector panel", static panel => panel.SupportsMonkeySwing);
@@ -36,7 +36,7 @@ public partial class EngineAnswersTests
             table.Ask($"{name}: the menu item", engine =>
             {
                 _ = bench.Open(engine);
-                Selection.InSectors.Apply(bench.Editor, bench.Handles);
+                Selection.InSectors.Apply(bench.Workspace, bench.Handles);
 
                 return bench.Press(command);
             });

@@ -7,13 +7,14 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Features.CommandPalette;
+using TombEditor.Rooms;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
+using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -21,7 +22,6 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
-using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services;
@@ -70,7 +70,6 @@ public class TombEditorCompositionTests
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTombEditorDialogServices(static () => null);
         services.AddTombEditor(
-            static () => null,
             keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
             paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
             agentSettingsFile: Path.Combine(folder, "AgentSettings.json"));
@@ -100,8 +99,7 @@ public class TombEditorCompositionTests
                     Assert.IsTrue(store.Update(AgentTools.TombEditorId, static current => current with { Enabled = true }).IsSaved);
                 }
 
-                using var editor = UndoTestSupport.CreateEditor();
-                ServiceProvider provider = CreateProgramProvider(editor, folder, agentSettingsFile);
+                ServiceProvider provider = CreateProgramProvider(folder, agentSettingsFile);
 
                 // What the main window and the start of the agent bridge make, as the program runs them.
                 _ = provider.GetRequiredService<CommandFailureReporter>();
@@ -186,48 +184,40 @@ public class TombEditorCompositionTests
     }
 
     [TestMethod]
-    public void EveryLevelHasEditClassesOfItsOwn_AndTheEditorOutlivesThem()
+    public void EveryLevelHasEditClassesOfItsOwn_AndTheMessagesOutliveThem()
     {
         var services = new ServiceCollection();
-        ISettings settings = TestSettings.Quiet();
 
-        services.AddSingleton(settings);
+        services.AddSingleton(TestSettings.Quiet());
         services.AddTombEditorState();
 
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        Editor? previous = Editor.Instance;
-        using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(), EditorServices.From(provider));
+        using var workspace = new Workspace(provider, Level.CreateSimpleLevel());
 
-        try
-        {
-            Type[] edits = [.. services.Where(static service => service.Lifetime == ServiceLifetime.Scoped).Select(static service => service.ServiceType).Where(TakesOnlyTheEditor)];
+        HashSet<Type> known = [.. services.Select(static service => service.ServiceType)];
+        Type[] edits = [.. services.Where(static service => service.Lifetime == ServiceLifetime.Scoped && s_editNamespaces.Contains(service.ServiceType.Namespace)).Select(static service => service.ServiceType)];
 
-            object[] MakeAll()
-                => [.. edits.Select(edit => provider.GetRequiredService<ILevelSessionHost>().Current!.Services.GetRequiredService(edit))];
+        object[] MakeAll()
+            => [.. edits.Select(edit => provider.GetRequiredService<ILevelSessionHost>().Current!.Services.GetRequiredService(edit))];
 
-            object[] first = MakeAll();
-            var heard = new List<IEditorEvent>();
+        object[] first = MakeAll();
+        var heard = new List<object>();
 
-            editor.Level = Level.CreateSimpleLevel();
-            editor.EditorEventRaised += heard.Add;
-            object[] second = MakeAll();
-            editor.RoomListChange();
+        workspace.Open(Level.CreateSimpleLevel());
+        workspace.Hear(heard.Add);
+        object[] second = MakeAll();
+        workspace.Document.AnnounceRoomListChange();
 
-            CollectionAssert.AreEquivalent(
-                typeof(Editor).Assembly.GetTypes().Where(static type => s_editNamespaces.Contains(type.Namespace) && TakesOnlyTheEditor(type)).ToArray(),
-                edits,
-                "Every class of the edits is registered in the file of its area in Composition.");
-            Assert.IsFalse(first.Concat(second).Any(static edit => edit is Editor));
-            Assert.IsFalse(first.Intersect(second).Any(), "A class of the level before would edit that level.");
-            Assert.IsTrue(heard.OfType<Editor.RoomListChangedEvent>().Any(), "The end of the first level did not end the editor.");
-        }
-        finally
-        {
-            Editor.Instance = previous;
-        }
+        string[] unregistered = [.. typeof(NewRooms).Assembly.GetTypes().Where(type => s_editNamespaces.Contains(type.Namespace) && IsMadeOfServices(type) && !edits.Contains(type)).Select(static type => type.Name)];
 
-        static bool TakesOnlyTheEditor(Type type)
-            => type.GetConstructors().Any(static constructor => constructor.GetParameters() is [{ } parameter] && parameter.ParameterType == typeof(Editor));
+        Assert.AreEqual(0, unregistered.Length, "Every class of the edits is registered in the file of its area in Composition: " + string.Join(", ", unregistered));
+        Assert.IsTrue(first.Length > 0);
+        Assert.IsFalse(first.Intersect(second).Any(), "A class of the level before would edit that level.");
+        Assert.IsTrue(heard.OfType<RoomListChangedMessage>().Any(), "The end of the first level did not end the messages.");
+
+        // Each window that edits the tile maps makes a step of its own.
+        bool IsMadeOfServices(Type type)
+            => type != typeof(TextureTileMapsUndoStep) && type.GetConstructors() is [{ } constructor] && constructor.GetParameters() is { Length: > 0 } parameters && parameters.All(parameter => known.Contains(parameter.ParameterType));
     }
 
     [TestMethod]
@@ -254,8 +244,8 @@ public class TombEditorCompositionTests
         Assert.AreEqual(folder, Path.GetDirectoryName(TombEditorUserData.KeyBindingsFile));
     }
 
-    // The container of the program over an editor of the test, checked as a debug build checks it and for cycles through its factories, with no file of the user.
-    private static ServiceProvider CreateProgramProvider(Editor editor, string folder, string agentSettingsFile)
+    // The container of the program checked as a debug build checks it and for cycles through its factories, with no file of the user.
+    private static ServiceProvider CreateProgramProvider(string folder, string agentSettingsFile)
     {
         var services = new ServiceCollection();
 
@@ -266,7 +256,6 @@ public class TombEditorCompositionTests
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTombEditorDialogServices(static () => null);
         services.AddTombEditor(
-            () => editor,
             keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
             paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
             agentSettingsFile: agentSettingsFile);
@@ -277,11 +266,11 @@ public class TombEditorCompositionTests
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    private static ServiceProvider CreateProvider(Func<Editor?>? getEditor = null)
+    private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
 
-        services.AddTombEditor(getEditor ?? (static () => null));
+        services.AddTombEditor();
 
         return services.BuildServiceProvider();
     }

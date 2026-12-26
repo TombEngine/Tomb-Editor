@@ -5,7 +5,6 @@ using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.FlybyCameras;
 using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
@@ -27,15 +26,15 @@ public sealed class FlybyTimelineCostTests
     public void AFrameOfAFlybyTakesFewBytes_AndMovesThePlayheadOnce() => StaUiThread.Run(static () =>
     {
         using var services = new DialogServiceScope();
-        using Editor editor = UndoTestSupport.CreateEditor();
-        var view = new PreviewingView(editor.Service<IViewportService>());
-        using IDisposable attachment = editor.Service<CameraRequests>().Attach(view);
+        using Workspace workspace = Workspace.Create();
+        var view = new PreviewingView(workspace.Get<IViewportService>());
+        using IDisposable attachment = workspace.Get<CameraRequests>().Attach(view);
 
         // A flyby that is slow enough to last for the whole test.
-        FlybyTestFactory.CreateLinearSequence(editor.SelectedRoom, 0, new Vector3(1024.0f), new Vector3(400000.0f, 1024.0f, 1024.0f), new Vector3(800000.0f, 1024.0f, 1024.0f));
+        FlybyTestFactory.CreateLinearSequence(workspace.Room, 0, new Vector3(1024.0f), new Vector3(400000.0f, 1024.0f, 1024.0f), new Vector3(800000.0f, 1024.0f, 1024.0f));
 
-        var preview = editor.MakePanel<FlybyPreviewController>();
-        FlybyTimelineViewModel timeline = editor.MakeFlybyTimeline(preview);
+        var preview = workspace.MakePanel<FlybyPreviewController>();
+        FlybyTimelineViewModel timeline = workspace.MakeFlybyTimeline(preview);
         int moves = 0;
         long smallest = long.MaxValue;
 
@@ -64,7 +63,7 @@ public sealed class FlybyTimelineCostTests
         Assert.AreEqual(Frames, view.Frames);
         Assert.AreEqual(Frames, moves);
         timeline.Cleanup();
-        Assert.AreEqual(CameraPreviewType.None, editor.CameraPreviewMode);
+        Assert.AreEqual(CameraPreviewType.None, workspace.Get<IViewportService>().CameraPreview);
 
         Console.WriteLine($"COST flyby frame: {smallest / Frames} bytes");
         Assert.IsTrue(smallest / Frames <= Ceiling, $"A frame takes {smallest / Frames} bytes, and the ceiling is {Ceiling}.");

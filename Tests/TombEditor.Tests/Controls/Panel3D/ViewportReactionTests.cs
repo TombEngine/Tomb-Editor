@@ -46,12 +46,12 @@ public sealed class ViewportReactionTests
         panel.ShowSeamCracks = true;
         probe.Run("geometry with the seam cracks");
         panel.ShowSeamCracks = false;
-        rig.Editor.Mode = EditorMode.Map2D;
+        rig.Workspace.Modes.SwitchMode(EditorMode.Map2D);
         probe.Run("2D map");
-        rig.Editor.Mode = EditorMode.Geometry;
-        rig.Editor.Tool = new EditorTool { Tool = EditorToolType.PortalDigger };
+        rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
+        rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.PortalDigger });
         probe.Run("geometry with the portal digger");
-        rig.Editor.Tool = new EditorTool { Tool = EditorToolType.Selection };
+        rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
         probe.OpenLevel();
 
         Golden.Verify(s_goldens, "ViewportReactions", probe.ToString());
@@ -114,8 +114,8 @@ public sealed class ViewportReactionTests
             Hear(new ObjectSelectionChangedMessage(null, sink));
             Hear(new SectorSelectionChangedMessage(sectors, sectors));
             Hear(new SectorHighlightChangedMessage(sectors, sectors));
-            Hear(new ModeChangedMessage(EditorMode.Lighting, _rig.Editor.Mode));
-            Hear(new ToolChangedMessage(_rig.Editor.Tool, _rig.Editor.Tool));
+            Hear(new ModeChangedMessage(EditorMode.Lighting, _rig.Workspace.Modes.Mode));
+            Hear(new ToolChangedMessage(_rig.Workspace.Modes.Tool, _rig.Workspace.Modes.Tool));
             Hear(new HighlightedSplitChangedMessage(0, 1));
             Hear(new ActionChangedMessage(null, new EditorActionPlace(false, static (_, _) => new SinkInstance())), "place");
             Hear(new ActionChangedMessage(null, new EditorActionRelocateCamera()), "relocate the camera");
@@ -132,7 +132,7 @@ public sealed class ViewportReactionTests
         }
 
         public void OpenLevel()
-            => Record("another level", () => _rig.Editor.Level = FixtureLevel.CreateLevel().Level);
+            => Record("another level", () => _rig.Workspace.Open(FixtureLevel.CreateLevel().Level));
 
         public override string ToString()
             => _log.ToString();
@@ -160,7 +160,7 @@ public sealed class ViewportReactionTests
             var meshes = (IDictionary)Get(_renderer, "_roomMeshes");
             var ghosts = (IDictionary)Get(_renderer, "_roomGhosts");
             Type kinds = meshes.GetType().GetGenericArguments()[0].GetProperty("Kind")!.PropertyType;
-            Room[] rooms = [.. _rig.Editor.Level.ExistingRooms];
+            Room[] rooms = [.. _rig.Workspace.Level.ExistingRooms];
 
             foreach (Room room in rooms)
             {

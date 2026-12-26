@@ -12,7 +12,6 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Notifications;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -41,7 +40,7 @@ public class TombEditorKeysStartTests
             var services = new ServiceCollection();
 
             services.AddSingleton(messages.Object);
-            services.AddTombEditor(static () => null, file);
+            services.AddTombEditor(keyBindingsFile: file);
 
             using ServiceProvider provider = services.BuildServiceProvider();
             Window window = OffscreenWindow.Create();
@@ -78,21 +77,20 @@ public class TombEditorKeysStartTests
     {
         StaUiThread.Run(() =>
         {
-            Editor? previous = Editor.Instance;
             string file = Path.Combine(Path.GetTempPath(), "te-keys-refused-" + Guid.NewGuid().ToString("N") + ".json");
 
             File.WriteAllText(file, "this is not json");
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+                using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 // A refused file: the defaults apply, and the user is told why and that changes are not saved.
                 var services = new ServiceCollection();
 
                 services.AddSingleton(new Mock<IMessageService>().Object);
-                services.AddTombEditor(() => editor, file);
+                services.AddTombEditor(keyBindingsFile: file);
 
                 using (ServiceProvider provider = services.BuildServiceProvider())
                 {
@@ -118,7 +116,7 @@ public class TombEditorKeysStartTests
                 // A start that fails: a part of the program declares its keys wrongly.
                 messages.Clear();
 
-                using (ServiceProvider provider = CreateProviderWithBrokenKeys(editor))
+                using (ServiceProvider provider = CreateProviderWithBrokenKeys(workspace))
                 {
                     Window window = OffscreenWindow.Create();
 
@@ -138,7 +136,6 @@ public class TombEditorKeysStartTests
             }
             finally
             {
-                Editor.Instance = previous;
                 File.Delete(file);
             }
         });
@@ -150,7 +147,6 @@ public class TombEditorKeysStartTests
         // The file parses, and the key service refuses it: one key on two commands. The shortcuts must still start, with the defaults and the reason.
         StaUiThread.Run(() =>
         {
-            Editor? previous = Editor.Instance;
             string file = Path.Combine(Path.GetTempPath(), "te-keys-twice-" + Guid.NewGuid().ToString("N") + ".json");
             var overrides = new KeyBindingOverrides();
 
@@ -170,13 +166,13 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+                using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 var services = new ServiceCollection();
 
                 services.AddSingleton(new Mock<IMessageService>().Object);
-                services.AddTombEditor(() => editor, file);
+                services.AddTombEditor(keyBindingsFile: file);
 
                 using ServiceProvider provider = services.BuildServiceProvider();
                 Window window = OffscreenWindow.Create();
@@ -212,7 +208,6 @@ public class TombEditorKeysStartTests
             }
             finally
             {
-                Editor.Instance = previous;
                 File.Delete(file);
             }
         });
@@ -222,12 +217,12 @@ public class TombEditorKeysStartTests
     private static void RecordNotifications(IServiceProvider provider, List<NotificationPostedMessage> messages)
         => provider.GetRequiredService<IMessenger>().Register<List<NotificationPostedMessage>, NotificationPostedMessage>(messages, static (log, message) => log.Add(message));
 
-    private static ServiceProvider CreateProviderWithBrokenKeys(Editor editor)
+    private static ServiceProvider CreateProviderWithBrokenKeys(Workspace workspace)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton(new Mock<IMessageService>().Object);
-        services.AddTombEditor(() => editor, Path.Combine(Path.GetTempPath(), "te-keys-broken-" + Guid.NewGuid().ToString("N") + ".json"));
+        services.AddTombEditor(keyBindingsFile: Path.Combine(Path.GetTempPath(), "te-keys-broken-" + Guid.NewGuid().ToString("N") + ".json"));
         services.AddKeyBindingContributor<BrokenKeyContributor>();
 
         return services.BuildServiceProvider();
@@ -242,7 +237,7 @@ public class TombEditorKeysStartTests
             var services = new ServiceCollection();
 
             services.AddSingleton(messages.Object);
-            services.AddTombEditor(static () => null, Path.Combine(Path.GetTempPath(), "te-keys-start-" + Guid.NewGuid().ToString("N") + ".json"));
+            services.AddTombEditor(keyBindingsFile: Path.Combine(Path.GetTempPath(), "te-keys-start-" + Guid.NewGuid().ToString("N") + ".json"));
 
             using ServiceProvider provider = services.BuildServiceProvider();
 

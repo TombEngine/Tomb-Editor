@@ -6,6 +6,7 @@ using TombEditor.Agent;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.AgentBridge;
 
@@ -24,7 +25,7 @@ public partial class AgentBatchUndoTests
     {
         var problems = new List<string>();
 
-        foreach ((string id, Characterization.Selection selection, Func<Editor, FixtureHandles, string?> arguments) in Cases())
+        foreach ((string id, Characterization.Selection selection, Func<Workspace, FixtureHandles, string?> arguments) in Cases())
         {
             PreviewRun run = Preview(id, selection, arguments);
             bool isRefused = TombEditorAgentRules.CannotBeUndone.Contains(id);
@@ -42,7 +43,7 @@ public partial class AgentBatchUndoTests
     }
 
     // A run of every action: those of the groups, the commands of the history, which a batch refuses before it reads their arguments, and the view.
-    private static IEnumerable<(string Id, Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Cases()
+    private static IEnumerable<(string Id, Characterization.Selection Selection, Func<Workspace, FixtureHandles, string?> Arguments)> Cases()
     {
         var runs = TombEditorAgentRulesTests.Runs();
 
@@ -58,17 +59,17 @@ public partial class AgentBatchUndoTests
     }
 
     // Runs one command in a preview, as the bridge does for an agent, and tells how the level differs after it.
-    private static PreviewRun Preview(string id, Characterization.Selection selection, Func<Editor, FixtureHandles, string?> arguments)
+    private static PreviewRun Preview(string id, Characterization.Selection selection, Func<Workspace, FixtureHandles, string?> arguments)
     {
         using var strict = new DialogServiceScope(strict: true);
         using IDisposable catalog = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
 
         PreviewRun? run = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (workspace, handles) =>
         {
-            CommandRunRequest request = GroupHostRig.CreateRequest(id, arguments(editor, handles));
-            Level level = editor.Level;
+            CommandRunRequest request = GroupHostRig.CreateRequest(id, arguments(workspace, handles));
+            Level level = workspace.Level;
 
             // The undo builds the geometry of the rooms again, which the setup of a run may have left out of date.
             foreach (Room room in level.ExistingRooms)
@@ -76,7 +77,7 @@ public partial class AgentBatchUndoTests
 
             string before = Dump(id, level);
 
-            using var rig = GroupHostRig.Create(editor);
+            using var rig = GroupHostRig.Create(workspace);
 
             CommandBatchResult result = rig.Host
                 .CreateRunner(static _ => AgentRunOrigin.BeginAgentRun(), static _ => AgentRunOrigin.BeginAgentRun())
@@ -84,7 +85,7 @@ public partial class AgentBatchUndoTests
                 .GetAwaiter()
                 .GetResult();
 
-            Assert.AreSame(level, editor.Level, id + " replaced the level.");
+            Assert.AreSame(level, workspace.Level, id + " replaced the level.");
 
             run = new PreviewRun(result, LineDiff.Compare(before, Dump(id, level)));
         });

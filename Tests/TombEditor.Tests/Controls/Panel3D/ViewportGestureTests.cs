@@ -8,15 +8,16 @@ using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -55,13 +56,13 @@ public sealed class ViewportGestureTests
 
         string first = script.Run();
         string firstLevel = script.DescribeLevel();
-        Level kept = script.Editor.Level;
+        Level kept = script.Workspace.Level;
 
         script.OpenAnotherLevel();
 
         string second = script.Run();
 
-        Assert.AreNotSame(kept, script.Editor.Level);
+        Assert.AreNotSame(kept, script.Workspace.Level);
         Golden.Verify(s_goldens, "ViewportGestures", first);
         Assert.AreEqual(first, second, "The view works on the level that is open.");
         Assert.AreEqual(firstLevel, script.DescribeLevel(kept), "The first level is left alone.");
@@ -106,15 +107,16 @@ public sealed class ViewportGestureTests
             Set(ViewportSettings.AutoBookmarkSelectedObject, true);
         }
 
-        public Editor Editor => _rig.Editor;
+        public Workspace Workspace => _rig.Workspace;
 
         public void OpenAnotherLevel()
         {
-            (Editor.Level, _handles) = FixtureLevel.CreateLevel();
+            (Level level, _handles) = FixtureLevel.CreateLevel();
+            Workspace.Open(level);
         }
 
         public string DescribeLevel(Level? level = null)
-            => string.Join('\n', (level ?? Editor.Level).ExistingRooms.Select(room => $"{room.Name} {room.Position} {HeightsOf(room)} {string.Join(',', room.Objects.Select(static instance => instance.Position))}"));
+            => string.Join('\n', (level ?? Workspace.Level).ExistingRooms.Select(room => $"{room.Name} {room.Position} {HeightsOf(room)} {string.Join(',', room.Objects.Select(static instance => instance.Position))}"));
 
         // The state before the first step is the same for both levels.
         public string Run()
@@ -126,17 +128,17 @@ public sealed class ViewportGestureTests
             Set(UiStateSettings.ObjectBrushRandomizeRotation, false);
             Set(UiStateSettings.ObjectBrushRandomizeScale, false);
             Set(UiStateSettings.ObjectBrushFollowMouseDirection, false);
-            Editor.Mode = EditorMode.Geometry;
+            Workspace.Modes.SwitchMode(EditorMode.Geometry);
             Use(EditorToolType.Selection);
-            Editor.Action = null;
-            Editor.SelectRoom(_handles.Annex);
-            Editor.SelectRoom(_handles.Hall);
-            Editor.SelectedObject = null;
-            Editor.SelectedSectors = SectorSelection.None;
-            Editor.HighlightedSectors = SectorSelection.None;
-            Editor.BookmarkedObject = null;
-            Editor.ChosenItems = [];
-            Editor.UndoManager.ClearAll();
+            Workspace.Modes.SetAction(null);
+            Workspace.Get<RoomNavigation>().SelectRoom(_handles.Annex);
+            Workspace.Get<RoomNavigation>().SelectRoom(_handles.Hall);
+            Workspace.Selection.SelectObject(null);
+            Workspace.Selection.SelectSectors(SectorSelection.None);
+            Workspace.Selection.HighlightSectors(SectorSelection.None);
+            Workspace.Picks.SetBookmark(null);
+            Workspace.Picks.ChooseItems([]);
+            Workspace.Undo.ClearAll();
             _panel.ShowAllRooms = false;
             _panel.ShowPortals = false;
             _panel.ShowStatics = _panel.ShowMoveables = _panel.ShowOtherObjects = _panel.ShowVolumes = _panel.ShowGhostBlocks = _panel.ShowImportedGeometry = false;
@@ -171,7 +173,7 @@ public sealed class ViewportGestureTests
             Step("a sector is selected for the next ones", () => Click(5, 5));
             Step("the selected sector is clicked with Shift", () => With(() => Click(5, 5), shift: true));
             Step("the selected sector is clicked with Alt", () => With(() => Click(5, 5), alt: true));
-            Step("that is undone", () => Editor.UndoManager.Undo());
+            Step("that is undone", () => Workspace.Undo.Undo());
             Step("objects are selected by a drag with Ctrl", () => With(() => Drag((1, 1), (3, 3), (8, 8)), control: true));
             Step("the place beside the room is clicked", () => Press(LeftDown, 1, Outside, LeftUp));
             Step("a sector is selected", () => Click(6, 6));
@@ -217,7 +219,7 @@ public sealed class ViewportGestureTests
             Step("another room is clicked, which selects it with the option", () => Press(LeftDown, 1, At(3, 3), LeftUp));
             Set(ViewportSettings.AutoswitchCurrentRoom, false);
             _panel.ShowAllRooms = false;
-            Editor.SelectRoom(_handles.Hall);
+            Workspace.Get<RoomNavigation>().SelectRoom(_handles.Hall);
             LookAt(_handles.Hall);
         }
 
@@ -259,12 +261,12 @@ public sealed class ViewportGestureTests
                 Step($"{tool}: they are dragged with Ctrl", () => With(() => Press(LeftDown, 1, At(6, 7), At(6, 7) - (40 << 16), LeftUp), control: true), describesHeights: tool != EditorToolType.Terrain);
                 Step($"{tool}: a split is dragged", () =>
                 {
-                    Editor.HighlightedSplit = 3;
+                    Workspace.Modes.HighlightSplit(3);
                     Press(LeftDown, 1, At(6, 7), At(6, 7) + (40 << 16), LeftUp);
-                    Editor.HighlightedSplit = 0;
+                    Workspace.Modes.HighlightSplit(0);
                 }, describesHeights: tool != EditorToolType.Terrain);
                 Step($"{tool}: another sector is clicked", () => Click(2, 7), describesHeights: tool != EditorToolType.Terrain);
-                Step($"{tool}: it is undone", () => { UndoAll(); Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8) }; });
+                Step($"{tool}: it is undone", () => { UndoAll(); Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8) }); });
             }
 
             Step("the tool is switched during a drag", () =>
@@ -281,10 +283,10 @@ public sealed class ViewportGestureTests
                 Use(EditorToolType.Drag);
                 Send(LeftDown, 1, At(6, 7));
                 Send(MouseMove, 1, At(6, 7) - (30 << 16));
-                Editor.Mode = EditorMode.FaceEdit;
+                Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
                 Send(MouseMove, 1, At(6, 7) - (60 << 16));
                 Send(LeftUp, 0, At(6, 7) - (60 << 16));
-                Editor.Mode = EditorMode.Geometry;
+                Workspace.Modes.SwitchMode(EditorMode.Geometry);
             });
             Step("the focus is lost during a drag", () =>
             {
@@ -298,7 +300,7 @@ public sealed class ViewportGestureTests
             Step("a room is dug", () =>
             {
                 Use(EditorToolType.PortalDigger);
-                Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(6, 7), End = new VectorInt2(7, 8) };
+                Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(6, 7), End = new VectorInt2(7, 8) });
                 Press(LeftDown, 1, At(6, 7), At(6, 7) + (20 << 16), At(6, 7) + (40 << 16), LeftUp);
             });
             Step("that is undone", UndoAll);
@@ -307,9 +309,9 @@ public sealed class ViewportGestureTests
 
         private void Texture()
         {
-            Editor.Mode = EditorMode.FaceEdit;
-            Editor.SelectedSectors = SectorSelection.None;
-            Editor.SelectedTexture = new TextureArea { Texture = _handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) };
+            Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+            Workspace.Selection.SelectSectors(SectorSelection.None);
+            Workspace.Picks.SelectTexture(new TextureArea { Texture = _handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) });
 
             foreach (EditorToolType tool in new[] { EditorToolType.Brush, EditorToolType.Pencil, EditorToolType.Fill, EditorToolType.Group, EditorToolType.GridPaint })
             {
@@ -323,7 +325,7 @@ public sealed class ViewportGestureTests
                 Step($"{tool}: it is undone", UndoAll);
             }
 
-            Editor.Mode = EditorMode.Lighting;
+            Workspace.Modes.SwitchMode(EditorMode.Lighting);
             Set(ViewportSettings.AllowTexturingInLightingMode, false);
             Use(EditorToolType.Brush);
             Step("faces are painted in the lighting mode, which the option forbids", () => Drag((6, 6), (7, 6)));
@@ -331,31 +333,31 @@ public sealed class ViewportGestureTests
             Step("faces are painted in the lighting mode, which the option allows", () => Drag((6, 6), (7, 6)));
             Step("that is undone", UndoAll);
             Use(EditorToolType.Selection);
-            Editor.Mode = EditorMode.Geometry;
+            Workspace.Modes.SwitchMode(EditorMode.Geometry);
         }
 
         private void PlaceObjects()
         {
-            Step("an object is waiting for its place", () => Editor.Action = new EditorActionPlace(false, static (_, _) => new SinkInstance()));
+            Step("an object is waiting for its place", () => Workspace.Modes.SetAction(new EditorActionPlace(false, static (_, _) => new SinkInstance())));
             Step("it is placed", () => Click(6, 6));
             Step("objects are placed one after the other", () =>
             {
-                Editor.Action = new EditorActionPlace(true, static (_, _) => new SinkInstance());
+                Workspace.Modes.SetAction(new EditorActionPlace(true, static (_, _) => new SinkInstance()));
                 Click(6, 7);
                 Click(7, 7);
-                Editor.Action = null;
+                Workspace.Modes.SetAction(null);
             });
             Step("they are undone", UndoAll);
-            Step("the camera is waiting for its place", () => Editor.Action = new EditorActionRelocateCamera());
+            Step("the camera is waiting for its place", () => Workspace.Modes.SetAction(new EditorActionRelocateCamera()));
             Step("it is placed", () => Click(6, 6));
-            Editor.Action = null;
+            Workspace.Modes.SetAction(null);
             LookAt(_handles.Hall);
         }
 
         private void UseTheBrush()
         {
-            Editor.Mode = EditorMode.ObjectPlacement;
-            Editor.ChosenItems = [new WadStatic(new WadStaticId(3))];
+            Workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+            Workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
 
             foreach (EditorToolType tool in new[] { EditorToolType.Pencil, EditorToolType.Line, EditorToolType.ObjectSelection, EditorToolType.ObjectDeselection, EditorToolType.Eraser })
             {
@@ -379,7 +381,7 @@ public sealed class ViewportGestureTests
             Step("the wheel is turned with Ctrl and Shift", () => With(() => Send(Wheel, 120 << 16, ToScreen(At(6, 6))), control: true, shift: true));
             Step("the wheel is turned a little with Alt", () => With(() => Send(Wheel, 40 << 16, ToScreen(At(6, 6))), alt: true));
             Use(EditorToolType.Selection);
-            Editor.Mode = EditorMode.Geometry;
+            Workspace.Modes.SwitchMode(EditorMode.Geometry);
             LookAt(_handles.Hall);
         }
 
@@ -387,25 +389,25 @@ public sealed class ViewportGestureTests
         {
             Step("the highlight of a split ends with its key", () =>
             {
-                Editor.HighlightedSplit = 2;
+                Workspace.Modes.HighlightSplit(2);
                 Send(KeyDown, 0x26, 0);
                 Send(KeyUp, 0x26, 0);
             });
             Step("the highlight of a split ends with the focus", () => Send(KillFocus, 0, 0));
-            Step("a camera is previewed", () => Editor.ToggleCameraPreview(true, _handles.Camera));
+            Step("a camera is previewed", () => Workspace.Get<ICameraRequests>().ToggleCameraPreview(true, _handles.Camera));
             Step("the pointer moves during the preview", () => Move((4, 4), (5, 5)));
             Step("a click ends the preview", () => Click(4, 4));
-            Step("the flight starts", () => Editor.ToggleFlyMode(true));
+            Step("the flight starts", () => Workspace.Get<ICameraRequests>().ToggleFlyMode(true));
             Step("the mouse does nothing during the flight", () =>
             {
                 Send(MouseMove, 0, At(4, 4));
                 Send(LeftDown, 1, At(4, 4));
                 Send(LeftUp, 0, At(4, 4));
             });
-            Step("the flight ends", () => Editor.ToggleFlyMode(false));
+            Step("the flight ends", () => Workspace.Get<ICameraRequests>().ToggleFlyMode(false));
             LookAt(_handles.Hall);
-            Step("the camera goes to a sector", () => Editor.MoveCameraToSector(new VectorInt2(3, 4)));
-            Step("the camera is reset", () => Editor.ResetCamera());
+            Step("the camera goes to a sector", () => Workspace.Get<ICameraRequests>().MoveCameraToSector(new VectorInt2(3, 4)));
+            Step("the camera is reset", () => Workspace.Get<ICameraRequests>().ResetCamera());
             LookAt(_handles.Hall);
         }
 
@@ -434,22 +436,22 @@ public sealed class ViewportGestureTests
 
         private Dictionary<string, string> Describe() => new()
         {
-            ["mode"] = Editor.Mode.ToString(),
-            ["tool"] = Editor.Tool.Tool.ToString(),
-            ["action"] = Editor.Action?.GetType().Name ?? "none",
-            ["rooms"] = string.Join(", ", Editor.SelectedRooms.Select(static room => room.Name)),
-            ["sectors"] = Editor.SelectedSectors.Valid ? $"{Editor.SelectedSectors.Start} to {Editor.SelectedSectors.End}, {Editor.SelectedSectors.Region.Count} sectors, {Editor.SelectedSectors.Arrow}" : "none",
-            ["highlighted sectors"] = Editor.HighlightedSectors.Valid ? $"{Editor.HighlightedSectors.Start} to {Editor.HighlightedSectors.End}" : "none",
-            ["split"] = Editor.HighlightedSplit.ToString(CultureInfo.InvariantCulture),
-            ["object"] = Name(Editor.SelectedObject),
-            ["bookmark"] = Name(Editor.BookmarkedObject),
-            ["items"] = Editor.ChosenItems.Count.ToString(CultureInfo.InvariantCulture),
+            ["mode"] = Workspace.Modes.Mode.ToString(),
+            ["tool"] = Workspace.Modes.Tool.Tool.ToString(),
+            ["action"] = Workspace.Modes.Action?.GetType().Name ?? "none",
+            ["rooms"] = string.Join(", ", Workspace.Selection.Rooms.Select(static room => room.Name)),
+            ["sectors"] = Workspace.Selection.Sectors.Valid ? $"{Workspace.Selection.Sectors.Start} to {Workspace.Selection.Sectors.End}, {Workspace.Selection.Sectors.Region.Count} sectors, {Workspace.Selection.Sectors.Arrow}" : "none",
+            ["highlighted sectors"] = Workspace.Selection.HighlightedSectors.Valid ? $"{Workspace.Selection.HighlightedSectors.Start} to {Workspace.Selection.HighlightedSectors.End}" : "none",
+            ["split"] = Workspace.Modes.HighlightedSplit.ToString(CultureInfo.InvariantCulture),
+            ["object"] = Name(Workspace.Selection.Object),
+            ["bookmark"] = Name(Workspace.Picks.Bookmark),
+            ["items"] = Workspace.Picks.ChosenItems.Count.ToString(CultureInfo.InvariantCulture),
             ["camera"] = $"at {Round(_panel.Camera.GetPosition())}, turned {Round(_panel.Camera.RotationX)} {Round(_panel.Camera.RotationY)}",
             ["cursor"] = _panel.Cursor?.ToString() ?? "none",
             ["heights"] = HeightsOf(_handles.Hall),
             ["textured faces"] = _handles.Hall.Sectors.Cast<Sector>().Sum(static sector => sector.GetFaceTextures().Count(static face => face.Value.Texture is not null)).ToString(CultureInfo.InvariantCulture),
             ["objects"] = _handles.Hall.Objects.Count.ToString(CultureInfo.InvariantCulture),
-            ["brush"] = $"{Round(Editor.Settings.Get(UiStateSettings.ObjectBrushRadius))} {Round(Editor.Settings.Get(UiStateSettings.ObjectBrushDensity))} {Round(Editor.Settings.Get(UiStateSettings.ObjectBrushRotation))}"
+            ["brush"] = $"{Round(Workspace.Settings.Get(UiStateSettings.ObjectBrushRadius))} {Round(Workspace.Settings.Get(UiStateSettings.ObjectBrushDensity))} {Round(Workspace.Settings.Get(UiStateSettings.ObjectBrushRotation))}"
         };
 
         private static string Name(ObjectInstance? instance) => instance switch
@@ -605,15 +607,15 @@ public sealed class ViewportGestureTests
 
         private void UndoAll()
         {
-            for (int step = 0; step < 50 && Editor.UndoManager.UndoPossible; step++)
-                Editor.UndoManager.Undo();
+            for (int step = 0; step < 50 && Workspace.Undo.UndoPossible; step++)
+                Workspace.Undo.Undo();
         }
 
         private void Use(EditorToolType tool)
-            => Editor.Tool = new EditorTool { Tool = tool, TextureUVFixer = Editor.Tool.TextureUVFixer, GridSize = Editor.Tool.GridSize };
+            => Workspace.Modes.SelectTool(new EditorTool { Tool = tool, TextureUVFixer = Workspace.Modes.Tool.TextureUVFixer, GridSize = Workspace.Modes.Tool.GridSize });
 
         private void Set<T>(TombLib.Workbench.Settings.SettingDescriptor<T> setting, T value)
-            => Editor.Settings.SetAsync(setting, value).Wait();
+            => Workspace.Settings.SetAsync(setting, value).Wait();
 
         // From straight above, so every sector of the floor is in sight, and with room around the walls.
         private void LookAt(Room room)

@@ -33,7 +33,7 @@ using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -41,7 +41,6 @@ using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Workbench.AgentBridge;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
@@ -183,8 +182,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
             var text = new StringBuilder();
 
             foreach (string id in TombEditorAgentRules.CommandIds.Concat(TombEditorAgentRules.FullControlOnly))
@@ -207,8 +206,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
             AgentAllowRule rule = TombEditorAgentDefinition.CreatePermissions(rig.Host).Rule;
 
             string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];
@@ -226,8 +225,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             foreach (string id in TombEditorAgentRules.CommandIds)
             {
@@ -244,8 +243,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
             AgentPermissionSet permissions = TombEditorAgentDefinition.CreatePermissions(rig.Host);
 
             Assert.AreEqual(TombEditorAgentRules.CommandIds.Count + TombEditorAgentRules.FullControlOnly.Count, permissions.Permissions.Count, "Every command of the lists can be reached.");
@@ -276,8 +275,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             foreach (CommandDescriptor descriptor in rig.Host.Catalog.Descriptors.Where(static descriptor => descriptor.Kind == CommandKind.Interactive))
                 Assert.IsFalse(TombEditorAgentRules.CommandIds.Contains(descriptor.Id), descriptor.Id + " is Interactive.");
@@ -295,8 +294,8 @@ public class TombEditorAgentRulesTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             string[] claimed = [.. rig.Services.GetServices<ICommandGroup>().SelectMany(static group => group.ClaimedIds)];
             string[] cores = [.. rig.Host.Catalog.Descriptors
@@ -312,7 +311,7 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void EveryCoreOnTheListRunsWithStrictDialogs_AndShowsNothing()
     {
-        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Workspace, FixtureHandles, string?> Arguments)> runs = Runs();
 
         foreach (string id in TombEditorAgentRules.CommandIds.Where(static id => !s_historyAndView.Contains(id)))
         {
@@ -328,7 +327,7 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void NoListedActionTouchesTheSelectionOfTheUser_ExceptTheFixUpsThatAreNamed()
     {
-        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Workspace, FixtureHandles, string?> Arguments)> runs = Runs();
         string[] actions = Actions();
 
         foreach (string id in actions)
@@ -365,7 +364,7 @@ public class TombEditorAgentRulesTests
     [TestMethod]
     public void NoListedActionTouchesTheSelectionWhicheverObjectTheUserHasSelected_ExceptTheFixUpsThatAreNamed()
     {
-        Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> runs = Runs();
+        Dictionary<string, (Characterization.Selection Selection, Func<Workspace, FixtureHandles, string?> Arguments)> runs = Runs();
 
         // Nothing selected, and each kind of object in turn (Lara is added to the fixture by the run).
         string?[] selectedObjects = [null, "Lara", "Door", "Statue", "Light", "Camera", "Sink", "WallPortal", "CeilingPortal", "SwitchTrigger", "Ghost"];
@@ -402,23 +401,23 @@ public class TombEditorAgentRulesTests
         Room? newHall = null;
         int cameraResets = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (workspace, _) =>
         {
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.ResetCameraEvent)
+                if (eventObject is CameraResetMessage)
                     cameraResets++;
-            };
+            });
 
-            island = editor.Level.Rooms[FixtureLevel.IslandSlot];
-            before = SelectionState.Of(editor);
+            island = workspace.Level.Rooms[FixtureLevel.IslandSlot];
+            before = SelectionState.Of(workspace);
 
-            CommandRunResult result = HostRuns.Run(editor, RoomCommandIds.Transform, "{\"rooms\": [0], \"transformation\": \"rotateClockwise\", \"removeOutsidePortals\": true}", asAgent: true);
+            CommandRunResult result = HostRuns.Run(workspace, RoomCommandIds.Transform, "{\"rooms\": [0], \"transformation\": \"rotateClockwise\", \"removeOutsidePortals\": true}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
 
-            newHall = editor.Level.Rooms[FixtureLevel.HallSlot];
-            after = SelectionState.Of(editor);
+            newHall = workspace.Level.Rooms[FixtureLevel.HallSlot];
+            after = SelectionState.Of(workspace);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -486,8 +485,8 @@ public class TombEditorAgentRulesTests
     // The state of the editor that an agent must leave alone: the references that the user's next command acts on.
     private sealed record SelectionState(Room? Room, IReadOnlyList<Room> Rooms, string Sectors, ObjectInstance? Object, object? Action)
     {
-        public static SelectionState Of(Editor editor)
-            => new(editor.SelectedRoom, [.. editor.SelectedRooms], editor.SelectedSectors.Valid ? editor.SelectedSectors.Bounds.ToString() : "none", editor.SelectedObject, editor.Action);
+        public static SelectionState Of(Workspace workspace)
+            => new(workspace.Room, [.. workspace.Selection.Rooms], workspace.Selection.Sectors.Valid ? workspace.Selection.Sectors.Bounds.ToString() : "none", workspace.Selection.Object, workspace.Modes.Action);
 
         public bool Equals(SelectionState? other)
             => other is not null
@@ -506,7 +505,7 @@ public class TombEditorAgentRulesTests
     private static (SelectionState Before, SelectionState After, CommandRunResult Result, int CameraResets) RunOnSelection(
         string id,
         Characterization.Selection selection,
-        Func<Editor, FixtureHandles, string?> arguments,
+        Func<Workspace, FixtureHandles, string?> arguments,
         bool startAction,
         string? selectedObject = null)
     {
@@ -517,26 +516,26 @@ public class TombEditorAgentRulesTests
         CommandRunResult? result = null;
         int cameraResets = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (workspace, handles) =>
         {
             // The fixture has no Lara, so the run adds her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
-            MoveableInstance lara = FixtureLevel.PlaceLara(editor.Level);
+            MoveableInstance lara = FixtureLevel.PlaceLara(workspace.Level);
 
             if (selectedObject is not null)
-                editor.SelectedObject = selectedObject == "Lara" ? lara : handles.Get(selectedObject);
+                workspace.Selection.SelectObject(selectedObject == "Lara" ? lara : handles.Get(selectedObject));
 
             if (startAction)
-                editor.Action = new EditorActionPlace(false, static (_, _) => new SinkInstance());
+                workspace.Modes.SetAction(new EditorActionPlace(false, static (_, _) => new SinkInstance()));
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.ResetCameraEvent)
+                if (eventObject is CameraResetMessage)
                     cameraResets++;
-            };
+            });
 
-            before = SelectionState.Of(editor);
-            result = HostRuns.Run(editor, id, arguments(editor, handles), null, strict.Messages, asAgent: true);
-            after = SelectionState.Of(editor);
+            before = SelectionState.Of(workspace);
+            result = HostRuns.Run(workspace, id, arguments(workspace, handles), null, strict.Messages, asAgent: true);
+            after = SelectionState.Of(workspace);
         });
 
         Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
@@ -552,9 +551,9 @@ public class TombEditorAgentRulesTests
         => TombEditorAgentRules.CommandIds.Concat(TombEditorAgentRules.FullControlOnly).Where(static id => !s_queries.Contains(id));
 
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
-    internal static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
+    internal static Dictionary<string, (Characterization.Selection Selection, Func<Workspace, FixtureHandles, string?> Arguments)> Runs()
     {
-        var runs = new Dictionary<string, (Characterization.Selection, Func<Editor, FixtureHandles, string?>)>(StringComparer.Ordinal);
+        var runs = new Dictionary<string, (Characterization.Selection, Func<Workspace, FixtureHandles, string?>)>(StringComparer.Ordinal);
 
         foreach (object[] row in RoomGroupTests.Cores)
         {
@@ -571,25 +570,25 @@ public class TombEditorAgentRulesTests
             runs.TryAdd((string)row[0], (Characterization.Selection.InSectors, (_, _) => json));
         }
 
-        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in ObjectsCommandTests.StrictCases())
+        foreach ((string id, CommandRunOutcome outcome, Func<Workspace, FixtureHandles, string?> arguments) in ObjectsCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)
                 runs.TryAdd(id, (Characterization.Selection.InSectors, arguments));
         }
 
-        foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
+        foreach ((string id, Func<Workspace, FixtureHandles, string?> arguments) in TexturingCommandTests.AgentRuns())
             runs.TryAdd(id, (Characterization.Selection.InRoom, arguments));
 
-        foreach ((string id, Func<Editor, FixtureHandles, string?> arguments) in BuildingCommandTests.AgentRuns())
+        foreach ((string id, Func<Workspace, FixtureHandles, string?> arguments) in BuildingCommandTests.AgentRuns())
             runs.TryAdd(id, (Characterization.Selection.InRoom, arguments));
 
-        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LightsCommandTests.StrictCases())
+        foreach ((string id, CommandRunOutcome outcome, Func<Workspace, FixtureHandles, string?> arguments) in LightsCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)
                 runs.TryAdd(id, (Characterization.Selection.InSectors, arguments));
         }
 
-        foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in LevelDataCommandTests.StrictCases())
+        foreach ((string id, CommandRunOutcome outcome, Func<Workspace, FixtureHandles, string?> arguments) in LevelDataCommandTests.StrictCases())
         {
             if (outcome == CommandRunOutcome.Completed)
                 runs.TryAdd(id, (LevelDataCommandTests.SelectionFor(id), arguments));
@@ -635,13 +634,13 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SectorCommandIds.Get, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));
-        runs.TryAdd(SectorCommandIds.JoinHalves, (Characterization.Selection.InSectors, static (editor, _) => DetachFloorHalvesToJoin(editor)));
+        runs.TryAdd(SectorCommandIds.JoinHalves, (Characterization.Selection.InSectors, static (workspace, _) => DetachFloorHalvesToJoin(workspace)));
         runs.TryAdd(LevelFileCommandIds.New, (Characterization.Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Import, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteOldLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
-        runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
-        runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
+        runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (workspace, _) => NoCompile(workspace)));
+        runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (workspace, _) => NoPlay(workspace)));
         runs.TryAdd(LevelBuildCommandIds.CompileLog, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
         runs.TryAdd(LevelBuildCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{}"));
         runs.TryAdd(NavigationCommandIds.Selection, (Characterization.Selection.InSectors, (_, _) => null));
@@ -651,22 +650,22 @@ public class TombEditorAgentRulesTests
     }
 
     // The compile of the fixture is pointed at a folder that does not exist, so it does not start and writes no game files; it still runs through the agent path and answers.
-    private static string NoCompile(Editor editor)
+    private static string NoCompile(Workspace workspace)
     {
-        editor.Level.Settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
+        workspace.Level.Settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
 
         return "{}";
     }
 
     // The play of the fixture has Lara and a game executable, but its compile is pointed at a folder that does not exist, so no game starts; it still runs through the agent path and answers.
-    private static string NoPlay(Editor editor)
+    private static string NoPlay(Workspace workspace)
     {
-        LevelSettings settings = editor.Level.Settings;
+        LevelSettings settings = workspace.Level.Settings;
 
         InMemoryWad.AddLara(settings);
 
-        if (!LaraStart.PlacedLaras(editor.Level).Any())
-            FixtureLevel.PlaceLara(editor.Level);
+        if (!LaraStart.PlacedLaras(workspace.Level).Any())
+            FixtureLevel.PlaceLara(workspace.Level);
 
         Directory.CreateDirectory(s_files);
 
@@ -680,9 +679,9 @@ public class TombEditorAgentRulesTests
     }
 
     // The fixture has no detached halves, so the run of the join detaches the floor halves of its area first, in the level data alone, which leaves the selection of the user as it is.
-    private static string DetachFloorHalvesToJoin(Editor editor)
+    private static string DetachFloorHalvesToJoin(Workspace workspace)
     {
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot];
+        Room hall = workspace.Level.Rooms[FixtureLevel.HallSlot];
 
         for (int x = 2; x <= 5; x++)
         {
