@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
@@ -88,14 +89,13 @@ public sealed class OpenToolTests
         }
     });
 
-    // The event set editor is not among them: the last one that closed with its level keeps that level.
-    // TODO: Find what holds it, and add the command here.
     [TestMethod]
     [DataRow("Search")]
     [DataRow("SearchTextures")]
     [DataRow("ApplyRoomProperties")]
     [DataRow("SearchAndReplaceObjects")]
     [DataRow("EditAnimationRanges")]
+    [DataRow("EditVolumeEventSets")]
     public void AnOpenToolKeepsNoClosedLevelAlive_AndAClosedOneGoes(string command) => StaUiThread.Run(() =>
     {
         using SurfaceRig rig = CreateRig();
@@ -202,9 +202,19 @@ public sealed class OpenToolTests
         SurfaceRig.Pump();
     }
 
+    // The pump of the rig leaves what waits for an idle program, such as the first view of the node editor, and that holds its window until it runs.
+    private static void PumpUntilIdle()
+    {
+        var frame = new DispatcherFrame();
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
     private static bool IsAlive(WeakReference reference)
     {
         FocusAnotherWindow();
+        PumpUntilIdle();
 
         for (int pass = 0; pass < 10 && reference.IsAlive; pass++)
         {
