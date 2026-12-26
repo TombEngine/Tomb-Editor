@@ -1580,7 +1580,7 @@
             "JoinHalves": "Join diagonal halves",
             "JoinHalvesDescription": "Joins the detached diagonal halves of the floor or ceiling of the sectors of an area of a room again: the step half becomes the flat step at the height of its apex corner, as a split had before it was detached. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step.",
             "AddPortal": "Add portal",
-            "AddPortalDescription": "Adds a portal over an area of a room. The destination room is needed when more than one room can be connected; the answer lists the slots when it is missing. The portal is added to the destination room and to the flip rooms of both rooms, the splits of a wall portal are cut, and the selection and the tool action of the user are not changed."
+            "AddPortalDescription": "Adds a portal over an area of a room. The destination room is needed when more than one room can be connected; the answer lists the slots when it is missing. The portal is added to the destination room and to the flip rooms of both rooms. A wall keeps its extra splits and their textures below and above the opening. The selection and the tool action of the user are not changed."
         },
         "Sectors": {
             "Category": "Sectors",

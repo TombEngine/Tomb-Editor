@@ -1921,6 +1921,10 @@ had to leave out.
     say so. Save again and open another level: its history is empty.
 15. TombIDE with a project of release 2.0.2 whose level folders hold `project.trlvl`: names and startup files are right, the files stay as they are, and a new level, a
     rename and another startup file write none. Copy a level folder with such a file into the levels folder and refresh: the level is named after its folder.
+16. Divided walls and portals, in a copy of a level: divide a wall between two rooms that touch, below and above where the opening will be, with a different texture on each
+    part. Make the portal once with "Add portal" by hand, once through a real agent (`geometry.add-portal` and `build.connect-rooms`). The parts that stay keep their divisions
+    and textures on both sides, and nothing stands in the opening. Undo, redo, save and open again: the same. Delete the portal: the wall is as before. Build the level and
+    look at the wall in the game.
 
 ## Run 15: the new work on WadTool
 

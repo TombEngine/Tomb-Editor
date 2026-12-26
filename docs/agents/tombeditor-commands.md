@@ -4046,7 +4046,7 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 
 **Add portal**. Action, recommended: Auto runs it without asking.
 
-Adds a portal over an area of a room. The destination room is needed when more than one room can be connected; the answer lists the slots when it is missing. The portal is added to the destination room and to the flip rooms of both rooms, the splits of a wall portal are cut, and the selection and the tool action of the user are not changed.
+Adds a portal over an area of a room. The destination room is needed when more than one room can be connected; the answer lists the slots when it is missing. The portal is added to the destination room and to the flip rooms of both rooms. A wall keeps its extra splits and their textures below and above the opening. The selection and the tool action of the user are not changed.
 
 **Arguments**
 

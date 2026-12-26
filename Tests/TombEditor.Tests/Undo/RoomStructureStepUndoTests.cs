@@ -8,6 +8,9 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Undo;
 
@@ -95,6 +98,40 @@ public class RoomStructureStepUndoTests
 
         Assert.IsTrue(lower.Portals.Any(portal => portal.AdjoiningRoom == upper));
         Assert.IsTrue(upper.Portals.Any(portal => portal.AdjoiningRoom == lower));
+    }
+
+    [TestMethod]
+    public void AWallKeepsItsExtraSplitsAndTheirTexturesWhenAPortalOpensIt()
+    {
+        const int wallX = 7;
+        const int wallZ = 3;
+
+        using var workspace = Workspace.Create(TRVersion.Game.TombEngine);
+        var level = workspace.Level;
+        var room = new Room(level, 8, 8, Vector3.Zero, "Room");
+        var behind = new Room(level, 8, 8, Vector3.Zero, "Behind") { Position = new VectorInt3(6, 0, 0) };
+        var wall = room.Sectors[wallX, wallZ];
+        var texture = new TextureArea { Texture = new LevelTexture(), TexCoord1 = new Vector2(64, 0), TexCoord2 = new Vector2(64, 64) };
+
+        level.Rooms[0] = room;
+        level.Rooms[1] = behind;
+        behind.Sectors[1, wallZ].Floor.SetHeight(1024);
+        wall.Floor.SetHeight(1024);
+        wall.ExtraFloorSplits.Add(new SectorSplit(512));
+        wall.ExtraCeilingSplits.Add(new SectorSplit(2816));
+        wall.SetFaceTexture(SectorFace.Wall_NegativeX_Floor2, texture);
+        workspace.Selection.SelectRooms([room]);
+
+        workspace.Get<AgentSectorServices>().AddPortal(new AddPortalArguments(0, new SectorRect(wallX, wallZ, wallX, wallZ)));
+
+        Assert.IsNotNull(wall.WallPortal, "The portal was not added.");
+        Assert.AreEqual(512, wall.ExtraFloorSplits.Single().Max);
+        Assert.AreEqual(2816, wall.ExtraCeilingSplits.Single().Max);
+        Assert.AreEqual(texture, wall.GetFaceTexture(SectorFace.Wall_NegativeX_Floor2));
+
+        workspace.Undo.Undo();
+        Assert.IsNull(room.Sectors[wallX, wallZ].WallPortal);
+        Assert.AreEqual(512, room.Sectors[wallX, wallZ].ExtraFloorSplits.Single().Max);
     }
 
     [TestMethod]

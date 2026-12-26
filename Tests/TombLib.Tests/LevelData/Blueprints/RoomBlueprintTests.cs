@@ -182,6 +182,26 @@ public class RoomBlueprintTests
     }
 
     [TestMethod]
+    public void ANewWallPortalLeavesTheExtraSplitsOfTheWall()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 6);
+        RoomBuilder annex = builder.AddRoom("Annex", 6, 6, new VectorInt3(4, 0, 0), slot: 1);
+        Level level = builder.Build();
+        Sector wall = hall.Room.Sectors[5, 2];
+
+        wall.Floor.SetHeight(1024);
+        wall.ExtraFloorSplits.Add(new SectorSplit(512));
+        wall.ExtraCeilingSplits.Add(new SectorSplit(2816));
+
+        RoomBlueprintBuilder.AddPortal(level, hall.Room, new BlueprintPortal('B', PortalDirection.WallPositiveX, new RectangleInt2(5, 2, 5, 2), 3, 6), annex.Room);
+
+        Assert.AreSame(annex.Room, wall.WallPortal?.AdjoiningRoom);
+        Assert.AreEqual(512, wall.ExtraFloorSplits.Single().Max);
+        Assert.AreEqual(2816, wall.ExtraCeilingSplits.Single().Max);
+    }
+
+    [TestMethod]
     public void ALoweredFloorAndARaisedCeilingPushTheExtraSplitsAlong()
     {
         (Level level, Room? hall, _, _) = BlueprintFixture.Build();

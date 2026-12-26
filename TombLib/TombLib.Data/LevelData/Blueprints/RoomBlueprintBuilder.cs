@@ -51,8 +51,8 @@ public static class RoomBlueprintBuilder
     }
 
     /// <summary>
-    /// Adds a new portal of a plan, with the portal back from the other room (and the copies in the flip rooms). A portal in a wall loses the extra splits of
-    /// its sectors, as the portals of the editor do; a portal in the floor or the ceiling gives its sectors, in the room and in its flip room, the heights of
+    /// Adds a new portal of a plan, with the portal back from the other room (and the copies in the flip rooms). A portal in a wall keeps the extra
+    /// splits of its sectors, as the portals of the editor do; a portal in the floor or the ceiling gives its sectors, in the room and in its flip room, the heights of
     /// the other room there, so it opens.
     /// </summary>
     /// <param name="level">The level.</param>
@@ -71,7 +71,7 @@ public static class RoomBlueprintBuilder
         return added;
     }
 
-    // Shapes the sectors of a new portal in a room: a wall portal clears their extra splits, a floor or ceiling opening meets the surface of the other room.
+    // Shapes the sectors of a new portal in a room: a floor or ceiling opening meets the surface of the other room, a wall portal leaves them as they are.
     private static void Open(Room room, Room other, BlueprintPortal portal)
     {
         int lift = other.Position.Y - room.Position.Y;
@@ -101,11 +101,6 @@ public static class RoomBlueprintBuilder
                             sector.FixHeights(SectorVerticalPart.WS);
                         }
 
-                        break;
-
-                    default:
-                        sector.ExtraFloorSplits.Clear();
-                        sector.ExtraCeilingSplits.Clear();
                         break;
                 }
             }

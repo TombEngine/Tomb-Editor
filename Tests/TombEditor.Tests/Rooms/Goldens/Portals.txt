@@ -11,7 +11,7 @@
   UndoStackChanged
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object nothing sectors none action none
-  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 18558c32 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
       CameraInstance <2048, 0, 2048> id 9
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
       Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
@@ -28,7 +28,7 @@
   UndoStackChanged
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
-  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 18558c32 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
       CameraInstance <2048, 0, 2048> id 9
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
       Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
@@ -45,7 +45,7 @@
   UndoStackChanged
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
-  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 18558c32 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4194
       CameraInstance <2048, 0, 2048> id 9
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
       Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None
@@ -64,7 +64,7 @@
   UndoStackChanged
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors <19, 1> to <19, 3> action none
-  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4194
+  #2 changed 'Room 2' at <36, 0, 0> size <20, 20> heights 0..3072 sectors 18558c32 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4194
       CameraInstance <2048, 0, 2048> id 9
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
       Portal WallPositiveX <19, 1> to <19, 3> to 'Side' None None

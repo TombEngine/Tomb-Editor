@@ -26,7 +26,8 @@ public sealed class RoomPortals(
     RoomRebuild roomRebuild)
 {
     /// <summary>
-    /// Makes a portal over an area of a room, also in the flip rooms of both rooms. A wall under the portal loses its extra splits, which would cover the other room.
+    /// Makes a portal over an area of a room, also in the flip rooms of both rooms. A wall keeps its extra splits: they divide what is left of it below and above
+    /// the opening, and those that lie in the opening are not drawn.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The sectors of the portal.</param>
@@ -38,9 +39,6 @@ public sealed class RoomPortals(
         using var undo = new RoomStructureUndoInstance(history, [room, destination]);
 
         PortalInstance[] portals = [.. room.AddObject(session.Level, new PortalInstance(area, direction, destination)).Cast<PortalInstance>()];
-
-        if (direction is not (PortalDirection.Floor or PortalDirection.Ceiling))
-            ClearSplits(room, area);
 
         foreach (Room portalRoom in portals.Select(static portal => portal.Room).Distinct())
             roomRebuild.Rebuild(portalRoom);
@@ -86,20 +84,5 @@ public sealed class RoomPortals(
 
         portal.Effect = portal.Effect == PortalEffectType.ClassicMirror ? PortalEffectType.None : PortalEffectType.ClassicMirror;
         document.AnnounceObjectChange(portal, ObjectChangeType.Change);
-    }
-
-    private static void ClearSplits(Room room, RectangleInt2 area)
-    {
-        for (int z = area.Y0; z <= area.Y1; z++)
-        {
-            for (int x = area.X0; x <= area.X1; x++)
-            {
-                if (room.GetSectorTry(x, z) is not { } sector)
-                    continue;
-
-                sector.ExtraFloorSplits.Clear();
-                sector.ExtraCeilingSplits.Clear();
-            }
-        }
     }
 }

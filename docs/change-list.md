@@ -100,6 +100,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Beside a diagonal step or a diagonal wall with extra splits, a wall was missing where the floor lay above the sloped ceiling of the next sector (or the ceiling below its floor) | The wall is closed |
 | fix | A split of a wall under the step half of a diagonal split could stand above its floor, or below its ceiling. A split that was left on the border wall behind a portal could cover the splits of the room behind | The walls end at the floor and the ceiling, and each part is drawn once |
 | fix | When a flattened ceiling or a new diagonal step pushed the floor down, the extra splits stayed above it until the next edit, with holes and doubled walls | The splits follow at once |
+| fix | "Add portal" on a wall removed the extra splits of the selected wall and their textures, also where the wall stays below or above the opening. The wall of the other room and the walls that the portal digger opens kept theirs | Both walls keep them. What lies in the opening is not drawn, and it is back when the portal is deleted |
 | fix | A new diagonal wall under a sloped ceiling could get a floor above its ceiling | The floor stays under it |
 | fix | Join halves could leave the step above the other half, with a hole along the diagonal | The step stops where it would be past the other half at both ends |
 | fix | Dragging the floor or the ceiling of a whole room up or down left the lower half of diagonal steps, and the corner of their splits, where they were | Everything moves together |

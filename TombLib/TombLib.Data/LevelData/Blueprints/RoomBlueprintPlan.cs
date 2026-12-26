@@ -40,7 +40,7 @@ public sealed record RoomBlueprintPlan(
 
     /// <summary>
     /// Counts the sectors that building the plan changes: the sectors of <see cref="Sectors"/> and the sectors of the new portals, which a portal changes
-    /// even where the plan keeps their shape (a wall portal clears their extra splits, a floor or ceiling opening takes the surface of the other room).
+    /// even where the plan keeps their shape (a wall portal opens the wall, a floor or ceiling opening takes the surface of the other room).
     /// </summary>
     /// <returns>The number of sectors, each counted once.</returns>
     public int CountChangedSectors()
