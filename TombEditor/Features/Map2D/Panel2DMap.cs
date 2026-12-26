@@ -7,12 +7,19 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Threading;
-using TombEditor.Rooms;
+using TombEditor.Commands.CopyPaste;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Features.ContextMenus;
+using TombEditor.LevelFiles;
+using TombEditor.Modes;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 
 #nullable disable
 
@@ -35,15 +42,29 @@ namespace TombEditor.Features.Map2D
             get { return _viewScale; }
             set
             {
-                value = Math.Min(value, _editor.Settings.Get(Map2DSettings.NavigationMaxZoom));
-                value = Math.Max(value, _editor.Settings.Get(Map2DSettings.NavigationMinZoom));
+                if (_settings is not null)
+                {
+                    value = Math.Min(value, _settings.Get(Map2DSettings.NavigationMaxZoom));
+                    value = Math.Max(value, _settings.Get(Map2DSettings.NavigationMinZoom));
+                }
+
                 _viewScale = value;
             }
         }
         private float _viewScale = 6.0f;
 
-        private readonly DepthBar _depthBar;
-        private readonly Editor _editor;
+        // What the map works with, from Attach on.
+        private MapRooms _rooms;
+        private ICurrent<LevelClipboard> _clipboard;
+        private MapMenus _menus;
+        private DroppedFiles _droppedFiles;
+        private MapHint _hint;
+        private IModeService _modes;
+        private ISettings _settings;
+        private ViewMessages _messages;
+
+        private DepthBar _depthBar;
+        private IReadOnlyList<Room> _drawnSelection; // The selected rooms while the map draws itself
         private Room _roomMouseClicked;
         private HashSet<Room> _roomsToMove; // Set to a valid list only if room dragging is active
         private Vector2 _roomMouseOffset; // Relative vector to the position of the room for where it was clicked.
@@ -74,8 +95,8 @@ namespace TombEditor.Features.Map2D
             {
                 if (_roomSelectionCache == null && _area.Size.Length() > 0.5f)
                     _roomSelectionCache = new HashSet<Room>(
-                        parent.BoolCombine(parent._editor.SelectedRooms,
-                        parent._editor.Level.ExistingRooms
+                        parent.BoolCombine(parent._rooms.Selected,
+                        parent._rooms.Level.ExistingRooms
                         .Where(room => parent._depthBar.CheckRoom(room))
                         .Where(room =>
                             room.Position.X + room.NumXSectors > Math.Min(_area.Start.X, _area.End.X) &&
@@ -93,7 +114,7 @@ namespace TombEditor.Features.Map2D
         private const double _probeRadius = 18;
 
         private System.Windows.Controls.ContextMenu _currentContextMenu;
-        private readonly IDisposable _themeSubscription;
+        private IDisposable _themeSubscription;
         private bool _disposed;
 
         public Panel2DMap()
@@ -110,21 +131,57 @@ namespace TombEditor.Features.Map2D
             if (DesignerProperties.GetIsInDesignMode(this))
                 return;
 
-            if (Editor.Instance is not null)
-            {
-                _editor = Editor.Instance;
-                _editor.EditorEventRaised += EditorEventRaised;
-
-                _depthBar = new DepthBar(_editor);
-                _depthBar.InvalidateParent += InvalidateVisual;
-                _depthBar.SelectedRoom += rooms => _editor.SelectRoomsAndResetCamera(BoolCombine(_editor.SelectedRooms, rooms));
-
-                UpdatePalette();
-                _themeSubscription = ThemeTokens.WhenChanged(this, OnThemeChanged);
-            }
-
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
+        }
+
+        /// <summary>Gives the map its services. It shows the open level and hears the messages from now on, until it is disposed.</summary>
+        /// <param name="rooms">The rooms of the open level.</param>
+        /// <param name="clipboard">Copies the rooms of the open level and adds copies to it.</param>
+        /// <param name="menus">The menus of the right button.</param>
+        /// <param name="droppedFiles">Opens files that are dropped on the map.</param>
+        /// <param name="hint">Tells a new user how the map is used.</param>
+        /// <param name="modes">Tells whether the map is shown.</param>
+        /// <param name="settings">The settings.</param>
+        /// <param name="messages">Hands the messages to the map.</param>
+        internal void Attach(
+            MapRooms rooms,
+            ICurrent<LevelClipboard> clipboard,
+            MapMenus menus,
+            DroppedFiles droppedFiles,
+            MapHint hint,
+            IModeService modes,
+            ISettings settings,
+            ViewMessages messages)
+        {
+            _rooms = rooms;
+            _clipboard = clipboard;
+            _menus = menus;
+            _droppedFiles = droppedFiles;
+            _hint = hint;
+            _modes = modes;
+            _settings = settings;
+            _messages = messages;
+
+            _depthBar = new DepthBar(rooms);
+            _depthBar.InvalidateParent += InvalidateVisual;
+            _depthBar.SelectedRoom += selected => _rooms.Select(BoolCombine(_rooms.Selected, selected));
+
+            messages.For(this)
+                .On<LevelOpenedMessage>(static (map, _) => map.ShowLevel())
+                .On<GameVersionChangedMessage>(static (map, _) => map.ShowLevel())
+                .On<RoomSelectionChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<RoomGeometryChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<RoomPositionChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<RoomSectorPropertiesChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<RoomPropertiesChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<RoomListChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<SettingsAppliedMessage>(static (map, _) => map.ShowSettings())
+                .On<ModeChangedMessage>(static (map, _) => map.ShowHint());
+
+            UpdatePalette();
+            _themeSubscription = ThemeTokens.WhenChanged(this, OnThemeChanged);
+            ShowLevel();
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -144,9 +201,7 @@ namespace TombEditor.Features.Map2D
             if (_disposed)
                 return;
 
-            if (_editor is not null)
-                _editor.EditorEventRaised -= EditorEventRaised;
-
+            _messages?.Stop(this);
             _themeSubscription?.Dispose();
             _movementTimer.Stop();
             _movementTimer.Tick -= MoveTimerTick;
@@ -158,55 +213,58 @@ namespace TombEditor.Features.Map2D
             GC.SuppressFinalize(this);
         }
 
-        private void EditorEventRaised(IEditorEvent obj)
+        private void ShowLevel()
         {
             if (_disposed)
                 return;
 
+            ForgetAreaSelection();
+
+            var engine = _rooms.Level.Settings.Engine;
+            var newSize = engine.LimitOf(Limit.WorldDimensions);
+            _mapSize = newSize > 0 ? newSize : 100;
+
+            var floorHeight = engine.LimitOf(Limit.FloorHeight);
+            _depthBar.MinDepth = -floorHeight;
+            _depthBar.MaxDepth = floorHeight;
+
+            InvalidateVisual();
+        }
+
+        private void ShowRooms()
+        {
+            if (_disposed)
+                return;
+
+            ForgetAreaSelection();
+            UpdatePalette();
+
+            if (_modes.Mode == EditorMode.Map2D)
+                InvalidateVisual();
+        }
+
+        // The settings can change while the map is hidden, and it has to show them when it comes back.
+        private void ShowSettings()
+        {
+            if (_disposed)
+                return;
+
+            ForgetAreaSelection();
+            UpdatePalette();
+            InvalidateVisual();
+        }
+
+        private void ShowHint()
+        {
+            if (!_disposed && _modes.Mode == EditorMode.Map2D)
+                _hint.Show();
+        }
+
+        // The rooms in the area that is being drawn are looked up again.
+        private void ForgetAreaSelection()
+        {
             if (_selectionArea != null)
                 _selectionArea._roomSelectionCache = null;
-
-            if (obj is Editor.InitEvent ||
-                obj is Editor.LevelChangedEvent ||
-                obj is Editor.GameVersionChangedEvent)
-            {
-                var newSize = _editor.Level.Settings.Engine.LimitOf(Limit.WorldDimensions);
-                _mapSize = newSize > 0 ? newSize : 100;
-
-                var floorHeight = _editor.Level.Settings.Engine.LimitOf(Limit.FloorHeight);
-                _depthBar.MinDepth = -floorHeight;
-                _depthBar.MaxDepth = floorHeight;
-
-                InvalidateVisual();
-            }
-
-            // Update drawing
-            if (obj is Editor.SelectedRoomsChangedEvent ||
-                obj is Editor.RoomGeometryChangedEvent ||
-                obj is Editor.RoomPositionChangedEvent ||
-                obj is Editor.RoomSectorPropertiesChangedEvent ||
-                obj is Editor.RoomPropertiesChangedEvent ||
-                obj is Editor.RoomListChangedEvent ||
-                obj is Editor.ConfigurationChangedEvent)
-            {
-                UpdatePalette();
-
-                // The settings can change while the map is hidden, and it has to show them when it comes back.
-                if (_editor.Mode == EditorMode.Map2D || obj is Editor.ConfigurationChangedEvent)
-                    InvalidateVisual();
-            }
-
-            // Show message when displaying 2D map for the first time.
-            if (obj is Editor.ModeChangedEvent)
-                if (_editor.Mode == EditorMode.Map2D && (_editor.Settings.Get(UiStateSettings.Map2DHintShownCount) < 3)) // Show up to 3 times to increase likelyhood of the user noticing.
-                {
-                    _editor.SendMessage("Double click or Alt + click on the map to add or remove depth probe.\n" +
-                        "Click and drag on the emptiness to start selection by area or use the middle mouse button.\n" +
-                        "Selection can be changed using Ctrl or Shift. To copy rooms, press Ctrl while moving.", PopupType.Info);
-
-                    _ = _editor.Settings.SetAsync(UiStateSettings.Map2DHintShownCount, _editor.Settings.Get(UiStateSettings.Map2DHintShownCount) + 1);
-                    _editor.ConfigurationChange();
-                }
         }
 
         private void OnThemeChanged()
@@ -217,7 +275,7 @@ namespace TombEditor.Features.Map2D
 
         private void UpdatePalette()
         {
-            _palette = Map2DPalette.Create(_editor.Settings.Get(ThemeSettings.Map2D), ViewColorScheme.Read(_editor.Settings), Map2DThemeColors.Read(this));
+            _palette = Map2DPalette.Create(_settings.Get(ThemeSettings.Map2D), ViewColorScheme.Read(_settings), Map2DThemeColors.Read(this));
             _depthBar.Palette = _palette;
         }
 

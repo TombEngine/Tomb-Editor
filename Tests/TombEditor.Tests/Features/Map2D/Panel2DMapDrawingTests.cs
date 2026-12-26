@@ -286,7 +286,7 @@ public class Panel2DMapDrawingTests
 
             editor.SelectRoom(room);
 
-            using var map = new Panel2DMap { Width = Width, Height = Height };
+            using Panel2DMap map = editor.Attached(new Panel2DMap { Width = Width, Height = Height });
 
             // The map takes the size of the world and the range of the depth bar from this event.
             editor.GameVersionChange();

@@ -13,12 +13,10 @@ using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
-using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 

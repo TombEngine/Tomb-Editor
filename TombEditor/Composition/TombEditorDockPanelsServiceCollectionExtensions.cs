@@ -14,11 +14,13 @@ namespace TombEditor.Composition;
 /// </summary>
 public static class TombEditorDockPanelsServiceCollectionExtensions
 {
-    /// <summary>Registers the edits of the panels, each one per level session. The panels themselves are made by the main window and get their services from <see cref="DockPanels"/>.</summary>
+    /// <summary>Registers the edits of the panels, each one per level session. The panels themselves are made by the main window and get their services from <see cref="DockPanels"/>, which is there once.</summary>
     /// <param name="services">The service collection, with the services of a level session.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorDockPanels(this IServiceCollection services)
     {
+        services.TryAddSingleton(static provider => new DockPanels(provider));
+
         services.TryAddScoped<ContentBrowserActions>();
         services.TryAddScoped<LevelSettingsChoices>();
         services.TryAddScoped<LevelTextureRequests>();

@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Windows;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Undo;
 using TombEditor.Triggers;
@@ -27,7 +28,7 @@ public class ClipboardDataTests
         SectorsClipboardData copy = ThroughBytes(new SectorsClipboardData(room, new RectangleInt2(2, 3, 3, 3)));
 
         Assert.AreEqual((2, 1), (copy.Width, copy.Height));
-        Assert.AreEqual(room.Sectors[2, 3].Floor, copy.GetSectors()[0, 0].Floor);
+        Assert.AreEqual(room.Sectors[2, 3].Floor, copy.GetSectors([])[0, 0].Floor);
     }
 
     [TestMethod]
@@ -59,7 +60,7 @@ public class ClipboardDataTests
 
         editor.SelectedFlybySequence = copied.Sequence;
         editor.SelectedObject = copied;
-        ObjectClipboardData clipboard = ThroughBytes(new ObjectClipboardData(editor));
+        ObjectClipboardData clipboard = ThroughBytes(editor.Service<LevelClipboard>().Copy(editor.SelectedObject));
 
         var first = (FlybyCameraInstance)Paste(clipboard, editor, other);
         var second = (FlybyCameraInstance)Paste(clipboard, editor, other);
@@ -79,11 +80,11 @@ public class ClipboardDataTests
 
         editor.SelectedRoom.AddObject(editor.Level, trigger);
         editor.SelectedObject = trigger;
-        ObjectClipboardData clipboard = ThroughBytes(new ObjectClipboardData(editor));
+        ObjectClipboardData clipboard = ThroughBytes(editor.Service<LevelClipboard>().Copy(editor.SelectedObject));
 
         _ = editor.SelectedRoom.RemoveObject(editor.Level, target);
 
-        var pasted = (TriggerInstance)clipboard.MergeGetSingleObject(editor);
+        var pasted = (TriggerInstance)editor.Service<LevelClipboard>().MakeObject(clipboard);
 
         editor.Service<TriggerPlacing>().Place(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), [pasted]);
 
@@ -105,7 +106,7 @@ public class ClipboardDataTests
             var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
             source.SelectedRoom.AddObject(source.Level, light);
             source.UndoManager.Selection.SelectObjects([light, second, first]);
-            clipboard = ThroughBytes(new ObjectClipboardData(source));
+            clipboard = ThroughBytes(source.Service<LevelClipboard>().Copy(source.SelectedObject));
         }
 
         using Editor target = UndoTestSupport.CreateEditor();
@@ -138,15 +139,15 @@ public class ClipboardDataTests
         {
             source.SelectedObject = AddFlyby(source.Level, source.SelectedRoom, 0);
             ((FlybyCameraInstance)source.SelectedObject).ScriptId = 7;
-            camera = ThroughBytes(new ObjectClipboardData(source));
-            rooms = ThroughBytes(new RoomClipboardData(source, Vector2.Zero));
+            camera = ThroughBytes(source.Service<LevelClipboard>().Copy(source.SelectedObject));
+            rooms = ThroughBytes(source.Service<LevelClipboard>().CopyRooms(Vector2.Zero));
         }
 
         using Editor target = UndoTestSupport.CreateEditor(game);
 
         var pasted = (FlybyCameraInstance)Paste(camera, target, target.SelectedRoom);
 
-        rooms.MergeInto(target, new VectorInt2(20, 0));
+        target.Service<LevelClipboard>().AddRooms(rooms, new VectorInt2(20, 0));
 
         FlybyCameraInstance inRoom = target.SelectedRoom.Objects.OfType<FlybyCameraInstance>().Single();
 
@@ -160,7 +161,7 @@ public class ClipboardDataTests
         RoomClipboardData clipboard;
 
         using (Editor source = UndoTestSupport.CreateEditor())
-            clipboard = new RoomClipboardData(source, new Vector2(3, 4));
+            clipboard = source.Service<LevelClipboard>().CopyRooms(new Vector2(3, 4));
 
         RoomClipboardData copy = ThroughBytes(clipboard);
 
@@ -170,7 +171,7 @@ public class ClipboardDataTests
 
         using Editor target = UndoTestSupport.CreateEditor();
 
-        copy.MergeInto(target, new VectorInt2(20, 0));
+        target.Service<LevelClipboard>().AddRooms(copy, new VectorInt2(20, 0));
 
         Assert.AreEqual(2, target.Level.ExistingRooms.Count);
     }
@@ -187,12 +188,12 @@ public class ClipboardDataTests
             sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
             sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
             source.SelectedRoom.AddObject(source.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(4, 5), Floor = new SectorSurface { XpZn = Level.FullClickHeight } });
-            bytes = ClipboardHelper.ToBytes(new RoomClipboardData(source, Vector2.Zero));
+            bytes = ClipboardHelper.ToBytes(source.Service<LevelClipboard>().CopyRooms(Vector2.Zero));
         }
 
         using (Editor current = UndoTestSupport.CreateEditor())
         {
-            Assert.IsNull(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(current, new VectorInt2(20, 0)));
+            Assert.IsNull(current.Service<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(20, 0)));
             Assert.IsTrue(current.SelectedRoom.Sectors[4, 5].GhostBlock.HasOffsets);
         }
 
@@ -200,7 +201,7 @@ public class ClipboardDataTests
         bytes[bytes.AsSpan().IndexOf("TeGhostDiag"u8)] = (byte)'X';
 
         using Editor target = UndoTestSupport.CreateEditor();
-        string? repair = ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!.MergeInto(target, new VectorInt2(20, 0));
+        string? repair = target.Service<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(20, 0));
 
         StringAssert.Contains(repair, "ghost blocks on diagonal walls");
         StringAssert.Contains(repair, "[4, 5]");
@@ -212,7 +213,7 @@ public class ClipboardDataTests
 
     private static ObjectInstance Paste(ObjectClipboardData clipboard, Editor editor, Room room)
     {
-        ObjectInstance instance = clipboard.MergeGetSingleObject(editor);
+        ObjectInstance instance = editor.Service<LevelClipboard>().MakeObject(clipboard);
 
         editor.Service<ObjectPlacement>().Place(instance, room, new VectorInt2(4, 4));
 

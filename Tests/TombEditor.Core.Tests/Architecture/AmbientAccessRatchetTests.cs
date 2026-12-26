@@ -21,9 +21,9 @@ public sealed class AmbientAccessRatchetTests
     // Lower one when its count drops, and remove it at 0; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor: Editor.Instance"] = 2,
-        ["TombEditor: Editor.Service"] = 13,
-        ["TombEditor: ServiceLocator"] = 19,
+        ["TombEditor: Editor.Instance"] = 1,
+        ["TombEditor: Editor.Service"] = 12,
+        ["TombEditor: ServiceLocator"] = 8,
         ["TombEditor: Service lookup"] = 13,
         ["TombEditor: Mutable static state"] = 4,
 
@@ -31,7 +31,7 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Agent: Service lookup"] = 6,
 
         ["TombEditor/Commands: EditorAccessor"] = 4,
-        ["TombEditor/Commands: Editor.Service"] = 6,
+        ["TombEditor/Commands: Editor.Service"] = 4,
         ["TombEditor/Commands: ServiceLocator"] = 5,
         ["TombEditor/Commands: Service lookup"] = 11,
         ["TombEditor/Commands: Mutable static state"] = 3,
@@ -39,15 +39,13 @@ public sealed class AmbientAccessRatchetTests
         ["TombEditor/Composition: Editor.Instance"] = 1,
         ["TombEditor/Composition: EditorAccessor"] = 3,
 
-        ["TombEditor/Features: Editor.Instance"] = 10,
-        ["TombEditor/Features: Editor.Service"] = 8,
+        ["TombEditor/Features: Editor.Instance"] = 8,
+        ["TombEditor/Features: Editor.Service"] = 2,
         ["TombEditor/Features: ServiceLocator"] = 65,
         ["TombEditor/Features: Service lookup"] = 6,
         ["TombEditor/Features: Mutable static state"] = 3,
 
         ["TombEditor/FileWatching: Mutable static state"] = 1,
-
-        ["TombEditor/LevelFiles: Editor.Service"] = 2,
 
         ["TombEditor/Lights: ServiceLocator"] = 1,
 

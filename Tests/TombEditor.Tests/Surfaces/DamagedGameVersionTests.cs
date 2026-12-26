@@ -34,7 +34,7 @@ public class DamagedGameVersionTests
                 Level level = Prj2Loader.LoadFromPrj2(path, null!, CancellationToken.None, new Prj2Loader.Settings());
 
                 Assert.IsNull(LevelFileServices.GetIncompatibility(level));
-                _ = LevelFileServices.For(rig.Editor).Install(level, path);
+                _ = rig.Editor.Service<LevelFileServices>().Install(level, path);
                 SurfaceRig.Pump();
 
                 foreach (Room room in level.ExistingRooms)

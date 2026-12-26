@@ -20,6 +20,7 @@ using TombEditor.Events;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.LevelFiles;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
@@ -30,7 +31,6 @@ using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
 
@@ -164,7 +164,7 @@ namespace TombEditor.Controls.Panel3D
         // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
         private readonly SplitHighlightKeys? _splitKeys;
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
-        private readonly Func<DragEventArgs, IWindowOwner, int> _openFiles;
+        private readonly DroppedFiles _droppedFiles;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _readerAttachment;
         private Vector3? _currentRoomLastPos;
@@ -244,7 +244,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="messages">The messages of the services.</param>
         /// <param name="actions">Opens the window of an object.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
-        /// <param name="openFiles">Opens files that were dropped on the view, and tells how many are left for it (-1 for something else than files).</param>
+        /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
         /// <param name="splitKeys">The keys that highlight a split, or <see langword="null"/> without key bindings.</param>
         public Panel3D(
             ICurrent<ISelectionService> selection,
@@ -265,7 +265,7 @@ namespace TombEditor.Controls.Panel3D
             ViewMessages messages,
             IPanelActions actions,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
-            Func<DragEventArgs, IWindowOwner, int> openFiles,
+            DroppedFiles droppedFiles,
             SplitHighlightKeys? splitKeys = null)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
@@ -286,7 +286,7 @@ namespace TombEditor.Controls.Panel3D
             _messages = messages;
             _actions = actions;
             _createGizmo = createGizmo;
-            _openFiles = openFiles;
+            _droppedFiles = droppedFiles;
             _splitKeys = splitKeys;
 
             _view = new SettingsSnapshot<Panel3DSettings>(settings, Panel3DSettings.Read);

@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -15,7 +14,7 @@ using TombLib.WPF.Input;
 namespace TombEditor;
 
 /// <summary>Window shell behavior: file drops, second-instance messages, activation, and the requests of the editor to the main window.</summary>
-public partial class MainWindow
+internal partial class MainWindow
 {
     private const int WmClipboardUpdate = 0x031D;
     private const int WmSysCommand = 0x0112;
@@ -56,7 +55,7 @@ public partial class MainWindow
     protected override void OnDrop(System.Windows.DragEventArgs e)
     {
         base.OnDrop(e);
-        DroppedFiles.Open(_editor, e.ToPointerDragEventArgs(), this.GetWin32Window());
+        _droppedFiles.Open(e.ToPointerDragEventArgs(), this.GetWin32Window());
         e.Handled = true;
     }
 
@@ -111,7 +110,7 @@ public partial class MainWindow
                 window.Close();
         }
 
-        new LevelFileDialogs(_editor, this.GetWin32Window()).Open(fileName);
+        _levelFiles.Open(this.GetWin32Window(), fileName);
     }
 
     private void RestoreWindowState()

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -18,12 +19,14 @@ namespace TombEditor.Commands.Objects;
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="objects">Makes objects, for the user.</param>
+/// <param name="clipboard">Makes the object of the clipboard.</param>
 internal sealed class ObjectPlacement(
     LevelSession session,
     ISelectionService selection,
     INotificationService notifications,
     EditorUndoManager history,
-    UserObjectServices objects)
+    UserObjectServices objects,
+    LevelClipboard clipboard)
 {
     /// <summary>
     /// Creates the object of a placement mode and puts it on a sector. Both are one undo step: the creation can change the level as well, such as a flyby camera that takes a number between
@@ -49,8 +52,7 @@ internal sealed class ObjectPlacement(
     /// <summary>Puts the object of the clipboard on a sector.</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
-    /// <param name="merge">Brings what the object needs into the level and gives the object.</param>
-    public void Paste(Room room, VectorInt2 sector, Func<ObjectClipboardData, ObjectInstance> merge)
+    public void Paste(Room room, VectorInt2 sector)
     {
         if (ClipboardHelper.Get<ObjectClipboardData>() is not { } data)
         {
@@ -60,9 +62,7 @@ internal sealed class ObjectPlacement(
 
         using IDisposable? step = history.BeginObjectStep();
 
-        ObjectInstance instance = merge(data);
-
-        if (instance is not ISpatial)
+        if (clipboard.MakeObject(data) is not { } instance || instance is not ISpatial)
             return;
 
         IEnumerable<ObjectInstance> pasted = instance is ObjectGroup group ? group : [instance];

@@ -1,7 +1,9 @@
 using System.Numerics;
 using System.Windows;
 using TestSupport;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Features.Map2D;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.LevelData;
@@ -112,7 +114,7 @@ public sealed class Panel2DMapRoomMoveTests
         Assert.IsNotNull(copy, "The way is long enough for a copy.");
 
         // As the map does with a drop (GetDragDropOffset).
-        copy.MergeInto(editor, VectorInt2.FromRounded(start + way - copy.DropPosition));
+        editor.Service<LevelClipboard>().AddRooms(copy, VectorInt2.FromRounded(start + way - copy.DropPosition));
 
         VectorInt3[] expected = [.. rooms.Select(room => room.Position + new VectorInt3((int)way.X, 0, (int)way.Y))];
 
@@ -128,7 +130,7 @@ public sealed class Panel2DMapRoomMoveTests
 
         editor.SelectRoom(rooms[0]);
 
-        var map = new Panel2DMap { Width = 480.0, Height = 400.0 };
+        var map = editor.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
 
         editor.GameVersionChange();
         map.Measure(new Size(480.0, 400.0));

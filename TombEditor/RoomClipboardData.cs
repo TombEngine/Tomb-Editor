@@ -1,16 +1,15 @@
-﻿using Nickelony.Toolkit.MessageBox;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombEditor.Documents;
+using TombEditor.Navigation;
 using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
-using TombLib.Services;
 using TombLib.Utils;
-using TombLib.WPF;
 
 namespace TombEditor
 {
@@ -31,13 +30,17 @@ namespace TombEditor
         private readonly Vector2 _dropPosition;
         private readonly string _levelPath;
 
-        public RoomClipboardData(Editor editor, Vector2 dropPosition)
+        /// <summary>Takes a copy of rooms.</summary>
+        /// <param name="level">The level of the rooms.</param>
+        /// <param name="rooms">The rooms.</param>
+        /// <param name="dropPosition">The place on the map where the copy is held, in sectors.</param>
+        public RoomClipboardData(Level level, IReadOnlyList<Room> rooms, Vector2 dropPosition)
         {
             _dropPosition = dropPosition;
 
             // Collect contour lines
             _contourLines = new List<ContourLine>();
-            foreach (Room room in editor.SelectedRooms)
+            foreach (Room room in rooms)
                 for (int z = 1; z < room.NumZSectors; ++z)
                     for (int x = 1; x < room.NumXSectors; ++x)
                     {
@@ -59,20 +62,23 @@ namespace TombEditor
                     }
 
             // Write data
-            _levelPath = editor.Level.Settings.LevelFilePath ?? "";
+            _levelPath = level.Settings.LevelFilePath ?? "";
             using (var stream = new MemoryStream())
             {
                 var writer = new BinaryWriterEx(stream);
-                Prj2Writer.SaveToPrj2(stream, editor.Level, new Prj2Writer.Filter
+                Prj2Writer.SaveToPrj2(stream, level, new Prj2Writer.Filter
                 {
-                    RoomPredicate = room => editor.SelectedRoomsContains(room)
+                    RoomPredicate = room => rooms.Contains(room)
                 });
                 _data = stream.ToArray();
             }
         }
 
-        public RoomClipboardData(Editor editor)
-            : this(editor, editor.SelectedRooms.Aggregate(
+        /// <summary>Takes a copy of rooms, which is held in their middle.</summary>
+        /// <param name="level">The level of the rooms.</param>
+        /// <param name="rooms">The rooms.</param>
+        public RoomClipboardData(Level level, IReadOnlyList<Room> rooms)
+            : this(level, rooms, rooms.Aggregate(
                 RectangleInt2.MaxMin,
                 (area, room) => room.WorldArea.Union(area),
                 area => area.GetMid()))
@@ -140,28 +146,21 @@ namespace TombEditor
         }
 
 #nullable enable
-        /// <summary>Adds the rooms to the level of the editor, and shows the user what had to be repaired in them, as opening their level does.</summary>
-        /// <param name="owner">The window that the dialog belongs to.</param>
-        /// <param name="editor">The editor.</param>
-        /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
-        public void Paste(IWindowOwner owner, Editor editor, VectorInt2 offset)
-        {
-            if (MergeInto(editor, offset) is { } repair)
-                UserDialogs.Show(owner, repair, "Paste rooms", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        /// <summary>Adds copies of the rooms to the level of an editor, with the textures, the imported geometry and the event sets that they need, as one undo step.</summary>
-        /// <param name="editor">The editor.</param>
+        /// <summary>Adds copies of the rooms to a level, with the textures, the imported geometry and the event sets that they need, as one undo step.</summary>
+        /// <param name="target">The level that gets the rooms.</param>
+        /// <param name="history">The undo history of the level.</param>
+        /// <param name="document">The document of the level, which announces the rooms.</param>
+        /// <param name="navigation">Selects the rooms.</param>
         /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
         /// <returns>What had to be repaired in rooms that an older version copied (<see cref="Level.RepairMessage"/>), or <see langword="null"/>.</returns>
-        public string? MergeInto(Editor editor, VectorInt2 offset)
+        public string? MergeInto(Level target, EditorUndoManager history, ILevelDocument document, RoomNavigation navigation, VectorInt2 offset)
         {
-            using var step = editor.UndoManager.BeginNamedStep(editor.UndoManager.Bridge.Texts.Get("StepRooms"));
-            using var undo = new RoomStructureUndoInstance(editor.UndoManager, []);
+            using var step = history.BeginNamedStep(history.Bridge.Texts.Get("StepRooms"));
+            using var undo = new RoomStructureUndoInstance(history, []);
 
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
-            var eventSets = newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>()).Any() ? EventSetsSnapshot.Capture(editor.Level) : null;
+            var eventSets = newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>()).Any() ? EventSetsSnapshot.Capture(target) : null;
 
             foreach (Room room in newRooms)
             {
@@ -170,18 +169,18 @@ namespace TombEditor
             }
 
             // The rooms are undone first and redone last, because they use what the settings hold.
-            editor.Level.MergeFrom(level, true, newSettings => editor.UndoManager.UpdateLevelSettingsWithUndo(newSettings));
+            target.MergeFrom(level, true, newSettings => history.UpdateLevelSettingsWithUndo(newSettings));
 
             if (eventSets is not null)
-                editor.UndoManager.PushEventSetsChanged(eventSets);
+                history.PushEventSetsChanged(eventSets);
 
-            editor.RoomListChange();
-            editor.SelectRoomsAndResetCamera(newRooms);
+            document.AnnounceRoomListChange();
+            navigation.SelectRoomsAndResetCamera(newRooms);
 
             // Refresh script IDs for all pasted objects
-            if (editor.Level.Settings.Engine.Objects.HasLuaNames)
+            if (target.Settings.Engine.Objects.HasLuaNames)
                 newRooms.SelectMany(r => r.Objects.OfType<IHasLuaName>().Where(ob => ob.SupportsLuaName())).ToList().ForEach(i => i.AllocateNewLuaName());
-            if (editor.Level.Settings.Engine.Objects.HasScriptIds)
+            if (target.Settings.Engine.Objects.HasScriptIds)
                 newRooms.ForEach(r => r.Objects.Where(ob => ob is PositionAndScriptBasedObjectInstance).ToList().ForEach(i => ((PositionAndScriptBasedObjectInstance)i).AllocateNewScriptId()));
 
             undo.Push();

@@ -70,7 +70,7 @@ internal sealed class SectorClipboard(
             return;
 
         history.PushGeometryChanged(room);
-        SectorPaste.Apply(session.Level, room, area, selected.Empty || selected.Single ? null : selected.Region, data.GetSectors());
+        SectorPaste.Apply(session.Level, room, area, selected.Empty || selected.Single ? null : selected.Region, data.GetSectors(session.Level.Settings.Textures));
         rebuild.RebuildArea(room, area);
 
         foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))

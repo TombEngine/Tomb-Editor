@@ -50,12 +50,12 @@ public sealed class ClipboardActionsTests
         {
             var log = new ActionLog("Commands/CopyPaste");
 
-            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => s.Editor.Service<ClipboardInteractiveCommands>().TryCopyObject(s.Camera, () => new ObjectClipboardData(s.Editor)) + Describe());
+            log.Write("no object is selected", static _ => Clipboard.Clear(), static s => s.Editor.Service<ClipboardInteractiveCommands>().TryCopyObject(s.Camera) + Describe());
             log.Write("another object is selected", static s =>
             {
                 Clipboard.Clear();
                 s.Editor.SelectedObject = s.TriggerInRoom1;
-            }, static s => s.Editor.Service<ClipboardInteractiveCommands>().TryCopyObject(s.Camera, () => new ObjectClipboardData(s.Editor)) + Describe());
+            }, static s => s.Editor.Service<ClipboardInteractiveCommands>().TryCopyObject(s.Camera) + Describe());
             log.Verify();
         });
 

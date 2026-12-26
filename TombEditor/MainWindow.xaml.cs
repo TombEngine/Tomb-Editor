@@ -12,7 +12,6 @@ using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -44,10 +43,11 @@ using TombLib.WPF.ViewModels;
 
 namespace TombEditor;
 
-public partial class MainWindow : Window, IShellCommands
+internal partial class MainWindow : Window, IShellCommands
 {
 
     private readonly Editor _editor;
+    private readonly ISettings _settings;
     private readonly Panel3D _panel3D;
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
@@ -63,6 +63,8 @@ public partial class MainWindow : Window, IShellCommands
     private readonly ILocalizationService _localizationService;
     private readonly INotificationService _notifications;
     private readonly IMessenger _messenger;
+    private readonly LevelFileDialogs _levelFiles;
+    private readonly DroppedFiles _droppedFiles;
 
     // The attachment through which the requests of the editor to the main window reach this window.
     private readonly IDisposable _shellAttachment;
@@ -83,42 +85,65 @@ public partial class MainWindow : Window, IShellCommands
 
     private readonly DockFlyoutSizingAttachment _flyoutSizing;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainWindow"/> class, with the rendering device of the editor.
-    /// </summary>
+    /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
     /// <param name="editor">The editor that the window shows.</param>
-    public MainWindow(Editor editor)
-        : this(editor, initializeViewports: true) { }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainWindow"/> class.
-    /// </summary>
-    /// <param name="editor">The editor that the window shows.</param>
+    /// <param name="settings">The settings.</param>
+    /// <param name="messenger">The messenger of the editor.</param>
+    /// <param name="messageService">Shows errors and questions.</param>
+    /// <param name="localizationService">The texts of the program.</param>
+    /// <param name="notifications">Shows messages to the user in the area of the 3D view.</param>
+    /// <param name="levelFiles">Opens and saves the level files for the user.</param>
+    /// <param name="droppedFiles">Opens files that are dropped on the window.</param>
+    /// <param name="commandFailures">Shows the failure of a command. The menu and the buttons run commands through the host, so it exists from the first click on.</param>
+    /// <param name="commandPalette">Opens the command palette.</param>
+    /// <param name="shortcuts">The texts of the shortcuts.</param>
+    /// <param name="commandStates">The rules of the menus and the toolbar.</param>
+    /// <param name="stateRelay">Tells the menus and the toolbar when a rule can have another answer.</param>
+    /// <param name="shell">Takes the requests of the editor to its main window.</param>
+    /// <param name="panels">Gives the panels their services.</param>
     /// <param name="initializeViewports">
     /// Set to <see langword="false"/> to construct the window without allocating graphics resources.
     /// </param>
-    internal MainWindow(Editor editor, bool initializeViewports)
+    /// <param name="agentSwitch">The switch of the agents in the Tools menu, or <see langword="null"/> for a window that shows none.</param>
+    public MainWindow(
+        Editor editor,
+        ISettings settings,
+        IMessenger messenger,
+        IMessageService messageService,
+        ILocalizationService localizationService,
+        INotificationService notifications,
+        LevelFileDialogs levelFiles,
+        DroppedFiles droppedFiles,
+        CommandFailureReporter commandFailures,
+        CommandPaletteLauncher commandPalette,
+        ShortcutTexts shortcuts,
+        InteractiveCommandStates commandStates,
+        CommandStateRelay stateRelay,
+        ShellCommands shell,
+        DockPanels panels,
+        bool initializeViewports = true,
+        AgentSwitchViewModel? agentSwitch = null)
     {
-        IServiceProvider services = ServiceLocator.Current ?? throw new InvalidOperationException("The main window is made with the services of the program.");
-
         _editor = editor;
+        _settings = settings;
+        _messenger = messenger;
+        _messageService = messageService;
+        _localizationService = localizationService;
+        _notifications = notifications;
+        _levelFiles = levelFiles;
+        _droppedFiles = droppedFiles;
+        _commandPalette = commandPalette;
+        _commandStates = commandStates;
+        _stateRelay = stateRelay;
+
+        // The container ends it with the program.
+        _ = commandFailures;
 
         if (initializeViewports)
-            ViewportDevice.Configure(editor.Settings.Get(ViewportSettings.Backend));
+            ViewportDevice.Configure(settings.Get(ViewportSettings.Backend));
 
-        _messenger = services.GetRequiredService<IMessenger>();
-        _messageService = ServiceLocator.ResolveService<IMessageService>();
-        _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
-        _notifications = ServiceLocator.ResolveService<INotificationService>();
+        _commandPaletteBar = new CommandPaletteBar(shortcuts, HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), localizationService);
 
-        // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
-        _ = ServiceLocator.ResolveService<CommandFailureReporter>();
-
-        _commandPalette = ServiceLocator.ResolveService<CommandPaletteLauncher>();
-        _commandPaletteBar = new CommandPaletteBar(ServiceLocator.ResolveService<ShortcutTexts>(), HostedCommands.GetCommand(CommandPaletteCommand.Name, editor), _localizationService);
-
-        _commandStates = ServiceLocator.ResolveService<InteractiveCommandStates>();
-        _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
         _stateRelay.Attach(editor);
         Closed += (_, _) =>
         {
@@ -129,8 +154,12 @@ public partial class MainWindow : Window, IShellCommands
         };
 
         InitializeComponent();
+
+        // The map hears a message before the panels, which are attached later.
+        panels.Attach(panel2DMap);
+
         statusBarView.ShowStepHints(_localizationService);
-        AttachAgents();
+        AttachAgents(agentSwitch);
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(_commandPaletteBar.Box, Dock.Right);
@@ -164,11 +193,10 @@ public partial class MainWindow : Window, IShellCommands
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
         itemBrowserView.ActivationRequested += (_, _) => ActivatePanel("itemBrowser");
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
-        var panels = new DockPanels(services);
         panels.AttachTo(this);
-        SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
+        SettingsWindowPlacementStore.Remember(this, _settings, UiStateSettings.MainWindow);
 
-        _panel3D = panels.CreateViewport(editor);
+        _panel3D = panels.CreateViewport();
 
         if (initializeViewports)
             _panel3D.InitializeRendering();
@@ -191,14 +219,14 @@ public partial class MainWindow : Window, IShellCommands
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 
         _editor.EditorEventRaised += OnEditorEventRaised;
-        _shellAttachment = services.GetRequiredService<ShellCommands>().Attach(this);
+        _shellAttachment = shell.Attach(this);
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
         // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
         // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
         FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
 
-        _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
+        _ = TombEditorKeys.StartAsync(ServiceLocator.Current!, this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
@@ -227,9 +255,9 @@ public partial class MainWindow : Window, IShellCommands
 
     // The switch of the agents in the Tools menu and the indicator of a connected agent follow the agent settings of the suite. A window that is made without the services of the
     // program has neither.
-    private void AttachAgents()
+    private void AttachAgents(AgentSwitchViewModel? agentSwitch)
     {
-        if (ServiceLocator.GetService<AgentSwitchViewModel>() is { } agentSwitch)
+        if (agentSwitch is not null)
         {
             agentSwitchMenu.DataContext = agentSwitch;
             agentSetupMenu.DataContext = agentSwitch;
@@ -251,11 +279,11 @@ public partial class MainWindow : Window, IShellCommands
 
         _defaultDockState = SerializeDockState();
 
-        var activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
+        var activeName = _settings.Get(UiStateSettings.ActiveLayoutName);
         if (string.IsNullOrEmpty(activeName))
         {
             // No custom layout: restore the dock state the previous session ended with.
-            string dockState = _editor.Settings.Get(UiStateSettings.CurrentLayout).DockState;
+            string dockState = _settings.Get(UiStateSettings.CurrentLayout).DockState;
 
             if (!string.IsNullOrEmpty(dockState))
                 LoadDockState(dockState);
@@ -263,7 +291,7 @@ public partial class MainWindow : Window, IShellCommands
             return;
         }
 
-        var active = _editor.Settings.Get(UiStateSettings.SavedLayouts).FirstOrDefault(l => l.Name == activeName);
+        var active = _settings.Get(UiStateSettings.SavedLayouts).FirstOrDefault(l => l.Name == activeName);
         if (active is not null && !string.IsNullOrEmpty(active.DockState))
             LoadDockState(active.DockState);
 
@@ -389,7 +417,7 @@ public partial class MainWindow : Window, IShellCommands
 
     private void ApplyConfigurationToPanel3D()
     {
-        ISettings settings = _editor.Settings;
+        ISettings settings = _settings;
 
         // Clear stale selection when the kind of object the user has selected becomes hidden,
         // otherwise the gizmo would float over nothing - same defensive logic MainView uses.
@@ -452,7 +480,7 @@ public partial class MainWindow : Window, IShellCommands
 
         // Ask to save unsaved changes before quitting (not when Windows is ending the session).
         // Window state is saved in OnClosed, so a cancelled close saves nothing.
-        if (!_sessionEnding && !_closeConfirmed && !new LevelFileDialogs(_editor, this.GetWin32Window()).AskToSave("Exit"))
+        if (!_sessionEnding && !_closeConfirmed && !_levelFiles.AskToSave(this.GetWin32Window(), "Exit"))
             e.Cancel = true;
     }
 
@@ -461,7 +489,7 @@ public partial class MainWindow : Window, IShellCommands
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps Tomb Editor open.</returns>
     public bool ConfirmCloseForUpdate()
-        => new LevelFileDialogs(_editor, this.GetWin32Window()).AskToSave("Update");
+        => _levelFiles.AskToSave(this.GetWin32Window(), "Update");
 
     /// <summary>
     /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
@@ -602,7 +630,7 @@ public partial class MainWindow : Window, IShellCommands
 
     private void ApplyFlybyTimelineVisibility()
     {
-        bool shouldBeVisible = _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
+        bool shouldBeVisible = _settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
 
         // Resolve by ContentId instead of the flybyTimelineAnchorable field: LoadDockState
         // replaces the whole layout tree, so after a layout switch/reset the XAML field points
@@ -671,10 +699,10 @@ public partial class MainWindow : Window, IShellCommands
 
         if (e.PropertyName == nameof(LayoutAnchorable.IsHidden) && sender is LayoutAnchorable anchorable)
         {
-            LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
+            LayoutState current = _settings.Get(UiStateSettings.CurrentLayout);
 
             if (current.ShowFlybyTimeline == anchorable.IsHidden)
-                _ = _editor.Settings.SetAsync(UiStateSettings.CurrentLayout, current with { ShowFlybyTimeline = !anchorable.IsHidden });
+                _ = _settings.SetAsync(UiStateSettings.CurrentLayout, current with { ShowFlybyTimeline = !anchorable.IsHidden });
         }
     }
 
@@ -751,10 +779,10 @@ public partial class MainWindow : Window, IShellCommands
             return _toolPalette.IsShown;
 
         if (commandName == "ShowFlybyTimeline")
-            return _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
+            return _settings.Get(UiStateSettings.CurrentLayout).ShowFlybyTimeline;
 
         if (commandName == "ShowStatistics")
-            return _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowStats;
+            return _settings.Get(UiStateSettings.CurrentLayout).ShowStats;
 
         return FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable ? !anchorable.IsHidden : null;
     }
@@ -773,7 +801,7 @@ public partial class MainWindow : Window, IShellCommands
             return;
 
         var currentPath = _editor.Level?.Settings.LevelFilePath;
-        openRecentMenu.IsEnabled = _editor.Settings.Get(UiStateSettings.RecentLevelFiles).Any(fileName => fileName != currentPath && File.Exists(fileName));
+        openRecentMenu.IsEnabled = _settings.Get(UiStateSettings.RecentLevelFiles).Any(fileName => fileName != currentPath && File.Exists(fileName));
     }
 
     private void OpenRecentMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -783,7 +811,7 @@ public partial class MainWindow : Window, IShellCommands
 
         menu.Items.Clear();
 
-        var recent = new RecentLevelFiles(_editor.Settings);
+        var recent = new RecentLevelFiles(_settings);
         var currentPath = _editor.Level?.Settings.LevelFilePath;
         bool addedAny = false;
 
@@ -797,7 +825,7 @@ public partial class MainWindow : Window, IShellCommands
             // MenuItem headers treat "_" as an access-key marker, which would render
             // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
             var item = new MenuItem { Header = fileName.Replace("_", "__") };
-            item.Click += (_, _) => new LevelFileDialogs(_editor, this.GetWin32Window()).Open(fileName);
+            item.Click += (_, _) => _levelFiles.Open(this.GetWin32Window(), fileName);
             menu.Items.Add(item);
             addedAny = true;
         }
@@ -877,7 +905,7 @@ public partial class MainWindow : Window, IShellCommands
 
     private void ApplyLayoutByIndex(int index)
     {
-        ISettings settings = _editor.Settings;
+        ISettings settings = _settings;
 
         if (index < 0)
         {
@@ -925,8 +953,8 @@ public partial class MainWindow : Window, IShellCommands
 
     private void SaveCurrentStateToActiveLayout()
     {
-        LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
-        bool custom = !string.IsNullOrEmpty(_editor.Settings.Get(UiStateSettings.ActiveLayoutName));
+        LayoutState current = _settings.Get(UiStateSettings.CurrentLayout);
+        bool custom = !string.IsNullOrEmpty(_settings.Get(UiStateSettings.ActiveLayoutName));
 
         // The dock state is saved for the active layout, including the default one, so the next
         // session restores what the user left. The panel flags live on the current layout; a named
@@ -942,7 +970,7 @@ public partial class MainWindow : Window, IShellCommands
     /// </summary>
     private LayoutState ActiveLayout()
     {
-        ISettings settings = _editor.Settings;
+        ISettings settings = _settings;
         string activeName = settings.Get(UiStateSettings.ActiveLayoutName);
         LayoutState current = settings.Get(UiStateSettings.CurrentLayout);
 
@@ -954,7 +982,7 @@ public partial class MainWindow : Window, IShellCommands
     // Changes the active layout (see ActiveLayout) in the settings.
     private void UpdateActiveLayout(Func<LayoutState, LayoutState> change)
     {
-        ISettings settings = _editor.Settings;
+        ISettings settings = _settings;
         string activeName = settings.Get(UiStateSettings.ActiveLayoutName);
         IReadOnlyList<LayoutState> saved = settings.Get(UiStateSettings.SavedLayouts);
         int index = string.IsNullOrEmpty(activeName) ? -1 : saved.ToList().FindIndex(layout => layout.Name == activeName);
@@ -1009,8 +1037,8 @@ public partial class MainWindow : Window, IShellCommands
 
         menuItem.Items.Clear();
 
-        string activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
-        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
+        string activeName = _settings.Get(UiStateSettings.ActiveLayoutName);
+        IReadOnlyList<LayoutState> saved = _settings.Get(UiStateSettings.SavedLayouts);
 
         var defaultItem = new MenuItem
         {
@@ -1062,7 +1090,7 @@ public partial class MainWindow : Window, IShellCommands
 
     private void Layout_SaveAs()
     {
-        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
+        IReadOnlyList<LayoutState> saved = _settings.Get(UiStateSettings.SavedLayouts);
 
         var vm = new InputBoxWindowViewModel(
             title: _localizationService["~TombEditor.MainWindow.Layouts_SaveAsTitle"],
@@ -1087,7 +1115,7 @@ public partial class MainWindow : Window, IShellCommands
 
         // Capture the full current state, not just the dock arrangement - panel flags and toolbox
         // positions are part of a layout too.
-        LayoutState current = _editor.Settings.Get(UiStateSettings.CurrentLayout);
+        LayoutState current = _settings.Get(UiStateSettings.CurrentLayout);
         LayoutState newLayout = SaveToolboxPositionsTo(LayoutState.Default with
         {
             Name = name,
@@ -1097,7 +1125,7 @@ public partial class MainWindow : Window, IShellCommands
             ShowToolbox = _toolPalette.IsShown
         });
 
-        _ = _editor.Settings.SetValuesAsync(
+        _ = _settings.SetValuesAsync(
         [
             new SettingValue(UiStateSettings.SavedLayouts, (IReadOnlyList<LayoutState>)[.. saved, newLayout]),
             new SettingValue(UiStateSettings.ActiveLayoutName, name)
@@ -1106,13 +1134,13 @@ public partial class MainWindow : Window, IShellCommands
 
     private void Layout_Delete()
     {
-        string activeName = _editor.Settings.Get(UiStateSettings.ActiveLayoutName);
-        IReadOnlyList<LayoutState> saved = _editor.Settings.Get(UiStateSettings.SavedLayouts);
+        string activeName = _settings.Get(UiStateSettings.ActiveLayoutName);
+        IReadOnlyList<LayoutState> saved = _settings.Get(UiStateSettings.SavedLayouts);
 
         if (!saved.Any(layout => layout.Name == activeName))
             return;
 
-        _ = _editor.Settings.SetAsync(UiStateSettings.SavedLayouts, [.. saved.Where(layout => layout.Name != activeName)]);
+        _ = _settings.SetAsync(UiStateSettings.SavedLayouts, [.. saved.Where(layout => layout.Name != activeName)]);
         SwitchLayout(-1);
     }
 

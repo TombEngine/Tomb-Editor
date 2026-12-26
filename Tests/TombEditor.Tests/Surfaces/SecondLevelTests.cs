@@ -17,6 +17,7 @@ using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Undo;
 using TombLib;
 using TombLib.Graphics;
@@ -43,9 +44,9 @@ public sealed class SecondLevelTests
         using var rig = SurfaceRig.Create();
         Editor editor = rig.Editor;
         Panel3DSettings view = Panel3DSettings.Read(editor.Settings);
-        using var map = new Panel2DMap { Width = 480.0, Height = 400.0 };
-        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f };
-        var gizmo = new Gizmo(editor, () => view);
+        using Panel2DMap map = editor.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
+        var bar = new DepthBar(editor.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f };
+        var gizmo = editor.MakePanel<Gizmo>(() => view);
 
         // Each of them works on the first level, so whatever it keeps from there it keeps from now on.
         Room first = OpenLevel(editor);
@@ -117,8 +118,9 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "Ask for the class at each use, as the class ends with its level: " + string.Join(", ", keepers));
     }
 
-    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, and the menus.
-    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Controls.Panel3D", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus"];
+    // The namespaces of what stays when another level opens: the panels, the 3D view with its toolboxes, the menus, the 2D map, and the dialogs of the level files.
+    private static readonly string[] s_viewNamespaces = ["TombEditor.Features.DockableViews", "TombEditor.Controls.Panel3D", "TombEditor.Features.Panel3D", "TombEditor.Features.ContextMenus",
+        "TombEditor.Features.Map2D", "TombEditor.LevelFiles"];
 
     [TestMethod]
     public void NoPanelKeepsAServiceOfALevel()
@@ -130,7 +132,7 @@ public sealed class SecondLevelTests
         Assert.IsTrue(services.Contains(typeof(ISelectionService)) && services.Contains(typeof(LevelSession)) && services.Contains(typeof(EditorUndoManager)), "The registrations are read.");
 
         Type[] panels = [.. typeof(Editor).Assembly.GetTypes()
-            .Where(static type => s_viewNamespaces.Any(name => type.Namespace?.StartsWith(name, StringComparison.Ordinal) == true) || type == typeof(ObjectClipboard) || type == typeof(RoomClipboard) || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
+            .Where(static type => s_viewNamespaces.Any(name => type.Namespace?.StartsWith(name, StringComparison.Ordinal) == true) || type == typeof(Gizmo) || type == typeof(ObjectClipboard) || type == typeof(RoomClipboard) || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
             .Where(type => !services.Contains(type) && !type.Name.StartsWith('<'))];
 
         Assert.IsTrue(panels.Contains(typeof(RoomsViewModel)) && panels.Contains(typeof(Panel3D)), "The panels are read.");

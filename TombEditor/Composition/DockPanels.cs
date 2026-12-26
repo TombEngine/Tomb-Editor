@@ -2,7 +2,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Numerics;
 using System.Windows.Input;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
@@ -27,14 +26,14 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.Map2D;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.LevelFiles;
+using TombEditor.Modes;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
-using TombLib;
-using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
@@ -189,42 +188,34 @@ internal sealed class DockPanels
         => view.Attach(Create<ObjectBrushToolboxViewModel>());
 
     /// <summary>Makes the 3D view, which hears the messages from now on.</summary>
-    /// <param name="editor">The editor, for the parts that still take it: the gizmo, the files that are dropped, and the clipboard.</param>
     /// <returns>The view. The window owns it.</returns>
-    public Panel3D CreateViewport(Editor editor)
+    public Panel3D CreateViewport()
     {
-        Func<Func<Panel3DSettings>, Gizmo> createGizmo = view => new Gizmo(editor, view);
-        Func<PointerDragEventArgs, IWindowOwner, int> openFiles = (drag, owner) => DroppedFiles.Open(editor, drag, owner);
+        Func<Func<Panel3DSettings>, Gizmo> createGizmo = view => Create<Gizmo>(view);
 
-        return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(editor), createGizmo, openFiles);
+        return Create<Panel3D>(Create<ViewportEdits>(), CreateMenus(), createGizmo);
+    }
+
+    /// <summary>Attaches the 2D map.</summary>
+    /// <param name="map">The map.</param>
+    public void Attach(Panel2DMap map)
+    {
+        var clipboard = Create<RoomClipboard>();
+        var menus = new MapMenus(Create<SelectedRoomWpfContextMenu>(clipboard), Create<Space2DMapWpfContextMenu>(clipboard));
+
+        map.Attach(Create<MapRooms>(), Get<ICurrent<LevelClipboard>>(), menus, Get<DroppedFiles>(), Create<MapHint>(), Get<IModeService>(), Get<ISettings>(), Get<ViewMessages>());
     }
 
     /// <summary>Makes the menus of the 3D view.</summary>
-    /// <param name="editor">The editor, for the data of the clipboard.</param>
     /// <returns>The menus.</returns>
-    public ViewportMenus CreateMenus(Editor editor)
+    public ViewportMenus CreateMenus()
     {
-        Func<ObjectClipboardData> copy = () => new ObjectClipboardData(editor);
-        Func<ObjectClipboardData, ObjectInstance> merge = data => data.MergeGetSingleObject(editor);
-        var clipboard = Create<ObjectClipboard>(copy, merge);
+        var clipboard = Create<ObjectClipboard>();
 
         return new ViewportMenus(
             Create<MaterialObjectWpfContextMenu>(clipboard),
             Create<SelectedGeometryWpfContextMenu>(clipboard),
             Create<SectorWpfContextMenu>(clipboard));
-    }
-
-    /// <summary>Makes a menu of the 2D map, which still has the editor and not the services.</summary>
-    /// <typeparam name="T">The type of the menu.</typeparam>
-    /// <param name="editor">The editor, for the data of the clipboard.</param>
-    /// <param name="services">The services of the open level.</param>
-    /// <returns>The menu.</returns>
-    public static T CreateMapMenu<T>(Editor editor, IServiceProvider services) where T : class
-    {
-        Func<Vector2, RoomClipboardData> copy = position => new RoomClipboardData(editor, position);
-        Action<RoomClipboardData, IWindowOwner, VectorInt2> paste = (data, owner, offset) => data.Paste(owner, editor, offset);
-
-        return ActivatorUtilities.CreateInstance<T>(services, ActivatorUtilities.CreateInstance<RoomClipboard>(services, copy, paste));
     }
 
     /// <summary>Makes a part of a panel, such as its view model, with the services that its constructor names.</summary>

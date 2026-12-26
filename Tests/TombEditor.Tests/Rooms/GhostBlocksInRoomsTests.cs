@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -148,10 +149,10 @@ public class GhostBlocksInRoomsTests
         AssertShapes(scenario.Room3.AlternateRoom, s_step, s_wall);
 
         scenario.Editor.SelectedRooms = [scenario.Room3];
-        byte[] copied = ClipboardHelper.ToBytes(new RoomClipboardData(scenario.Editor, Vector2.Zero));
+        byte[] copied = ClipboardHelper.ToBytes(scenario.Editor.Service<LevelClipboard>().CopyRooms(Vector2.Zero));
         HashSet<Room> before = [.. scenario.Level.ExistingRooms];
 
-        (ClipboardHelper.FromBytes<RoomClipboardData>(copied) ?? throw new InvalidOperationException()).MergeInto(scenario.Editor, new VectorInt2(60, 0));
+        scenario.Editor.Service<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(copied) ?? throw new InvalidOperationException(), new VectorInt2(60, 0));
 
         foreach (Room room in scenario.Level.ExistingRooms.Where(room => !before.Contains(room)))
             AssertShapes(room, s_step, s_wall);

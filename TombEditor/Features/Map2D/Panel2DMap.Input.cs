@@ -7,9 +7,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
 using TombEditor.Commands;
-using TombEditor.Features.ContextMenus;
 using TombEditor.LevelFiles;
-using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
@@ -86,14 +84,14 @@ namespace TombEditor.Features.Map2D
                         _roomMouseClicked = DoPicking(clickPos);
                         if (_roomMouseClicked == null)
                         {
-                            _editor.SelectedRooms = new[] { _editor.SelectedRoom };
+                            _rooms.SelectFirstOnly();
                             _selectionArea = new SelectionArea { _area = new Rectangle2(clickPos, clickPos) };
                         }
                         else
                         {
-                            if (Keyboard.Modifiers != ModifierKeys.None || !_editor.SelectedRooms.Contains(_roomMouseClicked))
+                            if (Keyboard.Modifiers != ModifierKeys.None || !_rooms.Selected.Contains(_roomMouseClicked))
                             {
-                                _editor.SelectRoomsAndResetCamera(BoolCombine(_editor.SelectedRooms,
+                                _rooms.Select(BoolCombine(_rooms.Selected,
                                     new[] { _roomMouseClicked }));
                             }
                             BeginRoomMove(_roomMouseClicked, clickPos);
@@ -154,12 +152,13 @@ namespace TombEditor.Features.Map2D
                     Room clickedRoom = DoPicking(clickPos);
                     if (clickedRoom != null)
                     {
-                        IEnumerable<Room> connectedRooms = BoolCombine(_editor.SelectedRooms, _editor.Level.GetConnectedRooms(clickedRoom));
+                        IReadOnlyList<Room> selected = _rooms.Selected;
+                        IEnumerable<Room> connectedRooms = BoolCombine(selected, _rooms.Level.GetConnectedRooms(clickedRoom));
                         connectedRooms = // Don't use the currently clicked room because it was already processed with the previous single click.
-                            _editor.SelectedRooms.Where(room => room == clickedRoom || room == clickedRoom.AlternateOpposite)
+                            selected.Where(room => room == clickedRoom || room == clickedRoom.AlternateOpposite)
                             .Concat(
                                 connectedRooms.Where(room => room != clickedRoom && room != clickedRoom.AlternateOpposite));
-                        _editor.SelectRoomsAndResetCamera(connectedRooms);
+                        _rooms.Select(connectedRooms);
                     }
                     _selectionArea = null;
                     break;
@@ -208,7 +207,7 @@ namespace TombEditor.Features.Map2D
                     if (IsControlDown)
                     { // Zoom
                         double relativeDeltaY = (position.Y - _lastMousePosition.Y) / ActualHeight;
-                        ViewScale *= (float)Math.Exp(_editor.Settings.Get(Map2DSettings.NavigationSpeedMouseZoom) * relativeDeltaY);
+                        ViewScale *= (float)Math.Exp(_settings.Get(Map2DSettings.NavigationSpeedMouseZoom) * relativeDeltaY);
                         InvalidateVisual();
                     }
                     else
@@ -241,7 +240,7 @@ namespace TombEditor.Features.Map2D
                 RecordRoomMove();
 
                 // The copy is held where the button was pressed on the room. The pointer has gone on since then, and the copy must not stay behind it by that way.
-                var copy = new RoomClipboardData(_editor, _roomMouseClicked.SectorPos + _roomMouseOffset);
+                var copy = _clipboard.Value.CopyRooms(_roomMouseClicked.SectorPos + _roomMouseOffset);
 
                 if (DragCopy is { } dragCopy)
                     dragCopy(copy);
@@ -253,16 +252,14 @@ namespace TombEditor.Features.Map2D
             }
 
             if (_roomsToMove == null)
-                _roomsToMove = _editor.Level.GetConnectedRooms(_editor.SelectedRooms.Concat(new[] { _roomMouseClicked }));
+                _roomsToMove = _rooms.Level.GetConnectedRooms(_rooms.Selected.Concat(new[] { _roomMouseClicked }));
 
             bool wasLocked = _roomsToMove?.Any(static room => room.Properties.Locked) == true;
 
             if (_roomsToMove != null && UpdateRoomPosition(FromVisualCoord(position) - _roomMouseOffset, _roomMouseClicked, !copyMode))
             {
                 // Move rooms around
-                foreach (Room room in _roomsToMove)
-                    _editor.RoomPositionChange(room);
-                _editor.ResetCamera();
+                _rooms.AnnounceMove(_roomsToMove);
                 InvalidateVisual();
 
                 // The button was let go to answer the question to unlock the rooms, so the drag ends with this move.
@@ -283,7 +280,7 @@ namespace TombEditor.Features.Map2D
         private void RecordRoomMove()
         {
             if (_roomsToMove != null)
-                _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), _movedDelta);
+                _rooms.RecordMove(_roomsToMove, _movedDelta);
 
             _roomsToMove = null;
             _movedDelta = VectorInt3.Zero;
@@ -322,10 +319,11 @@ namespace TombEditor.Features.Map2D
                             _currentContextMenu.IsOpen = false;
                         Vector2 clickPos = FromVisualCoord(e.GetPosition(this));
                         var owner = WPFUtils.GetWindowOwner();
-                        if (_editor.SelectedRooms.Contains(DoPicking(clickPos)))
-                            _currentContextMenu = SelectedRoomWpfContextMenu.Show(_editor, owner, clickPos, this);
+
+                        if (_rooms.Selected.Contains(DoPicking(clickPos)))
+                            _currentContextMenu = _menus.OfSelection.Show(owner, clickPos, this);
                         else
-                            _currentContextMenu = Space2DMapWpfContextMenu.Show(_editor, owner, clickPos, this);
+                            _currentContextMenu = _menus.OfSpace.Show(owner, clickPos, this);
                     }
 
                     _viewMoveMouseWorldCoord = null;
@@ -337,7 +335,7 @@ namespace TombEditor.Features.Map2D
 
             if (_selectionArea != null)
             { // Change room selection
-                _editor.SelectRoomsAndResetCamera(_selectionArea.GetRoomSelection(this));
+                _rooms.Select(_selectionArea.GetRoomSelection(this));
                 _selectionArea = null;
                 InvalidateVisual();
             }
@@ -348,7 +346,7 @@ namespace TombEditor.Features.Map2D
             base.OnMouseWheel(e);
 
             Vector2 fixedPointInWorld = FromVisualCoord(e.GetPosition(this));
-            ViewScale *= (float)Math.Exp(e.Delta * _editor.Settings.Get(Map2DSettings.NavigationSpeedMouseWheelZoom));
+            ViewScale *= (float)Math.Exp(e.Delta * _settings.Get(Map2DSettings.NavigationSpeedMouseWheelZoom));
             MoveToFixedPoint(e.GetPosition(this), fixedPointInWorld);
             e.Handled = true;
         }
@@ -411,7 +409,7 @@ namespace TombEditor.Features.Map2D
 
             if (roomMovement != new VectorInt2())
             {
-                if (_editor.Service<LockedRooms>().StopMove(_roomsToMove, static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question)))
+                if (_rooms.StopMove(_roomsToMove, static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question)))
                     _roomMouseClicked = null;
                 else
                 {
@@ -423,7 +421,7 @@ namespace TombEditor.Features.Map2D
                         if (moveRooms)
                         {
                             _movedDelta += delta;
-                            _editor.Service<RoomMoves>().Move(_roomsToMove, delta);
+                            _rooms.Move(_roomsToMove, delta);
                             return true;
                         }
                     }
@@ -434,7 +432,7 @@ namespace TombEditor.Features.Map2D
 
         private Room DoPicking(Vector2 pos)
         {
-            IEnumerable<Room> roomList = _editor.Level.GetVerticallyAscendingRoomList(room =>
+            IEnumerable<Room> roomList = _rooms.Level.GetVerticallyAscendingRoomList(room =>
             {
                 int roomLocalX = (int)pos.X - room.SectorPos.X;
                 int roomLocalZ = (int)pos.Y - room.SectorPos.Y;
@@ -510,9 +508,9 @@ namespace TombEditor.Features.Map2D
             _insertionContourLineData = null;
             RoomClipboardData clipboardData = ClipboardHelper.Get<RoomClipboardData>(e.Data);
             if (clipboardData != null)
-                clipboardData.Paste(WPFUtils.GetWindowOwner(), _editor, GetDragDropOffset(e));
+                _clipboard.Value.PasteRooms(clipboardData, WPFUtils.GetWindowOwner(), GetDragDropOffset(e));
             else if (e.Data.GetDataPresent(DataFormats.FileDrop))
-                DroppedFiles.Open(_editor, e.ToPointerDragEventArgs(), WPFUtils.GetWindowOwner());
+                _droppedFiles.Open(e.ToPointerDragEventArgs(), WPFUtils.GetWindowOwner());
             InvalidateVisual();
         }
 

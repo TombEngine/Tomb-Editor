@@ -219,7 +219,7 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseDragAndDrop(DragEventArgs e)
         {
             // Check if we are done with all common file tasks
-            var filesToProcess = _openFiles(e, this);
+            var filesToProcess = _droppedFiles.Open(e, this);
 
             if (filesToProcess == 0)
                 return;

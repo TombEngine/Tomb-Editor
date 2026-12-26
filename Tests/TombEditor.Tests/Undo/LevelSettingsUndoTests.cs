@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
@@ -416,17 +417,17 @@ public class LevelSettingsUndoTests
 
             source.Level.Settings.ImportedGeometries.Add(geometry);
             source.SelectedObject = AddGeometryInstance(source, source.SelectedRoom, geometry);
-            clipboard = new ObjectClipboardData(source);
+            clipboard = source.Service<LevelClipboard>().Copy(source.SelectedObject);
         }
 
         using var target = UndoTestSupport.CreateEditor();
 
         // A look at the clipboard, which tells whether the user has to choose a place.
-        Assert.IsNotNull(clipboard.MergeGetSingleObject(target, mergeSettings: false));
+        Assert.IsNotNull(target.Service<LevelClipboard>().MakeObject(clipboard, mergeSettings: false));
         Assert.AreEqual(0, target.Level.Settings.ImportedGeometries.Count);
         Assert.IsFalse(target.UndoManager.UndoPossible);
 
-        target.Service<ObjectPlacement>().Place(new EditorActionPlace(false, (_, _) => clipboard.MergeGetSingleObject(target)), target.SelectedRoom, new VectorInt2(3, 3));
+        target.Service<ObjectPlacement>().Place(new EditorActionPlace(false, (_, _) => target.Service<LevelClipboard>().MakeObject(clipboard)), target.SelectedRoom, new VectorInt2(3, 3));
 
         AssertPasted(1);
         target.UndoManager.Undo();
@@ -458,12 +459,12 @@ public class LevelSettingsUndoTests
             source.Level.Settings.VolumeEventSets.Add(events);
             _ = source.SelectedRoom.AddObject(source.Level, new BoxVolumeInstance { EventSet = events });
             source.SelectRoom(source.SelectedRoom);
-            clipboard = new RoomClipboardData(source);
+            clipboard = source.Service<LevelClipboard>().CopyRooms();
         }
 
         using var target = UndoTestSupport.CreateEditor();
 
-        clipboard.MergeInto(target, new VectorInt2(20, 0));
+        target.Service<LevelClipboard>().AddRooms(clipboard, new VectorInt2(20, 0));
 
         AssertPasted(1);
         target.UndoManager.Undo();

@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands.Objects;
@@ -33,6 +32,7 @@ namespace TombEditor.Commands.CopyPaste;
 /// <param name="triggers">Places triggers.</param>
 /// <param name="sectors">Copies, cuts and pastes sectors.</param>
 /// <param name="selecting">Bookmarks an object that is copied from a menu.</param>
+/// <param name="level">Copies the objects and the rooms of the level and adds copies to it.</param>
 internal sealed class ClipboardInteractiveCommands(
     ISelectionService selection,
     IModeService modes,
@@ -41,16 +41,16 @@ internal sealed class ClipboardInteractiveCommands(
     ObjectDeletion objects,
     TriggerPlacing triggers,
     SectorClipboard sectors,
-    ObjectSelectionCommands selecting)
+    ObjectSelectionCommands selecting,
+    LevelClipboard level)
 {
     /// <summary>
     /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a
     /// flat floor and ceiling. What the copy refuses is not deleted.
     /// </summary>
-    /// <param name="args">The arguments of the command.</param>
-    public void Cut(CommandArgs args)
+    public void Cut()
     {
-        if (!TryCopy(args))
+        if (!TryCopy())
             return;
 
         if (modes.Mode == EditorMode.Map2D)
@@ -68,9 +68,8 @@ internal sealed class ClipboardInteractiveCommands(
     }
 
     /// <summary>Copies the selected rooms in the 2D map, or the selected object, or else the selected sectors. Several ghost blocks are refused with a message.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public void Copy(CommandArgs args)
-        => TryCopy(args);
+    public void Copy()
+        => TryCopy();
 
     /// <summary>
     /// Pastes the clipboard: rooms in the 2D map; in the other modes an object (a trigger over the selected sectors, a positioned object with the placement of the mouse), or else sectors
@@ -88,7 +87,7 @@ internal sealed class ClipboardInteractiveCommands(
                     notifications.NotifyOrClear("Clipboard contains no object data.", PopupType.Error);
                 else
                 {
-                    var obj = data.MergeGetSingleObject(CommandEditor.Of(args), mergeSettings: false);
+                    var obj = level.MakeObject(data, mergeSettings: false);
                     if (obj is TriggerInstance trigger)
                     {
                         if (selection.Sectors == SectorSelection.None)
@@ -97,7 +96,7 @@ internal sealed class ClipboardInteractiveCommands(
                             triggers.Place(room, area, [trigger]);
                     }
                     else if (obj is ISpatial)
-                        modes.SetAction(new EditorActionPlace(false, (_, _) => data.MergeGetSingleObject(CommandEditor.Of(args))));
+                        modes.SetAction(new EditorActionPlace(false, (_, _) => level.MakeObject(data)));
                     else
                     {
                         notifications.NotifyOrClear("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
@@ -120,16 +119,16 @@ internal sealed class ClipboardInteractiveCommands(
             if (roomClipboardData == null)
                 notifications.NotifyOrClear("Clipboard contains no room data.", PopupType.Error);
             else
-                roomClipboardData.Paste(args.Window, CommandEditor.Of(args), new VectorInt2());
+                level.PasteRooms(roomClipboardData, args.Window, new VectorInt2());
         }
     }
 
     // Copies the selection and tells whether the clipboard holds it. This is the one check of both commands: Cut deletes only what was copied.
-    private bool TryCopy(CommandArgs args)
+    private bool TryCopy()
     {
         if (modes.Mode == EditorMode.Map2D)
         {
-            ClipboardHelper.Copy(new RoomClipboardData(CommandEditor.Of(args)));
+            ClipboardHelper.Copy(level.CopyRooms());
             return true;
         }
 
@@ -140,7 +139,7 @@ internal sealed class ClipboardInteractiveCommands(
         }
 
         if (selection.Object is { } selected)
-            return TryCopyObject(selected, () => new ObjectClipboardData(CommandEditor.Of(args)));
+            return TryCopyObject(selected);
 
         return selection.Sectors.Valid && sectors.TryCopySelected();
     }
@@ -149,9 +148,8 @@ internal sealed class ClipboardInteractiveCommands(
     /// Copies the selected object, or tells the user why it cannot be copied. When nothing is selected, the given object is selected and bookmarked first, for a menu that opens over an object.
     /// </summary>
     /// <param name="instance">The object that the user means.</param>
-    /// <param name="copy">Makes the clipboard data of the selected object.</param>
     /// <returns><see langword="true"/> when the clipboard holds an object; only then may a cut delete it.</returns>
-    public bool TryCopyObject(ObjectInstance instance, Func<ObjectClipboardData> copy)
+    public bool TryCopyObject(ObjectInstance instance)
     {
         if (instance is not ICopyable)
         {
@@ -174,7 +172,7 @@ internal sealed class ClipboardInteractiveCommands(
             selecting.Bookmark(instance);
         }
 
-        ClipboardHelper.Copy(copy());
+        ClipboardHelper.Copy(level.Copy(selection.Object ?? instance));
 
         return true;
     }
@@ -182,10 +180,4 @@ internal sealed class ClipboardInteractiveCommands(
     // No group holds ghost blocks, so the selected object is only the first of several and a copy would leave the others behind.
     private bool HasSeveralGhostBlocks()
         => selection.Object is GhostBlockInstance && selection.Objects.Count > 1;
-
-    /// <summary>Pastes sectors (<see cref="SectorClipboard.Paste"/>).</summary>
-    /// <param name="editor">The editor.</param>
-    /// <param name="data">The copied sectors.</param>
-    internal static void PasteSectors(Editor editor, SectorsClipboardData data)
-        => editor.Service<SectorClipboard>().Paste(data);
 }

@@ -30,7 +30,7 @@ public class StepHalfCarryTests
         split.SetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse, TextureArea.Invisible);
         split.SetFaceTexture(SectorFace.Wall_Diagonal_WS_Reverse, TextureArea.Invisible);
 
-        Sector[,] pasted = new SectorsClipboardData(room, new RectangleInt2(3, 4, 4, 4)).GetSectors();
+        Sector[,] pasted = new SectorsClipboardData(room, new RectangleInt2(3, 4, 4, 4)).GetSectors([]);
 
         Assert.IsTrue(pasted[0, 0].Floor.StepHalfDetached && pasted[0, 0].Ceiling.StepHalfDetached);
         Assert.AreEqual(split.Floor.GetStepDiagonal(), pasted[0, 0].Floor.GetStepDiagonal());

@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Rooms;
@@ -156,9 +157,9 @@ public class RoomStructureStepUndoTests
 
         scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
 
-        var clipboard = new RoomClipboardData(scenario.Editor);
+        var clipboard = scenario.Editor.Service<LevelClipboard>().CopyRooms();
 
-        scenario.AssertRoundTrip(() => clipboard.MergeInto(scenario.Editor, new VectorInt2(0, 60)));
+        scenario.AssertRoundTrip(() => scenario.Editor.Service<LevelClipboard>().AddRooms(clipboard, new VectorInt2(0, 60)));
         Assert.AreEqual(6, scenario.Level.ExistingRooms.Count);
     }
 

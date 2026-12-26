@@ -180,7 +180,7 @@ public class LevelFileCommandTests
         StaUiThread.Run(() =>
         {
             using var editor = UndoTestSupport.CreateEditor();
-            LevelFileServices files = LevelFileServices.For(editor);
+            LevelFileServices files = editor.Service<LevelFileServices>();
 
             files.WriteTo(cellar);
             File.WriteAllText(cellar, "the work of another program");
@@ -318,7 +318,7 @@ public class LevelFileCommandTests
         StaUiThread.Run(() =>
         {
             using var editor = UndoTestSupport.CreateEditor();
-            var services = LevelFileServices.For(editor);
+            var services = editor.Service<LevelFileServices>();
             Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
 
             Assert.AreEqual(0, services.Install(level, cellar).Count);
@@ -353,7 +353,7 @@ public class LevelFileCommandTests
         StaUiThread.Run(() =>
         {
             using var editor = UndoTestSupport.CreateEditor();
-            IReadOnlyList<string> warnings = LevelFileServices.For(editor).Open(cellar, discardUnsavedChanges: true);
+            IReadOnlyList<string> warnings = editor.Service<LevelFileServices>().Open(cellar, discardUnsavedChanges: true);
 
             Assert.AreEqual(editor.Level.RepairMessage, warnings.Last());
             StringAssert.Contains(warnings.Last(), room.Name + " [4, 5]");
@@ -372,7 +372,7 @@ public class LevelFileCommandTests
         {
             using var editor = UndoTestSupport.CreateEditor();
             using var otherWindow = new OpenLevelMark();
-            var files = LevelFileServices.For(editor);
+            var files = editor.Service<LevelFileServices>();
 
             otherWindow.Set(cellar);
 

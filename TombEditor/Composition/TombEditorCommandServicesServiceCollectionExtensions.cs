@@ -29,6 +29,7 @@ using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
+using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombLib.Workbench.Settings;
 
@@ -101,6 +102,8 @@ public static class TombEditorCommandServicesServiceCollectionExtensions
         services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));
         services.TryAddSingleton<LevelFileServices>();
         services.TryAddSingleton<ILevelFileServices>(static provider => provider.GetRequiredService<LevelFileServices>());
+        services.TryAddSingleton<LevelFileDialogs>();
+        services.TryAddSingleton<DroppedFiles>();
 
         // The compile and the checks. The compiles are counted, and the log of the last one is kept, for the program and not for one level.
         services.TryAddSingleton<CompileHistory>();

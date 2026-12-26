@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Nickelony.Toolkit.MessageBox;
 using TestSupport;
 using TombEditor.Features.Map2D;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -21,7 +22,7 @@ public class DepthBarTests
     {
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
-        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f };
+        var bar = new DepthBar(editor.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f };
         var room = editor.SelectedRoom;
         var before = room.Position;
         var size = new Size(400.0, 1064.0);
@@ -46,7 +47,7 @@ public class DepthBarTests
     {
         using var services = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
-        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f, AskToUnlock = static _ => MessageBoxOutcome.Yes };
+        var bar = new DepthBar(editor.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f, AskToUnlock = static _ => MessageBoxOutcome.Yes };
         var room = editor.SelectedRoom;
         var before = room.Position;
         var size = new Size(400.0, 1064.0);

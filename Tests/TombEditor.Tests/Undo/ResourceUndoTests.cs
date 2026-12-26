@@ -100,7 +100,7 @@ public class ResourceUndoTests
 
         changed.Wads.Add(new ReferencedWad());
         editor.UpdateLevelSettingsWithUndo(changed);
-        LevelFileServices.For(editor).WriteTo(Path.Combine(other, "a.prj2"));
+        editor.Service<LevelFileServices>().WriteTo(Path.Combine(other, "a.prj2"));
         editor.UndoManager.Undo();
 
         LevelSettings settings = editor.Level.Settings;

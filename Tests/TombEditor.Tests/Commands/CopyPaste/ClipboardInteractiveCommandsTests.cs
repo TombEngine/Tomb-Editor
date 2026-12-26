@@ -57,7 +57,7 @@ public sealed class ClipboardInteractiveCommandsTests
         int messages = 0;
 
         scenario.Editor.EditorEventRaised += raised => messages += raised is Editor.MessageEvent ? 1 : 0;
-        scenario.Editor.Service<ClipboardInteractiveCommands>().Cut(new CommandArgs(null, scenario.Editor.Service<LevelSession>()));
+        scenario.Editor.Service<ClipboardInteractiveCommands>().Cut();
 
         Assert.IsTrue(before == scenario.Fingerprint, "The level changed.");
         Assert.AreEqual(1, messages);

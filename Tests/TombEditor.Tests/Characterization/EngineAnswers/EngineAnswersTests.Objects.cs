@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.Moveable;
@@ -270,9 +271,9 @@ public partial class EngineAnswersTests
 
     private static Room CopyOfTheHall(EngineBench bench)
     {
-        var copy = new RoomClipboardData(bench.Editor, new System.Numerics.Vector2(40.0f, 40.0f));
+        var copy = bench.Editor.Service<LevelClipboard>().CopyRooms(new System.Numerics.Vector2(40.0f, 40.0f));
 
-        copy.MergeInto(bench.Editor, new VectorInt2(40, 40));
+        bench.Editor.Service<LevelClipboard>().AddRooms(copy, new VectorInt2(40, 40));
 
         return bench.Level.ExistingRooms.Single(static room => room.Name.StartsWith("Hall", StringComparison.Ordinal) && room.Name.EndsWith("(Copy)", StringComparison.Ordinal));
     }

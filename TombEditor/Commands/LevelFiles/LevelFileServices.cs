@@ -86,14 +86,6 @@ public sealed class LevelFileServices(
         => (sessions.Current ?? throw new InvalidOperationException("No level is open.")).Level;
 
     /// <summary>
-    /// Gets the service for an editor that the caller has at hand: the dialogs of the user, which still take the editor.
-    /// </summary>
-    /// <param name="editor">The editor.</param>
-    /// <returns>The service.</returns>
-    public static LevelFileServices For(Editor editor)
-        => editor.Service<LevelFileServices>();
-
-    /// <summary>
     /// Tells why a level that was read from a file cannot be opened in this version of the editor.
     /// </summary>
     /// <param name="level">The level.</param>

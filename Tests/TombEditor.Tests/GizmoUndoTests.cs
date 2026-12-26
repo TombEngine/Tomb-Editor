@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.Graphics;
@@ -25,7 +26,7 @@ public sealed class GizmoUndoTests
         editor.SelectedObject = light;
 
         var view = Panel3DSettings.Read(editor.Settings);
-        var gizmo = new Gizmo(editor, () => view);
+        var gizmo = editor.MakePanel<Gizmo>(() => view);
         Vector3 start = light.Position;
         Vector3 origin = light.Position + light.Room.WorldPos;
         PickingResultGizmo cone = Pick(gizmo, origin, view.GizmoSize);

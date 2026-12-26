@@ -24,14 +24,15 @@ public sealed class MapCostTests
     private const int Moves = 60;
     private const int Rounds = 6;
 
+    // The bytes of a picture depend on what ran in the process before, between 203000 and 252000, so their ceiling has room for that.
     private static readonly Dictionary<string, (long Handlers, long Picture, int Pictures)> s_ceilings = new()
     {
-        ["hover"] = (5920, 220000, 60),
-        ["pan"] = (5950, 220000, 60),
-        ["zoom"] = (5950, 220000, 60),
-        ["drag of a room"] = (61750, 220000, 60),
-        ["drag of an area"] = (6150, 220000, 60),
-        ["drag of a room in the depth bar"] = (37500, 220000, 60)
+        ["hover"] = (5920, 300000, 60),
+        ["pan"] = (5950, 300000, 60),
+        ["zoom"] = (5950, 300000, 60),
+        ["drag of a room"] = (61750, 300000, 60),
+        ["drag of an area"] = (6150, 300000, 60),
+        ["drag of a room in the depth bar"] = (37500, 300000, 60)
     };
 
     [TestMethod]
@@ -47,7 +48,7 @@ public sealed class MapCostTests
         editor.SelectRoom(room);
         editor.Mode = EditorMode.Map2D;
 
-        using var map = new CountingMap();
+        using CountingMap map = editor.Attached(new CountingMap());
 
         editor.GameVersionChange();
 

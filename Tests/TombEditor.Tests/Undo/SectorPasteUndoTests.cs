@@ -57,7 +57,7 @@ public class SectorPasteUndoTests
         List<Room> announced = [];
         editor.EditorEventRaised += obj => announced.AddRange(obj is Editor.RoomGeometryChangedEvent change ? [change.Room] : []);
 
-        ClipboardInteractiveCommands.PasteSectors(editor, new SectorsClipboardData(room, new RectangleInt2(source, source)));
+        editor.Service<SectorClipboard>().Paste(new SectorsClipboardData(room, new RectangleInt2(source, source)));
 
         Assert.AreEqual(4 * Step, room.Sectors[target.X, target.Y].Floor.Max, "The sector was pasted.");
 

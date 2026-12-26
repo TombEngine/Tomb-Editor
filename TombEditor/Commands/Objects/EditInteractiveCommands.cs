@@ -26,8 +26,8 @@ internal static class EditInteractiveCommands
     /// <param name="replaceObjects">The body of the search and replace of objects, which opens the window of a feature slice.</param>
     public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> search, Action<CommandArgs, bool> editEventSets, Action<CommandArgs> replaceObjects)
     {
-        table.Add("Cut", "Cut", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs args) => clipboard.Cut(args));
-        table.Add("Copy", "Copy", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs args) => clipboard.Copy(args));
+        table.Add("Cut", "Cut", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs _) => clipboard.Cut());
+        table.Add("Copy", "Copy", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs _) => clipboard.Copy());
         table.Add("Paste", "Paste", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs args) => clipboard.Paste(args));
         table.Add("Delete", "Delete", CommandType.Edit, static (ObjectDeletionCommands deletion, CommandArgs args) => deletion.Delete(args.Window));
         table.Add("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, static (ObjectDeletionCommands deletion, CommandArgs args) => deletion.DeleteMissing(args.Window));

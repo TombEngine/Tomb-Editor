@@ -107,7 +107,7 @@ public partial class EngineAnswersTests
     {
         _ = bench.Place(instance);
 
-        return read(new Gizmo(bench.Editor, () => TombEditor.Controls.Panel3D.Panel3DSettings.Read(bench.Editor.Settings)).GetPublicState());
+        return read(bench.Editor.MakePanel<Gizmo>(() => TombEditor.Controls.Panel3D.Panel3DSettings.Read(bench.Editor.Settings)).GetPublicState());
     }
 
     // What a user reaches with the mouse only.
