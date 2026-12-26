@@ -139,6 +139,7 @@ Tomb Editor - fixes:
  * Fixed diagonal walls leaving a step when the floor or ceiling around them is raised or lowered with them.
  * Fixed the fly mode during a camera preview: its button and Shift+Z now end the preview and start flying.
  * Fixed a black hole in the middle of a large horizon in the 3D view.
+ * Fixed closing the event set windows with Cancel marking the level as changed when nothing was edited.
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.

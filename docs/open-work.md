@@ -195,6 +195,8 @@ The numbers are those of `docs/windows-report-7.md` on the branch `claude/window
 - **A new project for TR1X, TR2X or TR3X does not start its game** (run 9, 5.3). The shipped `gameflow.json5` names a first level that does not exist
   (`level1.phd`, `level1.tr2`), and a level made in TombIDE becomes the second one. The game plays when the first entry is taken out of
   `gameflow.json5` and `strings.json5`. Old.
+- **The tool palette keeps its old size** when the scale of the screen changes while Tomb Editor runs, until the main window is
+  minimized and restored (run 13, 13). Seen once.
 
 ### Kept on purpose for now
 
@@ -491,6 +493,14 @@ The most useful first. Nothing of it is begun.
 ## Library proposals (IDEKit)
 
 General-purpose features that the suite would use from the Nickelony packages. None is in 1.0.0-preview.83.13.
+
+### Command palette
+
+- **A command typed in full does not come first** (`QuickPickRanker.FilterByWords`): the recently used entries stand in the order of their
+  last use, and "clockwise" also matches "counterclockwise", so Enter can run the other command. An entry whose name equals
+  the text goes first.
+- **An accent key and the space bar give only a space** in a palette that opens over the 3D view; "~" is lost. After a
+  letter, or when the box had the keyboard before, it arrives.
 
 ### Commands and MCP
 
