@@ -162,6 +162,17 @@ How to read the entries:
 - The answer of `geometry.raise` already lists `newTriangles` and `untexturedFaces`. I had not read it. A guide
   could say: one `untextured` check for each change of shape, just like `seams.list`.
 
+### 2.7 WISH: a list of the openings with the texture on each side
+
+- The person asked for blended textures at doorways, "only for those that require it". So the first question was: at
+  which openings does one stone stop dead at another?
+- `portals.list` answers the openings, `sectors.get` the tiles, room by room. The step between them was a script of
+  mine: for each portal, the faces that touch it on both sides. 43 openings, 18 with two kinds of stone, 7 where
+  that looked cut off. *Editor.*
+- `textures.check` does not answer this. By its description it names an edge only when a change of one face makes it
+  join, and bare rock beside hewn blocks never joins. *Read in the description, not tried on the old state.*
+- WISH: `portals.list` with the faces around each opening and their areas, on both sides.
+
 ## 3. Objects, triggers, checks
 
 ### 3.1 GUIDE: `objects.move` takes a distance
@@ -363,6 +374,20 @@ Each of these cost me time, or saved some. All were tried in this level unless m
   others.
 - A carving fits a wall when it is made from the tiles of that wall: same stone, joints running through, worn edges,
   and an edge that breaks off into the rock. My first one had fresh paint and looked pasted on.
+- Where a rough tunnel opens into a built room, let the blocks go round the corner and break off within the first
+  sector of the tunnel. What made it fit:
+  - Paint one picture for each side wall, 64 pixels wide and 16 pixels high for each click, not one for each face. A
+    face from height `lo` to `hi` then takes the rows `16 * (top - hi)` to `16 * (top - lo)`, however the wall is
+    divided.
+  - Begin the courses at the height where they lie in the room, and the rock at the row where the next sector shows
+    it.
+  - For a slanted face give the rows of its highest and lowest corner. The editor cuts the slant by itself.
+  - A tile on a floor or a ceiling lies like a map: up is +Z, right is +X, also on the ceiling. So a tile that
+    changes from one side to the other can be painted for its place, without turns.
+  - Look at the wall beside the opening first. Where it is bare rock already, the jamb stays rock. I had put whole
+    blocks there, and it looked wrong at once.
+- The sheet may grow downward while the level is open: the editor read the new height by itself, and all old tiles
+  kept their places. Compare the old part of the picture pixel by pixel before you overwrite the file. *Editor.*
 - When people say "missing texture", look for plain tiles too. A plain band between blocks looked like one.
 
 - Look at a passage the way Lara does: a row of pictures at eye height, each looking at the next point of the way. A
