@@ -24,7 +24,7 @@ public class SoundSourceWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var viewModel = rig.Editor.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
+            var viewModel = rig.Workspace.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
 
             for (int index = 0; index < 60; index++)
                 viewModel.Sounds.Add(new SoundEntry(new WadSoundInfo(500 + index), "Sound " + index));
@@ -54,7 +54,7 @@ public class SoundSourceWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var viewModel = rig.Editor.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
+            var viewModel = rig.Workspace.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
 
             viewModel.Sounds.Clear();
 
@@ -97,7 +97,7 @@ public class SoundSourceWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var viewModel = rig.Editor.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
+            var viewModel = rig.Workspace.MakeWindow<SoundSourceWindowViewModel>(rig.Handles.SoundSource);
 
             viewModel.Sounds.Clear();
             viewModel.Sounds.Add(new SoundEntry(new WadSoundInfo(501), "Wolf"));
@@ -122,8 +122,8 @@ public class SoundSourceWindowTests
     public void PlayTellsThatTheSoundIsMissing()
     {
         using var scope = new DialogServiceScope();
-        using Editor editor = Undo.UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance { SoundId = 1234 });
+        using Workspace workspace = Workspace.Create();
+        var viewModel = workspace.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance { SoundId = 1234 });
 
         Assert.IsNull(viewModel.SelectedSound);
         Assert.IsTrue(viewModel.PlayCommand.CanExecute(null));
@@ -137,8 +137,8 @@ public class SoundSourceWindowTests
     public void PlayHasNothingToDoWithoutASound()
     {
         using var scope = new DialogServiceScope();
-        using Editor editor = Undo.UndoTestSupport.CreateEditor();
-        var viewModel = editor.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance { SoundId = -1 });
+        using Workspace workspace = Workspace.Create();
+        var viewModel = workspace.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance { SoundId = -1 });
 
         Assert.IsFalse(viewModel.PlayCommand.CanExecute(null));
     }

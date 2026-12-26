@@ -7,7 +7,6 @@ using TombEditor.Controls;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.WPF.Features.AnimatedTextures;
 
 namespace TombEditor.Tests.Features.Dialogs.AnimatedTextures;
@@ -71,16 +70,16 @@ public class AnimatedTexturesWindowTests
             Window.GetWindow(grid)?.Close();
             ShownView.Pump();
 
-            Assert.AreEqual(7, rig.Editor.Level.Settings.AnimatedTextureSets[0].Frames[0].Repeat);
+            Assert.AreEqual(7, rig.Workspace.Level.Settings.AnimatedTextureSets[0].Frames[0].Repeat);
         });
 
     [TestMethod]
     public void TheTextureOfAFrameIsPickedInItsCell()
         => Run((rig, viewModel, grid) =>
         {
-            var other = new LevelTexture(rig.Editor.Level.Settings, string.Empty);
+            var other = new LevelTexture(rig.Workspace.Level.Settings, string.Empty);
 
-            rig.Editor.Level.Settings.Textures.Add(other);
+            rig.Workspace.Level.Settings.Textures.Add(other);
             grid.CurrentCell = new DataGridCellInfo(viewModel.Frames[0], grid.Columns[2]);
             ShownView.Focus(grid);
 
@@ -97,14 +96,14 @@ public class AnimatedTexturesWindowTests
             Assert.IsTrue(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
             ShownView.Pump();
 
-            Assert.AreSame(other, rig.Editor.Level.Settings.AnimatedTextureSets[0].Frames[0].Texture);
+            Assert.AreSame(other, rig.Workspace.Level.Settings.AnimatedTextureSets[0].Frames[0].Texture);
         });
 
     [TestMethod]
     public void TheNumbersOfALevelThatAreHigh_StayAsTheyAre()
         => Run((rig, viewModel, _) =>
         {
-            AnimatedTextureSet set = rig.Editor.Level.Settings.AnimatedTextureSets[0];
+            AnimatedTextureSet set = rig.Workspace.Level.Settings.AnimatedTextureSets[0];
 
             Assert.AreEqual(500.5f, set.Fps);
 
@@ -138,18 +137,18 @@ public class AnimatedTexturesWindowTests
     public void ReplacedSettingsCloseTheWindow_AndItsEditsStayInTheSettingsThatItEdited()
         => Run((rig, viewModel, _) =>
         {
-            var edited = rig.Editor.Level.Settings;
+            var edited = rig.Workspace.Level.Settings;
             var replaced = edited.Clone();
 
             viewModel.Frames[0].Repeat = 9;
 
             // The new settings have other textures too, so the window hears of the textures before it hears of the settings.
             replaced.Textures.Add(new LevelTexture(replaced, string.Empty));
-            rig.Editor.UpdateLevelSettings(replaced);
+            rig.Workspace.Document.UpdateLevelSettings(replaced);
 
             Assert.AreEqual(true, viewModel.DialogResult);
             Assert.AreEqual(9, edited.AnimatedTextureSets[0].Frames[0].Repeat);
-            Assert.AreEqual(1, rig.Editor.Level.Settings.AnimatedTextureSets[0].Frames[0].Repeat);
+            Assert.AreEqual(1, rig.Workspace.Level.Settings.AnimatedTextureSets[0].Frames[0].Repeat);
         });
 
     [TestMethod]
@@ -157,20 +156,20 @@ public class AnimatedTexturesWindowTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var context = rig.Editor.MakeTool<TombEditorAnimatedTexturesContext>();
+            using var context = rig.Workspace.MakeTool<TombEditorAnimatedTexturesContext>();
             var levels = new List<Level>();
 
-            context.OnContextInvalidated = () => levels.Add(rig.Editor.Level);
+            context.OnContextInvalidated = () => levels.Add(rig.Workspace.Level);
             context.AnimatedTextureSets.Clear();
 
             Level opened = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
 
-            rig.Editor.Level = opened;
+            rig.Workspace.Open(opened);
             context.RecordChanges();
 
             Assert.AreSame(opened, levels.Distinct().Single(), "The window closes when the new level is open already.");
-            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
-            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
         });
 
     private static AnimatedTexturesWindow? s_view;
@@ -198,7 +197,7 @@ public class AnimatedTexturesWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            List<AnimatedTextureSet> sets = rig.Editor.Level.Settings.AnimatedTextureSets;
+            List<AnimatedTextureSet> sets = rig.Workspace.Level.Settings.AnimatedTextureSets;
             var set = new AnimatedTextureSet
             {
                 Name = "Frames",
@@ -223,8 +222,8 @@ public class AnimatedTexturesWindowTests
             sets.Clear();
             sets.Add(set);
 
-            using var context = rig.Editor.MakeTool<TombEditorAnimatedTexturesContext>();
-            var viewModel = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView().Reading(rig.Editor));
+            using var context = rig.Workspace.MakeTool<TombEditorAnimatedTexturesContext>();
+            var viewModel = new AnimatedTexturesWindowViewModel(context, new WpfAnimatedTextureMapView().Reading(rig.Workspace));
 
             s_view = new AnimatedTexturesWindow();
 

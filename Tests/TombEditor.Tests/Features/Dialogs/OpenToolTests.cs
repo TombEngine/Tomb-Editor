@@ -5,20 +5,17 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Composition;
-using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.Dialogs.FindTextures;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.Dialogs.RoomProperties;
 using TombEditor.Features.Dialogs.Search;
-using TombEditor.Sessions;
+using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Surfaces;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -35,14 +32,14 @@ namespace TombEditor.Tests.Features.Dialogs;
 public sealed class OpenToolTests
 {
     // Each tool with what the user does in it. The work changes the level that it gets.
-    private static readonly IReadOnlyDictionary<string, Action<Editor, FixtureHandles, object>> s_work = new Dictionary<string, Action<Editor, FixtureHandles, object>>
+    private static readonly IReadOnlyDictionary<string, Action<Workspace, FixtureHandles, object>> s_work = new Dictionary<string, Action<Workspace, FixtureHandles, object>>
     {
-        ["Search"] = static (editor, handles, model) => WorkInSearch(editor, handles, (SearchWindowViewModel)model),
-        ["SearchTextures"] = static (editor, handles, model) => WorkInFindTextures(editor, handles, (FindTexturesWindowViewModel)model),
-        ["ApplyRoomProperties"] = static (editor, handles, model) => WorkInRoomProperties(editor, handles, (RoomPropertiesWindowViewModel)model),
-        ["SearchAndReplaceObjects"] = static (editor, handles, model) => WorkInReplaceObject(editor, handles, (ReplaceObjectWindowViewModel)model),
-        ["EditVolumeEventSets"] = static (editor, handles, model) => WorkInEventSets(editor, handles, (EventSetEditorWindowViewModel)model),
-        ["EditAnimationRanges"] = static (editor, _, model) => WorkInAnimatedTextures(editor, (AnimatedTexturesWindowViewModel)model)
+        ["Search"] = static (workspace, handles, model) => WorkInSearch(workspace, handles, (SearchWindowViewModel)model),
+        ["SearchTextures"] = static (workspace, handles, model) => WorkInFindTextures(workspace, handles, (FindTexturesWindowViewModel)model),
+        ["ApplyRoomProperties"] = static (workspace, handles, model) => WorkInRoomProperties(workspace, handles, (RoomPropertiesWindowViewModel)model),
+        ["SearchAndReplaceObjects"] = static (workspace, handles, model) => WorkInReplaceObject(workspace, handles, (ReplaceObjectWindowViewModel)model),
+        ["EditVolumeEventSets"] = static (workspace, handles, model) => WorkInEventSets(workspace, handles, (EventSetEditorWindowViewModel)model),
+        ["EditAnimationRanges"] = static (workspace, _, model) => WorkInAnimatedTextures(workspace, (AnimatedTexturesWindowViewModel)model)
     };
 
     public static IEnumerable<object[]> Tools
@@ -56,23 +53,23 @@ public sealed class OpenToolTests
         using var windows = new CommandWindows(rig);
         object model = windows.Open(command).DataContext;
 
-        s_work[command](rig.Editor, rig.Handles, model);
+        s_work[command](rig.Workspace, rig.Handles, model);
 
         for (int pass = 0; pass < 2; pass++)
         {
-            Level closed = rig.Editor.Level;
+            Level closed = rig.Workspace.Level;
             string before = LevelFingerprint.Of(closed);
             (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel();
 
             // Two of the tools were accepted, which makes their undo step.
             model = OpenAgain(model);
-            rig.Editor.Level = level;
+            rig.Workspace.Open(level);
             SurfaceRig.Pump();
 
             // The same two close with their level.
             model = OpenAgain(model);
 
-            s_work[command](rig.Editor, handles, model);
+            s_work[command](rig.Workspace, handles, model);
             SurfaceRig.Pump();
 
             Assert.AreEqual(before, LevelFingerprint.Of(closed), "The closed level stays as it is.");
@@ -101,13 +98,13 @@ public sealed class OpenToolTests
         using SurfaceRig rig = CreateRig();
         using var windows = new CommandWindows(rig);
 
-        OpenLevel(rig.Editor);
+        OpenLevel(rig.Workspace);
 
         WeakReference tool = OpenTool(windows, command);
-        WeakReference closed = WorkInTool(rig.Editor, windows, command);
+        WeakReference closed = WorkInTool(rig.Workspace, windows, command);
 
-        OpenLevel(rig.Editor);
-        OpenLevel(rig.Editor);
+        OpenLevel(rig.Workspace);
+        OpenLevel(rig.Workspace);
 
         Assert.IsFalse(IsAlive(closed), "The level that was closed is still there.");
 
@@ -155,9 +152,9 @@ public sealed class OpenToolTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void OpenLevel(Editor editor)
+    private static void OpenLevel(Workspace workspace)
     {
-        editor.Level = FixtureLevel.CreateLevel().Level;
+        workspace.Open(FixtureLevel.CreateLevel().Level);
         SurfaceRig.Pump();
     }
 
@@ -166,16 +163,16 @@ public sealed class OpenToolTests
         => new(windows.Open(command).DataContext);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference WorkInTool(Editor editor, CommandWindows windows, string command)
+    private static WeakReference WorkInTool(Workspace workspace, CommandWindows windows, string command)
     {
         (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel();
 
-        editor.Level = level;
+        workspace.Open(level);
         SurfaceRig.Pump();
 
         object model = (CommandWindows.OpenViews().LastOrDefault() ?? windows.Open(command)).DataContext;
 
-        s_work[command](editor, handles, model);
+        s_work[command](workspace, handles, model);
         SurfaceRig.Pump();
 
         return new WeakReference(level);
@@ -202,19 +199,10 @@ public sealed class OpenToolTests
         SurfaceRig.Pump();
     }
 
-    // The pump of the rig leaves what waits for an idle program, such as the first view of the node editor, and that holds its window until it runs.
-    private static void PumpUntilIdle()
-    {
-        var frame = new DispatcherFrame();
-
-        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
-        Dispatcher.PushFrame(frame);
-    }
-
     private static bool IsAlive(WeakReference reference)
     {
         FocusAnotherWindow();
-        PumpUntilIdle();
+        SurfaceRig.PumpUntilIdle();
 
         for (int pass = 0; pass < 10 && reference.IsAlive; pass++)
         {
@@ -227,42 +215,42 @@ public sealed class OpenToolTests
         return reference.IsAlive;
     }
 
-    private static void WorkInSearch(Editor editor, FixtureHandles handles, SearchWindowViewModel model)
+    private static void WorkInSearch(Workspace workspace, FixtureHandles handles, SearchWindowViewModel model)
     {
         model.Scope = SearchWindowViewModel.ScopeMode.Rooms;
         model.SelectedRow = model.Rows.Single(row => ReferenceEquals(row.Target, handles.Annex));
 
-        Assert.AreSame(handles.Annex, editor.SelectedRoom);
+        Assert.AreSame(handles.Annex, workspace.Selection.Room);
 
         model.Scope = SearchWindowViewModel.ScopeMode.AllObjects;
         model.SelectedRow = model.Rows.Single(row => ReferenceEquals(row.Target, handles.Door));
 
-        Assert.AreSame(handles.Door, editor.SelectedObject);
+        Assert.AreSame(handles.Door, workspace.Selection.Object);
 
         model.SelectedRows = [model.SelectedRow];
         model.DeleteSelectedCommand.Execute(null);
 
         Assert.IsNull(handles.Door.Room);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 
-    private static void WorkInFindTextures(Editor editor, FixtureHandles handles, FindTexturesWindowViewModel model)
+    private static void WorkInFindTextures(Workspace workspace, FixtureHandles handles, FindTexturesWindowViewModel model)
     {
         model.OnlySelectedRooms = false;
         model.SelectedSearchType = model.SearchTypes.Single(static item => item.Type == TextureSearchType.Invisible);
         model.RunSearchCommand.Execute(null);
         model.SelectedResult = model.Results.First(result => result.Room == handles.Hall);
 
-        Assert.AreSame(handles.Hall, editor.SelectedRoom);
-        Assert.AreEqual(model.SelectedResult.Position, editor.SelectedSectors.Start);
+        Assert.AreSame(handles.Hall, workspace.Selection.Room);
+        Assert.AreEqual(model.SelectedResult.Position, workspace.Selection.Sectors.Start);
     }
 
-    private static void WorkInRoomProperties(Editor editor, FixtureHandles handles, RoomPropertiesWindowViewModel model)
+    private static void WorkInRoomProperties(Workspace workspace, FixtureHandles handles, RoomPropertiesWindowViewModel model)
     {
         handles.Hall.Properties.FlagCold = true;
         handles.Annex.Properties.FlagCold = false;
-        editor.SelectRooms([handles.Hall, handles.Annex]);
+        workspace.Get<RoomNavigation>().SelectRooms([handles.Hall, handles.Annex]);
 
         foreach (RoomPropertiesWindowViewModel.PropertyRow row in model.Rows)
             row.Replace = row.Name == nameof(TombLib.LevelData.RoomProperties.FlagCold);
@@ -272,16 +260,16 @@ public sealed class OpenToolTests
         model.ApplyCommand.Execute(null);
 
         Assert.IsTrue(handles.Annex.Properties.FlagCold);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 
-    private static void WorkInReplaceObject(Editor editor, FixtureHandles handles, ReplaceObjectWindowViewModel model)
+    private static void WorkInReplaceObject(Workspace workspace, FixtureHandles handles, ReplaceObjectWindowViewModel model)
     {
         model.NewSearchCommand.Execute(null);
-        editor.SelectedObject = handles.Statue;
+        workspace.Selection.SelectObject(handles.Statue);
         model.SelectDestCommand.Execute(null);
-        editor.SelectedObject = handles.IslandStatic;
+        workspace.Selection.SelectObject(handles.IslandStatic);
         model.SelectedRoomsOnly = false;
 
         uint wanted = handles.IslandStatic.WadObjectId.TypeId;
@@ -291,42 +279,42 @@ public sealed class OpenToolTests
         model.ReplaceCommand.Execute(null);
 
         Assert.AreEqual(wanted, handles.Statue.WadObjectId.TypeId);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 
-    private static void WorkInEventSets(Editor editor, FixtureHandles handles, EventSetEditorWindowViewModel model)
+    private static void WorkInEventSets(Workspace workspace, FixtureHandles handles, EventSetEditorWindowViewModel model)
     {
-        int count = editor.Level.Settings.VolumeEventSets.Count;
+        int count = workspace.Level.Settings.VolumeEventSets.Count;
 
-        editor.SelectedObject = handles.BoxVolume;
+        workspace.Selection.SelectObject(handles.BoxVolume);
         model.NewSetCommand.Execute(null);
 
-        Assert.AreEqual(count + 1, editor.Level.Settings.VolumeEventSets.Count);
+        Assert.AreEqual(count + 1, workspace.Level.Settings.VolumeEventSets.Count);
         Assert.AreSame(model.SelectedSet, handles.BoxVolume!.EventSet);
 
         model.EnableVolume = !model.EnableVolume;
 
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
 
         model.OkCommand.Execute(null);
         SurfaceRig.Pump();
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
     }
 
-    private static void WorkInAnimatedTextures(Editor editor, AnimatedTexturesWindowViewModel model)
+    private static void WorkInAnimatedTextures(Workspace workspace, AnimatedTexturesWindowViewModel model)
     {
-        int count = editor.Level.Settings.AnimatedTextureSets.Count;
+        int count = workspace.Level.Settings.AnimatedTextureSets.Count;
 
         model.NewSetCommand.Execute(null);
 
-        Assert.AreEqual(count + 1, editor.Level.Settings.AnimatedTextureSets.Count);
+        Assert.AreEqual(count + 1, workspace.Level.Settings.AnimatedTextureSets.Count);
 
         model.OkCommand.Execute(null);
         SurfaceRig.Pump();
 
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
-        Assert.IsTrue(editor.HasUnsavedChanges);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 }

@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.Search;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Features.DockableViews.PalettePanel;
 using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.StatusBar;
+using TombEditor.Navigation;
+using TombEditor.Notifications;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Viewport;
 using TombLib.LevelData;
@@ -31,23 +33,23 @@ public sealed class ViewReactionTests
             PaletteGrid palette = rig.Window.paletteView.PaletteGridControl;
             var color = new ColorC(10, 200, 30);
 
-            _ = rig.Editor.Settings.SetAsync(UiStateSettings.PaletteTextureSamplingMode, true).Result;
-            rig.Editor.ConfigurationChange();
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.PaletteTextureSamplingMode, true).Result;
+            rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
 
             // The palette takes the colors of the level first, and the texture panel then picks the texture whose colors replace them.
             (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel();
             handles.Texture.Image.Palette.Add(color);
-            rig.Editor.Level = level;
+            rig.Workspace.Open(level);
 
             Assert.AreEqual(color, palette.Palette.Single());
-            Assert.AreEqual(palette.SelectedColorC, rig.Editor.LastUsedPaletteColor, "A new light takes the color that the palette has selected.");
+            Assert.AreEqual(palette.SelectedColorC, rig.Workspace.Picks.PaletteColor, "A new light takes the color that the palette has selected.");
 
             Level untextured = Level.CreateSimpleLevel();
-            rig.Editor.Level = untextured;
+            rig.Workspace.Open(untextured);
 
             Assert.IsTrue(untextured.Settings.Palette.Count > 1);
             CollectionAssert.AreEqual(untextured.Settings.Palette, palette.Palette);
-            Assert.AreEqual(palette.SelectedColorC, rig.Editor.LastUsedPaletteColor);
+            Assert.AreEqual(palette.SelectedColorC, rig.Workspace.Picks.PaletteColor);
         });
 
     [TestMethod]
@@ -57,19 +59,21 @@ public sealed class ViewReactionTests
             using var rig = SurfaceRig.Create();
             var shown = new List<string>();
 
-            rig.Editor.EditorEventRaised += change =>
+            rig.Workspace.Hear(change =>
             {
-                if (change is Editor.MessageEvent message)
-                    shown.Add(message.Message);
-            };
+                if (change is NotificationPostedMessage message)
+                    shown.Add(message.Text);
+                else if (change is NotificationsClearedMessage)
+                    shown.Add(string.Empty);
+            });
 
             for (int count = 1; count <= 4; count++)
             {
                 shown.Clear();
-                rig.Editor.Mode = EditorMode.Map2D;
+                rig.Workspace.Modes.SwitchMode(EditorMode.Map2D);
 
                 Assert.IsTrue(rig.Window.view2DDocument.IsActive);
-                Assert.AreEqual(Math.Min(count, 3), rig.Editor.Settings.Get(UiStateSettings.Map2DHintShownCount));
+                Assert.AreEqual(Math.Min(count, 3), rig.Workspace.Settings.Get(UiStateSettings.Map2DHintShownCount));
 
                 // The switch takes the message of the 3D view away before the map says how it is used, so the hint is what stays.
                 if (count <= 3)
@@ -77,7 +81,7 @@ public sealed class ViewReactionTests
                 else
                     Assert.IsTrue(shown.All(string.IsNullOrEmpty));
 
-                rig.Editor.Mode = EditorMode.Geometry;
+                rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
 
                 Assert.IsTrue(rig.Window.view3DDocument.IsActive);
                 Assert.AreEqual(string.Empty, shown[^1], "The hint of the map does not stay in the 3D view.");
@@ -102,15 +106,15 @@ public sealed class ViewReactionTests
 
             foreach ((SettingDescriptor<bool> shown, ObjectInstance selected, SettingDescriptor<bool> other) in kinds)
             {
-                rig.Editor.SelectedObject = selected;
+                rig.Workspace.Selection.SelectObject(selected);
                 Show(rig, other, false);
 
-                Assert.AreSame(selected, rig.Editor.SelectedObject, other.Id);
+                Assert.AreSame(selected, rig.Workspace.Selection.Object, other.Id);
                 Assert.AreSame(selected, list.SelectedItems.Single().Instance, other.Id);
 
                 Show(rig, shown, false);
 
-                Assert.IsNull(rig.Editor.SelectedObject, shown.Id);
+                Assert.IsNull(rig.Workspace.Selection.Object, shown.Id);
                 Assert.AreEqual(0, list.SelectedItems.Count, shown.Id);
 
                 Show(rig, shown, true);
@@ -127,16 +131,16 @@ public sealed class ViewReactionTests
 
             // The timeline shows the same number in both levels, so its own choice does not change, and the new level gets it all the same.
             ushort? before = timeline.SelectedSequence;
-            rig.Editor.Level = FixtureLevel.CreateLevel().Level;
+            rig.Workspace.Open(FixtureLevel.CreateLevel().Level);
 
             Assert.IsNotNull(timeline.SelectedSequence);
             Assert.AreEqual(before, timeline.SelectedSequence);
-            Assert.AreEqual(timeline.SelectedSequence, rig.Editor.SelectedFlybySequence);
+            Assert.AreEqual(timeline.SelectedSequence, rig.Workspace.Picks.FlybySequence);
 
-            rig.Editor.Level = Level.CreateSimpleLevel();
+            rig.Workspace.Open(Level.CreateSimpleLevel());
 
             Assert.IsNull(timeline.SelectedSequence);
-            Assert.IsNull(rig.Editor.SelectedFlybySequence);
+            Assert.IsNull(rig.Workspace.Picks.FlybySequence);
         });
 
     [TestMethod]
@@ -146,11 +150,11 @@ public sealed class ViewReactionTests
             using var rig = SurfaceRig.Create();
             var viewport = rig.Provider.GetRequiredService<IViewportService>();
 
-            rig.Editor.ToggleCameraPreview(true, rig.Handles.Camera);
+            rig.Workspace.Get<ICameraRequests>().ToggleCameraPreview(true, rig.Handles.Camera);
 
             Assert.AreEqual(CameraPreviewType.Static, viewport.CameraPreview);
 
-            rig.Editor.Level = FixtureLevel.CreateLevel().Level;
+            rig.Workspace.Open(FixtureLevel.CreateLevel().Level);
 
             Assert.AreEqual(CameraPreviewType.None, viewport.CameraPreview);
         });
@@ -164,10 +168,10 @@ public sealed class ViewReactionTests
 
             // Every level that closes takes services with it that listened to the editor, which leaves room among the listeners for the ones that come later.
             for (int level = 0; level < 2; level++)
-                rig.Editor.Level = FixtureLevel.CreateLevel().Level;
+                rig.Workspace.Open(FixtureLevel.CreateLevel().Level);
 
             (Level current, FixtureHandles handles) = FixtureLevel.CreateLevel();
-            rig.Editor.Level = current;
+            rig.Workspace.Open(current);
 
             var status = (StatusBarViewModel)rig.Window.statusBarView.DataContext;
             var list = (ObjectListViewModel)rig.Window.objectListView.DataContext;
@@ -176,15 +180,15 @@ public sealed class ViewReactionTests
 
             for (int count = 0; count < 6; count++)
             {
-                var tool = rig.Editor.MakeTool<SearchWindowViewModel>();
+                var tool = rig.Workspace.MakeTool<SearchWindowViewModel>();
 
                 tool.Scope = SearchWindowViewModel.ScopeMode.ObjectsInSelectedRooms;
 
-                tool.Rows.CollectionChanged += (_, _) => heard.Add($"{status.SelectedRoomText.Contains(rig.Editor.SelectedRoom.Name, StringComparison.Ordinal)} {list.Objects.All(entry => entry.Instance.Room == rig.Editor.SelectedRoom)} {list.Objects.Count}");
+                tool.Rows.CollectionChanged += (_, _) => heard.Add($"{status.SelectedRoomText.Contains(rig.Workspace.Room.Name, StringComparison.Ordinal)} {list.Objects.All(entry => entry.Instance.Room == rig.Workspace.Selection.Room)} {list.Objects.Count}");
                 tools.Add(tool);
             }
 
-            rig.Editor.SelectRoom(handles.Annex);
+            rig.Workspace.Get<RoomNavigation>().SelectRoom(handles.Annex);
 
             Assert.IsTrue(heard.Count >= tools.Count);
             Assert.AreEqual($"True True {list.Objects.Count}", string.Join('\n', heard.Distinct()), "Every tool hears of the room when the status bar and the object list show it.");
@@ -193,7 +197,7 @@ public sealed class ViewReactionTests
 
             heard.Clear();
             handles.Annex.AddObject(current, sink);
-            rig.Editor.ObjectChange(sink, ObjectChangeType.Add);
+            rig.Workspace.Document.AnnounceObjectChange(sink, ObjectChangeType.Add);
 
             Assert.IsTrue(list.Objects.Any(entry => entry.Instance == sink));
             Assert.AreEqual(tools.Count, heard.Count);
@@ -205,7 +209,7 @@ public sealed class ViewReactionTests
 
     private static void Show(SurfaceRig rig, SettingDescriptor<bool> kind, bool shown)
     {
-        _ = rig.Editor.Settings.SetAsync(kind, shown).Result;
-        rig.Editor.ConfigurationChange();
+        _ = rig.Workspace.Settings.SetAsync(kind, shown).Result;
+        rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
     }
 }

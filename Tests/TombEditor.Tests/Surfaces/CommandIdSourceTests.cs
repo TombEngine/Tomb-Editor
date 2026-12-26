@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 
 namespace TombEditor.Tests.Surfaces;

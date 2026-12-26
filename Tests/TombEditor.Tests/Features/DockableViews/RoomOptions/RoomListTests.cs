@@ -1,11 +1,13 @@
 using DarkUI.WPF.CustomControls;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.Navigation;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -25,7 +27,7 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             SearchableComboBox list = ConnectedList(rig);
-            Level level = rig.Editor.Level;
+            Level level = rig.Workspace.Level;
             Room first = level.Rooms[0] ?? throw new InvalidOperationException("The fixture has a room in the first slot.");
             int rooms = level.ExistingRooms.Count();
 
@@ -34,7 +36,7 @@ public class RoomListTests
 
             Assert.IsTrue(rooms > deleted, "The fixture has other rooms.");
 
-            rig.Editor.Service<RoomDeletion>().Delete([first]);
+            rig.Workspace.Get<RoomDeletion>().Delete([first]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0], "The slot stays empty.");
@@ -50,28 +52,28 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             SearchableComboBox list = ConnectedList(rig);
-            Level level = rig.Editor.Level;
+            Level level = rig.Workspace.Level;
             Room added = new(level, 4, 4, level.Settings.DefaultAmbientLight, "Added");
             int slot = level.AssignRoomToFree(added);
 
-            rig.Editor.RoomListChange();
-            rig.Editor.SelectRoom(level.ExistingRooms.First(room => room != level.Rooms[0] && room != added));
+            rig.Workspace.Document.AnnounceRoomListChange();
+            rig.Workspace.Get<RoomNavigation>().SelectRoom(level.ExistingRooms.First(room => room != level.Rooms[0] && room != added));
             SurfaceRig.Pump();
 
-            Room selected = rig.Editor.SelectedRoom;
+            Room selected = rig.Workspace.Room;
             var selections = new List<Room>();
 
-            rig.Editor.EditorEventRaised += obj =>
+            rig.Workspace.Hear(obj =>
             {
-                if (obj is Editor.SelectedRoomChangedEvent)
-                    selections.Add(rig.Editor.SelectedRoom);
-            };
+                if (obj is RoomSelectionChangedMessage)
+                    selections.Add(rig.Workspace.Room);
+            });
 
-            rig.Editor.Service<RoomDeletion>().Delete([added]);
+            rig.Workspace.Get<RoomDeletion>().Delete([added]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[slot]);
-            Assert.AreSame(selected, rig.Editor.SelectedRoom);
+            Assert.AreSame(selected, rig.Workspace.Selection.Room);
             Assert.AreEqual(0, selections.Count, "The first room is not selected for a moment either.");
             Assert.AreSame(selected, level.Rooms[((RoomListItem)list.SelectedItem).Slot]);
         });
@@ -87,7 +89,7 @@ public class RoomListTests
 
             foreach (TRVersion.Game version in new[] { TRVersion.Game.TRNG, TRVersion.Game.TombEngine, TRVersion.Game.TombEngine, TRVersion.Game.TR2 })
             {
-                rig.Editor.Level = Level.CreateSimpleLevel(version);
+                rig.Workspace.Open(Level.CreateSimpleLevel(version));
                 SurfaceRig.Pump();
                 AssertShowsSelectedRoom(rig, list);
             }
@@ -102,8 +104,8 @@ public class RoomListTests
             using var rig = SurfaceRig.Create();
             SearchableComboBox list = ConnectedList(rig);
 
-            rig.Editor.SelectedRoom.Name = "Renamed";
-            rig.Editor.RoomListChange();
+            rig.Workspace.Room.Name = "Renamed";
+            rig.Workspace.Document.AnnounceRoomListChange();
             SurfaceRig.Pump();
 
             AssertShowsSelectedRoom(rig, list);
@@ -118,7 +120,7 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             var view = new RoomOptionsView();
-            TestPanels.Of(rig.Editor).Attach(view);
+            TestPanels.Of(rig.Workspace).Attach(view);
 
             using (new ShownView(view, width: 340.0, height: 700.0))
             {
@@ -136,7 +138,7 @@ public class RoomListTests
                         properties.TypeStrength = 1;
                     }
 
-                    rig.Editor.Level = level;
+                    rig.Workspace.Open(level);
                     ShownView.Pump();
 
                     ComboBox[] boxes = [.. ShownView.Find<ComboBox>(view)];
@@ -163,25 +165,25 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             SearchableComboBox list = ConnectedList(rig);
-            Level level = rig.Editor.Level;
+            Level level = rig.Workspace.Level;
             Room target = new(level, 4, 4, level.Settings.DefaultAmbientLight, "Quartzvault");
             int slot = level.AssignRoomToFree(target);
 
             Assert.AreNotEqual(0, slot);
 
-            rig.Editor.RoomListChange();
+            rig.Workspace.Document.AnnounceRoomListChange();
             SurfaceRig.Pump();
 
             int rooms = level.ExistingRooms.Count();
 
             list.SearchText = "Quartzvault";
             Assert.AreEqual(1, list.Matches.Count, "Only the room that matches is listed.");
-            Assert.AreNotSame(target, rig.Editor.SelectedRoom, "The search alone selects no room.");
+            Assert.AreNotSame(target, rig.Workspace.Selection.Room, "The search alone selects no room.");
 
             list.SelectedItem = list.Matches[0];
             SurfaceRig.Pump();
 
-            Assert.AreSame(target, rig.Editor.SelectedRoom);
+            Assert.AreSame(target, rig.Workspace.Selection.Room);
             Assert.AreEqual(rooms, level.ExistingRooms.Count(), "A search makes no room.");
 
             // The numbers of the empty slots match too, but a search goes to rooms only.
@@ -203,21 +205,21 @@ public class RoomListTests
         {
             using var rig = SurfaceRig.Create();
             SearchableComboBox list = ConnectedList(rig);
-            Level level = rig.Editor.Level;
+            Level level = rig.Workspace.Level;
 
-            rig.Editor.Service<RoomDeletion>().Delete([level.Rooms[0]!]);
+            rig.Workspace.Get<RoomDeletion>().Delete([level.Rooms[0]!]);
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0]);
 
-            Room selected = rig.Editor.SelectedRoom;
+            Room selected = rig.Workspace.Room;
             var selections = new List<Room>();
 
-            rig.Editor.EditorEventRaised += obj =>
+            rig.Workspace.Hear(obj =>
             {
-                if (obj is Editor.SelectedRoomChangedEvent change)
-                    selections.Add(change.Current);
-            };
+                if (obj is RoomSelectionChangedMessage change)
+                    selections.Add(change.Current[0]);
+            });
 
             list.SearchText = "No room has this name";
             SurfaceRig.Pump();
@@ -227,7 +229,7 @@ public class RoomListTests
             SurfaceRig.Pump();
 
             Assert.IsNull(level.Rooms[0], "No room is made.");
-            Assert.AreSame(selected, rig.Editor.SelectedRoom);
+            Assert.AreSame(selected, rig.Workspace.Selection.Room);
             Assert.AreEqual(0, selections.Count);
             Assert.AreSame(selected, level.Rooms[((RoomListItem)list.SelectedItem).Slot]);
         });
@@ -237,13 +239,13 @@ public class RoomListTests
     public void AWriteOfTheListWhileItsItemsAreReplacedMakesNoRoom_AndAChoiceOfAnEmptySlotDoes()
     {
         using var headless = new NoApplicationScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        Level level = editor.Level;
+        using var workspace = Workspace.Create();
+        Level level = workspace.Level;
         Room second = new(level, 4, 4, level.Settings.DefaultAmbientLight, "Second");
 
         level.Rooms[1] = second;
 
-        var model = editor.MakePanel<RoomOptionsViewModel>(new LocalizationService());
+        var model = workspace.MakePanel<RoomOptionsViewModel>(new LocalizationService());
 
         // A list box can select the first of its new items by itself.
         model.PropertyChanged += (_, e) =>
@@ -252,16 +254,16 @@ public class RoomListTests
                 model.SelectedRoom = model.Rooms[0];
         };
 
-        editor.Service<RoomDeletion>().Delete([level.Rooms[0]!]);
+        workspace.Get<RoomDeletion>().Delete([level.Rooms[0]!]);
 
         Assert.IsNull(level.Rooms[0], "The slot stays empty.");
-        Assert.AreSame(second, editor.SelectedRoom);
+        Assert.AreSame(second, workspace.Selection.Room);
         Assert.AreEqual(1, model.SelectedRoom?.Slot);
 
         model.SelectedRoom = model.Rooms[0];
 
         Assert.IsNotNull(level.Rooms[0], "The user picked the empty slot.");
-        Assert.AreSame(level.Rooms[0], editor.SelectedRoom);
+        Assert.AreSame(level.Rooms[0], workspace.Selection.Room);
         Assert.AreEqual(0, model.SelectedRoom?.Slot);
     }
 
@@ -269,7 +271,7 @@ public class RoomListTests
     // The box shows the item at its place: with an item and no place it is empty.
     private static void AssertShowsSelectedRoom(SurfaceRig rig, SearchableComboBox list)
     {
-        Assert.AreEqual(Array.IndexOf(rig.Editor.Level.Rooms, rig.Editor.SelectedRoom), list.SelectedIndex);
+        Assert.AreEqual(Array.IndexOf(rig.Workspace.Level.Rooms, rig.Workspace.Room), list.SelectedIndex);
         Assert.AreEqual(list.Items[list.SelectedIndex], list.SelectedItem);
     }
 
@@ -280,8 +282,8 @@ public class RoomListTests
         var view = (RoomOptionsView)rig.Window.FindName("roomOptionsView");
         var list = (SearchableComboBox)view.FindName("RoomSearchComboBox");
 
-        Assert.AreEqual(rig.Editor.Level.Rooms.Length, list.Items.Count, "The list is connected to the level.");
-        Assert.AreSame(rig.Editor.SelectedRoom, rig.Editor.Level.Rooms[((RoomListItem)list.SelectedItem).Slot], "The list is connected to the selection.");
+        Assert.AreEqual(rig.Workspace.Level.Rooms.Length, list.Items.Count, "The list is connected to the level.");
+        Assert.AreSame(rig.Workspace.Selection.Room, rig.Workspace.Level.Rooms[((RoomListItem)list.SelectedItem).Slot], "The list is connected to the selection.");
 
         return list;
     }

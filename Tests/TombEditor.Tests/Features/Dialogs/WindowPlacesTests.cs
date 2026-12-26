@@ -6,7 +6,6 @@ using Nickelony.Toolkit.Dialogs.Wpf;
 using TestSupport;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Features.ColorPicker;
 using TombLib.WPF.Services;
 using TombLib.WPF.ViewModels;
 

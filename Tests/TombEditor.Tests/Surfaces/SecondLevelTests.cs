@@ -4,25 +4,24 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using TestSupport;
-using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.LevelInfo;
-using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Features.StatisticsBar;
 using TombEditor.Features.StatusBar;
+using TombEditor.Navigation;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Undo;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -46,34 +45,34 @@ public sealed class SecondLevelTests
     public void TheMapTheDepthBarAndTheGizmoEditTheLevelThatIsOpen() => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        Panel3DSettings view = Panel3DSettings.Read(editor.Settings);
-        using Panel2DMap map = editor.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
-        var bar = new DepthBar(editor.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f };
-        var gizmo = editor.MakePanel<Gizmo>(() => view);
+        Workspace workspace = rig.Workspace;
+        Panel3DSettings view = Panel3DSettings.Read(workspace.Settings);
+        using Panel2DMap map = workspace.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
+        var bar = new DepthBar(workspace.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f };
+        var gizmo = workspace.MakePanel<Gizmo>(() => view);
 
         // Each of them works on the first level, so whatever it keeps from there it keeps from now on.
-        Room first = OpenLevel(editor);
-        LightInstance firstLight = AddLight(editor);
+        Room first = OpenLevel(workspace);
+        LightInstance firstLight = AddLight(workspace);
 
         DragOnMap(map, first);
         DragInDepthBar(bar);
-        DragGizmo(gizmo, view, firstLight);
+        DragGizmo(workspace, gizmo, view, firstLight);
 
         VectorInt3 firstPosition = first.Position;
         Vector3 firstLightPosition = firstLight.Position;
-        Room second = OpenLevel(editor);
-        LightInstance light = AddLight(editor);
+        Room second = OpenLevel(workspace);
+        LightInstance light = AddLight(workspace);
         VectorInt3 start = second.Position;
         Vector3 lightStart = light.Position;
         var heard = new List<string>();
 
-        editor.EditorEventRaised += change => heard.Add(change switch
+        workspace.Hear(change => heard.Add(change switch
         {
-            Editor.RoomPositionChangedEvent moved => "room " + (moved.Room == second),
-            Editor.ObjectChangedEvent changed => "object " + (changed.Object == light),
+            RoomPositionChangedMessage moved => "room " + (moved.Room == second),
+            ObjectChangedMessage changed => "object " + (changed.Object == light),
             _ => string.Empty
-        });
+        }));
 
         DragOnMap(map, second);
         VectorInt3 onMap = second.Position;
@@ -88,14 +87,14 @@ public sealed class SecondLevelTests
         Assert.IsTrue(heardOfMap > 0, "The drag on the map announced its move.");
         Assert.IsTrue(heard.Count(static change => change == "room True") > heardOfMap, "The drag in the depth bar announced its move.");
 
-        DragGizmo(gizmo, view, light);
+        DragGizmo(workspace, gizmo, view, light);
 
         Assert.AreNotEqual(lightStart, light.Position);
         CollectionAssert.AreEqual(new[] { "object True" }, heard.Where(static change => change.StartsWith("object", StringComparison.Ordinal)).Distinct().ToArray());
 
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(lightStart, light.Position);
         Assert.AreEqual(start, second.Position);
@@ -107,10 +106,10 @@ public sealed class SecondLevelTests
     public void TheFlybyTimelineEditsTheLevelThatIsOpen() => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        _ = editor.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
-        FlybyTimelineViewModel timeline = editor.MakeFlybyTimeline();
-        Room first = OpenLevel(editor);
+        Workspace workspace = rig.Workspace;
+        _ = workspace.Settings.SetAsync(InterfaceSettings.WarnBeforeDeletingObjects, false).Result;
+        FlybyTimelineViewModel timeline = workspace.MakeFlybyTimeline();
+        Room first = OpenLevel(workspace);
 
         // The timeline works on the first level, so whatever it keeps from there it keeps from now on.
         timeline.AddSequenceCommand.Execute(null);
@@ -119,7 +118,7 @@ public sealed class SecondLevelTests
         timeline.DeleteSelectedCameras();
 
         FlybyCameraInstance left = first.Objects.OfType<FlybyCameraInstance>().Single();
-        Room second = OpenLevel(editor);
+        Room second = OpenLevel(workspace);
 
         Assert.AreEqual(0, timeline.CameraList.Count);
 
@@ -130,13 +129,13 @@ public sealed class SecondLevelTests
         FlybyCameraInstance[] added = [.. second.Objects.OfType<FlybyCameraInstance>()];
 
         Assert.AreEqual(2, added.Length);
-        Assert.AreSame(added[1], editor.SelectedObject);
-        Assert.AreEqual(timeline.SelectedSequence, editor.SelectedFlybySequence);
+        Assert.AreSame(added[1], workspace.Selection.Object);
+        Assert.AreEqual(timeline.SelectedSequence, workspace.Picks.FlybySequence);
 
         timeline.DeleteSelectedCameras();
         CollectionAssert.AreEqual(new[] { added[0] }, second.Objects.OfType<FlybyCameraInstance>().ToArray());
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
         Assert.AreEqual(2, second.Objects.OfType<FlybyCameraInstance>().Count());
 
         CollectionAssert.AreEqual(new[] { left }, first.Objects.OfType<FlybyCameraInstance>().ToArray(), "The first level is left alone.");
@@ -147,28 +146,28 @@ public sealed class SecondLevelTests
     public void TheBarsShowTheLevelThatIsOpen() => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        var status = editor.MakePanel<StatusBarViewModel>();
-        var statistics = editor.MakePanel<StatisticsBarViewModel>();
+        Workspace workspace = rig.Workspace;
+        var status = workspace.MakePanel<StatusBarViewModel>();
+        var statistics = workspace.MakePanel<StatisticsBarViewModel>();
 
         // The bars show the first level, so whatever they keep from there they keep from now on.
-        Room first = OpenLevel(editor);
+        Room first = OpenLevel(workspace);
         first.Name = "First";
-        editor.RoomPropertiesChange(first);
-        editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 2) };
+        workspace.Document.AnnounceRoomPropertiesChange(first);
+        workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 2) });
         StringAssert.Contains(status.SelectedRoomText, "First");
 
-        Room second = OpenLevel(editor);
+        Room second = OpenLevel(workspace);
         second.Name = "Second";
-        editor.RoomPropertiesChange(second);
+        workspace.Document.AnnounceRoomPropertiesChange(second);
         StringAssert.Contains(status.SelectedRoomText, "Second");
 
-        editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 3) };
+        workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 3) });
         Assert.AreEqual("Size: 4 x 3", status.SelectionSizeText);
 
         // The step of the height is offered only by the engine of the open level.
-        editor.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
-        editor.GameVersionChange();
+        workspace.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        workspace.Document.AnnounceGameVersionChange();
         Assert.IsTrue(statistics.IsStepHeightVisible);
 
         status.Cleanup();
@@ -186,7 +185,7 @@ public sealed class SecondLevelTests
 
         Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(ILevelInfoServices)) && edits.Contains(typeof(LevelInfoServices)), "The registrations are read.");
 
-        string[] keepers = [.. typeof(Editor).Assembly.GetTypes()
+        string[] keepers = [.. typeof(MainWindow).Assembly.GetTypes()
             .Where(type => !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))
             .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(field => edits.Contains(field.FieldType)))
             .Select(static type => type.FullName!)];
@@ -207,7 +206,7 @@ public sealed class SecondLevelTests
 
         Assert.IsTrue(services.Contains(typeof(ISelectionService)) && services.Contains(typeof(LevelSession)) && services.Contains(typeof(EditorUndoManager)), "The registrations are read.");
 
-        Type[] panels = [.. typeof(Editor).Assembly.GetTypes()
+        Type[] panels = [.. typeof(MainWindow).Assembly.GetTypes()
             .Where(static type => s_viewNamespaces.Any(name => type.Namespace?.StartsWith(name, StringComparison.Ordinal) == true) || type == typeof(Gizmo) || type == typeof(ObjectClipboard) || type == typeof(RoomClipboard) || typeof(WpfTextureMapView).IsAssignableFrom(type) || type == typeof(TextureMapSource) || type == typeof(EditorItemPreview))
             .Where(type => !services.Contains(type) && !type.Name.StartsWith('<'))];
 
@@ -220,23 +219,23 @@ public sealed class SecondLevelTests
         Assert.AreEqual(0, keepers.Length, "A panel lives longer than a level, so it takes the service as ICurrent and asks for it at each use: " + string.Join(", ", keepers));
     }
 
-    private static Room OpenLevel(Editor editor)
+    private static Room OpenLevel(Workspace workspace)
     {
         Level level = Level.CreateSimpleLevel();
         var room = new Room(level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
 
         level.Rooms[0] = room;
-        editor.Level = level;
-        editor.SelectRoom(room);
+        workspace.Open(level);
+        workspace.Get<RoomNavigation>().SelectRoom(room);
 
         return room;
     }
 
-    private static LightInstance AddLight(Editor editor)
+    private static LightInstance AddLight(Workspace workspace)
     {
         var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
 
-        editor.SelectedRoom.AddObject(editor.Level, light);
+        workspace.Room.AddObject(workspace.Level, light);
 
         return light;
     }
@@ -269,9 +268,9 @@ public sealed class SecondLevelTests
     }
 
     // Drags the arrow of the X axis of the light, seen from above.
-    private static void DragGizmo(Gizmo gizmo, Panel3DSettings view, LightInstance light)
+    private static void DragGizmo(Workspace workspace, Gizmo gizmo, Panel3DSettings view, LightInstance light)
     {
-        Editor.Instance.SelectedObject = light;
+        workspace.Selection.SelectObject(light);
 
         Vector3 origin = light.Position + light.Room.WorldPos;
         PickingResultGizmo arrow = gizmo.DoPicking(Down(new GizmoArrow(origin, Vector3.UnitX, view.GizmoSize, 1.0f).ShaftEnd)) ?? throw new InvalidOperationException("The gizmo has no arrow along X.");

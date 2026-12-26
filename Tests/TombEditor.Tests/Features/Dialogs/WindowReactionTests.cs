@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.Options;
 using TombEditor.Features.DockableViews.TexturePanel;
+using TombEditor.Navigation;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
@@ -68,7 +70,7 @@ public sealed class WindowReactionTests
         FixtureHandles handles = rig.Handles;
 
         // The log hears each event before the windows do, because it is there first and stays.
-        rig.Editor.EditorEventRaised += change => log.Add("event " + change.GetType().Name);
+        rig.Workspace.Hear(message => log.AddRange(MessageNames.Split(message).Select(static part => "event " + MessageNames.Of(part))));
 
         foreach ((string command, TRVersion.Game version, Func<FixtureHandles, ObjectInstance?> getObject) in s_modalWindows)
             During(() => windows.Run(command), version, getObject, command);
@@ -84,18 +86,18 @@ public sealed class WindowReactionTests
 
             // Each window gets a level of its own.
             (Level level, handles) = FixtureLevel.CreateLevel(version);
-            rig.Editor.Level = level;
-            rig.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) };
-            rig.Editor.SelectedObject = getObject(handles);
+            rig.Workspace.Open(level);
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) });
+            rig.Workspace.Selection.SelectObject(getObject(handles));
             SurfaceRig.Pump();
 
-            CommandWindows.During(open, source + " " + rig.Editor.SelectedObject?.GetType().Name, view =>
+            CommandWindows.During(open, source + " " + rig.Workspace.Selection.Object?.GetType().Name, view =>
             {
                 string name = view.GetType().Name;
 
                 Follow(log, name, view.DataContext);
 
-                foreach ((string step, Action change) in Changes(rig.Editor, handles))
+                foreach ((string step, Action change) in Changes(rig.Workspace, handles))
                 {
                     log.Begin(name + ": " + step);
                     change();
@@ -120,20 +122,20 @@ public sealed class WindowReactionTests
         {
             (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel(version);
 
-            rig.Editor.Level = level;
-            rig.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) };
-            rig.Editor.SelectedObject = getObject(handles);
+            rig.Workspace.Open(level);
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) });
+            rig.Workspace.Selection.SelectObject(getObject(handles));
             SurfaceRig.Pump();
 
-            string name = command + " " + rig.Editor.SelectedObject?.GetType().Name;
+            string name = command + " " + rig.Workspace.Selection.Object?.GetType().Name;
 
             CommandWindows.During(() => windows.Run(command), name, _ =>
             {
-                rig.Editor.Level = FixtureLevel.CreateLevel(version).Level;
+                rig.Workspace.Open(FixtureLevel.CreateLevel(version).Level);
                 SurfaceRig.Pump();
             });
 
-            if (rig.Editor.HasUnsavedChanges || rig.Editor.UndoManager.UndoPossible)
+            if (rig.Workspace.Document.HasUnsavedChanges || rig.Workspace.Undo.UndoPossible)
                 changed.Add(name);
         }
 
@@ -152,22 +154,22 @@ public sealed class WindowReactionTests
 
         foreach ((string command, Func<FixtureHandles, ObjectInstance?> getObject) in only.Length == 0 ? s_tools : [(only, static handles => handles.BoxVolume)])
         {
-            rig.Editor.SelectedObject = getObject(rig.Handles);
+            rig.Workspace.Selection.SelectObject(getObject(rig.Handles));
 
             DialogView view = windows.Open(command);
 
             Follow(log, view.GetType().Name, view.DataContext);
         }
 
-        rig.Editor.EditorEventRaised += change => log.Add("event " + change.GetType().Name);
+        rig.Workspace.Hear(message => log.AddRange(MessageNames.Split(message).Select(static part => "event " + MessageNames.Of(part))));
 
         FixtureHandles handles = rig.Handles;
 
         Run(string.Empty);
         (Level level, handles) = FixtureLevel.CreateLevel();
-        Step("a second level opens", () => rig.Editor.Level = level);
+        Step("a second level opens", () => rig.Workspace.Open(level));
         Run("the second level: ");
-        Step("a third level opens, which is almost empty", () => rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TR4));
+        Step("a third level opens, which is almost empty", () => rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4)));
 
         foreach (DialogView view in CommandWindows.OpenViews())
             Step(view.GetType().Name + " closes", () => CommandWindows.Close(view));
@@ -176,7 +178,7 @@ public sealed class WindowReactionTests
 
         void Run(string prefix)
         {
-            foreach ((string step, Action change) in Changes(rig.Editor, handles))
+            foreach ((string step, Action change) in Changes(rig.Workspace, handles))
                 Step(prefix + step, change);
         }
 
@@ -209,62 +211,62 @@ public sealed class WindowReactionTests
         return sprite;
     }
 
-    private static IEnumerable<(string Step, Action Change)> Changes(Editor editor, FixtureHandles handles)
+    private static IEnumerable<(string Step, Action Change)> Changes(Workspace workspace, FixtureHandles handles)
     {
         var added = new SinkInstance();
-        Room extra = new(editor.Level, 6, 6, editor.Level.Settings.DefaultAmbientLight, "Extra");
+        Room extra = new(workspace.Level, 6, 6, workspace.Level.Settings.DefaultAmbientLight, "Extra");
 
-        yield return ("another room is selected", () => editor.SelectRoom(handles.Annex));
-        yield return ("a second room is selected with it", () => editor.SelectRooms([handles.Annex, handles.Upper]));
-        yield return ("the first room is selected again", () => editor.SelectRoom(handles.Hall));
-        yield return ("sectors are selected", () => editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) });
-        yield return ("a static is selected", () => editor.SelectedObject = handles.Statue);
-        yield return ("a volume is selected", () => editor.SelectedObject = handles.BoxVolume);
-        yield return ("a light is selected", () => editor.SelectedObject = handles.Light);
-        yield return ("nothing is selected", () => editor.SelectedObject = null);
+        yield return ("another room is selected", () => workspace.Get<RoomNavigation>().SelectRoom(handles.Annex));
+        yield return ("a second room is selected with it", () => workspace.Get<RoomNavigation>().SelectRooms([handles.Annex, handles.Upper]));
+        yield return ("the first room is selected again", () => workspace.Get<RoomNavigation>().SelectRoom(handles.Hall));
+        yield return ("sectors are selected", () => workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) }));
+        yield return ("a static is selected", () => workspace.Selection.SelectObject(handles.Statue));
+        yield return ("a volume is selected", () => workspace.Selection.SelectObject(handles.BoxVolume));
+        yield return ("a light is selected", () => workspace.Selection.SelectObject(handles.Light));
+        yield return ("nothing is selected", () => workspace.Selection.SelectObject(null));
         yield return ("an object is added", () =>
         {
-            handles.Hall.AddObject(editor.Level, added);
-            editor.ObjectChange(added, ObjectChangeType.Add);
+            handles.Hall.AddObject(workspace.Level, added);
+            workspace.Document.AnnounceObjectChange(added, ObjectChangeType.Add);
         });
-        yield return ("an object changes", () => editor.ObjectChange(added, ObjectChangeType.Change));
+        yield return ("an object changes", () => workspace.Document.AnnounceObjectChange(added, ObjectChangeType.Change));
         yield return ("an object is removed", () =>
         {
-            handles.Hall.RemoveObject(editor.Level, added);
-            editor.ObjectChange(added, ObjectChangeType.Remove, handles.Hall);
+            handles.Hall.RemoveObject(workspace.Level, added);
+            workspace.Document.AnnounceObjectChange(added, ObjectChangeType.Remove, handles.Hall);
         });
         yield return ("a room is added", () =>
         {
-            editor.Level.Rooms[20] = extra;
-            editor.RoomListChange();
+            workspace.Level.Rooms[20] = extra;
+            workspace.Document.AnnounceRoomListChange();
         });
         yield return ("a room is removed", () =>
         {
-            editor.Level.Rooms[20] = null;
-            editor.RoomListChange();
+            workspace.Level.Rooms[20] = null;
+            workspace.Document.AnnounceRoomListChange();
         });
-        yield return ("the properties of a room change", () => editor.RoomPropertiesChange(handles.Hall));
-        yield return ("the geometry of a room changes", () => editor.RoomGeometryChange(handles.Hall));
-        yield return ("a texture of a room changes", () => editor.RoomTextureChange(handles.Hall));
-        yield return ("a texture is picked", () => editor.SelectedTexture = new TextureArea { Texture = handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16), DoubleSided = true });
+        yield return ("the properties of a room change", () => workspace.Document.AnnounceRoomPropertiesChange(handles.Hall));
+        yield return ("the geometry of a room changes", () => workspace.Document.AnnounceRoomGeometryChange(handles.Hall));
+        yield return ("a texture of a room changes", () => workspace.Document.AnnounceRoomTextureChange(handles.Hall));
+        yield return ("a texture is picked", () => workspace.Picks.SelectTexture(new TextureArea { Texture = handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16), DoubleSided = true }));
         yield return ("the settings are applied", () =>
         {
-            _ = editor.Settings.SetAsync(GeneralSettings.AllowMultipleInstances, !editor.Settings.Get(GeneralSettings.AllowMultipleInstances)).Result;
-            editor.ConfigurationChange();
+            _ = workspace.Settings.SetAsync(GeneralSettings.AllowMultipleInstances, !workspace.Settings.Get(GeneralSettings.AllowMultipleInstances)).Result;
+            workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
         });
-        yield return ("the wads are loaded again", () => editor.LoadedWadsChange(false));
-        yield return ("the sound catalogs are loaded again", () => editor.LoadedSoundsCatalogsChange(false));
-        yield return ("the textures are loaded again", () => editor.LoadedTexturesChange(null, false));
-        yield return ("the imported geometry is loaded again", () => editor.LoadedImportedGeometriesChange(false));
-        yield return ("the script is loaded again", editor.LoadedScriptsChange);
-        yield return ("the event sets change", editor.EventSetsChange);
-        yield return ("the animated textures change", editor.AnimatedTexturesChange);
-        yield return ("the engine changes", editor.GameVersionChange);
+        yield return ("the wads are loaded again", () => workspace.Document.AnnounceLoadedWadsChange(false));
+        yield return ("the sound catalogs are loaded again", () => workspace.Document.AnnounceLoadedSoundCatalogsChange(false));
+        yield return ("the textures are loaded again", () => workspace.Document.AnnounceLoadedTexturesChange(null, false));
+        yield return ("the imported geometry is loaded again", () => workspace.Document.AnnounceLoadedImportedGeometriesChange(false));
+        yield return ("the script is loaded again", workspace.Document.AnnounceLoadedScriptsChange);
+        yield return ("the event sets change", workspace.Document.AnnounceEventSetsChange);
+        yield return ("the animated textures change", workspace.Document.AnnounceAnimatedTexturesChange);
+        yield return ("the engine changes", workspace.Document.AnnounceGameVersionChange);
         yield return ("the level settings are replaced", () =>
         {
-            TombLib.LevelData.LevelSettings settings = editor.Level.Settings.Clone();
+            TombLib.LevelData.LevelSettings settings = workspace.Level.Settings.Clone();
             settings.GameEnableQuickStartFeature ^= true;
-            editor.UpdateLevelSettings(settings);
+            workspace.Document.UpdateLevelSettings(settings);
         });
     }
 }

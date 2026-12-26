@@ -61,9 +61,9 @@ public sealed class RememberedWindowTests
         void Prepare(TRVersion.Game version, Func<FixtureHandles, ObjectInstance?> getObject)
         {
             (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel(version);
-            rig.Editor.Level = level;
-            rig.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) };
-            rig.Editor.SelectedObject = getObject(handles);
+            rig.Workspace.Open(level);
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(4, 4) });
+            rig.Workspace.Selection.SelectObject(getObject(handles));
             SurfaceRig.Pump();
         }
 
@@ -77,7 +77,7 @@ public sealed class RememberedWindowTests
                 .Select(static (key, index) => (key, place: new WindowPlacement(20 + index * 5, 30 + index * 3, 1010, 640, false)))
                 .ToDictionary(static entry => entry.key, static entry => entry.place);
 
-            _ = rig.Editor.Settings.SetAsync(UiStateSettings.WindowPlacements, before).Result;
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.WindowPlacements, before).Result;
 
             show(view =>
             {
@@ -92,7 +92,7 @@ public sealed class RememberedWindowTests
             if (opened != expected)
                 faults.Add($"{name} opens at the place of \"{opened}\".");
 
-            IEnumerable<string> moved = rig.Editor.Settings.Get(UiStateSettings.WindowPlacements)
+            IEnumerable<string> moved = rig.Workspace.Settings.Get(UiStateSettings.WindowPlacements)
                 .Where(entry => (s_sizedByContent.Contains(name) ? entry.Value with { Width = 1010, Height = 640 } : entry.Value) != before.GetValueOrDefault(entry.Key))
                 .Select(static entry => $"{entry.Key} {entry.Value}");
 

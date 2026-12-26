@@ -19,16 +19,16 @@ public class LevelScriptViewTests
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = Undo.UndoTestSupport.CreateEditor();
+            using Workspace workspace = Workspace.Create();
             string file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".lua");
 
             File.WriteAllText(file, "LevelFuncs.OpenDoor = function()\nend\n\nLevelFuncs.CloseDoor = function()\nend\n\nLevelFuncs.PlaySound = function()\nend\n");
 
             try
             {
-                editor.Level.Settings.TenLuaScriptFile = file;
+                workspace.Level.Settings.TenLuaScriptFile = file;
 
-                var viewModel = new LevelScriptViewModel(editor.Service<EventSetEditorLevel>());
+                var viewModel = new LevelScriptViewModel(workspace.Get<EventSetEditorLevel>());
                 var entry = new Event { Function = viewModel.Functions[0] };
                 var view = new LevelScriptView();
 

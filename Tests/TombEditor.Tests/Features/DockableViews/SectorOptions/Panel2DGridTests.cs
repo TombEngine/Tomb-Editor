@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using TestSupport;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
+using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
@@ -18,19 +19,19 @@ public sealed class Panel2DGridTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            var editor = rig.Editor;
-            var room = new Room(editor.Level, 6, 6, System.Numerics.Vector3.One);
-            editor.Level.Rooms[Array.IndexOf(editor.Level.Rooms, null)] = room;
+            var workspace = rig.Workspace;
+            var room = new Room(workspace.Level, 6, 6, System.Numerics.Vector3.One);
+            workspace.Level.Rooms[Array.IndexOf(workspace.Level.Rooms, null)] = room;
             TriggerInstance[] triggers = [new(new RectangleInt2(0, 0, 5, 5)), new(new RectangleInt2(0, 0, 5, 5)), new(new RectangleInt2(0, 0, 5, 5))];
 
             foreach (TriggerInstance trigger in triggers)
-                room.AddObject(editor.Level, trigger);
+                room.AddObject(workspace.Level, trigger);
 
-            editor.SelectRoom(room);
-            editor.SelectedObject = null;
+            workspace.Get<RoomNavigation>().SelectRoom(room);
+            workspace.Selection.SelectObject(null);
 
             var grid = new Panel2DGrid();
-            TestPanels.Of(editor).Attach(grid);
+            TestPanels.Of(workspace).Attach(grid);
             var window = new Window { Content = grid, Width = 300, Height = 300, ShowActivated = false, WindowStyle = WindowStyle.None };
 
             window.Show();
@@ -43,7 +44,7 @@ public sealed class Panel2DGridTests
                 for (int i = 0; i < 4; i++)
                 {
                     WindowMouse.Click(grid, new Point(grid.ActualWidth / 2, grid.ActualHeight / 2), right: true);
-                    seen.Add(editor.SelectedObject);
+                    seen.Add(workspace.Selected<ObjectInstance>());
                     Assert.IsNull(Mouse.Captured, "The next click is for the grid.");
                 }
 

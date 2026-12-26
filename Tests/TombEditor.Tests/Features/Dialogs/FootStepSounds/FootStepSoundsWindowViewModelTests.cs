@@ -1,6 +1,5 @@
 using TombEditor.Features.Dialogs.FootStepSounds;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -18,10 +17,10 @@ public class FootStepSoundsWindowViewModelTests
     public void TheSoundsAssignedWhileTheWindowIsOpenAreOneStepNamedAfterTheWindow_ThatUndoesAndRedoesThemAll()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
         TextureFootStep.Type initial = texture.GetFootStepSound(0, 0);
-        var viewModel = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
+        var viewModel = workspace.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(viewModel, TextureSquares.Select(texture, 0, 0, 2, 2), TextureFootStep.Type.Grass);
 
@@ -32,15 +31,15 @@ public class FootStepSoundsWindowViewModelTests
         viewModel.OnClosed();
 
         Assert.IsFalse(string.IsNullOrEmpty(viewModel.Title));
-        Assert.AreEqual(viewModel.Title, editor.UndoManager.Bridge.NextUndoDescription);
+        Assert.AreEqual(viewModel.Title, workspace.Undo.Bridge.NextUndoDescription);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(initial, texture.GetFootStepSound(1, 1));
         Assert.AreEqual(initial, texture.GetFootStepSound(3, 3));
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "The window made one step.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "The window made one step.");
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(TextureFootStep.Type.Grass, texture.GetFootStepSound(1, 1));
         Assert.AreEqual(TextureFootStep.Type.Water, texture.GetFootStepSound(3, 3));
@@ -50,25 +49,25 @@ public class FootStepSoundsWindowViewModelTests
     public void ASecondOpeningIsAStepOfItsOwn_AndLeavesTheSquaresOfTheFirstStepAlone()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
         TextureFootStep.Type initial = texture.GetFootStepSound(0, 0);
 
-        var first = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
+        var first = workspace.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(first, TextureSquares.Select(texture, 0, 0, 1, 1), TextureFootStep.Type.Grass);
         first.OnClosed();
 
-        var second = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
+        var second = workspace.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(second, TextureSquares.Select(texture, 0, 0, 1, 1), TextureFootStep.Type.Snow);
         second.OnClosed();
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(TextureFootStep.Type.Grass, texture.GetFootStepSound(0, 0), "The second window changed copies of the squares that the first step applied.");
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(initial, texture.GetFootStepSound(0, 0));
     }
@@ -77,17 +76,17 @@ public class FootStepSoundsWindowViewModelTests
     public void ClosingTheWindowWithoutAChangeMakesNoStep()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        LevelTexture texture = TextureSquares.Add(editor);
+        using var workspace = Workspace.Create();
+        LevelTexture texture = TextureSquares.Add(workspace);
 
-        editor.MakeWindow<FootStepSoundsWindowViewModel>(texture).OnClosed();
+        workspace.MakeWindow<FootStepSoundsWindowViewModel>(texture).OnClosed();
 
-        var unchanged = editor.MakeWindow<FootStepSoundsWindowViewModel>(texture);
+        var unchanged = workspace.MakeWindow<FootStepSoundsWindowViewModel>(texture);
 
         Assign(unchanged, TextureSquares.Select(texture, 0, 0, 1, 1), texture.GetFootStepSound(0, 0));
         unchanged.OnClosed();
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     private static void Assign(FootStepSoundsWindowViewModel viewModel, TextureArea squares, TextureFootStep.Type sound)

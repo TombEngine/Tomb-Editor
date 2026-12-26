@@ -6,10 +6,12 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Documents;
 using TombEditor.Features.Toolbar;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
 using TombEditor.Tests.KeyBindings;
 using TombLib;
 using TombLib.Icons;
@@ -51,74 +53,74 @@ public class SurfaceParityTests
     [
         ("the editor as it opens", static _ => { }),
         ("a room with a sector area selected", static rig => SelectSectors(rig)),
-        ("a moveable selected", static rig => rig.Editor.SelectedObject = rig.Handles.Door),
-        ("a static selected, with the sectors still selected", static rig => rig.Editor.SelectedObject = rig.Handles.Statue),
-        ("a trigger selected, which is a sector based object", static rig => rig.Editor.SelectedObject = rig.Handles.SwitchTrigger),
-        ("a ghost block selected, which is a sector based object that is spatial", static rig => rig.Editor.SelectedObject = rig.Handles.Ghost),
-        ("a portal selected", static rig => rig.Editor.SelectedObject = rig.Handles.WallPortal),
+        ("a moveable selected", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.Door)),
+        ("a static selected, with the sectors still selected", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.Statue)),
+        ("a trigger selected, which is a sector based object", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.SwitchTrigger)),
+        ("a ghost block selected, which is a sector based object that is spatial", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.Ghost)),
+        ("a portal selected", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.WallPortal)),
         ("the portal made solid", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.SolidFaces)),
         ("the portal made traversable", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.TraversableFaces)),
         ("the portal made a mirror", static rig => ChangePortal(rig, portal => portal.Effect = PortalEffectType.ClassicMirror)),
-        ("the portal made solid by its action", static rig => PortalInteractiveCommands.SetOpacity(rig.Editor, PortalOpacity.SolidFaces)),
-        ("the portal change undone", static rig => rig.Editor.UndoManager.Undo()),
-        ("the object selection cleared", static rig => rig.Editor.SelectedObject = null),
-        ("the 2D map", static rig => rig.Editor.Mode = EditorMode.Map2D),
-        ("the 2D map with an object selected", static rig => rig.Editor.SelectedObject = rig.Handles.Statue),
-        ("the texture mode", static rig => rig.Editor.Mode = EditorMode.FaceEdit),
-        ("the lighting mode", static rig => rig.Editor.Mode = EditorMode.Lighting),
-        ("the object placement mode", static rig => rig.Editor.Mode = EditorMode.ObjectPlacement),
-        ("the geometry mode", static rig => rig.Editor.Mode = EditorMode.Geometry),
-        ("the flip room selected", static rig => rig.Editor.SelectedRooms = [rig.Handles.Flipped]),
-        ("the room that has a flip room selected", static rig => rig.Editor.SelectedRooms = [rig.Handles.Hall]),
+        ("the portal made solid by its action", static rig => rig.Workspace.Get<PortalInteractiveCommands>().SetOpacity(PortalOpacity.SolidFaces)),
+        ("the portal change undone", static rig => rig.Workspace.Undo.Undo()),
+        ("the object selection cleared", static rig => rig.Workspace.Selection.SelectObject(null)),
+        ("the 2D map", static rig => rig.Workspace.Modes.SwitchMode(EditorMode.Map2D)),
+        ("the 2D map with an object selected", static rig => rig.Workspace.Selection.SelectObject(rig.Handles.Statue)),
+        ("the texture mode", static rig => rig.Workspace.Modes.SwitchMode(EditorMode.FaceEdit)),
+        ("the lighting mode", static rig => rig.Workspace.Modes.SwitchMode(EditorMode.Lighting)),
+        ("the object placement mode", static rig => rig.Workspace.Modes.SwitchMode(EditorMode.ObjectPlacement)),
+        ("the geometry mode", static rig => rig.Workspace.Modes.SwitchMode(EditorMode.Geometry)),
+        ("the flip room selected", static rig => rig.Workspace.Selection.SelectRooms([rig.Handles.Flipped])),
+        ("the room that has a flip room selected", static rig => rig.Workspace.Selection.SelectRooms([rig.Handles.Hall])),
         ("a flip room created", static rig =>
         {
-            rig.Editor.SelectedRooms = [rig.Handles.Annex];
-            rig.Editor.Service<FlipRooms>().Make(rig.Handles.Annex, 7);
+            rig.Workspace.Selection.SelectRooms([rig.Handles.Annex]);
+            rig.Workspace.Get<FlipRooms>().Make(rig.Handles.Annex, 7);
         }),
-        ("the flip room creation undone", static rig => rig.Editor.UndoManager.Undo()),
-        ("the flip room creation redone", static rig => rig.Editor.UndoManager.Redo()),
-        ("the flip room removed", static rig => rig.Editor.Service<FlipRooms>().Delete(rig.Handles.Annex)),
+        ("the flip room creation undone", static rig => rig.Workspace.Undo.Undo()),
+        ("the flip room creation redone", static rig => rig.Workspace.Undo.Redo()),
+        ("the flip room removed", static rig => rig.Workspace.Get<FlipRooms>().Delete(rig.Handles.Annex)),
         ("objects on the clipboard", static rig => SetClipboard(rig, objects: true)),
         ("sectors on the clipboard", static rig => SetClipboard(rig, sectors: true)),
         ("rooms on the clipboard", static rig => SetClipboard(rig, rooms: true)),
         ("rooms on the clipboard, in the 2D map", static rig =>
         {
-            rig.Editor.Mode = EditorMode.Map2D;
+            rig.Workspace.Modes.SwitchMode(EditorMode.Map2D);
             SetClipboard(rig, rooms: true);
         }),
         ("an empty clipboard", static rig =>
         {
-            rig.Editor.Mode = EditorMode.Geometry;
+            rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
             SetClipboard(rig);
         }),
-        ("a step that can be undone", static rig => CommandHandler.GetCommand("FlattenFloor").Execute(new CommandArgs(null, rig.Editor.Service<LevelSession>()))),
-        ("a step that can be undone again", static rig => CommandHandler.GetCommand("FlattenCeiling").Execute(new CommandArgs(null, rig.Editor.Service<LevelSession>()))),
-        ("undo blocked by a tool that edits a copy", static rig => rig.UndoBlock = rig.Editor.UndoManager.BlockUndo("A tool is editing.")),
+        ("a step that can be undone", static rig => CommandHandler.GetCommand("FlattenFloor").Execute(new CommandArgs(null, rig.Workspace.Get<LevelSession>()))),
+        ("a step that can be undone again", static rig => CommandHandler.GetCommand("FlattenCeiling").Execute(new CommandArgs(null, rig.Workspace.Get<LevelSession>()))),
+        ("undo blocked by a tool that edits a copy", static rig => rig.UndoBlock = rig.Workspace.Undo.BlockUndo("A tool is editing.")),
         ("the block released", static rig => rig.UndoBlock?.Dispose()),
-        ("the step undone", static rig => rig.Editor.UndoManager.Undo()),
+        ("the step undone", static rig => rig.Workspace.Undo.Undo()),
         ("draw flags switched on", static rig => SetFlags(rig, true)),
         ("draw flags switched off", static rig => SetFlags(rig, false)),
         ("the toolbar rebuilt", static rig => rig.Toolbar.BuildToolbar()),
-        ("unsaved changes", static rig => rig.Editor.HasUnsavedChanges = true),
-        ("no unsaved changes", static rig => rig.Editor.HasUnsavedChanges = false),
+        ("unsaved changes", static rig => rig.Workspace.Document.MarkChanged()),
+        ("no unsaved changes", static rig => rig.Workspace.Document.MarkSaved()),
         ("no textures", static rig =>
         {
-            rig.Editor.Level.Settings.Textures.Clear();
-            rig.Editor.LoadedTexturesChange();
+            rig.Workspace.Level.Settings.Textures.Clear();
+            rig.Workspace.Document.AnnounceLoadedTexturesChange();
         }),
         ("a wad", static rig =>
         {
-            rig.Editor.Level.Settings.Wads.Add(InMemoryWad.Create(new Wad2()));
-            rig.Editor.LoadedWadsChange(false);
+            rig.Workspace.Level.Settings.Wads.Add(InMemoryWad.Create(new Wad2()));
+            rig.Workspace.Document.AnnounceLoadedWadsChange(false);
         }),
         ("a sound catalog", static rig =>
         {
-            rig.Editor.Level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog());
-            rig.Editor.LoadedSoundsCatalogsChange(false);
+            rig.Workspace.Level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog());
+            rig.Workspace.Document.AnnounceLoadedSoundCatalogsChange(false);
         }),
-        ("a bookmarked object", static rig => rig.Editor.BookmarkedObject = rig.Handles.Door),
-        ("the bookmark removed", static rig => rig.Editor.BookmarkedObject = null),
-        ("a new level", static rig => rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TR4)),
+        ("a bookmarked object", static rig => rig.Workspace.Picks.SetBookmark(rig.Handles.Door)),
+        ("the bookmark removed", static rig => rig.Workspace.Picks.SetBookmark(null)),
+        ("a new level", static rig => rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4))),
         ("a level of the second game", static rig => SetGame(rig, TRVersion.Game.TR2)),
         ("a level of the fourth game", static rig => SetGame(rig, TRVersion.Game.TR4)),
         ("a level of the extended engine of the fourth game", static rig => SetGame(rig, TRVersion.Game.TRNG)),
@@ -126,19 +128,19 @@ public class SurfaceParityTests
         ("a level of the fifth game", static rig => SetGame(rig, TRVersion.Game.TR5)),
         ("the step height controls for unsupported engines", static rig =>
         {
-            _ = rig.Editor.Settings.SetAsync(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, true).Result;
-            rig.Editor.ConfigurationChange();
+            _ = rig.Workspace.Settings.SetAsync(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, true).Result;
+            rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
         }),
         ("a level of the new engine", static rig => SetGame(rig, TRVersion.Game.TombEngine)),
-        ("a panel hidden", static rig => rig.Editor.ToggleToolWindow("RoomOptions")),
-        ("the tool palette hidden", static rig => rig.Editor.ToggleToolWindow("ToolPalette")),
+        ("a panel hidden", static rig => rig.Workspace.Get<IShellCommands>().ToggleToolWindow("RoomOptions")),
+        ("the tool palette hidden", static rig => rig.Workspace.Get<IShellCommands>().ToggleToolWindow("ToolPalette")),
         ("the statistics switched off", static rig =>
         {
-            LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
-            _ = rig.Editor.Settings.SetAsync(UiStateSettings.CurrentLayout, layout with { ShowStats = !layout.ShowStats }).Result;
-            rig.Editor.ConfigurationChange();
+            LayoutState layout = rig.Workspace.Settings.Get(UiStateSettings.CurrentLayout);
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.CurrentLayout, layout with { ShowStats = !layout.ShowStats }).Result;
+            rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
         }),
-        ("the panel shown again", static rig => rig.Editor.ToggleToolWindow("RoomOptions"))
+        ("the panel shown again", static rig => rig.Workspace.Get<IShellCommands>().ToggleToolWindow("RoomOptions"))
     ];
 
     [TestMethod]
@@ -222,7 +224,7 @@ public class SurfaceParityTests
     {
         var rig = SurfaceRig.Create();
 
-        rig.Editor.UndoManager.ClearAll();
+        rig.Workspace.Undo.ClearAll();
 
         // The keys load on the thread of the window; the shortcut texts are there once they have.
         var shortcuts = rig.Provider.GetRequiredService<ShortcutTexts>();
@@ -237,14 +239,14 @@ public class SurfaceParityTests
 
     private static void SelectSectors(SurfaceRig rig)
     {
-        rig.Editor.SelectedRooms = [rig.Handles.Hall];
-        rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
+        rig.Workspace.Selection.SelectRooms([rig.Handles.Hall]);
+        rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace });
     }
 
     private static void ChangePortal(SurfaceRig rig, Action<PortalInstance> change)
     {
         change(rig.Handles.WallPortal);
-        rig.Editor.ObjectChange(rig.Handles.WallPortal, ObjectChangeType.Change);
+        rig.Workspace.Document.AnnounceObjectChange(rig.Handles.WallPortal, ObjectChangeType.Change);
     }
 
     private static void SetClipboard(SurfaceRig rig, bool objects = false, bool sectors = false, bool rooms = false)
@@ -262,18 +264,18 @@ public class SurfaceParityTests
     private static void SetFlags(SurfaceRig rig, bool value)
     {
         foreach (SettingDescriptor<bool> flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.Flag).OfType<SettingDescriptor<bool>>())
-            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
+            _ = rig.Workspace.Settings.SetAsync(flag, value).Result;
 
         foreach (var (_, flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
+            _ = rig.Workspace.Settings.SetAsync(flag, value).Result;
 
-        rig.Editor.ConfigurationChange();
+        rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
     }
 
     private static void SetGame(SurfaceRig rig, TRVersion.Game game)
     {
-        rig.Editor.Level.Settings.GameVersion = game;
-        rig.Editor.GameVersionChange();
+        rig.Workspace.Level.Settings.GameVersion = game;
+        rig.Workspace.Document.AnnounceGameVersionChange();
     }
 
     // ----- the comparison -----
@@ -355,7 +357,7 @@ public class SurfaceParityTests
     // How the old window answered whether a panel is shown, on the same window.
     private static bool? OldPanelShown(SurfaceRig rig, string command)
     {
-        LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
+        LayoutState layout = rig.Workspace.Settings.Get(UiStateSettings.CurrentLayout);
 
         if (command == "ShowToolPalette")
         {

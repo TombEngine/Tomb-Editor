@@ -1,7 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.Transform;
@@ -18,13 +17,13 @@ public sealed class TransformWindowViewModelTests
     public void OnlyOkWithAChange_IsAStep(bool change, bool ok, bool step)
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var light = new LightInstance(LightType.Spot) { Position = new Vector3(3072.0f, 512.0f, 3072.0f) };
 
-        _ = editor.SelectedRoom.AddObject(editor.Level, light);
+        _ = workspace.Room.AddObject(workspace.Level, light);
 
         Vector3 before = light.Position;
-        var viewModel = editor.MakeWindow<TransformWindowViewModel>(light);
+        var viewModel = workspace.MakeWindow<TransformWindowViewModel>(light);
 
         if (change)
         {
@@ -38,12 +37,12 @@ public sealed class TransformWindowViewModelTests
         else
             viewModel.CancelCommand.Execute(null);
 
-        Assert.AreEqual(step, editor.UndoManager.UndoPossible);
+        Assert.AreEqual(step, workspace.Undo.UndoPossible);
 
         if (step)
         {
-            editor.UndoManager.Undo();
-            Assert.IsFalse(editor.UndoManager.UndoPossible);
+            workspace.Undo.Undo();
+            Assert.IsFalse(workspace.Undo.UndoPossible);
         }
 
         Assert.AreEqual(before, light.Position);

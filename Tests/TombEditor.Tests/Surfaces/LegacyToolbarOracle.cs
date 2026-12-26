@@ -1,9 +1,13 @@
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
+using TombEditor.Documents;
 using TombEditor.Features.Toolbar;
+using TombEditor.Modes;
+using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 using static TombLib.LevelData.TRVersion;
@@ -17,19 +21,20 @@ namespace TombEditor.Tests.Surfaces;
 /// <remarks>
 /// <para>
 /// Nothing here may be changed to follow the program. The copy differs from the original in what is not a rule: the buttons are built here from the specs of the registry, the original
-/// read <c>Editor.Instance</c> where this class has its editor, the clipboard is a seam, and the icon that the undo button shows is kept as a key, where the original set the image.
+/// heard the events of the old editor class where this class hears the messages that stand for them, the clipboard is a seam, and the icon that the undo button shows is kept as a key,
+/// where the original set the image.
 /// </para>
 /// </remarks>
 internal sealed class LegacyToolbarOracle : IDisposable
 {
-    private readonly Editor _editor;
+    private readonly Workspace _workspace;
     private readonly IClipboardQuery _clipboard;
     private readonly List<Action> _clipboardListeners = [];
     private readonly Dictionary<string, MenuItem> _drawObjectItems = [];
 
-    public LegacyToolbarOracle(Editor editor, IClipboardQuery clipboard)
+    public LegacyToolbarOracle(Workspace workspace, IClipboardQuery clipboard)
     {
-        _editor = editor;
+        _workspace = workspace;
         _clipboard = clipboard;
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
@@ -71,8 +76,8 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
     public void Dispose()
     {
-        foreach (Action detach in _detach)
-            detach();
+        foreach (IDisposable listener in _detach)
+            listener.Dispose();
 
         _detach.Clear();
     }
@@ -92,21 +97,18 @@ internal sealed class LegacyToolbarOracle : IDisposable
             MenuItem item = _drawObjectItems[command];
 
             item.IsCheckable = true;
-            item.IsChecked = _editor.Settings.Get(flag);
+            item.IsChecked = _workspace.Settings.Get(flag);
 
             // Volumes only exist in TombEngine levels.
             if (flag == ViewportSettings.ShowVolumes)
-                item.IsEnabled = _editor.Level?.IsTombEngine ?? false;
+                item.IsEnabled = _workspace.Level?.IsTombEngine ?? false;
         }
     }
 
-    private readonly List<Action> _detach = [];
+    private readonly List<IDisposable> _detach = [];
 
-    private void Subscribe(Action<IEditorEvent> handler)
-    {
-        _editor.EditorEventRaised += handler;
-        _detach.Add(() => _editor.EditorEventRaised -= handler);
-    }
+    private void Subscribe(Action<object> handler)
+        => _detach.Add(_workspace.Hear(handler));
 
     // ----- ToolbarEnableRules -----
 
@@ -125,18 +127,18 @@ internal sealed class LegacyToolbarOracle : IDisposable
             _clipboardListeners.Add(() => Apply(button, command, null));
     }
 
-    private void Apply(ButtonBase button, string command, IEditorEvent? editorEvent)
+    private void Apply(ButtonBase button, string command, object? editorEvent)
     {
-        var editor = _editor;
+        var workspace = _workspace;
 
         switch (command)
         {
-            case "Undo" when editorEvent is Editor.UndoStackChangedEvent undo:
+            case "Undo" when editorEvent is UndoStackChangedMessage undo:
                 button.IsEnabled = undo.UndoPossible;
                 UndoIconKey = undo.UndoPossible && !undo.UndoReversible ? "General/undo_irreversible" : "General/undo";
                 break;
 
-            case "Redo" when editorEvent is Editor.UndoStackChangedEvent redo:
+            case "Redo" when editorEvent is UndoStackChangedMessage redo:
                 button.IsEnabled = redo.RedoPossible;
                 break;
 
@@ -147,29 +149,29 @@ internal sealed class LegacyToolbarOracle : IDisposable
                 break;
 
             case "Copy" or "StampObject":
-                button.IsEnabled = editor.SelectedObject is ISpatial;
+                button.IsEnabled = workspace.Selection.Object is ISpatial;
                 break;
 
             case "Paste":
-                button.IsEnabled = editor.Mode != EditorMode.Map2D && _clipboard.CanPaste(roomMode: false, includeSectors: false);
+                button.IsEnabled = workspace.Modes.Mode != EditorMode.Map2D && _clipboard.CanPaste(roomMode: false, includeSectors: false);
                 break;
 
             case "ResetCamera":
-                button.IsEnabled = editor.Mode != EditorMode.Map2D;
+                button.IsEnabled = workspace.Modes.Mode != EditorMode.Map2D;
                 break;
 
             case "ToggleFlipMap":
-                button.IsEnabled = editor.SelectedRoom?.Alternated ?? false;
+                button.IsEnabled = workspace.Selection.Room?.Alternated ?? false;
                 if (button is ToggleButton flipMap)
-                    flipMap.IsChecked = editor.SelectedRoom?.AlternateBaseRoom is not null;
+                    flipMap.IsChecked = workspace.Selection.Room?.AlternateBaseRoom is not null;
                 break;
 
             case "AddBoxVolume" or "AddSphereVolume":
-                button.IsEnabled = editor.Level?.IsTombEngine ?? false;
+                button.IsEnabled = workspace.Level?.IsTombEngine ?? false;
                 break;
 
             case "AddSprite":
-                button.IsEnabled = editor.Level is { } level && level.Settings.GameVersion.Native() <= Game.TR2;
+                button.IsEnabled = workspace.Level is { } level && level.Settings.GameVersion.Native() <= Game.TR2;
                 break;
         }
     }
@@ -184,14 +186,14 @@ internal sealed class LegacyToolbarOracle : IDisposable
         ApplyConfigFlag(toggle, flag);
         Subscribe(ev =>
         {
-            if (ev is Editor.ConfigurationChangedEvent or Editor.InitEvent)
+            if (ev is SettingsAppliedMessage)
                 ApplyConfigFlag(toggle, flag);
         });
     }
 
     private void ApplyConfigFlag(ToggleButton toggle, SettingDescriptor<bool> flag)
     {
-        var value = _editor.Settings.Get(flag);
+        var value = _workspace.Settings.Get(flag);
 
         if (toggle.IsChecked != value)
             toggle.IsChecked = value;
@@ -205,14 +207,14 @@ internal sealed class LegacyToolbarOracle : IDisposable
         ApplyMode(toggle, mode);
         Subscribe(ev =>
         {
-            if (ev is Editor.ModeChangedEvent or Editor.InitEvent)
+            if (ev is ModeChangedMessage)
                 ApplyMode(toggle, mode);
         });
     }
 
     private void ApplyMode(ToggleButton toggle, EditorMode mode)
     {
-        var active = _editor.Mode == mode;
+        var active = _workspace.Modes.Mode == mode;
 
         if (toggle.IsChecked != active)
             toggle.IsChecked = active;
@@ -226,14 +228,14 @@ internal sealed class LegacyToolbarOracle : IDisposable
         ApplyPortalOpacity(toggle, opacity);
         Subscribe(ev =>
         {
-            if (ev is Editor.SelectedObjectChangedEvent or Editor.ObjectChangedEvent or Editor.InitEvent)
+            if (ev is ObjectSelectionChangedMessage or ObjectChangedMessage)
                 ApplyPortalOpacity(toggle, opacity);
         });
     }
 
     private void ApplyPortalOpacity(ToggleButton toggle, PortalOpacity opacity)
     {
-        var portal = _editor.SelectedObject as PortalInstance;
+        var portal = _workspace.Selection.Object as PortalInstance;
 
         toggle.IsEnabled = portal is not null;
 
@@ -251,17 +253,17 @@ internal sealed class LegacyToolbarOracle : IDisposable
         ApplyPortalEffect(toggle, effect);
         Subscribe(ev =>
         {
-            if (ev is Editor.SelectedObjectChangedEvent or Editor.ObjectChangedEvent or Editor.InitEvent
-                or Editor.LevelChangedEvent or Editor.GameVersionChangedEvent)
+            if (ev is ObjectSelectionChangedMessage or ObjectChangedMessage
+                or LevelOpenedMessage or GameVersionChangedMessage)
                 ApplyPortalEffect(toggle, effect);
         });
     }
 
     private void ApplyPortalEffect(ToggleButton toggle, PortalEffectType effect)
     {
-        var portal = _editor.SelectedObject as PortalInstance;
+        var portal = _workspace.Selection.Object as PortalInstance;
 
-        toggle.IsEnabled = portal is not null && (_editor.Level?.IsTombEngine ?? false);
+        toggle.IsEnabled = portal is not null && (_workspace.Level?.IsTombEngine ?? false);
 
         var active = portal is not null && portal.Effect == effect;
 

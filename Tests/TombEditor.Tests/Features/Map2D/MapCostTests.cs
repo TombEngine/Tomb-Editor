@@ -2,10 +2,11 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Media;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Map2D;
+using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
@@ -39,25 +40,25 @@ public sealed class MapCostTests
     public void AMoveOfThePointerTakesFewBytesAndDrawsTheMapOnce() => StaUiThread.Run(static () =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        var room = new Room(editor.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
-        var other = new Room(editor.Level, 6, 6, Vector3.One) { Position = new VectorInt3(30, 0, 30) };
+        Workspace workspace = rig.Workspace;
+        var room = new Room(workspace.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+        var other = new Room(workspace.Level, 6, 6, Vector3.One) { Position = new VectorInt3(30, 0, 30) };
 
-        Array.Clear(editor.Level.Rooms);
-        (editor.Level.Rooms[0], editor.Level.Rooms[1]) = (room, other);
-        editor.SelectRoom(room);
-        editor.Mode = EditorMode.Map2D;
+        Array.Clear(workspace.Level.Rooms);
+        (workspace.Level.Rooms[0], workspace.Level.Rooms[1]) = (room, other);
+        workspace.Get<RoomNavigation>().SelectRoom(room);
+        workspace.Modes.SwitchMode(EditorMode.Map2D);
 
-        using CountingMap map = editor.Attached(new CountingMap());
+        using CountingMap map = workspace.Attached(new CountingMap());
 
-        editor.GameVersionChange();
+        workspace.Document.AnnounceGameVersionChange();
 
         using var shown = new ShownView(map, width: 500.0, height: 440.0);
 
         map.ViewScale = 6.0f;
         map.ViewPosition = new Vector2(45.0f, 45.0f);
 
-        var measured = new MeasuredMap(map, editor);
+        var measured = new MeasuredMap(map, workspace);
         Point free = map.ToVisualCoord(new Vector2(36.5f, 50.5f));
         Point onRoom = map.ToVisualCoord(new Vector2(46.5f, 47.5f));
 
@@ -105,7 +106,7 @@ public sealed class MapCostTests
         }
     }
 
-    private sealed class MeasuredMap(CountingMap map, Editor editor)
+    private sealed class MeasuredMap(CountingMap map, Workspace workspace)
     {
         // The moves of a gesture go back and forth between two points. The first rounds also pay for what the runtime compiles.
         public Cost Measure(string name, bool? right, Point first, Point second, bool control = false, Func<object>? changes = null)
@@ -167,8 +168,8 @@ public sealed class MapCostTests
 
                     HoldControl(false);
 
-                    while (editor.UndoManager.UndoPossible)
-                        editor.UndoManager.Undo();
+                    while (workspace.Undo.UndoPossible)
+                        workspace.Undo.Undo();
 
                     (map.ViewPosition, map.ViewScale) = (place, scale);
                     map.UpdateLayout();

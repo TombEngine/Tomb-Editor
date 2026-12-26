@@ -3,9 +3,7 @@ using TestSupport;
 using TombEditor.Features.DockableViews.ItemPropertiesPanel;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
-using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.WPF.ViewModels;
 
@@ -19,10 +17,10 @@ public sealed class ItemPropertyUndoTests
     [TestMethod]
     public void QuickChangesOfOneProperty_AreOneStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        MoveableInstance door = AddDoor(editor);
+        using var workspace = Workspace.Create();
+        MoveableInstance door = AddDoor(workspace);
         long now = 0;
-        var undo = editor.MakePanel<ItemPropertyUndo>((Func<long>)(() => now));
+        var undo = workspace.MakePanel<ItemPropertyUndo>((Func<long>)(() => now));
 
         undo.Track(door);
 
@@ -32,14 +30,14 @@ public sealed class ItemPropertyUndoTests
         Set("Speed", "8", 900);
         Set("Speed", "9", 5000);
         Set("Delay", "1", 5100);
-        editor.UndoManager.PushObjectPropertyChanged(door);
+        workspace.Undo.PushObjectPropertyChanged(door);
         Set("Delay", "2", 5200);
 
         var values = new List<string?>();
 
-        while (editor.UndoManager.UndoPossible)
+        while (workspace.Undo.UndoPossible)
         {
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
             values.Add(door.LuaProperties.GetValue("Speed") + "/" + door.LuaProperties.GetValue("Delay"));
         }
 
@@ -56,14 +54,14 @@ public sealed class ItemPropertyUndoTests
     [TestMethod]
     public void AValueThatStaysTheSame_IsNoStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        MoveableInstance door = AddDoor(editor);
-        var undo = editor.MakePanel<ItemPropertyUndo>();
+        using var workspace = Workspace.Create();
+        MoveableInstance door = AddDoor(workspace);
+        var undo = workspace.MakePanel<ItemPropertyUndo>();
 
         undo.Track(door);
         undo.Commit("Speed");
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -72,13 +70,13 @@ public sealed class ItemPropertyUndoTests
         DarkUiTestApplication.Install(Application.Current);
         using var services = new DialogServiceScope();
         using IDisposable catalog = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
-        using var editor = UndoTestSupport.CreateEditor();
-        MoveableInstance door = AddDoor(editor);
+        using var workspace = Workspace.Create();
+        MoveableInstance door = AddDoor(workspace);
 
-        editor.SelectedObject = door;
+        workspace.Selection.SelectObject(door);
 
         var view = new ItemPropertiesView();
-        TestPanels.Of(editor).Attach(view);
+        TestPanels.Of(workspace).Attach(view);
 
         try
         {
@@ -103,13 +101,13 @@ public sealed class ItemPropertyUndoTests
             });
 
             // The steps came quickly after each other, so all of them are one.
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.IsNull(door.LuaProperties.GetValue("Speed"));
             Assert.AreEqual(5, grid.Properties.Single().IntValue);
-            Assert.IsFalse(editor.UndoManager.UndoPossible);
+            Assert.IsFalse(workspace.Undo.UndoPossible);
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
 
             Assert.AreEqual(9, grid.Properties.Single().IntValue);
         }
@@ -119,11 +117,11 @@ public sealed class ItemPropertyUndoTests
         }
     });
 
-    private static MoveableInstance AddDoor(Editor editor)
+    private static MoveableInstance AddDoor(Workspace workspace)
     {
         var door = new MoveableInstance { WadObjectId = new WadMoveableId(10) };
 
-        _ = editor.SelectedRoom.AddObject(editor.Level, door);
+        _ = workspace.Room.AddObject(workspace.Level, door);
 
         return door;
     }

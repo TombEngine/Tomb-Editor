@@ -97,7 +97,7 @@ public class LevelSettingsAgentsPageTests
             Assert.IsTrue(box.Editor.IsReadOnly);
             Assert.IsTrue(ShownView.Find<TextBlock>(box).Any(static text => text.IsVisible && text.Text.StartsWith("Save the level first.", StringComparison.Ordinal)));
             Assert.IsTrue(viewModel.Notes.TrySave());
-        }, static editor => editor.Level.Settings.LevelFilePath = null);
+        }, static workspace => workspace.Level.Settings.LevelFilePath = null);
 
     [TestMethod]
     [DataRow(true)]
@@ -145,10 +145,10 @@ public class LevelSettingsAgentsPageTests
     }
 
     private void RunSaved(Action<LevelSettingsWindow, LevelSettingsWindowViewModel> body)
-        => ShownLevelSettings.Run((view, viewModel, _) => body(view, viewModel), editor =>
+        => ShownLevelSettings.Run((view, viewModel, _) => body(view, viewModel), workspace =>
         {
             File.WriteAllText(_level, string.Empty);
-            editor.Level.Settings.LevelFilePath = _level;
+            workspace.Level.Settings.LevelFilePath = _level;
         });
 
     private static Mock<IMessageService> Answering(bool answer)

@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Features.ContextMenus;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -25,31 +23,31 @@ public class GhostBlockContextMenuTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
+            using Workspace workspace = Workspace.Create();
             var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(4, 4) };
-            editor.Level.Rooms[0].AddObject(editor.Level, ghostBlock);
+            workspace.Level.Rooms[0].AddObject(workspace.Level, ghostBlock);
 
-            AssertEnabled(editor, ghostBlock, canSet: true, canTurn: false);
+            AssertEnabled(workspace, ghostBlock, canSet: true, canTurn: false);
 
-            Click(editor, ghostBlock, "Diagonal wall");
+            Click(workspace, ghostBlock, "Diagonal wall");
             Assert.IsTrue(ghostBlock.HasWallHalf);
-            AssertEnabled(editor, ghostBlock, canSet: true, canTurn: true);
+            AssertEnabled(workspace, ghostBlock, canSet: true, canTurn: true);
 
             DiagonalSplit before = ghostBlock.Floor.DiagonalSplit;
-            Click(editor, ghostBlock, "Turn diagonal");
+            Click(workspace, ghostBlock, "Turn diagonal");
             Assert.AreNotEqual(before, ghostBlock.Floor.DiagonalSplit);
 
             ghostBlock.Sector.Type = SectorType.Wall;
-            AssertEnabled(editor, ghostBlock, canSet: false, canTurn: true);
+            AssertEnabled(workspace, ghostBlock, canSet: false, canTurn: true);
 
-            Click(editor, ghostBlock, "Remove diagonal");
+            Click(workspace, ghostBlock, "Remove diagonal");
             Assert.IsFalse(ghostBlock.HasDiagonal);
         });
     }
 
-    private static void AssertEnabled(Editor editor, GhostBlockInstance ghostBlock, bool canSet, bool canTurn)
+    private static void AssertEnabled(Workspace workspace, GhostBlockInstance ghostBlock, bool canSet, bool canTurn)
     {
-        MenuItem[] items = Open(editor, ghostBlock);
+        MenuItem[] items = Open(workspace, ghostBlock);
 
         foreach (string name in s_setItems)
             Assert.AreEqual(canSet, Item(items, name).IsEnabled, name);
@@ -58,12 +56,12 @@ public class GhostBlockContextMenuTests
             Assert.AreEqual(canTurn, Item(items, name).IsEnabled, name);
     }
 
-    private static void Click(Editor editor, GhostBlockInstance ghostBlock, string name)
-        => Item(Open(editor, ghostBlock), name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+    private static void Click(Workspace workspace, GhostBlockInstance ghostBlock, string name)
+        => Item(Open(workspace, ghostBlock), name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-    private static MenuItem[] Open(Editor editor, GhostBlockInstance ghostBlock)
+    private static MenuItem[] Open(Workspace workspace, GhostBlockInstance ghostBlock)
     {
-        ContextMenu menu = editor.MakeMenus().OfObject.Show(null!, ghostBlock, null);
+        ContextMenu menu = workspace.MakeMenus().OfObject.Show(null!, ghostBlock, null);
         menu.IsOpen = false;
 
         return [.. menu.Items.OfType<MenuItem>()];

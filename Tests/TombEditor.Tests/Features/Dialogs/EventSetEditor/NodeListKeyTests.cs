@@ -159,11 +159,11 @@ public class NodeListKeyTests
             foreach (Event setEvent in set.Events.Values)
                 setEvent.Mode = EventSetMode.NodeEditor;
 
-            rig.Editor.Level.Settings.VolumeEventSets.Clear();
-            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
-            rig.Editor.SelectedObject = null;
+            rig.Workspace.Level.Settings.VolumeEventSets.Clear();
+            rig.Workspace.Level.Settings.VolumeEventSets.Add(set);
+            rig.Workspace.Selection.SelectObject(null);
 
-            var model = rig.Editor.MakeTool<EventSetEditorWindowViewModel>(false);
+            var model = rig.Workspace.MakeTool<EventSetEditorWindowViewModel>(false);
             var content = new EventSetEditorWindow { DataContext = model };
             var window = new Window { Content = content, Width = 1100, Height = 700, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
 

@@ -1,14 +1,15 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.Toolkit.Commands;
 using System.Reflection;
-using System.Windows;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Notifications;
+using TombEditor.Statistics;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.Rendering;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Surfaces;
@@ -31,8 +32,8 @@ public class CommandStateRelayTests
             // A drag of a selection raises an event for each step; the sector commands concern all of them.
             for (int i = 0; i < 50; i++)
             {
-                rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1 + (i % 3), 1 + (i % 2)), Arrow = ArrowType.EntireFace };
-                rig.Editor.SelectedSectors = SectorSelection.None;
+                rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1 + (i % 3), 1 + (i % 2)), Arrow = ArrowType.EntireFace });
+                rig.Workspace.Selection.SelectSectors(SectorSelection.None);
             }
 
             Assert.AreEqual(0, rig.Notices.Count, "The notices wait for the end of the turn.");
@@ -55,12 +56,12 @@ public class CommandStateRelayTests
         {
             using var rig = Rig.Create();
 
-            rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace });
             Rig.Pump();
 
             Assert.AreEqual(1, rig.Notices.Count(static id => id == "SmoothFloor"));
 
-            rig.Editor.SelectedSectors = SectorSelection.None;
+            rig.Workspace.Selection.SelectSectors(SectorSelection.None);
             Rig.Pump();
 
             Assert.AreEqual(2, rig.Notices.Count(static id => id == "SmoothFloor"));
@@ -74,8 +75,8 @@ public class CommandStateRelayTests
         {
             using var rig = Rig.Create();
 
-            rig.Editor.RaiseEvent(new Editor.StatisticsChangedEvent());
-            rig.Editor.RaiseEvent(new Editor.MessageEvent { Message = "Nothing to see." });
+            rig.Workspace.Get<IMessenger>().Send(new LevelStatisticsChangedMessage(LevelStatistics.Empty, LevelStatistics.Empty));
+            rig.Workspace.Get<INotificationService>().Notify("Nothing to see.", PopupType.None);
             Rig.Pump();
 
             Assert.AreEqual(0, rig.Notices.Count, string.Join(", ", rig.Notices));
@@ -112,7 +113,7 @@ public class CommandStateRelayTests
             using var rig = Rig.Create();
 
             rig.Relay.Detach();
-            rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
+            rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace });
             Rig.Pump();
 
             Assert.AreEqual(0, rig.Notices.Count);
@@ -127,7 +128,7 @@ public class CommandStateRelayTests
             using var rig = Rig.Create();
 
             MethodInfo isRegistered = typeof(IMessengerExtensions).GetMethods().Single(static method => method.Name == nameof(IMessengerExtensions.IsRegistered) && method.GetGenericArguments().Length == 1);
-            var messenger = rig.Editor.Service<IMessenger>();
+            var messenger = rig.Workspace.Get<IMessenger>();
 
             string[] unheard = [.. rig.States.MessageTypes.Where(type => isRegistered.MakeGenericMethod(type).Invoke(null, [messenger, rig.Relay]) is not true).Select(static type => type.Name)];
 
@@ -150,18 +151,17 @@ public class CommandStateRelayTests
     // The editor over the fixture, the container of the editor and the notices that the host raised.
     private sealed class Rig : IDisposable
     {
-        private readonly Editor? _previousEditor = Editor.Instance;
         private readonly ServiceProvider _provider;
 
         private Rig()
         {
-            (Editor, _) = FixtureEditor.Create();
+            (Workspace, _) = FixtureWorkspace.Create();
 
             var services = new ServiceCollection();
 
             services.AddSingleton<IClipboardQuery>(new SurfaceRig.FakeClipboard());
-            services.AddStateOf(Editor);
-            services.AddTombEditor(() => Editor);
+            services.AddStateOf(Workspace);
+            services.AddTombEditor();
 
             _provider = services.BuildServiceProvider();
             Host = _provider.GetRequiredService<CommandHost>();
@@ -172,7 +172,7 @@ public class CommandStateRelayTests
             Host.Runner.CommandStateChanged += (_, e) => Notices.Add(e.CommandId);
         }
 
-        public Editor Editor { get; }
+        public Workspace Workspace { get; }
 
         public CommandHost Host { get; }
 
@@ -191,8 +191,7 @@ public class CommandStateRelayTests
         public void Dispose()
         {
             _provider.Dispose();
-            Editor.Dispose();
-            Editor.Instance = _previousEditor;
+            Workspace.Dispose();
         }
     }
 }

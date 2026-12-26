@@ -1,9 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Dialogs;
 using System.IO;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
@@ -11,11 +9,8 @@ using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Toolbar;
-using TombEditor.Notifications;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
@@ -27,7 +22,7 @@ namespace TombEditor.Tests.Surfaces;
 
 /// <summary>
 /// The real main window of the editor over a fixture level, built without a graphics device and never shown, with the container of the editor behind it, a clipboard that a test sets, and
-/// the old rules of the menu and the toolbar (<see cref="LegacyMenuStateOracle"/>, <see cref="LegacyToolbarOracle"/>) listening to the same editor.
+/// the old rules of the menu and the toolbar (<see cref="LegacyMenuStateOracle"/>, <see cref="LegacyToolbarOracle"/>) listening to the same messages.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,7 +36,6 @@ namespace TombEditor.Tests.Surfaces;
 internal sealed class SurfaceRig : IDisposable
 {
     private readonly IServiceProvider? _previousProvider = ServiceLocator.Current;
-    private readonly Editor? _previousEditor = Editor.Instance;
     private static QueuedSynchronizationContext? s_context;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
@@ -64,15 +58,15 @@ internal sealed class SurfaceRig : IDisposable
         services.AddSingleton(new Mock<IDialogService>().Object);
         services.AddSingleton(new Mock<IColorPickerService>().Object);
         services.AddSingleton<IClipboardQuery>(Clipboard);
-        services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
+        services.AddTombEditor(keyBindingsFile: Path.Combine(_folder, "TombEditorKeyBindings.json"));
         configure?.Invoke(services);
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
 
-        // The editor, the window and the 3D view share the level session host, the messenger, the notifications and the mode service of the container, as in the program, so a
-        // view that reads the session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
-        Editor = new Editor(Context, settings, level, EditorServices.From(Provider)) { HasUnsavedChanges = false };
+        // The window and the 3D view share the services of the container with the test, as in the program.
+        Workspace = new Workspace(Provider, level, Context);
+        Workspace.Document.MarkSaved();
 
         Window = ActivatorUtilities.CreateInstance<MainWindow>(Provider, false);
 
@@ -85,21 +79,18 @@ internal sealed class SurfaceRig : IDisposable
         EditorToolbarView toolbar = Window.editorAreaHost.Children.OfType<EditorToolbarView>().Single();
 
         // Every button of the registry, so the walk covers all of them.
-        _ = Editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, [.. ToolbarButtonRegistry.AllTokens]).Result;
+        _ = Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, [.. ToolbarButtonRegistry.AllTokens]).Result;
         toolbar.BuildToolbar();
         Toolbar = toolbar;
 
         Menu = [.. Window.mainMenu.Items.OfType<MenuItem>().SelectMany(static top => Flatten(top, [top.Header?.ToString() ?? string.Empty]))];
 
-        MenuOracle = new LegacyMenuStateOracle(Editor, Clipboard, Menu.Select(static entry => entry.Command).Distinct());
-        ToolbarOracle = new LegacyToolbarOracle(Editor, Clipboard);
+        MenuOracle = new LegacyMenuStateOracle(Workspace, Clipboard, Menu.Select(static entry => entry.Command).Distinct());
+        ToolbarOracle = new LegacyToolbarOracle(Workspace, Clipboard);
     }
 
-    /// <summary>Gets the editor.</summary>
-    public Editor Editor { get; }
-
-    /// <summary>Gets the services of the level.</summary>
-    public Workspace Workspace => Editor;
+    /// <summary>Gets the services of the open level.</summary>
+    public Workspace Workspace { get; }
 
     /// <summary>Gets the context of the editor, whose posted callbacks run when the test pumps.</summary>
     public QueuedSynchronizationContext Context { get; }
@@ -151,6 +142,20 @@ internal sealed class SurfaceRig : IDisposable
         Dispatcher.PushFrame(frame);
     }
 
+    /// <summary>
+    /// Runs everything that the dispatcher has queued, as a program that is left alone does. <see cref="Pump"/> leaves what waits for an idle program, such as the first view of the node editor, and
+    /// that holds its window until it runs.
+    /// </summary>
+    public static void PumpUntilIdle()
+    {
+        Pump();
+
+        var frame = new DispatcherFrame();
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
     public void Dispose()
     {
         s_context = null;
@@ -160,15 +165,13 @@ internal sealed class SurfaceRig : IDisposable
         // The window is never closed, and a picture of its map that still waits would ask for the level.
         Window.panel2DMap.Dispose();
 
-        Editor.Dispose();
+        Workspace.Dispose();
         Provider.Dispose();
 
         if (_previousProvider is not null)
             ServiceLocator.Configure(_previousProvider);
         else
             typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, null); // Configure takes no null, and a later test must not find the disposed container.
-
-        Editor.Instance = _previousEditor;
 
         if (Directory.Exists(_folder))
             Directory.Delete(_folder, true);

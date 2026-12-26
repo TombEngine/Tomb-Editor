@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
@@ -19,7 +20,7 @@ public class RoomTagsInputTests
             Room room = rig.Handles.Hall;
             string before = Tags(room);
 
-            rig.Editor.UndoManager.ClearAll();
+            rig.Workspace.Undo.ClearAll();
 
             foreach (string text in new[] { "m", "main", "main ", "main c", "main cave" })
             {
@@ -30,12 +31,12 @@ public class RoomTagsInputTests
                 Assert.AreEqual(text.Trim(), Tags(room));
             }
 
-            rig.Editor.UndoManager.Undo();
+            rig.Workspace.Undo.Undo();
             ShownView.Pump();
 
             Assert.AreEqual(before, Tags(room));
             Assert.AreEqual(before, input.Text);
-            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible, "One step.");
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible, "One step.");
         });
 
     [TestMethod]
@@ -43,7 +44,7 @@ public class RoomTagsInputTests
         => Run((rig, view, input) =>
         {
             input.Text = "main cave";
-            rig.Editor.SelectedRoom = rig.Handles.Annex;
+            rig.Workspace.Selection.SelectRooms([rig.Handles.Annex]);
             SurfaceRig.Pump();
             ShownView.Pump();
 
@@ -60,18 +61,18 @@ public class RoomTagsInputTests
 
             // A level of an older version can have capitals in its tags.
             room.Properties.Tags = ["Main", "CAVE"];
-            rig.Editor.RoomPropertiesChange(room);
+            rig.Workspace.Document.AnnounceRoomPropertiesChange(room);
             ShownView.Pump();
-            rig.Editor.UndoManager.ClearAll();
-            rig.Editor.HasUnsavedChanges = false;
+            rig.Workspace.Undo.ClearAll();
+            rig.Workspace.Document.MarkSaved();
 
             ShownView.Focus(input);
             ShownView.Focus(ShownView.Find<CheckBox>(view).First(static box => box is { IsVisible: true, IsEnabled: true }));
 
             Assert.AreEqual("Main CAVE", Tags(room));
             Assert.AreEqual("Main CAVE", input.Text);
-            Assert.IsFalse(rig.Editor.UndoManager.UndoPossible);
-            Assert.IsFalse(rig.Editor.HasUnsavedChanges);
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
         });
 
     [TestMethod]
@@ -79,7 +80,7 @@ public class RoomTagsInputTests
         => Run((rig, view, input) =>
         {
             rig.Handles.Annex.Properties.Tags = ["cavern", "cavity"];
-            rig.Editor.RoomListChange();
+            rig.Workspace.Document.AnnounceRoomListChange();
             SurfaceRig.Pump();
 
             input.Text = "main cav";
@@ -100,10 +101,10 @@ public class RoomTagsInputTests
         {
             using var rig = SurfaceRig.Create();
 
-            rig.Editor.SelectedRoom = rig.Handles.Hall;
+            rig.Workspace.Selection.SelectRooms([rig.Handles.Hall]);
 
             var view = new RoomOptionsView();
-            TestPanels.Of(rig.Editor).Attach(view);
+            TestPanels.Of(rig.Workspace).Attach(view);
 
             using (new ShownView(view, width: 340.0, height: 700.0))
             {

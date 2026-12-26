@@ -2,7 +2,9 @@ using System.Numerics;
 using System.Windows;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
+using TombEditor.Documents;
 using TombEditor.Features.Map2D;
+using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
@@ -19,10 +21,10 @@ public sealed class Panel2DMapRoomMoveTests
     public void OnlyTheWayThatTheRoomsWent_IsUndone() => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        var room = new Room(editor.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+        Workspace workspace = rig.Workspace;
+        var room = new Room(workspace.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
 
-        using Panel2DMap map = CreateMap(editor, room);
+        using Panel2DMap map = CreateMap(workspace, room);
 
         // A copy is dragged once the way is longer than the scale, and none is here.
         map.ViewScale = 12.0f;
@@ -35,7 +37,7 @@ public sealed class Panel2DMapRoomMoveTests
         map.EndRoomMove();
 
         Assert.AreEqual(new VectorInt3(43, 0, 44), room.Position);
-        Assert.IsFalse(editor.UndoManager.UndoPossible, "No room moved.");
+        Assert.IsFalse(workspace.Undo.UndoPossible, "No room moved.");
 
         // A drag that moves the room by three, with Ctrl held for the last sector.
         map.BeginRoomMove(room, start);
@@ -46,12 +48,12 @@ public sealed class Panel2DMapRoomMoveTests
 
         Assert.AreEqual(new VectorInt3(46, 0, 44), room.Position);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(new VectorInt3(43, 0, 44), room.Position);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Redo();
+        workspace.Undo.Redo();
 
         Assert.AreEqual(new VectorInt3(46, 0, 44), room.Position);
     });
@@ -64,14 +66,14 @@ public sealed class Panel2DMapRoomMoveTests
     public void ACopyOfARoomLandsAsFarFromItAsThePointerWent(float scale, int steps) => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        var room = new Room(editor.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+        Workspace workspace = rig.Workspace;
+        var room = new Room(workspace.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
 
-        using Panel2DMap map = CreateMap(editor, room);
+        using Panel2DMap map = CreateMap(workspace, room);
 
         map.ViewScale = scale;
 
-        AssertCopyFollows(map, editor, room, [room], new Vector2(20.0f, 10.0f), steps);
+        AssertCopyFollows(map, workspace, room, [room], new Vector2(20.0f, 10.0f), steps);
         Assert.AreEqual(new VectorInt3(43, 0, 44), room.Position);
     });
 
@@ -79,13 +81,13 @@ public sealed class Panel2DMapRoomMoveTests
     public void ACopyOfSeveralRoomsLandsAsFarFromThemAsThePointerWent_AlsoAfterTheyWereMoved() => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
-        Editor editor = rig.Editor;
-        var first = new Room(editor.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
-        var second = new Room(editor.Level, 6, 6, Vector3.One) { Position = new VectorInt3(20, 0, 30) };
+        Workspace workspace = rig.Workspace;
+        var first = new Room(workspace.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+        var second = new Room(workspace.Level, 6, 6, Vector3.One) { Position = new VectorInt3(20, 0, 30) };
 
-        using Panel2DMap map = CreateMap(editor, first, second);
+        using Panel2DMap map = CreateMap(workspace, first, second);
 
-        editor.SelectedRooms = [first, second];
+        workspace.Selection.SelectRooms([first, second]);
 
         // The rooms go by three sectors before Ctrl is pressed.
         var start = new Vector2(46.5f, 47.5f);
@@ -93,12 +95,12 @@ public sealed class Panel2DMapRoomMoveTests
         map.BeginRoomMove(first, start);
         map.MoveRooms(map.ToVisualCoord(start + new Vector2(3.0f, 0.0f)), copyMode: false);
 
-        AssertCopyFollows(map, editor, first, [first, second], new Vector2(-12.0f, 9.0f), 10, start + new Vector2(3.0f, 0.0f));
+        AssertCopyFollows(map, workspace, first, [first, second], new Vector2(-12.0f, 9.0f), 10, start + new Vector2(3.0f, 0.0f));
         Assert.AreEqual(new VectorInt3(46, 0, 44), first.Position);
     });
 
     // Drags a copy of the rooms with the pointer, drops it at the end of the way and looks where the copies are.
-    private static void AssertCopyFollows(Panel2DMap map, Editor editor, Room grabbed, IReadOnlyList<Room> rooms, Vector2 way, int steps, Vector2? pressed = null)
+    private static void AssertCopyFollows(Panel2DMap map, Workspace workspace, Room grabbed, IReadOnlyList<Room> rooms, Vector2 way, int steps, Vector2? pressed = null)
     {
         Vector2 start = pressed ?? new Vector2(46.5f, 47.5f);
         RoomClipboardData? copy = null;
@@ -114,25 +116,25 @@ public sealed class Panel2DMapRoomMoveTests
         Assert.IsNotNull(copy, "The way is long enough for a copy.");
 
         // As the map does with a drop (GetDragDropOffset).
-        editor.Service<LevelClipboard>().AddRooms(copy, VectorInt2.FromRounded(start + way - copy.DropPosition));
+        workspace.Get<LevelClipboard>().AddRooms(copy, VectorInt2.FromRounded(start + way - copy.DropPosition));
 
         VectorInt3[] expected = [.. rooms.Select(room => room.Position + new VectorInt3((int)way.X, 0, (int)way.Y))];
 
-        CollectionAssert.AreEquivalent(expected, editor.SelectedRooms.Select(static room => room.Position).ToArray());
+        CollectionAssert.AreEquivalent(expected, workspace.Selection.Rooms.Select(static room => room.Position).ToArray());
     }
 
-    private static Panel2DMap CreateMap(Editor editor, params Room[] rooms)
+    private static Panel2DMap CreateMap(Workspace workspace, params Room[] rooms)
     {
-        Array.Clear(editor.Level.Rooms);
+        Array.Clear(workspace.Level.Rooms);
 
         for (int slot = 0; slot < rooms.Length; slot++)
-            editor.Level.Rooms[slot] = rooms[slot];
+            workspace.Level.Rooms[slot] = rooms[slot];
 
-        editor.SelectRoom(rooms[0]);
+        workspace.Get<RoomNavigation>().SelectRoom(rooms[0]);
 
-        var map = editor.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
+        var map = workspace.Attached(new Panel2DMap { Width = 480.0, Height = 400.0 });
 
-        editor.GameVersionChange();
+        workspace.Document.AnnounceGameVersionChange();
         map.Measure(new Size(480.0, 400.0));
         map.Arrange(new Rect(0.0, 0.0, 480.0, 400.0));
         map.UpdateLayout();

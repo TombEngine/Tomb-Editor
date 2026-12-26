@@ -1,7 +1,6 @@
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.EventSetEditor;
@@ -64,22 +63,22 @@ public class EventSetOrderTests
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = CreateEditor("", "", "");
-            var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+            using Workspace workspace = CreateWorkspace("", "", "");
+            var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
             viewModel.MoveNode(viewModel.TreeRoots[2], viewModel.TreeRoots[0], SetDropPlace.Before);
             Accept(viewModel);
 
-            Assert.AreEqual("C,A,B", Order(editor));
+            Assert.AreEqual("C,A,B", Order(workspace));
 
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
-            Assert.AreEqual("A,B,C", Order(editor));
-            Assert.IsFalse(editor.UndoManager.UndoPossible, "One step.");
+            Assert.AreEqual("A,B,C", Order(workspace));
+            Assert.IsFalse(workspace.Undo.UndoPossible, "One step.");
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
 
-            Assert.AreEqual("C,A,B", Order(editor));
+            Assert.AreEqual("C,A,B", Order(workspace));
         });
 
     [TestMethod]
@@ -88,12 +87,12 @@ public class EventSetOrderTests
         {
             // The list shows the sets of one folder together, although another set is between them in the level.
             using var scope = new DialogServiceScope();
-            using Editor editor = CreateEditor("Folder", "", "Folder");
+            using Workspace workspace = CreateWorkspace("Folder", "", "Folder");
 
-            Accept(editor.MakeTool<EventSetEditorWindowViewModel>(false));
+            Accept(workspace.MakeTool<EventSetEditorWindowViewModel>(false));
 
-            Assert.IsFalse(editor.UndoManager.UndoPossible);
-            Assert.AreEqual("A,B,C", Order(editor));
+            Assert.IsFalse(workspace.Undo.UndoPossible);
+            Assert.AreEqual("A,B,C", Order(workspace));
         });
 
     private static void Accept(EventSetEditorWindowViewModel viewModel)
@@ -102,37 +101,37 @@ public class EventSetOrderTests
         viewModel.OnWindowClosed();
     }
 
-    private static string Order(Editor editor)
-        => string.Join(",", editor.Level.Settings.VolumeEventSets.Select(static set => set.Name));
+    private static string Order(Workspace workspace)
+        => string.Join(",", workspace.Level.Settings.VolumeEventSets.Select(static set => set.Name));
 
     // The sets A, B and C with a folder each.
-    private static Editor CreateEditor(params string[] folders)
+    private static Workspace CreateWorkspace(params string[] folders)
     {
-        Editor editor = UndoTestSupport.CreateEditor();
+        Workspace workspace = Workspace.Create();
 
         for (int index = 0; index < folders.Length; index++)
-            editor.Level.Settings.VolumeEventSets.Add(new VolumeEventSet { Name = ((char)('A' + index)).ToString(), Folder = folders[index] });
+            workspace.Level.Settings.VolumeEventSets.Add(new VolumeEventSet { Name = ((char)('A' + index)).ToString(), Folder = folders[index] });
 
-        return editor;
+        return workspace;
     }
 
     private static void Run(Action<EventSetEditorWindowViewModel, Func<string>> body, string folderOfLast = "")
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
-            List<EventSet> sets = editor.Level.Settings.VolumeEventSets;
+            using Workspace workspace = Workspace.Create();
+            List<EventSet> sets = workspace.Level.Settings.VolumeEventSets;
 
             foreach (string name in new[] { "A", "B", "C" })
                 sets.Add(new VolumeEventSet { Name = name });
 
             sets[^1].Folder = folderOfLast;
 
-            var viewModel = editor.MakeTool<EventSetEditorWindowViewModel>(false);
+            var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(false);
 
             try
             {
-                body(viewModel, () => string.Join(",", editor.Level.Settings.VolumeEventSets.Select(static set => set.Name)));
+                body(viewModel, () => string.Join(",", workspace.Level.Settings.VolumeEventSets.Select(static set => set.Name)));
             }
             finally
             {

@@ -19,7 +19,7 @@ public class ChooseRoomWindowTests
         {
             using var rig = SurfaceRig.Create();
             using var scope = new DialogServiceScope();
-            var viewModel = new ChooseRoomWindowViewModel("Pick", rig.Editor.Level.ExistingRooms);
+            var viewModel = new ChooseRoomWindowViewModel("Pick", rig.Workspace.Level.ExistingRooms);
 
             viewModel.SelectedRoom = viewModel.Rooms[0];
 

@@ -5,7 +5,6 @@ using TestSupport;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
@@ -16,17 +15,17 @@ internal static class ShownLevelSettings
     /// <summary>Opens the window on an STA thread, runs the test and closes the window. The answer to every question is yes.</summary>
     /// <param name="body">The test.</param>
     /// <param name="prepare">Changes the level before the window opens.</param>
-    public static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel, Editor> body, Action<Editor>? prepare = null)
+    public static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel, Workspace> body, Action<Workspace>? prepare = null)
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = UndoTestSupport.CreateEditor();
+            using Workspace workspace = Workspace.Create();
 
             Mock.Get(scope.Messages).SetReturnsDefault(true);
-            prepare?.Invoke(editor);
+            prepare?.Invoke(workspace);
 
             using ServiceProvider provider = new ServiceCollection().AddDialogHost(EditorDialogCatalog.Register).BuildServiceProvider();
-            var viewModel = editor.MakeWindow<LevelSettingsWindowViewModel>();
+            var viewModel = workspace.MakeWindow<LevelSettingsWindowViewModel>();
 
             provider.GetRequiredService<DialogHost>().ShowTool(viewModel);
             ShownView.Pump();
@@ -35,7 +34,7 @@ internal static class ShownLevelSettings
 
             try
             {
-                body(view, viewModel, editor);
+                body(view, viewModel, workspace);
             }
             finally
             {

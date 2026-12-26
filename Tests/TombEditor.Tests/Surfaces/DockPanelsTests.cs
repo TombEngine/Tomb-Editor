@@ -18,9 +18,9 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Navigation;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -44,7 +44,7 @@ public sealed class DockPanelsTests
 
         for (int level = 1; level <= 3; level++)
         {
-            FixtureHandles handles = OpenLevel(rig.Editor);
+            FixtureHandles handles = OpenLevel(rig.Workspace);
 
             faults.AddRange(WorkInEveryPanel(rig, handles).Select(fault => $"level {level}: {fault}"));
         }
@@ -89,14 +89,14 @@ public sealed class DockPanelsTests
             SurfaceRig.Pump();
         }
 
-        string[] faults = [.. WorkInEveryPanel(rig, OpenLevel(rig.Editor))];
+        string[] faults = [.. WorkInEveryPanel(rig, OpenLevel(rig.Workspace))];
 
         Assert.AreEqual(0, faults.Length, "After the moves: " + string.Join(Environment.NewLine, faults));
 
         Invoke(window, "SwitchLayout", 0);
         SurfaceRig.Pump();
 
-        faults = [.. WorkInEveryPanel(rig, OpenLevel(rig.Editor))];
+        faults = [.. WorkInEveryPanel(rig, OpenLevel(rig.Workspace))];
 
         Assert.AreEqual(0, faults.Length, "After the layout: " + string.Join(Environment.NewLine, faults));
         CollectionAssert.AreEquivalent(views, Panels(window).Select(View).Where(views.Contains).ToArray(), "The layout holds the panels that the window made.");
@@ -122,8 +122,8 @@ public sealed class DockPanelsTests
         DarkUiTestApplication.Install(Application.Current);
         using IDisposable catalog = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        FrameworkElement? view = panel == "no panel" ? null : MakePanel(editor, panel);
+        using var workspace = Workspace.Create();
+        FrameworkElement? view = panel == "no panel" ? null : MakePanel(workspace, panel);
 
         // The controls of a panel make their rows only in a window.
         var window = new Window { Content = view, Width = 400, Height = 600, Left = -10000, ShowActivated = false, ShowInTaskbar = false };
@@ -132,9 +132,9 @@ public sealed class DockPanelsTests
 
         try
         {
-            WeakReference closed = UseLevel(editor, view);
+            WeakReference closed = UseLevel(workspace, view);
 
-            ShowAnotherLevel(editor);
+            ShowAnotherLevel(workspace);
 
             for (int pass = 0; pass < 10 && closed.IsAlive; pass++)
             {
@@ -156,44 +156,44 @@ public sealed class DockPanelsTests
     });
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference UseLevel(Editor editor, FrameworkElement? view)
+    private static WeakReference UseLevel(Workspace workspace, FrameworkElement? view)
     {
-        FixtureHandles handles = OpenLevel(editor);
+        FixtureHandles handles = OpenLevel(workspace);
 
         if (view is ItemPropertiesView properties)
         {
-            editor.SelectedObject = handles.Door;
+            workspace.Selection.SelectObject(handles.Door);
             properties.propertyGrid.ViewModel!.Properties.Single().IntValue = 7;
         }
 
         foreach (ObjectInstance instance in new ObjectInstance[] { handles.Door, handles.Light, handles.SwitchTrigger, handles.WallPortal })
         {
-            editor.SelectedObject = instance;
-            editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(handles.SwitchTrigger.Area) };
+            workspace.Selection.SelectObject(instance);
+            workspace.Selection.SelectSectors(new SectorSelection { Region = new SectorRegion(handles.SwitchTrigger.Area) });
             SurfaceRig.Pump();
         }
 
-        editor.SelectRoom(handles.Annex);
+        workspace.Get<RoomNavigation>().SelectRoom(handles.Annex);
         SurfaceRig.Pump();
 
-        return new WeakReference(editor.Level);
+        return new WeakReference(workspace.Level);
     }
 
     // The controls of the panel show other objects then, and let go of the ones before.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void ShowAnotherLevel(Editor editor)
+    private static void ShowAnotherLevel(Workspace workspace)
     {
-        FixtureHandles handles = OpenLevel(editor);
+        FixtureHandles handles = OpenLevel(workspace);
 
-        editor.SelectedObject = handles.Door;
+        workspace.Selection.SelectObject(handles.Door);
         SurfaceRig.Pump();
-        editor.SelectedObject = null;
+        workspace.Selection.SelectObject(null);
         SurfaceRig.Pump();
     }
 
-    private static FrameworkElement MakePanel(Editor editor, string panel)
+    private static FrameworkElement MakePanel(Workspace workspace, string panel)
     {
-        DockPanels panels = TestPanels.Of(editor);
+        DockPanels panels = TestPanels.Of(workspace);
 
         return panel switch
         {
@@ -221,7 +221,7 @@ public sealed class DockPanelsTests
     }
 
     // Every level has objects of its own, so what a panel does to the level before is no change of this one.
-    private static FixtureHandles OpenLevel(Editor editor)
+    private static FixtureHandles OpenLevel(Workspace workspace)
     {
         (Level level, FixtureHandles handles) = FixtureLevel.CreateLevel();
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
@@ -232,8 +232,8 @@ public sealed class DockPanelsTests
         level.Settings.Wads.Add(InMemoryWad.Create(wad));
         level.Settings.Palette = [new ColorC(1, 2, 3)];
         LoadModel(level.Settings, handles.Imported!.Model);
-        editor.Level = level;
-        editor.SelectRoom(handles.Hall);
+        workspace.Open(level);
+        workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
 
         return handles;
     }
@@ -264,13 +264,13 @@ public sealed class DockPanelsTests
     // Changes something through each panel and says where the open level did not get it.
     private static List<string> WorkInEveryPanel(SurfaceRig rig, FixtureHandles handles)
     {
-        Editor editor = rig.Editor;
+        Workspace workspace = rig.Workspace;
         MainWindow window = rig.Window;
         var faults = new List<string>();
 
         Check("sector options, the target of the diagonals", () =>
         {
-            editor.SelectedObject = handles.Ghost;
+            workspace.Selection.SelectObject(handles.Ghost);
             var panel = (SectorOptionsViewModel)window.sectorOptionsView.DataContext;
             panel.UpdateGhostBlockTargetCommand.Execute(null);
 
@@ -280,19 +280,19 @@ public sealed class DockPanelsTests
         Check("sector options, the grid", () =>
         {
             Panel2DGrid grid = window.sectorOptionsView.Panel2DGridControl;
-            editor.SelectedSectors = SectorSelection.None;
-            editor.SelectedObject = null;
+            workspace.Selection.SelectSectors(SectorSelection.None);
+            workspace.Selection.SelectObject(null);
             LayOut(grid, 300, 300);
             Invoke(grid, "HandleMouseDown", new Point(grid.ActualWidth / 2, grid.ActualHeight / 2), false);
 
-            return grid.Room == handles.Hall && editor.SelectedSectors.Valid;
+            return grid.Room == handles.Hall && workspace.Selection.Sectors.Valid;
         });
 
         Check("rooms", () =>
         {
             ((RoomsViewModel)window.roomsView.DataContext).SelectedRoom = handles.Annex;
-            bool isSelected = editor.SelectedRoom == handles.Annex;
-            editor.SelectRoom(handles.Hall);
+            bool isSelected = workspace.Selection.Room == handles.Annex;
+            workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
 
             return isSelected;
         });
@@ -303,7 +303,7 @@ public sealed class DockPanelsTests
             bool before = handles.Hall.Properties.FlagDamage;
             panel.Damage = !before;
 
-            return handles.Hall.Properties.FlagDamage == !before && editor.UndoManager.UndoPossible;
+            return handles.Hall.Properties.FlagDamage == !before && workspace.Undo.UndoPossible;
         });
 
         Check("item browser", () =>
@@ -312,7 +312,7 @@ public sealed class DockPanelsTests
             ItemBrowserEntry other = panel.Items.First(item => item != panel.SelectedItem);
             panel.SelectedItem = other;
 
-            return editor.ChosenItems.Single() == other.WadObject && editor.Level.Settings.Wads.Any(wad => wad.Wad.Statics.Values.Contains(other.WadObject));
+            return workspace.Picks.ChosenItems.Single() == other.WadObject && workspace.Level.Settings.Wads.Any(wad => wad.Wad.Statics.Values.Contains(other.WadObject));
         });
 
         Check("browser of the imported geometry", () =>
@@ -321,16 +321,16 @@ public sealed class DockPanelsTests
             panel.SelectedGeometry = null;
             panel.SelectedGeometry = panel.Geometries.Single();
 
-            return editor.ChosenItems.Single() == editor.Level.Settings.ImportedGeometries.Single();
+            return workspace.Picks.ChosenItems.Single() == workspace.Level.Settings.ImportedGeometries.Single();
         });
 
         Check("trigger list", () =>
         {
-            editor.SelectedSectors = new SectorSelection { Region = new SectorRegion(handles.SwitchTrigger.Area) };
+            workspace.Selection.SelectSectors(new SectorSelection { Region = new SectorRegion(handles.SwitchTrigger.Area) });
             var panel = (TriggerListViewModel)window.triggerListView.DataContext;
             panel.SelectedItem = panel.Triggers.Single(entry => entry.Trigger == handles.SwitchTrigger);
 
-            return editor.SelectedObject == handles.SwitchTrigger;
+            return workspace.Selection.Object == handles.SwitchTrigger;
         });
 
         Check("object list", () =>
@@ -338,19 +338,19 @@ public sealed class DockPanelsTests
             var panel = (ObjectListViewModel)window.objectListView.DataContext;
             panel.SelectRows([panel.Objects.Single(entry => entry.Instance == handles.Door)]);
 
-            return editor.SelectedObject == handles.Door;
+            return workspace.Selection.Object == handles.Door;
         });
 
         Check("lights", () =>
         {
-            editor.SelectedObject = handles.Light;
+            workspace.Selection.SelectObject(handles.Light);
             var panel = (LightingViewModel)window.lightingView.DataContext;
             float before = handles.Light.Intensity;
             panel.Intensity += 1.0m;
             panel.AddLightCommand.Execute(null);
 
-            bool isPlacing = editor.Action is not null;
-            editor.Action = null;
+            bool isPlacing = workspace.Modes.Action is not null;
+            workspace.Modes.SetAction(null);
 
             return Math.Abs(handles.Light.Intensity - before - 1.0f) < 0.01f && isPlacing;
         });
@@ -359,18 +359,18 @@ public sealed class DockPanelsTests
         {
             window.paletteView.ResetPalette();
 
-            return editor.Level.Settings.Palette.SequenceEqual(LevelSettings.LoadPalette());
+            return workspace.Level.Settings.Palette.SequenceEqual(LevelSettings.LoadPalette());
         });
 
         Check("palette, the grid", () =>
         {
-            editor.SelectedObject = handles.Light;
+            workspace.Selection.SelectObject(handles.Light);
             PaletteGrid grid = window.paletteView.PaletteGridControl;
             System.Numerics.Vector3 before = handles.Light.Color;
             LayOut(grid, 300, 100);
             Invoke(grid, "ChangeColorByMouse", new Point(35, 15));
 
-            return handles.Light.Color != before && editor.LastUsedPaletteColor == grid.SelectedColorC;
+            return handles.Light.Color != before && workspace.Picks.PaletteColor == grid.SelectedColorC;
         });
 
         Check("textures", () =>
@@ -382,15 +382,15 @@ public sealed class DockPanelsTests
             window.texturePanelView.MapView.SelectedTexture = new TextureArea { Texture = handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) };
             panel.SelectedBlendModeIndex = 1;
 
-            return handles.Texture.Equals(panel.SelectedTexture) && handles.Texture.Equals(editor.SelectedTexture.Texture) && editor.SelectedTexture.BlendMode != BlendMode.Normal;
+            return handles.Texture.Equals(panel.SelectedTexture) && handles.Texture.Equals(workspace.Picks.Texture.Texture) && workspace.Picks.Texture.BlendMode != BlendMode.Normal;
         });
 
         Check("item properties", () =>
         {
-            editor.SelectedObject = handles.Door;
+            workspace.Selection.SelectObject(handles.Door);
             window.itemPropertiesView.propertyGrid.ViewModel!.Properties.Single().IntValue = 7;
 
-            return handles.Door.LuaProperties.GetValue("Speed") == "7" && editor.UndoManager.UndoPossible;
+            return handles.Door.LuaProperties.GetValue("Speed") == "7" && workspace.Undo.UndoPossible;
         });
 
         Check("content browser", () =>
@@ -399,7 +399,7 @@ public sealed class DockPanelsTests
             AssetItemViewModel item = panel.AllItems[0];
             panel.ToggleFavorite(item);
 
-            return editor.Level.Settings.Favorites.Contains(item.FavoriteKey);
+            return workspace.Level.Settings.Favorites.Contains(item.FavoriteKey);
         });
 
         return faults;

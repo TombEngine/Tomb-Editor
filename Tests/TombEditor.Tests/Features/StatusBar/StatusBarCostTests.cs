@@ -1,9 +1,7 @@
 using TestSupport;
 using TombEditor.Features.StatusBar;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
 using TombLib;
-using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.StatusBar;
 
@@ -18,8 +16,8 @@ public sealed class StatusBarCostTests
     [TestMethod]
     public void AChangeOfTheSelectedSectorsTakesFewBytes() => StaUiThread.Run(static () =>
     {
-        using Editor editor = UndoTestSupport.CreateEditor();
-        var bar = editor.MakePanel<StatusBarViewModel>();
+        using Workspace workspace = Workspace.Create();
+        var bar = workspace.MakePanel<StatusBarViewModel>();
         SectorSelection first = Select(2);
         SectorSelection second = Select(3);
         long smallest = long.MaxValue;
@@ -30,7 +28,7 @@ public sealed class StatusBarCostTests
             long before = GC.GetAllocatedBytesForCurrentThread();
 
             for (int change = 0; change < Changes; change++)
-                editor.SelectedSectors = change % 2 == 0 ? first : second;
+                workspace.Selection.SelectSectors(change % 2 == 0 ? first : second);
 
             smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
         }
