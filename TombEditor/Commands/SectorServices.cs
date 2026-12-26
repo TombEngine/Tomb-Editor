@@ -360,9 +360,11 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(PortalNoCandidatesMessage, PopupType.Error);
 
+        FaceTextureWatch? textures = _selectResults ? null : new FaceTextureWatch(Level, room, candidates[0].Item2);
+
         new RoomPortals(_editor.Current).Create(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return new SectorEditResult(arguments.Room, arguments.Area, UntexturedFaces: textures?.FindUntextured(), ResizedFaces: textures?.FindResized());
     }
 
     /// <inheritdoc />
@@ -747,12 +749,12 @@ public sealed class SectorServices : ISectorServices
     private SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells, AddressedSectors? addressed = null)
     {
         return new SectorEditResult(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells, Notes: DiagonalStepNotes.Of(RoomLookup.Get(Level, room), region),
-            SectorsChanged: addressed?.CountChanged());
+            SectorsChanged: addressed?.CountChanged(), UntexturedFaces: addressed?.Textures.FindUntextured(), ResizedFaces: addressed?.Textures.FindResized());
     }
 
     // The user sees what moved in the 3D view, so only the answer to an agent is worth the comparisons.
     private AddressedSectors? Addressed(Room room, SectorRegion region)
-        => _selectResults ? null : new AddressedSectors(room, region);
+        => _selectResults ? null : new AddressedSectors(Level, room, region);
 
     private MovedSectorsFinder? FindMoved(Room room, SectorRegion region, IEnumerable<Room> touched)
         => _selectResults ? null : new MovedSectorsFinder(Level, room, region, touched);

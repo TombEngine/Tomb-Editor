@@ -48,6 +48,13 @@ public sealed class UntexturedCheck : ILevelCheck
         return [.. rooms.SelectMany(room => Check(room, facesGetThePlaceholder)), .. FacesWithTheDefaultTexture(rooms, level.Settings.DefaultTexture)];
     }
 
+    /// <summary>Gets whether a face of the geometry of a room has no texture and no other room draws its surface, so the game shows a hole there.</summary>
+    /// <param name="room">The room, with its geometry built.</param>
+    /// <param name="identity">The face.</param>
+    /// <returns><see langword="true"/> for a hole.</returns>
+    public static bool ShowsNothing(Room room, SectorFaceIdentity identity)
+        => room.Sectors[identity.Position.X, identity.Position.Y].GetFaceTexture(identity.Face).Texture is null && !IsDrawnFromTheOtherRoom(room, identity);
+
     private static IEnumerable<LevelFinding> Check(Room room, bool facesGetThePlaceholder)
     {
         var untextured = new List<(VectorInt2 Sector, SectorFace Face)>();
@@ -60,7 +67,7 @@ public sealed class UntexturedCheck : ILevelCheck
 
             if (texture.Texture is null)
             {
-                if (!IsDrawnFromTheOtherRoom(room, identity))
+                if (ShowsNothing(room, identity))
                     untextured.Add((identity.Position, identity.Face));
             }
             else if (facesGetThePlaceholder && PlaceholderTexture.IsIn(texture))

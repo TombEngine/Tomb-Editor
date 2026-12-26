@@ -15,15 +15,19 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The sectors that an edit was given, as they were before it, to say how many of them it changed and why a raise left some where they were. The user sees it in the 3D view, an agent only in the
-/// answer.
+/// answer. The faces of the room and of the rooms beside it are watched as well.
 /// </summary>
+/// <param name="level">The level.</param>
 /// <param name="room">The room of the edit.</param>
 /// <param name="region">The sectors that the edit is given.</param>
-internal sealed class AddressedSectors(Room room, SectorRegion region)
+internal sealed class AddressedSectors(Level level, Room room, SectorRegion region)
 {
     private const int MaxListed = 8;
 
     private readonly List<(VectorInt2 Position, Sector Before)> _sectors = [.. region.SectorsWidened().Select(position => (position, room.GetSector(position).Clone()))];
+
+    /// <summary>Gets what tells the faces that the edit leaves to be textured.</summary>
+    public FaceTextureWatch Textures { get; } = new(level, room);
 
     /// <summary>Counts the sectors whose kind, flags, heights or splits are not what they were.</summary>
     /// <returns>The number of sectors.</returns>

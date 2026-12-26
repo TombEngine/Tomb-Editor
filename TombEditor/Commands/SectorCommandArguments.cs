@@ -118,6 +118,8 @@ public enum SectorFlag
 /// <param name="NewTriangles">The floors and ceilings that the run was allowed to make into triangles, or <see langword="null"/>.</param>
 /// <param name="AlsoMoved">The sectors beyond the addressed ones that <c>geometry.raise</c> or <c>geometry.smooth</c> moved, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 /// <param name="SectorsChanged">The number of addressed sectors whose shape changed, or <see langword="null"/> (then left out of the answer) for the commands that set a flag or a portal.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
@@ -132,7 +134,13 @@ public sealed record SectorEditResult(
     IReadOnlyList<MovedSectors>? AlsoMoved = null,
     [property: Description("How many of the addressed sectors have another shape now (kind, heights or splits); 0 when the run left all of them as they were. Left out for sectors.set-flag and geometry.add-portal.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    int? SectorsChanged = null);
+    int? SectorsChanged = null,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>A floor or a ceiling that is not square.</summary>
 /// <param name="Room">The slot of the room.</param>

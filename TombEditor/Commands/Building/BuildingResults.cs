@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Spatial;
 using TombLib.LevelData.Building;
@@ -23,6 +24,8 @@ namespace TombEditor.Commands.Building;
 /// <param name="Notes">What Lara meets at the ends, and what else to know.</param>
 /// <param name="Limits">The movement limits the ramp was checked by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record RampAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the ramp, in the room.")] SectorRect Area,
@@ -37,7 +40,13 @@ public sealed record RampAnswer(
     [property: Description("The least room between the new floor and the ceiling over the area, in world units; null when every sector is open upward through a ceiling portal.")] int? LeastClearance,
     [property: Description("What Lara meets at the ends of the ramp (steps that are climbs or drops) and what else to know, such as objects that kept their heights; empty when nothing.")] IReadOnlyList<string> Notes,
     [property: Description("The movement limits of Lara that the ramp was checked by.")] MovementLimits Limits,
-    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint);
+    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>What <c>build.pit</c> answers: the pit as it was built. Heights are relative to the y of the room.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -52,6 +61,8 @@ public sealed record RampAnswer(
 /// <param name="Notes">What else to know.</param>
 /// <param name="Limits">The movement limits the pit was judged by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record PitAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the pit, in the room.")] SectorRect Area,
@@ -64,7 +75,13 @@ public sealed record PitAnswer(
     [property: Description("Whether the bottom kills Lara (the death flag of its sectors).")] bool Deadly,
     [property: Description("What else to know, such as objects that kept their heights; empty when nothing.")] IReadOnlyList<string> Notes,
     [property: Description("The movement limits of Lara that the pit was judged by.")] MovementLimits Limits,
-    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint);
+    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>What <c>build.ledge</c> answers: the ledge as it was built. Heights are relative to the y of the room.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -77,6 +94,8 @@ public sealed record PitAnswer(
 /// <param name="Notes">What else to know.</param>
 /// <param name="Limits">The movement limits the ledge was checked by.</param>
 /// <param name="Fingerprint">The fingerprint of the sectors of the area.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record LedgeAnswer(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors of the ledge, in the room.")] SectorRect Area,
@@ -87,7 +106,13 @@ public sealed record LedgeAnswer(
     [property: Description("What getting from the lowest floor around the ledge onto the top is for Lara: step (she walks up), climb, or tooHigh (out of her reach from the floor).")] FloorChange GetUp,
     [property: Description("What else to know, such as objects that kept their heights; empty when nothing.")] IReadOnlyList<string> Notes,
     [property: Description("The movement limits of Lara that the ledge was checked by.")] MovementLimits Limits,
-    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint);
+    [property: Description("The fingerprint of the sectors of the area after the change, the same that sectors.get answers for the area.")] string Fingerprint,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>What <c>build.corridor</c> answers: the new corridor room and the portals that join it.</summary>
 /// <param name="Corridor">The corridor room as <c>rooms.get</c> reads it.</param>
@@ -103,6 +128,8 @@ public sealed record LedgeAnswer(
 /// <param name="ToPortal">The portal of the second room into the corridor.</param>
 /// <param name="Notes">What Lara meets at the ends, and what else to know.</param>
 /// <param name="Limits">The movement limits the corridor was checked by.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record CorridorAnswer(
     [property: Description("The new corridor room as rooms.get reads it: its slot, position, size, portals and fingerprint. It takes the room type, ambient light and flags of the first room, as rooms.create-adjoining does.")] RoomDetailsResult Corridor,
     [property: Description("The direction from the first room to the second.")] Heading Along,
@@ -116,7 +143,13 @@ public sealed record CorridorAnswer(
     [property: Description("The new portal of the first room into the corridor, with its address.")] PortalEntry FromPortal,
     [property: Description("The new portal of the second room into the corridor, with its address.")] PortalEntry ToPortal,
     [property: Description("What Lara meets at the ends (a step up or down between a room and the corridor) and what else to know; empty when nothing.")] IReadOnlyList<string> Notes,
-    [property: Description("The movement limits of Lara that the corridor was checked by.")] MovementLimits Limits);
+    [property: Description("The movement limits of Lara that the corridor was checked by.")] MovementLimits Limits,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>What <c>build.connect-rooms</c> answers: the portal on both sides.</summary>
 /// <param name="Portal">The new portal of the first room.</param>
@@ -125,13 +158,21 @@ public sealed record CorridorAnswer(
 /// <param name="OpeningHighest">The greatest opening or gap over the portal.</param>
 /// <param name="Notes">What Lara meets at the portal, and what else to know.</param>
 /// <param name="Limits">The movement limits the portal was judged by.</param>
+/// <param name="UntexturedFaces">The faces that the run left without a texture, or <see langword="null"/> (then left out of the answer) when there are none.</param>
+/// <param name="ResizedFaces">The walls that kept their texture and got another size, or <see langword="null"/> (then left out of the answer) when there are none.</param>
 public sealed record ConnectRoomsAnswer(
     [property: Description("The new portal of the first room, with its address, direction and destination.")] PortalEntry Portal,
     [property: Description("The new portal of the second room, the other side of the same opening.")] PortalEntry Opposite,
     [property: Description("For a wall portal, the least height of the opening between the rooms over its rows, in world units; for a floor or ceiling portal, the least gap between the floor of the upper room and the ceiling of the lower one (0 where they meet).")] int OpeningLowest,
     [property: Description("For a wall portal, the greatest height of the opening; for a floor or ceiling portal, the greatest gap, in world units.")] int OpeningHighest,
     [property: Description("Whether Lara gets through the opening, gaps between the rooms, a water surface, and what else to know; empty when nothing.")] IReadOnlyList<string> Notes,
-    [property: Description("The movement limits of Lara that the opening was judged by.")] MovementLimits Limits);
+    [property: Description("The movement limits of Lara that the opening was judged by.")] MovementLimits Limits,
+    [property: Description(FaceTextureWatch.UntexturedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? UntexturedFaces = null,
+    [property: Description(FaceTextureWatch.ResizedDescription)]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FacesToTexture? ResizedFaces = null);
 
 /// <summary>What <c>build.door</c> answers: the door, what opens it and the triggers.</summary>
 /// <param name="Door">The new door.</param>
