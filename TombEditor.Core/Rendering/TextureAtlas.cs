@@ -56,6 +56,8 @@ public sealed class TextureAtlas : IDisposable
     private bool _requiresRepack;
     private readonly HashSet<Room> _mappedRooms = [];
     private readonly Dictionary<TexRegion, (int Layer, VectorInt2 Origin, Vector2 Scale)> _regions = new();
+    // Whether a region has pixels that are not solid, looked up when a room face first asks.
+    private readonly Dictionary<TexRegion, bool> _transparency = [];
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;
     // Legacy V1 fallback patterns -- packed once into the atlas so the room
@@ -260,6 +262,7 @@ public sealed class TextureAtlas : IDisposable
     {
         jobs.Clear();
         _regions.Clear();
+        _transparency.Clear();
         _sectorOverlays.Clear();
 
         for (int i = 0; i < _packers.Length; i++)
@@ -440,6 +443,21 @@ public sealed class TextureAtlas : IDisposable
     {
         ReadOnlySpan<Vector2> coordinates = [area.TexCoord0, area.TexCoord1, area.TexCoord2];
         return TryComputeRegion(area.Texture, coordinates, out region);
+    }
+
+    /// <summary>Whether the part of the texture that the triangle shows has pixels that are not solid.</summary>
+    internal bool HasTransparency(in TextureArea area)
+    {
+        if (!TryComputeRegion(area, out var region))
+            return false;
+
+        if (!_transparency.TryGetValue(region, out bool transparent))
+        {
+            transparent = region.Texture.Image.HasAlpha(false, region.X, region.Y, region.W, region.H) != BlendMode.Normal;
+            _transparency.Add(region, transparent);
+        }
+
+        return transparent;
     }
 
     // Only appended layers contain room paint exclusively. Check all rooms, including those

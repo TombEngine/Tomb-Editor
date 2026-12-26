@@ -806,6 +806,86 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheSoftEdgeOfAGrateShowsTheRoomBehindItAndNotTheBackground(bool grateFirst)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var below = level.Rooms[0];
+        var above = new Room(level, below.NumXSectors, below.NumZSectors, Vector3.One, "Grate")
+        {
+            Position = below.Position + new VectorInt3(0, 256, 0)
+        };
+        level.AssignRoomToFree(above);
+
+        // One see-through column between solid green ones.
+        var grate = ImageC.CreateNew(8, 8);
+
+        for (int y = 0; y < grate.Height; y++)
+        {
+            for (int x = 0; x < grate.Width; x++)
+                grate.SetPixel(x, y, 0, 255, 0, x == 4 ? (byte)0 : (byte)255);
+        }
+
+        above.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = new WadTexture(grate),
+            TexCoord1 = new Vector2(8, 0),
+            TexCoord2 = new Vector2(8, 8),
+            TexCoord3 = new Vector2(0, 8)
+        });
+        above.BuildGeometry();
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        byte[] Draw(bool bilinear)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, below,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 10, bilinearFilter: bilinear);
+            Room[] rooms = grateFirst ? [above, below] : [below, above];
+            return surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, rooms));
+        }
+
+        foreach (bool bilinear in new[] { false, true })
+        {
+            var pixels = Draw(bilinear).Chunk(4).Select(pixel => (Red: pixel[2], Green: pixel[1], Blue: pixel[0])).ToArray();
+
+            Assert.IsTrue(pixels.All(pixel => pixel.Blue == 0), "The background shows through.");
+            Assert.IsTrue(pixels.Any(pixel => pixel is { Red: 0, Green: 255 }), "The grate is missing.");
+            Assert.IsTrue(pixels.Any(pixel => pixel is { Red: > 200, Green: < 55 }), "The room below is missing.");
+            Assert.AreEqual(bilinear, pixels.Any(pixel => pixel is { Red: > 50, Green: > 50 }), "Only the filter mixes the two.");
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void SectorArrowsStaySmoothWithoutViewportFiltering()
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        byte[] Draw(ArrowType arrow, bool bilinear)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, room,
+                new RectangleInt2(3, 3, 3, 3), default, arrow, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f, bilinearFilter: bilinear);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        var smooth = Draw(ArrowType.EdgeN, true);
+        CollectionAssert.AreNotEqual(Draw(ArrowType.EntireFace, true), smooth);
+        CollectionAssert.AreEqual(smooth, Draw(ArrowType.EdgeN, false));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void TexturedSelectionUsesSchemeOutlineAndHighlightBrightensTheFace()
     {
         var (level, camera, projection) = CreateRedFloor();
@@ -1058,7 +1138,7 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
-    public void ViewportFilterAppliesToDepthTestedAndSelectedServiceIcons()
+    public void ServiceIconsStaySmoothWithoutViewportFiltering()
     {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -1084,10 +1164,9 @@ public sealed class LevelRendererTests
 
         foreach (bool selected in new[] { false, true })
         {
-            var nearest = Draw(false, selected);
             var filtered = Draw(true, selected);
-            CollectionAssert.AreNotEqual(nearest, filtered);
-            CollectionAssert.AreEqual(nearest, Draw(false, selected));
+            Assert.IsTrue(filtered.Any(value => value != 0));
+            CollectionAssert.AreEqual(filtered, Draw(false, selected));
         }
 
         AssertNoValidationErrors(device);
