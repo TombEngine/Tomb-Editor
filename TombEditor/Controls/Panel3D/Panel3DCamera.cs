@@ -18,6 +18,7 @@ namespace TombEditor.Controls.Panel3D
         public void ResetCamera(bool forceNewCamera = false, Room? destRoom = null)
         {
             ExitFlyMode(centerCursor: false);
+            _pointerTrail.StopAiming();
             var room = destRoom ?? _selection.Value.Room;
 
             // Point the camera to the room's center, from a distance that fits the room.
@@ -57,6 +58,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             ExitFlyMode(centerCursor: false);
+            _pointerTrail.StopAiming();
 
             if (_settings.Get(ViewportSettings.AnimateCameraOnRelocation))
             {

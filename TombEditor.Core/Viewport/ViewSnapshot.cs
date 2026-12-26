@@ -18,6 +18,16 @@ public readonly record struct ViewSnapshot(Matrix4x4 ViewProjection, int Width, 
     public Ray GetRay(Vector2 pixel)
         => Ray.GetPickRay(pixel, ViewProjection, Width, Height);
 
+    /// <summary>Tells whether a point is within the picture, in front of the camera. What stands before it does not count.</summary>
+    /// <param name="point">The point, in world units.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    public bool Contains(Vector3 point)
+    {
+        Vector4 clip = Vector4.Transform(point, ViewProjection);
+
+        return clip.W > 0.0f && MathF.Abs(clip.X) <= clip.W && MathF.Abs(clip.Y) <= clip.W;
+    }
+
     /// <summary>Tells whether another frame shows the level from the same place: the same camera, size and selected room.</summary>
     /// <param name="other">The other frame.</param>
     /// <returns><see langword="true"/> when the two frames look alike as long as the level does.</returns>

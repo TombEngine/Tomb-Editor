@@ -11,6 +11,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Documents;
 using TombEditor.FlybyCameras;
 using TombEditor.Navigation;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
@@ -376,45 +377,64 @@ public sealed class CurrentViewTests
         });
 
     [TestMethod]
-    public void WhatTheCameraWasAimedAtStaysKnownAfterTheFlight_UntilTheNextClick()
+    public void TheUserAimsWithTheCameraAfterAFlight_UntilTheySelectSomething()
         => WithView((rig, panel) =>
         {
-            Aim(panel, new Vector3(5.5f * Sector, 1500.0f, 4.5f * Sector), new Vector3(5.5f * Sector, 0.0f, 6.5f * Sector));
-            var size = panel.ClientSize;
+            var position = new Vector3(5.5f * Sector, 1500.0f, 4.5f * Sector);
+            ISelectionService selection = rig.Workspace.Selection;
 
-            panel.ToggleFlyMode(true);
-            panel.UpdateDisplayedCamera();
-            Assert.IsNull(Read(rig).Aimed, "The middle of the view says it while the camera flies.");
-            panel.ToggleFlyMode(false);
+            selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(15, 15, 15, 15) });
+            Aim(panel, position, new Vector3(5.5f * Sector, 0.0f, 6.5f * Sector));
+            Assert.IsFalse(Read(rig).Aiming);
+            Assert.AreEqual(false, Read(rig).SelectionInView, "The user looks away from the selected sector.");
 
-            // The pointer crosses the view on its way to another window.
-            SendMessage(panel.Handle, MouseMove, 0, Pack(size.Width - 20, 10));
-            SendMessage(panel.Handle, MouseLeave, 0, 0);
-            panel.UpdateDisplayedCamera();
-
+            Fly();
             CurrentViewResult after = Read(rig);
             Assert.AreEqual(ViewCameraMode.Orbit, after.Camera.Kind);
-            Assert.IsNotNull(after.Aimed);
-            Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(after.Aimed.Place)));
-            Assert.AreEqual(NameOf(GetFace(after.Middle)), NameOf(GetFace(after.Aimed.Place)));
-            Assert.IsFalse(after.Aimed.ViewChanged, "The normal camera goes on from the same place.");
+            Assert.IsTrue(after.Aiming);
+            Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(after.Middle)));
 
-            // The user looks at something else in the normal view.
-            Aim(panel, new Vector3(12.5f * Sector, 1500.0f, 12.5f * Sector), new Vector3(14.5f * Sector, 0.0f, 14.5f * Sector));
-            CurrentViewResult moved = Read(rig);
-            Assert.IsNotNull(moved.Aimed);
-            Assert.IsTrue(moved.Aimed.ViewChanged);
-            Assert.AreEqual((5, 6, SectorFace.Floor), NameOf(GetFace(moved.Aimed.Place)));
+            // The pointer crosses the view on its way to another window, and the user turns the camera a little.
+            SendMessage(panel.Handle, MouseMove, 0, Pack(panel.ClientSize.Width - 20, 10));
+            SendMessage(panel.Handle, MouseLeave, 0, 0);
+            Aim(panel, position, new Vector3(5.5f * Sector, 0.0f, 7.5f * Sector));
+            Assert.IsTrue(Read(rig).Aiming);
+            Assert.AreEqual((5, 7, SectorFace.Floor), NameOf(GetFace(Read(rig).Middle)));
 
-            SendMessage(panel.Handle, LeftDown, 1, Pack(size.Width / 2, size.Height / 2));
-            SendMessage(panel.Handle, LeftUp, 0, Pack(size.Width / 2, size.Height / 2));
-            Assert.IsNull(Read(rig).Aimed, "A click is newer.");
+            selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(5, 6, 5, 6) });
+            Assert.IsFalse(Read(rig).Aiming, "The selection is newer.");
+            Assert.AreEqual(true, Read(rig).SelectionInView);
+
+            Fly();
+            Assert.IsTrue(Read(rig).Aiming, "The flight is newer again.");
+            selection.SelectSectors(SectorSelection.None);
+            Assert.IsTrue(Read(rig).Aiming, "Nothing is selected instead.");
+            Assert.IsNull(Read(rig).SelectionInView);
+
+            Click();
+            Assert.IsFalse(Read(rig).Aiming, "A click points with the pointer.");
 
             panel.ToggleFlyMode(true);
-            panel.UpdateDisplayedCamera();
             rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
             panel.UpdateDisplayedCamera();
-            Assert.IsNull(Read(rig).Aimed, "The places of another level mean nothing.");
+            Assert.IsFalse(Read(rig).Aiming, "The places of another level mean nothing.");
+
+            void Fly()
+            {
+                panel.ToggleFlyMode(true);
+                panel.UpdateDisplayedCamera();
+                Assert.IsFalse(Read(rig).Aiming, "The kind of the camera says it while it flies.");
+                panel.ToggleFlyMode(false);
+                panel.UpdateDisplayedCamera();
+            }
+
+            void Click()
+            {
+                nint place = Pack(panel.ClientSize.Width / 2, panel.ClientSize.Height / 2);
+
+                SendMessage(panel.Handle, LeftDown, 1, place);
+                SendMessage(panel.Handle, LeftUp, 0, place);
+            }
         });
 
     [TestMethod]

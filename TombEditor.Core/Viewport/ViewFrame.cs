@@ -15,7 +15,8 @@ namespace TombEditor.Viewport;
 /// <param name="Options">The display options that are on.</param>
 /// <param name="Pointer">Where the pointer is or left the view, or <see langword="null"/> when it was not in it yet.</param>
 /// <param name="Rest">Where the pointer rested or clicked last, or <see langword="null"/> when it did not yet.</param>
-/// <param name="Aim">The middle of the view at the end of the last flight of the camera, or <see langword="null"/> when there was none or the pointer clicked since.</param>
+/// <param name="IsAiming">Whether the user flew with the camera and has not clicked or selected anything since.</param>
+/// <param name="IsSelectionInView">Whether a selected object or sector is in the picture, or <see langword="null"/> when none is selected.</param>
 public sealed record ViewFrame(
     Level Level,
     ViewSnapshot View,
@@ -25,7 +26,8 @@ public sealed record ViewFrame(
     IReadOnlyList<ViewOption> Options,
     ViewPointer? Pointer,
     ViewPointer? Rest,
-    ViewPointer? Aim);
+    bool IsAiming,
+    bool? IsSelectionInView);
 
 /// <summary>A face of a room that a ray hits.</summary>
 /// <param name="Room">The room.</param>

@@ -2,9 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Windows;
 using TombEditor.Rendering;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib;
@@ -50,7 +52,7 @@ internal partial class Panel3D
 
         ViewSnapshot view = DisplayedView;
 
-        return new ViewFrame(_document.Value.Level, view, _displayedCameraMode, _displayedPivot, _modes.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view), _pointerTrail.GetAim());
+        return new ViewFrame(_document.Value.Level, view, _displayedCameraMode, _displayedPivot, _modes.Mode, GetShownOptions(), _pointerTrail.GetLast(view), _pointerTrail.GetRest(view), _pointerTrail.IsAiming, IsSelectionInView(view));
     }
 
     /// <inheritdoc/>
@@ -102,15 +104,39 @@ internal partial class Panel3D
             _pointerTrail.Move(pixel, DisplayedView);
     }
 
-    // A user leaves the fly mode to go to another window and speak there about what the camera was aimed at. The normal camera goes on from the same place, but its matrix is not the same to
-    // the last digit, so the aim is kept as the next frame shows it.
-    private void RememberAim()
+    private bool? IsSelectionInView(ViewSnapshot view)
     {
-        if (!IsVisible || _displayedSize.IsEmpty)
-            return;
+        ISelectionService selection = _selection.Value;
+        IReadOnlyList<ObjectInstance> objects = selection.GetSingleObjects();
+        bool hasSectors = selection.Room is not null && selection.Sectors.Valid;
 
-        UpdateDisplayedCamera();
-        _pointerTrail.EndFlight(DisplayedView);
+        if (objects.Count == 0 && !hasSectors)
+            return null;
+
+        return hasSectors && selection.Sectors.Region.Cells.Any(cell => IsSectorInView(view, selection.Room!, cell.X, cell.Z)) || objects.Any(instance => IsObjectInView(view, instance));
+    }
+
+    private static bool IsObjectInView(ViewSnapshot view, ObjectInstance instance) => instance switch
+    {
+        PositionBasedObjectInstance placed => view.Contains(placed.WorldPosition),
+        SectorBasedObjectInstance { Room: { } room } area => new SectorRegion(area.Area).Cells.Any(cell => IsSectorInView(view, room, cell.X, cell.Z)),
+        _ => false
+    };
+
+    // The middle and the corners of the floor and the ceiling.
+    private static bool IsSectorInView(ViewSnapshot view, Room room, int x, int z)
+    {
+        if (room.GetSectorTry(new VectorInt2(x, z)) is not { } sector)
+            return false;
+
+        return IsSurfaceInView(sector.Floor) || IsSurfaceInView(sector.Ceiling);
+
+        bool IsSurfaceInView(SectorSurface surface)
+            => IsPointInView(0.0f, surface.XnZn, 0.0f) || IsPointInView(1.0f, surface.XpZn, 0.0f) || IsPointInView(0.0f, surface.XnZp, 1.0f) || IsPointInView(1.0f, surface.XpZp, 1.0f)
+                || IsPointInView(0.5f, (surface.XnZn + surface.XpZn + surface.XnZp + surface.XpZp) * 0.25f, 0.5f);
+
+        bool IsPointInView(float right, float height, float forward)
+            => view.Contains(room.WorldPos + new Vector3((x + right) * Level.SectorSizeUnit, height, (z + forward) * Level.SectorSizeUnit));
     }
 
     private List<ViewOption> GetShownOptions()

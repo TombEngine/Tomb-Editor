@@ -39,7 +39,7 @@ internal partial class Panel3D
             // The selection.
             .On<RoomSelectionChangedMessage>(static (view, message) => view.OnRoomSelectionChanged(message.IsOtherRoom))
             .On<ObjectSelectionChangedMessage>(static (view, message) => view.OnObjectSelectionChanged(message.Previous))
-            .On<SectorSelectionChangedMessage>(static (view, _) => view.RedrawLevel())
+            .On<SectorSelectionChangedMessage>(static (view, _) => view.OnSectorSelectionChanged())
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
@@ -184,6 +184,7 @@ internal partial class Panel3D
     {
         if (isOtherRoom)
         {
+            _pointerTrail.StopAiming();
             _currentRoomLastPos = _selection.Value.Room!.WorldPos;
 
             // Reset tool handler state
@@ -194,8 +195,19 @@ internal partial class Panel3D
         RedrawLevel();
     }
 
+    private void OnSectorSelectionChanged()
+    {
+        if (_selection.Value.Sectors.Valid)
+            _pointerTrail.StopAiming();
+
+        RedrawLevel();
+    }
+
     private void OnObjectSelectionChanged(ObjectInstance? previous)
     {
+        if (_selection.Value.Object is not null)
+            _pointerTrail.StopAiming();
+
         RedrawLevel();
 
         _highlightedObjects = HighlightedObjects.CreateCombined(_selection.Value.Objects);

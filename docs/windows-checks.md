@@ -1900,7 +1900,8 @@ had to leave out.
     texture. It goes with Escape and with the start of a camera preview. "Draw crosshair in Fly Mode" in the options turns it off, also after
     a restart. Aim at a wall with it and tell the agent "this texture is wrong": it names that wall.
     The same after leaving fly mode with Escape, and with Alt+Tab straight out of the flight, also with other sectors selected before the flight.
-    Then click another sector and ask again: now it takes the clicked one.
+    Turn the camera a little with the right mouse button and ask again: it takes what is in the middle now. Then click another sector and ask again: it takes
+    the clicked one. Turn that sector out of the view and ask again: it takes the middle.
 13. The scripts of [play-test-guide.md](play-test-guide.md), as they stand there, in a copy of a Tomb Engine game (Windows PowerShell 5.1). They were written
     new after scripts that ran, and were only compiled and tried with stand-ins so far.
     - The folder without `PLAY-TEST-COPY.txt`: the script refuses it and deletes no log.
