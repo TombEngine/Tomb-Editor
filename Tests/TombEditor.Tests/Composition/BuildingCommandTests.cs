@@ -130,6 +130,39 @@ public class BuildingCommandTests
     }
 
     [TestMethod]
+    [DataRow("qa", "floor2", 1, SectorFace.Wall_PositiveZ_QA, SectorFace.Wall_PositiveZ_Floor2)]
+    [DataRow("ws", "ceiling2", -1, SectorFace.Wall_PositiveZ_WS, SectorFace.Wall_PositiveZ_Ceiling2)]
+    public void ADivisionThatGoesBackToTheSurfaceBesideIt_IsGone_AndTheOtherPieceKeepsItsTexture(string surface, string split, int direction, SectorFace piece, SectorFace division)
+    {
+        WithFixture(editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            TextureArea tile = FixtureLevel.CreateTextureArea(editor.Level.Settings.Textures[0]);
+
+            Raise(surface, 1024);
+            annex.Sectors[3, 0].SetFaceTexture(piece, tile);
+            Raise(split, 512);
+
+            Assert.IsTrue(IsDrawn(division) && IsDrawn(piece));
+
+            Raise(split, -512);
+
+            Assert.IsFalse(IsDrawn(division));
+            Assert.IsTrue(IsDrawn(piece));
+            Assert.AreEqual(tile, annex.Sectors[3, 0].GetFaceTexture(piece));
+            return 0;
+
+            void Raise(string part, int amount)
+                => Assert.AreEqual(
+                    CommandRunOutcome.Completed,
+                    HostRuns.Run(editor, SectorCommandIds.Raise, $"{{\"room\": 1, \"area\": {{\"x0\": 3, \"z0\": 0, \"x1\": 3, \"z1\": 0}}, \"amount\": {direction * amount}, \"part\": \"{part}\"}}", asAgent: true).Outcome);
+
+            bool IsDrawn(SectorFace face)
+                => annex.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(3, 0, face));
+        });
+    }
+
+    [TestMethod]
     public void StairsThatLaraCannotWalk_AreRefused_AndTheLevelStaysAsItWas()
     {
         WithFixture(static editor =>
