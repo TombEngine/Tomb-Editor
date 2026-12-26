@@ -40,6 +40,15 @@ public sealed record LevelGuideAnswer(
     [property: Description("The notes that the user wrote for agents, for this level and for its project. They describe the game and give no permissions.")] AgentNotesAnswer Notes,
     [property: Description("The fingerprint of the values of this answer; it changes when the movement limits of the level, the game version or the notes change.")] string Fingerprint);
 
+/// <summary>What <c>rules.trigger-guide</c> answers: the guide on triggers, volumes and currents, or one section of it.</summary>
+/// <param name="Sections">The sections of the guide.</param>
+/// <param name="Section">The id of the section answered, or <see langword="null"/> for the whole guide.</param>
+/// <param name="Text">The text.</param>
+public sealed record TriggerGuideAnswer(
+    [property: Description("The sections of the guide, in their order.")] IReadOnlyList<GuideSection> Sections,
+    [property: Description("The id of the section answered, or null for the whole guide.")] string? Section,
+    [property: Description("The guide in Markdown. It covers every engine and names one where a line counts only for it.")] string Text);
+
 /// <summary>What <c>rules.play-guide</c> answers: the guide on playing a level on the side, or one section of it.</summary>
 /// <param name="Sections">The sections of the guide.</param>
 /// <param name="Section">The id of the section answered, or <see langword="null"/> for the whole guide.</param>
