@@ -77,9 +77,25 @@ public class AgentNotesInGuideTests
         Assert.AreNotEqual(before, Read(level, null).Fingerprint);
     }
 
-    private static LevelGuideAnswer Read(string? levelFile, string? gameDirectory)
+    [TestMethod]
+    public void TheToolboxHandsOverTheSameNotes()
     {
-        LevelGuideAnswer? answer = null;
+        File.WriteAllText(Path.Combine(_project, "AGENTS.md"), "No sprint jumps.");
+
+        string level = Path.Combine(_levelFolder, "Temple.prj2");
+        ToolboxAnswer toolbox = Read<ToolboxAnswer>(LevelGuideCommandIds.ReadToolbox, "cameras", level, null);
+
+        Assert.AreEqual(Read(level, null).Notes.Project, toolbox.Notes.Project);
+        StringAssert.StartsWith(toolbox.Text, "## Cameras\n");
+    }
+
+    private static LevelGuideAnswer Read(string? levelFile, string? gameDirectory)
+        => Read<LevelGuideAnswer>(LevelGuideCommandIds.Read, "jumps", levelFile, gameDirectory);
+
+    private static T Read<T>(string commandId, string section, string? levelFile, string? gameDirectory)
+        where T : class
+    {
+        T? answer = null;
 
         StaUiThread.Run(() =>
         {
@@ -89,11 +105,11 @@ public class AgentNotesInGuideTests
             editor.Level.Settings.LevelFilePath = levelFile;
             editor.Level.Settings.GameDirectory = gameDirectory;
 
-            CommandRunResult run = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelGuideCommandIds.Read, "{\"section\": \"jumps\"}")).GetAwaiter().GetResult();
+            CommandRunResult run = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(commandId, $"{{\"section\": \"{section}\"}}")).GetAwaiter().GetResult();
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
 
-            answer = run.ReadValue<LevelGuideAnswer>();
+            answer = run.ReadValue<T>();
         });
 
         return answer ?? throw new AssertFailedException("The guide was not read.");

@@ -125,6 +125,7 @@ public class TombEditorAgentRulesTests
         SpatialCommandIds.Jump,
         SpatialCommandIds.LineOfSight,
         RulesCommandIds.Get,
+        LevelGuideCommandIds.ReadToolbox,
         LevelGuideCommandIds.Read,
         LevelGuideCommandIds.ReadEngine,
         LevelGuideCommandIds.ReadDesign,
@@ -615,6 +616,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(RulesCommandIds.SetMovement, (Characterization.Selection.InRoom, (_, _) => "{\"grabGap\": 3.2}"));
         runs.TryAdd(RulesCommandIds.ResetMovement, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(RulesCommandIds.SetOnlySquares, (Characterization.Selection.InRoom, (_, _) => "{\"onlySquares\": true}"));
+        runs.TryAdd(LevelGuideCommandIds.ReadToolbox, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"cameras\"}"));
         runs.TryAdd(LevelGuideCommandIds.Read, (Characterization.Selection.InRoom, (_, _) => "{\"section\": \"jumps\"}"));
         runs.TryAdd(LevelGuideCommandIds.ReadEngine, (Characterization.Selection.InRoom, (_, _) => null));
         runs.TryAdd(LevelGuideCommandIds.ReadDesign, (Characterization.Selection.InRoom, (_, _) => "{\"guide\": \"tomb-raider-4\"}"));

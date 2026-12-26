@@ -259,7 +259,10 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
   the user (`TombLib.AgentNotes`): `AGENTS.md` beside the level and beside the project file, edited in the level
   settings and on the Game page of TombIDE, and written by no command. The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
-  [open-work.md](open-work.md#commands-and-mcp). Beside it stands one guide for each engine
+  [open-work.md](open-work.md#commands-and-mcp). In front of both stands the way in by wish,
+  `rules.toolbox` ([level-toolbox.md](level-toolbox.md)): what to take for which wish, the command, and the section of the
+  guides that holds the rest. An entry can count for some engines only (`- [TRX] ...`), and the query answers what counts
+  for the engine of the open level, with the notes of the user. Beside the building guide stands one guide for each engine
   ([engine-guides](engine-guides), `TombLib.AgentGuides`) on what the engine can do and how a level creator reaches it:
   Tomb Editor serves the one of the open level as `rules.engine-guide`, TombIDE the one of a project as
   `project.getEngineGuide`. They hold facts read from TombEngine 2.0.2, TRX (develop, 18 Dec 2026) and TRNG 1.3.1.0,

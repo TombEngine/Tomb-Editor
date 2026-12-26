@@ -13,8 +13,11 @@ public static class TombEditorAgentDefinition
 {
     /// <summary>The text that tells an agent what the tools cannot say: what the program is, how the level is addressed and measured, and how its edits are undone.</summary>
     public const string Instructions =
-        "This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with "
-        + "level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, "
+        "This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. "
+        + "Before you build anything, read rules.toolbox: it says what to take for which wish in the engine of this level, and hands over the notes that the user wrote for you. Look there before you build something yourself: "
+        + "an object or a feature of the engine comes before a script. It points to sections of rules.guide (spaces that Lara can use, flip maps, textures, light) and rules.engine-guide (triggers, objects, cameras, sound, scripts); read these as you need them. "
+        + "rules.design-guide is only for a level in the style of one of the games or a classic level, when the user wants one. "
+        + "Read a level with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, "
         + "volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z, border walls included, and positions in a room count from it), "
         + "objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units, a click is 256 world units, "
         + "and angles are in degrees. " + MeasuredSize.Guidance + "At rotation 0 Lara and the enemies look along +Z, and an object for a wall hangs on the +Z wall of its sector, its front towards -Z. "
@@ -24,10 +27,6 @@ public static class TombEditorAgentDefinition
         + "When the user says this or here, or that something looks wrong, read view.current and view.selection first: view.current names the face or object that the user looks at and the one that the mouse was on. "
         + "Say which face you take before you change it when the two disagree. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
-        + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors), how a room changes during the game (a flip map, which needs no script), when to write a script and when the engine does it already, and how to light them, "
-        + "with the movement limits of this level, the commands that make each, and the notes that the user wrote for you about this level and its project. "
-        + "Before you place triggers, traps, puzzles or scripts, read rules.engine-guide: what the engine of this level can do, how each thing is set up and what surprises people (TombEngine, TRX and TRNG have one). "
-        + "When the user wants a level in the style of one of the games or a classic level, rules.design-guide lists the design guides there are, with when to use each; leave them alone otherwise. "
         + "Every edit you make outside a batch is one undo step named \"Agent: \" and the title of its command. A run_batch is one undo step named \"Agent: \" and the title of "
         + "the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. A command that cannot be undone (level.new, level.open, level.import, level.save, level.compile, level.play, "
         + "resources.reload, edit.undo-own, edit.undo and edit.redo) cannot be in a batch or a preview: a batch that holds one is refused before any command runs. "
