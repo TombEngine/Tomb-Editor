@@ -144,10 +144,16 @@ the wish of the user and the style of the rooms that are there come first.
 - **How to divide.** The upper edge of the floor part of a wall is `qa` of `geometry.raise`, the lower edge of its ceiling
   part `ws`; more divisions are `floor2`, `ceiling2` and so on. A new split starts at the lowest floor (or the highest
   ceiling) beside its sector, and the amount counts from there.
+- **The wall above or below an opening** is drawn with the heights of the room behind: `qa` and `ws` of the wall sector move
+  the floor and the ceiling there. A division such as `ceiling2` of the wall sector counts only while the sector behind the
+  portal has none of that name, so divide that sector instead.
 - **At once, not at the end.** Run `seams.list` for a room when its shape stands, and after every later change of the shape
   for the room and its direct neighbors, because a new corner can split an edge of the room behind a portal. Before you
   texture there are none left, except those that you leave on purpose, for example in the dark. The `seams` check of
   `level.check` counts them for the whole level.
+- **Look for bare faces in the same breath**: `level.check` with the check `untextured` for the room. A square whose corner moves
+  becomes two triangles, and the second one can have no texture. The answers name them (`newTriangles`, `untexturedFaces`);
+  `textures.check` does not report them.
 - **Take back what nothing needs any more**, for example after the heights around a wall changed: move the split down to
   the floor beside it, or a ceiling split up to the ceiling, with `geometry.raise`. The piece is gone then, and the other
   one fills the wall with its texture.
@@ -407,6 +413,11 @@ room alone. Never treat such a sector as one block:
   (`half` `lower`) and the step between them (`surfaces` `wall`, `wallParts` `floorStep`, `wallSides` `diagonal`).
 - **Diagonal wall**: only the open half has a floor and a ceiling, so one `textures.apply` with floor and ceiling is
   enough; the wall itself is the wall side `diagonal`, part `middle`.
+  **The open half need not be flat.** Its floor has three corners, and each can have a height of its own, and so has its
+  ceiling. A slope or rubble along a wall then runs on through the corner instead of stopping at it: `geometry.raise` with the
+  corner of the open half in `halves` and one corner as `arrow`, once for each corner (`part` `qa` for the floor, `ws` for the
+  ceiling). The wall itself stays as it is. When the answer says that the wall half is in the way, move that half first, with
+  `oppositeDiagonal`: nobody sees its height. `build.slope` takes open floor only, so finish the corner by hand.
 - **Pool edge**: where the pool below has a diagonal wall, the surface above it is half water, half ground.
   1. Texture the water with `opening` `portal` and the ground around it with `opening` `solid`.
   2. Read `sectors.get`. Where `isOneFace` is true, the room draws the sector as one square, so the water covers the

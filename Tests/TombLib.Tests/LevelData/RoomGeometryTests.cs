@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Tests.LevelData;
 
@@ -36,6 +37,39 @@ public sealed class RoomGeometryTests
 
         CollectionAssert.AreEqual(geometry.VertexColors, apart, "A relight stores the colors that are computed apart.");
         CollectionAssert.AreNotEqual(before, apart, "The lights change the colors of a room that was built without them.");
+    }
+
+    [TestMethod]
+    public void ASplitOfAWallInAnOpeningShowsOnlyWhileTheSectorBehindHasNone()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder west = builder.AddRoom("West", 6, 5);
+        RoomBuilder east = builder.AddRoom("East", 6, 5, new VectorInt3(4, 0, 0));
+
+        west.Portal(new RectangleInt2(5, 2, 5, 2), PortalDirection.WallPositiveX, east.Room);
+        builder.Build();
+
+        Sector wall = west.Room.Sectors[5, 2];
+        Sector behind = east.Room.Sectors[1, 2];
+
+        for (var edge = SectorEdge.XnZp; edge < SectorEdge.Count; edge++)
+            behind.Ceiling.SetHeight(edge, Room.DefaultHeight - 1024);
+
+        wall.ExtraCeilingSplits.Add(new SectorSplit(Room.DefaultHeight - 256));
+        CollectionAssert.AreEqual(new[] { Room.DefaultHeight - 256 }, DrawnSplits(), "The split of the wall itself.");
+
+        behind.ExtraCeilingSplits.Add(new SectorSplit(Room.DefaultHeight - 512));
+        CollectionAssert.AreEqual(new[] { Room.DefaultHeight - 512 }, DrawnSplits(), "The split of the sector behind.");
+
+        // The heights between the ends of the wall above the opening at which a face of it ends.
+        int[] DrawnSplits()
+        {
+            west.Room.BuildGeometry();
+
+            VertexRange range = west.Room.RoomGeometry.VertexRangeLookup.First(static face => face.Key.Position == new VectorInt2(5, 2) && face.Key.Face == SectorFace.Wall_NegativeX_WS).Value;
+
+            return [.. Enumerable.Range(range.Start, range.Count).Select(vertex => (int)west.Room.RoomGeometry.VertexPositions[vertex].Y).Distinct().Where(static y => y > Room.DefaultHeight - 1024 && y < Room.DefaultHeight)];
+        }
     }
 
     [TestMethod]

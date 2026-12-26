@@ -8,6 +8,8 @@ using System.Text.Json.Serialization;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombEditor.Commands;
 
@@ -76,13 +78,37 @@ internal sealed class MovedSectorsFinder(Level level, Room room, SectorRegion re
         if (openings.Count == 0)
             return null;
 
-        string named = string.Join(", ", openings.Take(MaxListed).Select(static position => $"({position.X}, {position.Y})"));
-        string more = openings.Count > MaxListed ? $" and {openings.Count - MaxListed} more" : string.Empty;
-        string behind = string.Join(", ", openings.Select(position => RoomLookup.GetSlot(level, room.GetSectorTryThroughPortal(position).Room ?? room)).Distinct().Order());
-
-        return $"The wall sectors {named}{more} are in the opening of a portal, where the floor and the ceiling are those of the room behind it (room {behind}): the change moved them there, "
+        return $"The wall sectors {Name(openings)} are in the opening of a portal, where the floor and the ceiling are those of the room behind it (room {RoomsBehind(openings)}): the change moved them there, "
             + "see alsoMoved. To shape only this room, leave its wall sectors out.";
     }
+
+    /// <summary>
+    /// Says of which walls in the opening of a portal the edited split is not to be seen, because the sector behind the portal has the same one: the wall is drawn with that.
+    /// </summary>
+    /// <param name="part">The part that the edit moved.</param>
+    /// <returns>The note, or <see langword="null"/> when there is no such wall.</returns>
+    public string? DescribeCoveredSplits(SectorVerticalPart part)
+    {
+        if (!part.IsExtraSplit())
+            return null;
+
+        List<VectorInt2> covered = [.. region.SectorsWidened().Where(position => room.GetSectorTry(position)?.WallPortal is not null && room.GetSectorTryThroughPortal(position).Sector?.SplitExists(part) == true)];
+
+        return covered.Count == 0
+            ? null
+            : $"The wall sectors {Name(covered)} are in the opening of a portal, and the sector behind it (room {RoomsBehind(covered)}) has this split too: the wall shows that one, so nothing of this change is to be seen. "
+                + "Move the split of the sector behind.";
+    }
+
+    private static string Name(List<VectorInt2> positions)
+    {
+        string named = string.Join(", ", positions.Take(MaxListed).Select(static position => $"({position.X}, {position.Y})"));
+
+        return positions.Count > MaxListed ? named + $" and {positions.Count - MaxListed} more" : named;
+    }
+
+    private string RoomsBehind(List<VectorInt2> openings)
+        => string.Join(", ", openings.Select(position => RoomLookup.GetSlot(level, room.GetSectorTryThroughPortal(position).Room ?? room)).Distinct().Order());
 
     private static IReadOnlyList<SectorRect>? Rectangles(List<SectorHeightChange> changes, Func<SectorHeightChange, bool> isMoved)
     {

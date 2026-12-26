@@ -159,6 +159,9 @@ public sealed class SectorServices : ISectorServices
         if (result.AlsoMoved is not null && moved?.DescribeOpenings() is { } openings)
             notes.Add(openings);
 
+        if (moved?.DescribeCoveredSplits(arguments.Part) is { } covered)
+            notes.Add(covered);
+
         return notes.Count > 0 ? result with { Notes = [.. notes, .. result.Notes ?? []] } : result;
     }
 

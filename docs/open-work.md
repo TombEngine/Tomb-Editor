@@ -408,6 +408,15 @@ The most useful first. Nothing of it is begun.
 - **A picture of an object from all sides**: four sides and one from below, with Lara beside it, and a picture of one frame of an animation.
 - **Dark objects in the `lit` pictures** of `view.look`: static meshes look nearly black where the game lights them. The lights on objects are section 11 of
   [feature-proposals.md](feature-proposals.md); the pictures for agents need them too.
+- **`build.slope` through a corner**: take diagonal walls along and move their open halves with the slope.
+- **Tiles that belong together corner by corner**, such as a set of 16 for broken walls: a command that lays them from a list of broken corners, or a
+  check that takes the set and names the corners that do not agree.
+- **Set a sector as `sectors.get` answers it**, with its corners, splits and textures, in one command. Then a sector can be read, changed and put back.
+- **One check after a change of the shape**: cracks and bare faces (`level.check` does both), squeezed tiles, and objects that now hang in the air or lie in
+  the ground, for one room.
+- **An index by wish** in the building guide ("a slope around a corner", "a hidden crawl way", "a broken wall") with the commands for each.
+- Suspected only: two pictures of `view.look` with light, taken right after `lights.add`, showed the rooms around much too dark; the next ones were right.
+  It did not come back in two tries.
 - **Findings marked as seen** in `textures.check`, and tiles marked as borders. In one level nearly all of about 550 findings were borders that end where
   they should, and the few real ones were lost among them.
 - **Places that Lara cannot use**: an opening between two sectors that is lower than she is, although both sectors are high enough; a solid static in a passage
