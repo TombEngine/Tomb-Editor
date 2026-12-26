@@ -121,6 +121,8 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 
 - By name: `Objects.GetMoveableByName`, `GetStaticByName`, `GetRoomByName`, `GetVolumeByName`, `GetCameraByName`,
   `GetSinkByName`, `GetAIObjectByName`. By kind: `GetMoveablesBySlot`, `GetStaticsBySlot`, `GetRoomsByTag`.
+- Ask with the call of the right kind: `GetMoveableByName` with the name of a camera or a static mesh stops the script
+  with an error (`GetByName`, `ObjectsHandler.h`).
 - Give the names with `objects.rename` or `objects.generate-lua-names`. The object of Lara is there as `Lara`.
 - A new one: `Moveable(objectID, name, position, rotation, room, ...)`. Its slot must be in the wads of the level.
 
@@ -158,18 +160,55 @@ ordinary Lua variable is new after every load. Never replace a table itself, and
 - `Inventory`: `GiveItem`, `TakeItem`, `GetItemCount`, `SetItemCount`, `GetUsedItem`, `ClearUsedItem`. `UseItem`
   uses an item as if the player had chosen it, `LevelFuncs.OnUseItem` included; `SetUsedItem` only notes it as the last one
   that was used and calls no function.
+  For an item that only your script knows, call `ClearUsedItem` in `OnUseItem`, or Lara says "no" afterwards. With an
+  item of the engine the same call takes away what it normally does (`UseItem`, `Game/gui.cpp`).
 - `View`: `PlayFlyby(sequence)`, `FadeIn`, `FadeOut`, `SetCineBars`, `SetFOV`, `SetPostProcess`, `FlashScreen`,
   `PlayVideo`, `DisplaySprite`, `DisplayItem` (a model on the screen).
-- `Sound`: `PlayAudioTrack`, `SetAmbientTrack`, `StopAudioTracks`, `PlaySound(id, position)`.
+- `Sound`: `PlayAudioTrack`, `SetAmbientTrack`, `StopAudioTracks`, `PlaySound(id, position)`. Some sounds of the
+  catalog have a chance and stay silent now and then, without a word (`SoundEffect`, `Sound/sound.cpp`). When a sound
+  must come, ask `IsSoundPlaying(id)` and call `PlaySound` again, or play a track.
 - `Effects`: `EmitLight`, `EmitSpotLight`, `EmitParticle`, `EmitFire`, `EmitLightningArc`, `EmitShockwave`,
   `EmitWaterfallMist`, `MakeExplosion`, `MakeEarthquake` and more. The lasting ones are called in every frame.
   `EmitFire(position, size)` is only the picture of a fire for one frame: no sound, no light, no harm, no trigger, no color,
   and nothing to see in the editor. For a fire in the level place a `FLAME_EMITTER` (Traps and effects); keep `EmitFire` for what
   the object cannot do, such as a fire that a script moves.
+  Many glowing particles in one place turn yellow and white, whatever their color (seen in the game): take few, and a
+  dark, pure color.
 - `Strings.ShowString(DisplayString(text, position, scale, color, translated, flags), seconds)` for text (with
   `translated` true the text is a key of `Strings.lua`); `Input.IsKeyHit`, `IsKeyHeld`; `Collision.Probe` and `Collision.Ray` to
   ask about floors, walls and lines of sight.
 - Ready modules: `require("Engine.Timer")`, `Engine.EventSequence`, `Engine.CustomBar`, `Engine.CustomDiary`.
+
+### A scene with a clock, and a room that changes in it
+
+For an event of a few seconds that a camera shows. Count its frames in `LevelVars`: a saved game keeps them, so the
+scene goes on after loading, while a `local` counter would be lost. Start it with the event set of a volume.
+
+```lua
+local LAST = 120  -- 30 frames are a second
+local CHANGE = 45 -- 1 hides the change in the cut of the camera, a later frame shows before and after
+
+LevelFuncs.StartScene = function()
+	if LevelVars.sceneFrame == nil then LevelVars.sceneFrame = 0 end
+end
+
+LevelFuncs.OnLoop = function()
+	local frame = LevelVars.sceneFrame
+
+	if frame == nil or frame >= LAST then return end
+
+	frame = frame + 1
+	LevelVars.sceneFrame = frame
+	TEN.Objects.GetCameraByName("scene_camera"):Play(TEN.Objects.GetMoveableByName("scene_target"))
+
+	if frame == CHANGE then TEN.Flow.FlipMap(1) end
+end
+```
+
+- The number stays at its last value, so the scene runs once and never flips the room back.
+- With the move timer 0 the camera cuts to its place. The room flips in a single frame: to hide it, flip while the
+  camera shows something else, or in the frame of the cut.
+- She can be hurt while the camera is away. Start it where nothing attacks her.
 
 ## Lara
 
@@ -327,6 +366,8 @@ A model alone is no floor. These slots are floor and ceiling at once, in the sha
   **Never use one as a sign for a script**: flip effect 7 (`RubbleFX`, `Game/control/flipeffect.cpp`) shakes the camera,
   but in a level with an `EARTHQUAKE` it switches on the first one instead. Doors play that effect: in the stock wad of
   TombEngine the closing animation of `DOOR_TYPE1`, `DOOR_TYPE4`, `DOOR_TYPE5` and `DOOR_TYPE8` to `DOOR_TYPE11` does.
+  Better signs: the state of the switch (`GetState`), a hole that is filled (its `GetObjectID` goes from
+  `PUZZLE_HOLE1` to `PUZZLE_DONE1`), or a value of your own in `LevelVars`.
 - `ANIMATING1` to `128` play their animation when triggered; OCB 2 hides them again after an antitrigger.
 
 ### Enemies
