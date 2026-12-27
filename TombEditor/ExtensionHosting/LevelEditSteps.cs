@@ -64,7 +64,16 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             Room room = change.Instance.Room;
             EditorUndoRedoInstance[] before = [history.CreateObjectTransformed(change.Instance), new ChangeObjectPropertyUndoInstance(history, change.Instance)];
 
-            Write(change);
+            try
+            {
+                Write(change);
+            }
+            catch
+            {
+                // The objects before this one have no step yet, and without one nothing takes them back.
+                history.Push(new EditorUndoRedoBatch(history, [.. steps, .. before]));
+                throw;
+            }
 
             EditorUndoRedoInstance[] real = [.. before.Where(static step => step.HasChanged())];
 
@@ -99,6 +108,10 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             instance.Position = position - instance.Room.WorldPos;
 
         ObjectValues.Write(change.Values, instance);
+
+        // The place of a selected group is that of its root.
+        if (history.Selection.Object is ObjectGroup group && group.RootObject == instance)
+            group.SetRoom(instance.Room).SetOrigin(instance.Position);
     }
 
     private void Rename(List<ObjectChangePlan> changes)

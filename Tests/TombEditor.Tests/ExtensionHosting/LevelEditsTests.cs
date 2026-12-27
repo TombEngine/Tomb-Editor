@@ -11,6 +11,7 @@ using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -263,6 +264,41 @@ public sealed class LevelEditsTests
         Assert.AreEqual(before, rig.Save());
     }
 
+    [TestMethod]
+    public void TheOriginOfASelectedGroup_FollowsItsRoot()
+    {
+        using var rig = new LevelEditRig();
+        rig.Workspace.Selection.SelectObjects([rig.Wolf, rig.Tree]);
+        var group = (ObjectGroup)rig.Workspace.Selection.Object!;
+        Vector3 before = group.Position;
+
+        rig.Apply(new ChangeObject(rig.IdOf(rig.Wolf)) { Position = rig.Wolf.WorldPosition + new Vector3(512, 0, 0) });
+        Assert.AreEqual(before + new Vector3(512, 0, 0), group.Position);
+
+        rig.Workspace.Undo.Undo();
+        Assert.AreEqual(before, group.Position);
+    }
+
+    [TestMethod]
+    public void AChangeThatFailsHalfway_LeavesTheLevelAsItWas()
+    {
+        using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+        var failing = new FailingStatic { WadObjectId = new WadStaticId(LevelEditRig.TreeSlot) };
+
+        rig.Hall.AddObject(rig.Level, failing);
+
+        string before = rig.Save();
+        var plan = new LevelEditPlan();
+
+        plan.Changes.Add(new(rig.Wolf, new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 }, null, null));
+        plan.Changes.Add(new(failing, new ChangeObject(rig.IdOf(failing)) { RotationY = 90, Scale = FailingStatic.WrongScale }, null, null));
+
+        Assert.ThrowsException<NotSupportedException>(() => rig.Services.GetRequiredService<ICurrent<LevelEditSteps>>().Value.Run("Tidy up", plan));
+
+        Assert.AreEqual(before, rig.Save());
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+    }
+
     // The step goes on after the user ended the build, when the window of the build is closed.
     [TestMethod]
     [Timeout(60000)]
@@ -410,5 +446,16 @@ public sealed class LevelEditsTests
 
         public IDisposable Schedule(TimeSpan delay, Action callback)
             => throw new NotSupportedException();
+    }
+
+    private sealed class FailingStatic : StaticInstance, IScaleable
+    {
+        public const float WrongScale = 13;
+
+        float IScaleable.Scale
+        {
+            get => Scale;
+            set => Scale = value == WrongScale ? throw new NotSupportedException() : value;
+        }
     }
 }

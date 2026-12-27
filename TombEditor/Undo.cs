@@ -225,7 +225,7 @@ namespace TombEditor
                 {
                     var group = ((ObjectGroup)Parent.Selection.Object);
                     if (group.RootObject == UndoObject)
-                        group.SetOrigin(group.RootObject.Position);
+                        group.SetRoom(Room).SetOrigin(group.RootObject.Position);
                 }
 
                 if (!roomChanged)
