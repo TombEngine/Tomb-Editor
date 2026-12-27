@@ -1,9 +1,7 @@
 #nullable enable
 
 using System;
-using System.Drawing;
 using System.Linq;
-using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -13,16 +11,11 @@ namespace TombEditor.Controls.Panel3D
 {
     internal partial class Panel3D
     {
+        /// <summary>
+        /// The face that a tool for heights was pressed on. A face between the floor and the ceiling is moved to the nearer of the two.
+        /// </summary>
         private class ToolHandler
         {
-            private readonly Panel3D _parent;
-            private Point _newPosition;
-
-            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent.View.DragMouseSensitivity), (int)(y * _parent.View.DragMouseSensitivity));
-
-            public bool Engaged { get; private set; }
-            public bool Dragged { get; private set; }
-
             public PickingResultSector ReferencePicking { get; private set; }
             public Room ReferenceRoom { get; private set; }
             public Sector ReferenceSector => ReferenceRoom.GetSectorTry(ReferencePicking.Pos.X, ReferencePicking.Pos.Y);
@@ -114,9 +107,11 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public ToolHandler(Panel3D parent)
+            public ToolHandler(PickingResultSector picking, Room room)
             {
-                _parent = parent;
+                ReferencePicking = picking;
+                ReferenceRoom = room;
+                RelocatePicking();
             }
 
             private void RelocatePicking()
@@ -224,54 +219,9 @@ namespace TombEditor.Controls.Panel3D
             }
 
             /// <summary>
-            /// Gets whether a pressed face belongs to the floor instead of the ceiling. The middle of a wall counts to the nearer of the two.
+            /// Gets whether the pressed face belongs to the floor instead of the ceiling. The middle of a wall counts to the nearer of the two.
             /// </summary>
-            public bool BelongsToFloor(PickingResultSector picking, Room room)
-            {
-                ReferencePicking = picking;
-                ReferenceRoom = room;
-                RelocatePicking();
-
-                return ReferencePicking.BelongsToFloor;
-            }
-
-            public void Engage(int refX, int refY, PickingResultSector refPicking, Room refRoom)
-            {
-                if (!Engaged)
-                {
-                    Engaged = true;
-                    _newPosition = GetQuantizedPosition(refX, refY);
-                    ReferencePicking = refPicking;
-                    ReferenceRoom = refRoom;
-                }
-            }
-
-            public void Disengage()
-            {
-                if (Engaged)
-                {
-                    Engaged = false;
-                    Dragged = false;
-                    _parent._selection.Value.HighlightSectors(SectorSelection.None);
-                    _parent.InvalidateRoom(ReferenceRoom);
-                }
-            }
-
-            public Point? UpdateDragState(int newX, int newY)
-            {
-                var newPosition = GetQuantizedPosition(newX, newY);
-
-                if (newPosition != _newPosition)
-                {
-                    var delta = new Point(Math.Sign(_newPosition.X - newPosition.X), Math.Sign(_newPosition.Y - newPosition.Y));
-                    _newPosition = newPosition;
-                    Dragged = true;
-                    _parent.InvalidateRoom(ReferenceRoom);
-                    return delta;
-                }
-                else
-                    return null;
-            }
+            public bool BelongsToFloor => ReferencePicking.BelongsToFloor;
         }
     }
 }

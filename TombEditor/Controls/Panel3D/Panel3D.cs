@@ -206,7 +206,6 @@ namespace TombEditor.Controls.Panel3D
         // right-click branches (object / sector / selected geometry) now
         // use the WPF menus under TombEditor.Features.ContextMenus.
         private System.Windows.Controls.ContextMenu? _currentWpfContextMenu;
-        private ToolHandler _toolHandler;
         private readonly MovementTimer _movementTimer;
         private HighlightedObjects _highlightedObjects = HighlightedObjects.Create(null);
 
@@ -294,7 +293,6 @@ namespace TombEditor.Controls.Panel3D
 
             _viewProjection = Matrix4x4.Identity;
 
-            _toolHandler = new ToolHandler(this);
             _movementTimer = new MovementTimer(MoveTimer_Tick);
 
             _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };

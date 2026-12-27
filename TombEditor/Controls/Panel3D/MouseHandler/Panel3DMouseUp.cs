@@ -23,7 +23,7 @@ namespace TombEditor.Controls.Panel3D
             if (_modes.Mode == EditorMode.Geometry && !_gizmoEnabled && !_objectPlaced)
             {
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
-                if (newSectorPicking != null && !_toolHandler.Dragged && _gesture is not SteppedDragGesture { HasMoved: true })
+                if (newSectorPicking != null && _gesture is not SteppedDragGesture { HasMoved: true })
                 {
                     var pos = newSectorPicking.Pos;
                     Room room = selection.Room!;

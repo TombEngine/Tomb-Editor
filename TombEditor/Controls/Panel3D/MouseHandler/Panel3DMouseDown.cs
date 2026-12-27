@@ -3,9 +3,7 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
-using TombEditor.Commands;
 using TombEditor.Controls.Panel3D.Gestures;
-using TombEditor.Notifications;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -13,7 +11,6 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 
@@ -101,25 +98,7 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_modes.Tool.Tool == EditorToolType.PortalDigger && selection.Sectors.Valid && selection.Sectors.Region.Contains(pos))
                         {
-                            PortalDirection direction = newSectorPicking.IsVerticalPlane
-                                ? PortalInstance.GetOppositeDirection(PortalInstance.GetDirection(newSectorPicking.Face.GetDirection()))
-                                : newSectorPicking.BelongsToFloor ? PortalDirection.Floor : PortalDirection.Ceiling;
-
-                            int depth = newSectorPicking.IsVerticalPlane ? 1 : ModifierKeys.HasFlag(Keys.Shift) ? _document.Value.IncrementReference : _document.Value.IncrementReference * 4;
-                            Room? newRoom = null;
-
-                            CommandRefusedException.ReportOn(_notifications, () => newRoom = _edits.AdjoiningRooms.Make(room, selection.Sectors, direction, false, depth,
-                                !ModifierKeys.HasFlag(Keys.Control), !newSectorPicking.IsVerticalPlane && ModifierKeys.HasFlag(Keys.Alt)));
-
-                            if (newRoom != null)
-                            {
-                                if (!ModifierKeys.HasFlag(Keys.Control))
-                                    selection.HighlightSectors(new SectorSelection() { Region = newRoom.LocalArea });
-                                _toolHandler.Engage(location.X, location.Y, newSectorPicking, newRoom);
-
-                                if (!ShowPortals && !ShowAllRooms)
-                                    _notifications.NotifyOrClear("Parent is invisible. Turn on Draw Portals mode.", TombLib.Utils.PopupType.Info);
-                            }
+                            BeginPortalDig(location, room, newSectorPicking);
                             return;
                         }
                         break;

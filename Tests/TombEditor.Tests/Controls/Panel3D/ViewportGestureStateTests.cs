@@ -97,6 +97,42 @@ public sealed class ViewportGestureStateTests
         Assert.IsFalse(panel.IsGestureRunning);
     });
 
+    // The press selects the room that it makes, and the drag then changes the size of that room.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheDragOfTheNewRoomOutlivesItsSelection(bool control) => WithView((workspace, panel, keys) =>
+    {
+        Room hall = workspace.Room;
+        HashSet<Room> before = [.. workspace.Level.ExistingRooms];
+
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.PortalDigger });
+        workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(5, 5, 6, 6) });
+        keys.Hold(control);
+
+        nint pressed = At(panel, hall, 5, 5);
+
+        Send(panel, LeftDown, 1, pressed);
+
+        Room dug = workspace.Level.ExistingRooms.Single(room => !before.Contains(room));
+        int height = dug.GetHighestCorner() - dug.GetLowestCorner();
+
+        Assert.AreSame(control ? hall : dug, workspace.Room);
+        Assert.IsTrue(panel.IsGestureRunning, "after the press");
+        Assert.AreEqual(control ? SectorSelection.None : new SectorSelection { Region = dug.LocalArea }, workspace.Selection.HighlightedSectors);
+
+        Send(panel, MouseMove, 1, pressed + (60 << 16));
+        Assert.IsTrue(dug.GetHighestCorner() - dug.GetLowestCorner() > height, "The room gets deeper.");
+        Assert.AreEqual(hall.WorldPos.Y, dug.WorldPos.Y + dug.GetHighestCorner(), "It stays at the floor of the hall.");
+
+        Send(panel, LeftUp, 0, pressed + (60 << 16));
+        Assert.IsFalse(panel.IsGestureRunning, "after the release");
+        Assert.AreEqual(SectorSelection.None, workspace.Selection.HighlightedSectors);
+
+        workspace.Undo.Undo();
+        Assert.IsFalse(workspace.Level.ExistingRooms.Contains(dug), "The press and the drag are one undo step.");
+    });
+
     [TestMethod]
     public void OnlyAnObjectThatCanBeDraggedOutStartsAGesture() => WithView(static (workspace, panel, _) =>
     {

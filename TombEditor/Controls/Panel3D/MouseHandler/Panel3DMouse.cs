@@ -78,7 +78,6 @@ namespace TombEditor.Controls.Panel3D
 
         private void EndTools()
         {
-            _toolHandler?.Disengage();
             _gizmoEnabled = false;
             HandleBrushMouseUp();
             _gizmo?.MouseUp();
