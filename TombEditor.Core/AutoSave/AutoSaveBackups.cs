@@ -20,7 +20,7 @@ public static class AutoSaveBackups
     public const string UntitledName = "Untitled";
 
     /// <summary>
-    /// Writes a backup of a level and deletes the oldest backups of the level beyond the count of the options.
+    /// Writes a backup of a level and deletes the oldest backups of the level beyond the count of the options, unless the file of the level was damaged when it was opened.
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="untitledFolder">The folder of the backups of a level that has no file yet; it is made when it does not exist.</param>
@@ -54,7 +54,8 @@ public static class AutoSaveBackups
 
         Prj2Writer.SaveToPrj2(fileName, level);
 
-        if (options.Cleanup)
+        // The older backups may be the last whole copies of a level that lost data when it was opened.
+        if (options.Cleanup && !level.HasDamagedData)
             DeleteOldest(folder, levelName, options);
 
         return fileName;

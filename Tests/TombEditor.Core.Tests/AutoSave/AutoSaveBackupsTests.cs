@@ -94,6 +94,25 @@ public sealed class AutoSaveBackupsTests
         Assert.IsTrue(File.Exists(fileName));
     }
 
+    [TestMethod]
+    public void NoBackupIsDeleted_WhenTheFileOfTheLevelWasDamaged()
+    {
+        using var folder = new TemporaryFolder();
+        Level level = LevelIn(folder.Path, "MyLevel.prj2");
+        string[] whole = ["MyLevel_20250101-000000.backup.prj2", "MyLevel_20260101-000000.backup.prj2"];
+
+        level.HasDamagedData = true;
+
+        foreach (string name in whole)
+            File.WriteAllText(folder.Combine(name), name);
+
+        AutoSaveBackups.Write(level, folder.Combine("Untitled"), Options(dateFirst: false, cleanup: true, maxCount: 1), s_time);
+
+        string[] expected = [.. whole, "MyLevel_20261221-101530.backup.prj2"];
+
+        CollectionAssert.AreEquivalent(expected, Directory.GetFiles(folder.Path).Select(Path.GetFileName).ToArray());
+    }
+
     private static AutoSaveOptions Options(bool dateFirst, bool cleanup, int maxCount = 10)
         => new(dateFirst, "_", "yyyyMMdd-HHmmss", cleanup, maxCount);
 
