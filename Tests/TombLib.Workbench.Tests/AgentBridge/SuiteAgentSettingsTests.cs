@@ -86,7 +86,7 @@ public class SuiteAgentSettingsTests
 
         Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = true }).IsSaved);
         Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
-        Assert.AreEqual(AgentSwitchState.Off, store.ReadSwitch(AgentTools.SoundToolId), "Another tool is off.");
+        Assert.AreEqual(AgentSwitchState.Off, store.ReadSwitch(AgentTools.TombIdeId), "Another tool is off.");
 
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
             Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.WadToolId), "A file in use is no answer.");
@@ -167,7 +167,7 @@ public class SuiteAgentSettingsTests
         using var second = Open();
 
         _ = first.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
-        _ = second.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+        _ = second.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
         // A later version added something that this one does not know.
         JsonObject root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
@@ -182,7 +182,7 @@ public class SuiteAgentSettingsTests
         using var fresh = Open();
 
         Assert.IsTrue(fresh.Get(AgentTools.WadToolId).Enabled);
-        Assert.AreEqual(AgentMode.FullControl, fresh.Get(AgentTools.SoundToolId).Mode, "The write of the first store did not take back the choice of the second.");
+        Assert.AreEqual(AgentMode.FullControl, fresh.Get(AgentTools.TombIdeProjectsId).Mode, "The write of the first store did not take back the choice of the second.");
         Assert.IsTrue(fresh.Get(AgentTools.TombIdeId).Enabled);
 
         JsonObject after = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
@@ -327,12 +327,12 @@ public class SuiteAgentSettingsTests
 
         Assert.AreEqual("fullControl", JsonNode.Parse(File.ReadAllText(FilePath))?["tools"]?["wadtool"]?["mode"]?.GetValue<string>());
 
-        File.WriteAllText(FilePath, """{ "tools": { "wadtool": { "enabled": true }, "soundtool": { "enabled": true, "mode": "everything" } } }""");
+        File.WriteAllText(FilePath, """{ "tools": { "wadtool": { "enabled": true }, "tombide": { "enabled": true, "mode": "everything" } } }""");
         store.Reload();
 
         Assert.AreEqual(AgentMode.Auto, store.Get(AgentTools.WadToolId).Mode, "A tool without a mode is in Auto, the mode of a switch that was just turned on.");
-        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.SoundToolId).Mode, "A mode this version does not know never runs more without a question.");
-        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.ReadFresh(AgentTools.SoundToolId)?.Mode);
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.TombIdeId).Mode, "A mode this version does not know never runs more without a question.");
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.ReadFresh(AgentTools.TombIdeId)?.Mode);
     }
 
     [TestMethod]

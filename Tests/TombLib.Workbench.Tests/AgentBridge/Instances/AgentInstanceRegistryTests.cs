@@ -88,7 +88,7 @@ public class AgentInstanceRegistryTests
         var registry = new AgentInstanceRegistry(_folder);
 
         registry.Publish(AgentInstance.OfCurrentProcess("wadtool.honest", AgentTools.WadToolId, null));
-        File.Copy(Path.Combine(_folder, "wadtool.honest.json"), Path.Combine(_folder, "soundtool.forged.json"));
+        File.Copy(Path.Combine(_folder, "wadtool.honest.json"), Path.Combine(_folder, "tombide.forged.json"));
         File.WriteAllText(Path.Combine(_folder, "wadtool.broken.json"), "{ not json");
 
         Assert.AreEqual("wadtool.honest", registry.List().Single().Bridge);

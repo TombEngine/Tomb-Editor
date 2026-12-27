@@ -19,7 +19,6 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -37,10 +36,6 @@ internal static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-        // An agent starts the program with --mcp-relay to reach the bridge of the running one; the relay creates no window.
-        if (AgentBridgeRelay.TryRun(args, AgentTools.SoundTool, SuiteUserData.AgentSettingsFile))
-            return;
 
         var startupLog = new List<LogEventInfo>();
         var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, () => SoundToolSettingsMigration.ReadInstalled(startupLog), startupLog);
@@ -123,7 +118,7 @@ internal static class Program
             {
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
-                _ = SoundToolStartup.StartAsync(provider, window);
+                _ = SoundToolKeys.StartAsync(provider, window);
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

@@ -15,7 +15,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Input;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool;
@@ -31,16 +30,12 @@ public partial class MainWindow : Window
         MainViewModel viewModel,
         HostCommands commands,
         HostCommandTitles titles,
-        ShortcutTexts shortcuts,
-        AgentSwitchViewModel agentSwitch,
-        AgentStatusViewModel agentStatus)
+        ShortcutTexts shortcuts)
     {
         _viewModel = viewModel;
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
-        AgentSwitch = agentSwitch;
-        AgentStatus = agentStatus;
         InitializeComponent();
         DataContext = viewModel;
 
@@ -79,12 +74,6 @@ public partial class MainWindow : Window
 
     /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
     public ShortcutTexts Shortcuts { get; }
-
-    /// <summary>Gets the master switch of the agents of SoundTool for the Tools menu.</summary>
-    public AgentSwitchViewModel AgentSwitch { get; }
-
-    /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
-    public AgentStatusViewModel AgentStatus { get; }
 
     // A row that the search hides leaves the selection of the grid, but not the one of the user.
     private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e)

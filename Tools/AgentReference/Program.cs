@@ -1,5 +1,4 @@
 using System.Text;
-using SoundTool.Agent;
 using TestSupport;
 using TombEditor.Agent;
 using TombIDE.Agent;
@@ -16,7 +15,6 @@ internal static class Program
     private static readonly Func<AgentToolReference>[] s_references =
     [
         TombEditorAgentReference.Create,
-        SoundToolAgentReference.Create,
         ProjectAgentReference.Create,
         StudioAgentReference.Create
     ];
