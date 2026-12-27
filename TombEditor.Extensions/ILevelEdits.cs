@@ -8,7 +8,11 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An edit is one step in the undo list and gives the level that the same work by hand would give. In a command of the extension its edits join the step of that command.
+/// An edit is one step in the undo list, which the user can undo at once, and gives the level that the same work by hand would give.
+/// </para>
+/// <para>
+/// The edits of one run of a command are one step together, with the title of the command, as long as nothing else comes between them. While the command waits, the user can go on working:
+/// after a step of the user, an undo, a redo or a save, the next edit of the run starts another step with the same title. A run that changes nothing leaves no step.
 /// </para>
 /// <para>
 /// All changes of an edit are checked before the first one is made. When one of them is not possible, the level stays as it is and the outcome tells why. No window asks or tells the user anything.

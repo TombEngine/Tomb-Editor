@@ -595,9 +595,10 @@ namespace TombEditor
         /// </summary>
         /// <param name="title">The name of the step.</param>
         /// <param name="change">The change, which pushes its steps as every other one does. It ends before this method returns.</param>
+        /// <param name="owner">What the change is a part of, whose changes are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
         /// <returns><see langword="true"/> when the change pushed a step.</returns>
-        internal bool RunWhole(string title, Action change)
-            => Bridge.RunWhole(title, change);
+        internal bool RunWhole(string title, Action change, object? owner = null)
+            => Bridge.RunWhole(title, change, owner);
 
         /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
         /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>

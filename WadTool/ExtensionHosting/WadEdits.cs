@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Windows.Interop;
+using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Threading;
@@ -23,7 +24,8 @@ namespace WadTool.ExtensionHosting;
 /// <param name="content">Finds and copies objects.</param>
 /// <param name="text">The texts of WadTool.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-public sealed class WadEdits(string extension, IWadWorkspace workspace, WadContentService content, ILocalizationService text, IUiDispatcher? dispatcher = null) : IWadEdits
+/// <param name="runs">Knows the command that a change comes from, or <see langword="null"/> when no change comes from one.</param>
+public sealed class WadEdits(string extension, IWadWorkspace workspace, WadContentService content, ILocalizationService text, IUiDispatcher? dispatcher = null, ExtensionRuns? runs = null) : IWadEdits
 {
     /// <inheritdoc />
     public WadEditOutcome Run(string title, Action<IWadEdit> change)
@@ -34,12 +36,15 @@ public sealed class WadEdits(string extension, IWadWorkspace workspace, WadConte
         // A program whose UI thread has ended changes nothing any more.
         var outcome = new WadEditOutcome(WadEditOutcomeKind.Unavailable);
 
-        dispatcher.RunOnUiThread(() => outcome = RunNow(title, change));
+        // The UI thread need not know who asked it.
+        ExtensionRun? run = runs?.Current;
+
+        dispatcher.RunOnUiThread(() => outcome = RunNow(run?.Title ?? extension + ": " + title, change, run));
 
         return outcome;
     }
 
-    private WadEditOutcome RunNow(string title, Action<IWadEdit> change)
+    private WadEditOutcome RunNow(string title, Action<IWadEdit> change, ExtensionRun? run)
     {
         if (workspace.Destination is not { } destination)
             return CreateUnavailable("NoDestinationWad");
@@ -61,7 +66,7 @@ public sealed class WadEdits(string extension, IWadWorkspace workspace, WadConte
 
         try
         {
-            bool isChanged = history.RunWhole(extension + ": " + title, () => change(edit), Announce, meshes, WadMeshParts.Lighting);
+            bool isChanged = history.RunWhole(title, () => change(edit), Announce, meshes, WadMeshParts.Lighting, run);
 
             return new WadEditOutcome(isChanged ? WadEditOutcomeKind.Done : WadEditOutcomeKind.Unchanged);
         }

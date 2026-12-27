@@ -18,8 +18,8 @@ public interface IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll();
 
     /// <summary>
-    /// Runs a command as if the user had chosen it: it acts on what is selected, it is one step of the undo list, and it can open windows and wait for the user. A failure is not shown to
-    /// the user, because the outcome tells it.
+    /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list under its own title, and it can open windows and wait for the
+    /// user. A failure is not shown to the user, because the outcome tells it.
     /// </summary>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
     /// <param name="values">

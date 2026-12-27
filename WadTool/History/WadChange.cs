@@ -50,8 +50,9 @@ public sealed class WadChange : IDisposable
 
     /// <summary>Records the step when the wad differs from what it was at <see cref="WadHistory.Begin"/>.</summary>
     /// <param name="announce">Tells the program of the change, before the step is recorded, or <see langword="null"/> when the caller has done it. It is called when there is a step.</param>
+    /// <param name="owner">What the change is a part of (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when nothing changed.</returns>
-    public bool Commit(Action? announce = null)
+    public bool Commit(Action? announce = null, object? owner = null)
     {
         if (_finished)
             return false;
@@ -66,7 +67,7 @@ public sealed class WadChange : IDisposable
                 return false;
 
             announce?.Invoke();
-            _history.Record(entry);
+            _history.Record(entry, owner);
 
             return true;
         }

@@ -15,6 +15,9 @@ public sealed class LevelHistoryLog(TimeProvider? time = null)
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Queue<LevelHistoryEntry> _entries = new();
 
+    /// <summary>Gets a value indicating whether nothing happened after the last save.</summary>
+    public bool EndsWithSave { get; private set; }
+
     /// <summary>
     /// Notes that something happened, on any thread.
     /// </summary>
@@ -28,6 +31,7 @@ public sealed class LevelHistoryLog(TimeProvider? time = null)
                 _entries.Dequeue();
 
             _entries.Enqueue(new(kind, title, _time.GetLocalNow()));
+            EndsWithSave = kind is LevelHistoryKind.Saved;
         }
     }
 

@@ -11,7 +11,8 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="messages">Shows the user what an extension failed with.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to call the handlers on the thread of the caller.</param>
 /// <param name="logger">Logs the handlers that failed.</param>
-public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher? dispatcher = null, ILogger<ExtensionNotices>? logger = null)
+/// <param name="runs">Knows the runs of the commands, to which the handlers do not belong, or <see langword="null"/> when no extension has a command.</param>
+public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher? dispatcher = null, ILogger<ExtensionNotices>? logger = null, ExtensionRuns? runs = null)
 {
     /// <summary>
     /// Calls the handlers of an event on the UI thread, and waits for them.
@@ -22,8 +23,16 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
     public void Raise<THandler>(THandler? handlers, Action<THandler> call)
         where THandler : Delegate
     {
-        if (handlers is not null)
-            dispatcher.RunOnUiThread(() => CallAll(handlers, call));
+        if (handlers is null)
+            return;
+
+        dispatcher.RunOnUiThread(() =>
+        {
+            if (runs is null)
+                CallAll(handlers, call);
+            else
+                runs.CallOutside(() => CallAll(handlers, call));
+        });
     }
 
     private void CallAll<THandler>(THandler handlers, Action<THandler> call)

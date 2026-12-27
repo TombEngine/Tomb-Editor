@@ -10,13 +10,14 @@ using TombLib.Workbench.Commands;
 namespace TombLib.Extensions.Hosting;
 
 /// <summary>
-/// Declares the commands of the extensions to the command host, so they run, fail and are undone like the commands of the program.
+/// Declares the commands of the extensions to the command host, so they run and fail like the commands of the program.
 /// </summary>
 /// <param name="commands">The commands of the extensions, which run before the host is made.</param>
 /// <param name="prompt">Asks the user for the values of a command, or <see langword="null"/> to run it with the defaults.</param>
 /// <param name="progress">Shows how far a command is, or <see langword="null"/> to show nothing.</param>
 /// <param name="logger">Takes the states that could not be read.</param>
-public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null) : ICommandContributor
+/// <param name="runs">Marks what a run does, so the changes of one run can be one undo step, or <see langword="null"/> when nothing asks for it.</param>
+public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null, ExtensionRuns? runs = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -59,6 +60,8 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
 
         try
         {
+            using ExtensionRun? mark = runs?.BeginCommand(entry.Command.Title);
+
             await entry.Command.RunAsync(run);
 
             return new ExtensionCommandAnswer(IsCancelled: false, run.Answer);

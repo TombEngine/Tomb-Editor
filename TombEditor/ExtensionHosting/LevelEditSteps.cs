@@ -23,8 +23,9 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
     /// <param name="plan">The changes.</param>
+    /// <param name="owner">What the edit is a part of, whose edits are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when the level changed.</returns>
-    public bool Run(string title, LevelEditPlan plan)
+    public bool Run(string title, LevelEditPlan plan, object? owner = null)
         => history.RunWhole(title, () =>
         {
             HashSet<Room> unlit = [];
@@ -38,7 +39,7 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
 
             if (unlit.Count > 0)
                 lighting.UpdateRooms(unlit);
-        });
+        }, owner);
 
     private void Delete(List<PositionBasedObjectInstance> objects, HashSet<Room> unlit)
     {

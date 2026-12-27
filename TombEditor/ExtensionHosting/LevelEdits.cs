@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
+using TombLib.Extensions.Hosting;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -22,6 +23,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="user">Tells what the user is in the middle of.</param>
 /// <param name="refusals">Says why an edit is refused.</param>
+/// <param name="runs">Knows the command that an edit comes from.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class LevelEdits(
     ILevelSessionHost sessions,
@@ -32,6 +34,7 @@ internal sealed class LevelEdits(
     ICurrent<EditorUndoManager> history,
     IUserActivity user,
     LevelEditRefusals refusals,
+    ExtensionRuns runs,
     IUiDispatcher? dispatcher = null) : ILevelEdits
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
@@ -44,10 +47,13 @@ internal sealed class LevelEdits(
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<LevelEditOutcome>(cancellationToken);
 
-        return dispatcher is null ? Task.FromResult(Apply(edit)) : dispatcher.InvokeAsync(() => Apply(edit), cancellationToken);
+        // The UI thread need not know who asked it.
+        ExtensionRun? run = runs.Current;
+
+        return dispatcher is null ? Task.FromResult(Apply(edit, run)) : dispatcher.InvokeAsync(() => Apply(edit, run), cancellationToken);
     }
 
-    private LevelEditOutcome Apply(LevelEdit edit)
+    private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run)
     {
         if (GetRefusal(edit) is { } refusal)
             return CreateRefusal(refusal);
@@ -56,7 +62,7 @@ internal sealed class LevelEdits(
         {
             LevelEditPlan plan = check.Value.Check(edit);
 
-            if (!steps.Value.Run(edit.Title, plan))
+            if (!steps.Value.Run(run?.Title ?? edit.Title, plan, run))
                 return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision);
 
             return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision) { Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))] };
