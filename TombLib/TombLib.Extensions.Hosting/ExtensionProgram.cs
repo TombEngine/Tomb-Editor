@@ -21,9 +21,15 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
     /// <inheritdoc />
     public string Name => environment.ProgramName;
 
+    /// <summary>Gets whether the main window was shown.</summary>
+    public bool IsReady { get; private set; }
+
     /// <summary>Tells the extensions that the main window is shown. The program calls it once.</summary>
     public void AnnounceReady()
-        => notices.Raise(Ready, static handler => handler());
+    {
+        IsReady = true;
+        notices.Raise(Ready, static handler => handler());
+    }
 
     /// <summary>Tells the extensions that the user has closed the program, while the UI thread still runs. The program calls it once.</summary>
     public void AnnounceEnding()

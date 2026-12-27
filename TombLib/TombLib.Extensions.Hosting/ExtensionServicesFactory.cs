@@ -9,11 +9,12 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="environment">Where the files of the extensions are, and the language of the program.</param>
 /// <param name="program">Tells about the program.</param>
+/// <param name="commands">Runs the commands of the program.</param>
 /// <param name="states">Has the program ask for the state of commands again.</param>
 /// <param name="messages">Shows messages to the user.</param>
 /// <param name="settings">Holds the options.</param>
 /// <param name="programServices">The services that only this program has.</param>
-public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, IProgram program, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings, IEnumerable<ExtensionService> programServices)
+public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, IProgram program, IProgramCommands commands, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings, IEnumerable<ExtensionService> programServices)
 {
     /// <summary>
     /// Makes the services of one extension.
@@ -26,6 +27,7 @@ public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, I
         var services = new Dictionary<Type, object>
         {
             [typeof(IProgram)] = program,
+            [typeof(IProgramCommands)] = commands,
             [typeof(ICommandStates)] = states,
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
             [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id),

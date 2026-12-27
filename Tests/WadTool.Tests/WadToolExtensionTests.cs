@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,9 +16,11 @@ using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services;
 using WadTool.Commands;
+using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Notifications;
 using WadTool.Settings;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
 
@@ -72,6 +75,59 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void ACommandWithValues_AsksForThemInAWindowThatRemembersThem()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry(IExtensionMessages messages) : IExtension
+                {
+                    private static readonly NumberOption s_steps = new("steps", "Steps", 4, 1, 9) { Unit = "steps" };
+                    private static readonly ChoiceOption s_side = new("side", "Side", "a", [new("a", "Left"), new("b", "Right")]);
+
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Build", "Build stairs", run => { messages.Show($"{run.Get(s_steps)} {run.Get(s_side)}"); return Task.CompletedTask; })
+                        {
+                            Values = [s_steps, s_side, new SwitchOption("mirrored", "Mirrored"), new TextOption("name", "Name")]
+                        });
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code));
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+
+            MenuItem item = host.Provider.GetRequiredService<MainWindow>().extensionsMenu.Items.Cast<MenuItem>().Single();
+
+            Answer(dialog =>
+            {
+                Assert.AreEqual("Build stairs", dialog.Title);
+                Assert.AreEqual(4, dialog.Rows.Count);
+                dialog.Rows[0].Value = 7.0;
+                dialog.Rows[1].Value = "b";
+                dialog.ConfirmCommand.Execute(null);
+            });
+            Answer(static dialog =>
+            {
+                Assert.AreEqual(7.0, dialog.Rows[0].Value, "The window begins with the values of the last run.");
+                dialog.CancelCommand.Execute(null);
+            });
+
+            Assert.AreEqual("Both: 7 b", string.Join("\n", shown), "The cancelled run does nothing.");
+            Assert.AreEqual(0, host.Messages.Errors.Count);
+
+            void Answer(Action<CommandValuesViewModel> answer)
+            {
+                using var dialog = new DialogAnswer<CommandValuesViewModel>(answer);
+
+                item.Command.Execute(null);
+                Assert.IsTrue(dialog.WasAsked);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void WithoutExtensionsTheMenuIsHidden()
         => StaUiThread.Run(static () =>
         {
@@ -112,7 +168,7 @@ public class WadToolExtensionTests
         var session = WadToolSettingsSession.CreateDetached(new Configuration());
         session.Store.Update(current => current with { ExtensionsTurnedOn = turnedOn });
 
-        var host = new WadToolTestHost(session, configure: services => services.AddSingleton(
+        var host = new WadToolTestHost(session, registerDialogs: WadToolDialogCatalog.Register, configure: services => services.AddSingleton(
             new ExtensionEnvironment(SuiteUserData.WadTool, "WadTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en")));
         var extensions = host.Provider.GetRequiredService<ExtensionHost>();
 

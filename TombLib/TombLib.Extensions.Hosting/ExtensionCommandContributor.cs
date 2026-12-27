@@ -13,8 +13,9 @@ namespace TombLib.Extensions.Hosting;
 /// Declares the commands of the extensions to the command host, so they run, fail and are undone like the commands of the program.
 /// </summary>
 /// <param name="commands">The commands of the extensions, which run before the host is made.</param>
+/// <param name="prompt">Asks the user for the values of a command, or <see langword="null"/> to run it with the defaults.</param>
 /// <param name="logger">Takes the states that could not be read.</param>
-public sealed class ExtensionCommandContributor(ExtensionCommands commands, ILogger<ExtensionCommandContributor>? logger = null) : ICommandContributor
+public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ILogger<ExtensionCommandContributor>? logger = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -30,7 +31,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ILog
     {
         (string id, ExtensionCommand command) = (entry.Id, entry.Command);
 
-        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(id, CommandKind.Interactive, (_, cancellationToken) => RunAsync(entry, state, cancellationToken))
+        CommandDescriptor descriptor = CommandDescriptor.Create<ExtensionCommandArguments, ExtensionCommandAnswer>(id, CommandKind.Interactive, (arguments, _, cancellationToken) => RunAsync(entry, arguments, state, cancellationToken))
             .WithTitle(command.Title)
             .WithCategory(Category)
             .WithDescription(string.IsNullOrWhiteSpace(command.Description) ? command.Title : command.Description)
@@ -43,17 +44,39 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ILog
     }
 
     // A command can change the state of the other commands of its extension, for example when two of them are a choice.
-    private async Task RunAsync(ExtensionCommandEntry entry, ICommandStateNotifier state, CancellationToken cancellationToken)
+    private async Task<ExtensionCommandAnswer> RunAsync(ExtensionCommandEntry entry, ExtensionCommandArguments arguments, ICommandStateNotifier state, CancellationToken cancellationToken)
     {
+        if (GetValues(entry, arguments) is not { } values)
+            return new ExtensionCommandAnswer(IsCancelled: true);
+
+        var run = new CommandRun { CancellationToken = cancellationToken, Values = values };
+
         try
         {
-            await entry.Command.RunAsync(new CommandRun { CancellationToken = cancellationToken });
+            await entry.Command.RunAsync(run);
+
+            return new ExtensionCommandAnswer(IsCancelled: false, run.Answer);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new ExtensionCommandAnswer(IsCancelled: true);
         }
         finally
         {
             foreach (ExtensionCommandEntry other in commands.All.Where(other => other.Extension == entry.Extension))
                 state.RaiseCommandStateChanged(other.Id);
         }
+    }
+
+    private IReadOnlyDictionary<string, object>? GetValues(ExtensionCommandEntry entry, ExtensionCommandArguments arguments)
+    {
+        if (arguments.Values is { } texts)
+            return ExtensionCommandArguments.Read(entry.Command, texts);
+
+        if (entry.Command.Values.Count == 0 || prompt is null)
+            return new Dictionary<string, object>();
+
+        return prompt.Ask(entry);
     }
 
     // The surfaces ask for the state while they draw, where an exception of an extension would reach the user again and again.

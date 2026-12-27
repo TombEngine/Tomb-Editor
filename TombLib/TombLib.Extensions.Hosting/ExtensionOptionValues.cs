@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 
@@ -19,23 +20,46 @@ public static class ExtensionOptionValues
     /// <returns>The value, or the default when none is stored that the option can have.</returns>
     public static object Read(IReadOnlyDictionary<string, string> stored, string extensionId, ExtensionOption option)
     {
-        string? text = stored.GetValueOrDefault(GetKey(extensionId, option));
-
-        return option switch
-        {
-            SwitchOption item => bool.TryParse(text, out bool value) ? value : item.Default,
-            NumberOption item => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value >= item.Minimum && value <= item.Maximum ? value : item.Default,
-            ChoiceOption item => text is not null && item.Choices.Any(choice => choice.Value == text) ? text : item.Default,
-            TextOption item => text ?? item.Default,
-            _ => throw new ArgumentException($"The option {option.Name} is of a kind that the program does not know.", nameof(option))
-        };
+        return stored.TryGetValue(GetKey(extensionId, option), out string? text) && TryParse(option, text, out object? value) ? value : GetDefault(option);
     }
+
+    /// <summary>
+    /// Reads a value from its text.
+    /// </summary>
+    /// <param name="option">The option.</param>
+    /// <param name="text">The text, as <see cref="ToText"/> writes it.</param>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="false"/> when the option cannot have the value.</returns>
+    public static bool TryParse(ExtensionOption option, string text, [NotNullWhen(true)] out object? value)
+    {
+        value = option switch
+        {
+            SwitchOption => bool.TryParse(text, out bool isOn) ? isOn : null,
+            NumberOption item => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && number >= item.Minimum && number <= item.Maximum ? number : null,
+            ChoiceOption item => item.Choices.Any(choice => choice.Value == text) ? text : null,
+            TextOption => text,
+            _ => throw CreateUnknownKind(option)
+        };
+
+        return value is not null;
+    }
+
+    /// <summary>Writes a value as a text that is the same in every language.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The text.</returns>
+    public static string ToText(object value)
+        => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
 
     /// <summary>Gets the default of an option.</summary>
     /// <param name="option">The option.</param>
     /// <returns>The value.</returns>
-    public static object GetDefault(ExtensionOption option)
-        => Read(new Dictionary<string, string>(), string.Empty, option);
+    public static object GetDefault(ExtensionOption option) => option switch
+    {
+        ExtensionOption<bool> item => item.Default,
+        ExtensionOption<double> item => item.Default,
+        ExtensionOption<string> item => item.Default,
+        _ => throw CreateUnknownKind(option)
+    };
 
     /// <summary>Tells whether an option can have the default that it names.</summary>
     /// <param name="option">The option.</param>
@@ -64,11 +88,14 @@ public static class ExtensionOptionValues
             if (value.Equals(GetDefault(option)))
                 texts.Remove(key);
             else
-                texts[key] = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+                texts[key] = ToText(value);
         }
 
         return texts;
     }
+
+    private static ArgumentException CreateUnknownKind(ExtensionOption option)
+        => new($"The option {option.Name} is of a kind that the program does not know.", nameof(option));
 
     private static string GetKey(string extensionId, ExtensionOption option)
         => $"{extensionId}/{option.Name}";

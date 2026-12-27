@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
 
@@ -27,6 +28,8 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<ExtensionNotices>();
         services.TryAddSingleton<ExtensionProgram>();
         services.TryAddSingleton<IProgram>(static provider => provider.GetRequiredService<ExtensionProgram>());
+        services.TryAddSingleton<IProgramCommands>(static provider => new ProgramCommands(
+            provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetService<ILogger<ProgramCommands>>()));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();

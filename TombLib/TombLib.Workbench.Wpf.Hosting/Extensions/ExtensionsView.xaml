@@ -12,59 +12,13 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/TombLib.Workbench.Wpf.Hosting;component/Extensions/ExtensionOptionRows.xaml" />
+            </ResourceDictionary.MergedDictionaries>
 
-        <DataTemplate DataType="{x:Type local:SwitchOptionRow}">
-            <CheckBox Margin="0,3" Content="{Binding Title}" IsChecked="{Binding IsOn, Mode=TwoWay}" />
-        </DataTemplate>
-
-        <DataTemplate DataType="{x:Type local:NumberOptionRow}">
-            <DockPanel Margin="0,3">
-                <TextBlock
-                    Width="260"
-                    VerticalAlignment="Center"
-                    Text="{Binding Title}"
-                    TextWrapping="Wrap" />
-                <controls:NumericUpDown
-                    Width="64"
-                    AutomationProperties.Name="{Binding Title}"
-                    DecimalPlaces="{Binding Details.Decimals, Mode=OneWay}"
-                    Increment="{Binding Details.Step, Mode=OneWay}"
-                    Maximum="{Binding Details.Maximum, Mode=OneWay}"
-                    Minimum="{Binding Details.Minimum, Mode=OneWay}"
-                    Value="{Binding Number, Mode=TwoWay}" />
-                <TextBlock
-                    Margin="4,0,0,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding Details.Unit, Mode=OneWay}" />
-            </DockPanel>
-        </DataTemplate>
-
-        <DataTemplate DataType="{x:Type local:TextOptionRow}">
-            <DockPanel Margin="0,3">
-                <TextBlock
-                    Width="260"
-                    VerticalAlignment="Center"
-                    Text="{Binding Title}"
-                    TextWrapping="Wrap" />
-                <TextBox AutomationProperties.Name="{Binding Title}" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            </DockPanel>
-        </DataTemplate>
-
-        <DataTemplate DataType="{x:Type local:ChoiceOptionRow}">
-            <DockPanel Margin="0,3">
-                <TextBlock
-                    Width="260"
-                    VerticalAlignment="Center"
-                    Text="{Binding Title}"
-                    TextWrapping="Wrap" />
-                <ComboBox
-                    AutomationProperties.Name="{Binding Title}"
-                    DisplayMemberPath="Title"
-                    ItemsSource="{Binding Choices}"
-                    SelectedItem="{Binding Selected, Mode=TwoWay}" />
-            </DockPanel>
-        </DataTemplate>
+            <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">

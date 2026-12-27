@@ -9,7 +9,7 @@ namespace TombLib.Extensions;
 /// </summary>
 /// <param name="Name">The name of the command inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the keys of the user are stored under it.</param>
 /// <param name="Title">The title that the user sees.</param>
-/// <param name="RunAsync">Runs the command. The program calls it on the UI thread, and an exception is shown to the user with the title.</param>
+/// <param name="RunAsync">Runs the command. The program calls it on the UI thread, and an exception is shown to the user with the title. An <see cref="OperationCanceledException"/> is not shown: the user cancelled the command.</param>
 public sealed record ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
 {
     /// <summary>Gets one sentence about what the command does.</summary>
@@ -38,6 +38,12 @@ public sealed record ExtensionCommand(string Name, string Title, Func<CommandRun
     /// often, so it has to be quick.
     /// </summary>
     public Func<string?>? Unavailable { get; init; }
+
+    /// <summary>
+    /// Gets the values that the command asks for before it runs, or none. The program shows them in a small window when the user starts the command, and
+    /// <see cref="CommandRun.Get{T}(ExtensionOption{T})"/> answers what the user chose. A command that is run with values (<see cref="IProgramCommands.RunAsync"/>) shows no window.
+    /// </summary>
+    public IReadOnlyList<ExtensionOption> Values { get; init; } = [];
 
     /// <summary>Gets the state of a command that is a switch, or <see langword="null"/> for a command that is none.</summary>
     public Func<bool>? IsChecked { get; init; }

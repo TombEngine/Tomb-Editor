@@ -1,0 +1,65 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Workbench.Commands;
+
+namespace TombLib.Extensions.Hosting;
+
+/// <summary>
+/// Lets the extensions run the commands of the command host.
+/// </summary>
+/// <param name="program">Knows when the program is ready.</param>
+/// <param name="getHost">Gets the command host, which is made after the extensions have started, because it lists their commands.</param>
+/// <param name="logger">Takes the runs that failed.</param>
+public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> getHost, ILogger<ProgramCommands>? logger = null) : IProgramCommands
+{
+    // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
+    private readonly Lazy<CommandRunner> _runner = new(() => getHost().CreateRunner());
+
+    /// <inheritdoc />
+    public IReadOnlyList<ProgramCommand> GetAll()
+        => [.. GetHost().Catalog.Descriptors.Where(static command => command.BindsWithoutArguments).Select(static command => new ProgramCommand(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty))];
+
+    /// <inheritdoc />
+    public async Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
+    {
+        CommandHost host = GetHost();
+        JsonElement? arguments = null;
+
+        if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
+        {
+            if (ExtensionCommands.IsExtensionCommand(id))
+                arguments = JsonSerializer.SerializeToElement(new { values = values.ToDictionary(static pair => pair.Key, static pair => ExtensionOptionValues.ToText(pair.Value)) });
+            else if (values.Count > 0)
+                return new CommandOutcome(CommandOutcomeKind.InvalidValues, "The command takes no values.");
+        }
+
+        CommandRunResult result = await _runner.Value.RunAsync(new CommandRunRequest(id, arguments), cancellationToken);
+
+        if (result.Outcome is CommandRunOutcome.Failed)
+            logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
+
+        if (ExtensionCommands.IsExtensionCommand(id) && result.Value?.Deserialize<ExtensionCommandAnswer>(JsonSerializerOptions.Web) is { } answer)
+            return new CommandOutcome(answer.IsCancelled ? CommandOutcomeKind.Cancelled : CommandOutcomeKind.Done, Answer: answer.Text);
+
+        return new CommandOutcome(GetKind(result.Outcome), result.Message ?? string.Empty);
+    }
+
+    private CommandHost GetHost()
+        => program.IsReady ? getHost() : throw new InvalidOperationException($"The commands can be used when {nameof(IProgram)}.{nameof(IProgram.Ready)} was raised.");
+
+    private static CommandOutcomeKind GetKind(CommandRunOutcome outcome) => outcome switch
+    {
+        CommandRunOutcome.Completed => CommandOutcomeKind.Done,
+        CommandRunOutcome.Canceled => CommandOutcomeKind.Cancelled,
+        CommandRunOutcome.Unavailable => CommandOutcomeKind.Unavailable,
+        CommandRunOutcome.NotFound => CommandOutcomeKind.NotFound,
+        CommandRunOutcome.InvalidArguments => CommandOutcomeKind.InvalidValues,
+        _ => CommandOutcomeKind.Failed
+    };
+}
