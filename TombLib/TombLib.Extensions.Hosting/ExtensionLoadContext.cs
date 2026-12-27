@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
@@ -18,6 +19,7 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
     private readonly HashSet<string?> _programLibraries;
     private readonly Dictionary<string, Assembly> _givenLibraries;
     private readonly AssemblyDependencyResolver _resolver;
+    private readonly string _folder;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionLoadContext"/> class.
@@ -30,6 +32,7 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         : base(id)
     {
         _resolver = new(assemblyFile);
+        _folder = Path.GetDirectoryName(assemblyFile) ?? string.Empty;
         _programLibraries = programLibraries.Select(static library => library.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _givenLibraries = givenLibraries.ToDictionary(static library => library.GetName().Name!, StringComparer.OrdinalIgnoreCase);
     }
@@ -44,7 +47,13 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         if (assemblyName.Name is { } name && _givenLibraries.TryGetValue(name, out Assembly? given))
             return given;
 
-        return _resolver.ResolveAssemblyToPath(assemblyName) is { } path ? LoadFromAssemblyPath(path) : null;
+        if (_resolver.ResolveAssemblyToPath(assemblyName) is { } path)
+            return LoadFromAssemblyPath(path);
+
+        // The resolver leaves out a DLL that the .deps.json of the extension does not name, such as one that the author copied into the folder by hand.
+        string file = Path.Combine(_folder, assemblyName.Name + ".dll");
+
+        return File.Exists(file) ? LoadFromAssemblyPath(file) : null;
     }
 
     /// <inheritdoc />

@@ -233,6 +233,49 @@ public sealed class ExtensionLinkTests
         StringAssert.Contains(reason, "a copy");
     }
 
+    [TestMethod]
+    public async Task AGiverWithAnotherVersionOfTheSharedDll_EndsTheStartOfTheUserWithTheReason()
+    {
+        using var rig = new Rig();
+        rig.AddGiver("Exporter", "public interface IOld { }", ExtensionFolder.OneCommand, "1.2");
+        rig.AddUser("Adder", User, isOptional: true);
+        await rig.Program.StartAsync("test.Exporter", "test.Adder");
+
+        string reason = rig.Program.Host.Failures.Single().Reason;
+
+        StringAssert.Contains(reason, "The extension asks for IFormats");
+        StringAssert.Contains(reason, "another version");
+        StringAssert.Contains(reason, "Exporter.Shared");
+    }
+
+    [TestMethod]
+    [DataRow(false, "alone")]
+    [DataRow(true, "Export, OBJ of 3")]
+    public async Task ACopyThatTheDepsFileDoesNotName_IsUsedOnlyWithoutTheGiver(bool isGiverOn, string titles)
+    {
+        using var rig = new Rig();
+        rig.AddExporter();
+        rig.AddUser("Format", User, isOptional: true);
+        string folder = Path.Combine(rig.Program.Extensions.Path, "Format");
+
+        // What a build writes for a reference that it does not copy. The author puts the DLL into the folder by hand.
+        File.WriteAllText(Path.Combine(folder, "Format.deps.json"), """
+            {
+                "runtimeTarget": { "name": ".NETCoreApp,Version=v10.0", "signature": "" },
+                "compilationOptions": { },
+                "targets": { ".NETCoreApp,Version=v10.0": { "Format/1.0.0": { "runtime": { "Format.dll": { } } } } },
+                "libraries": { "Format/1.0.0": { "type": "project", "serviceable": false, "sha512": "" } }
+            }
+            """);
+
+        // The library of the extensions is always the one of the program.
+        File.WriteAllText(Path.Combine(folder, "TombLib.Extensions.dll"), "This is no DLL.");
+        await rig.Program.StartAsync(isGiverOn ? ["test.Exporter", "test.Format"] : ["test.Format"]);
+
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Program.Host.Failures.Select(static failure => failure.Reason)));
+        Assert.AreEqual(titles, string.Join(", ", rig.Program.Titles));
+    }
+
     // The code is the example in the documentation of IExtensionRegistration.Share.
     [TestMethod]
     [DataRow(true)]

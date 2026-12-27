@@ -52,6 +52,12 @@ internal static class ExtensionEntry
                 $"The extension asks for a type of {new AssemblyName(library).Name}.dll, which is not in its folder. An extension that can also work with another one brings a copy of the DLL that the other one shares.",
                 exception);
         }
+        catch (TypeLoadException exception)
+        {
+            throw new InvalidDataException(
+                $"The extension asks for {exception.TypeName}, which the loaded DLL does not have. It is another version of the DLL, or another extension shares one with the same name. {exception.Message}",
+                exception);
+        }
     }
 
     private static object? GetService(ParameterInfo parameter, IServiceProvider services)

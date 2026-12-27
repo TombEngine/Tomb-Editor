@@ -38,7 +38,7 @@ public interface IExtensionRegistration
     /// </para>
     /// <para>
     /// A user does not start without its giver, unless it says <c>"optional": true</c>. Then its parameter is nullable, and it keeps a copy of the shared DLL in its own folder, which is used
-    /// while the giver does not run. Without the copy it fails then. When two extensions can also work with each other, only one of them gets the object of the other, because one has to start
+    /// whenever it runs without the giver. Without the copy it fails then. When two extensions can also work with each other, only one of them gets the object of the other, because one has to start
     /// first.
     /// </para>
     /// <para>
