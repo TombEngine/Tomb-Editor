@@ -417,10 +417,6 @@ namespace TombLib.LevelData
 
         #endregion Direction & Geometry Helpers
 
-        /// <inheritdoc cref="RoomFaces.IsCutAlongXEqualsZ"/>
-        public bool? IsCutAlongXEqualsZ(int x, int z, SectorFace face)
-            => Faces.IsCutAlongXEqualsZ(x, z, face);
-
         private enum FaceDirection
         {
             PositiveZ, NegativeZ, PositiveX, NegativeX, DiagonalFloor, DiagonalCeiling, DiagonalWall

@@ -346,7 +346,7 @@ namespace TombLib.LevelData
         // Set "onlyFloor" to true, to only modify the floor.
         // Set "onlyFloor" to false, to only modify the ceiling.
         // The floor or the ceiling can be drawn as triangles although it does not fold, beside a triangular portal. oldFaceCut then gives the diagonal that a face was cut along
-        // (RoomGeometry.IsCutAlongXEqualsZ), so that its textures turn as triangles.
+        // (RoomFaces.IsCutAlongXEqualsZ), so that its textures turn as triangles.
         public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null, Func<SectorFace, bool?>? oldFaceCut = null)
         {
             // Rotate sector flags

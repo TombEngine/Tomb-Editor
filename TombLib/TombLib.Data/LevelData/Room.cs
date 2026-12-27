@@ -973,38 +973,30 @@ namespace TombLib.LevelData
 
         public bool IsFaceDefined(int x, int z, SectorFace face)
         {
-            return RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face)).Count != 0;
+            return Plain.Contains(new FaceId(x, z, face));
         }
 
         public float GetFaceHighestPoint(int x, int z, SectorFace face)
         {
-            var range = RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
             float max = float.NegativeInfinity;
-            for (int i = 0; i < range.Count; ++i)
-                max = Math.Max(RoomGeometry.VertexPositions[i + range.Start].Y, max);
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Max(Plain.Positions[i + found.FirstVertex].Y, max);
             return max;
         }
 
         public float GetFaceLowestPoint(int x, int z, SectorFace face)
         {
-            var range = RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
             float max = float.PositiveInfinity;
-            for (int i = 0; i < range.Count; ++i)
-                max = Math.Min(RoomGeometry.VertexPositions[i + range.Start].Y, max);
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Min(Plain.Positions[i + found.FirstVertex].Y, max);
             return max;
         }
 
         public FaceShape GetFaceShape(int x, int z, SectorFace face)
         {
-            switch (RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face)).Count)
-            {
-                case 3:
-                    return FaceShape.Triangle;
-                case 6:
-                    return FaceShape.Quad;
-                default:
-                    return FaceShape.Unknown;
-            }
+            return Plain.TryGet(new FaceId(x, z, face), out RoomFace found) ? found.Shape : FaceShape.Unknown;
         }
 
         public void Rebuild(bool relight, bool highQualityLighting = false)
