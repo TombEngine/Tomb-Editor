@@ -8,13 +8,17 @@ using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
 
-/// <summary>Whether the 3D view says that a gesture is running (<see cref="LevelPanel.IsGestureRunning"/>): from the press to the release, and no longer than the tool or the focus stays.</summary>
+/// <summary>
+/// Whether the 3D view says that a gesture is running (<see cref="LevelPanel.IsGestureRunning"/>): from the press to the release, and no longer than the tool or the focus stays. And what a stroke does
+/// that begins with a key held.
+/// </summary>
 [TestClass]
 [DoNotParallelize]
 public sealed class ViewportGestureStateTests
@@ -110,6 +114,30 @@ public sealed class ViewportGestureStateTests
         Send(panel, MouseMove, 2, At(panel, workspace.Room, 3, 3));
         Assert.IsFalse(panel.IsGestureRunning);
         Send(panel, RightUp, 0, At(panel, workspace.Room, 3, 3));
+    });
+
+    // The pressed sector keeps its splits while Shift is held, and still the next one gets none of them.
+    [TestMethod]
+    public void TheFlattenToolTakesTheExtraSplitsAwayAlsoWhenThePressChangesNothing() => WithView(static (workspace, panel, keys) =>
+    {
+        Sector pressed = workspace.Room.Sectors[2, 2];
+        Sector next = workspace.Room.Sectors[3, 3];
+
+        pressed.ExtraFloorSplits.Add(new SectorSplit(-256));
+        next.ExtraFloorSplits.Add(new SectorSplit(-512));
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Flatten });
+
+        keys.Hold(shift: true);
+        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        keys.Hold();
+        Send(panel, MouseMove, 1, At(panel, workspace.Room, 3, 3));
+        Send(panel, LeftUp, 0, At(panel, workspace.Room, 3, 3));
+
+        Assert.AreEqual(1, pressed.ExtraFloorSplits.Count);
+        Assert.AreEqual(0, next.ExtraFloorSplits.Count);
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(1, workspace.Room.Sectors[3, 3].ExtraFloorSplits.Count);
     });
 
     private static void WithView(Action<Workspace, LevelPanel, PostedKeys> test) => StaUiThread.Run(() =>

@@ -50,7 +50,7 @@ internal sealed class GeometryPaintGesture(
     }
 
     /// <inheritdoc/>
-    protected override void Change(VectorInt2 sector, bool floor, bool isPressed)
+    protected override void Change(VectorInt2 position, bool floor, bool isPressed)
     {
         // The press on the middle of a wall changes the ceiling, whichever is nearer.
         if (!isPressed && floor != StartsOnFloor)
@@ -61,12 +61,12 @@ internal sealed class GeometryPaintGesture(
 
         if (tool == EditorToolType.Smooth)
         {
-            edits.Gestures.Smooth(Room, sector.X, sector.Y, surface, step, record: isPressed);
+            edits.Gestures.Smooth(Room, position.X, position.Y, surface, step, record: isPressed);
             return;
         }
 
         bool digs = tool == EditorToolType.Shovel || (tool == EditorToolType.Pencil && KeyboardState.ModifierKeys.HasFlag(EditorKey.Control));
 
-        edits.Sectors.EditGeometry(Room, new RectangleInt2(sector, sector), ArrowType.EntireFace, surface, digs ^ floor ? step : -step, smooth: SmoothsEdges, disableUndo: true);
+        edits.Sectors.EditGeometry(Room, new RectangleInt2(position, position), ArrowType.EntireFace, surface, digs ^ floor ? step : -step, smooth: SmoothsEdges, disableUndo: true);
     }
 }

@@ -91,24 +91,13 @@ namespace TombEditor.Controls.Panel3D
                 switch (_modes.Mode)
                 {
                     case EditorMode.Geometry:
-                        if (_modes.Tool.Tool is not EditorToolType.Selection and < EditorToolType.Flatten)
+                        if (_modes.Tool.Tool is not EditorToolType.Selection and < EditorToolType.Drag)
                         {
-                            var pressed = new PointedSector(pos, newSectorPicking.BelongsToFloor);
-
-                            BeginGesture(new GeometryPaintGesture(_selection, _document, _undo, _edits, GetPointedSector, InvalidateRoom, _modes.Tool.Tool, room, pressed,
-                                _toolHandler.BelongsToFloor(newSectorPicking, room)));
+                            BeginGesture(CreateSectorStroke(_modes.Tool.Tool, room, newSectorPicking));
                         }
                         else if (_modes.Tool.Tool != EditorToolType.Selection && _modes.Tool.Tool != EditorToolType.PortalDigger)
                         {
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking);
-
-                            if (_modes.Tool.Tool == EditorToolType.Flatten)
-                            {
-                                _undo.Value.PushGeometryChanged(room);
-
-                                // HACK: Clear bulldozer's initial sector heights
-                                OnMouseMovedLeft(location);
-                            }
                         }
                         else if (_modes.Tool.Tool == EditorToolType.PortalDigger && selection.Sectors.Valid && selection.Sectors.Region.Contains(pos))
                         {

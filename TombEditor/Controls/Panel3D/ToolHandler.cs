@@ -17,7 +17,6 @@ namespace TombEditor.Controls.Panel3D
         private class ToolHandler
         {
             private readonly Panel3D _parent;
-            private bool[,] _processedSectors = new bool[0, 0];
             private RoomHeightsSnapshot? _heightsBeforeDrag;
             private Point _referencePosition;
             private Point _newPosition;
@@ -327,7 +326,6 @@ namespace TombEditor.Controls.Panel3D
                         RelocatePicking();
 
                     // Initialize data structures
-                    _processedSectors = new bool[ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors];
                     _heightsBeforeDrag = new RoomHeightsSnapshot(ReferenceRoom);
 
                     int randomHeightMapSize = 1;
@@ -350,19 +348,6 @@ namespace TombEditor.Controls.Panel3D
                     _parent._selection.Value.HighlightSectors(SectorSelection.None);
                     _parent.InvalidateRoom(ReferenceRoom);
                 }
-            }
-
-            public bool Process(int x, int y)
-            {
-                SectorSelection sectors = _parent._selection.Value.Sectors;
-
-                if ((sectors.Valid && sectors.Region.Contains(x, y) || sectors.Empty) && !_processedSectors[x, y])
-                {
-                    _processedSectors[x, y] = true;
-                    return true;
-                }
-                else
-                    return false;
             }
 
             public Point? UpdateDragState(int newX, int newY, bool relative, bool highlightSelection = true)

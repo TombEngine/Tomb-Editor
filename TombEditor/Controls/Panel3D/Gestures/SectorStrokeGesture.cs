@@ -76,10 +76,10 @@ internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selectio
     protected abstract void RecordUndo();
 
     /// <summary>Changes one sector.</summary>
-    /// <param name="sector">The sector.</param>
+    /// <param name="position">The position of the sector.</param>
     /// <param name="floor">Whether the pointer is over the floor or a wall that belongs to it.</param>
     /// <param name="isPressed">Whether the press changes the sector and not a move.</param>
-    protected abstract void Change(VectorInt2 sector, bool floor, bool isPressed);
+    protected abstract void Change(VectorInt2 position, bool floor, bool isPressed);
 
     private bool IsWall(VectorInt2 sector)
         => Room.Sectors[sector.X, sector.Y].IsAnyWall;

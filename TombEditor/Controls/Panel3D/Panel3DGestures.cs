@@ -48,6 +48,16 @@ namespace TombEditor.Controls.Panel3D
                 _gesture = null;
         }
 
+        private SectorStrokeGesture CreateSectorStroke(EditorToolType tool, Room room, PickingResultSector picking)
+        {
+            var pressed = new PointedSector(picking.Pos, picking.BelongsToFloor);
+            bool startsOnFloor = _toolHandler.BelongsToFloor(picking, room);
+
+            return tool == EditorToolType.Flatten
+                ? new FlattenGesture(_selection, _undo, _edits, GetPointedSector, InvalidateRoom, room, pressed, startsOnFloor)
+                : new GeometryPaintGesture(_selection, _document, _undo, _edits, GetPointedSector, InvalidateRoom, tool, room, pressed, startsOnFloor);
+        }
+
         private PointedSector? GetPointedSector(Point location)
             => DoPicking(GetRay(location.X, location.Y)) is PickingResultSector sector ? new PointedSector(sector.Pos, sector.BelongsToFloor) : null;
 

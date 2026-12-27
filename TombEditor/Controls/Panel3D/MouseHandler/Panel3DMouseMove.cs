@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
-using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Texturing;
@@ -13,7 +12,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -213,91 +211,45 @@ namespace TombEditor.Controls.Panel3D
                 if (newSectorPicking != null)
                 {
                     VectorInt2 pos = newSectorPicking.Pos;
-                    bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    if (_modes.Mode == EditorMode.Geometry && _toolHandler.Engaged && !ModifierKeys.HasFlag(Keys.Alt | Keys.Shift))
+                    // Disable texturing in lighting mode, if option is set
+                    if (_modes.Mode == EditorMode.Lighting &&
+                        !View.AllowTexturingInLightingMode)
                     {
-                        if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
-                        {
-                            if (selection.Room!.Sectors[pos.X, pos.Y].IsAnyWall == _toolHandler.ReferenceSector.IsAnyWall)
-                            {
-                                switch (_modes.Tool.Tool)
-                                {
-                                    case EditorToolType.Flatten:
-                                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                                        {
-                                            if (belongsToFloor && _toolHandler.ReferencePicking.BelongsToFloor)
-                                            {
-                                                selection.Room!.Sectors[pos.X, pos.Y].ExtraFloorSplits.Clear();
-
-                                                for (int i = 0; i < _toolHandler.ReferenceSector.ExtraFloorSplits.Count; i++)
-                                                    selection.Room!.Sectors[pos.X, pos.Y].ExtraFloorSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraFloorSplits[i].Min));
-                                            }
-                                            else if (!belongsToFloor && !_toolHandler.ReferencePicking.BelongsToFloor)
-                                            {
-                                                selection.Room!.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Clear();
-
-                                                for (int i = 0; i < _toolHandler.ReferenceSector.ExtraCeilingSplits.Count; i++)
-                                                    selection.Room!.Sectors[pos.X, pos.Y].ExtraCeilingSplits.Add(new SectorSplit(_toolHandler.ReferenceSector.ExtraCeilingSplits[i].Min));
-                                            }
-                                        }
-
-                                        if (belongsToFloor == _toolHandler.ReferencePicking.BelongsToFloor)
-                                        {
-                                            Sector reference = _toolHandler.ReferenceSector;
-
-                                            SurfaceHeightEdits.Flatten(selection.Room!, new RectangleInt2(pos, pos), belongsToFloor ? reference.Floor.Min : reference.Ceiling.Min,
-                                                ceiling: !belongsToFloor, includeWalls: true);
-                                        }
-
-                                        _edits.Rebuild.RebuildArea(selection.Room!, new RectangleInt2(pos, pos));
-                                        break;
-                                }
-                                return true;
-                            }
-                        }
+                        return false;
                     }
-                    else
+                    else if ((_modes.Mode == EditorMode.FaceEdit || _modes.Mode == EditorMode.Lighting) && _modes.Action == null && ModifierKeys == Keys.None && !_objectPlaced)
                     {
-                        // Disable texturing in lighting mode, if option is set
-                        if (_modes.Mode == EditorMode.Lighting &&
-                            !View.AllowTexturingInLightingMode)
+                        if (_modes.Tool.Tool == EditorToolType.Brush && _toolHandler.Engaged)
                         {
-                            return false;
+                            if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) ||
+                                selection.Sectors.Empty)
+                                return _edits.Texturing.ApplyTexture(selection.Room!, pos, newSectorPicking.Face, _picks.Value.Texture, true);
                         }
-                        else if ((_modes.Mode == EditorMode.FaceEdit || _modes.Mode == EditorMode.Lighting) && _modes.Action == null && ModifierKeys == Keys.None && !_objectPlaced)
+                        else if (_modes.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
                         {
-                            if (_modes.Tool.Tool == EditorToolType.Brush && _toolHandler.Engaged)
+                            int factor = GridPaintSize;
+                            var point = new VectorInt2();
+
+                            point.X = _toolHandler.ReferencePicking.Pos.X + (int)Math.Floor((float)(pos.X - _toolHandler.ReferencePicking.Pos.X) / factor) * factor;
+                            point.Y = _toolHandler.ReferencePicking.Pos.Y + (int)Math.Floor((float)(pos.Y - _toolHandler.ReferencePicking.Pos.Y) / factor) * factor;
+
+                            var newSelection = new SectorSelection { Start = point, End = point + VectorInt2.One * (factor - 1) };
+
+                            if (selection.HighlightedSectors != newSelection)
                             {
-                                if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) ||
-                                    selection.Sectors.Empty)
-                                    return _edits.Texturing.ApplyTexture(selection.Room!, pos, newSectorPicking.Face, _picks.Value.Texture, true);
-                            }
-                            else if (_modes.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
-                            {
-                                int factor = GridPaintSize;
-                                var point = new VectorInt2();
+                                selection.HighlightSectors(newSelection);
+                                _edits.Texturing.TexturizeGroup(selection.Room!,
+                                    selection.HighlightedSectors,
+                                    selection.Sectors,
+                                    _picks.Value.Texture,
+                                    _toolHandler.ReferencePicking.Face,
+                                    ModifierKeys.HasFlag(Keys.Control),
+                                    !ModifierKeys.HasFlag(Keys.Shift),
+                                    true,
+                                    rows: GetGridPaintRows(_toolHandler.ReferencePicking));
 
-                                point.X = _toolHandler.ReferencePicking.Pos.X + (int)Math.Floor((float)(pos.X - _toolHandler.ReferencePicking.Pos.X) / factor) * factor;
-                                point.Y = _toolHandler.ReferencePicking.Pos.Y + (int)Math.Floor((float)(pos.Y - _toolHandler.ReferencePicking.Pos.Y) / factor) * factor;
-
-                                var newSelection = new SectorSelection { Start = point, End = point + VectorInt2.One * (factor - 1) };
-
-                                if (selection.HighlightedSectors != newSelection)
-                                {
-                                    selection.HighlightSectors(newSelection);
-                                    _edits.Texturing.TexturizeGroup(selection.Room!,
-                                        selection.HighlightedSectors,
-                                        selection.Sectors,
-                                        _picks.Value.Texture,
-                                        _toolHandler.ReferencePicking.Face,
-                                        ModifierKeys.HasFlag(Keys.Control),
-                                        !ModifierKeys.HasFlag(Keys.Shift),
-                                        true,
-                                        rows: GetGridPaintRows(_toolHandler.ReferencePicking));
-
-                                    return true;
-                                }
+                                return true;
                             }
                         }
                     }
