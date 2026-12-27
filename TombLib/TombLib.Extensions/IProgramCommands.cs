@@ -23,7 +23,7 @@ public interface IProgramCommands
     /// </summary>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
     /// <param name="values">
-    /// The values for a command of an extension that asks for some, by their names (<see cref="ExtensionCommand.Values"/>); one that is not named has its default. With
+    /// The values for a command of an extension that asks for some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With
     /// <see langword="null"/> the command asks the user.
     /// </param>
     /// <param name="cancellationToken">Ends the run early, if the command can.</param>
@@ -39,7 +39,14 @@ public interface IProgramCommands
 /// <param name="Title">The title that the user sees.</param>
 /// <param name="Category">The group in which lists show the command.</param>
 /// <param name="Description">What the command does, or an empty text.</param>
-public sealed record ProgramCommand(string Id, string Title, string Category, string Description);
+public sealed record ProgramCommand(string Id, string Title, string Category, string Description)
+{
+    /// <summary>
+    /// Gets the values that the command takes, as its extension describes them (<see cref="ExtensionCommand.Values"/>): the name under which <see cref="IProgramCommands.RunAsync"/> takes each,
+    /// its kind, its title and its default. So a command can be run that the caller was not written for. It is empty for a command that takes none, as those of the program itself.
+    /// </summary>
+    public IReadOnlyList<ExtensionOption> Values { get; init; } = [];
+}
 
 /// <summary>
 /// How the run of a command ended.

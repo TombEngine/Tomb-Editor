@@ -140,6 +140,23 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task TheListOfTheCommands_SaysWhichValuesEachTakes()
+    {
+        using var program = new Program(null, s_build, new ExtensionCommand("Plain", "Plain", static _ => Task.CompletedTask));
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Save").WithCategory("File")]);
+
+        Dictionary<string, IReadOnlyList<ExtensionOption>> values = program.Commands.GetAll().ToDictionary(static command => command.Id, static command => command.Values);
+
+        CollectionAssert.AreEqual(new ExtensionOption[] { s_steps, s_mirrored }, values[BuildId].ToArray());
+        Assert.AreEqual(0, values["extension.Test.A.Plain"].Count + values["file.save"].Count);
+
+        // A caller that knows nothing of the command gives a value to each switch and leaves the others at their defaults.
+        Dictionary<string, object> chosen = values[BuildId].OfType<SwitchOption>().ToDictionary(static option => option.Name, static option => (object)!option.Default);
+
+        Assert.AreEqual("4 True", (await program.Commands.RunAsync(BuildId, chosen)).Answer);
+    }
+
+    [TestMethod]
     public async Task ACommandCanRunAnother_ButNotItselfAgain()
     {
         IProgramCommands? commands = null;
@@ -226,9 +243,11 @@ public sealed class ExtensionCommandRunTests
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
-            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt, windows));
+            var extensionCommands = new ExtensionCommands([extension]);
+
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host);
+            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands);
         }
 
         public CommandHost Host { get; } = new();
