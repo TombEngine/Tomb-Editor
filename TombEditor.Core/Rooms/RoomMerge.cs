@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -89,7 +90,7 @@ public sealed class RoomMerge
         if (_isFlipped)
             MergeInto(level, Kept.AlternateOpposite, [.. _merged.Select(static room => room.AlternateOpposite ?? room)], _flipSectors, takeAll: true);
 
-        Room.FixupNeighborPortals(level, [Kept], [Kept, .. _merged], ref changed);
+        NeighborPortals.Fixup(level, [Kept], [Kept, .. _merged], ref changed);
 
         return changed;
     }

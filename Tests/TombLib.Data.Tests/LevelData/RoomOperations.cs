@@ -188,8 +188,8 @@ internal static class RoomOperations
 
             foreach ((int x, int z) in Inside(room))
             {
-                Room.RoomConnectionInfo floor = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z));
-                Room.RoomConnectionInfo ceiling = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z));
+                RoomConnectionInfo floor = PortalConnections.OfFloor(room, new VectorInt2(x, z));
+                RoomConnectionInfo ceiling = PortalConnections.OfCeiling(room, new VectorInt2(x, z));
                 RoomSectorPair lowest = room.ProbeLowestSector(x, z);
                 RoomSectorPair behind = room.GetSectorTryThroughPortal(x + 1, z);
                 var area = new RectangleInt2(x, z, x, z);

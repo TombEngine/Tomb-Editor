@@ -174,7 +174,7 @@ namespace TombLib.LevelData
             : this(level, sectorSize.X, sectorSize.Y, ambientLight, name, ceiling)
         { }
 
-        // Usually it's highly recommended to call FixupNeighborPortals afterwards, to fix neighboring portals.
+        // Usually it's highly recommended to call NeighborPortals.Fixup afterwards, to fix neighboring portals.
         public void Resize(Level level, RectangleInt2 area, int floor = 0, int ceiling = DefaultHeight, bool? useFloor = false)
         {
             int numXSectors = area.Width + 1;
@@ -238,7 +238,7 @@ namespace TombLib.LevelData
                 AddObjectAndSingularPortalCutSectors(level, area, instance);
         }
 
-        // Usually it's highly recommended to call FixupNeighborPortals on both rooms afterwards, to fix neighboring portals.
+        // Usually it's highly recommended to call NeighborPortals.Fixup on both rooms afterwards, to fix neighboring portals.
         public Room Split(Level level, RectangleInt2 area, Room alternateOppositeSplitRoom = null)
         {
             var newRoom = Clone(level, instance => !(instance is PositionBasedObjectInstance) && !(instance is PortalInstance));
@@ -622,7 +622,7 @@ namespace TombLib.LevelData
             if (result.Sector?.FloorPortal == null)
                 return result;
             // We must also check if floor portal is solid or not
-            if (!result.Sector.FloorPortal.IsTraversable || GetFloorRoomConnectionInfo(pos, true).TraversableType != RoomConnectionType.FullPortal)
+            if (!result.Sector.FloorPortal.IsTraversable || PortalConnections.OfFloor(this, pos, true).TraversableType != RoomConnectionType.FullPortal)
                 return result;
 
             Room adjoiningRoom = result.Sector.FloorPortal.AdjoiningRoom;
@@ -1201,27 +1201,6 @@ namespace TombLib.LevelData
                 instance.Position -= new Vector3(0, lowest, 0);
         }
 
-        public static bool RemoveOutsidePortals(Level level, IEnumerable<Room> rooms, Func<IReadOnlyList<PortalInstance>, bool> beforeRemovePortals)
-        {
-            HashSet<Room> roomLookup = new HashSet<Room>(rooms);
-
-            List<PortalInstance> portalsToRemove = new List<PortalInstance>();
-            foreach (Room room in roomLookup)
-                foreach (PortalInstance portal in room.Portals)
-                    if (!roomLookup.Contains(portal.AdjoiningRoom))
-                        portalsToRemove.Add(portal);
-
-            if (portalsToRemove.Count == 0)
-                return true;
-            if (!beforeRemovePortals(portalsToRemove))
-                return false;
-
-            foreach (PortalInstance instance in portalsToRemove)
-                if (instance.Room != null)
-                    instance.Room.RemoveObject(level, instance);
-            return true;
-        }
-
         private bool AddObjectAndSingularPortalCutSectors(Level level, RectangleInt2 newArea, SectorBasedObjectInstance instance)
         {
             // Determine area
@@ -1373,362 +1352,6 @@ namespace TombLib.LevelData
             AddObject(level, instance);
         }
 
-        // Fixes portals in neighboring rooms to match those in the current room.
-        // This will preserve properties of the portals, i.e. the opacity.
-        public static void FixupNeighborPortals(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms)
-        {
-            // Required base room
-            List<Room> newRooms = newRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
-            List<Room> oldRooms = oldRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
-
-            // Add other certainly relevant rooms
-            foreach (Room room in newRooms)
-                relevantRooms.Add(room);
-            foreach (var relevantRoom in relevantRooms.ToArray())
-                if (relevantRoom.AlternateOpposite != null)
-                    relevantRooms.Add(relevantRoom.AlternateOpposite);
-
-            // Remove old portals from those rooms
-            var oldPortals = new List<KeyValuePair<Room, PortalInstance>>();
-            foreach (Room relevantRoom in relevantRooms)
-                if (!newRooms.Contains(relevantRoom) && !newRooms.Contains(relevantRoom.AlternateOpposite))
-                    foreach (PortalInstance portal in relevantRoom.Portals.ToList())
-                        if (oldRooms.Contains(portal.AdjoiningRoom))
-                        {
-                            relevantRoom.RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
-                            oldPortals.Add(new KeyValuePair<Room, PortalInstance>(relevantRoom, portal));
-                        }
-
-            // A helper function
-            Func<Room, Room, PortalInstance, PortalInstance> findBestMatch = (room, roomForWhichToFindMatch, portal) =>
-            {
-                RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + room.SectorPos;
-                PortalDirection oppositeDirection = PortalInstance.GetOppositeDirection(portal.Direction);
-
-                // Find portal that is closest to the needed spot
-                int bestMatchArea = 0;
-                PortalInstance bestMatch = null;
-                foreach (var oldPortal in oldPortals)
-                    if (oldPortal.Key == roomForWhichToFindMatch &&
-                        oldPortal.Value.Direction == oppositeDirection &&
-                        oldPortal.Value.Area.Intersects(oppositeArea - oldPortal.Key.SectorPos))
-                    {
-                        RectangleInt2 area = oldPortal.Value.Area.Intersect(oppositeArea - oldPortal.Key.SectorPos);
-                        int newMatchArea = (area.Width + 1) * (area.Height + 1);
-                        if (newMatchArea > bestMatchArea)
-                        {
-                            bestMatchArea = newMatchArea;
-                            bestMatch = oldPortal.Value;
-                        }
-                    }
-                if (bestMatch != null)
-                {
-                    bestMatch.AdjoiningRoom = room;
-                    return (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
-                }
-                return new PortalInstance(oppositeArea - portal.AdjoiningRoom.SectorPos, PortalInstance.GetOppositeDirection(portal.Direction), room);
-            };
-
-            // Add new portals where necessary
-            foreach (Room room in newRooms)
-                foreach (PortalInstance portal in room.Portals)
-                    if (!newRooms.Contains(portal.AdjoiningRoom))
-                    {
-                        var newPortal = findBestMatch(room, portal.AdjoiningRoom, portal);
-                        if (newPortal.IsValid(portal.AdjoiningRoom))
-                        {
-                            portal.AdjoiningRoom.AddObjectAndSingularPortal(level, newPortal);
-                            relevantRooms.Add(portal.AdjoiningRoom);
-                        }
-                        if (portal.AdjoiningRoom.AlternateOpposite != null)
-                        {
-                            newPortal = findBestMatch(room, portal.AdjoiningRoom.AlternateOpposite, portal);
-                            if (newPortal.IsValid(portal.AdjoiningRoom.AlternateOpposite))
-                            {
-                                portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, newPortal);
-                                relevantRooms.Add(portal.AdjoiningRoom.AlternateOpposite);
-                            }
-                        }
-                    }
-
-            // Cleanup
-            foreach (var oldPortal in oldPortals)
-                oldPortal.Value.Delete();
-        }
-
-        public enum RoomConnectionType
-        {
-            NoPortal,
-            TriangularPortalXnZn,
-            TriangularPortalXpZn,
-            TriangularPortalXnZp,
-            TriangularPortalXpZp,
-            FullPortal
-        }
-
-        public static RoomConnectionType Combine(RoomConnectionType first, RoomConnectionType second)
-        {
-            if (first == second || first == RoomConnectionType.FullPortal)
-                return second;
-            else
-                return RoomConnectionType.NoPortal;
-        }
-
-        public struct RoomConnectionInfo
-        {
-            public PortalInstance Portal { get; }
-            public RoomConnectionType AnyType { get; }
-
-            public RoomConnectionInfo(PortalInstance portal, RoomConnectionType anyType)
-            {
-                Portal = portal;
-                AnyType = anyType;
-            }
-
-            ///<summary>Gives how the sector visually appears regarding portals</summary>
-            public RoomConnectionType VisualType => (Portal?.HasTexturedFaces ?? true) ? RoomConnectionType.NoPortal : AnyType;
-            ///<summary>Gives how the sector geometrically behaves regarding portals</summary>
-            public RoomConnectionType TraversableType => (Portal?.IsTraversable ?? false) ? AnyType : RoomConnectionType.NoPortal;
-
-            public bool IsTriangularPortal => !(TraversableType == RoomConnectionType.FullPortal || TraversableType == RoomConnectionType.NoPortal);
-        }
-
-        public static IEnumerable<KeyValuePair<Room, Room>> GetPossibleAlternateRoomPairs(Room firstRoom, Room secondRoom, bool lookingFromSecond = false)
-        {
-            if (firstRoom.AlternateOpposite == null)
-            {
-                if (secondRoom.AlternateOpposite == null)
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                else
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom.AlternateOpposite);
-                }
-            }
-            else
-            {
-                if (secondRoom.AlternateOpposite == null)
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom);
-                }
-                else if (firstRoom.AlternateGroup == secondRoom.AlternateGroup)
-                {
-                    bool isAlternateCurrently = lookingFromSecond ? secondRoom.AlternateBaseRoom != null : firstRoom.AlternateBaseRoom != null;
-                    if (isAlternateCurrently)
-                        yield return new KeyValuePair<Room, Room>(firstRoom.AlternateRoom ?? firstRoom, secondRoom.AlternateRoom ?? secondRoom);
-                    else
-                        yield return new KeyValuePair<Room, Room>(firstRoom.AlternateBaseRoom ?? firstRoom, secondRoom.AlternateBaseRoom ?? secondRoom);
-                }
-                else
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom.AlternateOpposite);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom.AlternateOpposite);
-                }
-            }
-        }
-
-        public static RoomConnectionType CalculateRoomConnectionTypeWithoutAlternates(Room roomBelow, Room roomAbove, Sector sectorBelow, Sector sectorAbove, bool includeGhostBlock = false)
-        {
-            // Evaluate force floor solid
-            if (sectorAbove.ForceFloorSolid)
-                return RoomConnectionType.NoPortal;
-
-            PortalSide above = PortalSide.Of(sectorAbove, floor: true, includeGhostBlock);
-            PortalSide below = PortalSide.Of(sectorBelow, floor: false, includeGhostBlock);
-
-            // Check walls
-            if (above.IsWall && above.DiagonalSplit == DiagonalSplit.None)
-                return RoomConnectionType.NoPortal;
-            if (below.IsWall && below.DiagonalSplit == DiagonalSplit.None)
-                return RoomConnectionType.NoPortal;
-            if (below.IsWall && above.IsWall && above.DiagonalSplit != below.DiagonalSplit)
-                return RoomConnectionType.NoPortal;
-
-            bool isMoved = includeGhostBlock && (sectorBelow.GhostBlock?.ValidCeiling == true || sectorAbove.GhostBlock?.ValidFloor == true);
-
-            bool isCrossing = HasCrossingStep(sectorBelow, floor: false) || HasCrossingStep(sectorAbove, floor: true);
-
-            if (!isMoved && !isCrossing)
-                return MatchPortalSurfaces(roomBelow, roomAbove, below, above, sectorBelow.Ceiling, sectorAbove.Floor);
-
-            var result = RoomConnectionType.NoPortal;
-
-            foreach (SectorSurface ceilingBelow in GetPortalSurfaces(sectorBelow, floor: false, includeGhostBlock, isCrossing))
-            {
-                foreach (SectorSurface floorAbove in GetPortalSurfaces(sectorAbove, floor: true, includeGhostBlock, isCrossing))
-                {
-                    RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, below, above, ceilingBelow, floorAbove);
-
-                    // Two different triangles are the whole portal: opposite steps that meet with both of their halves.
-                    if (result == RoomConnectionType.NoPortal)
-                        result = connection;
-                    else if (connection != RoomConnectionType.NoPortal && connection != result)
-                        return RoomConnectionType.FullPortal;
-                }
-            }
-
-            return result;
-        }
-
-        // How the floor or the ceiling at a portal is cut, and whether the sector is a wall there: as it is drawn, or as a ghost block with a diagonal of its own cuts it in the collision.
-        private readonly record struct PortalSide(DiagonalSplit DiagonalSplit, bool SplitXEqualsZ, bool IsWall)
-        {
-            public static PortalSide Of(Sector sector, bool floor, bool includeGhostBlock)
-            {
-                bool isCutByGhostBlock = includeGhostBlock && sector.GhostBlock?.HasActingDiagonal(floor) == true;
-                SectorSurface surface = isCutByGhostBlock ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
-
-                return new(surface.DiagonalSplit, surface.SplitDirectionIsXEqualsZWithDiagonalSplit, isCutByGhostBlock ? sector.HasCollisionWall : sector.IsAnyWall);
-            }
-        }
-
-        // Gets whether the halves of a drawn diagonal step cross or meet at one end, so that neither of them is the nearest to the other side of a portal along the whole diagonal.
-        private static bool HasCrossingStep(Sector sector, bool floor)
-            => !sector.IsAnyWall && (floor ? sector.Floor : sector.Ceiling).HasReverseWall(floor);
-
-        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when the halves of a step cross there or a ghost block moves the collision. The halves of a
-        // diagonal split come one by one, because heights of both together can meet the other side while neither half does.
-        private static IEnumerable<SectorSurface> GetPortalSurfaces(Sector sector, bool floor, bool includeGhostBlock, bool isCrossing)
-        {
-            GhostBlockInstance ghostBlock = includeGhostBlock ? sector.GhostBlock : null;
-            SectorSurface collision = ghostBlock is not null ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
-
-            if (collision.DiagonalSplit == DiagonalSplit.None)
-            {
-                yield return collision;
-                yield break;
-            }
-
-            // Neither of two halves that cross is the nearer one, and the halves that a ghost block cuts have no corners in common, so each of them meets the other side for itself.
-            if (isCrossing || ghostBlock?.HasActingDiagonal(floor) == true)
-            {
-                if (!sector.IsAnyWall && ghostBlock?.ActsAsWallHalf != true)
-                    yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
-
-                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
-                yield break;
-            }
-
-            bool isMoved = floor ? ghostBlock?.ValidFloor == true : ghostBlock?.ValidCeiling == true;
-
-            // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
-            // the whole portal, whatever that makes of the step half.
-            if (isMoved && !sector.IsAnyWall)
-                yield return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
-
-            // Without a ghost block of its own, a sector meets the other side only with the half that comes nearest to it, as in a drawn portal: a ghost block that
-            // brings the other side to the raised half of a step leaves the floor there closed.
-            if (!isMoved && !sector.IsAnyWall && IsNearestHalf(SurfaceHalf.Main))
-                yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
-
-            if (isMoved || IsNearestHalf(SurfaceHalf.Step))
-                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
-
-            bool IsNearestHalf(SurfaceHalf half)
-            {
-                (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = collision.DiagonalSplit.GetDiagonalCorners();
-                return IsNearest(atLowXEnd) && IsNearest(atHighXEnd);
-
-                bool IsNearest(SectorEdge corner)
-                    => collision.GetHeight(corner, half) == (floor ? collision.GetActualMin(corner) : collision.GetActualMax(corner));
-            }
-
-            // A half does not have the corner of the other half, so nothing may match there, not even a half on the other side.
-            SectorSurface GetHalf(SurfaceHalf half, SectorEdge missingCorner)
-            {
-                var surface = new SectorSurface();
-
-                for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
-                    surface.SetHeight(corner, corner == missingCorner ? (floor ? int.MaxValue / 2 : int.MinValue / 2) : collision.GetHeight(corner, half));
-
-                return surface;
-            }
-        }
-
-        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks.
-        private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, PortalSide below, PortalSide above, SectorSurface ceilingBelow, SectorSurface floorAbove)
-        {
-            // Gather split data
-            bool belowSplitXEqualsZ = below.SplitXEqualsZ;
-            bool aboveSplitXEqualsZ = above.SplitXEqualsZ;
-            bool isAnyWall = above.IsWall || below.IsWall;
-
-            bool belowIsQuad = ceilingBelow.IsQuad;
-            bool aboveIsQuad = floorAbove.IsQuad;
-
-            // Check where the geometry matches to create a portal
-            if (belowIsQuad || aboveIsQuad || belowSplitXEqualsZ == aboveSplitXEqualsZ)
-            {
-                DiagonalSplit diagonalSplit = above.DiagonalSplit != DiagonalSplit.None ? above.DiagonalSplit : below.DiagonalSplit;
-                bool splitXEqualsZ = belowIsQuad ? aboveSplitXEqualsZ : belowSplitXEqualsZ;
-
-                bool matchesAtXnYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZn);
-                bool matchesAtXpYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZn);
-                bool matchesAtXnYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZp);
-                bool matchesAtXpYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZp);
-
-                if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && !isAnyWall)
-                    return RoomConnectionType.FullPortal;
-                if ((belowIsQuad || belowSplitXEqualsZ) && (aboveIsQuad || splitXEqualsZ))
-                { // Try to make a triangular portal split which is parallel to X=Z
-                    if (matchesAtXnYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XpZn || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXnZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZp || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXpZn;
-                }
-                if ((belowIsQuad || !belowSplitXEqualsZ) && (aboveIsQuad || !splitXEqualsZ))
-                { // Try to make a triangular portal split which is perpendicular to X=Z
-                    if (matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZn || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXpZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && (diagonalSplit == DiagonalSplit.XpZp || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXnZn;
-                }
-            }
-            return RoomConnectionType.NoPortal;
-        }
-
-        public static RoomConnectionType CalculateRoomConnectionType(Room roomBelow, Room roomAbove, VectorInt2 posBelow, VectorInt2 posAbove, bool lookingFromAbove, bool includeGhostBlock = false)
-        {
-            // Checkout all possible alternate room combinations and combine the results
-            RoomConnectionType result = RoomConnectionType.FullPortal;
-            foreach (var roomPair in GetPossibleAlternateRoomPairs(roomBelow, roomAbove, lookingFromAbove))
-                result = Combine(result,
-                    CalculateRoomConnectionTypeWithoutAlternates(roomPair.Key, roomPair.Value,
-                        roomPair.Key.GetSector(posBelow), roomPair.Value.GetSector(posAbove), includeGhostBlock));
-            return result;
-        }
-
-        public RoomConnectionInfo GetFloorRoomConnectionInfo(VectorInt2 pos, bool includeGhostBlock = false)
-        {
-            Sector sector = GetSector(pos);
-            if (sector.FloorPortal != null)
-            {
-                Room adjoiningRoom = sector.FloorPortal.AdjoiningRoom;
-                VectorInt2 adjoiningPos = pos + (SectorPos - adjoiningRoom.SectorPos);
-                Sector adjoiningSector = adjoiningRoom.GetSectorTry(adjoiningPos);
-                if (adjoiningSector?.CeilingPortal != null)
-                    return new RoomConnectionInfo(sector.FloorPortal, CalculateRoomConnectionType(adjoiningRoom, this, adjoiningPos, pos, true, includeGhostBlock));
-            }
-            return new RoomConnectionInfo();
-        }
-
-        public RoomConnectionInfo GetCeilingRoomConnectionInfo(VectorInt2 pos, bool includeGhostBlock = false)
-        {
-            Sector sector = GetSector(pos);
-            if (sector.CeilingPortal != null)
-            {
-                Room adjoiningRoom = sector.CeilingPortal.AdjoiningRoom;
-                VectorInt2 adjoiningPos = pos + (SectorPos - adjoiningRoom.SectorPos);
-                Sector adjoiningSector = adjoiningRoom.GetSectorTry(adjoiningPos);
-                if (adjoiningSector?.FloorPortal != null)
-                    return new RoomConnectionInfo(sector.CeilingPortal, CalculateRoomConnectionType(this, adjoiningRoom, pos, adjoiningPos, false, includeGhostBlock));
-            }
-            return new RoomConnectionInfo();
-        }
-
         public void SmartBuildGeometry(RectangleInt2 area, bool relight, bool highQualityLighting = false)
         {
             area = area.Inflate(1); // Add margin
@@ -1745,7 +1368,7 @@ namespace TombLib.LevelData
                 RectangleInt2 otherRoomPortalArea = PortalInstance.GetOppositePortalArea(portal.Direction, portalArea) + (SectorPos - portal.AdjoiningRoom.SectorPos);
 
                 // Find all related rooms or alternate rooms around the portals
-                foreach (var roomPairs in GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
+                foreach (var roomPairs in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
                 {
                     // Add itself if necessary
                     int thisRoomIndex = roomsToProcess.IndexOf(roomPairs.Key);

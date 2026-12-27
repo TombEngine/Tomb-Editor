@@ -101,8 +101,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (sector?.FloorPortal != null)
             {
                 // Only probe through solid collisional portals.
-                var connInfo = room.GetFloorRoomConnectionInfo(new VectorInt2(sectorX, sectorZ), true);
-                if (!sector.FloorPortal.IsTraversable || connInfo.TraversableType != Room.RoomConnectionType.FullPortal)
+                var connInfo = PortalConnections.OfFloor(room, new VectorInt2(sectorX, sectorZ), true);
+                if (!sector.FloorPortal.IsTraversable || connInfo.TraversableType != RoomConnectionType.FullPortal)
                     return (room, localX, localZ);
 
                 var bottomRoom = sector.FloorPortal.AdjoiningRoom;
@@ -132,9 +132,9 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (sector?.FloorPortal == null)
                 return false;
 
-            var connInfo = room.GetFloorRoomConnectionInfo(new VectorInt2(sectorX, sectorZ), true);
-            return connInfo.TraversableType != Room.RoomConnectionType.NoPortal &&
-                   connInfo.TraversableType != Room.RoomConnectionType.FullPortal;
+            var connInfo = PortalConnections.OfFloor(room, new VectorInt2(sectorX, sectorZ), true);
+            return connInfo.TraversableType != RoomConnectionType.NoPortal &&
+                   connInfo.TraversableType != RoomConnectionType.FullPortal;
         }
 
         #endregion

@@ -7,6 +7,7 @@ using TombEditor.Documents;
 using TombEditor.Navigation;
 using TombEditor.Sessions;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.Utils;
 
 namespace TombEditor.Rooms;
@@ -37,7 +38,7 @@ public sealed class RoomTransforms(
         // The state is recorded before the question, because the portals that go after it change the rooms outside too, and the undo has to bring those portals back.
         using var undo = new RoomStructureUndoInstance(history, rooms);
 
-        if (!Room.RemoveOutsidePortals(session.Level, rooms, confirmOutsidePortalRemoval))
+        if (!NeighborPortals.RemoveOutside(session.Level, rooms, confirmOutsidePortalRemoval))
         {
             undo.Discard();
             return null;

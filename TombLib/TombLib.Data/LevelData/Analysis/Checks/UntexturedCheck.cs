@@ -156,7 +156,7 @@ public sealed class UntexturedCheck : ILevelCheck
         switch (identity.Face)
         {
             case SectorFace.Floor or SectorFace.Floor_Triangle2:
-                if (room.GetFloorRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                if (PortalConnections.OfFloor(room, position).AnyType != RoomConnectionType.FullPortal)
                     return false;
 
                 portal = sector.FloorPortal;
@@ -164,7 +164,7 @@ public sealed class UntexturedCheck : ILevelCheck
                 break;
 
             case SectorFace.Ceiling or SectorFace.Ceiling_Triangle2:
-                if (room.GetCeilingRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                if (PortalConnections.OfCeiling(room, position).AnyType != RoomConnectionType.FullPortal)
                     return false;
 
                 portal = sector.CeilingPortal;

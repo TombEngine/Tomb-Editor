@@ -5,6 +5,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -63,10 +64,10 @@ internal static class JoinedRoomEdits
         {
             string[] connections = [.. ForRooms(rooms => rooms.Level.ExistingRooms.SelectMany(room => All(room).SelectMany(position => new[]
             {
-                Text(room.GetFloorRoomConnectionInfo(position, includeGhostBlock)), Text(room.GetCeilingRoomConnectionInfo(position, includeGhostBlock))
+                Text(PortalConnections.OfFloor(room, position, includeGhostBlock)), Text(PortalConnections.OfCeiling(room, position, includeGhostBlock))
             })))];
 
-            string counts = string.Join(", ", Enum.GetNames<Room.RoomConnectionType>().Select(name => $"{name} {connections.Count(connection => connection.StartsWith(name + " ", StringComparison.Ordinal))}"));
+            string counts = string.Join(", ", Enum.GetNames<RoomConnectionType>().Select(name => $"{name} {connections.Count(connection => connection.StartsWith(name + " ", StringComparison.Ordinal))}"));
 
             yield return $"portals {(includeGhostBlock ? "with" : "without")} ghost blocks: {counts}, {TextChecksum.OfLines(connections)}";
         }
@@ -223,7 +224,7 @@ internal static class JoinedRoomEdits
                     version.Resize(rooms.Level, area, useFloor: true);
                 }
 
-                Room.FixupNeighborPortals(rooms.Level, [rooms.AnyMiddle], [rooms.AnyMiddle], ref changed);
+                NeighborPortals.Fixup(rooms.Level, [rooms.AnyMiddle], [rooms.AnyMiddle], ref changed);
 
                 return [Names(changed), .. Dump(rooms)];
             });
@@ -236,7 +237,7 @@ internal static class JoinedRoomEdits
                 HashSet<Room> changed = [.. rooms.Middle.Portals.Select(static portal => portal.AdjoiningRoom)];
                 Room part = rooms.Split(area);
 
-                Room.FixupNeighborPortals(rooms.Level, [rooms.AnyMiddle, part], [rooms.AnyMiddle, part], ref changed);
+                NeighborPortals.Fixup(rooms.Level, [rooms.AnyMiddle, part], [rooms.AnyMiddle, part], ref changed);
 
                 return [Names(changed), .. Dump(rooms)];
             });
@@ -251,7 +252,7 @@ internal static class JoinedRoomEdits
             }
 
             HashSet<Room> changed = [];
-            Room.FixupNeighborPortals(rooms.Level, [rooms.AnyMiddle], [rooms.AnyMiddle], ref changed);
+            NeighborPortals.Fixup(rooms.Level, [rooms.AnyMiddle], [rooms.AnyMiddle], ref changed);
 
             return [Names(changed), .. Dump(rooms)];
         });
@@ -261,7 +262,7 @@ internal static class JoinedRoomEdits
             yield return Line($"take away the portals to other rooms{(isAllowed ? string.Empty : ", which is refused")}", rooms =>
             {
                 int asked = 0;
-                bool isDone = Room.RemoveOutsidePortals(rooms.Level, rooms.Middle.Versions.Append(rooms.Below), portals =>
+                bool isDone = NeighborPortals.RemoveOutside(rooms.Level, rooms.Middle.Versions.Append(rooms.Below), portals =>
                 {
                     asked += portals.Count;
                     return isAllowed;
@@ -272,7 +273,7 @@ internal static class JoinedRoomEdits
         }
 
         yield return Line("take away the portals to other rooms of all rooms", static rooms =>
-            [Room.RemoveOutsidePortals(rooms.Level, rooms.Level.ExistingRooms, static _ => throw new InvalidOperationException("No portal leads out.")).ToString(), .. Dump(rooms)]);
+            [NeighborPortals.RemoveOutside(rooms.Level, rooms.Level.ExistingRooms, static _ => throw new InvalidOperationException("No portal leads out.")).ToString(), .. Dump(rooms)]);
     }
 
     private static string Line(string name, Func<Rooms, IEnumerable<string>> describe)
@@ -298,7 +299,7 @@ internal static class JoinedRoomEdits
     private static string Names(IEnumerable<Room> rooms)
         => string.Join(", ", rooms.Select(static room => room.Name).Order(StringComparer.Ordinal));
 
-    private static string Text(Room.RoomConnectionInfo connection)
+    private static string Text(RoomConnectionInfo connection)
         => $"{connection.AnyType} {connection.VisualType} {connection.TraversableType} {connection.IsTriangularPortal} {connection.Portal?.Direction}";
 
     // A room in the middle with a neighbor on the side of the higher X, one above and one below. By the seed the middle room and the rooms around it have flip rooms, of one group or of two.

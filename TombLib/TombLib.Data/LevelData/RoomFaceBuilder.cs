@@ -98,8 +98,8 @@ namespace TombLib.LevelData
             var position = new VectorInt2(x, z);
 
             return isFloor
-                ? ShouldBuildHorizontalFace(sector.Type, sector.Floor.DiagonalSplit, room.GetFloorRoomConnectionInfo(position).VisualType)
-                : ShouldBuildHorizontalFace(sector.Type, sector.Ceiling.DiagonalSplit, room.GetCeilingRoomConnectionInfo(position).VisualType);
+                ? ShouldBuildHorizontalFace(sector.Type, sector.Floor.DiagonalSplit, PortalConnections.OfFloor(room, position).VisualType)
+                : ShouldBuildHorizontalFace(sector.Type, sector.Ceiling.DiagonalSplit, PortalConnections.OfCeiling(room, position).VisualType);
         }
 
         #region Build Helpers
@@ -193,12 +193,12 @@ namespace TombLib.LevelData
         private void AddFloorAndCeilingFaces(Room room, Sector sector, int x, int z)
         {
             // Floor polygons
-            Room.RoomConnectionInfo floorPortalInfo = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z));
+            RoomConnectionInfo floorPortalInfo = PortalConnections.OfFloor(room, new VectorInt2(x, z));
 
             BuildFloorOrCeilingFace(room, x, z, sector.Floor, SectorFace.Floor, SectorFace.Floor_Triangle2, floorPortalInfo.VisualType);
 
             // Ceiling polygons
-            Room.RoomConnectionInfo ceilingPortalInfo = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z));
+            RoomConnectionInfo ceilingPortalInfo = PortalConnections.OfCeiling(room, new VectorInt2(x, z));
 
             BuildFloorOrCeilingFace(room, x, z, sector.Ceiling, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2, ceilingPortalInfo.VisualType);
         }
@@ -401,7 +401,7 @@ namespace TombLib.LevelData
         }
 
         private void BuildFloorOrCeilingFace(Room room, int x, int z, SectorSurface surface,
-            SectorFace face1, SectorFace face2, Room.RoomConnectionType portalMode)
+            SectorFace face1, SectorFace face2, RoomConnectionType portalMode)
         {
             Sector sector = room.Sectors[x, z];
             DiagonalSplit splitType = surface.DiagonalSplit;
@@ -433,7 +433,7 @@ namespace TombLib.LevelData
                     face1, face2, face1Texture, face2Texture,
                     xBase, xNext, zBase, zNext);
             }
-            else if (SectorSurface.IsQuad2(h0, h1, h2, h3) && portalMode == Room.RoomConnectionType.NoPortal)
+            else if (SectorSurface.IsQuad2(h0, h1, h2, h3) && portalMode == RoomConnectionType.NoPortal)
             {
                 // Flat quad - no triangle split needed
                 AddQuad(x, z, face1,
@@ -451,9 +451,9 @@ namespace TombLib.LevelData
             }
         }
 
-        private static bool ShouldBuildHorizontalFace(SectorType sectorType, DiagonalSplit splitType, Room.RoomConnectionType portalMode)
+        private static bool ShouldBuildHorizontalFace(SectorType sectorType, DiagonalSplit splitType, RoomConnectionType portalMode)
         {
-            if (portalMode == Room.RoomConnectionType.FullPortal)
+            if (portalMode == RoomConnectionType.FullPortal)
                 return false;
 
             if (sectorType == SectorType.BorderWall)
@@ -466,18 +466,18 @@ namespace TombLib.LevelData
         }
 
         private static bool AdjustSplitDirectionForPortal(int h0, int h1, int h2, int h3,
-            bool splitXEqualsY, Room.RoomConnectionType portalMode)
+            bool splitXEqualsY, RoomConnectionType portalMode)
         {
             if (!SectorSurface.IsQuad2(h0, h1, h2, h3))
                 return splitXEqualsY;
 
             return portalMode switch
             {
-                Room.RoomConnectionType.TriangularPortalXnZp or
-                Room.RoomConnectionType.TriangularPortalXpZn => true,
+                RoomConnectionType.TriangularPortalXnZp or
+                RoomConnectionType.TriangularPortalXpZn => true,
 
-                Room.RoomConnectionType.TriangularPortalXpZp or
-                Room.RoomConnectionType.TriangularPortalXnZn => false,
+                RoomConnectionType.TriangularPortalXpZp or
+                RoomConnectionType.TriangularPortalXnZn => false,
 
                 _ => splitXEqualsY
             };
@@ -489,7 +489,7 @@ namespace TombLib.LevelData
         /// of a diagonal wall is the wall and is not built.
         /// </summary>
         private void BuildDiagonalSplitFace(int x, int z, SectorType sectorType, SectorSurface surface,
-            Room.RoomConnectionType portalMode, SectorFace face1, SectorFace face2,
+            RoomConnectionType portalMode, SectorFace face1, SectorFace face2,
             TextureArea face1Texture, TextureArea face2Texture,
             float xBase, float xNext, float zBase, float zNext)
         {
@@ -506,7 +506,7 @@ namespace TombLib.LevelData
             {
                 case DiagonalSplit.XpZn:
                     // Step half (face1): apex XnZp
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXnZp)
+                    if (portalMode != RoomConnectionType.TriangularPortalXnZp)
                     {
                         AddTriangle(x, z, face1,
                             new Vector3(xBase, step3, zBase), new Vector3(xBase, step0, zNext), new Vector3(xNext, step1, zNext),
@@ -514,7 +514,7 @@ namespace TombLib.LevelData
                     }
 
                     // Main half (face2)
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXpZn && !isWall)
+                    if (portalMode != RoomConnectionType.TriangularPortalXpZn && !isWall)
                     {
                         AddTriangle(x, z, face2,
                             new Vector3(xNext, h1, zNext), new Vector3(xNext, h2, zBase), new Vector3(xBase, h3, zBase),
@@ -525,7 +525,7 @@ namespace TombLib.LevelData
 
                 case DiagonalSplit.XnZn:
                     // Step half (face1): apex XpZp
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXpZp)
+                    if (portalMode != RoomConnectionType.TriangularPortalXpZp)
                     {
                         AddTriangle(x, z, face1,
                             new Vector3(xBase, step0, zNext), new Vector3(xNext, step1, zNext), new Vector3(xNext, step2, zBase),
@@ -533,7 +533,7 @@ namespace TombLib.LevelData
                     }
 
                     // Main half (face2)
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXnZn && !isWall)
+                    if (portalMode != RoomConnectionType.TriangularPortalXnZn && !isWall)
                     {
                         AddTriangle(x, z, face2,
                             new Vector3(xNext, h2, zBase), new Vector3(xBase, h3, zBase), new Vector3(xBase, h0, zNext),
@@ -544,7 +544,7 @@ namespace TombLib.LevelData
 
                 case DiagonalSplit.XnZp:
                     // Step half (face2): apex XpZn
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXpZn)
+                    if (portalMode != RoomConnectionType.TriangularPortalXpZn)
                     {
                         AddTriangle(x, z, face2,
                             new Vector3(xNext, step1, zNext), new Vector3(xNext, step2, zBase), new Vector3(xBase, step3, zBase),
@@ -552,7 +552,7 @@ namespace TombLib.LevelData
                     }
 
                     // Main half (face1)
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXnZp && !isWall)
+                    if (portalMode != RoomConnectionType.TriangularPortalXnZp && !isWall)
                     {
                         AddTriangle(x, z, face1,
                             new Vector3(xBase, h3, zBase), new Vector3(xBase, h0, zNext), new Vector3(xNext, h1, zNext),
@@ -563,7 +563,7 @@ namespace TombLib.LevelData
 
                 case DiagonalSplit.XpZp:
                     // Step half (face2): apex XnZn
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXnZn)
+                    if (portalMode != RoomConnectionType.TriangularPortalXnZn)
                     {
                         AddTriangle(x, z, face2,
                             new Vector3(xNext, step2, zBase), new Vector3(xBase, step3, zBase), new Vector3(xBase, step0, zNext),
@@ -571,7 +571,7 @@ namespace TombLib.LevelData
                     }
 
                     // Main half (face1)
-                    if (portalMode != Room.RoomConnectionType.TriangularPortalXpZp && !isWall)
+                    if (portalMode != RoomConnectionType.TriangularPortalXpZp && !isWall)
                     {
                         AddTriangle(x, z, face1,
                             new Vector3(xBase, h0, zNext), new Vector3(xNext, h1, zNext), new Vector3(xNext, h2, zBase),
@@ -589,7 +589,7 @@ namespace TombLib.LevelData
         /// Builds two triangles for a non-flat quad face (no diagonal wall split).
         /// The split direction determines if the diagonal goes along X=Z or X=-Z.
         /// </summary>
-        private void BuildSplitQuadFace(int x, int z, Room.RoomConnectionType portalMode, bool splitXEqualsY,
+        private void BuildSplitQuadFace(int x, int z, RoomConnectionType portalMode, bool splitXEqualsY,
             SectorFace face1, SectorFace face2, TextureArea face1Texture, TextureArea face2Texture,
             float xBase, float xNext, float zBase, float zNext,
             int h0, int h1, int h2, int h3)
@@ -600,18 +600,18 @@ namespace TombLib.LevelData
             Vector3 pXnZn = new(xBase, h3, zBase);
 
             if (splitXEqualsY
-                || portalMode == Room.RoomConnectionType.TriangularPortalXnZp
-                || portalMode == Room.RoomConnectionType.TriangularPortalXpZn)
+                || portalMode == RoomConnectionType.TriangularPortalXnZp
+                || portalMode == RoomConnectionType.TriangularPortalXpZn)
             {
                 // Split along XnZn-XpZp diagonal (X = Z direction)
-                if (portalMode != Room.RoomConnectionType.TriangularPortalXnZp)
+                if (portalMode != RoomConnectionType.TriangularPortalXnZp)
                 {
                     AddTriangle(x, z, face2, pXnZn, pXnZp, pXpZp,
                         face2Texture, new Vector2(0, 1), new Vector2(0, 0), new Vector2(1, 0),
                         isXEqualYDiagonal: true);
                 }
 
-                if (portalMode != Room.RoomConnectionType.TriangularPortalXpZn)
+                if (portalMode != RoomConnectionType.TriangularPortalXpZn)
                 {
                     AddTriangle(x, z, face1, pXpZp, pXpZn, pXnZn,
                         face1Texture, new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1),
@@ -621,14 +621,14 @@ namespace TombLib.LevelData
             else
             {
                 // Split along XnZp-XpZn diagonal (X = -Z direction)
-                if (portalMode != Room.RoomConnectionType.TriangularPortalXpZp)
+                if (portalMode != RoomConnectionType.TriangularPortalXpZp)
                 {
                     AddTriangle(x, z, face1, pXnZp, pXpZp, pXpZn,
                         face1Texture, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1),
                         isXEqualYDiagonal: false);
                 }
 
-                if (portalMode != Room.RoomConnectionType.TriangularPortalXnZn)
+                if (portalMode != RoomConnectionType.TriangularPortalXnZn)
                 {
                     AddTriangle(x, z, face2, pXpZn, pXnZn, pXnZp,
                         face2Texture, new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, 0),

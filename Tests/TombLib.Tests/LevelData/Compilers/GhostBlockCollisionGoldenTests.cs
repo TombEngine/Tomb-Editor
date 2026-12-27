@@ -166,7 +166,7 @@ public class GhostBlockCollisionGoldenTests
 
     private static void Describe(StringBuilder text, Room room, VectorInt2 position, string name)
     {
-        text.AppendLine($"  {name}: floor {Portal(room.GetFloorRoomConnectionInfo)}, ceiling {Portal(room.GetCeilingRoomConnectionInfo)}");
+        text.AppendLine($"  {name}: floor {Portal(PortalConnections.OfFloor)}, ceiling {Portal(PortalConnections.OfCeiling)}");
 
         foreach (TRVersion.Game game in s_games)
         {
@@ -177,8 +177,8 @@ public class GhostBlockCollisionGoldenTests
             text.AppendLine($"    {game}: {floor} | {ceiling}{string.Concat(warnings.Select(warning => " ! " + warning))}");
         }
 
-        string Portal(Func<VectorInt2, bool, Room.RoomConnectionInfo> connection)
-            => connection(position, false).AnyType + " as " + connection(position, true).TraversableType;
+        string Portal(Func<Room, VectorInt2, bool, RoomConnectionInfo> connection)
+            => connection(room, position, false).AnyType + " as " + connection(room, position, true).TraversableType;
     }
 
     private static (string Floor, string Ceiling, List<string> Warnings) Planes(Room room, VectorInt2 position)
