@@ -25,7 +25,7 @@ As of 26 December 2026. Work from the same row can run side by side.
 
 | # | Work | Described in |
 |---|---|---|
-| 1 | **In work:** the undo of several authors in the Toolkit | [agents.md](agents.md) |
+| 1 | **In work:** the undo of several authors in the Toolkit | [open-work.md](open-work.md), "Code" of Tomb Editor |
 | 2 | One Windows run for all of it, then the pull requests | [windows-checks.md](windows-checks.md) |
 | 3 | Light above 1.0 on objects in the 3D view as in the game (rooms and the light at portals are built; objects need a shader change) | [feature-proposals.md](feature-proposals.md), 11 |
 | 4 | The lights of a room on moveables and on statics that are not merged, in the 3D view (merged statics and imported geometry are built, off by default) | [feature-proposals.md](feature-proposals.md), 11 |
@@ -62,7 +62,6 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | A window frame of its own with the command search in the title bar, as in TombIDE | Needs a larger pass over the interface. The search box stays as it is until then; WadTool is not planned for it | - |
 | A panel with the problems of the level; pathfinding boxes in the 3D view (#884); an arrow for the direction of an object (#1290); moving objects to another room (#46); linked rooms (#1105) ([feature-proposals.md](feature-proposals.md)) | No date. Linked rooms need the engine too | - |
 | "Play from here", starting the game at a chosen place ([feature-proposals.md](feature-proposals.md)) | No date | - |
-| A start of the game out of sight and without sound, for agents ([feature-proposals.md](feature-proposals.md), 14) | A guide for agents comes first | the Tomb Engine team |
 | A gizmo with the same size from any distance, and moving along two axes ([feature-proposals.md](feature-proposals.md), 12) | Changes how it feels for everybody, so it is only noted | - |
 | The import of old `.prj` files: open reports about it, and its cleanup | To be looked at in the new year | the owner |
 
@@ -74,15 +73,12 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | Another object as a reference in the animation editor (#1295) ([feature-proposals.md](feature-proposals.md)) | No date | - |
 | More than two wads open at once ([wadtool-architecture.md](wadtool-architecture.md), 4.7) | Useful, but large | a decision |
 
-### Agents and several people
+### Several people
 
 | What | Why it waits | Waits for |
 |---|---|---|
-| Several agents on one level; later several people on one level over the network ([agents.md](agents.md#several-agents-later)) | One agent comes first | the undo of several authors in the tools |
+| Several people on one level over the network | An idea. Open: whose computer keeps the level, who may save, and what happens when that person leaves | the undo of several authors in the tools |
 | The new undo of the Toolkit in Tomb Editor, WadTool and TombIDE | In review; tried on Windows before a tool uses it | IDEKit |
-| Undo and a summary of the session for agents in WadTool and SoundTool ([open-work.md](open-work.md), "Agent commands") | Their undo names no author | the line above |
-| A general design guide from good custom levels ([agents.md](agents.md)) | Only the style of Tomb Raider 4 exists | levels to learn from |
-| Pictures of the running game for an agent ([feature-proposals.md](feature-proposals.md)) | Needs a way to take a picture in the engine | "Play from here", the engine |
 
 ### Code and tools
 

@@ -6,21 +6,22 @@ you start and before you tell anybody a number** (see [the plan](../speed-and-me
 Paths are relative to `TombEditor/` when no other project is named.
 
 ## Answer
-Not as they are. Two of the seven (build, agent compile) and the batch clean up real, large garbage. The three at a level change run **too early**: the old level is
-still held at that moment, so they cost a full pause and free little of it. The one at save costs a pause at each save, for a few arrays that need not exist.
+Not as they are. One of the six (build) and the batch clean up real, large garbage. The three at a level change run
+**too early**: the old level is still held at that moment, so they cost a full pause and free little of it. The one at
+save costs a pause at each save, for a few arrays that need not exist.
 
 | # | Place | Runs | What is garbage there | Really free at that moment? | Advice |
 |---|---|---|---|---|---|
 | 1 | `Commands/LevelFiles/LevelFileServices.cs:144` new level | UI thread | old level | **No** (H1, H2 below) | **Remove**; fix the holders |
 | 2 | same file `:168` open | UI thread | old level, loader garbage | Loader garbage yes, old level **no** | **Replace**: fix the holders, then at most one collection later (see "The later collection") |
-| 3 | same file `:216` save | UI thread, **every** save, also of an agent | arrays of 3 to 5 times the file size in all | Yes | **Remove**; write the file without the copies |
+| 3 | same file `:216` save | UI thread, **every** save | arrays of 3 to 5 times the file size in all | Yes | **Remove**; write the file without the copies |
 | 4 | `EditorActions.cs:2648` build | worker thread, dialog still open | all of the compiler | Yes, except pooled blocks (L1) | **Replace** by the later collection, after the dialog closed |
-| 5 | `Commands/LevelBuild/LevelBuildServices.cs:268` agent compile | in the `finally` of the compile | the same | Yes, except L1 | **Replace** by the same helper as 4 |
 | 6 | `EditorActions.cs:3712` PRJ import | UI thread | old level, import garbage | As 2 | **Replace** as 2 |
 | 7 | `BatchBuild/EditorLevelBuilder.cs:115` between levels | worker thread, no window | all of the compiler; not the level just built | Compiler yes, level **no** | **Keep**, but better: move it (below) |
 
-Lines checked. 1 to 4 and 6 come from the classic editor (`Command.cs:681`, `EditorActions.cs:5470, 5129, 4369, 5549`); 5 and 7 are new. The git history here is cut off, so
-**why** they were added cannot be shown. A guard against running out of memory fits the code, but it is not proven.
+Lines checked. 1 to 4 and 6 come from the classic editor (`Command.cs:681`, `EditorActions.cs:5470, 5129, 4369, 5549`);
+7 is new. The git history here is cut off, so **why** they were added cannot be shown. A guard against running out of
+memory fits the code, but it is not proven.
 
 ## Facts that hold for all seven
 - `GC.Collect()` without arguments is a forced, blocking collection of all generations. All threads of the program wait, so number 4 also stops the window.
@@ -61,7 +62,7 @@ Lines checked. 1 to 4 and 6 come from the classic editor (`Command.cs:681`, `Edi
   sizes, so it needs a stream that can seek; a `FileStream` can, but many small seeks may be slower. Measure that first.
   `Wad2Writer.cs:23` has the same pattern.
 
-### 4, 5: build and agent compile
+### 4: build
 - **Size.** Classic engines: 256 KB for each texture page, a second array with all pages (`Compilers/Textures.cs:29`) and 16 bit copies (`:165`, `:232`). Tomb Engine:
   atlases as pictures (up to 64 MB each at 4096 x 4096), a full copy for each compression (`TombEngine/Textures.cs`, `image.ToByteArray()`) and the results. Hundreds of MB are possible.
 - **Garbage?** Yes. The compiler is a local with `using` inside `CompileLevel`, which has returned; only the small statistics are alive. The native pictures of the compression are disposed at once.
@@ -69,7 +70,7 @@ Lines checked. 1 to 4 and 6 come from the classic editor (`Command.cs:681`, `Edi
 - **Without it.** The dead arrays stay until the next full collection. Large new arrays trigger one by themselves, so a second build does not simply add up; the memory
   just stays high while the user goes on to test the level in the game. That is a fair reason for **one** collection after a build.
 - **Real cure.** Reuse one buffer for the copy in `GetCompressedTexture`; write pages straight to the output instead of joining them first.
-- Number 5 is in a `finally`, so it also runs after a cancelled or failed compile. Number 4 does not: an exception skips it. Number 5 at least should use the same helper.
+- An exception skips it.
 
 ### 7: batch
 - **Garbage?** The compiler yes. The level just built is still `_editor.Level`, so it is **not** freed here; it can go only after the next level replaced it. There is no 3D view in a batch, so H1 does
@@ -78,7 +79,7 @@ Lines checked. 1 to 4 and 6 come from the classic editor (`Command.cs:681`, `Edi
 - **Advice.** No user waits, large graphs die one after the other, so a full collection is right here. Better place: directly after `_editor.Level = level`,
   where both the old level and the old compiler are garbage, before the next compile begins. The run may also be fine without; the measurement shows it.
 
-### The later collection (for 2, 4, 5, 6)
+### The later collection (for 2, 4, 6)
 One small helper instead of five calls: after the dialog closed **and** the first frame of the new level was drawn (dispatcher, priority `ApplicationIdle`), call
 `GC.Collect(2, GCCollectionMode.Optimized, blocking: false)`. `Optimized` lets the runtime decide whether it is worth it, so it may do nothing; `Forced` with `blocking: false` does it in the background.
 Take it only if the measurement shows a gain; the first choice is no call at all. A setting such as `ConserveMemory` is no first choice: it costs pauses all the time.
@@ -124,4 +125,4 @@ and session classes directly, and the render classes only if a device without a 
 
 ## Order of work
 1. Clear H1 and H3 to H6 (a few lines, no change of output) with a test that a `WeakReference` to the level dies. 2. `CopyTo` in the writer and remove number 3. 3. Remove number 1.
-4. Limit the pool L1. 5. Decide 2, 4, 5, 6 and 7 with the numbers of the measurements.
+4. Limit the pool L1. 5. Decide 2, 4, 6 and 7 with the numbers of the measurements.

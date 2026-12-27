@@ -106,7 +106,7 @@ Short paths: "Data/" is `TombLib/TombLib.Data/`, "Compilers/" is `TombLib/TombLi
 | Undo: position, size, rotation | `TombEditor/Undo.cs:205-277` | works for a brush as it is |
 | Copy through the prj2 writer | `TombEditor/ObjectClipboardData.cs:32` | works when a brush can be saved |
 | Unknown chunks are skipped | `Data/IO/ChunkReader.cs:74-76` | old editors open the file and warn |
-| Check for T-junctions (AG-27) | `docs/agents.md:273` | must learn about subdivided surfaces |
+| Check for T-junctions (`t-junctions`) | `Data/LevelData/Analysis/Checks` | must learn about subdivided surfaces |
 
 ### TombEngine
 
@@ -233,8 +233,6 @@ same normal. Where the corners do not match, the light differs a little between 
 - **Saving.** A new object chunk with child chunks, like the imported geometry (`Data/LevelData/IO/Prj2Writer.cs:968`).
   Old editors skip it and warn before saving. Files without brushes stay the same byte by byte.
 - **Undo.** Move, size and turn use the existing step. Shape, splits and textures: one new step with the old record.
-- **Agent commands** (per docs/agents.md): `brush.add`, `brush.edit`, `brush.split`, `brush.tile`, `brush.texture`,
-  `brush.get`. They call the same functions as the window. They refuse with a clear answer on other engines.
 - **TombEngine compiler.** After the room's own faces (`AddOwnFaces` in `Compilers/RoomMeshes/TombEngineRoomMesh.cs`), add the cells with the
   same texture and blend rules. Do not go through the imported geometry code: it compares each corner with all corners
   of the room (`Compilers/Geometry/TombEngineImportedGeometryVertices.cs:50`), which gets slow with many brushes.

@@ -7,32 +7,26 @@ samples), and the **script**, a text file (`SCRIPT.TXT`) with commands, plus the
 (`ENGLISH.TXT`). There is no Lua, and there are no volumes, event sets or nodes. The program itself is ready-made:
 everything here works without touching it. Read from version 1.3.1.0 of the library.
 
-Names such as `triggers.add` are commands of Tomb Editor. What stands elsewhere:
-
-- the second part of this guide, asked for with `scripting` true: scripting in depth, for a setup that needs more than
-  a few script lines
-- `rules.guide`: rooms, doors, flip maps, light and textures
-- `rules.trigger-guide`: trigger types, triggers that share a sector, timers, code bits, currents
-- `placeables.describe`: what one object does, its OCB, what it needs, and whether Lara can stand on it
-- `rules.get`: limits and sizes (`movement`, `jumps`, `limits`, `moves`)
+The second part of this guide, asked for with `scripting` true, tells scripting in depth, for a setup that needs more
+than a few script lines.
 
 A frame is one of 30 in a second. One click is 256 units, one sector 1024.
 
 ## The four building blocks
 
-| Block | What it does | In `triggers.add` |
-|---|---|---|
-| **Flip effect** (F47, ...) | acts on the game, Lara or the level | `targetType` `flipEffect`, number in `target` |
-| **Action** (A43, ...) | acts on one object | `targetType` `actionNg`, object in `target`, number in `timer` |
-| **Condition** (C2, ...) | asks: true or false | type `conditionNg`, subject in `target`, number in `timer` |
-| **Script command** | holds data, groups, watches all the time | a line in the level's part of the script |
+| Block | What it does |
+|---|---|
+| **Flip effect** (F47, ...) | acts on the game, Lara or the level |
+| **Action** (A43, ...) | acts on one object |
+| **Condition** (C2, ...) | asks: true or false |
+| **Script command** | holds data, groups, watches all the time; a line in the level's part of the script |
 
-A flip effect has its first choice in `timer`; for all three kinds a further choice sits in `extra`.
-`triggers.options` lists every number with its words: ask with `choices` `target` and a `filter` for flip effects,
-`choices` `timer` for actions and conditions. Which one a job needs:
+Each of the first three is a number with up to two more values, the timer and the extra: a flip effect has its first
+choice in the timer, an action and a condition have their own number there and name the object or the subject as the
+target, and for all three a further choice sits in the extra. Which one a job needs:
 
 - *Something happens where Lara walks, and always the same*: a trigger alone (flip effect or action).
-- *Only if something is so*: a `conditionNg` trigger on the sector, or a condition inside a TriggerGroup.
+- *Only if something is so*: a condition trigger on the sector, or a condition inside a TriggerGroup.
 - *Several things at once, or a choice between two*: a **TriggerGroup**, started by flip effect F118.
 - *One after another, with pauses*: an **Organizer**, started by F127.
 - *It belongs to no place* (an item used, an enemy killed, health low, a game loaded): a **GlobalTrigger**.
@@ -40,16 +34,16 @@ A flip effect has its first choice in `timer`; for all three kinds a further cho
 
 ### Triggers on sectors
 
-The trigger types, the order on a sector, timers and code bits are those of `rules.trigger-guide`. TRNG adds:
+What TRNG adds to the triggers of TR4:
 
 - **Several effects**: one trigger may hold several flip effects and actions. All run, the old ones (1 to 46) too.
 - **Several flip maps**: one flips in each frame, the last in the list that has to change. While Lara stays on a plain
-  trigger the others follow at once. A switch, key or pickup trigger and one with `oneShot` act in one frame only, and
+  trigger the others follow at once. A switch, key or pickup trigger and one with one shot act in one frame only, and
   the rest is lost.
 - **How often**: most effects run once while Lara stays on the sector and are ready again when she has left it. Those
-  that push, or hold something, run in every frame. `oneShot` makes it once for the whole level.
+  that push, or hold something, run in every frame. One shot makes it once for the whole level.
 - **A condition trigger** is asked in every frame. When it is true, the targets that follow in it run; when not, none
-  do. With `oneShot` it asks no more after its first "true".
+  do. With one shot it asks no more after its first "true".
 - **Vehicles** set off the triggers for Lara and the heavy ones, the kayak only those for Lara (`Oggetti.cpp`). F101
   sets off the heavy one under her.
 
@@ -66,7 +60,7 @@ of Tomb Editor shows them for the user; they can also be written by hand:
 | Condition on a moveable | `$9000` | script id of the object | condition number + 256 x extra |
 | Any other condition | `$8000` | the number of the subject | condition number + 256 x extra |
 
-`objects.assign-script-id` gives an object its script id. Flags are added to the first value with `+`:
+An object gets its script id in Tomb Editor. Flags are added to the first value with `+`:
 
 - Conditions one after another must all be true. `TGROUP_OR` joins two so that one is enough, `TGROUP_NOT` turns one
   round, `TGROUP_ELSE` starts the part that runs when the conditions before it were false.
@@ -81,11 +75,11 @@ Example: Lara needs the item in puzzle slot 175 of the wad to open door 57; with
 
     TriggerGroup= 1, $8000, 175, $0002,  $5000, 57, $002B,  $2000+TGROUP_ELSE, 64, $0400
 
-(C2 item present, A43 activate, F64 print text 0 of `[ExtraNG]`.) Put it on a sector with F118, `timer` 1. The
-subject of C1 to C4 is not always the slot number: read it from `triggers.options`.
+(C2 item present, A43 activate, F64 print text 0 of `[ExtraNG]`.) Start it from a sector with F118, timer 1. The subject
+of C1 to C4 is not always the slot number.
 
-- **The `extra` of F118**: 0 again in every frame while Lara stays, 1 once, 2 on and on until F192 stops the group.
-  F371, F372 and F373 are the same choices as effects of their own: once, every frame, on and on.
+- **The extra of F118**: 0 again in every frame while Lara stays, 1 once, 2 on and on until F192 stops the group. F371,
+  F372 and F373 are the same choices as effects of their own: once, every frame, on and on.
 - F118 takes only groups up to number 255, the other three any.
 - C15 asks a group that holds only conditions.
 
@@ -119,26 +113,15 @@ frame; a kind that names an event (item used, key pressed) at that event.
 ## Plugin triggers
 
 A plugin is an extension that a level builder adds to the game. It brings flip effects, actions and conditions of its
-own. A plugin trigger is an ordinary trigger whose effect comes from a plugin instead of the engine. In the trigger
-window the user chooses the plugin in the field Plugin, and the lists below it then show what this plugin offers.
-Plugin 0, `Tomb_NextGeneration`, is the engine itself.
+own. A plugin trigger is an ordinary trigger whose effect comes from a plugin instead of the engine: the same number
+means another effect in each plugin. Plugin 0, `Tomb_NextGeneration`, is the engine itself. The words for the values of
+a plugin come from its author; its manual tells more.
 
-1. **See what is installed:** `plugins.list` in TombIDE. A missing one is added with `plugins.install` from the zip
-   file or folder that the user names.
-2. **Find its number:** `triggers.options` with `targetType` `flipEffect` and `choices` `plugin`.
-3. **Read what it offers:** `triggers.options` with that number as `plugin`. `choices` `target` lists the flip
-   effects. For actions (`targetType` `actionNg`) and conditions (`type` `conditionNg`, `targetType` `parameterNg`)
-   `choices` `timer` lists them.
-4. **Read the other values** of the one you want: ask again with its number as `target` or `timer`, and with
-   `choices` for the parameter that is still open. The words come from the author of the plugin; its manual tells
-   more.
-5. **Place it:** `triggers.add` with the same values and `plugin` with `number`.
-
+- **What is installed:** `plugins.list`. A missing one is added with `plugins.install` from the zip file or folder that
+  the user names.
 - A plugin counts in Tomb Editor when `Script.txt` names it with a `Plugin=` line and its `.trg` file lies in the
   folder `Plugins` of the project. `plugins.install` does both. A script that is open with unsaved changes must be
   saved first.
-- `triggers.add` refuses a plugin that is not there. Do not take the trigger with the same number from plugin 0
-  instead: it is another effect.
 
 ## Lara
 
@@ -163,9 +146,8 @@ Plugin 0, `Tomb_NextGeneration`, is the engine itself.
 
 ## Objects
 
-The slot decides what an object does; the OCB (`ocb` in `objects.edit`) chooses among its ways.
-`placeables.describe`, with a slot or a wish, tells what an object brings along, what it needs and what its OCB means:
-read it before you place one. This section holds what counts for many objects, and what the script does to them.
+The slot decides what an object does; its OCB chooses among its ways. This section holds what counts for many objects,
+and what the script does to them.
 
 ### Things Lara uses
 
@@ -186,9 +168,8 @@ read it before you place one. This section holds what counts for many objects, a
 ### Floors made of objects
 
 - **An object that Lara stands on needs a trigger.** A bridge, a falling block and a two block platform give a floor
-  only on sectors where a trigger has them as a target; without it she falls through. The trigger stands on the solid
-  floor at the bottom: where rooms lie above each other, in the lowest one. A `dummy` trigger is enough and does
-  nothing else.
+  only on sectors where a trigger has them as a target; without it she falls through. A `dummy` trigger is enough and
+  does nothing else.
 - A falling block takes only a `dummy`: an ordinary trigger makes it break at once. A two block platform moves only
   after an ordinary trigger.
 - A closed trapdoor covers the opening between two rooms; in mid-air it is no floor.
@@ -196,8 +177,8 @@ read it before you place one. This section holds what counts for many objects, a
 
 ### Animating objects
 
-- **Animating** slots are the free objects. OCB 2 hides one when its trigger ends; to hide it before, set `invisible`
-  with `objects.edit`. In slots 427 to 458 the OCB is also the speed of the move actions (0: the usual speed).
+- **Animating** slots are the free objects. OCB 2 hides one when its trigger ends. In slots 427 to 458 the OCB is also
+  the speed of the move actions (0: the usual speed).
 - **Moving them without an animation**: actions A29 to A36 and A63 to A68 move one by clicks or units, A1 to A12 and
   A18 to A25 turn it, A80 leads it round a circle, A47 stops it.
 - **With speed, sound, gravity, a loop or a heavy trigger at the end**: F167 (object) or F166 (static) with
@@ -234,8 +215,8 @@ change statics in the game, F352 scales them; the saved game keeps the changes.
 - **Enemies** wait unseen until a trigger wakes them. Only five are awake at a time. A sixth takes the place of
   the one farthest from the camera, if that is farther than the sixth, and the replaced one vanishes until there is
   room.
-- **A task** such as standing guard or walking a route comes from an AI object at the place of the enemy:
-  `placeables.describe` for `AI_GUARD`.
+- **A task** such as standing guard or walking a route comes from an AI object at the place of the enemy, such as
+  `AI_GUARD`.
 - **Settings of a kind for the level**: `Enemy= slot, health, NEF_ flags, ...` changes health, damage, blood or
   sparks, explode at the end, not to be aimed at, mortal or not; `NEF_EASY_HEAVY_ENABLING` for heavy triggers wherever
   it walks.
@@ -253,9 +234,9 @@ change statics in the game, F352 scales them; the saved game keeps the changes.
   several maps in one trigger use F125 and F126 for each of them. F333 flips to and fro by itself.
   - Flipping keeps the moveables and effects of the base room; shape, room type, statics, lights and triggers change.
     A pushable in a room that is flipped away loses its collision.
-- **Room types**: besides water, TRNG has quicksand, rain and snow (`rooms.edit` `type`), and the flags `damage` and
-  `cold` (`rooms.set-flag`). A cold room works only in water; a damage room hurts everywhere or, with
-  `DMG_ONLY_PAD`, only on the floor. `Damage` sets time, bar and text. F115 and F116 change a room's type in the game.
+- **Room types**: besides water, TRNG has quicksand, rain and snow, and the flags damage and cold. A cold room works
+  only in water; a damage room hurts everywhere or, with `DMG_ONLY_PAD`, only on the floor. `Damage` sets time, bar and
+  text. F115 and F116 change a room's type in the game.
 - **Water**: Lara swims when she drops into more than 474 units; when she wades in, she floats from 730 units on.
 - **Rain and snow** need the script as well: `Rain= RAIN_SINGLE_ROOMS` or `RAIN_ALL_OUTSIDE`, `Snow=` alike. Without
   the command rain rooms stay dry. They fall only in rooms with the outside flag. F117, F156 and F157 change them.
@@ -270,11 +251,10 @@ change statics in the game, F352 scales them; the saved game keeps the changes.
 - **Cameras**: a `camera` target with a `timer`, and a `target` target for what it looks at. In a group: A41 and A42.
   F119 moves the `camera` target of the same trigger along with Lara, F214 with `Parameters= PARAM_SET_CAMERA` changes
   the view behind her, `CUST_CAMERA` for the whole level.
-- **Flybys** (`flybys.add`): one trigger starts the whole sequence; a second one cannot start while one runs. While
-  Lara stays on the trigger it starts over at the end: use `oneShot`. While she has no control, her health and air
-  stand still.
+- **Flybys**: one trigger starts the whole sequence; a second one cannot start while one runs. While Lara stays on the
+  trigger it starts over at the end, unless it has one shot. While she has no control, her health and air stand still.
   - Flags that count on the first camera: 0 begin with a cut, 2 loop, 5 look at Lara, 6 cut back, 9 the player cannot
-    break it off with Look. Set 9 for a flyby that must be seen.
+    break it off with Look.
   - On any camera: 7 jump to a camera, 8 hold for the timer, 10 Lara cannot move, 11 she can again, 14 heavy trigger.
 - **Pictures and film**: F217 shows an `Image`, F405 plays a film, F84 and F85 fade, F369 shows cinema bars, F357
   sprites.
@@ -318,34 +298,33 @@ change statics in the game, F352 scales them; the saved game keeps the changes.
 
 ## What surprises people
 
-- **Monkey triggers are gone**: TRNG uses that trigger type for conditions. Use a `conditionNg` trigger with C5,
-  subject 12, to ask whether she swings.
+- **Monkey triggers are gone**: TRNG uses that trigger type for conditions. Use a condition trigger with C5, subject 12,
+  to ask whether she swings.
 - **A group without conditions counts as true**, and a group that ran once with `TGROUP_SINGLE_SHOT` does too.
 - **A wrong group id** does nothing; only the log file of the game tells.
 - **A GlobalTrigger repeats** in every frame without a single-shot flag: sounds stutter, texts never leave.
 - **TGROUP_COMMAND pause** stops the whole game, not only the group. Use an Organizer to wait.
 - **Rain, snow and fog** depend on script and player settings, not on the room alone.
 - Tomb Editor lists flip effects to F411, actions to A95, conditions to C97. Engine 1.3.1.0 knows some more (F412 to
-  F437, A96 to A102, C98); `triggers.options` does not show them.
+  F437, A96 to A102, C98).
 
 ## What it cannot do, and the usual way round
 
-- **No Lua and no free programs.** Groups, organizers, variables and global triggers do that work. Ready-made
-  plugins (`plugins.list`, `plugins.install` in TombIDE) add objects and triggers.
+- **No Lua and no free programs.** Groups, organizers, variables and global triggers do that work. Ready-made plugins
+  (`plugins.list`, `plugins.install`) add objects and triggers.
 - **No volumes.** For part of a sector use the "fragmented trigger" conditions C6 to C8 and C60 to C80, for a height
   C9 to C11, for a distance `GT_DISTANCE_FROM_ITEM`, for a touch `GT_COLLIDE_ITEM`.
 - **No moving rooms and no water that rises smoothly.** Flip maps change a room at once; several in a row by an
   Organizer look like a rising level. A moving floor is a bridge, a raising block or an elevator.
-- **A static or an animating is no floor.** Raise the floor of the room under a static. An animating gets the floor of
-  a bridge with `NEF_SET_AS_BRIDGE_FLAT`. F310 to F329 do nothing, although their words speak of the collision of a
-  sector.
+- **A static or an animating is no floor.** An animating gets the floor of a bridge with `NEF_SET_AS_BRIDGE_FLAT`. F310
+  to F329 do nothing, although their words speak of the collision of a sector.
 - **No more than five thinking enemies.** Wake them in groups; kill or hide the far ones with a trigger.
 - **A key fits only the hole of its number.** For anything else that an item should do, use `GT_USED_INVENTORY_ITEM`.
 
 ## Only in TRNG Community Edition
 
-The Community Edition (`rules.get` answers `engine` `trngce`) is an engine of its own that takes the place of the TRNG
-library in a TRNG project. The script and the triggers are those of TRNG. Its list of changes names:
+The Community Edition is an engine of its own that takes the place of the TRNG library in a TRNG project. The script and
+the triggers are those of TRNG. Its list of changes names:
 
 - **Mended**: `NEF_SET_AS_BRIDGE_TILT1`, the pigtail of `HAIR_ONE_TR5_PONYTAIL`, `CUST_SET_JEEP_KEY_SLOT` in
   `[Title]`, texts that contain variables, the shoal of the fish after loading, `IGNORE` for the angle of `StandBy`,
@@ -360,8 +339,4 @@ Suggestions from the way such levels are often made. What the user wants comes f
 - A plain trigger or a ready-made object first, then a group, then a global trigger can make faults easier to find.
 - Give each group a comment line in the script (after `;`) that says what it does and which objects its ids mean.
 - `#DEFINE` can name ids and slots, so that a script reads like words.
-- A door behind a lever often gets a short camera, so that the player sees what has changed.
 - A quiet background loop in `Level=` often goes with single tracks at events.
-- Flip maps are popular for collapses, floods and burnt rooms; an animating with a move action suits what should be
-  seen moving.
-- Keypads and switches with an animation of their own can bring variety.

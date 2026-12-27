@@ -48,9 +48,8 @@ Details: [across-structure.md](across-structure.md)
 | 5 | Saving deletes the old project before it moves the new one in place | minor | S | **fixed** |
 | 6 | Failed background tasks are noticed only in TombIDE; four programs report a crash in four ways | minor | S to M | open |
 | 7 | Two message box libraries behind three APIs | minor | M to L | open |
-| 8 | 29 interfaces with one implementation, one user and no test | cleanup | M | open |
+| 8 | Interfaces with one implementation, one user and no test | cleanup | M | open |
 | 9 | Tomb Editor wraps its old command table instead of replacing it | cleanup | L | open |
-| 10 | Two paths to the same change, one for the user and one for agents | minor | L | open |
 | 11 | Two JSON settings stores that are almost the same file | cleanup | M | **fixed** |
 | 12 | A new WadTool setting needs about four edits | cleanup | M | open |
 | 13 | TombLib.WPF brings all 3D backends and the updater to every program | cleanup | M | open |
@@ -136,20 +135,13 @@ Details: [tombeditor-commands.md](tombeditor-commands.md)
 | 15 | Two block-and-reset pairs are not safe against an exception | minor | S | open |
 | 16 | A failed undo step warns and then also throws into the old command | minor | S | open |
 | 17 | SetPortalOpacity marks the level as changed when nothing changed | minor | S | open |
-| 18 | 29 `I...Services` interfaces with one implementation each | cleanup | M | open |
 | 19 | Two ways to capture the state of the same object for undo | cleanup | M | open |
 | 20 | `FaceTexturing.GetFaces` holds the same 40 lines five times | cleanup | S to M | open |
 | 21 | The names "Legacy..." mark the only undo history the editor has | cleanup | M | open |
 | 22 | The XML part of `HotkeySets` is used only by tests | cleanup | S to M | open |
 | 23 | Dead members and parameters | cleanup | S | open |
-| 24 | The rule that switches the game version for a wad is written twice | cleanup | M | open |
-| 25 | The lists of what changed are built in three ways | cleanup | S | open |
-| 26 | The two "set-flag" commands do not do the same | minor | S | open |
-| 27 | The settings change is wrapped by hand in about 14 places | cleanup | S | open |
-| 28 | Small rules that exist twice | cleanup | S | open |
-| 29 | The contributor base repeats one chain six times, and the interactive table only forwards | cleanup | S | open |
-| 30 | Seven or eight files for a group with one command | cleanup | S to M | open |
-| 31 | The remarks of `TombEditorAgentRules` retell the command lists by hand | cleanup | S | open |
+| 28 | A small rule that exists twice | cleanup | S | open |
+| 29 | The interactive table only forwards | cleanup | S | open |
 | 32 | Remarks that tell the past | cleanup | S | open |
 | 33 | Fixed English texts beside translated ones | minor | M | open |
 | 34 | `LegacyUndoTexts` holds a second copy of the English texts | cleanup | S | open |

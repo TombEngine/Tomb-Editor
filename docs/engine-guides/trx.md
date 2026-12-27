@@ -6,22 +6,15 @@ level creator changes four things: the level (Tomb Editor), the wads (WadTool), 
 (`games/<id>/`, first of all `gameflow.json5`), and Lua scripts. The program itself is ready-made: everything here
 works without touching it.
 
-Names such as `triggers.add` are commands of Tomb Editor. What stands elsewhere:
-
-- `rules.guide`: rooms, doors, flip maps, light and textures
-- `rules.trigger-guide`: trigger types, triggers that share a sector, timers, code bits, audio tracks, currents
-- `placeables.describe`: what one object does, its properties, what it needs, and whether Lara can stand on it
-- `rules.get`: numbers and moves (`movement.*`, `moves.*`)
-
 ## Where a thing is switched on
 
 TRX mixes the first games, and many features are a switch. Find the right place first:
 
 | Place | What it decides |
 | --- | --- |
-| Level settings (`levelSettings.edit`) | Flip groups, flybys or cinematic frames, texture color depth |
+| Level settings in Tomb Editor | Flip groups, flybys or cinematic frames, texture color depth |
 | Rooms and sectors in Tomb Editor | Water, quicksand, cold, damage, wind, sky, climbing, monkey swing, triangles |
-| Object properties (`objects.set-lua-properties`) | How one object behaves (they replace OCB, see Objects) |
+| Object properties | How one object behaves (they replace OCB, see Objects) |
 | `gameflow.json5` | Order of levels, weather, fog, music, what Lara carries, fixed player options |
 | `scripts/<level file name>.lua` in the game folder | Everything that needs logic |
 | Player options | Many moves and effects; the player can turn them off unless the game flow fixes them |
@@ -40,16 +33,12 @@ TRX mixes the first games, and many features are a switch. Find the right place 
 
 ## Moves of Lara
 
-`rules.get` answers which moves the level has and their numbers; `rules.guide` says how to build for them. What is
-special here:
-
 - **All three versions know the moves of the later games**: wading, sprint, crouch and crawl, crouch roll, crawl
   jump, ledge jumps, jump twists, climbable walls, monkey swing, underwater roll. They work in TR1X too.
 - **The animations come from the injection files** listed under `injections` in the game flow (`lara_animations` and
   others, already in the game folders made for Tomb Editor). The documentation of the engine says: without them, extra
   moves need their animations in the Lara of the wad; else fix the matching options to off.
-- **A level that needs a move needs the option**: keep it on with `enforced_config`. `rules.set-movement` tells the
-  checks of Tomb Editor whether Lara can crawl.
+- **A level that needs a move needs the option**: keep it on with `enforced_config`.
 - **Corner shimmy** works only with `enable_corner_shimmying`. **Sprint** lasts about four seconds, then recharges.
 - **Water**: below a depth of one and a half clicks (TR3X: one click) she runs, from there on she wades, and from 730
   units (about three clicks) she swims. Without `enable_wading` there is no wading. Air comes back bit by bit while
@@ -59,12 +48,10 @@ special here:
 
 ## Objects
 
-`placeables.describe`, with a slot or a wish, tells what an object brings along and what it needs: read it before you
-place one. This section holds what counts for many objects, and the details that a setup or a script needs.
+This section holds what counts for many objects, and the details that a script needs.
 
-**No OCB.** Levels of TR1X, TR2X and TR3X carry no OCB values. Named **properties** do that job. Set them on one item
-(`objects.set-lua-properties`; `objects.get-lua-properties` lists what the slot knows, with defaults) or on the slot
-in the wad for all items of it. A script can change every property below too.
+**No OCB.** Levels of TR1X, TR2X and TR3X carry no OCB values. Named **properties** do that job. They stand on one item
+or on the slot in the wad for all items of it. A script can change every property below too.
 
 **Objects of another game.** Add a line `slot number, name` to `catalog_objects.csv` in the game folder, and put the
 model into that slot in WadTool. "Needs a slot" in this guide means this. So TR1X can have a lift or a zipline.
@@ -99,7 +86,6 @@ model into that slot in WadTool. "Needs a slot" in this guide means this. So TR1
 - Trapdoors carry Lara while they are closed. `blocks_portal` makes a closed one block its opening. The kinds that
   Lara opens by hand (`floor_trapdoor_1`, `ceiling_trapdoor_1`) need a slot; with `auto_open` false only her hand
   opens them.
-- Falling blocks: `placeables.describe` for `falling_block_1` tells which ones need a trigger (`falling_block.c`).
 - `lift` (TR2X, TR3X) is two by two sectors. While triggered it goes down by `travel_distance` (clicks) from
   where you placed it, and it comes back when the trigger ends. `wait_time` is in seconds.
 - `moving_floor` (needs a slot) is two by two sectors and carries pushables. Triggered, it rises by `travel_distance`
@@ -120,18 +106,17 @@ the mine cart lack it).
 
 - At most 32 creatures think at the same time.
 - Health and damage are properties (`max_hit_points` and values that end in `_damage`).
-- **Something to drop**: in TR2X and TR3X, place the pickup exactly at the enemy's position. In TR1X, list it under
+- **Something to drop**: in TR2X and TR3X, a pickup exactly at the enemy's position. In TR1X, one that is listed under
   `item_drops` of the level in the game flow (`enemy_num` is the number of the enemy). `enable_tr2_item_drops`: true
   gives TR1X the first way.
-- **A task** such as standing guard or walking a route (TR3X only) comes from an AI object on the same spot:
-  `placeables.describe` for `ai_guard`.
+- **A task** such as standing guard or walking a route (TR3X only) comes from an AI object on the same spot, such as
+  `ai_guard`.
 - **Allies** need a script line, also the monks: `trx.creatures.add_ally(trx.catalog.objects.monk_1)` at the top of
   the level script (set later, they still count in the statistics). `add_ally_target` names the kinds that fight them.
 
 ## Triggers
 
-`rules.trigger-guide` tells the types, how triggers on a sector work together, timers and code bits, for TRX too. What
-the targets do here:
+What the targets of a trigger do here:
 
 - **Secret**: each number counts once and plays the secret tune. In TR2X and TR3X the secret pickups (dragons and the
   like) count as secrets too and need no trigger.
@@ -146,14 +131,11 @@ the targets do here:
 
 ## Flip maps
 
-How to build them: `rules.guide`, section `rooms-that-change-flip-maps`.
-
 - **Without the setting** all flip rooms of the level change together, whatever number the trigger has. Each number
   still collects its own code bits. Use only 0 to 9: the engine does not check, and a higher number is not safe.
-- **With groups** (0 to 9) each group flips alone. Switch it on in the level settings (`trxUseAlternateGroups`), then
-  give rooms their group with `flipMaps.set-group`; as long as every room has group 0, all still flip together. Higher
-  groups are dropped with a warning when the level is compiled. A script can do the same, only at the top of the level
-  script: `trx.rooms.flip_groups({[33]=1, [37]=2})`.
+- **With groups** (0 to 9) each group flips alone. It is a switch of the level settings; as long as every room has group
+  0, all still flip together. A script can do the same, only at the top of the level script:
+  `trx.rooms.flip_groups({[33]=1, [37]=2})`.
 - **Target flip map** adds its code bits to its number and flips once all five are set. A switch pulled again
   takes bits away, and so flips back. An antitrigger does not flip back: it counts like a normal trigger. **Flip
   on** and **flip off** go one way and set no bits: they do nothing until a flip map target has completed the bits.
@@ -167,9 +149,8 @@ How to build them: `rules.guide`, section `rooms-that-change-flip-maps`.
 - **Camera** target with a timer in seconds; a look-at target on the same trigger says what it watches. Looking
   around or drawn weapons on an enemy break a camera, unless it is locked. A combat trigger starts none. The glide of
   a camera needs `enable_glide_cameras`.
-- **Flybys work in all three.** They are kept as long as the level setting "convert flybys to cinematic frames" is
-  off (its default; if it is on, no flyby plays). Make them with `flybys.add`, start them with the target flyby or
-  `trx.camera.play_flyby(number)`.
+- **Flybys work in all three.** They are kept as long as the level setting "convert flybys to cinematic frames" is off
+  (its default; if it is on, no flyby plays). They start with the target flyby or `trx.camera.play_flyby(number)`.
 - Camera options that work: cut from and to the game camera, look at Lara, look at an item (the timer is the item
   number), loop, hold, jump to another camera, follow the path with Lara, take away or keep control of Lara, set off
   triggers. Fade in and fade out do nothing.
@@ -188,14 +169,14 @@ How to build them: `rules.guide`, section `rooms-that-change-flip-maps`.
   A script can change it from `on_game_start` on: `trx.weather.set(trx.weather.Type.RAIN)` (`SNOW`, `NONE`) and
   `trx.weather.severity` from 0 to 4, 1 at the start. It falls only in rooms with the outside flag. Without
   `enable_weather` the player sees none.
-- **Sky**: the skybox object of the wad, fully bright and without fog, where a room shows it (`rooms.set-flag`).
+- **Sky**: the skybox object of the wad, fully bright and without fog, where a room shows it.
 - **Fog** is distance fog: `fog_start`, `fog_end` (in sectors) and `fog_color` in the game flow, for all levels or
   one. With `fog_transparency` the distance fades into the sky and the color is not used.
 - **Water color**: `water_color`, for all levels or one. **Dust in water** as in the third game: `water_particles`;
   it also needs the injection `sparks_gfx`, which only the TR3X game folder lists by default.
 - **Death sectors** kill at once. `death_tile` says how it looks: `lava` (when left out), `rapids` or `electric`.
-- **Lights**: in TR1X and TR2X light has only brightness, no color. TR3X has colored suns and bulbs. `rules.get`
-  says what a level may use. The room effects flicker, glow and sunset move only in TR2X and TR3X.
+- **Lights**: in TR1X and TR2X light has only brightness, no color. TR3X has colored suns and bulbs. The room effects
+  flicker, glow and sunset move only in TR2X and TR3X.
 - **Sunset**: the event `enable_sunset` in the level's sequence darkens the sky over 20 minutes of play (TR1X and
   TR2X), and in TR2X and TR3X the rooms with the sunset effect. Without the event they keep their light.
 - **Light and effect objects** while triggered: flame emitters (`flame_emitter`; TR3X: big, small, jet, side), and in
@@ -207,9 +188,9 @@ How to build them: `rules.guide`, section `rooms-that-change-flip-maps`.
 
 - `music_track` of the level in the game flow is its background. It loops, and so do the tracks in `ambient_tracks`.
   Every other track plays once, and then the background comes back.
-- **Trigger with a sound track** (`triggers.add`): TR1X needs all five bits and stops the track when they are taken
-  away. TR2X takes the timer as a delay in seconds while Lara stays on the trigger. In TR3X one shot counts for each
-  different set of bits, so the same track can be used at several places.
+- **Trigger with a sound track**: TR1X needs all five bits and stops the track when they are taken away. TR2X takes the
+  timer as a delay in seconds while Lara stays on the trigger. In TR3X one shot counts for each different set of bits,
+  so the same track can be used at several places.
 - The track that played last does not start again. An antitrigger with track 0 stops the music.
 - Script: `trx.music.play(id)`, `trx.sound.play(id, { pos = ... })`. The names are in `trx.catalog.music` and
   `trx.catalog.samples`; a number of the level goes through `trx.music.tracks[n]:play()`.
@@ -241,8 +222,8 @@ How to build them: `rules.guide`, section `rooms-that-change-flip-maps`.
 
 `scripts/<level file name>.lua` in the game folder runs by itself for the level of that name, so `temple.tr2` has
 `scripts/temple.lua`. `scripts/_game.lua` runs once for the whole game. The game folders for Tomb Editor bring a
-`_game.lua` that sets up menus and save crystals: add to it, or keep its lines. Shared code goes into `modules/` and
-is loaded with `require`. Give items a name in Tomb Editor (`objects.rename`, `objects.generate-lua-names`).
+`_game.lua` that sets up menus and save crystals: add to it, or keep its lines. Shared code goes into `modules/` and is
+loaded with `require`. A script finds items by the name that they have in Tomb Editor.
 
 **The level script runs before the level is loaded.** Attach handlers, boxes, spheres and allies there. Items, rooms,
 weather, fog color and `trx.zones.tile` belong in `on_game_start`: set earlier, weather and fog are lost. It runs at
@@ -267,9 +248,9 @@ end)
 - **Events**: `on_game_start`, `on_level_unload`, `before_control` and `after_control` (each game frame, 30 a
   second), `on_pickup`, `on_trigger`, `on_activate`, `on_deactivate`, `on_finish`, `on_hit`, `on_kill`, `on_destroy`,
   `on_room_change`, `on_flyby_end`, `on_flip_effect`. Most also exist for one item: `trx.items["x"]:on_kill(...)`.
-- **Zones** take the place of volumes. The `volumes.*` and `eventSets.*` commands are not for TRX: make zones in the
-  script with `trx.zones.box`, `.sphere` or `.tile(pos)` (one sector in one room). They watch Lara, or every item
-  with `{ watch = "items" }`. Hooks: `on_enter`, `on_exit`, `on_tick`, `on_flyby_enter`.
+- **Zones** take the place of volumes and event sets, which TRX does not have. Make them in the script with
+  `trx.zones.box`, `.sphere` or `.tile(pos)` (one sector in one room). They watch Lara, or every item with `{ watch =
+  "items" }`. Hooks: `on_enter`, `on_exit`, `on_tick`, `on_flyby_enter`.
 - **From a trigger into a script**: a trigger with a flip effect number that nothing uses, claimed with
   `on_flip_effect`. The timer of the trigger arrives as a number. It is called in every frame while Lara stands
   there, so remember that it is done. The built-in effect of that number no longer runs.
@@ -311,8 +292,4 @@ end)
 Suggestions that often work well. What the user wants comes first.
 
 - Many creators fix only the moves that the level cannot do without, and leave everything else to the player.
-- Water that rises or drains, a wall that opens, a hall that burns: a flip map with a camera on it is a common way.
-  When only the water changes, a line in a script can be enough.
-- A heavy trigger under the goal of a pushable is a common puzzle, and code bits spread over two or three triggers
-  make "all switches first" doors without a script.
-- A `reset_hub` design can suit back-and-forth play; single levels are simpler without it.
+- When only the water of a room changes, a line in a script can be enough in place of a flip map.

@@ -39,12 +39,12 @@ aside, leaves the file of a newer version alone and writes a failed change again
 of each tool beside it holds only the shape of its file (defaults, limits, upgrade steps). Window placement, dock layouts and the theme
 selection are stored there too. The user's key changes are kept in a JSON file of their own (`TombEditorKeyBindings.json` for Tomb Editor).
 
-**Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by the key
-binding service with user overrides; the key router of the window feeds it, and a key falls through to the focused control when the
-command cannot run or the focus is in a text box. Tomb Editor, WadTool and SoundTool each have an agent bridge (an MCP relay) that
-exposes their commands to an agent. `AddAgentToolController` registers what the window needs for it, and one `AgentStatusIndicator`
-element in the status bar shows the connected agent and its Stop. Its height, gaps and visibility live in that control and nowhere
-else. WadTool has no other use for a status bar, so its bar is there only while an agent is connected.
+**Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by
+the key binding service with user overrides; the key router of the window feeds it, and a key falls through to the
+focused control when the command cannot run or the focus is in a text box. TombIDE has an agent bridge (an MCP relay)
+that exposes its commands to an agent. `AddAgentToolController` registers what the window needs for it, and one
+`AgentStatusIndicator` element in the status bar shows the connected agent and its Stop. Its height, gaps and visibility
+live in that control and nowhere else.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette

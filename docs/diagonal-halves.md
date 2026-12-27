@@ -1,6 +1,29 @@
 # Independent diagonal halves for sector floors and ceilings: design
 
-Status: phases 1 to 6 of section 10 are built; phase 7 and the shape tools (section 13) are not. Phase 1 of section 10 (the model) is built: `SurfaceHalf`, `DiagonalSplitExtensions` and the step half API of `SectorSurface` (TombLib/TombLib.Data/LevelData), the `FixHeight` clamp, `Transform`, the clipboard and the PRJ2 chunks; the API in the code differs from the sketch in section 4 in places. Phase 2 (geometry) is built: `RoomGeometry` draws the step triangle at the step half's heights, `GetDiagonalWallData` stands the diagonal wall on the step half at each end, the cardinal wall builders read `GetEdgeHeight`, and the floor triangle helpers of `Sector` (normals, lowest points, slide directions) give a detached step half its own plane. The smart raise of section 12 is built: `ConnectedHalvesPlan` (TombLib/TombLib.Data/LevelData/SectorEditing) plans the whole-face raise of keys, drags and `geometry.raise`, behind the option `Editor_RaiseConnectedDiagonalHalves` (on by default). It reads the step rule of section 12 per diagonal corner: a raise that would take the step half past the main half at either corner moves the whole sector. The solid half of a diagonal wall never moves with its floor, and a main half that is connected alone keeps the old refusal. Phases 3 and 4 (the compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Compilers/LevelData/Compilers/Collision) reads the step half at its own heights through `StepHalfShape`, TombEngine writes its plane exactly, the classic rule writes a step that is the same at both ends exactly and the rounded average of a twisted one with a warning, TR1 and TR2 warn, and both compilers give floor and ceiling portals the step half's plane; the pathfinding generator is unchanged (docs/pathfinding.md, quirk 9), and its preview cache stamp hashes a detached step half, which the generator reads through the ceiling height. What needs a game is under "In a game" of [open-work.md](open-work.md). Phase 5 (UX) is built: the key picks the half and the arrow its corners (`SectorArrowEdit`, TombEditor.Core/SectorEditing), the diagonal arrows `DiagonalNWSE` and `DiagonalNESW`, the arrows of a selected half (`SelectionArrowCycle`), the Detach and Join commands (`DiagonalHalves`, TombLib/TombLib.Data/LevelData/SectorEditing; `geometry.detach-halves`, `geometry.join-halves`), the 3D markers (`HalfMarkers`) and the 2D tint of detached step halves. Phase 6 is built: `SurfaceHeights` of `sectors.get` answers a detached step half as `stepHalf` (`StepHalfHeights`, TombLib/TombLib.Data/LevelData/Analysis), the raise arguments `oppositeDiagonal` and `arrow` reach the six points through `SectorArrowEdit` as the keys do, `SurfaceShape` carries the step half (its plane in `HeightAt`, both halves in `IsSteep`, the ghost block on both copies of a diagonal corner), and `SectorReport` (`space.sector`), `rooms.map` and `rooms.section` show it only where a step half is detached, so the answers for every other surface are as they were. What is left is in [open-work.md](open-work.md). Paths are relative to the repository root unless noted. TEN = the TombEngine source, TRX = the LostArtefacts TRX source. Line numbers are from when this was written. Paths and line numbers are from when this was written; the edits of `EditorActions.cs` are in `TombEditor.Core/SectorEditing` now.
+Status: phases 1 to 6 of section 10 are built; phase 7 and the shape tools (section 13) are not. Phase 1 of section 10
+(the model) is built: `SurfaceHalf`, `DiagonalSplitExtensions` and the step half API of `SectorSurface`
+(TombLib/TombLib.Data/LevelData), the `FixHeight` clamp, `Transform`, the clipboard and the PRJ2 chunks; the API in the
+code differs from the sketch in section 4 in places. Phase 2 (geometry) is built: `RoomGeometry` draws the step triangle
+at the step half's heights, `GetDiagonalWallData` stands the diagonal wall on the step half at each end, the cardinal
+wall builders read `GetEdgeHeight`, and the floor triangle helpers of `Sector` (normals, lowest points, slide
+directions) give a detached step half its own plane. The smart raise of section 12 is built: `ConnectedHalvesPlan`
+(TombLib/TombLib.Data/LevelData/SectorEditing) plans the whole-face raise of keys and drags, behind the option
+`Editor_RaiseConnectedDiagonalHalves` (on by default). It reads the step rule of section 12 per diagonal corner: a raise
+that would take the step half past the main half at either corner moves the whole sector. The solid half of a diagonal
+wall never moves with its floor, and a main half that is connected alone keeps the old refusal. Phases 3 and 4 (the
+compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Compilers/LevelData/Compilers/Collision) reads the
+step half at its own heights through `StepHalfShape`, TombEngine writes its plane exactly, the classic rule writes a
+step that is the same at both ends exactly and the rounded average of a twisted one with a warning, TR1 and TR2 warn,
+and both compilers give floor and ceiling portals the step half's plane; the pathfinding generator is unchanged
+(docs/pathfinding.md, quirk 9). What needs a game is under "In a game" of [open-work.md](open-work.md). Phase 5 (UX) is
+built: the key picks the half and the arrow its corners (`SectorArrowEdit`, TombEditor.Core/SectorEditing), the diagonal
+arrows `DiagonalNWSE` and `DiagonalNESW`, the arrows of a selected half (`SelectionArrowCycle`), the Detach and Join
+commands (`DiagonalHalves`, TombLib/TombLib.Data/LevelData/SectorEditing), the 3D markers (`HalfMarkers`) and the 2D
+tint of detached step halves. Phase 6 is built: `SurfaceShape` carries the step half (its plane in `HeightAt`, both
+halves in `IsSteep`, the ghost block on both copies of a diagonal corner). What is left is in
+[open-work.md](open-work.md). Paths are relative to the repository root unless noted. TEN = the TombEngine source, TRX =
+the LostArtefacts TRX source. Line numbers are from when this was written. Paths and line numbers are from when this was
+written; the edits of `EditorActions.cs` are in `TombEditor.Core/SectorEditing` now.
 
 ## 1. Summary
 
@@ -72,7 +95,7 @@ Counts below are from grep over TombLib, TombEditor and Tests, excluding `.claud
 | Classic compiler | Compilers/FloorData.cs:815-1121; portal planes Compilers/Rooms.cs:1602-1630 | encode a constant step, warn otherwise |
 | Pathfinding | Compilers/Pathfinding/PathfindingGenerator.cs:405-450 (`GetHeight`, shared by classic and TEN) and 532 (`IsSteep`) | read heights per triangle (unverified how deep) |
 | IO/clipboard | Prj2Writer/Loader, TombEditor/SectorsClipboardData.cs:41-128 | new chunk, 2 values + flag |
-| Agent/analysis | Analysis/SurfaceShape.cs (`Of`, `HeightAt`, `IsSteep`, `WithGhost`), Commands/SectorCommandArguments.cs:245-258 `SurfaceHeights`, SectorReport | add the step half |
+| Analysis | Analysis/SurfaceShape.cs (`Of`, `HeightAt`, `IsSteep`, `WithGhost`) | add the step half |
 
 Proposed API (on `SectorSurface`; the "half" is a semantic name, not a face):
 
@@ -216,21 +239,15 @@ Options for the feature:
 **Set and clear commands:**
 - `SetDiagonalFloorStep`/`Ceiling`/`Wall` and "remove split" (EditorActions.cs:2788-3090) reset `StepHalfDetached` when they create or remove a split.
 - New **"Detach diagonal halves"** command:
-  - On a surface with no split, the step half is the triangle at the selected corner arrow (`stepCorner` for the agent), else the lower triangle of a floor (the higher of a ceiling), as section 8 item 2 says. The surface is cut along the diagonal it is drawn with.
+  - On a surface with no split, the step half is the triangle at the selected corner arrow, else the lower triangle of a
+    floor (the higher of a ceiling), as section 8 item 2 says. The surface is cut along the diagonal it is drawn with.
   - It sets `DiagonalSplit` to the opposite corner and copies the current diagonal heights into the step half. A split surface keeps its split, and its step half takes the apex at both diagonal corners. The geometry does not change, and later edits move the halves apart.
   - It leaves full walls, border walls and a surface with no split under a portal alone (`DiagonalHalves.CanDetach`, which reads the sector itself, portals included).
 - New **"Join diagonal halves"** command: it clears the flag, so the step half is flat at the apex again.
-- Neither command has a default hotkey; both are in the menu, the sector context menu and agent commands.
+- Neither command has a default hotkey; both are in the menu, the sector context menu and the palette.
 
-**Agent commands and analysis:**
-- `SurfaceHeights` (SectorCommandArguments.cs:251-258) gains an optional `StepHalf { int AtLowXEnd, int AtHighXEnd }`, in full units.
-- New `geometry.detach-halves` and `geometry.join-halves`. The existing raise arguments `OppositeDiagonal` and `Arrow` (118-127) address the 6 points with the same rules as the UI.
+**Analysis:**
 - `SurfaceShape` (Spatial) gains the two values. `HeightAt` (93-114) evaluates the step triangle as a plane instead of `HeightOf(Opposite(corner))`, and `IsSteep` checks both halves.
-- `SectorReport` and the text views show "step half: a/b".
-  - Built as an optional field that is left out of the answer unless the step half is detached: `stepHalf` of `sectors.get` (units relative to the room) and of
-    the floor and ceiling of `space.sector` (world heights, ghost blocks included), and `notes` of a grid of `rooms.map` and `rooms.section`
-    (`x X, z Z: step half: a/b` in clicks). The lowest and highest heights of a surface and its map cell count the step half's own corners; a diagonal wall's
-    cell shows the range of its step half.
 
 ## 8. Editing the halves (UX)
 
@@ -290,7 +307,7 @@ Cases:
 3. **TEN compiler:** planes, portal planes, TEN pathfinding check. 2-3 days.
 4. **Classic compiler:** encoding and warnings, TR1/TR2 warning, unsigned clamp fix. 1-2 days.
 5. **UX:** arrow and half routing, Y/H/U/J, detach and join commands, 3D and 2D indicators, drag. 3-5 days.
-6. **Agents and analysis:** agent arguments and commands, Spatial `SurfaceShape`, reports and text views. 1-2 days.
+6. **Analysis:** Spatial `SurfaceShape`. 1 day.
 7. **Optional:** lazy subdivision lists. 1-2 days.
 
 Total: about 13-21 days.
@@ -372,5 +389,4 @@ It applies to whole-face QA/WS edits on selections larger than 1x1.
 - All engines allow it, as the editor already allows TombEngine-only geometry in older targets for decoration: the
   render shows the true shape, and the compiler warns where an engine's collision cannot represent it (section 5),
   never blocks.
-- Order: smart raise (section 12, works on today's data), then the halves (section 7), then this. It is not part of
-  the agent work.
+- Order: smart raise (section 12, works on today's data), then the halves (section 7), then this.

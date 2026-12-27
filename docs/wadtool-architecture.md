@@ -13,19 +13,17 @@ session (`WadTool.Core`), and the editors run in editor sessions. Sections 1 and
 was written; what is left is the "later" row of section 4.5.
 
 Related: [editor-state.md](editor-state.md) (Tomb Editor's level session, services and messenger rules),
-[god-files.md](god-files.md) (the same three layers in Tomb Editor; its section 5 points here),
-[tombide.md](tombide.md) (project sessions), [agents.md](agents.md) (the rules of agent commands),
-[tomblib.md](tomblib.md) (where pure wad logic goes).
+[god-files.md](god-files.md) (the same three layers in Tomb Editor; its section 5 points here), [tombide.md](tombide.md)
+(project sessions), [tomblib.md](tomblib.md) (where pure wad logic goes).
 
 ## 0. In one page
 
-WadTool is a small tool with the same disease as Tomb Editor at a smaller scale: one ambient object
-(`WadToolClass`) holds the two wads, the selection, the reference level, the unsaved flag, the user messages, an event
-hub of 23 event types and the undo stack of the editors; 457 member uses in 43 files reach it. Unlike Tomb Editor,
-WadTool already runs every command through the workbench command host, and half of `WadActions` already has a
-dialog-free twin in `WadTool/Operations` that the agent commands use. What is missing is lifetimes: nothing of
-WadTool lives shorter than the program except the dialogs, so the state of a replaced wad is reset by hand and the
-state of an editor sits on the program-wide hub.
+WadTool is a small tool with the same disease as Tomb Editor at a smaller scale: one ambient object (`WadToolClass`)
+holds the two wads, the selection, the reference level, the unsaved flag, the user messages, an event hub of 23 event
+types and the undo stack of the editors; 457 member uses in 43 files reach it. Unlike Tomb Editor, WadTool already runs
+every command through the workbench command host, and half of `WadActions` already has a dialog-free twin in
+`WadTool/Operations`. What is missing is lifetimes: nothing of WadTool lives shorter than the program except the
+dialogs, so the state of a replaced wad is reset by hand and the state of an editor sits on the program-wide hub.
 
 The proposed shape, "the open wads are one session, each item editor is a session of its own", is right about the
 editors and needs one correction about the hub. The pair of wads has no lifetime of its own: opening a wad replaces
@@ -33,16 +31,16 @@ one side and keeps the other, so a session that holds both either lives as long 
 container under another name) or is rebuilt by hand around the side that stays. The unit that starts and ends is one
 open wad. Recommended (option D, section 3):
 
-- **App scope**: the configuration, the commands, the agent bridge, the messenger, the undo tracker, and a small
-  **workspace** that holds two role slots, `Destination` and `Source`, plus what spans both (the main selection) and
-  the reference level beside it.
+- **App scope**: the configuration, the commands, the messenger, the undo tracker, and a small **workspace** that holds
+  two role slots, `Destination` and `Source`, plus what spans both (the main selection) and the reference level beside
+  it.
 - **Wad session** (one DI scope per open wad, Tomb Editor's `LevelSession` pattern): the wad, its history, its unsaved
   state, its tree selection. Replacing a wad ends its session; the other slot is untouched.
 - **Editor session** (one DI scope per open editor): its target (a wad session and an object id, or a wad session for
   the wad-wide tools, or a parent editor for the nested mesh editor), its working copy, its own undo stack and its own
   messenger. Editors stay modal, and nothing in the shape depends on that.
 - Moving items between wads is an app-level transfer over two sessions that records its step in the destination's
-  history. Agents keep addressing wads by role (`area`).
+  history.
 
 It is Tomb Editor's shape "a little different": two slots where Tomb Editor has one `Current`, and editor sessions
 that Tomb Editor does not need. The session plumbing is shared with Tomb Editor; the hosts are not.
@@ -120,40 +118,26 @@ wad twice. This is the three-layer split of god-files.md section 2 with the midd
 Every command is a workbench descriptor; there is no legacy table to retire:
 
 - `WadToolCommandContributor` (`WadTool/Commands`, 398 lines): the menu, toolbar and key commands (`file.*`,
-  `reference.*`, `object.*`, `tools.*`, `help.about`) over `WadToolShell`, plus the reads `wad.info` and
-  `objects.list`; it follows the hub once for the availability of the surfaces (`:82-113`).
-- `WadContentCommandContributor` (365 lines): the dialog-free commands of the agents over `WadFileService` and
-  `WadContentService`.
-- `WadAnimationCommandContributor`: the commands over key frames and whole animations (`animation.getFrames` to
-  `animation.importBatch`) over `WadAnimationService`, which shares its edits with the animation editor: they are in
-  `TombLib.Wad.AnimationEditing` and `WadAnimationFixer` of TombLib.Data. What names a game frame (animation commands,
-  state changes, links of other animations) follows an edit in `WadKeyFrameEdits`, not yet in the editor.
-- `WadMeshCommandContributor`: the commands over one skeleton, one mesh or the lights of a static (`skeleton.*`,
-  `mesh.getFaces` to `mesh.setProperties`, `static.setLights`) over `WadMeshService`, whose edits are in
-  `WadSkeletonEdits` and `WadMeshEdits`. They share `SkeletonEdits`, `MeshFaceEdits`, `MeshVertexEdits` and
-  `StaticLighting` of TombLib.Data with the editors.
-- `WadModelCommandContributor`: the commands over a whole model, `model.export` and `model.resize`, over `WadModelService`.
-  The menus use the same service. The file is written by `MoveableFile` and the new size by `MeshTransform`, both of TombLib.Data;
-  what a size changes beside the meshes (bones, key frames, speeds, boxes, animation commands) is in `WadModelResize`.
-  A resized object keeps a `WadScaleNote`: its factors since the original size, and the numbers that rounding would lose. Only
-  a resize reads it; everything else sees a normal model. `WadScaleMemory` makes the original from it, every resize starts from
-  that, and the static editor writes the same note. The wad2 has it in the optional chunk `W2Scale`.
-  While its window is open, `IObjectPreview` shows a resized copy in the 3D view of the main window. `MainObjectView` implements it
-  and decides everything that the view shows; it makes only the newest copy, and the wad does not change.
-  The dialog stays modal: `CameraWindow`, an unseen window over the view that never takes the focus, gives the mouse to the camera and to nothing else.
-- `WadLibraryCommandContributor`: what belongs to a wad as a whole: `wad.convertToTombEngine` over `WadFileService`,
-  `animatedSets.*` over `WadMeshService`, and `reference.open` and `reference.sounds` over `IReferenceLevelService`.
-  A step of the history holds copies of the animated texture sets when a command or the window of the animated
-  textures changed them.
-- `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one
-  group, a `run_batch` one step.
+  `reference.*`, `object.*`, `tools.*`, `help.about`) over `WadToolShell`; it follows the hub once for the availability
+  of the surfaces (`:82-113`).
+- `WadModelService`: the export and the new size of a whole model, for the menus. The file is written by `MoveableFile`
+  and the new size by `MeshTransform`, both of TombLib.Data; what a size changes beside the meshes (bones, key frames,
+  speeds, boxes, animation commands) is in `WadModelResize`. A resized object keeps a `WadScaleNote`: its factors since
+  the original size, and the numbers that rounding would lose. Only a resize reads it; everything else sees a normal
+  model. `WadScaleMemory` makes the original from it, every resize starts from that, and the static editor writes the
+  same note. The wad2 has it in the optional chunk `W2Scale`. While its window is open, `IObjectPreview` shows a resized
+  copy in the 3D view of the main window. `MainObjectView` implements it and decides everything that the view shows; it
+  makes only the newest copy, and the wad does not change. The dialog stays modal: `CameraWindow`, an unseen window over
+  the view that never takes the focus, gives the mouse to the camera and to nothing else.
+- A step of the history holds copies of the animated texture sets when the window of the animated textures changed them.
+- `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one group.
 - `WadToolShell` (`WadTool/Features/Main/WadToolShell.cs`): the operations of the main window. Its interactive half
   calls `WadActions`; its dialog-free half (`ConvertLighting` and after, 285-405) calls `WadObjectOperations` inside
   `WadHistory.RunRecorded`.
-- `WadContentService` (482 lines) and `WadObjectEdits` (483 lines): the agent cores; every change is one recorded step
-  and puts a new object instance into the slot, so the step can put the old one back (`WadContentService.cs:26-28`).
+- `WadContentService` and `WadObjectEdits`: the changes to the objects of a wad; every change is one recorded step and
+  puts a new object instance into the slot, so the step can put the old one back (`WadContentService.cs`).
 
-The ids are in `WadToolCommandIds.cs`; the agent allow-list is `WadTool/Agent/WadToolAgentRules.cs`.
+The ids are in `WadToolCommandIds.cs`.
 
 ### 1.4 The editors
 
@@ -181,27 +165,17 @@ stays open would outlive the editor, and the next editor would find it still bou
 So "an item editor per item" holds for four editors (animation, skeleton, static, sprite sequence). The mesh editor is
 three tools: a wad-wide workbench (tree mode), a sub-editor of another editor (single mesh) and a picker (chooser).
 
-### 1.5 Agent commands and how they address wads
-
-An agent names a wad by role: `area` is `destination` (the default) or `source` (`WadAreaArguments`,
-`WadToolCommandArguments.cs:78-81`; `WadAnswers.ParseArea`), and `object.copy` takes `from` (`source` or
-`destination`). Objects are named by kind and slot, animations and textures by index with the fingerprint of the
-list. Every change targets the destination and is one undo step of the user; agents never open an editor (AG-40: no
-fine editing). While an editor is open, the user is busy (`UserRunActivity`), so the agent gate refuses changes.
-The instance list names the destination file (`WadToolStartup.cs:57-71`).
-
-### 1.6 Composition, startup and shutdown
+### 1.5 Composition, startup and shutdown
 
 `Program.cs` builds the container with `WPFInitializer.InitializeWPF` and `AddWadTool`
-(`WadToolServiceCollectionExtensions.cs:60-110`), without scope validation (`Program.cs:63`), sets the service
-locator, sets the UI synchronization context before it resolves the tool object (the hub needs one), shows the
-window, then loads the wad and the reference level of the command line inside a user run (`:116-121`). At exit it
-disposes the provider synchronously (`:79`) and exits the process. Tomb Editor and TombIDE build with
-`ValidateScopes` and `ValidateOnBuild` and end with `ServiceProviderExit.DisposeAtExit` (`TombEditor/Program.cs:120`,
-`:178`; `TombIDE/TombIDE/Program.cs:185`, `:196`). `AddWadToolCommandContributors` is also registered alone by the
-agent reference generator (`WadTool/Agent/WadToolAgentReference.cs`).
+(`WadToolServiceCollectionExtensions.cs:60-110`), without scope validation (`Program.cs:63`), sets the service locator,
+sets the UI synchronization context before it resolves the tool object (the hub needs one), shows the window, then loads
+the wad and the reference level of the command line inside a user run (`:116-121`). At exit it disposes the provider
+synchronously (`:79`) and exits the process. Tomb Editor and TombIDE build with `ValidateScopes` and `ValidateOnBuild`
+and end with `ServiceProviderExit.DisposeAtExit` (`TombEditor/Program.cs:120`, `:178`; `TombIDE/TombIDE/Program.cs:185`,
+`:196`).
 
-### 1.7 Undo
+### 1.6 Undo
 
 - **The wad history** (`WadTool/History/WadHistory.cs`): one Toolkit history keyed "destination wad" in the
   program's `UndoTracker`, set as its active history (`:51-52`). A change snapshots the object instances by id and
@@ -220,7 +194,7 @@ and `RecordSpanning` for one step over several histories (`UndoTracker` of `Nick
 
 | Tomb Editor does | Fits WadTool? |
 |---|---|
-| Root (app) scope for configuration, commands, agent bridge, messenger, clipboard (editor-state.md section 4) | yes, as it is |
+| Root (app) scope for configuration, commands, messenger, clipboard (editor-state.md section 4) | yes, as it is |
 | `LevelSession`: one DI scope per open level, a slot that the scope resolves, `ILevelSessionHost.Open` replaces and disposes (`TombEditor.Core/Sessions`) | yes, per open wad; the host differs: two role slots instead of one `Current` |
 | Services per slice with an `Add<Slice>` composition extension, TryAdd so tests register first | yes |
 | One app-wide `StrongReferenceMessenger`, sealed past-tense records, owner commits then sends, UI thread only, carry the session | yes for workspace and wad messages |
@@ -247,7 +221,7 @@ and `RecordSpanning` for one step over several histories (`UndoTracker` of `Nick
 
 Common to all options: the configuration and settings are injected (they are singletons already), user messages go
 through a notification service, `WadActions` splits into the services of `WadTool/Operations` plus prompts, and the
-agent commands keep their ids and arguments.
+commands keep their ids.
 
 ### A. Tomb Editor's shape: app scope, one workspace session with both wads, a scope per editor
 
@@ -255,7 +229,7 @@ agent commands keep their ids and arguments.
   source; if the session lives for the run, it is the root under another name, and the destination's history, unsaved
   flag and tree selection are still reset by hand (as `WadHistory` does at `:236-240`); if it is rebuilt on each
   replace, the source and its selection are carried over by hand.
-- Moving items: trivial, both wads in one scope. Undo: one history, cleared by hand. Agents: unchanged.
+- Moving items: trivial, both wads in one scope. Undo: one history, cleared by hand.
 - More than two wads: the per-wad state becomes dictionaries inside one session, which is per-wad sessions rebuilt
   by hand. Several editors: as D.
 - Migration: like D, without the benefit. Risk: low to medium. Shared with Tomb Editor: the plumbing, but the
@@ -268,18 +242,17 @@ agent commands keep their ids and arguments.
 - Moving items: a transfer over two documents; a move that removes from the source would be one step over two
   histories (`UndoTracker.RecordSpanning`).
 - Undo: a history per document; the active one follows the focused tree.
-- Agents: `area` no longer says which wad when there are several; commands need a wad id (a path or an index).
 - More than two wads: free in the core, the cost is in the UI and the commands. Several editors: as D.
-- Migration: D plus a generic document list, a focus model for the trees, and new agent arguments. Risk: medium.
-  It designs for a workflow (N wads, editing the source) that WadTool does not have: the source is read-only today
-  (a legacy source is not even saveable, `WadActions.cs:82`) and every change targets the destination.
+- Migration: D plus a generic document list, a focus model for the trees. Risk: medium. It designs for a workflow (N
+  wads, editing the source) that WadTool does not have: the source is read-only today (a legacy source is not even
+  saveable, `WadActions.cs:82`) and every change targets the destination.
 
 ### C. Minimal: app scope and services, no sessions; editors stay plain modal dialogs with injected services
 
 - Lifetimes: everything is app-wide; a replaced wad is reset by hand (history, unsaved flag, tree and main
   selection); an editor's state is an object graph made and dropped by its dialog (its own undo stack, its signals
   as plain events of its model).
-- Moving items, undo, agents: as today.
+- Moving items, undo: as today.
 - More than two wads: every role-keyed service is rewritten. Several editors: each editor is self-contained already,
   but nothing ties it to its wad (closing a wad cannot find its editors).
 - Migration: the smallest (no scope infrastructure). Risk: low. Tests: build objects by hand; nothing proves that a
@@ -288,10 +261,10 @@ agent commands keep their ids and arguments.
 
 ### D. Wad sessions in role slots, editor sessions per target (B refined; recommended)
 
-- **App scope**: configuration and settings, command host and contributors, key bindings, agent bridge and run guard,
-  the messenger, the `UndoTracker`, the notifications of the main window, the reference level service, and the
-  workspace: two slots (`WadArea.Destination`, `WadArea.Source`), `Open(area, wad)` and `Close(area)`, and the main
-  selection, which names an area and an id and so spans both slots.
+- **App scope**: configuration and settings, command host and contributors, key bindings and run guard, the messenger,
+  the `UndoTracker`, the notifications of the main window, the reference level service, and the workspace: two slots
+  (`WadArea.Destination`, `WadArea.Source`), `Open(area, wad)` and `Close(area)`, and the main selection, which names an
+  area and an id and so spans both slots.
 - **Wad session** (scope): the wad, its `WadHistory` (a tracker history keyed by the session), its unsaved state, its
   tree selection, and the registry of the editors opened on it. `Open` builds the new session, sets the slot, repairs
   the main selection, sends `WadSessionChangedMessage(Area, Previous, Current)`, then ends the old session: the old
@@ -307,11 +280,10 @@ agent commands keep their ids and arguments.
   plans with `WadObjectCopy.Plan` after the prompts have answered, and records one step in the destination's history.
 - Undo: per wad session, which is today's behaviour (the history dies with the destination) made structural; per
   editor session for the editors. An editor commit can become one step of the wad history (section 4.7, question 2).
-- Agents: unchanged: `area` names the slot, an app-level command resolves the session at its entry point.
-- More than two wads later: the slots become a keyed list and the commands gain a wad argument beside `area`; the
-  session types do not change. Several editors later: editors become modeless (`DialogHost.ShowTool` exists), the
-  wad session's registry refuses or focuses a second editor of the same object, the agent gate claims the objects of
-  open editors instead of refusing all changes, and the tracker's active history follows the focused window.
+- Commands: an app-level command resolves the session at its entry point.
+- More than two wads later: the slots become a keyed list; the session types do not change. Several editors later:
+  editors become modeless (`DialogHost.ShowTool` exists), the wad session's registry refuses or focuses a second editor
+  of the same object, and the tracker's active history follows the focused window.
 - Migration: medium, in slices (section 4.5), each shippable with the tool object forwarding. Risk: medium, in the
   ordering couplings of the setters (`WadToolClass.cs:80-86`, `:102-108`), which move into `Open`.
 
@@ -322,7 +294,6 @@ agent commands keep their ids and arguments.
 | A lifetime per real lifetime | no (the pair has none) | yes | no | yes |
 | State of a replaced wad ends | by hand | by disposal | by hand | by disposal |
 | Editor state off the program hub | yes | yes | yes, by hand | yes |
-| Agents unchanged | yes | no (wad ids) | yes | yes |
 | More than two wads later | rework | free in the core | rewrite | slots to list, add a wad argument |
 | Several editors later | registry per session | registry per session | no tie to the wad | registry per session |
 | Migration size | medium | large | small | medium |
@@ -330,10 +301,10 @@ agent commands keep their ids and arguments.
 
 ## 4. Recommendation
 
-Option D. It gives every lifetime in WadTool a scope (the program, an open wad, an open editor), keeps the
-role-based workflow that the UI and the agents use, and reuses what Tomb Editor built. C is the honest alternative if
-only cost counts, but it keeps the manual resets and gives the editors no home that ends with their wad; A puts a
-boundary where nothing begins or ends; B pays now for a list of documents that the workflow does not want.
+Option D. It gives every lifetime in WadTool a scope (the program, an open wad, an open editor), keeps the role-based
+workflow of the UI, and reuses what Tomb Editor built. C is the honest alternative if only cost counts, but it keeps the
+manual resets and gives the editors no home that ends with their wad; A puts a boundary where nothing begins or ends; B
+pays now for a list of documents that the workflow does not want.
 
 ### 4.1 Where the tool object goes
 
@@ -348,7 +319,7 @@ boundary where nothing begins or ends; B pays now for a list of documents that t
 | `SendMessage` | cores throw or return; the interactive layer reports to the notifications of its window (main window: app; editor: its session) | app / editor |
 | `EditorEventRaised`, 23 event types | messages on the app messenger (workspace, wads), messages on the editor's messenger (editor state), plain events of a control (a panel telling its view model what was picked) | |
 | `UndoManager` | one stack per editor session | editor |
-| `WadArea`, `MainSelection` struct | stay (`area` is the agents' word for a slot) | |
+| `WadArea`, `MainSelection` struct | stay | |
 | dead members | deleted | |
 
 `IWadDocument` and `IWadSelection` are the facades while consumers move, re-implemented over the services; they are
@@ -368,8 +339,8 @@ deleted with the tool object.
   session. The app messenger is the registered `IMessenger`; the editor messenger is a keyed scoped `IMessenger` of
   the editor session, whose factory resolves the editor session first, so the check above holds for it. No editor
   signal goes on the app messenger; a signal between a control and its own view model is an event of the control.
-- **Entry points.** App-wide code (command contributors, the agent commands, the shell, the main window) reads the
-  session from the workspace at its entry point and passes it down; nothing app-wide keeps a field of a session type.
+- **Entry points.** App-wide code (command contributors, the shell, the main window) reads the session from the
+  workspace at its entry point and passes it down; nothing app-wide keeps a field of a session type.
 - **Cores and prompts.** A service of `WadTool/Operations` shows nothing and reports by exception or result; a
   prompt interface per area (`IWadFilePrompts`, `IWadObjectPrompts`, ...) asks; the interactive command asks first and
   passes the answers to the core, as `RoomInteractiveCommands` does in Tomb Editor. `IWadToolDialogs` is split along

@@ -93,8 +93,8 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `LevelSettings.Engine`, and do not compare game versions.
 - **Pure analysis over the level model** (spatial queries, checks, estimates, text views): `LevelData/Analysis/` of
   `TombLib.Data`, one sub-folder per capability. It uses the level and wad model, the types, `MathC` and `Collision`; no
-  renderer or compiler types, no `System.Drawing` beyond `Color` and `Point`, no NLog: problems go into the result, which
-  is a plain record that the editors and the agent answers share.
+  renderer or compiler types, no `System.Drawing` beyond `Color` and `Point`, no NLog: problems go into the result,
+  which is a plain record.
 - **Code that needs compiled room data**: `LevelData/Compilers/` of `TombLib.Compilers`; pathfinding in
   `LevelData/Compilers/Pathfinding/`, with no renderer, image or drawing types. The compilers may use the analysis code.
 - **The classic and the TombEngine compiler** share only what is truly the same, one piece at a time, with the compiled

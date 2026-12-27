@@ -48,7 +48,7 @@ All tools:
  * Improved search in lists, trees and drop-downs: they filter while you type, and nothing changes until you pick a match.
  * Added a "File types" options page to choose which files open with the tool.
  * Added a right-click menu to properties of items and objects that copies the internal name of a property.
- * Added MCP support, off by default.
+ * Added MCP support to TombIDE, off by default.
  * Improved windows to open on the right monitor, fit on small and high-DPI screens, and scroll when they are too small for their content.
  * Improved number boxes, touchpad scrolling, tooltips with shortcuts, and text for Chinese, Japanese and Korean names in 3D views.
  * Changed settings, logs and autosaves of unsaved levels to be kept in your user folder instead of the program folder. Old settings are imported.

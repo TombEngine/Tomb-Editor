@@ -5,12 +5,6 @@ engine: `TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/PathfindingGe
 in `ClassicPathfindingRules.cs` (TR1 to TR5, TRNG and TRX) and `TombEnginePathfindingRules.cs` next to it. The
 compilers turn the result into the level format in `Compilers/Pathfinding.cs` and `Compilers/TombEngine/Pathfinding.cs`.
 
-The editor runs the same generator on demand, without a compile (`Pathfinding/Preview/`): `PathfindingPreview.Build`
-takes the rooms in the order the compiler of the engine numbers them, so its boxes, overlaps and zones are the ones the
-level file gets (a test holds it to the compiler's output for every golden level and game version), and
-`PathfindingPreviewCache` keeps the result until something the generator reads changes. The agent queries
-`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector` and `pathfinding.reach` answer from it.
-
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
 existing levels, so it is a deliberate change of its own. The golden tests in
@@ -75,9 +69,8 @@ zone rules then decide (heights as the level stores them, the same up and down):
 | flyer | anything, slopes included | anything but between water and dry boxes |
 
 So skeleton, basic, crocodile and amphibious enemies walk ramps of one click per sector and stop at ramps of two clicks;
-humans walk ramps of one and two clicks and stop at steep ones; flyers cross every slope that has a box.
-`Tests/TombLib.Tests/LevelData/Compilers/Pathfinding/Preview/EnemyZoneMapTests.cs` checks these on the step and slope
-lanes of the golden levels.
+humans walk ramps of one and two clicks and stop at steep ones; flyers cross every slope that has a box. The step and
+slope lanes of the golden levels pin the zones.
 
 **What the engines check on top.** The zone is only the first test. The engines' own limits per enemy, from TRX
 `LOT_Setup` (`pathing/lot.c:14-85`) and TombEngine `InitializeSlot` (`Game/control/lot.cpp:211-327`), with the search
@@ -99,10 +92,7 @@ tests in TRX `Box_SearchLOT` (`pathing/box.c:228-243`) and TombEngine `CanExpand
 
 Where the two disagree is listed below: an enemy that drops two clicks is held to one by the zones (classic item 3,
 TombEngine item 1), the TR1 to TR3 enemies that step two clicks get a zone built for one (classic item 1), and the flyer
-zones are not read where the engine gives flyers every box. The answers of the agent queries carry these notes for each
-kind (`Pathfinding/Preview/EnemyZoneNotes.cs`). `pathfinding.reach` searches as the engine does: by the zone, or over
-every box and the overlaps that are not jumps for the flyers whose zone the engine ignores; it refuses a kind whose zone
-no enemy searches (`Pathfinding/Preview/EnemySearch.cs`).
+zones are not read where the engine gives flyers every box.
 
 ## Disagreements with the classic engines (TRX)
 
@@ -227,8 +217,7 @@ goldens pin the output; each is a candidate fix.
    per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
    existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
    `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
-   decides only where a water surface lies under a ceiling portal. The preview cache stamp
-   (`Preview/PathfindingInputStamp.cs`) hashes a detached step half for that reason.
+   decides only where a water surface lies under a ceiling portal.
 
 ## Copied code in the compilers (follow-ups)
 

@@ -31,7 +31,7 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
     still takes a truncated JPEG or GIF as far as it goes.
   - G7 compares the decoded pixels of the old and new decoders on the same corpus; the GDI+ comparison runs on Windows.
   - Compiled TombEngine levels embed PNGs, so wherever the encoder changes the goldens compare decoded pixels, not bytes.
-- **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
+- **The movement profile writes its PRJ2 chunk only when it differs from the default**, so existing files stay
   byte-identical (G1).
 - **The compilers share only code that is truly the same**, one piece at a time with byte-identical goldens (section 8).
 
@@ -42,19 +42,19 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
    formats, different IPC, different image decoders, different search ranking): those replacements change behavior, so
    they are owner decisions listed separately and are not on the critical path of the split.
 2. **Golden safety net (about 5 to 7 sessions, mostly parallel).** PRJ2 and WAD2 byte round trips, room geometry, image
-   codecs, compiled output per engine, and the pathfinding goldens that AG-29 adds anyway.
-3. **Lean split (about 4 to 5 sessions after the agent waves).** Extract **one** platform-neutral assembly,
-   `TombLib.Data` (`net10.0`): primitives, IO, image buffer, engine catalogs, WAD model and WAD2/TR import, geometry
-   import/export, Lua properties, level model and PRJ2/PRJ IO. It needs only four seams, one of them real work
-   (imported geometry holds SharpDX objects). The compilers, the SharpDX graphics and the app-support code stay in
-   `TombLib` (`net10.0-windows`), which references `TombLib.Data`, so **no consumer project changes a single line**.
-   This gives the stated goal (read and write PRJ2/WAD2 alone, on Linux) for about 12 to 15 sessions in total.
+   codecs, compiled output per engine, and the pathfinding goldens.
+3. **Lean split (about 4 to 5 sessions).** Extract **one** platform-neutral assembly, `TombLib.Data` (`net10.0`):
+   primitives, IO, image buffer, engine catalogs, WAD model and WAD2/TR import, geometry import/export, Lua properties,
+   level model and PRJ2/PRJ IO. It needs only four seams, one of them real work (imported geometry holds SharpDX
+   objects). The compilers, the SharpDX graphics and the app-support code stay in `TombLib` (`net10.0-windows`), which
+   references `TombLib.Data`, so **no consumer project changes a single line**. This gives the stated goal (read and
+   write PRJ2/WAD2 alone, on Linux) for about 12 to 15 sessions in total.
 4. **Full split (optional, +5 to 6 sessions).** Split `TombLib.Data` further into `TombLib.Core`, `TombLib.Wad`,
    `TombLib.LevelData`, and move the compilers into `TombLib.LevelData.Compilers`. The seams for that are listed (all
    small, mechanical) so the lean cut does not block it.
 
-The honest answer to "does it fit a couple of days": phase 0 plus the lean split plus the goldens it needs fits in two to
-three days of parallel agent sessions; the full split does not, and its extra value (a WAD-only library, a separately
+The honest answer to "does it fit a couple of days": phase 0 plus the lean split plus the goldens it needs fits in two
+to three days of parallel sessions; the full split does not, and its extra value (a WAD-only library, a separately
 versioned compiler) is small until someone asks for it.
 
 Two things the owner must decide first:
@@ -205,8 +205,7 @@ solution plus `Tools/`, and by searching XAML, reflection strings and the Lua AP
 - `Graphics/SharpDxConversions.ToSystem` (unused half of a pair).
 - Package reference `System.IO.Hashing`: no type of it is used in TombLib (`PngWriter` has its own CRC). **(unsure: it may be kept as a version anchor for the shared output folder; check before removing.)** `K4os.Compression.LZ4.Streams`: no stream type is used.
 
-Do not delete the math and collision candidates before AG-12 and AG-27 have landed: spatial queries and the seam check
-may want exactly those helpers. Delete what is still unused after wave 3.
+The spatial analysis and the seam check may want the math and collision candidates; look there before deleting one.
 
 ### 3.2 Duplicates of IDEKit or the framework
 
@@ -270,7 +269,7 @@ After phase 0, what is left to split is about 255 files.
             TombLib.LevelData.Compilers  (net10.0-windows: classic + TombEngine + Pathfinding; DirectXTex, GDI+ resample)
                           |
             TombLib.LevelData  (net10.0: level model, sector geometry, PRJ2/PRJ IO, NG triggers, visual scripting,
-                          |                RoomGeometryExporter, ResourcesC, analysis code of the agents)
+                          |                RoomGeometryExporter, ResourcesC, analysis code)
             TombLib.Wad  (net10.0: WAD model, WAD2 IO, Tr4Wad and TrLevels import, GeometryIO, LuaProperties,
                           |            NgEncryption, AnimatedTextureSet, sample data)
             TombLib.Core  (net10.0: Types, IO, math, ImageC buffer and codecs seam, Texture/TextureArea, hashing,
@@ -371,7 +370,7 @@ Core by the layering map, which removes the last layer exception of imported geo
 
 ### 4.5 Guards
 
-- A layering test (lane TL-00) keeps the map honest while the agent waves add code.
+- A layering test (lane TL-00) keeps the map honest.
 - After the split: an assembly-reference test like `Tests/TombLib.Tests/Architecture/DependencyLayeringTests.cs` (the
   neutral libraries reference no `-windows` assembly, no SharpDX, no DirectXTexNet, and only the allowed TombLib
   libraries); `Tools/DependencyAudit` needs no change.
@@ -395,9 +394,9 @@ Core by the layering map, which removes the last layer exception of imported geo
   `CatalogSetup.cs` loads the engine catalogs once. TombLib.Tests links the whole kit (see its `README.md`).
 - `Tests/Shared/ClassicFloorData.cs`: reaches the classic compiler's floor data builder by reflection.
 - `Tests/Shared/Characterization/CompileLevels.cs`, `CompiledLevel.cs`, `CompiledOutput.cs` and `CompilerStateText.cs`
-  (G4/G5): levels for full compiles (the floor and portal levels of AG-29 plus ceilings, shading and objects, every face
-  textured, a wad with Lara), a compile into a temporary game folder, and the text of the output: sections of the
-  compiler's lists for every platform, whole-file and block checksums for Windows. Goldens in
+  (G4/G5): levels for full compiles (the floor and portal levels of the pathfinding goldens plus ceilings, shading and
+  objects, every face textured, a wad with Lara), a compile into a temporary game folder, and the text of the output:
+  sections of the compiler's lists for every platform, whole-file and block checksums for Windows. Goldens in
   `Tests/TombLib.Tests/LevelData/Compilers/Goldens/` and `.../Compilers/TombEngine/Goldens/`.
 - `TombEditor/Resources/assets/Wads/TombEngine.wad2`: the only real WAD2 in the repository. There is no `.prj2`, `.prj`,
   `.tr4`, `.wad` or `.tr2` fixture.
@@ -416,7 +415,7 @@ Every golden is text: a readable dump plus checksums, so a failing comparison sa
 | G3 | Room geometry | For each fixture room: `RoomGeometry` vertex positions, colors, normals and the `VertexRangeLookup` per `SectorFaceIdentity`, face shapes, plus `GetGeometryStatistics`. Floats printed round-trip ("R"). | Linux, then confirm on Windows |
 | G4 | Classic compiled output | Compile the fixture for TR1-TR5, TRNG and TRX into a temp folder; golden = whole-file checksum and section checksums taken by reflection from the compiler's intermediate lists (rooms, floor data, boxes, overlaps, zones, object textures, meshes, animations, sound map). Needs a minimal wad with Lara built in code and a temp game folder (nothing has to exist in the game folder: section 10). Avoid UVRotate textures in the Linux fixture (GDI+ bicubic). | Windows authoritative; Linux for the non-texture sections |
 | G5 | TombEngine compiled output | As G4; the texture block goes through DirectXTex, so Linux compares every section except textures. | Windows authoritative |
-| G6 | Pathfinding (boxes, overlaps, zones) | **Owned by AG-29** (its first step is exactly these goldens for every game version). Reuse its synthetic levels for G4/G5. | Linux |
+| G6 | Pathfinding (boxes, overlaps, zones) | One golden for every game version. Reuse its synthetic levels for G4/G5. | Linux |
 | G7 | Image codecs | Decode the five `ResourcesC` resources and a small committed corpus (PNG with and without `gAMA`, TGA, BMP, PSD, DDS, JPEG) -> pixel checksums; `PngWriter` output bytes for fixed images. Tells whether a replacement gives the same decoded pixels (encoder output is compared as decoded pixels, see Decisions). | per platform, tagged |
 | G8 | Imported geometry (for S15) | The `ImportedGeometry` level of the G4/G5 compile levels: an OBJ model written in code and imported at build time, placed in every lighting model, turned, scaled and tinted, imported once more without mapped UVs; and a geometry whose file is missing (no model, skipped). | Linux and Windows (no device needed); whole-file checksums on Windows |
 
@@ -504,14 +503,14 @@ TombLib.Tests.
 
 ## 6. Lanes
 
-Same conventions and check codes as `docs/cleanup-lanes.md` (B, T(...), OUT, GREP, SMOKE, Gate). "Now" = can run during the
-agent waves; everything that moves or edits shared TombLib files waits until wave 4 is merged into `agents/integration`.
+Same conventions and check codes as `docs/cleanup-lanes.md` (B, T(...), OUT, GREP, SMOKE, Gate). "Now" = can run at any
+time.
 
 ### Phase 0
 
 #### TL-00. Layering ratchet test (now)
 
-- Goal: stop new cross-layer edges while the agent waves add code.
+- Goal: stop new cross-layer edges.
 - Scope: `Tests/TombLib.Tests/Architecture/TombLibLayeringTests.cs`: a source scan of `TombLib/TombLib` that maps each
   folder (and the named single files of section 4.4) to its target library, and fails on a reference to a higher layer
   or on a new use of `System.Drawing` (beyond the primitives), SharpDX, DirectXTexNet, `Microsoft.Win32` or P/Invoke in
@@ -519,13 +518,12 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 - Risk: low. Check: B, T(TombLib.Tests) on Linux.
 - Depends on: none.
 
-#### TL-01. Dead code (after wave 3)
+#### TL-01. Dead code
 
 - Scope: section 3.1, each member confirmed by deletion and build; tests of test-only members deleted with them;
   `System.IO.Hashing` and `K4os.Compression.LZ4.Streams` references if confirmed unused.
 - Risk: low. Check: B, TOOLS, T(TombLib.Tests, TombEditor.Tests, WadTool.Tests, TombIDE.Core.Tests), OUT (a removed
   package changes the output: list it).
-- Depends on: AG-12, AG-27 merged.
 - Status: done.
 
 #### TL-02. Drop-in replacements (after wave 4)
@@ -563,11 +561,9 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 
 - Scope: move the level-building part of `FixtureLevel`, `WadFixture`, `WadTextDump` and the catalog setup into
   `Tests/Shared/Characterization/`, link them into TombLib.Tests; add a chunk tree dump helper (`ChunkReader` walk).
-  Coordinate with AG-29, which builds synthetic pathfinding levels: one level builder, not two.
 - Risk: low [PATH] (existing goldens must stay byte-equal). Check: T(TombEditor.Tests, WadTool.Tests, TombLib.Tests)
   with goldens unchanged.
-- Depends on: none (touches tests only). Conflicts possible with AG-29 test files: sequence after AG-29 lands or agree on
-  the location with that session.
+- Depends on: none (touches tests only).
 
 #### TL-11. G1 PRJ2 and TL-12. G2 WAD2 (now, parallel)
 
@@ -580,16 +576,16 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 - Check: as above; G7 also commits the small image corpus (generated or license-free images only).
 - Depends on: TL-10.
 
-#### TL-14. G4 classic compile and TL-15. G5 TombEngine compile (after AG-29)
+#### TL-14. G4 classic compile and TL-15. G5 TombEngine compile
 
-- Scope: section 5.2; reuse AG-29's levels and its reflection access to compiler state.
+- Scope: section 5.2; reuse the pathfinding levels and the reflection access to compiler state.
 - Risk: medium (fixtures that satisfy the compiler, determinism). Check: T(TombLib.Tests) on Windows (authoritative)
   and Linux (non-texture sections).
-- Depends on: TL-10, AG-29.
+- Depends on: TL-10.
 
-G6 needs no lane (AG-29). G8 is part of TL-21.
+G6 needs no lane. G8 is part of TL-21.
 
-### Split (after the agent waves and the goldens)
+### Split (after the goldens)
 
 #### TL-20. Lean seams (content only)
 
@@ -654,30 +650,26 @@ G6 needs no lane (AG-29). G8 is part of TL-21.
   `TombLib.WPF` and the workbench do not link them; `Tests/TombLib.Tests/Architecture/TombLibProjectGraph.cs` pins the
   project graph.
 
-## 7. Placing new code during the agent waves
+## 7. Placing new code
 
-So that nothing the agents add has to move later:
+So that nothing that is added has to move later:
 
-- **Pure analysis over the level model** (AG-12 spatial queries, AG-26 playability, AG-27 seam check, AG-20 light
-  estimates): new folder `TombLib/TombLib.Data/LevelData/Analysis/` (namespace `TombLib.LevelData.Analysis`), one
-  sub-folder per capability if large (`Spatial/`, `Seams/`). Allowed dependencies: the level model, Wad model, Types,
-  `MathC`/`Collision`. Not allowed: `Graphics`, `Compilers`, `System.Drawing` (beyond `Color`/`Point`), NLog singletons
-  (imported geometry is read through `ImportedGeometry.LoadedModel`, plain mesh data of the level model). Results are
-  plain records, so the editor tint of AG-27 and the agent answers both use them.
-- **AG-23 movement profile as level data**: the profile type in `LevelData/` (namespace `TombLib.LevelData`),
-  a property of `LevelSettings`, a new PRJ2 chunk in `Prj2Chunks`/`Prj2Writer`/`Prj2Loader`. To keep existing files
-  byte-identical (G1), write the chunk only when the profile differs from the default **(owner/AG-23 decision)**; if it
-  is always written, G1 is regenerated in the AG-23 commit with the reason.
-- **AG-28/AG-29 pathfinding**: shared generator code in `LevelData/Compilers/Pathfinding/` (namespace
-  `TombLib.LevelData.Compilers.Pathfinding`), per-engine differences as named points; the on-demand preview entry
-  point there too (it needs compiled room data, so it belongs with the compilers). No reference to `Graphics` or
-  `System.Drawing`. The preview and its zone layer for the text map live together in
-  `LevelData/Compilers/Pathfinding/Preview/`; the layer draws on the grid of `Analysis.TextViews` (the Compilers layer may
-  use Analysis), so it is tested on Linux against the generator, and TombEditor only wraps it in queries. Golden tests in
+- **Pure analysis over the level model** (spatial queries, the level checks): new folder
+  `TombLib/TombLib.Data/LevelData/Analysis/` (namespace `TombLib.LevelData.Analysis`), one sub-folder per capability if
+  large (`Spatial/`, `Checks/`). Allowed dependencies: the level model, Wad model, Types, `MathC`/`Collision`. Not
+  allowed: `Graphics`, `Compilers`, `System.Drawing` (beyond `Color`/`Point`), NLog singletons (imported geometry is
+  read through `ImportedGeometry.LoadedModel`, plain mesh data of the level model). Results are plain records, so more
+  than one caller can use them.
+- **The movement profile as level data**: the profile type in `LevelData/` (namespace `TombLib.LevelData`), a property
+  of `LevelSettings`, a new PRJ2 chunk in `Prj2Chunks`/`Prj2Writer`/`Prj2Loader`. To keep existing files byte-identical
+  (G1), write the chunk only when the profile differs from the default.
+- **Pathfinding**: shared generator code in `LevelData/Compilers/Pathfinding/` (namespace
+  `TombLib.LevelData.Compilers.Pathfinding`), per-engine differences as named points (it needs compiled room data, so it
+  belongs with the compilers). No reference to `Graphics` or `System.Drawing`. Golden tests in
   `Tests/TombLib.Tests/LevelData/Compilers/`, synthetic level builder in `Tests/Shared/Characterization/` so TL-14
   reuses it.
-- **Anything UI, settings or process related** (AG-01 suite settings, AG-02 instances): not in TombLib or TombLib.Data; it
-  belongs in `TombLib.Workbench` (already `net10.0`) or the apps.
+- **Anything UI, settings or process related**: not in TombLib or TombLib.Data; it belongs in `TombLib.Workbench`
+  (already `net10.0`) or the apps.
 - **No new code in `Utils/`** unless it is pure and has no TombLib dependency; no new members on `Room`, `Level` or
   `LevelSettings` that reference compiler or graphics types.
 - TL-00 enforces most of this automatically once it lands.
@@ -696,10 +688,10 @@ what is truly the same:
   fix, not a sharing step, and goes in its own change with the reason.
 - **One concern per change.** Sharing, renames and moves are separate commits (the move rules of `AGENTS.md`).
 
-In P1, with the agent work:
+In P1:
 
-1. **Pathfinding (AG-29, done).** Golden tests of the boxes, overlaps and zones for every game version came first; then
-   one generator in `LevelData/Compilers/Pathfinding/` with `PathfindingRules` per engine replaced the two copies. The
+1. **Pathfinding (done).** Golden tests of the boxes, overlaps and zones for every game version came first; then one
+   generator in `LevelData/Compilers/Pathfinding/` with `PathfindingRules` per engine replaced the two copies. The
    places where it disagrees with the engines are listed in [pathfinding.md](pathfinding.md) and not fixed here.
 2. **Names that describe the work.** The two copies were `PathfindingDecompiled.cs`, with `dec_` prefixes left from the
    decompiled TRLE tools; the generator names its boxes, overlaps and zones and the steps that build them for what they
@@ -844,15 +836,14 @@ Objects:
 
 | Part | Sessions | Parallel? |
 |---|---:|---|
-| Phase 0 (TL-00 to TL-03) | 3 to 4 | TL-00 now; the rest sequential after the waves |
-| Goldens (TL-10 to TL-15, TL-17) | 5 to 7 | TL-11, 12, 13, 17 in parallel after TL-10; TL-14/15 after AG-29 |
+| Phase 0 (TL-00 to TL-03) | 3 to 4 | TL-00 now; the rest sequential |
+| Goldens (TL-10 to TL-15, TL-17) | 5 to 7 | TL-11, 12, 13, 17 in parallel after TL-10 |
 | Lean split (TL-20 to TL-24) | 4 to 5 | sequential; TL-21 needs a Windows session for SMOKE |
 | **Lean total** | **12 to 16** | about 2 to 3 days with 3 to 4 parallel sessions |
 | Full split extra (TL-30 to TL-34) | 5 to 6 | sequential |
 | Behavior-changing replacements (TL-04) | 1 each | independent |
 
-The long pole is not code volume but Windows verification (TL-14/15 authority, TL-21 smoke) and waiting for the agent
-waves, which touch TombLib in AG-12, AG-23, AG-27, AG-28 and AG-29.
+The long pole is not code volume but Windows verification (TL-14/15 authority, TL-21 smoke).
 
 ## 10. Open points and uncertainties
 

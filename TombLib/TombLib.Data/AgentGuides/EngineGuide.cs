@@ -9,7 +9,7 @@ using TombLib.LevelData.Engines;
 namespace TombLib.AgentGuides;
 
 /// <summary>
-/// The guides for agents on what an engine can do and how a level creator reaches it, written in <c>docs/engine-guides</c> and built into the library: one for
+/// The guides for agents on what an engine can do and how the scripts of a level reach it, written in <c>docs/engine-guides</c> and built into the library: one for
 /// TombEngine, one for TRX and one for TRNG.
 /// </summary>
 /// <remarks>
