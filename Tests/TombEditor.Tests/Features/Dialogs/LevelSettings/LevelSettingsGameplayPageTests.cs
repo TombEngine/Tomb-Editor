@@ -1,51 +1,50 @@
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
-/// <summary>The boxes of the Gameplay page of the level settings, in the window that the editor opens: whether Lara crawls, and whether agents make only square floors and ceilings.</summary>
+/// <summary>The box of the Gameplay page of the level settings that says whether Lara crawls, in the window that the editor opens.</summary>
 [TestClass]
 [DoNotParallelize]
 public class LevelSettingsGameplayPageTests
 {
-    private const string Crawl = nameof(PlayerMovementViewModel.CanCrawl);
-    private const string Squares = nameof(LevelSettingsWindowViewModel.OnlySquareSurfaces);
-
     [TestMethod]
-    public void BothBoxesAreOneUndoStepOfTheLevelSettings()
+    public void TheBoxIsPartOfTheUndoStepOfTheLevelSettings()
         => ShownLevelSettings.Run((view, viewModel, workspace) =>
         {
-            CheckBox crawl = Box(view, Crawl);
-            CheckBox squares = Box(view, Squares);
+            CheckBox crawl = CrawlBox(view);
 
             Assert.AreEqual((true, false), (crawl.IsEnabled, crawl.IsChecked));
-            Assert.AreEqual((true, false), (squares.IsEnabled, squares.IsChecked));
 
             crawl.IsChecked = true;
-            squares.IsChecked = true;
             viewModel.OkCommand.Execute(null);
 
-            Assert.AreEqual((true, true), (workspace.Level.Settings.LaraCanCrawl, workspace.Level.Settings.OnlySquareSurfaces));
+            Assert.AreEqual(true, workspace.Level.Settings.LaraCanCrawl);
 
             workspace.Undo.Undo();
 
-            Assert.AreEqual((null, false), (workspace.Level.Settings.LaraCanCrawl, workspace.Level.Settings.OnlySquareSurfaces));
+            Assert.IsNull(workspace.Level.Settings.LaraCanCrawl);
             Assert.IsFalse(workspace.Undo.UndoPossible);
         }, static workspace => workspace.Level.Settings.GameVersion = TRVersion.Game.TR1X);
 
     [TestMethod]
-    public void AGameWithoutCrawlingAndTrianglesHasNothingToChoose()
+    public void AGameWithoutCrawlingHasNothingToChoose_AndKeepsTheRuleOfTheFloors()
         => ShownLevelSettings.Run((view, viewModel, workspace) =>
         {
-            Assert.AreEqual((false, false), (Box(view, Crawl).IsEnabled, Box(view, Crawl).IsChecked));
-            Assert.AreEqual((false, true), (Box(view, Squares).IsEnabled, Box(view, Squares).IsChecked), "Agents make no triangles there.");
+            Assert.AreEqual((false, false), (CrawlBox(view).IsEnabled, CrawlBox(view).IsChecked));
 
             viewModel.OkCommand.Execute(null);
 
-            Assert.IsFalse(workspace.Level.Settings.OnlySquareSurfaces, "The page showed the rule of the engine, not a choice.");
-        }, static workspace => workspace.Level.Settings.GameVersion = TRVersion.Game.TR2);
+            Assert.IsNull(workspace.Level.Settings.LaraCanCrawl);
+            Assert.IsTrue(workspace.Level.Settings.OnlySquareSurfaces, "The window does not show the rule of the level, and leaves it as it is.");
+        }, static workspace =>
+        {
+            workspace.Level.Settings.GameVersion = TRVersion.Game.TR2;
+            workspace.Level.Settings.OnlySquareSurfaces = true;
+        });
 
-    private static CheckBox Box(LevelSettingsWindow view, string property)
-        => ShownLevelSettings.Show<CheckBox>(view, box => box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path == property);
+    private static CheckBox CrawlBox(LevelSettingsWindow view)
+        => ShownLevelSettings.Show<CheckBox>(view, static box => box.GetBindingExpression(ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path == nameof(PlayerMovementViewModel.CanCrawl));
 }

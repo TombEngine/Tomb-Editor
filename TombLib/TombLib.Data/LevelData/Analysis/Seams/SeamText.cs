@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -33,7 +32,7 @@ internal static class SeamText
     {
         string sector = $"sector ({finding.Sector.X}, {finding.Sector.Y})";
         string heights = Clicks(finding.Heights);
-        string corner = $"{CornerName(finding.Corner)} corner (arrow {ArrowName(finding.Corner)} of geometry.raise)";
+        string corner = $"{CornerName(finding.Corner)} corner";
 
         string subdivide = finding.Face switch
         {
@@ -50,26 +49,17 @@ internal static class SeamText
             + $"{ClickText.Format(finding.Bottom)} or {Clicks([finding.Top])}, so they meet the ends of this edge.";
     }
 
-    /// <summary>Writes a face id as the commands take it, for example <c>wall_PositiveX_QA</c>.</summary>
+    /// <summary>Writes a face id, for example <c>wall_PositiveX_QA</c>.</summary>
     /// <param name="face">The face.</param>
     /// <returns>The name.</returns>
     public static string FaceName(SectorFace face)
         => Camel(face.ToString());
 
-    // Writes a corner as the answers name it, for example xnZp.
+    // Writes a corner, for example xnZp.
     private static string CornerName(SectorEdge corner)
         => Camel(corner.ToString());
 
-    // Writes the arrow of geometry.raise that changes a corner of a sector; north is +z.
-    private static string ArrowName(SectorEdge corner) => corner switch
-    {
-        SectorEdge.XnZp => "cornerNW",
-        SectorEdge.XpZp => "cornerNE",
-        SectorEdge.XpZn => "cornerSE",
-        _ => "cornerSW"
-    };
-
-    // Lowers the first letter of an enum name, as the JSON of the commands writes it.
+    // Lowers the first letter of an enum name.
     private static string Camel(string name)
         => char.ToLowerInvariant(name[0]) + name[1..];
 

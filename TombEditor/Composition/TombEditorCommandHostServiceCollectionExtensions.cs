@@ -5,8 +5,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
-using System.Linq;
-using TombEditor.Agent;
 using TombEditor.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -57,7 +55,6 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
-            CannotBeUndone = static id => TombEditorAgentRules.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of Tomb Editor failed.")
         };
 }

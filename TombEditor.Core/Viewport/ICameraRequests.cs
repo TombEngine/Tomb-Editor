@@ -1,5 +1,4 @@
 using TombEditor.FlybyCameras;
-using TombEditor.Navigation;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -26,12 +25,6 @@ public interface ICameraRequests
     /// <summary>Points the camera at the middle of a sector of the selected room, at the height of the middle of the room.</summary>
     /// <param name="sector">The sector, in the coordinates of the selected room.</param>
     void MoveCameraToSector(VectorInt2 sector);
-
-    /// <summary>
-    /// Moves the camera to a point and a distance and keeps its angles, leaving the fly mode first; it may glide there. A camera preview stays as it is.
-    /// </summary>
-    /// <param name="focus">Where the camera looks and from how far, in world units.</param>
-    void FocusCamera(ViewFocus focus);
 
     /// <summary>Lets the camera fly, steered by the keys and the mouse, or ends the flight. The view does not fly during a camera preview.</summary>
     /// <param name="flying"><see langword="true"/> to fly.</param>

@@ -82,26 +82,6 @@ public class LightingOfEditsTests
     }
 
     [TestMethod]
-    public void RelightBakesOutsideTheLightingMode_OnceARoom_WithoutUnsavedChanges()
-    {
-        using var workspace = CreateWorkspace();
-        var room = workspace.Level.Rooms[0];
-
-        room.InvalidateLighting();
-
-        int relitRooms = 0;
-
-        workspace.Hear(message => relitRooms += message is RoomsRelitMessage relit ? relit.Rooms.Count : 0);
-
-        workspace.Lighting.Relight([room, room]);
-
-        Assert.AreNotEqual(EditorMode.Lighting, workspace.Modes.Mode);
-        Assert.IsFalse(room.PendingRelight);
-        Assert.AreEqual(1, relitRooms);
-        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
-    }
-
-    [TestMethod]
     public void SameRoomLightTransformUndoRelightsOneRoom()
     {
         using var workspace = CreateWorkspace();

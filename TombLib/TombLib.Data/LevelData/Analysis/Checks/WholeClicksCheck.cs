@@ -1,9 +1,7 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.Building;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -79,7 +77,7 @@ public sealed class WholeClicksCheck : ILevelCheck
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors.Count == 1 ? sectors[0] : null,
             message + "It is drawn there, but the engine of the level collides at whole clicks, so Lara sinks in or floats.",
-            "Move the heights to whole clicks (geometry.realign, rooms.move), unless the offset is meant for looks, such as deep snow.");
+            "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow.");
     }
 
     private static bool IsWhole(Room room, int x, int z, bool floor, int grain)

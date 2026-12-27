@@ -9,12 +9,10 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry: RoomTextureChangedMessage
 drops the meshes: Texturing of Hall, Lighting of Hall
-the level is 1 revisions further
 a frame
 
 == geometry: RoomPositionChangedMessage
@@ -23,7 +21,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry: RoomPropertiesChangedMessage
@@ -32,7 +29,6 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: Hall
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry: RoomSectorPropertiesChangedMessage
@@ -41,12 +37,10 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: all
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry: RoomsRelitMessage
 drops the meshes: Lighting of Hall, Lighting of Annex
-the level is 2 revisions further
 a frame
 
 == geometry: RoomsRelitMessage, no room
@@ -57,39 +51,31 @@ drops the ghost blocks: all
 drops the bounds: all
 drops the portals: all
 drops the memos: all
-the level is 1 revisions further
 
 == geometry: ObjectChangedMessage, a sink
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a light
 drops the meshes: Lighting of Hall
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a removed light
 drops the meshes: Lighting of Annex
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a portal
 drops the portals: all
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a memo
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a new memo
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry: ObjectChangedMessage, a ghost block
 drops the ghost blocks: Hall
-the level is 1 revisions further
 a frame
 
 == geometry: LoadedWadsChangedMessage
@@ -210,7 +196,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: SettingsAppliedMessage
@@ -224,7 +209,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: RoomTextureChangedMessage
@@ -233,7 +217,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: RoomPositionChangedMessage
@@ -242,7 +225,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: RoomPropertiesChangedMessage
@@ -251,7 +233,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: RoomSectorPropertiesChangedMessage
@@ -260,12 +241,10 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: all
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: RoomsRelitMessage
 drops the meshes: Lighting of Hall, Lighting of Annex
-the level is 2 revisions further
 a frame
 
 == geometry with the seam cracks: RoomsRelitMessage, no room
@@ -276,39 +255,31 @@ drops the ghost blocks: all
 drops the bounds: all
 drops the portals: all
 drops the memos: all
-the level is 1 revisions further
 
 == geometry with the seam cracks: ObjectChangedMessage, a sink
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a light
 drops the meshes: Lighting of Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a removed light
 drops the meshes: Lighting of Annex
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a portal
 drops the portals: all
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a memo
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a new memo
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: ObjectChangedMessage, a ghost block
 drops the ghost blocks: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the seam cracks: LoadedWadsChangedMessage
@@ -429,7 +400,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == 2D map: SettingsAppliedMessage
@@ -442,11 +412,9 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 
 == 2D map: RoomTextureChangedMessage
 drops the meshes: Texturing of Hall, Lighting of Hall
-the level is 1 revisions further
 
 == 2D map: RoomPositionChangedMessage
 drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
@@ -454,7 +422,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 
 == 2D map: RoomPropertiesChangedMessage
 drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
@@ -462,7 +429,6 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: Hall
 drops the memos: Hall
-the level is 1 revisions further
 
 == 2D map: RoomSectorPropertiesChangedMessage
 drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
@@ -470,11 +436,9 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: all
 drops the memos: Hall
-the level is 1 revisions further
 
 == 2D map: RoomsRelitMessage
 drops the meshes: Lighting of Hall, Lighting of Annex
-the level is 2 revisions further
 
 == 2D map: RoomsRelitMessage, no room
 
@@ -484,33 +448,25 @@ drops the ghost blocks: all
 drops the bounds: all
 drops the portals: all
 drops the memos: all
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a sink
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a light
 drops the meshes: Lighting of Hall
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a removed light
 drops the meshes: Lighting of Annex
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a portal
 drops the portals: all
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a memo
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a new memo
 drops the memos: Hall
-the level is 1 revisions further
 
 == 2D map: ObjectChangedMessage, a ghost block
 drops the ghost blocks: Hall
-the level is 1 revisions further
 
 == 2D map: LoadedWadsChangedMessage
 drops the meshes: all
@@ -616,7 +572,6 @@ drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
 the camera moves by <2048, 0, 0>
-the level is 1 revisions further
 
 == geometry with the portal digger: SettingsAppliedMessage
 drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Geometry of Hall (Flipped), Geometry of Island
@@ -629,12 +584,10 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: RoomTextureChangedMessage
 drops the meshes: Texturing of Hall, Lighting of Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: RoomPositionChangedMessage
@@ -643,7 +596,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: RoomPropertiesChangedMessage
@@ -652,7 +604,6 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: Hall
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: RoomSectorPropertiesChangedMessage
@@ -661,12 +612,10 @@ drops the ghost blocks: Hall
 drops the bounds: Hall
 drops the portals: all
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: RoomsRelitMessage
 drops the meshes: Lighting of Hall, Lighting of Annex
-the level is 2 revisions further
 a frame
 
 == geometry with the portal digger: RoomsRelitMessage, no room
@@ -677,39 +626,31 @@ drops the ghost blocks: all
 drops the bounds: all
 drops the portals: all
 drops the memos: all
-the level is 1 revisions further
 
 == geometry with the portal digger: ObjectChangedMessage, a sink
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a light
 drops the meshes: Lighting of Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a removed light
 drops the meshes: Lighting of Annex
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a portal
 drops the portals: all
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a memo
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a new memo
 drops the memos: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: ObjectChangedMessage, a ghost block
 drops the ghost blocks: Hall
-the level is 1 revisions further
 a frame
 
 == geometry with the portal digger: LoadedWadsChangedMessage
@@ -824,7 +765,6 @@ drops the ghost blocks: Hall, Annex, Upper
 drops the bounds: Hall, Annex, Upper
 drops the portals: Hall, Annex, Upper
 drops the memos: Hall, Annex, Upper
-the level is 1 revisions further
 a frame
 
 == another level
@@ -836,5 +776,4 @@ drops the memos: all
 the drag ends
 other objects are highlighted
 the camera has another field of view
-the level is 2 revisions further
 a frame

@@ -229,7 +229,7 @@ public class TombEditorKeysStartTests
     }
 
     [TestMethod]
-    public void AnAgentRunNeverShowsAMessageBox_ItGetsTheFailedResult()
+    public void ARunOfARunnerOfItsOwnShowsNoMessageBox_ItGetsTheFailedResult()
     {
         StaUiThread.Run(() =>
         {

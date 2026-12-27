@@ -3,7 +3,6 @@ using System.Text;
 using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Tests.Infrastructure;
 
@@ -71,7 +70,7 @@ internal static class ActionTrace
     }
 
     private static int CountSteps(Workspace workspace)
-        => workspace.Undo.Bridge.CountNewestUndoStepsBy(AgentRunOrigin.UserAuthor);
+        => workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
     private static string Describe(object? value)
         => value switch

@@ -12,13 +12,12 @@ namespace TombEditor.Objects;
 /// <param name="selection">The selection of the level.</param>
 public sealed class GhostBlockPlacing(ILevelDocument document, ISelectionService selection)
 {
-    /// <summary>Puts a ghost block on a sector that has none.</summary>
+    /// <summary>Puts a ghost block on a sector that has none, and selects it.</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector of the room.</param>
     /// <param name="ghostBlock">The ghost block.</param>
-    /// <param name="selects">Whether the ghost block is selected.</param>
     /// <returns><see langword="false"/> when the sector has a ghost block already.</returns>
-    public bool TryPlace(Room room, VectorInt2 sector, GhostBlockInstance ghostBlock, bool selects = true)
+    public bool TryPlace(Room room, VectorInt2 sector, GhostBlockInstance ghostBlock)
     {
         if (room.GetSector(sector).HasGhostBlock)
             return false;
@@ -27,9 +26,7 @@ public sealed class GhostBlockPlacing(ILevelDocument document, ISelectionService
         room.AddObject(room.Level, ghostBlock);
         document.AnnounceObjectChange(ghostBlock, ObjectChangeType.Add);
 
-        if (selects)
-            selection.SelectObject(ghostBlock);
-
+        selection.SelectObject(ghostBlock);
         document.AnnounceRoomSectorPropertiesChange(room);
 
         return true;

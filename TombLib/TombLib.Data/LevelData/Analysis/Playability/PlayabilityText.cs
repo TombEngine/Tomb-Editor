@@ -14,7 +14,7 @@ namespace TombLib.LevelData.Analysis.Playability;
 public sealed record PlayText(string Message, string? Suggestion);
 
 /// <summary>
-/// The sentences that tell what keeps a level from being played through (<see cref="PlayabilityReport"/>): the level check and the agent answers say the same.
+/// The sentences that tell what keeps a level from being played through (<see cref="PlayabilityReport"/>).
 /// </summary>
 public static class PlayabilityText
 {

@@ -6,7 +6,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.Triggers;
 using TombLib.NG;
 using TombLib.Utils;
 
@@ -184,20 +183,20 @@ public sealed class TrngAnimationRangesTests
         _ = AddSet(level, "Fall", AnimatedTextureAnimationType.HalfRotate, 1);
 
         bool isCondition = type == TriggerType.ConditionNg;
-        TriggerSlots slots = TriggerSlots.For(level.Settings, type, isCondition ? TriggerTargetType.ParameterNg : TriggerTargetType.FlipEffect,
-            isCondition ? null : new TriggerParameterUshort(number), isCondition ? new TriggerParameterUshort(number) : null, null);
+        TriggerTargetType target = isCondition ? TriggerTargetType.ParameterNg : TriggerTargetType.FlipEffect;
+        var value = new TriggerParameterUshort(number);
 
-        TriggerSlot slot = field switch
+        NgParameterRange range = field switch
         {
-            TriggerField.Target => slots.Target,
-            TriggerField.Timer => slots.Timer,
-            _ => slots.Extra
+            TriggerField.Target => NgParameterInfo.GetTargetRange(level.Settings, type, target, value, null),
+            TriggerField.Timer => NgParameterInfo.GetTimerRange(level.Settings, type, target, value, null),
+            _ => NgParameterInfo.GetExtraRange(level.Settings, type, target, value, null, null, out _)
         };
 
-        IReadOnlyList<TriggerChoice>? choices = slot.Choices(level);
+        TriggerParameterUshort[]? choices = range.BuildList(level)?.OfType<TriggerParameterUshort>().OrderBy(static choice => choice.Key).ToArray();
 
         Assert.IsNotNull(choices);
-        Assert.AreEqual(Capacity, choices.Count, "A number without a set stays in the list.");
+        Assert.AreEqual(Capacity, choices.Length, "A number without a set stays in the list.");
         Assert.AreEqual("1th Animation Range: Fall", choices[0].Name);
         Assert.AreEqual("2th Animation Range: Water", choices[1].Name);
         Assert.AreEqual("3th Animation Range", choices[2].Name);

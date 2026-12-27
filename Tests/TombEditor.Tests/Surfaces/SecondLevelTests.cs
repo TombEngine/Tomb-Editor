@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
-using TombEditor.Commands.LevelInfo;
+using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
@@ -183,7 +183,7 @@ public sealed class SecondLevelTests
             .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType, service.ImplementationType?.BaseType }.OfType<Type>())
             .Where(static type => type != typeof(object))];
 
-        Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(ILevelInfoServices)) && edits.Contains(typeof(LevelInfoServices)), "The registrations are read.");
+        Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(SectorServices)), "The registrations are read.");
 
         string[] keepers = [.. typeof(MainWindow).Assembly.GetTypes()
             .Where(type => !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))

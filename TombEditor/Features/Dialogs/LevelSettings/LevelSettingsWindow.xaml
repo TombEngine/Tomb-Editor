@@ -12,7 +12,6 @@
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
     d:DataContext="{d:DesignInstance Type=local:LevelSettingsWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
@@ -904,22 +903,8 @@
                                     ToolTip="{tombLib:Localize ResetMovementTooltip}" />
                             </spaced:SpacedStackPanel>
                         </GroupBox>
-
-                        <GroupBox Header="{tombLib:Localize AgentBuildingGroup}">
-                            <CheckBox
-                                Content="{tombLib:Localize OnlySquareSurfaces}"
-                                IsChecked="{Binding OnlySquareSurfaces, Mode=TwoWay}"
-                                IsEnabled="{Binding HasTriangles}"
-                                ToolTip="{tombLib:Localize OnlySquareSurfacesTooltip}"
-                                ToolTipService.ShowOnDisabled="True" />
-                        </GroupBox>
                     </spaced:SpacedStackPanel>
                 </ScrollViewer>
-            </TabItem>
-
-            <!--  Agents  -->
-            <TabItem Header="{tombLib:Localize TabAgents}" HorizontalContentAlignment="Stretch">
-                <workbench:AgentNotesBox Margin="6" Document="{Binding Notes.Document}" />
             </TabItem>
 
             <!--  Misc -->

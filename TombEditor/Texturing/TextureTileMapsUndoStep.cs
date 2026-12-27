@@ -7,7 +7,7 @@ namespace TombEditor.Texturing;
 
 /// <summary>
 /// Collects the changes that a window makes to the footstep sounds, the bump mapping levels and the custom bump files of the textures of the level into one undo
-/// step of the level settings, the step that <c>textures.set-footstep</c> and <c>textures.set-bump</c> make as well.
+/// step of the level settings.
 /// </summary>
 /// <remarks>
 /// The window changes the live textures, so the level shows each change at once. The settings are captured before the first change, and each texture gets copies

@@ -14,7 +14,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
-using TombEditor.Agent;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
@@ -28,7 +27,6 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
@@ -41,7 +39,7 @@ namespace TombEditor;
 
 public static class Program
 {
-    // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
+    // The name of the single-instance mutex, which every version of the editor uses.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
 
     // A batch build writes a log of its own: TombIDE starts one for every build, and each would push the logs of the editor out of the few old ones that are kept.
@@ -64,10 +62,6 @@ public static class Program
         // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
         SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
-
-        // An agent starts TombEditor.exe --mcp-relay to reach the running editor. The relay creates no window and must come before anything that looks at the other instances.
-        if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
-            return;
 
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -211,9 +205,8 @@ public static class Program
             dispatcher.BeginInvoke(action, DispatcherPriority.Background);
     }
 
-    // The container ends before the process does: the agent bridge waits for its stop and withdraws this window from the list of the running instances, the watcher of the agent
-    // settings stops, and the level session closes. The themes are not a service of the container (WPFInitializer made them for it), so they end after it, with the watcher of the
-    // themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
+    // The container ends before the process does, and the level session closes with it. The themes are not a service of the container (WPFInitializer made them for it), so they
+    // end after it, with the watcher of the themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
     private static void EndServices(ServiceProvider provider)
     {
         var themes = provider.GetService<AppThemeService>();
@@ -361,9 +354,6 @@ public static class Program
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
                 services.GetRequiredService<AppThemeService>().StartWatching();
-
-                // The agent bridge starts when the user turned it on in Options or in the Tools menu; a failure is logged and the editor works without it.
-                TombEditorAgentStartup.Start(services, mainWindow);
 
                 HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
                 OpenStartupLevel(services.GetRequiredService<LevelFileDialogs>(), settings, mainWindow.GetWin32Window(), startFile);

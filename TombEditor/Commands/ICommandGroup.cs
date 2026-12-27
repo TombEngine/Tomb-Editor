@@ -8,9 +8,8 @@ namespace TombEditor.Commands;
 /// A command contributor that declares commands of the command table (<see cref="CommandHandler"/>): the ids that it claims.
 /// </summary>
 /// <remarks>
-/// A group is a contributor of the host (<see cref="Nickelony.Toolkit.Commands.CommandDescriptor"/> source) that declares the commands of one part of the command table: the interactive id of each of
-/// its commands (the id that the menu, the toolbar, the keys and the characterization goldens keep) and the new <c>area.action</c> ids of their cores. Every entry of the table is claimed by
-/// exactly one registered group, so the catalog holds every entry once; an entry that no group claims is in no catalog. Register a group with
+/// A group is a contributor of the host (<see cref="Nickelony.Toolkit.Commands.CommandDescriptor"/> source) that declares the commands of one part of the command table under the ids that
+/// the menu, the toolbar and the keys use. Every entry of the table is claimed by exactly one registered group, so the catalog holds every entry once; an entry that no group claims is in no catalog. Register a group with
 /// <see cref="CommandGroupServiceCollectionExtensions.AddCommandGroup{TGroup}"/>, which makes one instance serve both interfaces.
 /// </remarks>
 public interface ICommandGroup

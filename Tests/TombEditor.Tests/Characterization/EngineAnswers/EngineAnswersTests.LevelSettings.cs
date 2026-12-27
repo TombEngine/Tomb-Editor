@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -17,15 +16,6 @@ namespace TombEditor.Tests.Characterization.EngineAnswers;
 
 public partial class EngineAnswersTests
 {
-    // The options of levelSettings.edit with a value that is not the default one.
-    private static readonly (string Name, object Value)[] s_levelOptions =
-    [
-        ("quickStart", false), ("extraBlendingModes", true), ("extraReverbPresets", true), ("aggressiveTexturePacking", true), ("aggressiveFloordataPacking", true), ("room32BitLighting", true),
-        ("dither16BitTextures", false), ("compressTextures", true), ("remapAnimatedTextures", true), ("rearrangeVerticalRooms", false), ("fontTextureFilePath", "Font.pc"), ("skyTextureFilePath", "pcsky.raw"),
-        ("tr5LaraType", "catsuit"), ("tr5ExtraSpritesFilePath", "Extra.pc"), ("tr5WeatherType", "rain"), ("trxTextureBitDepth", "bit16"), ("trxConvertFlybysToCinematicFrames", true),
-        ("trxUseAlternateGroups", true), ("tenLuaScriptFile", "Level.lua"), ("texturePadding", 4), ("removeUnusedObjects", true), ("customSampleRate", 22050)
-    ];
-
     private static readonly DependencyProperty[] s_valueProperties =
         [ToggleButton.IsCheckedProperty, TextBox.TextProperty, Selector.SelectedItemProperty, Selector.SelectedValueProperty, Selector.SelectedIndexProperty];
 
@@ -57,30 +47,6 @@ public partial class EngineAnswersTests
         Window("the text above the samples", static window => window.SamplesPrompt);
         Window("the crawl height of Lara", static window => window.PlayerMovement.CanCrawl);
         Window("the file of the level after a change to the engine", static window => window.GameLevelFilePath);
-
-        table.Ask("levelSettings.get: the options that the engine does not use",
-            engine => bench.Open(engine).Result("levelSettings.get", null, static result => Texts(result.GetProperty("unusedOptions"))));
-
-        table.Ask("level.summary: tells the Lua script of the level",
-            engine => bench.Open(engine).Result("level.summary", null, static result => result.GetProperty("paths").GetProperty("luaScript").ValueKind != JsonValueKind.Null));
-
-        foreach ((string name, object value) in s_levelOptions)
-            table.Ask($"levelSettings.edit {name}", engine => bench.Open(engine).Command("levelSettings.edit", new Dictionary<string, object> { [name] = value }));
-
-        table.Ask("levelSettings.edit engine", engine => bench.Open(engine == TRVersion.Game.TR4 ? TRVersion.Game.TR5 : TRVersion.Game.TR4).Command("levelSettings.edit", new { engine }));
-        table.Ask("level.new: the engine of the new level", engine =>
-        {
-            _ = bench.Open(TRVersion.Game.TR4).Command("level.new", new { gameVersion = engine, discardUnsavedChanges = true });
-
-            return bench.LevelSettings.GameVersion;
-        });
-        table.Ask("level.new without an engine, with the default of the editor set to the engine", engine =>
-            bench.Open(TRVersion.Game.TR4).While(GeneralSettings.DefaultGameVersion, engine, () =>
-            {
-                _ = bench.Command("level.new", new { discardUnsavedChanges = true });
-
-                return bench.LevelSettings.GameVersion;
-            }));
 
         AskWhichStaticMeshesAreMerged(table, bench);
     }
@@ -164,12 +130,6 @@ public partial class EngineAnswersTests
 
                     string setting = $"with {newLevels} for new levels";
 
-                    table.Ask($"wads.add of a wad of {version}, {setting}: the engine afterwards", engine => bench.Open(engine).While(GeneralSettings.DefaultGameVersion, newLevels, () =>
-                    {
-                        EngineAnswer added = bench.Command("wads.add", new { paths = new[] { path }, switchEngine = true });
-
-                        return added.Text == "accepted" ? bench.LevelSettings.GameVersion : added;
-                    }));
                     table.Ask($"a wad of {version} added by the user, {setting}: the engine afterwards", engine => bench.Open(engine).While(GeneralSettings.DefaultGameVersion, newLevels, () =>
                     {
                         _ = bench.Workspace.Get<LevelWadFiles>().MatchGameVersion(bench.LevelSettings, [wad]);
@@ -178,8 +138,6 @@ public partial class EngineAnswersTests
                     }));
                 }
 
-                table.Ask($"wads.add of a wad of {version} without a change of the engine",
-                    engine => bench.Open(engine).Result("wads.add", new { paths = new[] { path }, switchEngine = false }, static result => Texts(result.GetProperty("notes")) is { Length: > 0 } notes ? notes : "accepted"));
                 table.Ask($"level settings window: the state of a wad of {version}",
                     OfLevelSettingsWindow(bench, static window => window.WadRows.Last().Message, settings => settings.Wads.Add(Loaded(wad))));
             }

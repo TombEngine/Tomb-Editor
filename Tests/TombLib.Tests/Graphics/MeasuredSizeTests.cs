@@ -1,7 +1,5 @@
 #nullable enable
 
-using System;
-using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.Graphics;
@@ -10,8 +8,8 @@ using TombLib.Wad;
 namespace TombLib.Tests.Graphics;
 
 /// <summary>
-/// The size of an object that the commands of the agents answer: of the mesh of a static with its scale, and of a moveable as it stands, not of its loose bones. The sizes of the objects of the
-/// wad that comes with the editor are those that the level-building guide names.
+/// The measured size of an object: of the mesh of a static with its scale, and of a moveable as it stands, not of its loose bones. The sizes of objects of the
+/// wad that comes with the editor pin them.
 /// </summary>
 [TestClass]
 public class MeasuredSizeTests

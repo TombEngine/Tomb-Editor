@@ -78,10 +78,6 @@ public sealed record EngineSpec
     /// </summary>
     public IReadOnlyDictionary<Limit, int> OwnLimits { get; init; } = new Dictionary<Limit, int>();
 
-    /// <summary>Gets the limits that a level is built against: <see cref="OwnLimits"/>, and the engine catalogs for the rest, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
-    public EngineLimits Limits
-        => EngineLimits.Read(this);
-
     /// <summary>Gets a limit as a number, from <see cref="OwnLimits"/> or else from the engine catalogs, for code that compares with it or checks sizes against it.</summary>
     /// <param name="limit">The limit.</param>
     /// <returns>The number; <see cref="int.MaxValue"/> where the engine has none.</returns>

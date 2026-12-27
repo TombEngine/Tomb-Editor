@@ -50,21 +50,21 @@ public class AgentInstanceRegistryTests
         Assert.AreEqual(0, registry.List().Count, "A folder that does not exist lists nothing.");
 
         registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.aaaaaa", AgentTools.TombIdeProjectsId, "/projects/first"));
-        registry.Publish(AgentInstance.OfCurrentProcess("tombeditor.bbbbbb", AgentTools.TombEditorId, null));
+        registry.Publish(AgentInstance.OfCurrentProcess("tombide.bbbbbb", AgentTools.TombIdeId, null));
         registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.aaaaaa", AgentTools.TombIdeProjectsId, "/projects/second"));
 
         IReadOnlyList<AgentInstance> listed = registry.List();
 
         Assert.AreEqual(2, listed.Count, "A second publish of a bridge replaces its entry.");
         Assert.AreEqual("/projects/second", listed.Single(instance => instance.Bridge == "tombide-projects.aaaaaa").Document);
-        Assert.IsNull(listed.Single(instance => instance.Bridge == "tombeditor.bbbbbb").Document);
+        Assert.IsNull(listed.Single(instance => instance.Bridge == "tombide.bbbbbb").Document);
         Assert.IsTrue(listed.All(instance => instance.ProcessId == Environment.ProcessId));
         Assert.AreEqual(0, Directory.GetFiles(_folder, "*.tmp").Length, "Nothing is left of the writes aside.");
 
         registry.Withdraw("tombide-projects.aaaaaa");
         registry.Withdraw("tombide-projects.aaaaaa");
 
-        Assert.AreEqual("tombeditor.bbbbbb", registry.List().Single().Bridge);
+        Assert.AreEqual("tombide.bbbbbb", registry.List().Single().Bridge);
     }
 
     [TestMethod]

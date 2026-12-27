@@ -1,7 +1,5 @@
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Compilers.Pathfinding;
-using TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding;
 
@@ -19,10 +17,10 @@ public class FlipRoomPathfindingTests
     [DataRow(TRVersion.Game.TombEngine)]
     public void AnEnemyWalksOutOfAPitThatTheFlipMapFilled_IntoTheNextRoom(TRVersion.Game version)
     {
-        (EnemyReachOutcome before, EnemyReachOutcome after) = CrossWallPortal(version, pitFloor: Pit, flippedPitFloor: 0);
+        (bool before, bool after) = CrossWallPortal(version, pitFloor: Pit, flippedPitFloor: 0);
 
-        Assert.AreEqual(EnemyReachOutcome.OtherZone, before);
-        Assert.AreEqual(EnemyReachOutcome.Reachable, after);
+        Assert.IsFalse(before);
+        Assert.IsTrue(after);
     }
 
     [TestMethod]
@@ -30,10 +28,10 @@ public class FlipRoomPathfindingTests
     [DataRow(TRVersion.Game.TombEngine)]
     public void AnEnemyDoesNotWalkIntoTheNextRoom_OutOfAPitThatTheFlipMapDug(TRVersion.Game version)
     {
-        (EnemyReachOutcome before, EnemyReachOutcome after) = CrossWallPortal(version, pitFloor: 0, flippedPitFloor: Pit);
+        (bool before, bool after) = CrossWallPortal(version, pitFloor: 0, flippedPitFloor: Pit);
 
-        Assert.AreEqual(EnemyReachOutcome.Reachable, before);
-        Assert.AreEqual(EnemyReachOutcome.OtherZone, after);
+        Assert.IsTrue(before);
+        Assert.IsFalse(after);
     }
 
     [TestMethod]
@@ -54,10 +52,10 @@ public class FlipRoomPathfindingTests
             upper.Portal(new RectangleInt2(3, 1, 5, 4), PortalDirection.Floor, lower.Room);
         }, version);
 
-        (EnemyReachOutcome before, EnemyReachOutcome after) = Find(level, hall!, new VectorInt2(1, 2), hall!, new VectorInt2(7, 2));
+        (bool before, bool after) = Find(level, hall!, new VectorInt2(1, 2), hall!, new VectorInt2(7, 2));
 
-        Assert.AreEqual(EnemyReachOutcome.OtherZone, before);
-        Assert.AreEqual(EnemyReachOutcome.Reachable, after);
+        Assert.IsFalse(before);
+        Assert.IsTrue(after);
     }
 
     [TestMethod]
@@ -77,14 +75,14 @@ public class FlipRoomPathfindingTests
             builder.AddFlipRoom(hall, 1).Floor(pit, -Level.FullClickHeight);
         }, version);
 
-        (EnemyReachOutcome before, EnemyReachOutcome after) = Find(level, hall!, new VectorInt2(1, 2), hall!, new VectorInt2(7, 2));
+        (bool before, bool after) = Find(level, hall!, new VectorInt2(1, 2), hall!, new VectorInt2(7, 2));
 
-        Assert.AreEqual(EnemyReachOutcome.OtherZone, before);
-        Assert.AreEqual(EnemyReachOutcome.Reachable, after);
+        Assert.IsFalse(before);
+        Assert.IsTrue(after);
     }
 
     // Whether an enemy gets from a room to the one behind a wall portal and back. The floor of the first room changes with the flip map, the second has none.
-    private static (EnemyReachOutcome Before, EnemyReachOutcome After) CrossWallPortal(TRVersion.Game version, int pitFloor, int flippedPitFloor)
+    private static (bool Before, bool After) CrossWallPortal(TRVersion.Game version, int pitFloor, int flippedPitFloor)
     {
         Room? pit = null;
         Room? side = null;
@@ -104,23 +102,11 @@ public class FlipRoomPathfindingTests
         return Find(level, pit!, new VectorInt2(3, 2), side!, new VectorInt2(3, 2));
     }
 
-    // Looks for the way there and the way back, before and after the flip map.
-    private static (EnemyReachOutcome Before, EnemyReachOutcome After) Find(Level level, Room from, VectorInt2 start, Room to, VectorInt2 end)
+    // Whether an enemy walks from one sector to another, before and after the flip map.
+    private static (bool Before, bool After) Find(Level level, Room from, VectorInt2 start, Room to, VectorInt2 end)
     {
-        PathfindingPreview preview = PathfindingPreview.Build(level);
+        var zones = new PathfindingZones(level);
 
-        return (InState(flipped: false), InState(flipped: true));
-
-        EnemyReachOutcome InState(bool flipped)
-        {
-            var startPlace = new EnemyPlace(flipped ? from.AlternateRoom ?? from : from, start.X, start.Y);
-            var endPlace = new EnemyPlace(flipped ? to.AlternateRoom ?? to : to, end.X, end.Y);
-
-            EnemyReachOutcome there = EnemyReach.Find(preview, EnemyZone.Basic, flipped, startPlace, endPlace).Outcome;
-            EnemyReachOutcome back = EnemyReach.Find(preview, EnemyZone.Basic, flipped, endPlace, startPlace).Outcome;
-            Assert.AreEqual(there, back, "The way back differs.");
-
-            return there;
-        }
+        return (zones.Join(flipped: false, from, start, to, end), zones.Join(flipped: true, from, start, to, end));
     }
 }

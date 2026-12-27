@@ -1,6 +1,5 @@
 #nullable enable
 
-using System.ComponentModel;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Analysis;
@@ -13,8 +12,8 @@ namespace TombLib.LevelData.Analysis;
 /// <param name="AtLowXEnd">The height at the diagonal corner of the lower X.</param>
 /// <param name="AtHighXEnd">The height at the diagonal corner of the higher X.</param>
 public readonly record struct StepHalfHeights(
-    [property: Description("The height of the step half at its diagonal corner of the lower x, in units (256 per click).")] int AtLowXEnd,
-    [property: Description("The height of the step half at its diagonal corner of the higher x, in units.")] int AtHighXEnd)
+    int AtLowXEnd,
+    int AtHighXEnd)
 {
     /// <summary>Gets the heights of the step half of a surface when it is detached.</summary>
     /// <param name="surface">The floor or the ceiling.</param>

@@ -1,8 +1,8 @@
-using System.Text;
 using Moq;
 using TestSupport;
 using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.StatisticsBar;
+using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Statistics;
@@ -21,7 +21,7 @@ public partial class EngineAnswersTests
     {
         AskAboutRoomSizes(table, bench);
         AskWhatTheStatisticsBarMarks(table, bench);
-        AskAboutTheRules(table, bench);
+        AskAboutTheHeights(table, bench);
     }
 
     private static void AskAboutRoomSizes(EngineTable table, EngineBench bench)
@@ -56,35 +56,21 @@ public partial class EngineAnswersTests
             });
         }
 
-        foreach (int size in new[] { 31, 32, 33, 255, 256 })
-        {
-            table.Ask($"rooms.resize to {size} sectors", engine => bench.Open(engine).Command("rooms.resize", new { room = 0, east = size - 10 }));
-            table.Ask($"rooms.resize to {size} sectors, with larger rooms allowed", engine => bench.Open(engine).Command("rooms.resize", new { room = 0, east = size - 10, allowOversized = true }));
-        }
-
-        // An adjoining room is as long as its depth and the two walls.
-        foreach (int depth in new[] { 28, 29, 30, 253, 254 })
-            table.Ask($"rooms.create-adjoining of a depth of {depth}", engine => bench.Open(engine).Command("rooms.create-adjoining", new { room = FixtureLevel.IslandSlot, side = "left", depth }));
-
         foreach (int size in new[] { 31, 32, 33 })
         {
-            table.Ask($"rooms.merge into a room of {size} sectors", engine =>
+            table.Ask($"merge into a room of {size} sectors: the limit that the editor asks about", engine =>
             {
                 MoveIsland(bench.Open(engine), size - 6);
 
-                return bench.Command("rooms.merge", new { rooms = new[] { FixtureLevel.AnnexSlot, FixtureLevel.IslandSlot } });
-            });
-            table.Ask($"rooms.build of a room of {size} sectors", engine => bench.Open(engine).Command("rooms.build", new { blueprint = Blueprint(size), x = 60, y = 0, z = 60 }));
-        }
+                int? asked = null;
 
-        // A corridor is as long as the gap and the two walls.
-        foreach (int gap in new[] { 26, 27, 28, 200 })
-        {
-            table.Ask($"build.corridor over a gap of {gap} sectors", engine =>
-            {
-                MoveIsland(bench.Open(engine), 8 + gap);
+                _ = bench.Workspace.Get<RoomMerging>().Merge([bench.Handles.Annex, bench.Handles.Island], static _ => true, (_, limit) =>
+                {
+                    asked = limit;
+                    return false;
+                });
 
-                return bench.Command("build.corridor", new { from = FixtureLevel.AnnexSlot, to = FixtureLevel.IslandSlot, width = 1, height = 1024 });
+                return asked is { } limit ? limit : "nothing";
             });
         }
     }
@@ -92,24 +78,6 @@ public partial class EngineAnswersTests
     // Puts the island beside the annex, with its first sector so many sectors from the first one of the annex.
     private static void MoveIsland(EngineBench bench, int sectors)
         => bench.Handles.Island.Position = new VectorInt3(bench.Handles.Annex.Position.X + sectors, 0, 0);
-
-    private static string Blueprint(int size)
-    {
-        var text = new StringBuilder("plan\nz\\x");
-
-        for (int x = 0; x < size; x++)
-            text.Append(' ').Append(x);
-
-        for (int z = 0; z < 4; z++)
-        {
-            text.Append('\n').Append(3 - z);
-
-            for (int x = 0; x < size; x++)
-                text.Append(z is 0 or 3 || x == 0 || x == size - 1 ? " #" : " .");
-        }
-
-        return text.ToString();
-    }
 
     private static void AskWhatTheStatisticsBarMarks(EngineTable table, EngineBench bench)
     {
@@ -195,9 +163,9 @@ public partial class EngineAnswersTests
         return string.IsNullOrEmpty(warning) ? null : warning;
     }
 
-    private static void AskAboutTheRules(EngineTable table, EngineBench bench)
+    private static void AskAboutTheHeights(EngineTable table, EngineBench bench)
     {
-        table.Section("Heights, movement and enemies");
+        table.Section("Heights");
 
         foreach (bool everywhere in new[] { false, true })
         {
@@ -206,35 +174,6 @@ public partial class EngineAnswersTests
             table.Ask($"statistics bar: the step height is shown, with step heights for every engine {setting}", engine =>
                 bench.While(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, everywhere,
                     () => Of(bench, static opened => opened.Workspace.MakePanel<StatisticsBarViewModel>(), static bar => bar.Cleanup(), static bar => bar.IsStepHeightVisible)(engine)));
-            table.Ask($"geometry.raise by half a click, with step heights for every engine {setting}", engine =>
-                bench.Open(engine).While(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, everywhere,
-                    () => bench.Command("geometry.raise", new { room = 0, area = OneSector, amount = 128, part = "qa" })));
         }
-
-        void Rule(string question, Func<System.Text.Json.JsonElement, object?> read)
-            => table.Ask("rules.get: " + question, engine => bench.Open(engine).Result("rules.get", null, read));
-
-        Rule("the unit of the heights", static rules => rules.GetProperty("heightGrain").GetInt32());
-
-        foreach (string move in new[] { "crawl", "climbableWalls", "monkeySwing" })
-            Rule($"the engine has the move {move}", rules => rules.GetProperty("moves").GetProperty(move).GetBoolean());
-
-        foreach (string limit in new[] { "roomSize", "roomCount", "verticalRoomCount", "moveableCount", "moveableSafeCount", "roomLightCount", "roomVertexCount", "roomFaceCount", "floorHeight", "boxCount", "overlapCount", "texturePages", "textureInfos" })
-            Rule($"the limit {limit}", rules => rules.GetProperty("limits").GetProperty(limit).ToString() is { Length: > 0 } number ? number : "none");
-
-        table.Ask("rules.set-movement of the crawl height", engine => bench.Open(engine).Command("rules.set-movement", new { crawlHeight = 512 }));
-        table.Ask("build.stairs with steps of an eighth of a click", engine => bench.Open(engine).Command("build.stairs", new { room = FixtureLevel.IslandSlot, area = new { x0 = 1, z0 = 1, x1 = 1, z1 = 4 }, up = "north", rise = 32 }));
-
-        table.Ask("pathfinding.summary: the kinds of enemy", engine => bench.Open(engine).Result("pathfinding.summary", new { },
-            static result => result.GetProperty("kinds").EnumerateArray().Select(static kind => kind.GetProperty("kind").GetString())));
-
-        foreach (string kind in new[] { "skeleton", "basic", "crocodile", "water", "amphibious", "human", "flyer" })
-        {
-            table.Ask($"pathfinding.reach of the kind {kind}", engine => bench.Open(engine).Command("pathfinding.reach",
-                new { kind, from = new { room = 0, x = 6, z = 2 }, to = new { room = 0, x = 7, z = 2 } }));
-        }
-
-        table.Ask("level.playability: how the player finishes a level without a finish", engine => bench.Open(engine).Result("level.playability", new { },
-            static result => new EngineAnswer("hint", result.GetProperty("finishHint").GetString())));
     }
 }

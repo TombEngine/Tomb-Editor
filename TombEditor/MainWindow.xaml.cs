@@ -38,7 +38,6 @@ using TombEditor.Shell;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
@@ -108,7 +107,6 @@ internal partial class MainWindow : Window, IShellCommands
     /// <param name="initializeViewports">
     /// Set to <see langword="false"/> to construct the window without allocating graphics resources.
     /// </param>
-    /// <param name="agentSwitch">The switch of the agents in the Tools menu, or <see langword="null"/> for a window that shows none.</param>
     public MainWindow(
         ICurrent<ILevelDocument> document,
         ICurrent<ISelectionService> selection,
@@ -125,8 +123,7 @@ internal partial class MainWindow : Window, IShellCommands
         WindowCommands commands,
         ShellCommands shell,
         DockPanels panels,
-        bool initializeViewports = true,
-        AgentSwitchViewModel? agentSwitch = null)
+        bool initializeViewports = true)
     {
         _document = document;
         _selection = selection;
@@ -157,7 +154,6 @@ internal partial class MainWindow : Window, IShellCommands
         panels.Attach(toolbarView);
 
         statusBarView.ShowStepHints(_localizationService);
-        AttachAgents(agentSwitch);
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(paletteBox, Dock.Right);
@@ -257,23 +253,6 @@ internal partial class MainWindow : Window, IShellCommands
         // is in its initial state.
         Loaded += OnLoaded;
         ContentRendered += OnContentRendered;
-    }
-
-    // The switch of the agents in the Tools menu and the indicator of a connected agent follow the agent settings of the suite. A window that is made without the services of the
-    // program has neither.
-    private void AttachAgents(AgentSwitchViewModel? agentSwitch)
-    {
-        if (agentSwitch is not null)
-        {
-            agentSwitchMenu.DataContext = agentSwitch;
-            agentSetupMenu.DataContext = agentSwitch;
-        }
-        else
-        {
-            agentMenuSeparator.Visibility = Visibility.Collapsed;
-            agentSwitchMenu.Visibility = Visibility.Collapsed;
-            agentSetupMenu.Visibility = Visibility.Collapsed;
-        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

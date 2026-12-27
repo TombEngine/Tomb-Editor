@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.LevelResources;
@@ -31,7 +30,7 @@ public sealed class ObjectAndResourceEditsOverASessionTests
         LevelSession session = provider.GetRequiredService<ILevelOpener>().Open(Level.CreateSimpleLevel());
 
         CollectionAssert.IsSubsetOf(
-            new[] { typeof(ObjectTransforms), typeof(ObjectPropertyEdit), typeof(FaceTexturing), typeof(ResourceReplacement) },
+            new[] { typeof(ObjectTransforms), typeof(ObjectColors), typeof(FaceTexturing), typeof(ResourceReplacement) },
             edits.Select(static service => service.ServiceType).ToArray(),
             "The registrations are read.");
 

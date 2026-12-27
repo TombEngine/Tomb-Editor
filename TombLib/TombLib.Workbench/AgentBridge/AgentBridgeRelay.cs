@@ -47,9 +47,8 @@ public static class AgentBridgeRelay
     /// <param name="agentSettingsFile">The agent settings file of the suite, beside which the list of the running instances is kept.</param>
     /// <returns><see langword="true"/> when the relay ran, so the entry point ends.</returns>
     /// <remarks>
-    /// Only the first argument counts, unlike <see cref="IsRequested"/>: a file name or a later switch that happens to be the relay argument opens the program as usual. The entry point of
-    /// Tomb Editor calls it after the Velopack hook and the copy of the settings of an earlier version, which are a side effect of starting in relay mode, and
-    /// before it opens its settings, builds the container or checks the other instances.
+    /// Only the first argument counts, unlike <see cref="IsRequested"/>: a file name or a later switch that happens to be the relay argument opens the program as usual. An entry point calls it after the
+    /// Velopack hook and before it opens its settings, builds the container or checks the other instances.
     /// </remarks>
     public static bool TryRun(IReadOnlyList<string> args, AgentTool tool, string agentSettingsFile)
     {

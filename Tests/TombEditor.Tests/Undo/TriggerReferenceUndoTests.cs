@@ -513,7 +513,7 @@ public class TriggerReferenceUndoTests
         var undoManager = scenario.Workspace.Undo;
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
 
-        undoManager.PushSectorObjectCreated(trigger);
+        undoManager.PushSectorObjectCreated([trigger]);
         undoManager.Undo();
 
         Assert.IsNull(trigger.Room);

@@ -65,8 +65,9 @@ public class SilentRoomPropertyWriterUndoTests
             workspace.Get<INotificationService>(),
             workspace.Get<ILevelDocument>(),
             workspace.Get<LockedRooms>(),
-            workspace.Get<UserRoomServices>(),
-            workspace.Get<RoomShapeServices>(),
+            workspace.Get<RoomServices>(),
+            workspace.Get<RoomSplitting>(),
+            workspace.Get<RoomNames>(),
             workspace.Get<RoomPropertyServices>(),
             workspace.Get<RoomSelectionServices>(),
             static _ => MessageBoxOutcome.Yes);

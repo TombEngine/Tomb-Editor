@@ -72,13 +72,13 @@ public sealed class ObjectActionsTests
             s.Level.Rooms[4] = flip;
             (s.Room3.AlternateRoom, s.Room3.AlternateGroup, flip.AlternateBaseRoom, flip.AlternateGroup) = (flip, 0, s.Room3, 0);
         }, static s => s.Workspace.Get<ObjectPlacement>().Place(new MoveableInstance(), s.Level.Rooms[4], s_sector));
-        log.Write("object on a slope, between two sectors, that nothing selects", static s => s.Room1.Sectors[12, 4].SetHeight(SectorVerticalPart.QA, SectorEdge.XnZp, 1024),
-            static s => s.Workspace.Get<ObjectPlacing>().Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance(), select: false));
+        log.Write("object on a slope, between two sectors", static s => s.Room1.Sectors[12, 4].SetHeight(SectorVerticalPart.QA, SectorEdge.XnZp, 1024),
+            static s => s.Workspace.Get<ObjectPlacing>().Place(s.Room1, new Vector2(12.0f, 4.5f), new SinkInstance()));
 
         log.Write("ghost blocks over an area with one and with walls", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
-            static s => { CommandRefusedException.ReportOn(s.Workspace.Get<INotificationService>(), () => s.Workspace.Get<UserObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(1, 0, 2, 2)))); });
+            static s => { CommandRefusedException.ReportOn(s.Workspace.Get<INotificationService>(), () => s.Workspace.Get<ObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(1, 0, 2, 2)))); });
         log.Write("ghost blocks where all are", static s => s.Room1.AddObject(s.Level, new GhostBlockInstance { SectorPosition = new VectorInt2(2, 1) }),
-            static s => { CommandRefusedException.ReportOn(s.Workspace.Get<INotificationService>(), () => s.Workspace.Get<UserObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(2, 1, 2, 1)))); });
+            static s => { CommandRefusedException.ReportOn(s.Workspace.Get<INotificationService>(), () => s.Workspace.Get<ObjectServices>().AddGhostBlocks(s.Room1, new SectorRegion(new RectangleInt2(2, 1, 2, 1)))); });
 
         log.Write("Lara into a level with one", static s => s.Room3.AddObject(s.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara }), static s => s.Workspace.Get<ObjectPlacementCommands>().MoveLara(s.Room1, s_sector));
         log.Write("Lara into a level without one", static s => { }, static s => s.Workspace.Get<ObjectPlacementCommands>().MoveLara(s.Room1, s_sector));

@@ -16,9 +16,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -59,12 +57,6 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
-        /// <summary>
-        /// Gets the page of the "Agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
-        /// <see langword="null"/> when the program runs no agent bridge (the tab is left out).
-        /// </summary>
-        public AgentToolOptionsViewModel? Agents { get; }
-
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -75,8 +67,7 @@ namespace TombEditor.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            IFileTypesService? fileTypes = null,
-            AgentToolOptionsViewModel? agents = null)
+            IFileTypesService? fileTypes = null)
         {
             _settings = settings;
             _announcer = announcer;
@@ -88,7 +79,6 @@ namespace TombEditor.Features.Dialogs.Options
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
-            Agents = agents ?? CreateAgentsFromServices();
 
             BuildSchema();
             ReadSettingsIntoItems(_settings.GetValue);
@@ -135,21 +125,9 @@ namespace TombEditor.Features.Dialogs.Options
 
             _announcer.AnnounceApplied();
 
-            // The agent settings live in the file of the suite. The user is told why a write of the settings or of the agents failed.
-            string[] failures = [.. new[] { ReportCommit(commit), Agents?.Apply() }.OfType<string>()];
-
-            if (failures.Length > 0)
-                ServiceLocator.GetService<IMessageService>()?.ShowError(string.Join(Environment.NewLine, failures), "Tomb Editor");
-        }
-
-        // The page of the agents follows the bridge that the program runs; a window that is made without the services of the program (a test) has no such page.
-        private static AgentToolOptionsViewModel? CreateAgentsFromServices()
-        {
-            if (ServiceLocator.GetService<AgentToolController>() is not { } controller)
-                return null;
-
-            // The service keeps the keys of the view model that asked last, so the page gets a service of its own.
-            return new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), ServiceLocator.GetService<AgentBridgeUserRequest>());
+            // The user is told why a write of the settings failed.
+            if (ReportCommit(commit) is { } failure)
+                ServiceLocator.GetService<IMessageService>()?.ShowError(failure, "Tomb Editor");
         }
 
         [RelayCommand]
@@ -170,9 +148,6 @@ namespace TombEditor.Features.Dialogs.Options
 
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
-
-            if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.Agents))
-                Agents?.ResetToDefaults();
 
             ReadSettingsIntoItems(static descriptor => descriptor.DefaultValue, SelectedTab);
         }
@@ -527,14 +502,6 @@ namespace TombEditor.Features.Dialogs.Options
             Tabs.Add(Tab(Loc("Tab_FileTypes"),
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
-
-            // Agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
-            if (Agents is not null)
-            {
-                Tabs.Add(Tab(Loc("Tab_Agents"),
-                    Group(Loc("Group_Agents"),
-                        new OptionItem { Kind = OptionKind.Agents, Label = Loc("Opt_Agents") })));
-            }
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))

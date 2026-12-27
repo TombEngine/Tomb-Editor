@@ -27,7 +27,7 @@ public static class AgentCommandReferenceWriter
     /// Gets the file name of the reference of a tool in <c>docs/agents</c>.
     /// </summary>
     /// <param name="tool">The tool.</param>
-    /// <returns>The file name, such as <c>tombeditor-commands.md</c>.</returns>
+    /// <returns>The file name, such as <c>tombide-commands.md</c>.</returns>
     public static string FileName(AgentTool tool)
         => tool.Id + "-commands.md";
 

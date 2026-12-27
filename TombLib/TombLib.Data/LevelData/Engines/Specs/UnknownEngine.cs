@@ -65,9 +65,6 @@ internal static class UnknownEngine
             SampleFolder = null
         },
 
-        Enemies = Tr1.Spec.Enemies with
-        {
-            ReadsHumanZone = true
-        }
+        Enemies = Tr1.Spec.Enemies
     };
 }

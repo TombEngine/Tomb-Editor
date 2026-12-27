@@ -8,7 +8,7 @@ using TombLib.Wad.Catalog;
 namespace TombLib.Tests.LevelData.RoomEditing;
 
 /// <summary>
-/// The rules of the Resize room window that <c>rooms.resize</c> shares: the new area from the moves of the four sides, how far a side may move while the side across moves, and the
+/// The rules of the Resize room window: the new area from the moves of the four sides, how far a side may move while the side across moves, and the
 /// largest size of a room with and without oversized rooms.
 /// </summary>
 [TestClass]
@@ -32,8 +32,6 @@ public class RoomResizeTests
         RectangleInt2 area = RoomResize.NewArea(new VectorInt2(5, 6), default);
 
         Assert.AreEqual(new RectangleInt2(0, 0, 4, 5), area);
-        Assert.IsTrue(default(RoomSides).IsNone);
-        Assert.IsFalse(new RoomSides(0, 0, 0, 1).IsNone);
     }
 
     [TestMethod]

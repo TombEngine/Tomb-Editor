@@ -48,7 +48,7 @@ internal static class AgentInstanceRelayTools
             ["name"] = ListName,
             ["title"] = "List the running tools",
             ["description"] =
-                "Lists the tools of the suite (Tomb Editor, TombIDE) that run now with their agent bridge on, so you can tell two windows of a tool apart. "
+                "Lists the windows of TombIDE that run now with their agent bridge on, so you can tell two of them apart. "
                 + "The answer is JSON: \"server\" is the id of the tool this server reaches; \"selected\" is the instance id this server is connected to, or null; \"instances\" "
                 + "lists each running instance, oldest first per tool, with \"instance\" (the id to give " + SelectName + "), \"tool\" (the id of the tool, which is also the name "
                 + "of its MCP server in the setup that the suite writes), \"toolName\", \"processId\" (the id of its process; one TombIDE process runs one tombide instance per "

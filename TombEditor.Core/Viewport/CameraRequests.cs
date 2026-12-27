@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
 using TombEditor.FlybyCameras;
-using TombEditor.Navigation;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -37,10 +36,6 @@ public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
     /// <inheritdoc/>
     public void MoveCameraToSector(VectorInt2 sector)
         => _view.Current?.MoveCameraToSector(sector);
-
-    /// <inheritdoc/>
-    public void FocusCamera(ViewFocus focus)
-        => _view.Current?.FocusCamera(focus);
 
     /// <inheritdoc/>
     public void ToggleFlyMode(bool flying)

@@ -1,16 +1,13 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
-using System.Collections.Generic;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.Modes;
 
 /// <summary>
 /// The Modes command group: the interactive commands of the type <see cref="CommandType.General"/> that set how the user works, under their interactive ids (Interactive wrappers): the switches of the mode,
-/// the tool keys, the highlighted split, the step height and the cancel of the action under way. Their entries and bodies are in <see cref="GeneralInteractiveCommands"/>; the group has no cores.
+/// the tool keys, the highlighted split, the step height and the cancel of the action under way. Their entries and bodies are in <see cref="GeneralInteractiveCommands"/>.
 /// </summary>
 /// <remarks>
 /// The other commands of the type belong to the groups that own what they do, which claim them by name: the fly mode to the View group (<see cref="ViewCommandContributor.GeneralCommandIds"/>), the
@@ -19,23 +16,12 @@ namespace TombEditor.Commands.Modes;
 /// </remarks>
 /// <param name="runner">Runs the interactive commands.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
-/// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-public sealed class ModesCommandContributor(
-    InteractiveCommandRunner runner,
-    InteractiveCommandStates states,
-    ILocalizationService? text = null)
-    : CommandGroupContributor(s_claim, runner, states, text)
+public sealed class ModesCommandContributor(InteractiveCommandRunner runner, InteractiveCommandStates states)
+    : CommandGroupContributor(s_claim, runner, states)
 {
     private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.General)
         .Excluding([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds, .. TombEditorUndoContributor.InteractiveCommandIds]);
 
     /// <inheritdoc />
     public override string Contributor => "modes";
-
-    /// <inheritdoc />
-    protected override string CategoryKey => "Modes.Category";
-
-    /// <inheritdoc />
-    protected override IEnumerable<CommandDescriptor> CreateCores()
-        => [];
 }

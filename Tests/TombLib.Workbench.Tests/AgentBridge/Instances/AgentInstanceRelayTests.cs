@@ -60,7 +60,7 @@ public class AgentInstanceRelayTests
 
         await using AgentBridgeTestKit cellar = StartBridge(registry, AgentTools.TombIdeProjectsId, "/projects/cellar");
         await using AgentBridgeTestKit attic = StartBridge(registry, AgentTools.TombIdeProjectsId, "/projects/attic");
-        await using AgentBridgeTestKit editor = StartBridge(registry, AgentTools.TombEditorId, "/levels/attic.prj2");
+        await using AgentBridgeTestKit studio = StartBridge(registry, AgentTools.TombIdeId, "/projects/attic");
         await using RelayRig relay = RelayRig.Start(AgentTools.TombIdeProjects, registry);
 
         _ = await relay.InitializeAsync();
@@ -76,11 +76,11 @@ public class AgentInstanceRelayTests
         JsonArray instances = list["instances"]!.AsArray();
 
         Assert.AreEqual(3, instances.Count, "Every running tool of the suite is listed.");
-        Assert.AreEqual("Tomb Editor", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the Agents page.");
-        Assert.IsTrue(instances[0]?["selectable"]?.GetValue<bool>() is false, "The relay of the projects cannot reach Tomb Editor.");
+        Assert.AreEqual("TombIDE", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the Agents page.");
+        Assert.IsTrue(instances[0]?["selectable"]?.GetValue<bool>() is false, "The relay of the projects cannot reach the Scripting Studio.");
         Assert.AreEqual(Environment.ProcessId, instances[1]?["processId"]?.GetValue<int>());
 
-        JsonObject refused = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = editor.Name });
+        JsonObject refused = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = studio.Name });
 
         StringAssert.StartsWith(TextOf(refused), "Refused:");
 

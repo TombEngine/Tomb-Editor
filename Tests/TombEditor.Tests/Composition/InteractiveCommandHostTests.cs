@@ -56,10 +56,9 @@ public partial class InteractiveCommandHostTests
             using var provider = CreateProvider();
 
             var host = provider.GetRequiredService<CommandHost>();
-            // The three commands of the undo contributor (TombEditorUndoContributor: the undo and redo of the Toolkit and the undo of an agent) are in the catalog beside the interactive commands,
-            // which stay.
+            // The undo and the redo of the Toolkit are in the catalog beside the interactive commands.
             string[] all = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
-            string[] undoCommands = [TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId, TombEditorUndoContributor.AgentUndoId];
+            string[] undoCommands = [TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId];
 
             CollectionAssert.IsSubsetOf(undoCommands, all);
 
@@ -113,7 +112,7 @@ public partial class InteractiveCommandHostTests
                 Assert.IsTrue(host.Catalog.TryGetDescriptor(name, out CommandDescriptor? descriptor), name);
                 Assert.AreEqual(friendlyName, descriptor.Title, name);
                 Assert.AreEqual(type, descriptor.Category, name);
-                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, name + ": no interactive command is open to an agent until its group says so.");
+                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, name);
             }
         });
     }

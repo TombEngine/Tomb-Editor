@@ -39,14 +39,13 @@ public sealed class RoomActionsTests
     {
         var log = new ActionLog("Rooms");
 
-        log.Write("create over a wall, with splits", static s => AddSideRoom(s), static s => CreateSidePortal(s, true));
-        log.Write("create over a wall and keep the selection", static s => AddSideRoom(s), static s => CreateSidePortal(s, false));
-        log.Write("create over a wall between flipped rooms", static s => Flip(s, AddSideRoom(s)), static s => CreateSidePortal(s, false));
+        log.Write("create over a wall, with splits", static s => AddSideRoom(s), static s => CreateSidePortal(s));
+        log.Write("create over a wall between flipped rooms", static s => Flip(s, AddSideRoom(s)), static s => CreateSidePortal(s));
         log.Write("create in the lighting mode", static s =>
         {
             AddSideRoom(s);
             s.Workspace.Modes.SwitchMode(EditorMode.Lighting);
-        }, static s => CreateSidePortal(s, false));
+        }, static s => CreateSidePortal(s));
         log.Write("create over a floor, which keeps the splits", static s =>
         {
             s.Level.Rooms[FreeSlot] = new Room(s.Level, 8, 8, Vector3.Zero, "Cellar") { Position = new VectorInt3(18, -3072, 0) };
@@ -83,7 +82,7 @@ public sealed class RoomActionsTests
         var log = new ActionLog("Rooms");
 
         log.Write("new room", static s => { }, static s => s.Workspace.Get<NewRooms>().Make(FreeSlot + 1));
-        log.Write("new room that is not selected, without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => s.Workspace.Get<NewRooms>().Make(FreeSlot, false));
+        log.Write("new room without a grid", static s => SetSetting(s, GeneralSettings.GridNewRoom, false), static s => s.Workspace.Get<NewRooms>().Make(FreeSlot));
         log.Write("new room of another size, with a grid", static s =>
         {
             SetSetting(s, GeneralSettings.GridNewRoom, true);
@@ -394,8 +393,6 @@ public sealed class RoomActionsTests
         log.Write("turned, refused for the portals to the outside", static s => { }, s => s.Workspace.Get<RoomTransforms>().Transform([s.Room1], clockwise, static _ => false));
         log.Write("mirrored with the neighbors, in the lighting mode", static s => s.Workspace.Modes.SwitchMode(EditorMode.Lighting), static s => s.Workspace.Get<RoomTransforms>().Transform(
             [s.Room0, s.Room1, s.Room2], new RectTransformation { MirrorX = true }, static _ => throw new InvalidOperationException("No portal leads to the outside.")));
-        log.Write("without a selection of the new rooms", static s => s.Workspace.Selection.SelectRooms([s.Room0, s.Room1]), s => s.Workspace.Get<RoomTransforms>().Transform([s.Room1], clockwise, static _ => true, select: false));
-        log.Write("of a room that is not selected, without a selection", static s => { }, s => s.Workspace.Get<RoomTransforms>().Transform([s.Room3], clockwise, static _ => true, select: false));
         log.Write("of a flipped room that a trigger points at", static s =>
         {
             Flip(s, s.Room3);
@@ -443,8 +440,8 @@ public sealed class RoomActionsTests
         return made;
     }
 
-    private static IReadOnlyList<Room> SelectWhere(RoomStructureScenario scenario, RoomSelectionKind kind)
-        => [.. scenario.Workspace.Get<RoomSelectionServices>().SelectWhere(new SelectRoomsWhereArguments(kind)).Rooms.Select(slot => scenario.Level.Rooms[slot]!)];
+    private static void SelectWhere(RoomStructureScenario scenario, RoomSelectionKind kind)
+        => scenario.Workspace.Get<RoomSelectionServices>().SelectWhere(kind);
 
     private static Room? Merge(RoomStructureScenario scenario, IReadOnlyCollection<Room> rooms)
         => scenario.Workspace.Get<RoomMerging>().Merge(rooms, static _ => true, static (_, _) => true);
@@ -476,13 +473,13 @@ public sealed class RoomActionsTests
         return room;
     }
 
-    private static void CreateSidePortal(RoomStructureScenario scenario, bool resetSelection)
+    private static void CreateSidePortal(RoomStructureScenario scenario)
     {
         Workspace workspace = scenario.Workspace;
 
         workspace.Selection.SelectSectors(Select(new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3)));
         workspace.Selection.SelectObject(scenario.Camera);
-        workspace.Get<RoomPortals>().Create(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot], resetSelection);
+        workspace.Get<RoomPortals>().Create(scenario.Room2, new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, 3), PortalDirection.WallPositiveX, scenario.Level.Rooms[FreeSlot]);
     }
 
     // A room that shares its front wall with the back wall of room 3.

@@ -43,7 +43,7 @@ public sealed class LevelOpener(ILevelSessionHost sessions, IModeService modes, 
         AnnounceContent(session, document, previousRooms);
 
         // Last, because the announcements of the new level report changes of it.
-        document.MarkOpened();
+        document.MarkSaved();
 
         return session;
     }

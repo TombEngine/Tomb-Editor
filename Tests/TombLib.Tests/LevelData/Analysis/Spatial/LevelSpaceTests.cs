@@ -1,5 +1,4 @@
 using System.Numerics;
-using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Tests.Infrastructure;
@@ -57,7 +56,7 @@ public class LevelSpaceTests
     public void WhereTwoRoomsJoinedByAWallPortalOverlap_APointIsInTheRoomWhoseOpenSpaceHoldsIt_NotInTheRoomOfTheEarlierSlot()
     {
         // Both rooms cover world sectors 6 and 7: sector 6 is open in the west room and the portal wall of the east room, sector 7 the other way round.
-        // view.look starts a camera given by points from this room, so a box over the sectors of each room would wrongly find the west room in sector 7.
+        // A box over the sectors of each room would wrongly find the west room in sector 7.
         (MovementRules rules, Room west, Room east) = SpatialLevels.TwoRooms();
         LevelSpace space = rules.Space;
 

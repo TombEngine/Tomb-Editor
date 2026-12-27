@@ -3,7 +3,6 @@ using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
@@ -17,11 +16,9 @@ using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -70,8 +67,7 @@ public class TombEditorCompositionTests
         services.AddTombEditorDialogServices(static () => null);
         services.AddTombEditor(
             keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
-            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
-            agentSettingsFile: Path.Combine(folder, "AgentSettings.json"));
+            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"));
 
         // A service that is made by its constructor and takes something that nobody registered, or a service of the root that takes a service of a level session, throws here.
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -80,7 +76,7 @@ public class TombEditorCompositionTests
     }
 
     [TestMethod]
-    public void TheExit_StopsTheAgentBridge_AndClosesTheLevelSession()
+    public void TheExit_ClosesTheLevelSession()
     {
         string folder = Path.Combine(Path.GetTempPath(), "te-exit-" + Guid.NewGuid().ToString("N"));
 
@@ -90,32 +86,20 @@ public class TombEditorCompositionTests
         {
             StaUiThread.Run(() =>
             {
-                string agentSettingsFile = Path.Combine(folder, "AgentSettings.json");
+                ServiceProvider provider = CreateProgramProvider(folder);
 
-                using (var store = new SuiteAgentSettingsStore(agentSettingsFile))
-                {
-                    store.Load();
-                    Assert.IsTrue(store.Update(AgentTools.TombEditorId, static current => current with { Enabled = true }).IsSaved);
-                }
-
-                ServiceProvider provider = CreateProgramProvider(folder, agentSettingsFile);
-
-                // What the main window and the start of the agent bridge make, as the program runs them.
+                // What the main window makes, as the program runs it.
                 _ = provider.GetRequiredService<CommandFailureReporter>();
                 _ = provider.GetRequiredService<CommandPaletteLauncher>();
                 _ = provider.GetRequiredService<CommandStateRelay>();
 
-                AgentToolController controller = TombEditorAgentStartup.StartBridge(provider);
                 var sessions = provider.GetRequiredService<ILevelSessionHost>();
 
                 sessions.Open(Level.CreateSimpleLevel());
 
                 LevelSession session = sessions.Current ?? throw new AssertFailedException("The host opened no session.");
 
-                Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");
-
                 Assert.IsTrue(provider.DisposeAtExit(TimeSpan.FromSeconds(10)), "Every service of the root ended in time.");
-                Assert.IsFalse(controller.Bridge.IsRunning, "The bridge stopped with the container.");
                 Assert.IsTrue(session.IsClosed, "The level session closed with the container.");
             });
         }
@@ -200,20 +184,18 @@ public class TombEditorCompositionTests
     }
 
     // The container of the program checked as a debug build checks it and for cycles through its factories, with no file of the user.
-    private static ServiceProvider CreateProgramProvider(string folder, string agentSettingsFile)
+    private static ServiceProvider CreateProgramProvider(string folder)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
-        services.AddSingleton<IAgentApprovalPrompt>(new RecordingAgentPrompt());
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTombEditorDialogServices(static () => null);
         services.AddTombEditor(
             keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
-            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
-            agentSettingsFile: agentSettingsFile);
+            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"));
 
         // A dependency cycle through the factories throws with its path instead of hanging the test run, as it would hang the start of the program.
         services.GuardFactoryCycles();

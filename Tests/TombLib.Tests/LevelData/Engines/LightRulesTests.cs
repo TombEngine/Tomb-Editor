@@ -44,7 +44,7 @@ public class LightRulesTests
     }
 
     [TestMethod]
-    public void ATypeThatIsNeitherBakedNorGivenToTheGameIsUnavailable_AndSaysSo()
+    public void ATypeThatIsNeitherBakedNorGivenToTheGameIsUnavailable()
     {
         foreach (LightType type in Enum.GetValues<LightType>())
         {
@@ -53,9 +53,6 @@ public class LightRulesTests
                 LightRules rules = EngineSpec.Of(version).Lights;
 
                 Assert.AreEqual(LightTypeTraits.IsBaked(type) || rules.LightsMoveables(type), rules.IsAvailable(type), $"{type} in {version}");
-
-                if (!rules.IsAvailable(type) || (!rules.LightsMoveables(type) && type != LightType.Effect))
-                    Assert.IsTrue(LightNotes.For(type, version).Count > 0, $"{type} in {version} tells what the game version leaves out.");
             }
         }
 

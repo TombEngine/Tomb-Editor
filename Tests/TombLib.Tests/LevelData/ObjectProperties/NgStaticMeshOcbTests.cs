@@ -4,7 +4,7 @@ using TombLib.LevelData.ObjectProperties;
 namespace TombLib.Tests.LevelData.ObjectProperties;
 
 /// <summary>
-/// The bit layout of the OCB of a TRNG static mesh, which the static mesh window and <c>objects.edit</c> (ngFlags) both write: the standard flags, or the scalable flag with the scale
+/// The bit layout of the OCB of a TRNG static mesh, which the static mesh window writes: the standard flags, or the scalable flag with the scale
 /// in the bits of the standard flags, and the specific shatter flag in both modes. The bits outside the flags belong to nothing that the window shows and are kept.
 /// </summary>
 [TestClass]

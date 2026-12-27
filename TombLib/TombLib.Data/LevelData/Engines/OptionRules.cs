@@ -7,7 +7,7 @@ using TombLib.LevelData.LevelOptions;
 
 namespace TombLib.LevelData.Engines;
 
-/// <summary>Which options of the level settings do anything in an engine. The level settings window turns the others off or hides them, and the commands refuse them.</summary>
+/// <summary>Which options of the level settings do anything in an engine. The level settings window turns the others off or hides them.</summary>
 public sealed record OptionRules
 {
     /// <summary>The highest padding of the textures that the level settings take, in pixels, in every engine.</summary>

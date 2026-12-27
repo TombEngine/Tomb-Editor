@@ -26,7 +26,7 @@ public sealed class DiagonalStepsCheck : ILevelCheck
     /// <inheritdoc />
     public string Description
         => "Diagonal steps: steps that the collision of the engine does not hold as they are drawn, because a step is a different height at the two ends of the diagonal, its two halves "
-            + "cross, or a half is tilted in a game with one slope for a whole surface (rules.get tells what the engine holds), and diagonals of ghost blocks that do not fit the drawn sector or the game.";
+            + "cross, or a half is tilted in a game with one slope for a whole surface, and diagonals of ghost blocks that do not fit the drawn sector or the game.";
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -65,12 +65,12 @@ public sealed class DiagonalStepsCheck : ILevelCheck
 
     private static string Advise(DiagonalStepIssue issue) => issue switch
     {
-        DiagonalStepIssue.Uneven => "Give the step the same height at both ends of the diagonal (geometry.raise with halves and an arrow), or keep Lara away from it.",
-        DiagonalStepIssue.OneSlopeStep => "Make both halves flat (geometry.join-halves, geometry.raise with halves and an arrow), or keep Lara away from it.",
-        DiagonalStepIssue.Crossing => "Move one end of a half until the halves no longer cross (geometry.raise with halves and an arrow), or keep Lara away from it.",
-        DiagonalStepIssue.MissedStep => "Move one end of a half until the halves cross elsewhere or no longer (geometry.raise with halves and an arrow), or leave it if nothing runs along the step.",
-        DiagonalStepIssue.OneSlope => "Give the ghost block no diagonal in this game (objects.edit), or keep Lara away from it.",
-        DiagonalStepIssue.ReplacedDiagonal => "Turn the diagonal of the ghost block by a quarter (objects.edit), if the drawn floor is meant to be in the collision.",
+        DiagonalStepIssue.Uneven => "Give the step the same height at both ends of the diagonal, or keep Lara away from it.",
+        DiagonalStepIssue.OneSlopeStep => "Make both halves flat, or keep Lara away from it.",
+        DiagonalStepIssue.Crossing => "Move one end of a half until the halves no longer cross, or keep Lara away from it.",
+        DiagonalStepIssue.MissedStep => "Move one end of a half until the halves cross elsewhere or no longer, or leave it if nothing runs along the step.",
+        DiagonalStepIssue.OneSlope => "Give the ghost block no diagonal in this game, or keep Lara away from it.",
+        DiagonalStepIssue.ReplacedDiagonal => "Turn the diagonal of the ghost block by a quarter, if the drawn floor is meant to be in the collision.",
         _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "No finding of this check.")
     };
 }

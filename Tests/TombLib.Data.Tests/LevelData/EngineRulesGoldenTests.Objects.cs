@@ -1,9 +1,5 @@
-using System.IO;
-using System.Numerics;
-using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Lighting;
 using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
@@ -140,15 +136,6 @@ public partial class EngineRulesGoldenTests
         table.AskEach("does it light moveables: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.LightsMoveables(type));
         table.AskEach("can it cast dynamic shadows: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.DynamicShadowCasters.Contains(type));
         table.AskEach("does it cast dynamic shadows when it is told to: {0}", types, static (game, type) => Placed(game, new LightInstance(type) { CastDynamicShadows = true }).CanCastDynamicShadows);
-        table.AskEach("notes about it: {0}", types, static (game, type) => string.Join(" ", LightNotes.For(type, game)));
-        table.Ask("color of the sun suggested for a flat orange room", static game =>
-        {
-            RoomBuilder room = RoomIn(game);
-            room.Room.Properties.AmbientLight = new Vector3(1.0f, 0.5f, 0.25f);
-            room.Room.Rebuild(relight: true);
-            Vector3? color = RoomLightCheck.Check(RoomLightEstimate.Of(room.Room), meantToBeDark: false).Suggestion?.Color;
-            return color is { } found ? Invariant.V(new Vector3(MathF.Round(found.X, 2), MathF.Round(found.Y, 2), MathF.Round(found.Z, 2))) : null;
-        });
     }
 
     private static readonly Dictionary<string, Func<PositionAndScriptBasedObjectInstance>> s_named = new()

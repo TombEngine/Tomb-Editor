@@ -13,7 +13,7 @@ public interface ILevelCheck
     /// <summary>Gets the id of the check: one lowercase word, unique among the checks, which callers filter by.</summary>
     string Id { get; }
 
-    /// <summary>Gets what the check looks for, in plain words, for the user and for an agent that chooses the checks to run.</summary>
+    /// <summary>Gets what the check looks for, in plain words.</summary>
     string Description { get; }
 
     /// <summary>Runs the check.</summary>

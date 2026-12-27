@@ -142,7 +142,7 @@ public class GhostBlockGeometryUndoTests
     }
 
     private static void SetDiagonal(Workspace workspace, DiagonalTarget target)
-        => workspace.Get<UserSectorServices>().SetDiagonal(new SetDiagonalArguments(0, SectorRect.From(new RectangleInt2(s_place, s_place)), target));
+        => workspace.Get<SectorServices>().SetDiagonal(workspace.Room, new RectangleInt2(s_place, s_place), target);
 
     // Four different offsets on each surface, so that every turn shows.
     private static GhostBlockInstance AddGhostBlock(Workspace workspace, Room room)

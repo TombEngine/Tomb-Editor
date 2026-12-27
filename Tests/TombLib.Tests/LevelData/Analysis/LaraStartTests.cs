@@ -4,7 +4,7 @@ using TombLib.LevelData.Analysis;
 
 namespace TombLib.Tests.LevelData.Analysis;
 
-/// <summary>When a level can be played: Build and play and <c>level.play</c> ask for Lara both in the wads and placed in a room.</summary>
+/// <summary>When a level can be played: Build and play asks for Lara both in the wads and placed in a room.</summary>
 [TestClass]
 public class LaraStartTests
 {

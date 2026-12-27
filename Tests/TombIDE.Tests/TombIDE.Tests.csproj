@@ -36,14 +36,12 @@
     <Compile Include="..\Shared\AgentStatusChecks.cs" Link="Shared\AgentStatusChecks.cs" />
     <Compile Include="..\Shared\SyntheticKeyEvents.cs" Link="Shared\SyntheticKeyEvents.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
-    <!-- The play test of the first-level walkthrough of Tomb Editor is a list of calls of the projects server, which the tests of the agent commands of the shell check. -->
-    <Compile Include="..\Shared\AgentWalkthrough.cs" Link="Shared\AgentWalkthrough.cs" />
-    <Compile Include="..\Shared\JsonSchemaCheck.cs" Link="Shared\JsonSchemaCheck.cs" />
   </ItemGroup>
 
   <!-- The checks of the command reference of the tool: the committed file is current, and the schemas of the arguments. -->
   <ItemGroup>
     <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
+    <Compile Include="..\Shared\JsonSchemaCheck.cs" Link="Shared\JsonSchemaCheck.cs" />
   </ItemGroup>
 
   <ItemGroup>

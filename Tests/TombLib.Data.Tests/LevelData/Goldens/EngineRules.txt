@@ -517,54 +517,6 @@ does it cast dynamic shadows when it is told to: Spot    | yes       | yes      
 does it cast dynamic shadows when it is told to: Effect  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 does it cast dynamic shadows when it is told to: Sun     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 does it cast dynamic shadows when it is told to: FogBulb | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
-notes about it: Point                                    | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
-    a = TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = empty
-    d = TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    e = TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-notes about it: Shadow                                   | a         | b         | c         | d         | d         | e         | f         | g         | d         | d         | d
-    a = A shadow light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = A shadow light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = A shadow light does not light moveables in TR3: it is only baked into the rooms.
-    d = empty
-    e = A shadow light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    f = A shadow light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    g = A shadow light does not light moveables in TR3X: it is only baked into the rooms.
-notes about it: Spot                                     | a         | b         | c         | d         | d         | e         | f         | g         | d         | d         | d
-    a = A spot light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = A spot light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = A spot light does not light moveables in TR3: it is only baked into the rooms.
-    d = empty
-    e = A spot light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    f = A spot light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    g = A spot light does not light moveables in TR3X: it is only baked into the rooms.
-notes about it: Effect                                   | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
-    a = An effect light is only baked into the rooms; it never lights moveables. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = An effect light is only baked into the rooms; it never lights moveables. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = An effect light is only baked into the rooms; it never lights moveables.
-    d = An effect light is only baked into the rooms; it never lights moveables. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    e = An effect light is only baked into the rooms; it never lights moveables. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-notes about it: Sun                                      | a         | b         | c         | c         | c         | d         | e         | c         | c         | c         | c
-    a = A sun light does not light moveables in TR1: it is only baked into the rooms. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = A sun light does not light moveables in TR2: it is only baked into the rooms. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = empty
-    d = A sun light does not light moveables in TR1X: it is only baked into the rooms. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    e = A sun light does not light moveables in TR2X: it is only baked into the rooms. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-notes about it: FogBulb                                  | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | e
-    a = A fog bulb does nothing in TR1: the compiler drops it before TR4. TR1 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    b = A fog bulb does nothing in TR2: the compiler drops it before TR4. TR2 lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    c = A fog bulb does nothing in TR3: the compiler drops it before TR4.
-    d = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TR4 takes the density of a fog bulb from its intensity and ignores its color.
-    e = A fog bulb is not baked into the rooms; the game draws it as fog around its position.
-    f = A fog bulb does nothing in TR1X: the compiler drops it before TR4. TR1X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    g = A fog bulb does nothing in TR2X: the compiler drops it before TR4. TR2X lights rooms in gray and gives moveables no light color: only the brightness of the color counts.
-    h = A fog bulb does nothing in TR3X: the compiler drops it before TR4.
-    i = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TRNG takes the density of a fog bulb from its intensity and ignores its color.
-    j = A fog bulb is not baked into the rooms; the game draws it as fog around its position. TRNGCE takes the density of a fog bulb from its intensity and ignores its color.
-color of the sun suggested for a flat orange room        | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
-    a = (1.0000,1.0000,1.0000)
-    b = (1.0000,0.7500,0.6200)
 
 == Textures ==                                                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 offered as a blend mode: Normal                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
@@ -813,19 +765,6 @@ type of a new trigger for SMALLMEDI_ITEM                      | none      | none
 type of a new trigger for TEETH_SPIKES                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for AI_GUARD                            | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 type of a new trigger for BRIDGE_FLAT                         | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy     | Dummy
-Tomb Engine slot of the sprite sequence in slot 463           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
-    a = none
-    b = DEFAULT_SPRITES
-group of the static mesh in slot 5                            | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other     | Other
-group of the static mesh in slot 50                           | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
-    a = Other
-    b = Shatterable
-group of the static mesh in slot 5 that shatters in the wad   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
-    a = Other
-    b = Shatterable
-group of the static mesh in slot 50 that shatters in the wad  | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | b
-    a = Other
-    b = Shatterable
 
 == Wads: what is reported as a problem ==                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 largest size of a sprite, in pixels                                | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 256       | 4096

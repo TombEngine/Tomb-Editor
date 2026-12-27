@@ -18,14 +18,14 @@ namespace TombEditor.Commands.Objects;
 /// <param name="selection">The selection of the user.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
-/// <param name="objects">Makes objects, for the user.</param>
+/// <param name="objects">Makes objects.</param>
 /// <param name="clipboard">Makes the object of the clipboard.</param>
 internal sealed class ObjectPlacement(
     LevelSession session,
     ISelectionService selection,
     INotificationService notifications,
     EditorUndoManager history,
-    UserObjectServices objects,
+    ObjectServices objects,
     LevelClipboard clipboard)
 {
     /// <summary>
@@ -89,6 +89,6 @@ internal sealed class ObjectPlacement(
     {
         using IDisposable? step = history.BeginObjectStep();
 
-        CommandRefusedException.ReportOn(notifications, () => objects.Add(room, sector, AddableObjectKind.FlybyCamera, null, selection.Object));
+        CommandRefusedException.ReportOn(notifications, () => objects.Place(room, sector, objects.CreateAfter(AddableObjectKind.FlybyCamera, selection.Object)));
     }
 }

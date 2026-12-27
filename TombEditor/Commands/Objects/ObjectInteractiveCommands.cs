@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Objects;
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
 /// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core (<see cref="ObjectEdits"/>, <see cref="ObjectServices"/> and the others) shows a
-/// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). The bodies of the commands that have no core (the dialogs, the
+/// refusal of the core as a toast (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). The bodies of the commands that have no core (the dialogs, the
 /// clipboard) are here; those that select, find or stamp objects are in <see cref="ObjectSelectionCommands"/>, those that add them in <see cref="ObjectPlacementCommands"/> and those that delete them in
 /// <see cref="ObjectDeletionCommands"/>.
 /// </summary>
@@ -80,10 +80,10 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("RenameObject", "Rename object...", CommandType.Objects, static (objects, args) => objects.RenameSelected(args.Window));
         table.Add("EditObject", "Edit object properties...", CommandType.Objects, editObject);
         table.Add("EditObjectColor", "Edit object color", CommandType.Objects, static (objects, _) => objects.EditColor());
-        table.Add("RotateObjectLeft", "Rotate object left", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.Y, -1.0f));
-        table.Add("RotateObjectRight", "Rotate object right", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.Y, 1.0f));
-        table.Add("RotateObjectUp", "Rotate object up", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.X, 1.0f));
-        table.Add("RotateObjectDown", "Rotate object down", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.X, -1.0f));
+        table.Add("RotateObjectLeft", "Rotate object left", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, -1.0f));
+        table.Add("RotateObjectRight", "Rotate object right", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 1.0f));
+        table.Add("RotateObjectUp", "Rotate object up", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.X, 1.0f));
+        table.Add("RotateObjectDown", "Rotate object down", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.X, -1.0f));
         table.Add("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(-Level.SectorSizeUnit, 0, 0)));
         table.Add("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(Level.SectorSizeUnit, 0, 0)));
         table.Add("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 0, Level.SectorSizeUnit)));
@@ -91,8 +91,8 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("MoveObjectUp", "Move object up", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, Level.SectorSizeUnit, 0)));
         table.Add("MoveObjectDown", "Move object down", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, -Level.SectorSizeUnit, 0)));
         table.Add("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.SelectFloorBelowSelected());
-        table.Add("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.Y, 5.0f));
-        table.Add("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(ObjectRotationAxis.Y, 45.0f));
+        table.Add("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 5.0f));
+        table.Add("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 45.0f));
         table.Add("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, static (objects, _) => objects.MoveToCurrentRoom());
         table.Add("StampObject", "Stamp object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.StampSelected());
         table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.BookmarkSelected());
@@ -143,7 +143,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <summary>Rotates the selected object.</summary>
     /// <param name="axis">The axis.</param>
     /// <param name="degrees">The angle to add.</param>
-    public void RotateSelected(ObjectRotationAxis axis, float degrees)
+    public void RotateSelected(RotationAxis axis, float degrees)
     {
         if (selection.Object is not { } selected)
             return;

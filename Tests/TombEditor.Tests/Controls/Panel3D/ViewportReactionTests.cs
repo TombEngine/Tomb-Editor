@@ -182,7 +182,6 @@ public sealed class ViewportReactionTests
 
             var camera = _panel.Camera.Target;
             float view = _panel.Camera.FieldOfView = 0.5f;
-            int revision = (int)Get(_panel, "_levelRevision");
 
             change();
 
@@ -210,9 +209,6 @@ public sealed class ViewportReactionTests
 
             if (_panel.Camera.FieldOfView != view)
                 _log.Add("the camera has another field of view");
-
-            if ((int)Get(_panel, "_levelRevision") != revision)
-                _log.Add($"the level is {(int)Get(_panel, "_levelRevision") - revision} revisions further");
 
             if ((bool)Get(_panel, "_renderPending"))
                 _log.Add("a frame");

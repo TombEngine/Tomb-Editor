@@ -500,7 +500,7 @@ public sealed class ViewportGestureTests
         private void ShowFrame()
         {
             _panel.UpdateDisplayedCamera();
-            _ = _panel.Read();
+            _panel.CollectVisibleRooms();
         }
 
         private void Send(uint message, nint buttons, nint position)

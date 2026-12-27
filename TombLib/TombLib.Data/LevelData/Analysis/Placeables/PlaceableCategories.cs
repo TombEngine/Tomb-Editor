@@ -82,18 +82,6 @@ public static class PlaceableCategories
         return OfProperties(slot.Value) ?? OfName(TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, slot.Value));
     }
 
-    /// <summary>Tells what a static mesh is for.</summary>
-    /// <param name="version">The engine of the level.</param>
-    /// <param name="staticMesh">The static mesh, as the wad that the level uses has it.</param>
-    /// <returns>The category that the engine catalog names, or else <see cref="PlaceableCategory.Shatterable"/> or <see cref="PlaceableCategory.Other"/>.</returns>
-    public static PlaceableCategory OfStatic(TRVersion.Game version, WadStatic staticMesh)
-    {
-        if (Named(TrCatalog.GetStaticCategory(version, staticMesh.Id.TypeId)) is { } named)
-            return named;
-
-        return IsShatterable(version, staticMesh) ? PlaceableCategory.Shatterable : PlaceableCategory.Other;
-    }
-
     /// <summary>
     /// Tells whether a static mesh shatters in the game: as the static mesh itself says in an engine that reads it from there (<see cref="WadRules.HasShatterOnStatics"/>), as the catalog says of its slot in
     /// every other engine.
@@ -116,20 +104,6 @@ public static class PlaceableCategories
             return null;
 
         return TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, slot);
-    }
-
-    /// <summary>Gets the name of the Tomb Engine slot that the catalog maps a sprite sequence of a classic engine to.</summary>
-    /// <param name="version">The engine of the level.</param>
-    /// <param name="id">The slot id of the sprite sequence.</param>
-    /// <returns>The name of the slot, or <see langword="null"/> in a Tomb Engine level and when the catalog maps none.</returns>
-    public static string? TombEngineSpriteSlotOf(TRVersion.Game version, uint id)
-    {
-        TRVersion.Game native = version.Native();
-
-        if (EngineSpec.OfOrUnknown(native).Wads.HasTombEngineSlots || TrCatalog.GetSpriteSequenceTombEngineSlot(native, id) is not { } slot)
-            return null;
-
-        return TrCatalog.GetSpriteSequenceName(TRVersion.Game.TombEngine, slot);
     }
 
     /// <summary>Tells what a slot is for by the naming families of the slots.</summary>

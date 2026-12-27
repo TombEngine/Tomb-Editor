@@ -36,7 +36,7 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    internal partial class Panel3D : RenderingPanel, ICameraRequests, IViewReader
+    internal partial class Panel3D : RenderingPanel, ICameraRequests
     {
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -172,7 +172,6 @@ namespace TombEditor.Controls.Panel3D
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
         private readonly IDisposable? _cameraAttachment;
-        private readonly IDisposable? _readerAttachment;
         private Vector3? _currentRoomLastPos;
 
         // Camera state
@@ -246,7 +245,6 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="settingsAnnouncer">Announces the settings of the object brush.</param>
         /// <param name="notifications">Shows messages to the user.</param>
         /// <param name="cameraRequests">Hands the camera requests of the editor to the view.</param>
-        /// <param name="viewReader">Hands what the view shows to whoever asks.</param>
         /// <param name="messages">The messages of the services.</param>
         /// <param name="actions">Opens the window of an object.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
@@ -267,7 +265,6 @@ namespace TombEditor.Controls.Panel3D
             ISettingsAnnouncer settingsAnnouncer,
             INotificationService notifications,
             CameraRequests cameraRequests,
-            ViewReader viewReader,
             ViewMessages messages,
             IPanelActions actions,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
@@ -299,7 +296,6 @@ namespace TombEditor.Controls.Panel3D
             RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
             Listen();
             _cameraAttachment = cameraRequests.Attach(this);
-            _readerAttachment = viewReader.Attach(this);
 
             _textureAnimation = new TextureAnimationTimer(CanAnimate, RedrawLevel);
 
@@ -326,7 +322,6 @@ namespace TombEditor.Controls.Panel3D
                 _messages.Stop(this);
                 _view.Dispose();
                 _cameraAttachment?.Dispose();
-                _readerAttachment?.Dispose();
 
                 _textureAnimation.Dispose();
                 _levelRenderer?.Dispose();
@@ -406,9 +401,6 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-
-            // The other buttons turn and move the camera.
-            RememberPointer(e.Location, pressed: e.Button == TombLib.Input.PointerButtons.Left);
             OnMouseButtonDown(e.Button, e.Location);
         }
 
@@ -427,14 +419,12 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            RememberPointer(e.Location, pressed: false);
             OnMouseMoved(e.Button, e.Location);
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            _pointerTrail.Leave(DisplayedView);
             ClearGizmoHover(_gizmo);
         }
 

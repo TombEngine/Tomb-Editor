@@ -195,6 +195,22 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
+    public void AWriteKeepsTheChoicesOfAToolThatTheSuiteDoesNotHave()
+    {
+        const string Entry = """{"enabled":true,"mode":"fullControl","autoChoices":{"level.save":false},"approvals":{"level.save":false},"own":[1,2]}""";
+
+        File.WriteAllText(FilePath, $"{{\"tools\":{{\"another\":{Entry}}}}}");
+
+        using (var store = Open())
+            Assert.IsTrue(store.Update(AgentTools.TombIdeId, static current => current with { Enabled = true, Mode = AgentMode.Auto }).IsSaved);
+
+        JsonObject after = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
+
+        Assert.IsTrue(JsonNode.DeepEquals(JsonNode.Parse(Entry), after["tools"]?["another"]), after.ToJsonString());
+        Assert.IsNotNull(after["tools"]?["tombide"]);
+    }
+
+    [TestMethod]
     public void AFileThatCannotBeReadRefusesTheWrite_AndIsNotReplaced()
     {
         File.WriteAllText(FilePath, "{ not json");

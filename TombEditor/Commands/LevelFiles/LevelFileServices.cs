@@ -1,14 +1,10 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Threading;
 using TombEditor.Documents;
-using TombEditor.LevelFiles;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -16,14 +12,13 @@ using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The cores of the Level files group (<see cref="ILevelFileServices"/>), and the steps that New, Open, Import and Save of the menu run after their dialogs (<see cref="CreateLevel"/>,
-/// <see cref="Install"/>, <see cref="InstallImported"/> and <see cref="WriteTo"/>), so an agent and the user reach a level file by the same path. The service lives as long as the program, because its methods
+/// The steps that New, Open, Import and Save of the menu run after their dialogs (<see cref="CreateLevel"/>, <see cref="Install"/>, <see cref="InstallImported"/> and
+/// <see cref="WriteTo"/>). The service lives as long as the program, because its methods
 /// replace the level: it holds no state and asks the open session at each use.
 /// </summary>
 /// <param name="opener">Opens a level in place of the one that is open.</param>
@@ -39,7 +34,6 @@ public sealed class LevelFileServices(
     ICurrent<ILevelDocument> document,
     ICurrent<NewRooms> newRooms,
     IRecentLevelFiles recent)
-    : ILevelFileServices
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
@@ -65,23 +59,6 @@ public sealed class LevelFileServices(
     public static string UnknownGameVersionMessage(TRVersion.Game version)
         => $"This project is for a game version that this Tomb Editor version does not know (number {(long)version}).\nUse newest Tomb Editor version to open this project.";
 
-    private const string UnsavedChangesMessage =
-        "The level has unsaved changes that the command would drop. Ask the user whether to save them with level.save first or to lose them, "
-        + "and run the command again with discardUnsavedChanges only after the user agreed to lose them.";
-
-    private const string ChangedFileMessage =
-        " was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes. Ask the user: save the level to another file with path, "
-        + "or run the command again with replaceChangedFile only after the user agreed to lose what is in the file.";
-
-    private const string OpenElsewhereMessage =
-        " is already open in another window of Tomb Editor, and the window that saves last would replace what the other one saved. Work on it in that window: list_instances names the window and "
-        + "select_instance connects to it. A window that is not in the list has its agents turned off.";
-
-    private const string FileDescription = "level file";
-    private const string OldFileDescription = "old level file";
-
-    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
-
     private Level Level
         => (sessions.Current ?? throw new InvalidOperationException("No level is open.")).Level;
 
@@ -99,71 +76,6 @@ public sealed class LevelFileServices(
         TRVersion.Game version = level.Settings.GameVersion;
 
         return version > 0 && !Enum.IsDefined(version) ? UnknownGameVersionMessage(version) : null;
-    }
-
-    /// <inheritdoc />
-    public void CreateNew(TRVersion.Game? gameVersion, bool discardUnsavedChanges)
-    {
-        RequireCanReplaceLevel(discardUnsavedChanges);
-        CreateLevel(gameVersion ?? settings.Get(GeneralSettings.DefaultGameVersion));
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> Open(string? path, bool discardUnsavedChanges)
-    {
-        string fullPath = AgentFilePaths.RequireExistingFile(path, FileDescription, Extension);
-
-        if (OpenLevelMark.IsOpenInAnotherWindow(fullPath, Level.Settings.LevelFilePath))
-            throw new CommandRefusedException("The level \"" + fullPath + "\"" + OpenElsewhereMessage, PopupType.Warning);
-
-        RequireCanReplaceLevel(discardUnsavedChanges);
-
-        Level level = Load(fullPath);
-
-        if (GetIncompatibility(level) is { } reason)
-            throw new CommandRefusedException(reason, PopupType.Error);
-
-        IReadOnlyList<string> warnings = Install(level, fullPath);
-        return level.RepairMessage is { } repair ? [.. warnings, repair] : warnings;
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> Import(string? path, bool discardUnsavedChanges)
-    {
-        string fullPath = AgentFilePaths.RequireExistingFile(path, OldFileDescription, OldExtension);
-
-        RequireCanReplaceLevel(discardUnsavedChanges);
-
-        var warnings = new ImportWarnings();
-
-        InstallImported(LoadOld(fullPath, warnings));
-        return warnings.ToList();
-    }
-
-    /// <inheritdoc />
-    public void Save(string? path, bool overwrite, bool replaceChangedFile)
-    {
-        RequireSavable();
-
-        string? ownFile = Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
-        string target;
-
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            target = ownFile ?? throw new CommandInvalidArgumentsException("The level has no file yet: give the full path of the .prj2 file to save it to.");
-        }
-        else
-        {
-            target = AgentFilePaths.RequireWritablePath(path, FileDescription, Extension);
-
-            if (!AgentFilePaths.AreSameFile(target, ownFile))
-                AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
-        }
-
-        if (!replaceChangedFile && AgentFilePaths.AreSameFile(target, ownFile))
-            RequireUnchanged(target);
-
-        WriteTo(target);
     }
 
     /// <summary>
@@ -194,7 +106,7 @@ public sealed class LevelFileServices(
 
         opener.Open(level);
         GC.Collect(); // Clean up memory
-        document.Value.MarkOpened();
+        document.Value.MarkSaved();
 
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
@@ -277,43 +189,5 @@ public sealed class LevelFileServices(
 
         foreach (Room room in level.ExistingRooms)
             room.RebuildLighting(isHighQuality);
-    }
-
-    // The rule of the question of New, Open and Import of the menu: unsaved changes would be lost, except in a read-only level, which cannot be saved anyway.
-    private void RequireCanReplaceLevel(bool discardUnsavedChanges)
-    {
-        if (!discardUnsavedChanges && document.Value.HasUnsavedChanges && !Level.Settings.HasUnknownData)
-            throw new CommandRefusedException(UnsavedChangesMessage, PopupType.Warning);
-    }
-
-    private void RequireUnchanged(string file)
-    {
-        if (DiskFileStamp.IsChanged(file, Level.KnownFile))
-            throw new CommandRefusedException("The file \"" + file + "\"" + ChangedFileMessage, PopupType.Warning);
-    }
-
-    // An agent's level.open and level.import cannot be cancelled and hold the UI thread for the whole load: the level-file commands are synchronous, and the loader is not safe off the UI thread
-    // on the agent path. The menu loads in the progress dialog on a worker thread instead.
-    private static Level Load(string fullPath)
-        => Read(fullPath, () => Prj2Loader.LoadFromPrj2(fullPath, new ProgressReporterSimple(), CancellationToken.None, new Prj2Loader.Settings()));
-
-    private Level LoadOld(string fullPath, ImportWarnings warnings)
-    {
-        return Read(fullPath, () => PrjLoader.LoadFromPrj(
-            fullPath, string.Empty, settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), warnings, CancellationToken.None));
-    }
-
-    private static Level Read(string fullPath, Func<Level> read)
-    {
-        try
-        {
-            return read();
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            s_logger.Error(exception, "Unable to open \"" + fullPath + "\"");
-
-            throw new InvalidOperationException("The level file could not be read: " + exception.Message, exception);
-        }
     }
 }

@@ -29,10 +29,7 @@ namespace TombEditor.Features.Dialogs.Options
         ThemePicker,
 
         /// <summary>The page of the file types of the suite; it has no setting, its model keeps its own state.</summary>
-        FileTypes,
-
-        /// <summary>The agents of Tomb Editor, which live in the agent settings of the suite and not in a setting of the editor.</summary>
-        Agents
+        FileTypes
     }
 
     /// <summary>
@@ -42,7 +39,7 @@ namespace TombEditor.Features.Dialogs.Options
     {
         /// <summary>
         /// Gets the setting the value is read from and written to, or <see langword="null"/> for a row whose model keeps its own state (the theme picker, the
-        /// preset of the view colors, the file types, the agents) or that only holds the options of its <see cref="Children"/>.
+        /// preset of the view colors, the file types) or that only holds the options of its <see cref="Children"/>.
         /// </summary>
         public SettingDescriptor? Setting { get; init; }
 

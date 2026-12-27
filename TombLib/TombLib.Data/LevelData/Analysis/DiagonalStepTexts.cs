@@ -7,8 +7,7 @@ using System.Linq;
 namespace TombLib.LevelData.Analysis;
 
 /// <summary>
-/// Describes the issues of diagonal steps (<see cref="DiagonalStepIssues"/>) in the words of the level check and of the notes of the agent commands, which are in English. The status bar has
-/// translated texts of its own.
+/// Describes the issues of diagonal steps (<see cref="DiagonalStepIssues"/>) in the words of the level check, which are in English. The status bar has translated texts of its own.
 /// </summary>
 public static class DiagonalStepTexts
 {

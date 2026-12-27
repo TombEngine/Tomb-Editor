@@ -13,7 +13,7 @@ namespace TombEditor.Tests.Composition;
 public class ClipboardCommandTests
 {
     [TestMethod]
-    public void TheGroupClaimsCutCopyAndPaste_AndDeclaresNoCore()
+    public void TheGroupClaimsCutCopyAndPaste_AndDeclaresNothingElse()
     {
         StaUiThread.Run(() =>
         {

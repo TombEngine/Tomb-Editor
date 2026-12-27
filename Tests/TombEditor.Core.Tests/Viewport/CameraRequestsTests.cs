@@ -4,7 +4,6 @@ using System.Numerics;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.FlybyCameras;
-using TombEditor.Navigation;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
@@ -35,7 +34,6 @@ public sealed class CameraRequestsTests
             requests.MoveCameraToSector(new VectorInt2(2, 3));
             requests.ToggleFlyMode(true);
             requests.ToggleCameraPreview(false);
-            requests.FocusCamera(new ViewFocus(Vector3.One, 5.0f));
             requests.ShowPreviewFrame(new FlybyCameraInstance());
             requests.ShowPreviewFrame(new FlybyFrameState { Fov = 1.0f });
 
@@ -44,8 +42,7 @@ public sealed class CameraRequestsTests
 
         requests.ToggleFlyMode(false);
 
-        CollectionAssert.AreEqual(new[] { "reset True", "sector 2 3", "fly True", "preview False", "focus", "preview of a flyby camera", "preview frame 1" }, view.Requests);
-        Assert.AreEqual(new ViewFocus(Vector3.One, 5.0f), view.Focus);
+        CollectionAssert.AreEqual(new[] { "reset True", "sector 2 3", "fly True", "preview False", "preview of a flyby camera", "preview frame 1" }, view.Requests);
         Assert.IsNull(requests.ViewCamera);
     }
 

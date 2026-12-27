@@ -2,8 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Analysis.Checks;
@@ -69,8 +67,7 @@ public sealed class PoolEdgeCheck : ILevelCheck
         {
             return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z),
                 $"The {name} of sector ({x}, {z}) is drawn as one square, so the water surface of its triangle at {surface.Corner} also covers the solid triangle at {solid.Corner}.",
-                $"Split the {name} of the sector (sectors.set-diagonal, again until sectors.get gives the solid triangle at {solid.Corner} as now), then texture that triangle with the ground "
-                    + "around it (textures.apply with opening solid).");
+                $"Split the {name} of the sector so that the solid triangle stays at {solid.Corner}, then texture that triangle with the ground around it.");
         }
 
         TextureArea ground = sector.GetFaceTexture(solid.Face);
@@ -80,6 +77,6 @@ public sealed class PoolEdgeCheck : ILevelCheck
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z),
             $"In sector ({x}, {z}) the solid triangle of the {name} at {solid.Corner} has the same texture as the water surface beside it.",
-            "Texture the solid triangle with the ground around it (textures.apply with opening solid).");
+            "Texture the solid triangle with the ground around it.");
     }
 }

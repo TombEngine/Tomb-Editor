@@ -21,7 +21,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor
@@ -50,8 +49,6 @@ namespace TombEditor
             UndoAction = () => Execute(() => _instances.ForEach(instance => instance.UndoAction?.Invoke()));
             RedoInstance = () => new EditorUndoRedoBatch(Parent, _instances.Select(instance => (EditorUndoRedoInstance)instance.RedoInstance()));
         }
-
-        internal IReadOnlyList<EditorUndoRedoInstance> Instances => _instances;
 
         internal override bool HasChanged() => _instances.Any(instance => instance.HasChanged());
 
@@ -104,8 +101,6 @@ namespace TombEditor
             UndoAction = () => new RoomMoves(Parent.Document, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
-
-        internal IReadOnlyList<Room> MovedRooms => Rooms;
     }
 
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
@@ -164,9 +159,6 @@ namespace TombEditor
                 return result;
             };
         }
-
-        // Whether the step that pushed the instance created the object, so the undo removes it; otherwise the step removed it.
-        internal bool IsCreation => Created;
     }
 
     public class TransformObjectUndoInstance : EditorUndoRedoInstance
@@ -307,9 +299,6 @@ namespace TombEditor
                 return result;
             };
         }
-
-        // Whether the step that pushed the instance created the ghost block, so the undo removes it; otherwise the step removed it.
-        internal bool IsCreation => Created;
     }
 
     public class TransformGhostBlockUndoInstance : EditorUndoRedoInstance
@@ -491,7 +480,6 @@ namespace TombEditor
         /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
         /// <param name="messenger">The messenger of the program, on which every change of the history is announced.</param>
         /// <param name="texts">The words of the history in the language of the user.</param>
-        /// <param name="changeLog">The log of the changes since the last save, which follows the steps of the history.</param>
         public EditorUndoManager(
             LevelSession session,
             ILevelDocument document,
@@ -502,8 +490,7 @@ namespace TombEditor
             ISettings settings,
             INotificationService notifications,
             IMessenger messenger,
-            LegacyUndoTexts texts,
-            LevelChangeLog changeLog)
+            LegacyUndoTexts texts)
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
@@ -517,7 +504,6 @@ namespace TombEditor
             Notifications = notifications;
             Bridge = new LegacyUndoBridge(this, settings.Get(GeneralSettings.UndoDepth), texts);
 
-            Bridge.StepChanged += changeLog.HandleStep;
             UndoStackChanged += (_, _) => AnnounceStack();
             MessageSent += (_, e) => ShowWarning(e.Message);
             _blocks.Changed += (_, _) => AnnounceStack();
@@ -593,7 +579,7 @@ namespace TombEditor
         /// <param name="title">The name of the step, such as the title of the window; <see langword="null"/> or empty names it "Edit".</param>
         /// <returns>The scope, which records the step when it is disposed; or <see langword="null"/> when the pushes join an open run, or while a step plays.</returns>
         public IDisposable? BeginNamedStep(string? title)
-            => Bridge.BeginRun(title ?? string.Empty, AgentRunOrigin.UndoAuthor);
+            => Bridge.BeginRun(title ?? string.Empty);
 
         /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
         /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>
@@ -685,7 +671,6 @@ namespace TombEditor
         }
 
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
-        public void PushSectorObjectCreated(SectorBasedObjectInstance obj) => Push(new AddSectorBasedObjectUndoInstance(this, obj));
         public void PushSectorObjectCreated(List<SectorBasedObjectInstance> objs) => Push(objs.Select(obj => (new AddSectorBasedObjectUndoInstance(this, obj)) as UndoRedoInstance).ToList());
 
         /// <summary>
@@ -693,9 +678,8 @@ namespace TombEditor
         /// </summary>
         /// <param name="rooms">The rooms that the edit can change.</param>
         /// <param name="edit">The edit. What it changed before an exception is recorded as well.</param>
-        /// <param name="check">Looks at the result, when there is something to check. When it throws, the rooms are as before the edit and no step is left.</param>
         /// <returns>The rooms that changed; none when the edit left no step.</returns>
-        internal IReadOnlyList<Room> RecordGeometry(IEnumerable<Room> rooms, Action edit, Action? check = null)
+        internal IReadOnlyList<Room> RecordGeometry(IEnumerable<Room> rooms, Action edit)
         {
             List<GeometryUndoInstance> before = [.. rooms.Select(room => new GeometryUndoInstance(this, room))];
             List<UndoRedoInstance> changed = [];
@@ -703,16 +687,6 @@ namespace TombEditor
             try
             {
                 edit();
-
-                try
-                {
-                    check?.Invoke();
-                }
-                catch
-                {
-                    before.ForEach(static instance => instance.TakeBack());
-                    throw;
-                }
             }
             finally
             {
@@ -730,8 +704,6 @@ namespace TombEditor
         public void PushGhostBlockCreated(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, true));
         public void PushGhostBlockCreated(List<GhostBlockInstance> objs) => Push(objs.Select(obj => (new AddRemoveGhostBlockUndoInstance(this, obj, true)) as UndoRedoInstance).ToList());
         public void PushGhostBlockDeleted(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, false));
-        public void PushGhostBlockTransformed(GhostBlockInstance obj) => Push(new TransformGhostBlockUndoInstance(this, obj));
-
         /// <summary>
         /// Snapshots the properties of a room and pushes them as one undo step. Call it before the properties change.
         /// </summary>

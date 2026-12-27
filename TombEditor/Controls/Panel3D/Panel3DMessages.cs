@@ -40,7 +40,7 @@ internal partial class Panel3D
             // The selection.
             .On<RoomSelectionChangedMessage>(static (view, message) => view.OnRoomSelectionChanged(message.IsOtherRoom))
             .On<ObjectSelectionChangedMessage>(static (view, message) => view.OnObjectSelectionChanged(message.Previous))
-            .On<SectorSelectionChangedMessage>(static (view, _) => view.OnSectorSelectionChanged())
+            .On<SectorSelectionChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
@@ -70,12 +70,10 @@ internal partial class Panel3D
 
     private void OnLevelOpened()
     {
-        _levelRevision++;
         InvalidateLevel();
 
         // Stop camera animation if level is changing
         ExitFlyMode(centerCursor: false);
-        _pointerTrail.Clear();
         _movementTimer.Stop(true);
 
         if (_viewport.CameraPreview != CameraPreviewType.None)
@@ -84,7 +82,6 @@ internal partial class Panel3D
 
     private void OnRoomGeometryChanged(Room room)
     {
-        _levelRevision++;
         InvalidateRoomAndNeighbours(room);
         InvalidateSeams(room);
         RedrawLevel();
@@ -92,8 +89,6 @@ internal partial class Panel3D
 
     private void OnRoomPositionChanged(Room room)
     {
-        _levelRevision++;
-
         // Move camera position with room movements
         if (_modes.Mode == EditorMode.Map2D && _currentRoomLastPos is { } lastPosition)
         {
@@ -110,7 +105,6 @@ internal partial class Panel3D
 
     private void OnRoomPropertiesChanged(Room room)
     {
-        _levelRevision++;
         InvalidateRoom(room);
         InvalidateSeams(room);
         RedrawLevel();
@@ -118,8 +112,6 @@ internal partial class Panel3D
 
     private void OnRoomTextureChanged(Room room)
     {
-        _levelRevision++;
-
         // The seam tint of the geometry view reads the textures of the faces, so a repaint rebuilds that view too while it is shown.
         if (_drawSeamCracks)
             InvalidateRoom(room);
@@ -132,7 +124,6 @@ internal partial class Panel3D
 
     private void OnRoomSectorPropertiesChanged(Room room)
     {
-        _levelRevision++;
         _visibility.InvalidatePortals();
         InvalidateRoom(room);
         RedrawLevel();
@@ -142,7 +133,6 @@ internal partial class Panel3D
     {
         foreach (Room room in message.Rooms)
         {
-            _levelRevision++;
             _levelRenderer?.InvalidateRoomLighting(room);
             RedrawLevel();
         }
@@ -150,14 +140,11 @@ internal partial class Panel3D
 
     private void OnRoomListChanged()
     {
-        _levelRevision++;
         InvalidateLevel();
     }
 
     private void OnObjectChanged(ObjectChangedMessage message)
     {
-        _levelRevision++;
-
         switch (message.Object)
         {
             case PortalInstance:
@@ -192,7 +179,6 @@ internal partial class Panel3D
     {
         if (isOtherRoom)
         {
-            _pointerTrail.StopAiming();
             _currentRoomLastPos = _selection.Value.Room!.WorldPos;
 
             // Reset tool handler state
@@ -203,19 +189,8 @@ internal partial class Panel3D
         RedrawLevel();
     }
 
-    private void OnSectorSelectionChanged()
-    {
-        if (_selection.Value.Sectors.Valid)
-            _pointerTrail.StopAiming();
-
-        RedrawLevel();
-    }
-
     private void OnObjectSelectionChanged(ObjectInstance? previous)
     {
-        if (_selection.Value.Object is not null)
-            _pointerTrail.StopAiming();
-
         RedrawLevel();
 
         _highlightedObjects = HighlightedObjects.CreateCombined(_selection.Value.Objects);

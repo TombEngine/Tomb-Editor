@@ -5,7 +5,6 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Commands.Texturing;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -33,8 +32,6 @@ public class GridPaintTests
 
     // The texture is wider than high, so no coordinate of the width can be taken for one of the height.
     private static readonly Rectangle2 s_area = new(64.0f, 0.0f, 192.0f, 96.0f);
-
-    private static readonly FaceTexturingOptions s_options = new(UvFixer: true, WarnAboutAttributes: false);
 
     [TestMethod]
     public void WithoutTheOption_TheTextureIsStretchedOverTheWholeWall()
@@ -237,7 +234,7 @@ public class GridPaintTests
                 Room room = Build(rig.Workspace, null, hall => Array.ForEach(sectors, sector => Pieces(hall, sector.X, sector.Y, 3)));
 
                 rig.Workspace.Get<FaceTexturing>().TexturizeGroup(room, new SectorSelection { Start = sectors[0], End = sectors[1] }, SectorSelection.None, Texture(0), SectorFace.Wall_PositiveZ_Middle,
-                    subdivideWalls: true, unifyHeight, options: s_options, rows: WallPieceRows.From(room, sectors[0], SectorFace.Wall_PositiveZ_Middle, 2));
+                    subdivideWalls: true, unifyHeight, rows: WallPieceRows.From(room, sectors[0], SectorFace.Wall_PositiveZ_Middle, 2));
 
                 foreach (VectorInt2 sector in sectors)
                 {
@@ -294,7 +291,7 @@ public class GridPaintTests
         });
 
     private static void Paint(Workspace workspace, Room room, SectorSelection block, TextureArea texture, WallPieceRows rows, SectorFace clicked)
-        => workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, texture, clicked, subdivideWalls: false, unifyHeight: true, options: s_options, rows: rows);
+        => workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, texture, clicked, subdivideWalls: false, unifyHeight: true, rows: rows);
 
     // Checks that a face shows one column and one row of a texture, whichever way the texture is turned.
     private static void AssertPart(Room room, VectorInt2 sector, SectorFace face, TextureArea texture, int column, int columns, int row, int rows, string? name = null)
@@ -335,7 +332,7 @@ public class GridPaintTests
 
         var block = new SectorSelection { Start = sectors[0], End = sectors[0] + VectorInt2.One };
 
-        rig.Workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, Texture(variant), picked ?? SectorFaceExtensions.GetMiddleFace(direction), subdivideWalls, unifyHeight, options: s_options);
+        rig.Workspace.Get<FaceTexturing>().TexturizeGroup(room, block, SectorSelection.None, Texture(variant), picked ?? SectorFaceExtensions.GetMiddleFace(direction), subdivideWalls, unifyHeight);
         text.AppendLine(name);
 
         foreach (VectorInt2 sector in sectors)

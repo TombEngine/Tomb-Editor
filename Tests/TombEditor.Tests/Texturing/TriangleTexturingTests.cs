@@ -1,6 +1,5 @@
 using System.Numerics;
 using TestSupport;
-using TombEditor.Commands.Texturing;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
@@ -110,7 +109,7 @@ public class TriangleTexturingTests
     private static Dictionary<SectorEdge, Vector2> Texture(Workspace workspace, Room room, VectorInt2 position, SectorFace face)
     {
         if (room.GetFaceShape(position.X, position.Y, face) != FaceShape.Unknown)
-            Assert.IsTrue(workspace.Get<FaceTexturing>().ApplyTextureToFace(room, position, face, FaceTextures.Tile, options: new FaceTexturingOptions(UvFixer: true, WarnAboutAttributes: false)));
+            Assert.IsTrue(workspace.Get<FaceTexturing>().ApplyTextureToFace(room, position, face, FaceTextures.Tile));
 
         return FaceTextureCorners.Of(room, position, face);
     }

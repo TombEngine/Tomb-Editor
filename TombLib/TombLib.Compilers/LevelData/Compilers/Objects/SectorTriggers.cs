@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Triggers;
+using TombLib.NG;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Objects;
@@ -48,7 +49,7 @@ internal static class SectorTriggers
     /// <param name="progressReporter">Takes the warnings.</param>
     public static void ReportUnsupported(LevelSettings settings, IEnumerable<Room> rooms, IProgressReporter progressReporter)
     {
-        foreach (TriggerInstance trigger in rooms.SelectMany(static room => room.Triggers).Where(trigger => !TriggerSlots.IsValid(settings, trigger)))
+        foreach (TriggerInstance trigger in rooms.SelectMany(static room => room.Triggers).Where(trigger => !NgParameterInfo.TriggerIsValid(settings, trigger)))
         {
             progressReporter.ReportWarn("Trigger '" + trigger + "' at sector (" + trigger.Area.X0 + "," + trigger.Area.Y0 +
                                         ") was not included in the level because its type, target or values are not supported by " + settings.GameVersion + ".");
@@ -66,7 +67,7 @@ internal static class SectorTriggers
             foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
                 progressReporter.ReportWarn(timer.Describe(settings) + " It is at sector (" + timer.Sector.X + "," + timer.Sector.Y + ") of room " + room + ".");
 
-            foreach (TriggerInstance trigger in room.Triggers.Where(trigger => TriggerSlots.IsValid(settings, trigger)))
+            foreach (TriggerInstance trigger in room.Triggers.Where(trigger => NgParameterInfo.TriggerIsValid(settings, trigger)))
             {
                 foreach (TriggerMisread misread in TriggerMisreads.Of(settings, trigger))
                     progressReporter.ReportWarn(misread.Problem + " It is at sector (" + trigger.Area.X0 + "," + trigger.Area.Y0 + ") of room " + room + ". " + misread.Advice);

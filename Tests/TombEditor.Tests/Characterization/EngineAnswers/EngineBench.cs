@@ -5,11 +5,9 @@ using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using System.Globalization;
 using System.Numerics;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Controls;
 using TestSupport;
-using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.Trigger;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
@@ -179,25 +177,6 @@ internal sealed partial class EngineBench : IDisposable
         }
     }
 
-    /// <summary>Runs a command as an agent does.</summary>
-    /// <param name="id">The command.</param>
-    /// <param name="arguments">The arguments, or <see langword="null"/> for none.</param>
-    /// <returns>Whether the command was accepted, with its message when it was not.</returns>
-    public EngineAnswer Command(string id, object? arguments = null)
-        => Answer(Run(id, arguments));
-
-    /// <summary>Runs a command as an agent does and reads its result.</summary>
-    /// <param name="id">The command.</param>
-    /// <param name="arguments">The arguments, or <see langword="null"/> for none.</param>
-    /// <param name="read">Reads the answer from the result.</param>
-    /// <returns>The answer, or that the command was refused.</returns>
-    public object? Result(string id, object? arguments, Func<JsonElement, object?> read)
-    {
-        CommandRunResult run = Run(id, arguments);
-
-        return run.Outcome == CommandRunOutcome.Completed ? read(JsonSerializer.SerializeToElement(run.Value, CommandJson)) : Answer(run);
-    }
-
     /// <summary>Runs a command as its menu item does.</summary>
     /// <param name="id">The command.</param>
     /// <returns>Whether the command ran, or what the editor said or opened instead.</returns>
@@ -237,16 +216,6 @@ internal sealed partial class EngineBench : IDisposable
         }, details.Length == 0 ? null : string.Join("; ", details));
     }
 
-    /// <summary>Gets the address of an object for a command.</summary>
-    /// <param name="instance">The object, which stands in a room of the open level.</param>
-    /// <returns>The address.</returns>
-    public object Target(ObjectInstance instance)
-    {
-        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(instance.Room);
-
-        return new { room = Array.IndexOf(Level.Rooms, instance.Room), index = objects.ToList().IndexOf(instance), fingerprint = ObjectList.Fingerprint(objects) };
-    }
-
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -258,11 +227,6 @@ internal sealed partial class EngineBench : IDisposable
         else
             typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current))?.SetValue(null, null);
     }
-
-    private static JsonSerializerOptions CommandJson { get; } = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
-    };
 
     // A view that takes its view model and refuses to open.
     private UserControl KeepingView()
@@ -284,18 +248,6 @@ internal sealed partial class EngineBench : IDisposable
         _said.Clear();
         _opened.Clear();
     }
-
-    private CommandRunResult Run(string id, object? arguments)
-        => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, arguments is null ? null : JsonSerializer.Serialize(arguments, CommandJson))).GetAwaiter().GetResult();
-
-    private static EngineAnswer Answer(CommandRunResult run)
-        => run.Outcome switch
-        {
-            CommandRunOutcome.Completed => new EngineAnswer("accepted"),
-            CommandRunOutcome.Unavailable => new EngineAnswer("refused", run.Message),
-            CommandRunOutcome.InvalidArguments => new EngineAnswer("arguments", run.Message),
-            _ => new EngineAnswer(run.Outcome.ToString(), run.Message ?? run.Exception?.Message)
-        };
 
     private static string? OpenedDialog(Exception exception)
         => DialogWithoutView().Match(exception.Message) is { Success: true } dialog ? dialog.Groups["type"].Value.Split('.')[^1].Replace("ViewModel", string.Empty, StringComparison.Ordinal) : null;

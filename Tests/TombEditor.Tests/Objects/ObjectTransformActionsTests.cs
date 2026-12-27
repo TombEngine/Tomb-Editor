@@ -135,13 +135,13 @@ public sealed class ObjectTransformActionsTests
             log.Write($"drag of a camera, axis {axis}", static s => { }, s => s.Workspace.Get<ObjectTransforms>().TurnTo(s.Camera, axis, 47.0f, 0.0f, false));
         }
 
-        foreach (ObjectRotationAxis axis in Enum.GetValues<ObjectRotationAxis>())
+        foreach (RotationAxis axis in new[] { RotationAxis.Y, RotationAxis.X, RotationAxis.Roll })
         {
             log.Write($"turn by 5 degrees, axis {axis}", static s => Place(s, Turned()), s => s.Workspace.Get<ObjectEdits>().Rotate(Placed(s), axis, 5.0f));
             log.Write($"turn of a camera, axis {axis}", static s => { }, s => s.Workspace.Get<ObjectEdits>().Rotate(s.Camera, axis, 5.0f));
         }
 
-        log.Write("turn of a light in the lighting mode", static s => s.Workspace.Modes.SwitchMode(EditorMode.Lighting), static s => s.Workspace.Get<ObjectEdits>().Rotate(s.Light, ObjectRotationAxis.X, 5.0f));
+        log.Write("turn of a light in the lighting mode", static s => s.Workspace.Modes.SwitchMode(EditorMode.Lighting), static s => s.Workspace.Get<ObjectEdits>().Rotate(s.Light, RotationAxis.X, 5.0f));
 
         foreach (bool isAltHeld in new[] { false, true })
         {
@@ -154,9 +154,9 @@ public sealed class ObjectTransformActionsTests
                 using var keys = new PostedKeys();
 
                 keys.Hold(alt: isAltHeld);
-                s.Workspace.Get<ObjectEdits>().Rotate(s.Workspace.Selected<ObjectInstance>(), ObjectRotationAxis.Y, 90.0f);
+                s.Workspace.Get<ObjectEdits>().Rotate(s.Workspace.Selected<ObjectInstance>(), RotationAxis.Y, 90.0f);
                 keys.Hold(alt: isAltHeld);
-                s.Workspace.Get<ObjectEdits>().Rotate(Placed(s), ObjectRotationAxis.Y, 1.0f);
+                s.Workspace.Get<ObjectEdits>().Rotate(Placed(s), RotationAxis.Y, 1.0f);
             });
         }
 

@@ -3,12 +3,10 @@
 using Size = System.Drawing.Size;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Numerics;
 using System.Windows;
 using TombEditor.Rendering;
 using TombEditor.Selection;
-using TombEditor.Viewport;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
@@ -23,6 +21,10 @@ internal partial class Panel3D
     private readonly TextureAnimationTimer _textureAnimation;
     private LevelRenderer? _levelRenderer;
 
+    // The size of the last drawn frame, and whether the camera flew in it.
+    private Size _displayedSize;
+    private bool _displayedInFlight;
+
     private void DrawLevel(ICommandList commands)
     {
         if (_levelRenderer is null || _selection.Value.Room is null || Camera is null)
@@ -34,7 +36,7 @@ internal partial class Panel3D
 
         TimeSpan? animationTime = AnimateTextures ? _textureAnimation.Time : null;
 
-        _levelRenderer.RenderFrame(commands, CreateScene(rooms, Camera, _displayedSize, BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
+        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
         _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
         if (_levelRenderer.HasUnfinishedLight)
@@ -57,13 +59,11 @@ internal partial class Panel3D
 
         _displayedCameraPosition = Camera.GetPosition();
         _displayedSize = size;
-        _displayedCameraMode = showsPreview ? ViewCameraMode.Preview : _viewport.FlyMode ? ViewCameraMode.Fly : ViewCameraMode.Orbit;
-        _displayedPivot = _displayedCameraMode is ViewCameraMode.Orbit ? Camera.Target : null;
+        _displayedInFlight = !showsPreview && _viewport.FlyMode;
     }
 
-    // The scene of the last camera as the settings of the view show it, for the view itself and for a picture of it in another size. The textures of a picture stand still.
-    private RenderScene CreateScene(ReadOnlySpan<Room> rooms, Camera camera, Size size, IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine,
-        TimeSpan? animationTime = null)
+    // The scene of the last camera as the settings of the view show it.
+    private RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         var view = View;
         ISelectionService selection = _selection.Value;
@@ -71,8 +71,8 @@ internal partial class Panel3D
 
         return new RenderScene(
             level: _document.Value.Level,
-            camera: camera,
-            viewportSize: size,
+            camera: Camera,
+            viewportSize: _displayedSize,
             viewProjection: _viewProjection,
             selectedRoom: selection.Room!,
             selectedRooms: selection.Rooms,
@@ -122,7 +122,7 @@ internal partial class Panel3D
             showRoomLightsOnObjects: ShowRoomLightsOnObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
-            crosshairScale: ShowFlyModeCrosshair && _displayedCameraMode is ViewCameraMode.Fly ? RenderingDpi.GetScale(this) : 0.0f,
+            crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime);
     }
 

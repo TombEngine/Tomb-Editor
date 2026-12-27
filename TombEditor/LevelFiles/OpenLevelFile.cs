@@ -12,10 +12,6 @@ namespace TombEditor.LevelFiles;
 /// <param name="messages">Hands the messages of a new level and of a new file name.</param>
 internal sealed class OpenLevelFile(ILevelSessionHost sessions, ViewMessages messages)
 {
-    /// <summary>Gets a value that tells whether there is an open level to follow.</summary>
-    public bool IsLevelOpen
-        => sessions.Current is not null;
-
     /// <summary>Shows the file of the open level now, and again after another level was opened or the level was saved under another name.</summary>
     /// <param name="show">Takes the full path of the file, which is <see langword="null"/> or empty for a level that was never saved.</param>
     public void Follow(Action<string?> show)

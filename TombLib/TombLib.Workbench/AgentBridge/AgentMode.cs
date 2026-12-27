@@ -17,7 +17,6 @@ public enum AgentMode
 
     /// <summary>
     /// Nothing asks: every command of the tool runs, including the ones that Auto asks about, such as saving and deleting, and the ones that the tool keeps for Full control.
-    /// Only Tomb Editor keeps commands for it (undo and redo of any step, the user's included).
     /// </summary>
     FullControl = 2
 }

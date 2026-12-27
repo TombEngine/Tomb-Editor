@@ -7,7 +7,6 @@ using TombEditor.Modes;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
-using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Lighting;
 
@@ -64,25 +63,6 @@ public sealed class LevelLightingServiceTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(2, rig.Announced.Count);
         CollectionAssert.AreEqual(new[] { room }, rig.Announced[1].Rooms.ToArray());
-    }
-
-    [TestMethod]
-    public void ARelightLightsEachRoomOnceWhateverTheMode_AndARelightOfNoRoomAnnouncesNothing()
-    {
-        using var rig = new Rig();
-        Room room = rig.Level.Rooms[0];
-
-        room.InvalidateLighting();
-        rig.Lighting.Relight([room, room]);
-
-        Assert.AreNotEqual(EditorMode.Lighting, rig.Modes.Mode);
-        Assert.IsFalse(room.PendingRelight);
-        Assert.AreEqual(1, rig.Announced.Count);
-        CollectionAssert.AreEqual(new[] { room }, rig.Announced[0].Rooms.ToArray());
-
-        rig.Lighting.Relight([]);
-
-        Assert.AreEqual(1, rig.Announced.Count);
     }
 
     [TestMethod]
@@ -155,7 +135,6 @@ public sealed class LevelLightingServiceTests
 
         ended.UpdateRoom(room);
         ended.UpdateRooms([room]);
-        ended.Relight([room]);
         rig.Modes.SwitchMode(EditorMode.Geometry);
         rig.Modes.SwitchMode(EditorMode.Lighting);
 

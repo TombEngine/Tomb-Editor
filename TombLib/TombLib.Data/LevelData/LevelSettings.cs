@@ -286,7 +286,7 @@ namespace TombLib.LevelData
         public bool? LaraCanCrawl { get; set; }
 
         /// <summary>
-        /// Gets or sets whether agents may make only square floors and ceilings, no triangles. It never limits the user, and the triangles that the level has stay.
+        /// Gets or sets whether the level file is marked for square floors and ceilings only. It changes nothing in the editor and is kept as the file has it.
         /// </summary>
         public bool OnlySquareSurfaces { get; set; }
 

@@ -22,8 +22,8 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Geometry"/>, which the Geometry group claims (<see cref="GeometryCommandContributor"/>): their entries in the command table
-/// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
+/// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="SectorServices"/>), and shows a refusal of the core as a toast
+/// (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// An interactive command is Interactive: the selection check shows a toast. Two things stay here because they are not part of a core: the highlighted split and the selected object of the raise and lower
@@ -44,7 +44,7 @@ internal sealed class GeometryInteractiveCommands(
     ILevelDocument document,
     EditorUndoManager history,
     INotificationService notifications,
-    UserSectorServices sectors,
+    SectorServices sectors,
     SectorSelectionArguments arguments,
     ObjectTransforms transforms)
 {
@@ -151,12 +151,10 @@ internal sealed class GeometryInteractiveCommands(
         {
             SectorSelection selected = selection.Sectors;
 
-            if (!arguments.TryGetCells(selected, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(room, selected, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))
+            if (!arguments.TryGetRegion(selected, out SectorRegion region) || !TryAddHalves(room, selected, part, smooth, ref region))
                 return;
 
-            var raise = new RaiseArguments(sectors.GetSlot(room), SectorRect.From(selected.Bounds), amount, part, smooth, oppositeDiagonal, selected.Arrow, cells, halves);
-
-            CommandRefusedException.ReportOn(notifications, () => sectors.Raise(raise));
+            CommandRefusedException.ReportOn(notifications, () => sectors.Raise(room, region, amount, part, smooth, oppositeDiagonal, selected.Arrow));
         }
         else if (selection.LastKind == LastSelectionType.SpatialObject
             && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS)
@@ -172,34 +170,33 @@ internal sealed class GeometryInteractiveCommands(
     /// <param name="sharp">Whether every corner moves on its own.</param>
     public void Randomize(SectorLayer layer, VerticalDirection direction, bool sharp)
     {
-        RunWithStepHeight((services, selected, stepHeight)
-            => services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: stepHeight, Cells: selected.Cells)));
+        RunWithStepHeight((selected, stepHeight) => sectors.Randomize(selected.Room, selected.Region, layer, direction, sharp, stepHeight));
     }
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>
     /// <param name="layer">The surface.</param>
     public void Realign(SectorLayer layer)
-        => RunWithStepHeight(layer, static (services, arguments) => services.Realign(arguments));
+        => RunWithStepHeight((selected, stepHeight) => sectors.Realign(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
     /// <param name="layer">The surface.</param>
     public void ConvertToQuads(SectorLayer layer)
-        => RunWithStepHeight(layer, static (services, arguments) => services.ConvertToQuads(arguments));
+        => RunWithStepHeight((selected, stepHeight) => sectors.ConvertToQuads(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
     /// <param name="layer">The surface.</param>
     public void Smooth(SectorLayer layer)
-        => RunWithStepHeight(layer, static (services, arguments) => services.Smooth(arguments));
+        => RunWithStepHeight((selected, stepHeight) => sectors.Smooth(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
     /// <param name="layer">The surface.</param>
     public void Average(SectorLayer layer)
-        => RunWithStepHeight(layer, static (services, arguments) => services.Average(arguments));
+        => RunWithStepHeight((selected, stepHeight) => sectors.Average(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>
     /// <param name="layer">The surface.</param>
     public void FlipSplit(SectorLayer layer)
-        => arguments.Run((services, selected) => services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer, selected.Cells)));
+        => arguments.Run((services, selected) => services.FlipSplit(selected.Room, selected.Region, layer));
 
     /// <summary>
     /// Detaches the diagonal halves of a surface of the selected sectors. With a corner arrow selected, a surface with no split takes the triangle at that corner as its step half.
@@ -216,46 +213,45 @@ internal sealed class GeometryInteractiveCommands(
             _ => null
         };
 
-        arguments.Run((services, selected) => services.DetachHalves(new DetachHalvesArguments(selected.Room, selected.Area, layer, stepCorner, selected.Cells)));
+        arguments.Run((services, selected) => services.DetachHalves(selected.Room, selected.Region, layer, stepCorner));
     }
 
     /// <summary>Joins the detached diagonal halves of a surface of the selected sectors again.</summary>
     /// <param name="layer">The surface.</param>
     public void JoinHalves(SectorLayer layer)
-        => arguments.Run((services, selected) => services.JoinHalves(new JoinHalvesArguments(selected.Room, selected.Area, layer, selected.Cells)));
+        => arguments.Run((services, selected) => services.JoinHalves(selected.Room, selected.Region, layer));
 
     /// <summary>Grids the walls of the selected sectors.</summary>
     /// <param name="fiveDivisions">Whether to divide in five instead of three.</param>
     /// <param name="squares">Whether to grid in squares.</param>
     public void GridWalls(bool fiveDivisions, bool squares)
-        => arguments.Run((services, selected) => services.GridWalls(new GridWallsArguments(selected.Room, selected.Area, fiveDivisions, squares, selected.Cells)));
+        => arguments.Run((services, selected) => services.GridWalls(selected.Room, selected.Region, fiveDivisions, squares));
 
     /// <summary>Flattens a surface of the selected sectors, or of the room without its border when no sectors are selected.</summary>
     /// <param name="layer">The surface.</param>
     public void Flatten(SectorLayer layer)
     {
-        if (GetRoomAndOptionalArea() is not { } selected)
+        if (GetRoomAndSectors() is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => sectors.Flatten(new FlattenArguments(selected.Room, layer, selected.Area, selected.Cells)));
+        CommandRefusedException.ReportOn(notifications, () => sectors.Flatten(selected.Room, selected.Region, layer));
     }
 
     /// <summary>Resets the geometry of the selected sectors, or of the room without its border when no sectors are selected.</summary>
     public void Reset()
     {
-        if (GetRoomAndOptionalArea() is not { } selected)
+        if (GetRoomAndSectors() is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => sectors.Reset(new ResetGeometryArguments(selected.Room, selected.Area, selected.Cells)));
+        CommandRefusedException.ReportOn(notifications, () => sectors.Reset(selected.Room, selected.Region));
     }
 
     /// <summary>
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,
     /// and runs the core with the chosen room as the destination, so the refusals and the toasts are the ones of the core.
     /// </summary>
-    /// <param name="services">The cores.</param>
     /// <param name="choosePortalDestination">Asks which of several rooms the portal leads to and returns the room, or <see langword="null"/> when the user cancels; a test gives an answer.</param>
-    internal void AddPortal(ISectorServices services, Func<IEnumerable<Room>, Room?> choosePortalDestination)
+    internal void AddPortal(Func<IEnumerable<Room>, Room?> choosePortalDestination)
     {
         if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || selection.Room is not { } room)
             return;
@@ -265,7 +261,7 @@ internal sealed class GeometryInteractiveCommands(
 
         try
         {
-            int? destination = null;
+            Room? destination = null;
 
             // A portal over a corner is refused by the core, which has the toast; the candidates of such an area are not searched for.
             if (!room.CornerSelected(area))
@@ -274,14 +270,14 @@ internal sealed class GeometryInteractiveCommands(
 
                 if (candidates.Count > 1)
                 {
-                    if (choosePortalDestination(candidates.Select(candidate => candidate.Item2)) is not { } chosen)
-                        return;
+                    destination = choosePortalDestination(candidates.Select(candidate => candidate.Item2));
 
-                    destination = services.GetSlot(chosen);
+                    if (destination is null)
+                        return;
                 }
             }
 
-            CommandRefusedException.ReportOn(notifications, () => services.AddPortal(new AddPortalArguments(services.GetSlot(room), SectorRect.From(area), destination)));
+            CommandRefusedException.ReportOn(notifications, () => sectors.AddPortal(room, area, destination));
         }
         catch (Exception exception)
         {
@@ -290,15 +286,8 @@ internal sealed class GeometryInteractiveCommands(
         }
     }
 
-    private void AddPortal(Func<IEnumerable<Room>, Room?> choosePortalDestination)
-        => AddPortal(sectors, choosePortalDestination);
-
-    // The commands that pass the step height of the editor to a core that takes a surface and a step height.
-    private void RunWithStepHeight(SectorLayer layer, Func<SectorServices, SurfaceStepArguments, SectorEditResult> core)
-        => RunWithStepHeight((services, selected, stepHeight) => core(services, new SurfaceStepArguments(selected.Room, selected.Area, layer, stepHeight, selected.Cells)));
-
     // Runs a core on the selection with the step height of the editor.
-    private void RunWithStepHeight(Func<SectorServices, SelectedSectors, int, SectorEditResult> core)
+    private void RunWithStepHeight(Action<SelectedSectors, int> core)
     {
         if (arguments.Read() is not { } selected)
             return;
@@ -309,11 +298,11 @@ internal sealed class GeometryInteractiveCommands(
         if (stepHeight <= 0)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => core(sectors, selected, stepHeight));
+        CommandRefusedException.ReportOn(notifications, () => core(selected, stepHeight));
     }
 
-    // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
-    private (int Room, SectorRect? Area, IReadOnlyList<SectorRect>? Cells)? GetRoomAndOptionalArea()
+    // The selected room with the selected sectors, or with all but its border when none are selected; nothing when a selection is not valid.
+    private SelectedSectors? GetRoomAndSectors()
     {
         if (selection.Room is not { } room || !selection.Sectors.ValidOrNone)
             return null;
@@ -321,38 +310,29 @@ internal sealed class GeometryInteractiveCommands(
         SectorSelection selected = selection.Sectors;
 
         if (!selected.Valid)
-            return (sectors.GetSlot(room), null, null);
+            return new SelectedSectors(room, room.LocalArea.Inflate(-1));
 
-        if (!arguments.TryGetCells(selected, out IReadOnlyList<SectorRect>? cells))
-            return null;
-
-        return (sectors.GetSlot(room), SectorRect.From(selected.Bounds), cells);
+        return arguments.TryGetRegion(selected, out SectorRegion region) ? new SelectedSectors(room, region) : null;
     }
 
-    // The halves argument of a raise of the selection: the selected halves of the raised surface that its split still has, or null for none. A smooth raise and a raise of an extra split
+    // Holds the sectors of a raise as the selected halves of the raised surface that its split still has. A smooth raise and a raise of an extra split
     // move corners that both halves share, so they take the whole sectors, as the selection of other surfaces does.
-    private bool TryGetHalves(Room room, SectorSelection selected, SectorVerticalPart part, bool smooth, out IReadOnlyList<SectorHalfArgument>? halves)
+    private bool TryAddHalves(Room room, SectorSelection selected, SectorVerticalPart part, bool smooth, ref SectorRegion region)
     {
-        halves = null;
-
         if (!selected.Region.HasHalves || smooth || part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
             return true;
 
-        List<SectorHalfArgument> found = [];
+        SectorCell[] halves = [.. selected.Region.Resolve(room).Cells.Where(cell => cell.Part.IsHalf && cell.Part.Surface == part)];
 
-        foreach (SectorCell cell in selected.Region.Resolve(room).Cells)
+        if (halves.Length > SectorSelectionArguments.MaxCells)
         {
-            if (cell.Part.IsHalf && cell.Part.Surface == part)
-                found.Add(new SectorHalfArgument(cell.Position.X, cell.Position.Y, cell.Part.Corner));
-        }
-
-        if (found.Count > SectorRect.MaxCells)
-        {
-            notifications.NotifyOrClear($"The selection holds {found.Count} diagonal halves, and a raise takes at most {SectorRect.MaxCells}. Widen the halves to whole sectors, or raise them in parts.", PopupType.Info);
+            notifications.NotifyOrClear($"The selection holds {halves.Length} diagonal halves, and a raise takes at most {SectorSelectionArguments.MaxCells}. Widen the halves to whole sectors, or raise them in parts.", PopupType.Info);
             return false;
         }
 
-        halves = found.Count == 0 ? null : found;
+        foreach (SectorCell half in halves)
+            region = region.WithPart(half.Position, half.Part);
+
         return true;
     }
 

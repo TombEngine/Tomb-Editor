@@ -16,7 +16,7 @@ public sealed record PortalEffectItem(PortalEffectType Effect, string DisplayNam
 
 /// <summary>
 /// The portal window of Tomb Engine levels: the effect of a portal and what its mirror reflects. OK with a change is one undo step, the step that the Toggle opacity
-/// commands and <c>objects.edit</c> make; OK without a change and Cancel make none.
+/// commands make; OK without a change and Cancel make none.
 /// </summary>
 public partial class PortalWindowViewModel : DialogViewModel
 {

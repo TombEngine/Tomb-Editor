@@ -8,12 +8,11 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// Tells that the core of a command group refused to run in the current state: a feature that the game version of the level does not have, a selection that cannot take the change, a room that is
-/// locked. It carries the message that the user saw as a toast before the core existed, and the kind of that toast.
+/// locked. It carries the message for the user and the kind of its toast.
 /// </summary>
 /// <remarks>
 /// A core is an Action and shows nothing, so it throws this instead of sending the message. The interactive wrapper of the command catches it with <see cref="ReportOn"/> and shows the message with
-/// <see cref="INotificationService"/>, so the toast of the old command is the same text of the same kind. Run through the host by an agent, the exception ends the run as unavailable, with the message
-/// as the reason. A wrapper that calls a core without <see cref="ReportOn"/> lets the exception escape its Interactive command: the run ends as failed and the failure reporter shows an error box.
+/// <see cref="INotificationService"/>. A wrapper that calls a core without <see cref="ReportOn"/> lets the exception escape its Interactive command: the run ends as failed and the failure reporter shows an error box.
 /// </remarks>
 public sealed class CommandRefusedException : Exception
 {

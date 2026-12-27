@@ -58,7 +58,7 @@ public sealed record RoomRules
     public required int MaxFlipGroupInRoomPanel { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the room options panel offers the flags for the sky and for a room that is outside. Only the panel asks: the commands set both flags in every engine.
+    /// Gets a value indicating whether the room options panel offers the flags for the sky and for a room that is outside.
     /// </summary>
     public required bool HasSkyAndOutsideInRoomPanel { get; init; }
 

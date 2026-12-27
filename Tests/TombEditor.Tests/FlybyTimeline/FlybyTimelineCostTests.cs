@@ -3,7 +3,6 @@ using TestSupport;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.FlybyCameras;
-using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Viewport;
 using TombLib;
@@ -89,9 +88,6 @@ public sealed class FlybyTimelineCostTests
         { }
 
         public void MoveCameraToSector(VectorInt2 sector)
-        { }
-
-        public void FocusCamera(ViewFocus focus)
         { }
 
         public void ToggleFlyMode(bool flying)
