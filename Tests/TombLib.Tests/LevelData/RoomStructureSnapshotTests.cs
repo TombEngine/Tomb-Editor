@@ -72,10 +72,15 @@ public class RoomStructureSnapshotTests
             "Sector.FloorPortal: Reference",
             "Sector.ForceFloorSolid: Value",
             "Sector.GhostBlock: Reference",
+            "Sector.Looks: Reference",
             "Sector.Triggers: List",
             "Sector.Type: Value",
-            "Sector.WallPortal: Reference",
-            "Sector._faceTextures: Dictionary"
+            "Sector.WallPortal: Reference"
+        ]);
+
+        AssertFields(typeof(SectorLooks),
+        [
+            "SectorLooks._faceTextures: Dictionary"
         ]);
 
         AssertFields(typeof(SectorSplit),

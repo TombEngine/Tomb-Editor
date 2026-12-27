@@ -208,7 +208,7 @@ public sealed class RoomMerge
         foreach (SectorFace face in old.GetFaceTextures().Keys.Union(copy.GetFaceTextures().Keys))
         {
             if (face.GetDirection() is Direction.NegativeX or Direction.PositiveX or Direction.NegativeZ or Direction.PositiveZ)
-                copy.SetFaceTexture(face, old.GetFaceTexture(face));
+                copy.Looks.CopyFace(face, old.Looks);
         }
 
         // The floor and the ceiling move whole, so a detached step half keeps its place.
@@ -238,7 +238,7 @@ public sealed class RoomMerge
         for (SectorFace face = 0; face < SectorFace.Count; ++face)
         {
             if (face.GetDirection() == side)
-                wall.SetFaceTexture(face, sourceWall.GetFaceTexture(face));
+                wall.Looks.CopyFace(face, sourceWall.Looks);
         }
 
         if (!wall.IsAnyWall)

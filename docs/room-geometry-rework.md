@@ -106,18 +106,20 @@ public sealed class Sector
     // Content: copied, turned, saved, undone
     Type, Flags, ForceFloorSolid
     SectorSurface Floor, Ceiling;
-    ExtraFloorSplits, ExtraCeilingSplits;     // SectorSplit becomes a struct, so it cannot be shared by accident
-    SectorLooks Looks;                        // new: owns the textures and how they are turned, mirrored and copied
+    ExtraFloorSplits, ExtraCeilingSplits;     // every copy of a sector copies the splits too
+    SectorLooks Looks;                        // owns the textures and how they are turned, mirrored and copied
 
     // Links: belong to the place and are never copied
     Triggers, FloorPortal, WallPortal, CeilingPortal, GhostBlock
 }
 ```
 
-- `Clone` and `ReplaceGeometry` use one private method that copies the content.
+- `Clone` and `ReplaceGeometry` use one private method that copies the shape, with splits of their own. The textures have two ways, because the order (trap 1) differs: a copy has the order of its source
+  (`SectorLooks.CopyFrom`), and a sector that takes over the geometry of another one keeps the places of the faces that had a texture, and leaves out the textures that its level does not have
+  (`SectorLooks.TakeOver`). When rooms are merged, single faces are copied (`SectorLooks.CopyFace`).
 - **One test lists every field of the sector and says for each: copied, turned, saved, on the clipboard, undone.** A new field makes it fail until somebody has decided. The undo of room structures has such
   a test already (`SectorFieldsAreAllAccountedFor`).
-- "All textures of a room" becomes one function.
+- "All textures of a room" becomes one function (open; the readers go over the sectors in two orders, and for the export the order counts).
 
 **`SectorLooks` is the owner of everything that a face shows.** The rework puts only the textures in it. Decals, divisions, sculpted points and paint come in later as further fields, and share the copying, turning, mirroring and
 comparing that the class has by then. `Sector` itself does not grow any more. (Not `SectorTextures`: a class of the renderer has that name.)
@@ -186,7 +188,7 @@ The plan calls them R0 to R6.
 | 2 | Take light and picking out of `RoomGeometry`, only moving code (done: `RoomLight`, which asks `VertexLighting` and `LightObstruction`, and `RoomPicker`) | tidy | small |
 | 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end (done: `RoomFaceBuilder` fills the `RoomFaces` of the room) | **features** | large |
 | 4 | The default texture as a step of its own (done: `DefaultTextures`, which `Room.Rebuild` calls after the faces are built) | **features** | small |
-| 5 | `SectorLooks` with the textures, one way to copy a sector | **features** | medium |
+| 5 | `SectorLooks` with the textures, one way to copy a sector (done: `Sector.Looks`; section 4.3 names the ways to copy) | **features** | medium |
 | 6 | Take the parts of section 4.4 out of `Room` | tidy | medium |
 
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.

@@ -39,7 +39,7 @@ public class CrossingStepFacesTests
         Level loaded = SaveAndLoad(room.Level);
         Sector sector = loaded.Rooms[0]!.Sectors[s_step.X, s_step.Y];
 
-        CollectionAssert.AreEquivalent(new[] { SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS_Reverse }, sector.GetFaceTextures().Keys);
+        CollectionAssert.AreEquivalent(new[] { SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS_Reverse }, sector.GetFaceTextures().Keys.ToArray());
         Assert.AreEqual(TextureArea.Invisible, sector.GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse));
         Assert.IsTrue(sector.Floor.HalvesCross && sector.Ceiling.HalvesCross);
         Assert.IsFalse(loaded.Settings.HasUnknownData);

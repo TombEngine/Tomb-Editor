@@ -37,7 +37,9 @@ namespace TombLib.LevelData
         public bool ForceFloorSolid { get; set; } // If this is set to true, portals are overwritten for this sector.
         public List<SectorSplit> ExtraFloorSplits { get; } = new();
         public List<SectorSplit> ExtraCeilingSplits { get; } = new();
-        private Dictionary<SectorFace, TextureArea> _faceTextures { get; } = new();
+
+        /// <summary>Gets what the faces of the sector show: their textures, and how these are copied, turned and mirrored.</summary>
+        public SectorLooks Looks { get; } = new();
 
         public SectorSurface Floor;
         public SectorSurface Ceiling;
@@ -60,23 +62,10 @@ namespace TombLib.LevelData
 
         public Sector Clone()
         {
-            var result = new Sector
-            {
-                Type = Type,
-                Flags = Flags,
-                ForceFloorSolid = ForceFloorSolid,
-                Floor = Floor,
-                Ceiling = Ceiling
-            };
+            var result = new Sector();
 
-            foreach (KeyValuePair<SectorFace, TextureArea> entry in _faceTextures)
-                result._faceTextures[entry.Key] = entry.Value;
-
-            foreach (SectorSplit split in ExtraFloorSplits)
-                result.ExtraFloorSplits.Add((SectorSplit)split.Clone());
-
-            foreach (SectorSplit split in ExtraCeilingSplits)
-                result.ExtraCeilingSplits.Add((SectorSplit)split.Clone());
+            result.CopyShapeFrom(this);
+            result.Looks.CopyFrom(Looks);
 
             return result;
         }
@@ -112,37 +101,17 @@ namespace TombLib.LevelData
             return HasGhostBlock ? surface.WithOffsets(GhostBlock.GetActingOffsets(floor)) : surface;
         }
 
+        /// <inheritdoc cref="SectorLooks.SetTexture"/>
         public bool SetFaceTexture(SectorFace face, TextureArea texture)
-        {
-            if (texture == TextureArea.None)
-            {
-                if (_faceTextures.ContainsKey(face))
-                    _faceTextures.Remove(face);
+            => Looks.SetTexture(face, texture);
 
-                return true;
-            }
-
-            if (texture.TextureIsDegenerate)
-                texture = TextureArea.Invisible;
-
-            if (!_faceTextures.ContainsKey(face) || _faceTextures[face] != texture)
-            {
-                _faceTextures[face] = texture;
-                return true;
-            }
-            else
-                return false;
-        }
-
+        /// <inheritdoc cref="SectorLooks.GetTexture"/>
         public TextureArea GetFaceTexture(SectorFace face)
-        {
-            return _faceTextures.GetValueOrDefault(face);
-        }
+            => Looks.GetTexture(face);
 
-        public Dictionary<SectorFace, TextureArea> GetFaceTextures()
-        {
-            return _faceTextures;
-        }
+        /// <inheritdoc cref="SectorLooks.Textures"/>
+        public IReadOnlyDictionary<SectorFace, TextureArea> GetFaceTextures()
+            => Looks.Textures;
 
         public IEnumerable<SectorVerticalPart> GetVerticals()
         {
@@ -169,28 +138,42 @@ namespace TombLib.LevelData
             }
         }
 
+        /// <summary>
+        /// Takes over the shape and the looks of another sector. The sector keeps its portals, triggers and ghost block, a border wall stays one, and a face keeps its texture where the level does
+        /// not have the new one (<see cref="SectorLooks.TakeOver"/>).
+        /// </summary>
+        /// <param name="level">The level of this sector.</param>
+        /// <param name="replacement">The other sector, which can be of another level.</param>
         public void ReplaceGeometry(Level level, Sector replacement)
         {
-            if (Type != SectorType.BorderWall) Type = replacement.Type;
+            bool isBorderWall = Type == SectorType.BorderWall;
 
-            Flags = replacement.Flags;
-            ForceFloorSolid = replacement.ForceFloorSolid;
+            CopyShapeFrom(replacement);
+            Looks.TakeOver(replacement.Looks, level.Settings.Textures);
 
-            foreach (SectorFace face in replacement.GetFaceTextures().Keys.Union(_faceTextures.Keys))
-            {
-                var texture = replacement.GetFaceTexture(face);
-                if (texture.TextureIsInvisible || level.Settings.Textures.Contains(texture.Texture))
-                    SetFaceTexture(face, texture);
-            }
+            if (isBorderWall)
+                Type = SectorType.BorderWall;
+        }
 
-            Floor = replacement.Floor;
-            Ceiling = replacement.Ceiling;
+        // Copies everything that HasSameShape compares. The splits are copies too, so a change of one sector does not reach the other.
+        private void CopyShapeFrom(Sector source)
+        {
+            Type = source.Type;
+            Flags = source.Flags;
+            ForceFloorSolid = source.ForceFloorSolid;
+            Floor = source.Floor;
+            Ceiling = source.Ceiling;
 
-            ExtraFloorSplits.Clear();
-            ExtraFloorSplits.AddRange(replacement.ExtraFloorSplits);
+            CopySplits(source.ExtraFloorSplits, ExtraFloorSplits);
+            CopySplits(source.ExtraCeilingSplits, ExtraCeilingSplits);
+        }
 
-            ExtraCeilingSplits.Clear();
-            ExtraCeilingSplits.AddRange(replacement.ExtraCeilingSplits);
+        private static void CopySplits(List<SectorSplit> source, List<SectorSplit> target)
+        {
+            target.Clear();
+
+            foreach (SectorSplit split in source)
+                target.Add((SectorSplit)split.Clone());
         }
 
         /// <summary>
@@ -198,9 +181,7 @@ namespace TombLib.LevelData
         /// </summary>
         public bool HasSameGeometry(Sector other)
         {
-            return HasSameShape(other) &&
-                _faceTextures.Count == other._faceTextures.Count &&
-                _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value);
+            return HasSameShape(other) && Looks.IsSameAs(other.Looks);
         }
 
         /// <summary>
@@ -317,28 +298,6 @@ namespace TombLib.LevelData
                 return false;
         }
 
-        private void MirrorWallTexture(SectorFace oldFace, Func<SectorFace, FaceShape>? oldFaceIsTriangle)
-        {
-            if (!_faceTextures.TryGetValue(oldFace, out TextureArea area))
-                return;
-
-            if (oldFaceIsTriangle is null)
-                throw new ArgumentNullException(nameof(oldFaceIsTriangle), "Mirroring a sector with wall textures needs the old shapes of its faces.");
-
-            switch (oldFaceIsTriangle(oldFace))
-            {
-                case FaceShape.Triangle:
-                    Swap.Do(ref area.TexCoord0, ref area.TexCoord1);
-                    break;
-                case FaceShape.Quad:
-                    Swap.Do(ref area.TexCoord0, ref area.TexCoord3);
-                    Swap.Do(ref area.TexCoord1, ref area.TexCoord2);
-                    break;
-            }
-
-            _faceTextures[oldFace] = area;
-        }
-
         // Rotates and mirrors a sector according to a given transformation. The transformation can be combination of rotations and mirrors
         // but all possible transformation essentially are boiled down to a mirror on the x axis and a rotation afterwards.
         // Thus all that needs to be handled is mirroring on x and a single counterclockwise rotation (perhaps multiple times in a row).
@@ -401,152 +360,13 @@ namespace TombLib.LevelData
 
             // Rotate applied textures
             if (onlyFloor != false)
-            {
-                // Fix lower wall textures
-                if (transformation.MirrorX)
-                {
-                    var faces = _faceTextures.Where(pair => pair.Key.IsFloorWall()).Select(pair => pair.Key).ToList();
+                Looks.TransformSurface(transformation, isFloor: true, ExtraFloorSplits.Count, oldFloorCut, Floor.DiagonalSplit != DiagonalSplit.None, oldFaceIsTriangle);
 
-                    for (int i = 0; i < faces.Count; i++)
-                        MirrorWallTexture(faces[i], oldFaceIsTriangle);
-                }
-
-                transformation.TransformValueQuad(_faceTextures, SectorFace.Wall_PositiveX_QA, SectorFace.Wall_PositiveZ_QA, SectorFace.Wall_NegativeX_QA, SectorFace.Wall_NegativeZ_QA);
-
-                for (int i = 0; i < ExtraFloorSplits.Count; i++)
-                {
-                    transformation.TransformValueQuad(_faceTextures,
-                        SectorFaceExtensions.GetExtraFloorSplitFace(Direction.PositiveX, i),
-                        SectorFaceExtensions.GetExtraFloorSplitFace(Direction.PositiveZ, i),
-                        SectorFaceExtensions.GetExtraFloorSplitFace(Direction.NegativeX, i),
-                        SectorFaceExtensions.GetExtraFloorSplitFace(Direction.NegativeZ, i));
-                }
-
-                // Fix floor textures
-                if (oldFloorCut is not bool isFloorCutAlongXEqualsZ)
-                {
-                    if (_faceTextures.ContainsKey(SectorFace.Floor))
-                        _faceTextures[SectorFace.Floor] = _faceTextures[SectorFace.Floor].Transform(transformation * new RectTransformation { QuadrantRotation = 2 });
-                }
-                else
-                {
-                    // Mirror
-                    if (transformation.MirrorX)
-                    {
-                        _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
-
-                        if (_faceTextures.ContainsKey(SectorFace.Floor))
-                        {
-                            TextureArea floor = _faceTextures[SectorFace.Floor];
-                            Swap.Do(ref floor.TexCoord0, ref floor.TexCoord2);
-                            _faceTextures[SectorFace.Floor] = floor;
-                        }
-
-                        if (_faceTextures.ContainsKey(SectorFace.Floor_Triangle2))
-                        {
-                            TextureArea floorTriangle2 = _faceTextures[SectorFace.Floor_Triangle2];
-                            Swap.Do(ref floorTriangle2.TexCoord0, ref floorTriangle2.TexCoord2);
-                            _faceTextures[SectorFace.Floor_Triangle2] = floorTriangle2;
-                        }
-
-                        if (Floor.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
-                            _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
-
-                        isFloorCutAlongXEqualsZ = !isFloorCutAlongXEqualsZ;
-                    }
-
-                    // Rotation
-                    for (int i = 0; i < transformation.QuadrantRotation; ++i)
-                    {
-                        if (!isFloorCutAlongXEqualsZ)
-                            _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
-                        if (Floor.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
-                            _faceTextures.TrySwap(SectorFace.Floor, SectorFace.Floor_Triangle2);
-
-                        isFloorCutAlongXEqualsZ = !isFloorCutAlongXEqualsZ;
-                    }
-                }
-            }
             if (onlyFloor != true)
-            {
-                // Fix upper wall textures
-                if (transformation.MirrorX)
-                {
-                    var faces = _faceTextures.Where(pair => pair.Key.IsCeilingWall()).Select(pair => pair.Key).ToList();
+                Looks.TransformSurface(transformation, isFloor: false, ExtraCeilingSplits.Count, oldCeilingCut, Ceiling.DiagonalSplit != DiagonalSplit.None, oldFaceIsTriangle);
 
-                    for (int i = 0; i < faces.Count; i++)
-                        MirrorWallTexture(faces[i], oldFaceIsTriangle);
-                }
-
-                transformation.TransformValueQuad(_faceTextures, SectorFace.Wall_PositiveX_WS, SectorFace.Wall_PositiveZ_WS, SectorFace.Wall_NegativeX_WS, SectorFace.Wall_NegativeZ_WS);
-
-                for (int i = 0; i < ExtraCeilingSplits.Count; i++)
-                {
-                    transformation.TransformValueQuad(_faceTextures,
-                        SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.PositiveX, i),
-                        SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.PositiveZ, i),
-                        SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.NegativeX, i),
-                        SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.NegativeZ, i));
-                }
-
-                // Fix ceiling textures
-                if (oldCeilingCut is not bool isCeilingCutAlongXEqualsZ)
-                {
-                    if (_faceTextures.ContainsKey(SectorFace.Ceiling))
-                        _faceTextures[SectorFace.Ceiling] = _faceTextures[SectorFace.Ceiling].Transform(transformation * new RectTransformation { QuadrantRotation = 2 });
-                }
-                else
-                {
-                    // Mirror
-                    if (transformation.MirrorX)
-                    {
-                        _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
-
-                        if (_faceTextures.ContainsKey(SectorFace.Ceiling))
-                        {
-                            TextureArea ceiling = _faceTextures[SectorFace.Ceiling];
-                            Swap.Do(ref ceiling.TexCoord0, ref ceiling.TexCoord2);
-                            _faceTextures[SectorFace.Ceiling] = ceiling;
-                        }
-
-                        if (_faceTextures.ContainsKey(SectorFace.Ceiling_Triangle2))
-                        {
-                            TextureArea ceilingTriangle2 = _faceTextures[SectorFace.Ceiling_Triangle2];
-                            Swap.Do(ref ceilingTriangle2.TexCoord0, ref ceilingTriangle2.TexCoord2);
-                            _faceTextures[SectorFace.Ceiling_Triangle2] = ceilingTriangle2;
-                        }
-
-                        if (Ceiling.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
-                            _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
-
-                        isCeilingCutAlongXEqualsZ = !isCeilingCutAlongXEqualsZ;
-                    }
-
-                    // Rotation
-                    for (int i = 0; i < transformation.QuadrantRotation; ++i)
-                    {
-                        if (!isCeilingCutAlongXEqualsZ)
-                            _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
-                        if (Ceiling.DiagonalSplit != DiagonalSplit.None) // REMOVE this when we have better diaognal steps.
-                            _faceTextures.TrySwap(SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
-
-                        isCeilingCutAlongXEqualsZ = !isCeilingCutAlongXEqualsZ;
-                    }
-                }
-            }
             if (onlyFloor == null)
-            {
-                if (transformation.MirrorX)
-                {
-                    MirrorWallTexture(SectorFace.Wall_PositiveX_Middle, oldFaceIsTriangle);
-                    MirrorWallTexture(SectorFace.Wall_PositiveZ_Middle, oldFaceIsTriangle);
-                    MirrorWallTexture(SectorFace.Wall_NegativeX_Middle, oldFaceIsTriangle);
-                    MirrorWallTexture(SectorFace.Wall_NegativeZ_Middle, oldFaceIsTriangle);
-                    MirrorWallTexture(SectorFace.Wall_Diagonal_Middle, oldFaceIsTriangle);
-                }
-
-                transformation.TransformValueQuad(_faceTextures, SectorFace.Wall_PositiveX_Middle, SectorFace.Wall_PositiveZ_Middle, SectorFace.Wall_NegativeX_Middle, SectorFace.Wall_NegativeZ_Middle);
-            }
+                Looks.TransformMiddleWalls(transformation, oldFaceIsTriangle);
         }
 
         /// <summary>

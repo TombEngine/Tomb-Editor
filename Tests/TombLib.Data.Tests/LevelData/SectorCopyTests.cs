@@ -104,22 +104,28 @@ public sealed class SectorCopyTests
         Sector source = CreateSector(level, s_someFaces);
         source.ExtraFloorSplits.Add(new SectorSplit(-256));
         source.ExtraCeilingSplits.Add(new SectorSplit(8192));
-        Sector before = source.Clone();
+        string before = Describe(source);
         Sector copy = source.Clone();
+        Sector target = CreateSector(level, SectorFace.Floor);
+        target.ReplaceGeometry(level, source);
 
         Change(copy);
+        Change(target);
 
-        Assert.IsTrue(source.HasSameGeometry(before));
+        Assert.AreEqual(before, Describe(source));
+
+        string Describe(Sector sector)
+            => $"{SectorText.Describe(sector)}, {SectorText.DescribeTextures(sector, level.Settings.Textures)}";
     }
 
     private static void Change(Sector sector)
     {
-        sector.ExtraFloorSplits[0].XnZp++;
-        sector.ExtraCeilingSplits[0].XnZp++;
+        sector.ExtraFloorSplits[0].XnZp += Level.FullClickHeight;
+        sector.ExtraCeilingSplits[0].XnZp += Level.FullClickHeight;
         sector.ExtraFloorSplits.Add(new SectorSplit(0));
         sector.SetFaceTexture(SectorFace.Floor, TextureArea.None);
         sector.SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
-        sector.Floor.XnZp++;
+        sector.Floor.XnZp += Level.FullClickHeight;
     }
 
     private static Level CreateLevel(string texture = "texture.png")

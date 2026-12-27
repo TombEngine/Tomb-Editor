@@ -55,7 +55,7 @@ public sealed class DefaultTexturesTests
                     bool hasSurfaces = room.Plain.Contains(new FaceId(x, z, SectorFace.Floor)) || room.Plain.Contains(new FaceId(x, z, SectorFace.Floor_Triangle2));
                     SectorFace[] expected = [.. walls.GetValueOrDefault(new VectorInt2(x, z), []), .. hasSurfaces ? s_surfaceFaces : []];
 
-                    CollectionAssert.AreEqual(expected, room.Sectors[x, z].GetFaceTextures().Keys, $"{room.Name}, sector {x}, {z}");
+                    CollectionAssert.AreEqual(expected, room.Sectors[x, z].GetFaceTextures().Keys.ToArray(), $"{room.Name}, sector {x}, {z}");
                 }
             }
 
@@ -110,8 +110,8 @@ public sealed class DefaultTexturesTests
         lower.Rebuild(relight: false);
         upper.Rebuild(relight: false);
 
-        CollectionAssert.AreEqual(new[] { SectorFace.Floor, SectorFace.Floor_Triangle2 }, lower.Sectors[2, 2].GetFaceTextures().Keys);
-        CollectionAssert.AreEqual(new[] { SectorFace.Ceiling, SectorFace.Ceiling_Triangle2 }, upper.Sectors[2, 2].GetFaceTextures().Keys);
+        CollectionAssert.AreEqual(new[] { SectorFace.Floor, SectorFace.Floor_Triangle2 }, lower.Sectors[2, 2].GetFaceTextures().Keys.ToArray());
+        CollectionAssert.AreEqual(new[] { SectorFace.Ceiling, SectorFace.Ceiling_Triangle2 }, upper.Sectors[2, 2].GetFaceTextures().Keys.ToArray());
     }
 
     private static IEnumerable<Room> CreateRooms(TextureArea defaultTexture)

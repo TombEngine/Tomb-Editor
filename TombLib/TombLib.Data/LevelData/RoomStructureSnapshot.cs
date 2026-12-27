@@ -213,6 +213,7 @@ public sealed class RoomStructureSnapshot
         foreach (var sector in room.Sectors)
         {
             add(sector);
+            add(sector.Looks);
 
             foreach (var split in sector.ExtraFloorSplits)
                 add(split);

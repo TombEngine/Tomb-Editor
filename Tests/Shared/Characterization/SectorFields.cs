@@ -80,10 +80,13 @@ public static class SectorFields
     {
         var values = new List<(string Name, string Value)>();
 
-        foreach (FieldInfo field in FieldsOf(typeof(Sector)))
+        // The fields of the looks stand among those of the sector, as if they were its own.
+        IEnumerable<FieldInfo> fields = FieldsOf(typeof(Sector)).Where(static field => field.FieldType != typeof(SectorLooks)).Concat(FieldsOf(typeof(SectorLooks)));
+
+        foreach (FieldInfo field in fields.OrderBy(NameOf, StringComparer.Ordinal))
         {
             string name = NameOf(field);
-            object? value = field.GetValue(sector);
+            object? value = field.GetValue(field.DeclaringType == typeof(SectorLooks) ? sector.Looks : sector);
 
             switch (value)
             {
