@@ -119,7 +119,7 @@ public sealed class ExtensionsViewModelTests
         ExtensionsViewModel page = rig.CreatePage();
 
         Assert.AreEqual(string.Empty, page.Items[0].LinksNote);
-        Assert.AreEqual("This extension can also work with Exporter 1.0. Exporter also works with this extension and has to start after it, so this extension runs without Exporter.", page.Items[1].LinksNote);
+        Assert.AreEqual("This extension can also work with Exporter 1.0. Exporter uses this extension, itself or through others, and has to start after it, so this extension runs without Exporter.", page.Items[1].LinksNote);
         Assert.IsTrue(page.Items.All(static item => item.WillStart && !item.IsOpen));
     }
 
@@ -129,7 +129,7 @@ public sealed class ExtensionsViewModelTests
     [DataRow("\"Test.Exporter\", \"version\": \"0.9\"", "This extension needs Exporter 0.9. The installed version 1.2 is too new. Ask the author of this extension for a new version.")]
     [DataRow("\"Test.Broken\", \"version\": \"1.2\"", "This extension needs Broken 1.2. Broken cannot start itself.")]
     [DataRow("\"Test.Partner\", \"version\": \"1.2\"", "These extensions need each other, so none of them can start: Formats, Partner")]
-    [DataRow("\"Test.Exporter\", \"version\": \"1.2\" }, { \"id\": \"Test.Second\", \"version\": \"1.2\"", "This extension needs Second 1.2. Second and Exporter each share a file with the name Shared.dll, and only one of the two can be loaded. Ask one of their authors for another name.")]
+    [DataRow("\"Test.Exporter\", \"version\": \"1.2\" }, { \"id\": \"Test.Second\", \"version\": \"1.2\"", "This extension needs Second 1.2. Second and Exporter each share a file with the name Shared.dll, and this extension can load only one of the two. Ask one of their authors for another name.")]
     public void EachReasonThatKeepsAnExtensionFromUsingAnother_IsSaid(string use, string problem)
     {
         using var rig = new Rig();
