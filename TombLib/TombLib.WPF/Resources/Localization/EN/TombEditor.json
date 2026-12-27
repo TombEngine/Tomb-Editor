@@ -623,7 +623,8 @@
         "MoveDownTooltip": "Move selected button down",
         "Defaults": "Defaults",
         "Apply": "Apply",
-        "Separator": "[ Separator ]"
+        "Separator": "[ Separator ]",
+        "NotRunning": "{0} (not running)"
     },
 
     "Search": {
