@@ -31,7 +31,7 @@ public class UntexturedCheckTests
         Assert.IsTrue(findings.Length > 0, "The raised floor has new sides.");
         Assert.IsTrue(findings.All(finding => finding.Room == room.Room && finding.Severity == LevelFindingSeverity.Warning && finding.Suggestion is not null));
 
-        SectorFaceIdentity[] untextured = [.. room.Room.RoomGeometry.VertexRangeLookup.Keys
+        SectorFaceIdentity[] untextured = [.. room.Room.Drawn.SectorFaces()
             .Where(face => room.Room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face).Texture is null)];
 
         CollectionAssert.AreEquivalent(untextured.Select(static face => (VectorInt2?)face.Position).Distinct().ToArray(), findings.Select(static finding => finding.Sector).ToArray());
@@ -52,7 +52,7 @@ public class UntexturedCheckTests
         room.Room.Sectors[1, 1].SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
 
         // The room is flat, so this sector has no wall that a texture could be on, and the texture stays behind when a step is taken away.
-        Assert.IsFalse(room.Room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(2, 2, SectorFace.Wall_PositiveX_QA)));
+        Assert.IsFalse(room.Room.Drawn.Contains(new FaceId(2, 2, SectorFace.Wall_PositiveX_QA)));
         room.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Wall_PositiveX_QA, FaceTextures.Tile);
 
         Assert.AreEqual(0, new UntexturedCheck().Run(level).Count());
@@ -74,7 +74,7 @@ public class UntexturedCheckTests
 
         Assert.AreSame(room.Room, finding.Room);
         Assert.IsNull(finding.Sector);
-        StringAssert.Contains(finding.Message, room.Room.RoomGeometry.VertexRangeLookup.Count + " faces");
+        StringAssert.Contains(finding.Message, room.Room.Drawn.Faces.Count + " faces");
 
         room.Room.Properties.Hidden = true;
 
@@ -159,7 +159,7 @@ public class UntexturedCheckTests
         TextureArea chosen = FaceTextures.Tile;
         chosen.Texture = new LevelTexture { Path = @"$(LevelDirectory)\Textures\default.png" };
 
-        foreach (SectorFaceIdentity face in room.Room.RoomGeometry.VertexRangeLookup.Keys)
+        foreach (SectorFaceIdentity face in room.Room.Drawn.SectorFaces())
             room.Room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, chosen);
 
         Assert.AreEqual(0, new UntexturedCheck().Run(level).Count(), "Somebody chose it.");
@@ -180,7 +180,7 @@ public class UntexturedCheckTests
         TextureArea wood = stone;
         wood.TexCoord1 = new Vector2(32, 0);
 
-        foreach (SectorFaceIdentity face in first.Room.RoomGeometry.VertexRangeLookup.Keys)
+        foreach (SectorFaceIdentity face in first.Room.Drawn.SectorFaces())
             first.Room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, wood);
 
         first.Floor(new RectangleInt2(2, 2, 2, 2), 512);
@@ -195,8 +195,8 @@ public class UntexturedCheckTests
 
     private static void CheckSide(Level level, Room room, Room other, VectorInt2 sector, VectorInt2 otherSector, SectorFace face, SectorFace otherFace)
     {
-        Assert.IsTrue(room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(sector.X, sector.Y, face)), $"{room} draws {face}.");
-        Assert.IsTrue(other.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(otherSector.X, otherSector.Y, otherFace)), $"{other} draws {otherFace}.");
+        Assert.IsTrue(room.Drawn.Contains(new FaceId(sector.X, sector.Y, face)), $"{room} draws {face}.");
+        Assert.IsTrue(other.Drawn.Contains(new FaceId(otherSector.X, otherSector.Y, otherFace)), $"{other} draws {otherFace}.");
 
         TextureArea before = room.Sectors[sector.X, sector.Y].GetFaceTexture(face);
         room.Sectors[sector.X, sector.Y].SetFaceTexture(face, TextureArea.None);

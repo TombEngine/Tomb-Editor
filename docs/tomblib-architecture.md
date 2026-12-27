@@ -458,7 +458,7 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
   The geometry is float arithmetic and square roots only; the relight of a spot or sun light also calls `Math.Cos`
   and `Math.Sin` (C runtime), so the colors of a room with such a light are the part to confirm on Windows. The dump
   writes negative zero as zero: its sign follows the order of the operations, not the geometry.
-- `RoomGeometry.Build(room, useLegacyCode: true)` throws `ArgumentOutOfRangeException` for a sector without an extra
+- `RoomFaceBuilder.Build(room, useLegacyCode: true)` throws `ArgumentOutOfRangeException` for a sector without an extra
   floor split (`LegacyWallGeometry` reads `ExtraFloorSplits[0]`). Only the PRJ import calls it, and a PRJ sector always
   has one; the G3 legacy golden gives every sector the splits a PRJ import would.
 - G7 found no nondeterminism, but what the decoders read differs. `ImageC.FromStream` throws `NotImplementedException`

@@ -312,7 +312,7 @@ The numbers are the points of the seventh Windows run, unless another run is nam
   `LevelAutoSave.cs` lies at the root of the project.
 - Nothing checks in Debug that the state services are called on the UI thread.
 - `PaletteViewModel` keeps the colors of the last texture palette and nobody reads them; `PaletteGridFeed` has the copy that is used.
-- `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
+- `RoomFaceBuilder.Build` with `useLegacyCode: true` throws for a sector without an extra floor split. Only the PRJ import calls
   it, whose sectors always have one.
 - **Follow-ups of the command palette:** the one-time changes of key bindings exist twice (`TombEditor/Commands/KeyBindingMigrations.cs` and
   `TombIDE/TombIDE/Hosting/KeyBindingMigrations.cs`; the shared part belongs in `TombLib.Workbench/Keys/SharedKeyBindingOverrideStore.cs`), and their

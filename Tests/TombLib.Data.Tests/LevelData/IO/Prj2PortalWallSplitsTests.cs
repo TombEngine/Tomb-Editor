@@ -129,7 +129,7 @@ public class Prj2PortalWallSplitsTests
     }
 
     private static SectorFace[] Faces(Room room, int z)
-        => [.. room.RoomGeometry.VertexRangeLookup.Keys.Where(key => key.Position.X == WallX && key.Position.Y == z).Select(key => key.Face).Order()];
+        => [.. room.Drawn.SectorFaces().Where(key => key.Position.X == WallX && key.Position.Y == z).Select(key => key.Face).Order()];
 
     private static string Describe(Room room, int z)
     {

@@ -84,16 +84,16 @@ public sealed class SectorPasteTests
         RectangleInt2 area = SectorPaste.GetArea(room, target, new VectorInt2(1, 1)) ?? throw new AssertFailedException("The sector is inside the room.");
         room.Rebuild(relight: false);
         neighbor.Rebuild(relight: false);
-        Vector3[] before = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] before = [.. neighbor.Drawn.Positions];
 
         SectorPaste.Apply(level, room, area, null, CreateRaisedSectors(1, 1));
         room.SmartBuildGeometry(area, relight: false);
 
-        Vector3[] after = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] after = [.. neighbor.Drawn.Positions];
         neighbor.Rebuild(relight: false);
 
         CollectionAssert.AreNotEqual(before, after, "The raised sector changes the room behind the portal.");
-        CollectionAssert.AreEqual(neighbor.RoomGeometry.VertexPositions.ToArray(), after, "The room behind the portal is up to date.");
+        CollectionAssert.AreEqual(neighbor.Drawn.Positions.ToArray(), after, "The room behind the portal is up to date.");
         CollectionAssert.AreEqual(new[] { neighbor }, SectorPaste.GetNeighborsTouched(room, area).ToArray());
     }
 

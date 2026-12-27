@@ -194,7 +194,7 @@ public sealed class RoomTextureAnimationsTests
     private static int Paint(Room room, TextureArea texture, int turn, bool mirrored)
     {
         room.BuildGeometry();
-        SectorFaceIdentity[] faces = [.. room.RoomGeometry.VertexRangeLookup.Keys];
+        SectorFaceIdentity[] faces = [.. room.Drawn.SectorFaces()];
 
         foreach (SectorFaceIdentity face in faces)
         {

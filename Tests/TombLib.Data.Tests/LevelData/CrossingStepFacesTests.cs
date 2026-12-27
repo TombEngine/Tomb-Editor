@@ -112,17 +112,16 @@ public class CrossingStepFacesTests
     // The textured corners in the room.
     private static List<(Vector3 Corner, Vector2 Texture)> Corners(Room room)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var corners = new List<(Vector3 Corner, Vector2 Texture)>();
 
-        for (int i = 0; i < geometry.VertexPositions.Count; i++)
+        foreach (RoomFace face in faces.Faces)
         {
-            TextureArea texture = geometry.TriangleTextureAreas[i / 3];
-
-            if (texture.Texture is null)
+            if (faces.TextureOf(face).Texture is null)
                 continue;
 
-            corners.Add((geometry.VertexPositions[i], (i % 3) switch { 0 => texture.TexCoord0, 1 => texture.TexCoord1, _ => texture.TexCoord2 }));
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i++)
+                corners.Add((faces.Positions[i], faces.TextureCoordinates[i]));
         }
 
         return corners;

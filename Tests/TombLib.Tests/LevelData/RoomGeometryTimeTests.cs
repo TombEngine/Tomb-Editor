@@ -32,12 +32,12 @@ public class RoomGeometryTimeTests
             Assert.Inconclusive("The times are measured only when TOMBEDITOR_TIMES is 1.");
 
         Room room = CreateRoom();
-        RoomGeometry geometry = room.RoomGeometry;
-        var colors = new Vector3[geometry.VertexPositions.Count];
+        RoomFaces faces = room.Drawn;
+        var colors = new Vector3[faces.Positions.Count];
         Ray[] rays = [.. Rays()];
         int hits = 0;
 
-        TestContext.WriteLine($"{geometry.VertexRangeLookup.Count} faces, {geometry.VertexPositions.Count} vertices, {room.Objects.OfType<LightInstance>().Count()} lights");
+        TestContext.WriteLine($"{faces.Faces.Count} faces, {faces.Positions.Count} vertices, {room.Objects.OfType<LightInstance>().Count()} lights");
         Measure("Build", () => room.BuildGeometry());
 
         // A relight with many samples calculates only what changed since the last one, so the light of every vertex is measured apart from it.

@@ -184,7 +184,7 @@ The plan calls them R0 to R6.
 | 0 | More stored results first: the whole face list of a room that has everything (order, corners, textures, light), compiled levels for a classic engine and TombEngine, timings, the field test of section 4.3 (done) | safety | medium |
 | 1 | One method for the walls of all directions (done: `RoomExtensionMethods.GetWallData`) | tidy | small |
 | 2 | Take light and picking out of `RoomGeometry`, only moving code (done: `RoomLight`, which asks `VertexLighting` and `LightObstruction`, and `RoomPicker`) | tidy | small |
-| 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end | **features** | large |
+| 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end (done: `RoomFaceBuilder` fills the `RoomFaces` of the room) | **features** | large |
 | 4 | The default texture as a step of its own | **features** | small |
 | 5 | `SectorLooks` with the textures, one way to copy a sector | **features** | medium |
 | 6 | Take the parts of section 4.4 out of `Room` | tidy | medium |

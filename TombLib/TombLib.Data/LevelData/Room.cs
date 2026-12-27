@@ -135,12 +135,10 @@ namespace TombLib.LevelData
         public short AlternateGroup { get; set; } = -1;
 
         // Internal data structures
-        public RoomGeometry RoomGeometry { get; } = new RoomGeometry();
-
         /// <summary>
         /// Gets the faces that the sectors give. Code about heights, portals, slopes and the 2D map reads them.
         /// </summary>
-        public RoomFaces Plain => RoomGeometry.Faces;
+        public RoomFaces Plain { get; } = new();
 
         /// <summary>
         /// Gets the faces that are seen. Code that shows, picks, textures, lights, exports, counts or compiles faces reads them. They are those of <see cref="Plain"/>.
@@ -1001,7 +999,7 @@ namespace TombLib.LevelData
 
         public void Rebuild(bool relight, bool highQualityLighting = false)
         {
-            RoomGeometry.Build(this);
+            new RoomFaceBuilder(Plain).Build(this);
             InvalidateLighting();
 
             if (relight)
@@ -1010,7 +1008,7 @@ namespace TombLib.LevelData
 
         public void BuildGeometry(bool useLegacyCode = false)
         {
-            RoomGeometry.Build(this, useLegacyCode);
+            new RoomFaceBuilder(Plain).Build(this, useLegacyCode);
             InvalidateLighting();
         }
 

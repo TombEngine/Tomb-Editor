@@ -55,7 +55,7 @@ public class SectorPasteUndoTests
         workspace.Selection.SelectRooms([room]);
         workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(target, target) });
 
-        Vector3[] before = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] before = [.. neighbor.Drawn.Positions];
         List<Room> announced = [];
         workspace.Hear(obj => announced.AddRange(obj is RoomGeometryChangedMessage change ? [change.Room] : []));
 
@@ -63,27 +63,27 @@ public class SectorPasteUndoTests
 
         Assert.AreEqual(4 * Step, room.Sectors[target.X, target.Y].Floor.Max, "The sector was pasted.");
 
-        Vector3[] pasted = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] pasted = [.. neighbor.Drawn.Positions];
         AssertIsUpToDate(neighbor, "the paste");
         CollectionAssert.AreNotEqual(before, pasted, "The paste changes the geometry of the room behind the portal.");
         CollectionAssert.Contains(announced, neighbor);
 
         workspace.Undo.Undo();
-        CollectionAssert.AreEqual(before, neighbor.RoomGeometry.VertexPositions.ToArray(), "Undo brings the room behind the portal back.");
+        CollectionAssert.AreEqual(before, neighbor.Drawn.Positions.ToArray(), "Undo brings the room behind the portal back.");
         Assert.AreEqual(0, room.Sectors[target.X, target.Y].Floor.Max);
         Assert.IsFalse(workspace.Undo.UndoPossible, "The paste is one step.");
 
         workspace.Undo.Redo();
-        CollectionAssert.AreEqual(pasted, neighbor.RoomGeometry.VertexPositions.ToArray(), "Redo changes the room behind the portal again.");
+        CollectionAssert.AreEqual(pasted, neighbor.Drawn.Positions.ToArray(), "Redo changes the room behind the portal again.");
     }
 
     // The geometry that the room has must be the one that a rebuild gives it.
     private static void AssertIsUpToDate(Room room, string change)
     {
-        Vector3[] positions = [.. room.RoomGeometry.VertexPositions];
+        Vector3[] positions = [.. room.Drawn.Positions];
         room.Rebuild(relight: false);
 
-        CollectionAssert.AreEqual(room.RoomGeometry.VertexPositions.ToArray(), positions, $"The geometry of {room.Name} is stale after {change}.");
+        CollectionAssert.AreEqual(room.Drawn.Positions.ToArray(), positions, $"The geometry of {room.Name} is stale after {change}.");
     }
 
     private static Room AddRoom(Level level, VectorInt3 position)

@@ -169,7 +169,7 @@ share at a portal (`PortalShadeMatcher`), so the game fades from one room to the
 because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
 - `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
-  (`RoomGeometry.VertexColors`) stay as they are, or the compiler would blend twice.
+  (`RoomFaces.Colors`) stay as they are, or the compiler would blend twice.
 - A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
 - **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.

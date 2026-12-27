@@ -10,7 +10,11 @@ using TombLib.Utils;
 
 namespace TombLib.LevelData
 {
-    public class RoomGeometry
+    /// <summary>
+    /// Builds the faces of a room from its sectors: the floors, the ceilings and the walls, sector by sector. An untextured face gets the default texture of the level, which the sector then keeps.
+    /// </summary>
+    /// <param name="faces">The list that receives the faces.</param>
+    internal sealed class RoomFaceBuilder(RoomFaces faces)
     {
         // EditorUV Map:
         //                      | +Y
@@ -33,38 +37,19 @@ namespace TombLib.LevelData
         //   ################## | ##################
         //                      |
 
-        // Quads are reformed by 2 triangles.
-        public int DoubleSidedTriangleCount { get; private set; }
-
-        /// <summary>Gets the faces that the last <see cref="Build"/> has made.</summary>
-        public RoomFaces Faces { get; } = new();
-
-        public List<Vector3> VertexPositions => Faces.PositionList; // one for each vertex
-        public List<Vector2> VertexEditorUVs => Faces.EditorCoordinateList; // one for each vertex
-        public List<Vector3> VertexColors => Faces.ColorList; // one for each vertex
-
-        public List<TextureArea> TriangleTextureAreas { get; } = new List<TextureArea>(); // one for each triangle
-        public List<SectorFaceIdentity> TriangleSectorInfo { get; } = new List<SectorFaceIdentity>(); // one for each triangle
-
-        public SortedList<SectorFaceIdentity, VertexRange> VertexRangeLookup { get; } = new SortedList<SectorFaceIdentity, VertexRange>();
-
-        /// <summary>
-        /// Gets a number that changes each time <see cref="Build"/> rebuilds the geometry or <see cref="RoomFaces.SetTexture"/> changes the texture of a face,
-        /// so a cache of what was read from the geometry can tell that it is stale. Relighting changes only the vertex colors and keeps it.
-        /// </summary>
-        public int Version => Faces.Version;
-
-        // useLegacyCode is used for converting legacy .PRJ files to .PRJ2 files
+        /// <summary>Fills the list anew.</summary>
+        /// <param name="room">The room.</param>
+        /// <param name="useLegacyCode">Whether the walls get the faces that the first editors gave them, for the import of their projects.</param>
         public void Build(Room room, bool useLegacyCode = false)
         {
-            Faces.Clear();
+            faces.Clear();
 
             int xMax = room.NumXSectors - 1;
             int zMax = room.NumZSectors - 1;
             Sector[,] sectors = room.Sectors;
 
             // Build face polygons
-            for (int x = 0; x <= xMax; x++) // Outer X loop order matches VertexRangeKey sorting.
+            for (int x = 0; x <= xMax; x++) // The order of the names, in which the list sorts the faces.
             {
                 for (int z = 0; z <= zMax; z++)
                 {
@@ -93,38 +78,10 @@ namespace TombLib.LevelData
                 }
             }
 
-            Faces.Complete(room.Properties.AmbientLight);
-            ListTriangles();
+            faces.Complete(room.Properties.AmbientLight);
         }
 
         #region Build Helpers
-
-        private void ListTriangles()
-        {
-            TriangleTextureAreas.Clear();
-            TriangleSectorInfo.Clear();
-            VertexRangeLookup.Clear();
-            DoubleSidedTriangleCount = 0;
-
-            foreach (RoomFace face in Faces.Faces)
-            {
-                if (!face.Id.TryGetSector(out SectorFaceIdentity sectorFace))
-                    continue;
-
-                VertexRangeLookup.Add(sectorFace, new VertexRange(face.FirstVertex, face.VertexCount));
-
-                for (int i = 0; i < face.VertexCount; i += 3)
-                {
-                    TextureArea texture = Faces.TextureOfTriangle(face, face.FirstVertex + i);
-
-                    TriangleTextureAreas.Add(texture);
-                    TriangleSectorInfo.Add(sectorFace);
-
-                    if (texture.DoubleSided)
-                        DoubleSidedTriangleCount++;
-                }
-            }
-        }
 
         private static bool IsCornerSector(int x, int z, int xMax, int zMax)
             => (x == 0 || x == xMax) && (z == 0 || z == zMax);
@@ -675,7 +632,7 @@ namespace TombLib.LevelData
         /// <para>
         /// The wall data is retrieved from the room based on the direction, then each requested
         /// wall section (floor, ceiling, middle) is decomposed into triangles/quads and appended
-        /// to the geometry buffers via <see cref="AddFace"/>.
+        /// to the list via <see cref="AddFace"/>.
         /// </para>
         /// </summary>
         /// <param name="room">The room containing the sector.</param>
@@ -737,7 +694,7 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// Adds a single vertical wall face (triangle or quad) to the geometry buffers.
+        /// Adds a single vertical wall face (triangle or quad) to the list.
         /// Applies the default texture if the face has no texture assigned.
         /// </summary>
         private void AddFace(Room room, int x, int z, SectorFaceData face)
@@ -763,26 +720,14 @@ namespace TombLib.LevelData
         private void AddQuad(int x, int z, SectorFace face, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
                              TextureArea texture, Vector2 editorUV0, Vector2 editorUV1, Vector2 editorUV2, Vector2 editorUV3)
         {
-            Faces.AddQuad(new FaceId(x, z, face), [p0, p1, p2, p3], [editorUV0, editorUV1, editorUV2, editorUV3], texture);
+            faces.AddQuad(new FaceId(x, z, face), [p0, p1, p2, p3], [editorUV0, editorUV1, editorUV2, editorUV3], texture);
         }
 
         private void AddTriangle(int x, int z, SectorFace face, Vector3 p0, Vector3 p1, Vector3 p2, TextureArea texture, Vector2 editorUV0, Vector2 editorUV1, Vector2 editorUV2, bool isXEqualYDiagonal)
         {
             var editorUvFactor = new Vector2(isXEqualYDiagonal ? -1.0f : 1.0f, -1.0f);
 
-            Faces.AddTriangle(new FaceId(x, z, face), [p0, p1, p2], [editorUV0 * editorUvFactor, editorUV1 * editorUvFactor, editorUV2 * editorUvFactor], texture);
-        }
-    }
-
-    public struct VertexRange
-    {
-        public int Start;
-        public int Count;
-
-        public VertexRange(int start, int count)
-        {
-            Start = start;
-            Count = count;
+            faces.AddTriangle(new FaceId(x, z, face), [p0, p1, p2], [editorUV0 * editorUvFactor, editorUV1 * editorUvFactor, editorUV2 * editorUvFactor], texture);
         }
     }
 }

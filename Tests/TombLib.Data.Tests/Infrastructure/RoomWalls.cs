@@ -63,10 +63,10 @@ internal static class RoomWalls
     {
         var faces = new List<DrawnFace>();
 
-        foreach ((SectorFaceIdentity identity, VertexRange range) in room.RoomGeometry.VertexRangeLookup)
+        foreach (SectorFaceIdentity identity in room.Drawn.SectorFaces())
         {
             if (identity.Position == position && identity.Face.IsWall() && identity.Face.GetDirection() == direction)
-                faces.Add(new DrawnFace(identity.Face, [.. room.RoomGeometry.VertexPositions.GetRange(range.Start, range.Count)]));
+                faces.Add(new DrawnFace(identity.Face, room.Drawn.PositionsOf(new FaceId(identity))));
         }
 
         return faces;

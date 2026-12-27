@@ -59,15 +59,6 @@ public sealed class RoomFaces
     /// </summary>
     internal int BuildCount { get; private set; }
 
-    /// <summary>Gets <see cref="Positions"/> as the list that holds them.</summary>
-    internal List<Vector3> PositionList => _positions;
-
-    /// <summary>Gets <see cref="EditorCoordinates"/> as the list that holds them.</summary>
-    internal List<Vector2> EditorCoordinateList => _editorCoordinates;
-
-    /// <summary>Gets <see cref="Colors"/> as the list that holds them.</summary>
-    internal List<Vector3> ColorList => _colors;
-
     /// <summary>Gets the vertices at each position.</summary>
     internal Dictionary<Vector3, List<int>> SharedVertices { get; } = [];
 

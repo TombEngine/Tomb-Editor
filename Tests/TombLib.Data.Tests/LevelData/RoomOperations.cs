@@ -267,16 +267,18 @@ internal static class RoomOperations
 
     private static IEnumerable<string> Faces(Room room, bool withColors)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
 
-        foreach (KeyValuePair<SectorFaceIdentity, VertexRange> face in geometry.VertexRangeLookup)
+        foreach (RoomFace face in faces.SortedFaces)
         {
-            for (int i = face.Value.Start; i < face.Value.Start + face.Value.Count; i++)
-            {
-                string color = withColors ? Text(geometry.VertexColors[i]) : string.Empty;
-                Vector2 uv = geometry.VertexEditorUVs[i];
+            SectorFaceIdentity identity = face.SectorFace();
 
-                yield return FormattableString.Invariant($"{face.Key.Position} {face.Key.Face} {Text(geometry.VertexPositions[i])} {uv.X:0.###} {uv.Y:0.###} {color}");
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i++)
+            {
+                string color = withColors ? Text(faces.Colors[i]) : string.Empty;
+                Vector2 uv = faces.EditorCoordinates[i];
+
+                yield return FormattableString.Invariant($"{identity.Position} {identity.Face} {Text(faces.Positions[i])} {uv.X:0.###} {uv.Y:0.###} {color}");
             }
         }
     }

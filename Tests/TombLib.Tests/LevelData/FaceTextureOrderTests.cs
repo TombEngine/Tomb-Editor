@@ -5,7 +5,6 @@ using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Tests.Infrastructure;
 using TombLib.Tests.LevelData.Compilers;
 using TombLib.Utils;
@@ -164,8 +163,8 @@ public class FaceTextureOrderTests
             {
                 foreach (SectorFace face in EveryShapeLevel.MixedOrder)
                 {
-                    if (room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(x, z, face), out VertexRange range))
-                        faces.Add(CornersText(Enumerable.Range(range.Start, range.Count).Select(vertex => room.RoomGeometry.VertexPositions[vertex])));
+                    if (room.Drawn.Contains(new FaceId(x, z, face)))
+                        faces.Add(CornersText(room.Drawn.PositionsOf(new FaceId(x, z, face))));
                 }
             }
         }
