@@ -221,7 +221,7 @@ namespace TombLib.LevelData.Compilers
 
         private static byte[] PackTextureMap32To8Bit(byte[] textureData, out tr_color[] palette) =>
             PackTextureMap32To8Bit(textureData, new List<Color>(), out palette);
-        private static byte[] PackTextureMap32To8Bit(byte[] textureData, List<Color> predefinedColors, out tr_color[] palette)
+        internal static byte[] PackTextureMap32To8Bit(byte[] textureData, List<Color> predefinedColors, out tr_color[] palette)
         {
             int offset = predefinedColors.Count;
             int colorCount = 256 - offset;

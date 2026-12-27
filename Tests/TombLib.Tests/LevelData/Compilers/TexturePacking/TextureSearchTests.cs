@@ -21,6 +21,7 @@ public sealed class TextureSearchTests
     {
         TexInfoLookupRules rules = forTombEngine ? TexInfoLookupRules.TombEngine : TexInfoLookupRules.Classic;
         int found = 0;
+        int foundInOther = 0;
 
         for (int seed = 0; seed < 12; seed++)
         {
@@ -28,7 +29,7 @@ public sealed class TextureSearchTests
             Texture[] textures = CreateTextures();
             var areas = new TextureAreaCollection(rules);
 
-            for (int face = 0; face < 500; face++)
+            for (int face = 0; face < 1000; face++)
             {
                 TextureRequest request = CreateRequest(random, textures);
                 // With no margin, the search through all areas asks for the same corners.
@@ -37,20 +38,27 @@ public sealed class TextureSearchTests
 
                 Assert.AreEqual(expected, actual, $"Seed {seed}, face {face}");
 
-                if (actual is null)
+                if (actual is not { } match)
                     areas.Add(request);
                 else
+                {
                     found++;
+
+                    if (match.Parent.Texture != request.Area.Texture)
+                        foundInOther++;
+                }
             }
         }
 
         Assert.IsTrue(found > 500, $"The faces share too few areas: {found}.");
+        Assert.IsTrue(foundInOther > 100, $"The faces share too few areas of an equal texture: {foundInOther}.");
     }
 
     [TestMethod]
     public void TheCandidatesHoldEveryAnimationThatAFaceShows()
     {
         int found = 0;
+        int foundWithOddCorner = 0;
 
         for (int seed = 0; seed < 12; seed++)
         {
@@ -58,13 +66,17 @@ public sealed class TextureSearchTests
             Texture[] textures = CreateTextures();
             var index = new AnimationIndex(Margin, findCopies: true);
             List<TextureAnimation> animations = [];
+            List<TextureRequest> frames = [];
 
             for (int number = 0; number < 30; number++)
             {
                 var areas = new TextureAreaCollection(TexInfoLookupRules.Classic);
 
                 for (int frame = random.Next(1, 4); frame > 0; frame--)
-                    areas.Add(CreateRequest(random, textures));
+                {
+                    frames.Add(CreateRequest(random, textures));
+                    areas.Add(frames[^1]);
+                }
 
                 animations.Add(new TextureAnimation(new AnimatedTextureSet(), areas, false));
                 index.Add(animations[^1]);
@@ -72,19 +84,30 @@ public sealed class TextureSearchTests
 
             for (int face = 0; face < 200; face++)
             {
-                TextureRequest request = CreateRequest(random, textures);
-                List<TextureAnimation> candidates = [.. index.GetCandidates(request, request)];
-                List<TextureAnimation> shown = [.. animations.Where(animation => animation.Areas.FindNear(request, Margin, true, true) is not null)];
+                // Every second face shows a frame, but a triangle can have another fourth corner than the frame.
+                TextureRequest request = face % 2 == 0 ? CreateRequest(random, textures) : WithOddCorner(random, frames[random.Next(frames.Count)]);
+
+                // A triangle can also ask as a quad.
+                TextureRequest other = request with { IsForTriangle = request.IsForTriangle && random.Next(2) == 0 };
+                List<TextureAnimation> candidates = [.. index.GetCandidates(request, other)];
+                List<TextureAnimation> shown = [.. animations.Where(animation => Shows(animation, request) || Shows(animation, other))];
 
                 CollectionAssert.AreEqual(shown, candidates.Where(shown.Contains).ToList(), $"Seed {seed}, face {face}");
                 found += shown.Count;
+
+                if (request.IsForTriangle && request.Area.GetRect().Start != request.Area.GetRect(true).Start)
+                    foundWithOddCorner += shown.Count(animation => Shows(animation, request));
             }
         }
 
         Assert.IsTrue(found > 100, $"The faces show too few animations: {found}.");
+        Assert.IsTrue(foundWithOddCorner > 20, $"The triangles with a fourth corner outside show too few animations: {foundWithOddCorner}.");
+
+        static bool Shows(TextureAnimation animation, TextureRequest request)
+            => animation.Areas.FindNear(request, Margin, true, true) is not null;
     }
 
-    // Two files, a copy of the first file without a path, a wad texture, and a wad texture with the picture of one tile of the first file.
+    // Two files, the first file as another object and in capital letters, its picture without a path, two equal wad textures, and a wad texture with the picture of one tile of the first file.
     private static Texture[] CreateTextures()
     {
         var settings = new LevelSettings();
@@ -95,11 +118,12 @@ public sealed class TextureSearchTests
         return
         [
             new MemoryTexture(settings, "first.png", picture), new MemoryTexture(settings, "second.png", TexturePictures.ColoredTiles(128, 128, 32, seed: 2)),
-            new MemoryTexture(settings, string.Empty, picture), new WadTexture(TexturePictures.ColoredTiles(128, 128, 32, seed: 3)), new WadTexture(tile)
+            new MemoryTexture(settings, "first.png", picture), new MemoryTexture(settings, "FIRST.PNG", picture), new MemoryTexture(settings, string.Empty, picture),
+            new WadTexture(TexturePictures.ColoredTiles(128, 128, 32, seed: 3)), new WadTexture(TexturePictures.ColoredTiles(128, 128, 32, seed: 3)), new WadTexture(tile)
         ];
     }
 
-    // The corners lie on a grid most of the time, so that faces meet, and a little beside it otherwise.
+    // The corners lie on a grid most of the time, so that faces meet, and a little beside it otherwise. Half of the triangles still have the fourth corner of a quad, anywhere in the picture.
     private static TextureRequest CreateRequest(Random random, Texture[] textures)
     {
         Texture texture = textures[random.Next(textures.Length)];
@@ -122,6 +146,19 @@ public sealed class TextureSearchTests
             BlendMode = random.Next(4) == 0 ? BlendMode.Additive : BlendMode.Normal
         };
 
-        return new TextureRequest(area, TextureDestination.RoomOrAggressive, random.Next(3) == 0);
+        bool isForTriangle = random.Next(3) == 0;
+
+        return WithOddCorner(random, new TextureRequest(area, TextureDestination.RoomOrAggressive, isForTriangle));
+    }
+
+    private static TextureRequest WithOddCorner(Random random, TextureRequest request)
+    {
+        if (!request.IsForTriangle || random.Next(2) == 0)
+            return request;
+
+        TextureArea area = request.Area;
+        area.TexCoord3 = new Vector2(random.Next(area.Texture.Image.Width), random.Next(area.Texture.Image.Height));
+
+        return request with { Area = area };
     }
 }

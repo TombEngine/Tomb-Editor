@@ -53,10 +53,10 @@ internal sealed class AnimationIndex(float margin, bool findCopies)
     public IEnumerable<TextureAnimation> GetCandidates(in TextureRequest first, in TextureRequest second)
     {
         _found.Clear();
-        AddCandidates(first.Area);
+        AddCandidates(first);
 
         if (first.IsForTriangle != second.IsForTriangle)
-            AddCandidates(second.Area);
+            AddCandidates(second);
 
         return _found.Count == 0 ? [] : GetFound();
     }
@@ -67,9 +67,12 @@ internal sealed class AnimationIndex(float margin, bool findCopies)
             yield return _animations[number];
     }
 
-    private void AddCandidates(TextureArea shown)
+    private void AddCandidates(in TextureRequest request)
     {
-        Rectangle2 area = shown.GetRect();
+        TextureArea shown = request.Area;
+
+        // A triangle can still have the fourth corner of a quad, which can lie anywhere and does not count.
+        Rectangle2 area = shown.GetRect(request.IsForTriangle);
 
         // One pixel more than the margin takes up the rounding of the numbers.
         (int fromX, int toX) = (GetCell(area.X0 - margin - 1.0f), GetCell(area.X0 + margin + 1.0f));
@@ -87,8 +90,9 @@ internal sealed class AnimationIndex(float margin, bool findCopies)
         if (toX != fromX && toY != fromY)
             AddFound(_byCell, (toX, toY));
 
+        // The picture is compared with all corners (see CopiedPicture.FindOffset).
         if (findCopies && _byPicture.Count > 0 && shown.Texture is ImportedGeometryTexture or WadTexture)
-            AddFound(_byPicture, PictureKey.Of(shown.Texture.Image, area));
+            AddFound(_byPicture, PictureKey.Of(shown.Texture.Image, shown.GetRect()));
     }
 
     private void AddFound<TKey>(Dictionary<TKey, List<int>> numbers, TKey key) where TKey : notnull
