@@ -1,16 +1,15 @@
-#nullable enable
-
 using System;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.SectorEditing;
 
 /// <summary>
-/// The face that a tool for heights takes hold of when it is pressed. A face between the floor and the ceiling stands for the nearer of the two, and the wall of a diagonal step for the half that it
-/// belongs to.
+/// The face that a tool for heights takes hold of when it is pressed. The middle of a wall stands for the nearer one of the floor and the ceiling, and the wall along the diagonal of a
+/// step for the half whose side it is.
 /// </summary>
 public sealed class GrabbedFace
 {
@@ -27,195 +26,51 @@ public sealed class GrabbedFace
     {
         _room = room;
         _position = position;
-        Face = face;
-        MoveToSurface(height);
+
+        if (face.IsMiddleWall())
+            Face = GetNearerSurface(face, height);
+        else
+            Face = face.IsDiagonal() ? GetHalfAtDiagonal(face) : face;
     }
 
     /// <summary>Gets the face that stands for the pressed one.</summary>
-    public SectorFace Face { get; private set; }
+    public SectorFace Face { get; }
 
     /// <summary>Gets whether the face belongs to the floor instead of the ceiling.</summary>
     public bool BelongsToFloor => Face.IsOnFloor();
 
+    /// <summary>
+    /// Gets whether the face belongs to the step half of a diagonal step. The answer follows the split that the sector has now, because a drag can swap the halves.
+    /// </summary>
+    public bool IsOnStepHalf => SectorHalf.IsOnStepHalf(Sector, Face);
+
     private Sector Sector => _room.GetSectorTry(_position.X, _position.Y);
 
-    private bool IsOnDiagonalStep => BelongsToFloor ? Sector.Floor.DiagonalSplit != DiagonalSplit.None : Sector.Ceiling.DiagonalSplit != DiagonalSplit.None;
-
-    /// <summary>
-    /// Gets whether the face belongs to the step half of a diagonal step: it is the step, or a wall on one of its two sides. The answer follows the split that the sector has now, because a drag can swap the
-    /// halves.
-    /// </summary>
-    public bool IsOnStepHalf
+    private SectorFace GetNearerSurface(SectorFace face, float height)
     {
-        get
-        {
-            if (IsOnDiagonalStep)
-            {
-                if (BelongsToFloor)
-                {
-                    switch (Sector.Floor.DiagonalSplit)
-                    {
-                        case DiagonalSplit.XnZp:
-                            if ((Face is SectorFace.Floor_Triangle2 or
-                                SectorFace.Wall_NegativeZ_QA or
-                                SectorFace.Wall_PositiveX_QA) ||
-                                Face.IsSpecificFloorSplit(Direction.NegativeZ) ||
-                                Face.IsSpecificFloorSplit(Direction.PositiveX))
-                                return true;
-                            break;
-                        case DiagonalSplit.XpZn:
-                            if ((Face is SectorFace.Floor or
-                                SectorFace.Wall_NegativeX_QA or
-                                SectorFace.Wall_PositiveZ_QA) ||
-                                Face.IsSpecificFloorSplit(Direction.NegativeX) ||
-                                Face.IsSpecificFloorSplit(Direction.PositiveZ))
-                                return true;
-                            break;
-                        case DiagonalSplit.XpZp:
-                            if ((Face is SectorFace.Floor_Triangle2 or
-                                SectorFace.Wall_NegativeX_QA or
-                                SectorFace.Wall_NegativeZ_QA) ||
-                                Face.IsSpecificFloorSplit(Direction.NegativeX) ||
-                                Face.IsSpecificFloorSplit(Direction.NegativeZ))
-                                return true;
-                            break;
-                        case DiagonalSplit.XnZn:
-                            if ((Face is SectorFace.Floor or
-                                SectorFace.Wall_PositiveX_QA or
-                                SectorFace.Wall_PositiveZ_QA) ||
-                                Face.IsSpecificFloorSplit(Direction.PositiveX) ||
-                                Face.IsSpecificFloorSplit(Direction.PositiveZ))
-                                return true;
-                            break;
-                    }
-                }
-                else
-                {
-                    switch (Sector.Ceiling.DiagonalSplit)
-                    {
-                        case DiagonalSplit.XnZp:
-                            if ((Face is SectorFace.Ceiling_Triangle2 or
-                                SectorFace.Wall_NegativeZ_WS or
-                                SectorFace.Wall_PositiveX_WS) ||
-                                Face.IsSpecificCeilingSplit(Direction.NegativeZ) ||
-                                Face.IsSpecificCeilingSplit(Direction.PositiveX))
-                                return true;
-                            break;
-                        case DiagonalSplit.XpZn:
-                            if ((Face is SectorFace.Ceiling or
-                                SectorFace.Wall_NegativeX_WS or
-                                SectorFace.Wall_PositiveZ_WS) ||
-                                Face.IsSpecificCeilingSplit(Direction.NegativeX) ||
-                                Face.IsSpecificCeilingSplit(Direction.PositiveZ))
-                                return true;
-                            break;
-                        case DiagonalSplit.XpZp:
-                            if ((Face is SectorFace.Ceiling_Triangle2 or
-                                SectorFace.Wall_NegativeX_WS or
-                                SectorFace.Wall_NegativeZ_WS) ||
-                                Face.IsSpecificCeilingSplit(Direction.NegativeX) ||
-                                Face.IsSpecificCeilingSplit(Direction.NegativeZ))
-                                return true;
-                            break;
-                        case DiagonalSplit.XnZn:
-                            if ((Face is SectorFace.Ceiling or
-                                SectorFace.Wall_PositiveX_WS or
-                                SectorFace.Wall_PositiveZ_WS) ||
-                                Face.IsSpecificCeilingSplit(Direction.PositiveX) ||
-                                Face.IsSpecificCeilingSplit(Direction.PositiveZ))
-                                return true;
-                            break;
-                    }
-                }
-            }
-            return false;
-        }
+        if (!_room.IsFaceDefined(_position.X, _position.Y, face))
+            throw new InvalidOperationException($"The room does not draw {face} of the sector {_position}.");
+
+        float toCeiling = _room.GetFaceHighestPoint(_position.X, _position.Y, face) - height;
+        float toFloor = height - _room.GetFaceLowestPoint(_position.X, _position.Y, face);
+        bool isFloor = toFloor < toCeiling;
+
+        return GetSurface(isFloor).FaceOf(SurfaceHalf.Main, isFloor);
     }
 
-    private void MoveToSurface(float height)
+    // The wall along the diagonal can vanish or turn round while its step is dragged, so the tool holds the half whose side it is. Where the halves cross, the reverse wall is
+    // the side of the step half.
+    private SectorFace GetHalfAtDiagonal(SectorFace wall)
     {
-        // We need to relocate picked diagonal faces, because behavior is undefined
-        // for these cases if diagonal step was raised above limit and swapped.
-        // Also, we relocate middle face pickings for walls to nearest floor or ceiling face.
+        bool isFloor = wall.IsOnFloor();
+        SectorSurface surface = GetSurface(isFloor);
 
-        if (Face.IsReverseDiagonal())
-        {
-            // The reverse face of a step whose halves cross is the side of the step half.
-            bool isFloor = Face == SectorFace.Wall_Diagonal_QA_Reverse;
-            DiagonalSplit split = isFloor ? Sector.Floor.DiagonalSplit : Sector.Ceiling.DiagonalSplit;
-            SectorFace first = isFloor ? SectorFace.Floor : SectorFace.Ceiling;
-            SectorFace second = isFloor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
+        if (surface.DiagonalSplit == DiagonalSplit.None)
+            return wall;
 
-            if (split != DiagonalSplit.None)
-                Face = split.GetHalfOf(first) == SurfaceHalf.Step ? first : second;
-        }
-        else if (Face is SectorFace.Wall_Diagonal_QA || Face.IsSpecificFloorSplit(Direction.Diagonal))
-        {
-            switch (Sector.Floor.DiagonalSplit)
-            {
-                case DiagonalSplit.XnZp:
-                case DiagonalSplit.XpZp:
-                    Face = SectorFace.Floor;
-                    break;
-                case DiagonalSplit.XpZn:
-                case DiagonalSplit.XnZn:
-                    Face = SectorFace.Floor_Triangle2;
-                    break;
-            }
-        }
-        else if (Face is SectorFace.Wall_Diagonal_WS || Face.IsSpecificCeilingSplit(Direction.Diagonal))
-        {
-            switch (Sector.Ceiling.DiagonalSplit)
-            {
-                case DiagonalSplit.XnZp:
-                case DiagonalSplit.XpZp:
-                    Face = SectorFace.Ceiling;
-                    break;
-                case DiagonalSplit.XpZn:
-                case DiagonalSplit.XnZn:
-                    Face = SectorFace.Ceiling_Triangle2;
-                    break;
-            }
-        }
-        else if (Face is
-            SectorFace.Wall_NegativeX_Middle or
-            SectorFace.Wall_NegativeZ_Middle or
-            SectorFace.Wall_PositiveX_Middle or
-            SectorFace.Wall_PositiveZ_Middle or
-            SectorFace.Wall_Diagonal_Middle)
-        {
-            if (!_room.IsFaceDefined(_position.X, _position.Y, Face))
-                throw new InvalidOperationException("The room does not draw " + Face + " of the sector " + _position + ".");
-
-            float highest = _room.GetFaceHighestPoint(_position.X, _position.Y, Face);
-            float lowest = _room.GetFaceLowestPoint(_position.X, _position.Y, Face);
-
-            if (highest - height > height - lowest)
-                switch (Sector.Floor.DiagonalSplit)
-                {
-                    default:
-                    case DiagonalSplit.XnZp:
-                    case DiagonalSplit.XpZp:
-                        Face = SectorFace.Floor;
-                        break;
-                    case DiagonalSplit.XpZn:
-                    case DiagonalSplit.XnZn:
-                        Face = SectorFace.Floor_Triangle2;
-                        break;
-                }
-            else
-                switch (Sector.Ceiling.DiagonalSplit)
-                {
-                    default:
-                    case DiagonalSplit.XnZp:
-                    case DiagonalSplit.XpZp:
-                        Face = SectorFace.Ceiling;
-                        break;
-                    case DiagonalSplit.XpZn:
-                    case DiagonalSplit.XnZn:
-                        Face = SectorFace.Ceiling_Triangle2;
-                        break;
-                }
-        }
+        return surface.FaceOf(wall.IsReverseDiagonal() ? SurfaceHalf.Step : SurfaceHalf.Main, isFloor);
     }
+
+    private SectorSurface GetSurface(bool isFloor)
+        => isFloor ? Sector.Floor : Sector.Ceiling;
 }

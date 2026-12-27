@@ -342,6 +342,22 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets the floor or ceiling face of the sector that shows a half for the current split. With no diagonal split, the main half has the first of the two faces, which is all that an even surface draws.
+    /// </summary>
+    /// <param name="half">The half.</param>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="half"/> is the step half and the surface has no diagonal split.</exception>
+    public readonly SectorFace FaceOf(SurfaceHalf half, bool isFloor)
+    {
+        if (half == SurfaceHalf.Step && DiagonalSplit == DiagonalSplit.None)
+            throw new InvalidOperationException("A surface with no diagonal split has no step half.");
+
+        (SectorFace first, SectorFace second) = isFloor ? (SectorFace.Floor, SectorFace.Floor_Triangle2) : (SectorFace.Ceiling, SectorFace.Ceiling_Triangle2);
+
+        return HalfOf(first) == half ? first : second;
+    }
+
+    /// <summary>
     /// Gets the height at a corner of the sector as seen from one of its cardinal edges: the height of that corner in the half the edge belongs to.
     /// </summary>
     /// <param name="side">The edge: one of the four axis directions.</param>
