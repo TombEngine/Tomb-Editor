@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -473,8 +474,8 @@ namespace TombLib.LevelData.IO
                                         WriteStepHalf(chunkIO, Prj2Chunks.SectorFloorStepHalf, b.Floor);
                                         WriteStepHalf(chunkIO, Prj2Chunks.SectorCeilingStepHalf, b.Ceiling);
 
-                                        var validFloorSplits = room.GetValidFloorSplitsForSector(x, z).ToArray();
-                                        var validCeilingSplits = room.GetValidCeilingSplitsForSector(x, z).ToArray();
+                                        var validFloorSplits = ExtraSplits.GetValidFloorSplits(room, x, z).ToArray();
+                                        var validCeilingSplits = ExtraSplits.GetValidCeilingSplits(room, x, z).ToArray();
 
                                         using (var chunkSectorExtraFloorSplits = chunkIO.WriteChunk(Prj2Chunks.SectorFloorSubdivisions2, LEB128.MaximumSize2Byte))
                                         {

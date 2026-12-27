@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -242,7 +243,7 @@ public sealed class SectorHalfTests
         Sector sector = room.Sectors[X, Z];
         int[] before = [.. Enumerable.Range(0, 4).Select(corner => sector.GetHeight(surface, (SectorEdge)corner))];
 
-        room.RaiseSectorStepWise(X, Z, surface, diagonalStep, 128);
+        SectorHeights.RaiseStepWise(room, X, Z, surface, diagonalStep, 128);
 
         SectorCorners moved = SectorCorners.None;
 

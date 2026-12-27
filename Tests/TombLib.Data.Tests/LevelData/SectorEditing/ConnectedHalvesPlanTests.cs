@@ -335,7 +335,7 @@ public class ConnectedHalvesPlanTests
             if (!ConnectedHalvesPlan.Apply(sector, surface, plan.MoveOf(position.X, position.Y), increment))
             {
                 bool stepHalf = region.PartAt(position).HalfOn(sector, surface) == SurfaceHalf.Step;
-                room.RaiseSectorStepWise(position.X, position.Y, surface, stepHalf, increment);
+                SectorHeights.RaiseStepWise(room, position.X, position.Y, surface, stepHalf, increment);
             }
 
             sector.FixHeights(surface);

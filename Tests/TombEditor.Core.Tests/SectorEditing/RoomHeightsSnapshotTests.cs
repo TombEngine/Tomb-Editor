@@ -2,6 +2,7 @@ using TestSupport;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
@@ -29,7 +30,7 @@ public sealed class RoomHeightsSnapshotTests
             {
                 for (int z = 1; z < RandomRooms.Size - 1; z++)
                 {
-                    room.RaiseSector(x, z, part, value * x * Step);
+                    SectorHeights.Raise(room, x, z, part, value * x * Step);
                     room.Sectors[x, z].FixHeights();
                 }
             }
@@ -65,7 +66,7 @@ public sealed class RoomHeightsSnapshotTests
         SectorSurface before = sector.Floor;
 
         var snapshot = new RoomHeightsSnapshot(room);
-        room.RaiseSector(2, 2, SectorVerticalPart.QA, -3 * Step);
+        SectorHeights.Raise(room, 2, 2, SectorVerticalPart.QA, -3 * Step);
         sector.FixHeights();
         Assert.AreEqual((-3 * Step, -3 * Step), sector.Floor.GetStepDiagonal(), "The step half may not stand above the main half.");
 

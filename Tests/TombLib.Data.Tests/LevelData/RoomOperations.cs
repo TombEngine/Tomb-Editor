@@ -6,6 +6,7 @@ using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -49,11 +50,11 @@ internal static class RoomOperations
         {
             foreach (int clicks in new[] { 1, -1, 3 })
             {
-                yield return ForParts($"move {part} by {clicks} clicks", part, (room, x, z) => room.RaiseSector(x, z, part, clicks * Click));
-                yield return ForParts($"move {part} by {clicks} clicks as a step", part, (room, x, z) => room.RaiseSectorStepWise(x, z, part, false, clicks * Click));
+                yield return ForParts($"move {part} by {clicks} clicks", part, (room, x, z) => SectorHeights.Raise(room, x, z, part, clicks * Click));
+                yield return ForParts($"move {part} by {clicks} clicks as a step", part, (room, x, z) => SectorHeights.RaiseStepWise(room, x, z, part, false, clicks * Click));
 
                 foreach (SectorEdge corner in s_corners)
-                    yield return ForParts($"move the corner {corner} of {part} by {clicks} clicks", part, (room, x, z) => room.ChangeSectorHeight(x, z, part, corner, clicks * Click));
+                    yield return ForParts($"move the corner {corner} of {part} by {clicks} clicks", part, (room, x, z) => SectorHeights.ChangeCorner(room, x, z, part, corner, clicks * Click));
             }
         }
 
@@ -98,8 +99,8 @@ internal static class RoomOperations
         {
             for (int z = 1; z < Size - 1; z++)
             {
-                room.ModifyHeightThroughPortal(Size - 1, z, SectorVerticalPart.QA, Click, new RectangleInt2(1, 1, 2, 2));
-                room.ModifyHeightThroughPortal(Size - 1, z, SectorVerticalPart.WS, -Click, new RectangleInt2(1, 1, 2, 2));
+                SectorHeights.ChangeGridPoint(room, Size - 1, z, SectorVerticalPart.QA, Click, new RectangleInt2(1, 1, 2, 2));
+                SectorHeights.ChangeGridPoint(room, Size - 1, z, SectorVerticalPart.WS, -Click, new RectangleInt2(1, 1, 2, 2));
             }
 
             return [room, other];
@@ -138,7 +139,7 @@ internal static class RoomOperations
         yield return ForRooms("move a room to its floor", (_, room, _) =>
         {
             foreach ((int x, int z) in Inside(room))
-                room.RaiseSector(x, z, SectorVerticalPart.QA, 2 * Click);
+                SectorHeights.Raise(room, x, z, SectorVerticalPart.QA, 2 * Click);
 
             room.NormalizeRoomY();
             return [room];
@@ -195,9 +196,9 @@ internal static class RoomOperations
                 RoomSectorPair behind = room.GetSectorTryThroughPortal(x + 1, z);
                 var area = new RectangleInt2(x, z, x, z);
 
-                lines.Add(string.Join(" ", x, z, IllegalSlopes.IsAt(room, x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), room.GetHighestNeighborCeiling(x, z), room.GetLowestNeighborFloor(x, z),
+                lines.Add(string.Join(" ", x, z, IllegalSlopes.IsAt(room, x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), ExtraSplits.GetHighestNeighborCeiling(room, x, z), ExtraSplits.GetLowestNeighborFloor(room, x, z),
                     floor.AnyType, floor.TraversableType, ceiling.AnyType, ceiling.TraversableType, lowest.SectorPosition, behind.SectorPosition,
-                    string.Join(",", room.GetValidFloorSplitsForSector(x, z)), string.Join(",", room.GetValidCeilingSplitsForSector(x, z)),
+                    string.Join(",", ExtraSplits.GetValidFloorSplits(room, x, z)), string.Join(",", ExtraSplits.GetValidCeilingSplits(room, x, z)),
                     string.Join(",", room.Sectors[x, z].GetFloorTriangleNormals().Select(Text))));
             }
         }

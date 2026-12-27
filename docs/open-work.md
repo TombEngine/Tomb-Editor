@@ -113,7 +113,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   right: the atlas of the animation is exactly the frame, and faces that leave out 0.6 pixels at each edge still go from edge to edge of it, on a
   static mesh as in a room (`ScrollingWadTextureTests`). The engine draws both in the same way. The cause is not known; it needs the level or the wad.
 - **The first press that adds a split to a wall with a portal starts at the wrong height when the two rooms do not lie at the same height**
-  (`Room.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
+  (`ExtraSplits.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
   this room). The split then lies below the floor or above the ceiling and is not seen until it is moved far enough.
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
   over a floor of the next one (`RoomMerge.AddSectors`).

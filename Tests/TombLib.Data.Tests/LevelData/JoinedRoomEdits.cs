@@ -7,6 +7,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.RoomEditing;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -46,14 +47,14 @@ internal static class JoinedRoomEdits
         }
 
         yield return Line("extra splits", rooms => rooms.Level.ExistingRooms.SelectMany(room => All(room).Select(position =>
-            string.Join(",", room.GetValidFloorSplitsForSector(position.X, position.Y)) + " " + string.Join(",", room.GetValidCeilingSplitsForSector(position.X, position.Y)))));
+            string.Join(",", ExtraSplits.GetValidFloorSplits(room, position.X, position.Y)) + " " + string.Join(",", ExtraSplits.GetValidCeilingSplits(room, position.X, position.Y)))));
 
         foreach (SectorVerticalPart part in s_surfaces.Concat(s_splits))
         {
             string[] places = [.. ForRooms(rooms => rooms.Level.ExistingRooms.SelectMany(room => All(room).Select(position =>
             {
                 int neighborHeight;
-                bool isInVoid = part.IsOnFloor() ? room.IsFloorSplitInVoid(part, position.X, position.Y, out neighborHeight) : room.IsCeilingSplitInVoid(part, position.X, position.Y, out neighborHeight);
+                bool isInVoid = part.IsOnFloor() ? ExtraSplits.IsFloorSplitInVoid(room, part, position.X, position.Y, out neighborHeight) : ExtraSplits.IsCeilingSplitInVoid(room, part, position.X, position.Y, out neighborHeight);
 
                 return $"{isInVoid} {neighborHeight}";
             })))];
@@ -105,15 +106,15 @@ internal static class JoinedRoomEdits
                 {
                     string name = $"move {(isStep ? "the step half of " : string.Empty)}{part} by {increment}";
 
-                    yield return EditSectors(name, (room, x, z) => room.RaiseSector(x, z, part, increment, isStep));
-                    yield return EditSectors(name + " step by step", (room, x, z) => room.RaiseSectorStepWise(x, z, part, isStep, increment));
-                    yield return EditSectors(name + " step by step and turn the step round", (room, x, z) => room.RaiseSectorStepWise(x, z, part, isStep, increment, autoSwitch: true));
+                    yield return EditSectors(name, (room, x, z) => SectorHeights.Raise(room, x, z, part, increment, isStep));
+                    yield return EditSectors(name + " step by step", (room, x, z) => SectorHeights.RaiseStepWise(room, x, z, part, isStep, increment));
+                    yield return EditSectors(name + " step by step and turn the step round", (room, x, z) => SectorHeights.RaiseStepWise(room, x, z, part, isStep, increment, autoSwitch: true));
                 }
 
                 yield return EditSectors($"move the corners of {part} by {increment} for each corner more", (room, x, z) =>
                 {
                     for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
-                        room.ChangeSectorHeight(x, z, part, corner, increment * (int)corner);
+                        SectorHeights.ChangeCorner(room, x, z, part, corner, increment * (int)corner);
                 });
             }
 
@@ -124,7 +125,7 @@ internal static class JoinedRoomEdits
                     for (int x = -1; x <= Size; x++)
                     {
                         for (int z = -1; z <= Size; z++)
-                            room.ModifyHeightThroughPortal(x, z, part, (x + z) * Click, area);
+                            SectorHeights.ChangeGridPoint(room, x, z, part, (x + z) * Click, area);
                     }
                 });
             }
