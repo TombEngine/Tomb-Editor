@@ -28,6 +28,7 @@
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
     <Compile Include="../Shared/DropDownSearch.cs" Link="Shared/DropDownSearch.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
+    <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />
     <Compile Include="../Shared/TexturePictures.cs" Link="Shared/TexturePictures.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
     <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />

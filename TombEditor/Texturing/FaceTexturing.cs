@@ -174,7 +174,6 @@ public sealed class FaceTexturing(
         }
 
         Sector sector = room.GetSector(pos);
-        bool wasDoubleSided = sector.GetFaceTexture(face).DoubleSided;
 
         if (!FaceTextureFit.TryFit(room, pos, face, texture, modes.Tool.TextureUVFixer, autocorrectCeiling, out TextureArea processedTexture))
             return false;
@@ -187,7 +186,7 @@ public sealed class FaceTexturing(
         {
             TextureArea currentTexture = sector.GetFaceTexture(face);
             CheckTextureAttributes(room, pos, face, currentTexture);
-            room.RoomGeometry?.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
+            room.Drawn.SetTexture(new FaceId(pos.X, pos.Y, face), currentTexture);
         }
 
         return textureApplied;

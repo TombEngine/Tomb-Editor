@@ -49,7 +49,7 @@ namespace TombLib.LevelData
         public SortedList<SectorFaceIdentity, VertexRange> VertexRangeLookup { get; } = new SortedList<SectorFaceIdentity, VertexRange>();
 
         /// <summary>
-        /// Gets a number that changes each time <see cref="Build"/> rebuilds the geometry or <see cref="UpdateFaceTexture"/> changes the texture of a face,
+        /// Gets a number that changes each time <see cref="Build"/> rebuilds the geometry or <see cref="RoomFaces.SetTexture"/> changes the texture of a face,
         /// so a cache of what was read from the geometry can tell that it is stale. Relighting changes only the vertex colors and keeps it.
         /// </summary>
         public int Version => Faces.Version;
@@ -420,27 +420,6 @@ namespace TombLib.LevelData
         /// <inheritdoc cref="RoomFaces.IsCutAlongXEqualsZ"/>
         public bool? IsCutAlongXEqualsZ(int x, int z, SectorFace face)
             => Faces.IsCutAlongXEqualsZ(x, z, face);
-
-        public void UpdateFaceTexture(int x, int z, SectorFace face, TextureArea texture, bool wasDoubleSided)
-        {
-            var id = new FaceId(x, z, face);
-
-            Faces.SetTexture(id, texture);
-
-            if (!Faces.TryGet(id, out RoomFace drawn))
-                return;
-
-            for (int i = drawn.FirstVertex; i < drawn.FirstVertex + drawn.VertexCount; i += 3)
-            {
-                if (wasDoubleSided)
-                    DoubleSidedTriangleCount--;
-
-                if (texture.DoubleSided)
-                    DoubleSidedTriangleCount++;
-
-                TriangleTextureAreas[i / 3] = Faces.TextureOfTriangle(drawn, i);
-            }
-        }
 
         private enum FaceDirection
         {

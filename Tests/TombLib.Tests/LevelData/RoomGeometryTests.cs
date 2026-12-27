@@ -157,25 +157,22 @@ public sealed class RoomGeometryTests
 
         foreach (Room room in builder.Build().ExistingRooms)
         {
-            RoomGeometry geometry = room.RoomGeometry;
+            RoomFaces faces = room.Drawn;
 
-            foreach (SectorFaceIdentity face in geometry.VertexRangeLookup.Keys)
+            foreach (SectorFaceIdentity face in faces.SectorFaces())
             {
                 Sector sector = room.Sectors[face.Position.X, face.Position.Y];
-                bool wasDoubleSided = sector.GetFaceTexture(face.Face).DoubleSided;
                 TextureArea texture = EveryShapeLevel.TextureOf(second, face.Position.X + 1, face.Position.Y, face.Face);
 
                 sector.SetFaceTexture(face.Face, texture);
-                geometry.UpdateFaceTexture(face.Position.X, face.Position.Y, face.Face, texture, wasDoubleSided);
+                faces.SetTexture(new FaceId(face), texture);
             }
 
-            TextureArea[] inPlace = [.. geometry.TriangleTextureAreas];
-            int doubleSidedInPlace = geometry.DoubleSidedTriangleCount;
+            TextureArea[] inPlace = faces.TriangleTextures();
 
             room.BuildGeometry();
 
-            CollectionAssert.AreEqual(geometry.TriangleTextureAreas.ToArray(), inPlace, room.Name);
-            Assert.AreEqual(geometry.DoubleSidedTriangleCount, doubleSidedInPlace, room.Name);
+            CollectionAssert.AreEqual(faces.TriangleTextures(), inPlace, room.Name);
         }
     }
 

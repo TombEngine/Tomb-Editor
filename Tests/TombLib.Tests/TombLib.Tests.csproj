@@ -82,6 +82,7 @@
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\FaceTextureCorners.cs" Link="Shared\FaceTextureCorners.cs" />
     <Compile Include="..\Shared\FaceTextures.cs" Link="Shared\FaceTextures.cs" />
+    <Compile Include="..\Shared\RoomFaceReading.cs" Link="Shared\RoomFaceReading.cs" />
     <Compile Include="..\Shared\TexturePictures.cs" Link="Shared\TexturePictures.cs" />
     <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
     <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />
