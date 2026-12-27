@@ -10,6 +10,8 @@ public sealed class ExtensionServicesTests
     private static readonly NumberOption s_number = new("number", "Number", Default: 2.5, Minimum: 0, Maximum: 10) { Decimals = 1 };
     private static readonly TextOption s_text = new("text", "Text");
     private static readonly ChoiceOption s_choice = new("choice", "Choice", Default: "a", [new("a", "First"), new("b", "Second")]);
+    private static readonly CheckListEntry[] s_kinds = [new("statics", "Statics"), new("sprites", "Sprites") { IsChecked = false }];
+    private static readonly CheckListOption s_exported = new("exported", "Objects to export", s_kinds);
 
     [TestMethod]
     public void AnOptionHasItsDefault_UntilTheUserChangesIt()
@@ -25,6 +27,31 @@ public sealed class ExtensionServicesTests
     }
 
     [TestMethod]
+    public void ACheckListStoresOnlyTheEntriesThatDifferFromTheirDefault()
+    {
+        using var rig = new Rig();
+        IExtensionOptions options = rig.Get<IExtensionOptions>();
+
+        CollectionAssert.AreEqual(new[] { "statics" }, Checked(s_kinds));
+
+        rig.Store((s_exported, new CheckListValue(new Dictionary<string, bool> { ["statics"] = false, ["sprites"] = true })));
+
+        Assert.AreEqual("""{"sprites":true,"statics":false}""", rig.Program.Settings.Options["Test.One/exported"]);
+        CollectionAssert.AreEqual(new[] { "sprites" }, Checked(s_kinds));
+
+        // A new version of the extension with another default leaves the choice of the user alone.
+        CollectionAssert.AreEqual(Array.Empty<string>(), Checked([new("statics", "Statics") { IsChecked = false }]));
+
+        rig.Store((s_exported, new CheckListValue(new Dictionary<string, bool>())));
+        Assert.AreEqual(0, rig.Program.Settings.Options.Count, "A list with only defaults is not stored.");
+
+        string[] Checked(CheckListEntry[] entries)
+            => [.. entries.Where(options.Get(s_exported).IsChecked).Select(static entry => entry.Name)];
+    }
+
+    [TestMethod]
+    [DataRow("exported", "statics")]
+    [DataRow("exported", "null")]
     [DataRow("number", "11")]
     [DataRow("number", "NaN")]
     [DataRow("number", "many")]
@@ -32,7 +59,7 @@ public sealed class ExtensionServicesTests
     [DataRow("switch", "perhaps")]
     public void AStoredValueThatTheOptionCannotHave_IsTheDefault(string name, string stored)
     {
-        ExtensionOption option = new ExtensionOption[] { s_switch, s_number, s_choice }.Single(option => option.Name == name);
+        ExtensionOption option = new ExtensionOption[] { s_switch, s_number, s_choice, s_exported }.Single(option => option.Name == name);
 
         Assert.AreEqual(ExtensionOptionValues.GetDefault(option), ExtensionOptionValues.Read(new Dictionary<string, string> { ["Test.One/" + name] = stored }, "Test.One", option));
     }

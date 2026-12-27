@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -38,6 +39,7 @@ public static class ExtensionOptionValues
             NumberOption item => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && number >= item.Minimum && number <= item.Maximum ? number : null,
             ChoiceOption item => item.Choices.Any(choice => choice.Value == text) ? text : null,
             TextOption or FileOption => text,
+            CheckListOption => ParseCheckList(text),
             _ => throw CreateUnknownKind(option)
         };
 
@@ -47,8 +49,11 @@ public static class ExtensionOptionValues
     /// <summary>Writes a value as a text that is the same in every language.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The text.</returns>
-    public static string ToText(object value)
-        => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+    public static string ToText(object value) => value switch
+    {
+        CheckListValue checks => JsonSerializer.Serialize(new SortedDictionary<string, bool>(checks.Changed.ToDictionary(), StringComparer.Ordinal)),
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+    };
 
     /// <summary>Gets the default of an option.</summary>
     /// <param name="option">The option.</param>
@@ -58,6 +63,7 @@ public static class ExtensionOptionValues
         ExtensionOption<bool> item => item.Default,
         ExtensionOption<double> item => item.Default,
         ExtensionOption<string> item => item.Default,
+        CheckListOption item => item.Default,
         _ => throw CreateUnknownKind(option)
     };
 
@@ -92,6 +98,19 @@ public static class ExtensionOptionValues
         }
 
         return texts;
+    }
+
+    // A check list is a JSON object with the entries that differ from their default, such as {"statics":false}, because the names of the entries can hold any character.
+    private static CheckListValue? ParseCheckList(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Dictionary<string, bool>>(text) is { } changed ? new CheckListValue(changed) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static ArgumentException CreateUnknownKind(ExtensionOption option)

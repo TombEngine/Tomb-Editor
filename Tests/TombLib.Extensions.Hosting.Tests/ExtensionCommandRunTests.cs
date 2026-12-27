@@ -58,6 +58,26 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task ACommandGetsACheckListFromAnotherExtension()
+    {
+        CheckListEntry[] kinds = [new("moveables", "Moveables"), new("statics", "Statics")];
+        var exported = new CheckListOption("exported", "Objects to export", () => kinds);
+        using var program = new Program(null, new ExtensionCommand("Export", "Export", run =>
+        {
+            run.Answer = string.Join(", ", kinds.Where(run.Get(exported).IsChecked).Select(static entry => entry.Name));
+
+            return Task.CompletedTask;
+        })
+        {
+            Values = [exported]
+        });
+
+        var values = new Dictionary<string, object> { ["exported"] = new CheckListValue(new Dictionary<string, bool> { ["moveables"] = false }) };
+
+        Assert.AreEqual("statics", (await program.Commands.RunAsync("extension.Test.A.Export", values)).Answer);
+    }
+
+    [TestMethod]
     public async Task WhenTheUserCancelsTheValues_TheCommandDoesNotRun()
     {
         using var program = new Program(new Prompt(null), s_build);

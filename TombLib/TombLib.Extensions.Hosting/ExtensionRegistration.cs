@@ -27,7 +27,7 @@ internal sealed class ExtensionRegistration : IExtensionRegistration
         ArgumentException.ThrowIfNullOrWhiteSpace(command.Title);
 
         for (int i = 0; i < command.Values.Count; i++)
-            CheckOption("value", command.Values[i], command.Values.Take(i));
+            CheckOption("value", command.Values[i], [.. command.Values.Take(i)]);
 
         _commands.Add(command);
     }
@@ -39,12 +39,19 @@ internal sealed class ExtensionRegistration : IExtensionRegistration
         _options.Add(option);
     }
 
-    private static void CheckOption(string kind, ExtensionOption option, IEnumerable<ExtensionOption> others)
+    private static void CheckOption(string kind, ExtensionOption option, IReadOnlyCollection<ExtensionOption> others)
     {
         CheckName(kind, option.Name, others.Select(static other => other.Name));
 
         if (!ExtensionOptionValues.HasValidDefault(option))
             throw new ArgumentException($"The {kind} \"{option.Name}\" cannot have its own default.");
+
+        // The switch comes first, so two switches cannot wait for each other.
+        if (option.EnabledBy is { } enabledBy && !others.OfType<SwitchOption>().Any(other => other.Name == enabledBy.Name))
+            throw new ArgumentException($"The {kind} \"{option.Name}\" is enabled by the switch \"{enabledBy.Name}\", which has to be added before it.");
+
+        if (option.Section is { } section && string.IsNullOrWhiteSpace(section.Title))
+            throw new ArgumentException($"The section of the {kind} \"{option.Name}\" has no title.");
     }
 
     private static void CheckName(string kind, string name, IEnumerable<string> others)
