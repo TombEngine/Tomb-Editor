@@ -170,6 +170,43 @@ public sealed class LegacyUndoBridge
     /// </summary>
     public string? NextRedoDescription => History.NextRedoDescription;
 
+    /// <summary>Gets a value indicating whether a step is being undone or redone.</summary>
+    internal bool IsPlaying => _playing > 0;
+
+    /// <summary>
+    /// Runs a change as one step: all of it, or nothing when it throws.
+    /// </summary>
+    /// <param name="title">The title of the step. A step that joins an open run has the title of that run.</param>
+    /// <param name="change">The change, on the thread of the caller. No step may be playing.</param>
+    /// <returns><see langword="true"/> when the change pushed a step.</returns>
+    internal bool RunWhole(string title, Action change)
+    {
+        LegacyRun? outer = _run;
+        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
+
+        _run = run;
+
+        try
+        {
+            change();
+        }
+        catch
+        {
+            _run = outer;
+            TakeBack(run.Steps);
+            throw;
+        }
+
+        _run = outer;
+
+        if (outer?.ThreadId == run.ThreadId)
+            outer.Steps.AddRange(run.Steps);
+        else
+            RecordRun(run);
+
+        return run.Steps.Count > 0;
+    }
+
     internal string? GetBlockReason()
     {
         string? reason = _owner.CurrentBlockReason;
@@ -372,13 +409,51 @@ public sealed class LegacyUndoBridge
             return;
 
         _run = null;
+        RecordRun(run);
+    }
 
+    private void RecordRun(LegacyRun run)
+    {
         if (run.Steps.Count == 0)
             return;
 
         string title = run.Title.TrimEnd('.', '\u2026').Trim();
 
         Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps));
+    }
+
+    // One action that throws does not keep the others from running, but what it was to restore is lost: the older steps of the history may not fit the level any more.
+    private void TakeBack(List<List<UndoRedoInstance>> steps)
+    {
+        Exception? failure = null;
+
+        BeginPlayback();
+
+        try
+        {
+            foreach (UndoRedoInstance instance in steps.AsEnumerable().Reverse().SelectMany(static step => step))
+            {
+                try
+                {
+                    instance.UndoAction?.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    s_logger.Error(exception, "A part of a change that failed could not be taken back.");
+                    failure ??= exception;
+                }
+            }
+        }
+        finally
+        {
+            EndPlayback();
+        }
+
+        if (failure is null)
+            return;
+
+        ClearAll();
+        _owner.ShowWarning(Texts.Format("HistoryEnded", failure.Message));
     }
 
     private async ValueTask<UndoResult> ExecuteAsync(bool redo, CancellationToken cancellationToken)

@@ -243,9 +243,14 @@ namespace TombEditor
 
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
     {
+        private readonly Func<bool> _hasChanged;
+
         public ChangeObjectPropertyUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj) : base(parent, obj.Room)
         {
-            ObjectState? before = CaptureOf(obj)?.Invoke();
+            Func<ObjectState>? capture = CaptureOf(obj);
+            ObjectState? before = capture?.Invoke();
+
+            _hasChanged = () => capture is not null && before?.IsSameAs(capture()) == false;
 
             Valid = () => obj.Room != null && Room.ExistsInLevel;
 
@@ -261,6 +266,8 @@ namespace TombEditor
 
             RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, obj);
         }
+
+        internal override bool HasChanged() => _hasChanged();
 
         // A light has no window, and the window of a flyby camera edits several cameras, so the captures of the windows leave these two out.
         private static Func<ObjectState>? CaptureOf(PositionBasedObjectInstance obj) => obj switch
@@ -582,6 +589,15 @@ namespace TombEditor
         /// <returns>The scope, which records the step when it is disposed; or <see langword="null"/> when the pushes join an open run, or while a step plays.</returns>
         public IDisposable? BeginNamedStep(string? title)
             => Bridge.BeginRun(title ?? string.Empty);
+
+        /// <summary>
+        /// Runs a change as one step: all of it, or nothing when it throws. The steps that it pushed until then are taken back and the exception goes on. Inside a command run the step joins the run.
+        /// </summary>
+        /// <param name="title">The name of the step.</param>
+        /// <param name="change">The change, which pushes its steps as every other one does. It ends before this method returns.</param>
+        /// <returns><see langword="true"/> when the change pushed a step.</returns>
+        internal bool RunWhole(string title, Action change)
+            => Bridge.RunWhole(title, change);
 
         /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
         /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>
