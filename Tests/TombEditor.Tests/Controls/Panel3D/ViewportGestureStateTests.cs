@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using TestSupport;
 using TombEditor.Navigation;
+using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
@@ -230,6 +231,31 @@ public sealed class ViewportGestureStateTests
 
         workspace.Undo.Undo();
         Assert.AreEqual(1, workspace.Room.Sectors[3, 3].ExtraFloorSplits.Count);
+    });
+
+    // An undo of a crop, for example, makes the room larger while the button is held.
+    [TestMethod]
+    [DataRow(true, DisplayName = "With selected sectors")]
+    [DataRow(false, DisplayName = "Without selected sectors")]
+    public void AStrokeLeavesTheSectorsThatTheRoomGotDuringItAlone(bool selects) => WithView((workspace, panel, _) =>
+    {
+        Room room = workspace.Room;
+        int added = room.NumXSectors;
+
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Brush });
+
+        if (selects)
+            workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(2, 2, 3, 3) });
+
+        Send(panel, LeftDown, 1, At(panel, room, 2, 2));
+        workspace.Get<RoomCropping>().Crop(room, new RectangleInt2(0, 0, added + 1, room.NumZSectors - 1), useFloor: true);
+
+        int height = room.Sectors[added, 2].Floor.XnZn;
+
+        Send(panel, MouseMove, 1, At(panel, room, added, 2));
+        Assert.AreEqual(height, room.Sectors[added, 2].Floor.XnZn);
+        Assert.IsTrue(panel.IsGestureRunning);
+        Send(panel, LeftUp, 0, At(panel, room, added, 2));
     });
 
     private static int CountObjects(Level level)

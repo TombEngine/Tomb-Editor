@@ -65,7 +65,11 @@ internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selectio
 
     private bool TryTake(VectorInt2 sector)
     {
-        if ((KeyboardState.ModifierKeys & (EditorKey.Alt | EditorKey.Shift)) != EditorKey.None || _changed[sector.X, sector.Y])
+        if ((KeyboardState.ModifierKeys & (EditorKey.Alt | EditorKey.Shift)) != EditorKey.None)
+            return false;
+
+        // An undo during the stroke can make the room larger; the stroke stays in the room as it was at the press.
+        if (sector.X >= _changed.GetLength(0) || sector.Y >= _changed.GetLength(1) || _changed[sector.X, sector.Y])
             return false;
 
         SectorSelection sectors = Selection.Sectors;
