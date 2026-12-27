@@ -76,18 +76,18 @@ add splits that are level with the floor and the ceiling in a corner: sectors n=
 turn by 90 degrees sectors: sectors n=195 fnv=e6e714ecd80953c1, faces n=3351 fnv=91423fa882fcbbb4, objects n=12 fnv=08588cfb77d86639
 turn by 180 degrees sectors: sectors n=195 fnv=a3c1ddd356a32ada, faces n=3345 fnv=c7df644a188b4ab1, objects n=12 fnv=08588cfb77d86639
 turn by 270 degrees sectors: sectors n=195 fnv=3c82f9cbaa16cf64, faces n=3282 fnv=f5d926646ed99c6a, objects n=12 fnv=08588cfb77d86639
-mirror sectors: sectors n=195 fnv=ddf3e8cbf7e3a7c8, faces n=3339 fnv=db19c4126fb9d01a, objects n=12 fnv=08588cfb77d86639
-mirror and turn by 180 degrees sectors: sectors n=195 fnv=80721af8011bc1d4, faces n=3360 fnv=185d6307c6fcd087, objects n=12 fnv=08588cfb77d86639
+mirror sectors: sectors n=195 fnv=0c71b4bab8c6a94b, faces n=3339 fnv=db19c4126fb9d01a, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees sectors: sectors n=195 fnv=6027854c0f2b0061, faces n=3360 fnv=185d6307c6fcd087, objects n=12 fnv=08588cfb77d86639
 turn by 90 degrees floors: sectors n=195 fnv=a82dfb0e20aa186c, faces n=3354 fnv=34df0a8912b9de1b, objects n=12 fnv=08588cfb77d86639
 turn by 180 degrees floors: sectors n=195 fnv=cfe97f50fea80397, faces n=3330 fnv=e9f02b2063fafc33, objects n=12 fnv=08588cfb77d86639
 turn by 270 degrees floors: sectors n=195 fnv=1b20d86c65ef5eef, faces n=3336 fnv=befe412b8f5fb0eb, objects n=12 fnv=08588cfb77d86639
-mirror floors: sectors n=195 fnv=f1e5d75bfa7532b6, faces n=3348 fnv=ce20721bf3f55cd2, objects n=12 fnv=08588cfb77d86639
-mirror and turn by 180 degrees floors: sectors n=195 fnv=7e79687c93142703, faces n=3336 fnv=e233aa96f5d38953, objects n=12 fnv=08588cfb77d86639
+mirror floors: sectors n=195 fnv=9dde1d8ee9c77ccb, faces n=3348 fnv=ce20721bf3f55cd2, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees floors: sectors n=195 fnv=402bc65adf8a5da4, faces n=3336 fnv=e233aa96f5d38953, objects n=12 fnv=08588cfb77d86639
 turn by 90 degrees ceilings: sectors n=195 fnv=1aad998a1e1ada43, faces n=3354 fnv=977fb884445c2446, objects n=12 fnv=08588cfb77d86639
 turn by 180 degrees ceilings: sectors n=195 fnv=99d56bd3430a7b47, faces n=3372 fnv=951a400891a4d1ab, objects n=12 fnv=08588cfb77d86639
 turn by 270 degrees ceilings: sectors n=195 fnv=9c6f5057deb8ed99, faces n=3303 fnv=8b8706e4fa560b60, objects n=12 fnv=08588cfb77d86639
-mirror ceilings: sectors n=195 fnv=612ba69e67f60b7e, faces n=3348 fnv=8aab8768744edd27, objects n=12 fnv=08588cfb77d86639
-mirror and turn by 180 degrees ceilings: sectors n=195 fnv=9859d3e3e48b6db3, faces n=3381 fnv=fb5b1630497ffeb5, objects n=12 fnv=08588cfb77d86639
+mirror ceilings: sectors n=195 fnv=44cc64f236fc40ae, faces n=3348 fnv=8aab8768744edd27, objects n=12 fnv=08588cfb77d86639
+mirror and turn by 180 degrees ceilings: sectors n=195 fnv=f72e4587d14090af, faces n=3381 fnv=fb5b1630497ffeb5, objects n=12 fnv=08588cfb77d86639
 take over the sectors of another room: sectors n=195 fnv=a2d99b64006e79d4, faces n=3474 fnv=712363d5637b5f0d, objects n=12 fnv=08588cfb77d86639
 move floors and ceilings through portals: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=69fa86faf819629a, objects n=15 fnv=da0714caebe17ce2
 turn by 90 degrees one room: sectors n=195 fnv=5e0d652d629fda5f, faces n=3399 fnv=77e72d7ca624aaaa, objects n=12 fnv=2d8de950f6e5a4a3
@@ -96,10 +96,10 @@ turn by 180 degrees one room: sectors n=195 fnv=3ead0e00409448c7, faces n=3396 f
 turn by 180 degrees two rooms: sectors n=390 fnv=e929733b548e78db, faces n=6972 fnv=a3645ff7f4ada5ad, objects n=15 fnv=ad0e8aef9badc5aa
 turn by 270 degrees one room: sectors n=195 fnv=b389d86cab3229eb, faces n=3399 fnv=ffa16460de6ee3bf, objects n=12 fnv=785ff20a2a96004d
 turn by 270 degrees two rooms: sectors n=390 fnv=b531ee94cc3cdc3f, faces n=6972 fnv=ea9b03ac14e82d6b, objects n=15 fnv=4d96f5bc3b5d1d0e
-mirror one room: sectors n=195 fnv=612b8c3a7837a5a4, faces n=3363 fnv=682f3ef1e67339b9, objects n=12 fnv=0ff963d700d0e932
-mirror two rooms: sectors n=390 fnv=c5527481a7fe4bda, faces n=6972 fnv=47549f2d902e9084, objects n=15 fnv=940de2803407120b
-mirror and turn by 180 degrees one room: sectors n=195 fnv=3037944fbd8b527b, faces n=3393 fnv=130d78dcab5969f3, objects n=12 fnv=e9a245b63702cc30
-mirror and turn by 180 degrees two rooms: sectors n=390 fnv=adfbd2de8ac9578e, faces n=6900 fnv=4aaae6adcf9ad1bc, objects n=15 fnv=0a86da850d993a11
+mirror one room: sectors n=195 fnv=004744e58d420e73, faces n=3363 fnv=682f3ef1e67339b9, objects n=12 fnv=0ff963d700d0e932
+mirror two rooms: sectors n=390 fnv=b5314ccab0a922d9, faces n=6972 fnv=47549f2d902e9084, objects n=15 fnv=940de2803407120b
+mirror and turn by 180 degrees one room: sectors n=195 fnv=89d446abe1ce874a, faces n=3393 fnv=130d78dcab5969f3, objects n=12 fnv=e9a245b63702cc30
+mirror and turn by 180 degrees two rooms: sectors n=390 fnv=b0e1d896bc15f0e5, faces n=6900 fnv=4aaae6adcf9ad1bc, objects n=15 fnv=0a86da850d993a11
 cut a room: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
 cut a room and keep the floor: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
 enlarge a room: sectors n=363 fnv=8216d0085d00fc15, faces n=7158 fnv=b530136a284d4e95, objects n=12 fnv=488f4fe34dd28e8a
