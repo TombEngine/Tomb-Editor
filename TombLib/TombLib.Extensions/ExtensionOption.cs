@@ -4,8 +4,6 @@ namespace TombLib.Extensions;
 /// An option of an extension, described as plain data. The program shows it in the options, in the section of the extension, and stores its value. The kinds are
 /// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/>, <see cref="ChoiceOption"/>, <see cref="CheckListOption"/> and <see cref="FileOption"/>.
 /// </summary>
-/// <param name="Name">The name of the option inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the value is stored under it.</param>
-/// <param name="Title">The title that the user sees.</param>
 /// <example>
 /// The options of an exporter, which the program draws in the order in which they are added:
 /// <code>
@@ -22,8 +20,21 @@ namespace TombLib.Extensions;
 /// private static readonly NumberOption s_scale = new("scale", "Scale", Default: 1, Minimum: 0.1, Maximum: 100) { Decimals = 1, Section = s_advanced };
 /// </code>
 /// </example>
-public abstract record ExtensionOption(string Name, string Title)
+public abstract record ExtensionOption
 {
+    // The program has to know how to draw and how to store each kind, so all of them are in this library.
+    private protected ExtensionOption(string name, string title)
+    {
+        Name = name;
+        Title = title;
+    }
+
+    /// <summary>Gets the name of the option inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the value is stored under it.</summary>
+    public string Name { get; init; }
+
+    /// <summary>Gets the title that the user sees.</summary>
+    public string Title { get; init; }
+
     /// <summary>Gets one or two sentences about the option, which the user reads below it; empty for none.</summary>
     public string Description { get; init; } = string.Empty;
 
@@ -43,7 +54,12 @@ public abstract record ExtensionOption(string Name, string Title)
 /// An option with a value of a type, which <see cref="IExtensionOptions"/> reads.
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
-/// <param name="Name">The name of the option inside the extension.</param>
-/// <param name="Title">The title that the user sees.</param>
-/// <param name="Default">The value until the user changes it.</param>
-public abstract record ExtensionOption<T>(string Name, string Title, T Default) : ExtensionOption(Name, Title);
+public abstract record ExtensionOption<T> : ExtensionOption
+{
+    private protected ExtensionOption(string name, string title, T defaultValue)
+        : base(name, title)
+        => Default = defaultValue;
+
+    /// <summary>Gets the value until the user changes it.</summary>
+    public T Default { get; init; }
+}

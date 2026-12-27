@@ -79,6 +79,16 @@ public sealed class ExtensionHostTests
     }
 
     [TestMethod]
+    public void AnExtensionCannotAddAKindOfOption()
+    {
+        using var folder = new ExtensionFolder();
+
+        var refusal = Assert.ThrowsException<AssertFailedException>(() => folder.Add("Own", "public sealed record ColorOption(string Name, string Title, int Default) : ExtensionOption<int>(Name, Title, Default);"));
+
+        StringAssert.Contains(refusal.Message, "inaccessible due to its protection level");
+    }
+
+    [TestMethod]
     public async Task AnExtensionWithAProblem_DoesNotStart_AndStaysTurnedOn()
     {
         using var rig = new ExtensionRig();
