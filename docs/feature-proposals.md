@@ -220,7 +220,7 @@ the engines and not an estimate. Read in the sources so far:
 - **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
   shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
   With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
-- **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
+- **Illegal slopes** (`IllegalSlopes`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
 

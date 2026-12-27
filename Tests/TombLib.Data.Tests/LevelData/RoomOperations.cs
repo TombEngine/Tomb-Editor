@@ -5,6 +5,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -194,7 +195,7 @@ internal static class RoomOperations
                 RoomSectorPair behind = room.GetSectorTryThroughPortal(x + 1, z);
                 var area = new RectangleInt2(x, z, x, z);
 
-                lines.Add(string.Join(" ", x, z, room.IsIllegalSlope(x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), room.GetHighestNeighborCeiling(x, z), room.GetLowestNeighborFloor(x, z),
+                lines.Add(string.Join(" ", x, z, IllegalSlopes.IsAt(room, x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), room.GetHighestNeighborCeiling(x, z), room.GetLowestNeighborFloor(x, z),
                     floor.AnyType, floor.TraversableType, ceiling.AnyType, ceiling.TraversableType, lowest.SectorPosition, behind.SectorPosition,
                     string.Join(",", room.GetValidFloorSplitsForSector(x, z)), string.Join(",", room.GetValidCeilingSplitsForSector(x, z)),
                     string.Join(",", room.Sectors[x, z].GetFloorTriangleNormals().Select(Text))));

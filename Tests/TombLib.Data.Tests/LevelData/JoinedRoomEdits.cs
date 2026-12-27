@@ -5,6 +5,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -39,7 +40,7 @@ internal static class JoinedRoomEdits
     {
         foreach (TRVersion.Game game in new[] { TRVersion.Game.TR4, TRVersion.Game.TombEngine })
         {
-            string[] slopes = [.. ForRooms(rooms => rooms.Level.ExistingRooms.SelectMany(room => Inside(room).Select(position => room.IsIllegalSlope(position.X, position.Y) ? "illegal" : "legal")), game, SlopeSeeds)];
+            string[] slopes = [.. ForRooms(rooms => rooms.Level.ExistingRooms.SelectMany(room => Inside(room).Select(position => IllegalSlopes.IsAt(room, position.X, position.Y) ? "illegal" : "legal")), game, SlopeSeeds)];
 
             yield return $"illegal slopes in {game}: {slopes.Count(static slope => slope == "illegal")} of {TextChecksum.OfLines(slopes)}";
         }

@@ -50,7 +50,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **Paste can lose an object.** `Prj2Writer.SaveToPrj2OnlyObjects` gives each object an id of its room and 22 bits of
   its hash code; when two objects of a room agree, `Prj2Loader.LoadFromPrj2OnlyObjects` keeps the first only. A counter
   instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
-- **`Room.IsIllegalSlope`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
+- **`IllegalSlopes`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
   detached diagonal half it reads the wrong heights. Only the tint of illegal slopes in the 3D view reads it.
 - **A diagonal step whose halves do not cross can open more of a floor or ceiling portal than it meets.** `PortalConnections`
   takes the nearer half at each corner for itself, so corners of both halves together count as a triangle or as the whole sector. A main

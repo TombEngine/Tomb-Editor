@@ -463,7 +463,7 @@ id | right in the engine
 2a-5, D1 flip groups | Room for 10 in TR4, 255 in TR5, 32 in TRNG and TRNG-CE, 256 in TEN. The editor's 14 is wrong for TR4 only.
 2a-7 reverb | Neither. Native TR4 and TR5 play no reverb at all (the call is commented out). Extra presets are a FLEP patch.
 2a-11 horizon TR5 | The catalog: 454. WadMoveable.GetHorizon (459) is wrong.
-2b-12 slope in TEN | SectorTextures (36 degrees). Room.IsIllegalSlope and IsSteep are wrong for TEN.
+2b-12 slope in TEN | SectorTextures (36 degrees). IllegalSlopes and IsSteep are wrong for TEN.
 2b-14, D10 limits | TR4 and TR5 have 256 places, so exactly 256 items load but leave no place for created items (bullets, flares). ">=" of the compiler is the better answer.
 2b-16 font in TEN | The compiler. TEN reads a sky and no font.
 D4 script ids | NG only. TEN and native TR4 read none.
