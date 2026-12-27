@@ -8,17 +8,21 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services;
 using WadTool.Commands;
+using WadTool.Extensions;
 using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Settings;
 using WadTool.Tests.Infrastructure;
 
@@ -128,6 +132,52 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnExtensionReadsTheOpenWad_AndHearsOfASaveWhenItIsDone()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry : IExtension
+                {
+                    public Entry(WadTool.Extensions.IOpenWads wads, IExtensionMessages messages)
+                    {
+                        wads.Opened += place => Show("Opened", place);
+                        wads.Saved += place => Show("Saved", place);
+
+                        void Show(string what, WadTool.Extensions.WadPlace place)
+                        {
+                            WadTool.Extensions.OpenWad wad = wads.Get(place);
+                            messages.Show($"{what} {System.IO.Path.GetFileName(wad.FileName)} {wad.Objects.Count} {wad.HasUnsavedChanges}");
+                        }
+                    }
+
+                    public void Register(IExtensionRegistration registration)
+                    { }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code, typeof(IOpenWads).Assembly.Location));
+            var shown = new List<string>();
+            var wad = new Wad2();
+
+            wad.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));
+            host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+
+            WadFileService files = host.Provider.GetRequiredService<WadFileService>();
+
+            files.Replace(WadArea.Destination, wad);
+            WaitForNotices();
+            files.Write(wad, Path.Combine(folder.Path, "Objects.wad2"));
+            WaitForNotices();
+
+            Assert.AreEqual("Both: Opened  1 True\nBoth: Opened Objects.wad2 1 False\nBoth: Saved Objects.wad2 1 False", string.Join("\n", shown));
+
+            static void WaitForNotices()
+                => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void WithoutExtensionsTheMenuIsHidden()
         => StaUiThread.Run(static () =>
         {
@@ -169,7 +219,7 @@ public class WadToolExtensionTests
         session.Store.Update(current => current with { ExtensionsTurnedOn = turnedOn });
 
         var host = new WadToolTestHost(session, registerDialogs: WadToolDialogCatalog.Register, configure: services => services.AddSingleton(
-            new ExtensionEnvironment(SuiteUserData.WadTool, "WadTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en")));
+            new ExtensionEnvironment(SuiteUserData.WadTool, "WadTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenWads).Assembly }));
         var extensions = host.Provider.GetRequiredService<ExtensionHost>();
 
         extensions.Find();

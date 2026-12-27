@@ -9,6 +9,7 @@ using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using WadTool.Commands;
 using WadTool.ExtensionHosting;
+using WadTool.Extensions;
 
 namespace WadTool.Composition;
 
@@ -18,16 +19,21 @@ namespace WadTool.Composition;
 public static class WadToolExtensionsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the host of the extensions with the services of WadTool, their commands, their menu and their page in the options. The host finds and starts nothing by itself: the program does
+    /// Registers the host of the extensions with the services of WadTool and what they learn about the open wads, their commands, their menu and their page in the options. The host finds and starts nothing by itself: the program does
     /// both before the main window is made.
     /// </summary>
-    /// <param name="services">The service collection, with the settings session, the notifications, the command host and the contributors of the commands.</param>
+    /// <param name="services">The service collection, with the workspace of the open wads, the settings session, the notifications, the command host and the contributors of the commands.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>A command gets the key that its extension would like only when WadTool has not given it to a command of its own.</remarks>
     public static IServiceCollection AddWadToolExtensions(this IServiceCollection services)
     {
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
-            SuiteUserData.WadTool, "WadTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag));
+            SuiteUserData.WadTool, "WadTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
+        {
+            ProgramLibrary = typeof(IOpenWads).Assembly
+        });
+        services.TryAddSingleton<IOpenWads, OpenWads>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenWads>()));
         services.TryAddSingleton<IExtensionMessages, WadToolExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();
 

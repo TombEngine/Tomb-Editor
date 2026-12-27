@@ -59,7 +59,7 @@ internal sealed class ExtensionFolder : IDisposable
     /// Writes the folder of an extension for Tomb Editor and WadTool. Only the DLL for one of them can be loaded, so a test shows that the program leaves the other one alone.
     /// </summary>
     /// <returns>The id of the extension.</returns>
-    public string AddForBothEditors(string name, string program, string source)
+    public string AddForBothEditors(string name, string program, string source, params string[] references)
     {
         string id = "test." + name;
         string folder = AddDescription(name, $$"""
@@ -74,7 +74,7 @@ internal sealed class ExtensionFolder : IDisposable
             string file = System.IO.Path.Combine(folder, $"{name}.{each}.dll");
 
             if (each == program)
-                Compile(file, Usings + source);
+                Compile(file, Usings + source, references);
             else
                 File.WriteAllText(file, "This is no DLL.");
         }
