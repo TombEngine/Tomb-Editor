@@ -4,6 +4,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -227,8 +228,9 @@ public sealed class SectorHalfTests
         RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(origin, down ? -Vector3.UnitY : Vector3.UnitY));
 
         Assert.IsNotNull(hit, $"Nothing is hit near {corner} of the {surface}.");
-        Assert.AreEqual(new VectorInt2(X, Z), hit.Value.Pos);
-        return hit.Value.Face;
+        Assert.IsTrue(hit.Value.Face.TryGetSector(out SectorFaceIdentity face));
+        Assert.AreEqual(new VectorInt2(X, Z), face.Position);
+        return face.Face;
     }
 
     // The stored corners that a raise of the whole face of a half changes while the step half is not detached: the apex for the step half, the other three for the main half.

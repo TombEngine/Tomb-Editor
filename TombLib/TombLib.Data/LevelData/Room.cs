@@ -138,12 +138,22 @@ namespace TombLib.LevelData
         public RoomGeometry RoomGeometry { get; } = new RoomGeometry();
 
         /// <summary>
-        /// Gets what bakes the lights of the room into the vertex colors of <see cref="RoomGeometry"/>.
+        /// Gets the faces that the sectors give. Code about heights, portals, slopes and the 2D map reads them.
+        /// </summary>
+        public RoomFaces Plain => RoomGeometry.Faces;
+
+        /// <summary>
+        /// Gets the faces that are seen. Code that shows, picks, textures, lights, exports, counts or compiles faces reads them. They are those of <see cref="Plain"/>.
+        /// </summary>
+        public RoomFaces Drawn => Plain;
+
+        /// <summary>
+        /// Gets what bakes the lights of the room into the colors of <see cref="Drawn"/>.
         /// </summary>
         public RoomLight RoomLight { get; }
 
         /// <summary>
-        /// Gets what finds the face of <see cref="RoomGeometry"/> that a ray hits.
+        /// Gets what finds the face of <see cref="Drawn"/> that a ray hits.
         /// </summary>
         public RoomPicker RoomPicker { get; }
 
@@ -155,8 +165,8 @@ namespace TombLib.LevelData
         {
             Name = name;
             Level = level;
-            RoomLight = new RoomLight(RoomGeometry);
-            RoomPicker = new RoomPicker(RoomGeometry);
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
             Properties = new RoomProperties() { AmbientLight = ambientLight };
             Resize(null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
             Rebuild(relight: true, highQualityLighting: true);

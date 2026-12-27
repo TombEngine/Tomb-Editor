@@ -2,17 +2,16 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace TombLib.LevelData.Lighting;
 
 /// <summary>
-/// Bakes the lights of a room into the vertex colors of its geometry (<see cref="RoomGeometry.VertexColors"/>), and remembers what a large room was lit from.
+/// Bakes the lights of a room into the colors of its faces (<see cref="RoomFaces.Colors"/>), and remembers what a large room was lit from.
 /// </summary>
-/// <param name="geometry">The geometry to light.</param>
-public sealed class RoomLight(RoomGeometry geometry)
+/// <param name="faces">The faces to light.</param>
+public sealed class RoomLight(RoomFaces faces)
 {
     // About a millisecond of work on one core, far above the cost of handing out the work.
     private const int MinSharedLightSamples = 20_000;
@@ -42,27 +41,27 @@ public sealed class RoomLight(RoomGeometry geometry)
 
         if (CountLightSamples(room, lights, highQuality) >= MinRememberedLightSamples)
         {
-            state = new LitRoomState(room, geometry, lights, highQuality);
+            state = new LitRoomState(room, faces, lights, highQuality);
             kept = _litState is null ? null : state.CompareWith(_litState);
         }
 
-        Vector3[] light = state?.Colors ?? new Vector3[geometry.VertexPositions.Count];
+        Vector3[] light = state?.Colors ?? new Vector3[faces.Positions.Count];
 
         RelitVertexCount = CalculateLight(room, lights, highQuality, kept, light);
-        StoreColors(light, CollectionsMarshal.AsSpan(geometry.VertexColors));
+        StoreColors(light, faces.ColorSpan);
         _litState = state;
     }
 
     /// <summary>
-    /// Calculates the baked colors of the vertices of the geometry, as <see cref="Relight"/> stores them, into a span with one color per vertex,
-    /// without changing the geometry when the span is not <see cref="RoomGeometry.VertexColors"/>.
+    /// Calculates the baked colors of the vertices of the faces, as <see cref="Relight"/> stores them, into a span with one color per vertex,
+    /// without changing the faces.
     /// </summary>
     public void CalculateVertexColors(Room room, bool highQuality, Span<Vector3> colors)
     {
-        if (colors.Length != geometry.VertexPositions.Count)
-            throw new ArgumentException($"The span has {colors.Length} colors, and the geometry has {geometry.VertexPositions.Count} vertices.", nameof(colors));
+        if (colors.Length != faces.Positions.Count)
+            throw new ArgumentException($"The span has {colors.Length} colors, and the faces have {faces.Positions.Count} vertices.", nameof(colors));
 
-        var light = new Vector3[geometry.VertexPositions.Count];
+        var light = new Vector3[faces.Positions.Count];
 
         CalculateLight(room, VertexLighting.GetBakedLights(room), highQuality, null, light);
         StoreColors(light, colors);
@@ -89,19 +88,20 @@ public sealed class RoomLight(RoomGeometry geometry)
             int start = share * verticesPerShare;
             int end = Math.Min(start + verticesPerShare, light.Length);
             int count = 0;
+            ReadOnlySpan<Vector3> positions = faces.PositionSpan;
 
             for (int i = start; i < end; i += 3)
             {
                 Vector3 normal = Vector3.Normalize(Vector3.Cross(
-                    geometry.VertexPositions[i + 1] - geometry.VertexPositions[i],
-                    geometry.VertexPositions[i + 2] - geometry.VertexPositions[i]));
+                    positions[i + 1] - positions[i],
+                    positions[i + 2] - positions[i]));
 
                 for (int j = i; j < i + 3; ++j)
                 {
-                    if (kept is not null && kept.TryGet(j, geometry.VertexPositions[j], out light[j]))
+                    if (kept is not null && kept.TryGet(j, positions[j], out light[j]))
                         continue;
 
-                    light[j] = VertexLighting.CalculateVertexColor(room, lights, geometry.VertexPositions[j], normal, highQuality);
+                    light[j] = VertexLighting.CalculateVertexColor(room, lights, positions[j], normal, highQuality);
                     count++;
                 }
             }
@@ -121,7 +121,7 @@ public sealed class RoomLight(RoomGeometry geometry)
             samples += samplesPerAxis * samplesPerAxis;
         }
 
-        return samples * geometry.VertexPositions.Count;
+        return samples * faces.Positions.Count;
     }
 
     // Stores the light of the vertices as their colors, where the vertices at one position share their average for smooth lighting. The colors change only here, on the
@@ -130,7 +130,7 @@ public sealed class RoomLight(RoomGeometry geometry)
     {
         light.CopyTo(colors);
 
-        foreach (var pair in geometry.SharedVertices)
+        foreach (var pair in faces.SharedVertices)
         {
             Vector3 averageColor = Vector3.Zero;
 

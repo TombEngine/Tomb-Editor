@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Lighting;
 
@@ -19,24 +18,22 @@ internal sealed class LitRoomState
     private readonly BakedLight[] _lights;
     private readonly ShadowSector[,] _sectors;
     private readonly Vector3[] _positions;
-    private readonly SectorFaceIdentity[] _faces;
-    private readonly VertexRange[] _faceVertices;
+    private readonly RoomFace[] _faces;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LitRoomState"/> class with a copy of what the relight of a room reads. The colors are still to be filled in.
     /// </summary>
     /// <param name="room">The room.</param>
-    /// <param name="geometry">The geometry that is lit, which was built from the room.</param>
+    /// <param name="faces">The faces that are lit, which were built from the room.</param>
     /// <param name="lights">The lights that the relight uses, in their order.</param>
     /// <param name="highQuality">Whether the relight uses the quality of the lights and not the one of the fast preview.</param>
-    public LitRoomState(Room room, RoomGeometry geometry, LightInstance[] lights, bool highQuality)
+    public LitRoomState(Room room, RoomFaces faces, LightInstance[] lights, bool highQuality)
     {
         _ambientLight = room.Properties.AmbientLight;
         _lights = Array.ConvertAll(lights, light => BakedLight.Of(room, light, highQuality));
         _sectors = new ShadowSector[room.NumXSectors, room.NumZSectors];
-        _positions = [.. geometry.VertexPositions];
-        _faces = [.. geometry.VertexRangeLookup.Keys];
-        _faceVertices = [.. geometry.VertexRangeLookup.Values];
+        _positions = [.. faces.PositionSpan];
+        _faces = [.. faces.SortedFaceSpan];
         Colors = new Vector3[_positions.Length];
 
         for (int x = 0; x < room.NumXSectors; x++)
@@ -124,7 +121,7 @@ internal sealed class LitRoomState
         return [.. old[start..^end], .. _lights[start..^end]];
     }
 
-    // For each triangle the first vertex that it had in the earlier geometry, or -1 for a triangle of a new face or of a face with another shape. Both lists of faces are sorted.
+    // For each triangle the first vertex that it had in the earlier faces, or -1 for a triangle of a new face or of a face with another shape. Both lists of faces are sorted.
     private int[] FindSameVertices(LitRoomState earlier)
     {
         var earlierVertices = new int[_positions.Length / 3];
@@ -132,25 +129,24 @@ internal sealed class LitRoomState
 
         Array.Fill(earlierVertices, -1);
 
-        for (int face = 0; face < _faces.Length; face++)
+        foreach (RoomFace face in _faces)
         {
-            while (old < earlier._faces.Length && earlier._faces[old] < _faces[face])
+            while (old < earlier._faces.Length && earlier._faces[old].Id.CompareTo(face.Id) < 0)
                 old++;
 
             if (old == earlier._faces.Length)
                 break;
 
-            VertexRange vertices = _faceVertices[face];
-            VertexRange oldVertices = earlier._faceVertices[old];
+            RoomFace oldFace = earlier._faces[old];
 
-            if (earlier._faces[old] != _faces[face]
-                || !_positions.AsSpan(vertices.Start, vertices.Count).SequenceEqual(earlier._positions.AsSpan(oldVertices.Start, oldVertices.Count)))
+            if (oldFace.Id != face.Id
+                || !_positions.AsSpan(face.FirstVertex, face.VertexCount).SequenceEqual(earlier._positions.AsSpan(oldFace.FirstVertex, oldFace.VertexCount)))
             {
                 continue;
             }
 
-            for (int i = 0; i < vertices.Count; i += 3)
-                earlierVertices[(vertices.Start + i) / 3] = oldVertices.Start + i;
+            for (int i = 0; i < face.VertexCount; i += 3)
+                earlierVertices[(face.FirstVertex + i) / 3] = oldFace.FirstVertex + i;
         }
 
         return earlierVertices;

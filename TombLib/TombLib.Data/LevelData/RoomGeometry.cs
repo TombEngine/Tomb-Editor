@@ -36,33 +36,28 @@ namespace TombLib.LevelData
         // Quads are reformed by 2 triangles.
         public int DoubleSidedTriangleCount { get; private set; }
 
-        public List<Vector3> VertexPositions { get; } = new List<Vector3>(); // one for each vertex
-        public List<Vector2> VertexEditorUVs { get; } = new List<Vector2>(); // one for each vertex (ushort to save (GPU) memory and bandwidth)
-        public List<Vector3> VertexColors { get; } = new List<Vector3>(); // one for each vertex
+        /// <summary>Gets the faces that the last <see cref="Build"/> has made.</summary>
+        public RoomFaces Faces { get; } = new();
+
+        public List<Vector3> VertexPositions => Faces.PositionList; // one for each vertex
+        public List<Vector2> VertexEditorUVs => Faces.EditorCoordinateList; // one for each vertex
+        public List<Vector3> VertexColors => Faces.ColorList; // one for each vertex
 
         public List<TextureArea> TriangleTextureAreas { get; } = new List<TextureArea>(); // one for each triangle
         public List<SectorFaceIdentity> TriangleSectorInfo { get; } = new List<SectorFaceIdentity>(); // one for each triangle
 
-        public Dictionary<Vector3, List<int>> SharedVertices { get; } = new Dictionary<Vector3, List<int>>();
         public SortedList<SectorFaceIdentity, VertexRange> VertexRangeLookup { get; } = new SortedList<SectorFaceIdentity, VertexRange>();
 
         /// <summary>
         /// Gets a number that changes each time <see cref="Build"/> rebuilds the geometry or <see cref="UpdateFaceTexture"/> changes the texture of a face,
         /// so a cache of what was read from the geometry can tell that it is stale. Relighting changes only the vertex colors and keeps it.
         /// </summary>
-        public int Version { get; private set; }
-
-        /// <summary>
-        /// Gets the number of times that <see cref="Build"/> has rebuilt the geometry, so a cache of the shapes of the faces can tell that it is stale. A new texture keeps it.
-        /// </summary>
-        internal int BuildCount { get; private set; }
+        public int Version => Faces.Version;
 
         // useLegacyCode is used for converting legacy .PRJ files to .PRJ2 files
         public void Build(Room room, bool useLegacyCode = false)
         {
-            Version++;
-            BuildCount++;
-            ClearGeometryData();
+            Faces.Clear();
 
             int xMax = room.NumXSectors - 1;
             int zMax = room.NumZSectors - 1;
@@ -98,24 +93,37 @@ namespace TombLib.LevelData
                 }
             }
 
-            GroupSharedVertices();
-
-            // Build color array
-            VertexColors.Resize(VertexPositions.Count, room.Properties.AmbientLight);
+            Faces.Complete(room.Properties.AmbientLight);
+            ListTriangles();
         }
 
         #region Build Helpers
 
-        private void ClearGeometryData()
+        private void ListTriangles()
         {
-            VertexPositions.Clear();
-            VertexEditorUVs.Clear();
-            VertexColors.Clear();
             TriangleTextureAreas.Clear();
             TriangleSectorInfo.Clear();
-            SharedVertices.Clear();
             VertexRangeLookup.Clear();
             DoubleSidedTriangleCount = 0;
+
+            foreach (RoomFace face in Faces.Faces)
+            {
+                if (!face.Id.TryGetSector(out SectorFaceIdentity sectorFace))
+                    continue;
+
+                VertexRangeLookup.Add(sectorFace, new VertexRange(face.FirstVertex, face.VertexCount));
+
+                for (int i = 0; i < face.VertexCount; i += 3)
+                {
+                    TextureArea texture = Faces.TextureOfTriangle(face, face.FirstVertex + i);
+
+                    TriangleTextureAreas.Add(texture);
+                    TriangleSectorInfo.Add(sectorFace);
+
+                    if (texture.DoubleSided)
+                        DoubleSidedTriangleCount++;
+                }
+            }
         }
 
         private static bool IsCornerSector(int x, int z, int xMax, int zMax)
@@ -202,7 +210,7 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// Builds floor and ceiling face polygons for the given sector, including ceiling winding reversal.
+        /// Builds floor and ceiling face polygons for the given sector.
         /// </summary>
         private void AddFloorAndCeilingFaces(Room room, Sector sector, int x, int z)
         {
@@ -211,44 +219,10 @@ namespace TombLib.LevelData
 
             BuildFloorOrCeilingFace(room, x, z, sector.Floor, SectorFace.Floor, SectorFace.Floor_Triangle2, floorPortalInfo.VisualType);
 
-            // Ceiling polygons (vertices need reversed winding)
-            int ceilingStartVertex = VertexPositions.Count;
-
+            // Ceiling polygons
             Room.RoomConnectionInfo ceilingPortalInfo = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z));
 
             BuildFloorOrCeilingFace(room, x, z, sector.Ceiling, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2, ceilingPortalInfo.VisualType);
-
-            ReverseCeilingWinding(ceilingStartVertex);
-        }
-
-        /// <summary>
-        /// Reverses the winding order of ceiling triangles so they face downward.
-        /// Swaps the first and third vertices of each triangle.
-        /// </summary>
-        private void ReverseCeilingWinding(int startVertex)
-        {
-            for (int i = startVertex; i < VertexPositions.Count; i += 3)
-            {
-                (VertexPositions[i], VertexPositions[i + 2]) = (VertexPositions[i + 2], VertexPositions[i]);
-                (VertexEditorUVs[i], VertexEditorUVs[i + 2]) = (VertexEditorUVs[i + 2], VertexEditorUVs[i]);
-
-                TextureArea textureArea = TriangleTextureAreas[i / 3];
-                Swap.Do(ref textureArea.TexCoord0, ref textureArea.TexCoord2);
-                TriangleTextureAreas[i / 3] = textureArea;
-            }
-        }
-
-        private void GroupSharedVertices()
-        {
-            for (int i = 0; i < VertexPositions.Count; ++i)
-            {
-                Vector3 position = VertexPositions[i];
-
-                if (!SharedVertices.TryGetValue(position, out var list))
-                    SharedVertices.Add(position, list = new List<int>());
-
-                list.Add(i);
-            }
         }
 
         #endregion Build Helpers
@@ -443,42 +417,20 @@ namespace TombLib.LevelData
 
         #endregion Direction & Geometry Helpers
 
-        /// <summary>
-        /// Gets which diagonal of the sector a triangle of a floor or a ceiling is cut along. It is that of the surface
-        /// (<see cref="SectorSurface.SplitDirectionIsXEqualsZWithDiagonalSplit"/>), except beside a triangular portal in a surface that does not fold: the portal has its own there.
-        /// </summary>
-        /// <param name="x">The sector on X.</param>
-        /// <param name="z">The sector on Z.</param>
-        /// <param name="face">The face of the floor or the ceiling.</param>
-        /// <returns>
-        /// <see langword="true"/> for the diagonal from the corner of the lower X and Z to that of the higher X and Z, <see langword="false"/> for the other one, or <see langword="null"/> when the
-        /// face is not drawn as a triangle.
-        /// </returns>
+        /// <inheritdoc cref="RoomFaces.IsCutAlongXEqualsZ"/>
         public bool? IsCutAlongXEqualsZ(int x, int z, SectorFace face)
-        {
-            if (!VertexRangeLookup.TryGetValue(new SectorFaceIdentity(x, z, face), out VertexRange range) || range.Count != 3)
-                return null;
-
-            float middleX = (x + 0.5f) * Level.SectorSizeUnit;
-            float middleZ = (z + 0.5f) * Level.SectorSizeUnit;
-            int cornersOnDiagonal = 0;
-
-            for (int i = range.Start; i < range.Start + range.Count; i++)
-            {
-                if (VertexPositions[i].X > middleX == VertexPositions[i].Z > middleZ)
-                    cornersOnDiagonal++;
-            }
-
-            return cornersOnDiagonal == 2;
-        }
+            => Faces.IsCutAlongXEqualsZ(x, z, face);
 
         public void UpdateFaceTexture(int x, int z, SectorFace face, TextureArea texture, bool wasDoubleSided)
         {
-            Version++;
+            var id = new FaceId(x, z, face);
 
-            VertexRange range = VertexRangeLookup.GetValueOrDefault(new SectorFaceIdentity(x, z, face));
+            Faces.SetTexture(id, texture);
 
-            if (range.Count == 3) // Triangle
+            if (!Faces.TryGet(id, out RoomFace drawn))
+                return;
+
+            for (int i = drawn.FirstVertex; i < drawn.FirstVertex + drawn.VertexCount; i += 3)
             {
                 if (wasDoubleSided)
                     DoubleSidedTriangleCount--;
@@ -486,38 +438,7 @@ namespace TombLib.LevelData
                 if (texture.DoubleSided)
                     DoubleSidedTriangleCount++;
 
-                if (face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2)
-                    Swap.Do(ref texture.TexCoord0, ref texture.TexCoord2);
-
-                TriangleTextureAreas[range.Start / 3] = texture;
-            }
-            else if (range.Count == 6) // Quad
-            {
-                if (wasDoubleSided)
-                    DoubleSidedTriangleCount -= 2;
-
-                if (texture.DoubleSided)
-                    DoubleSidedTriangleCount += 2;
-
-                TextureArea texture0 = texture;
-                texture0.TexCoord0 = texture.TexCoord2;
-                texture0.TexCoord1 = texture.TexCoord3;
-                texture0.TexCoord2 = texture.TexCoord1;
-
-                if (face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2)
-                    Swap.Do(ref texture0.TexCoord0, ref texture0.TexCoord2);
-
-                TriangleTextureAreas[range.Start / 3] = texture0;
-
-                TextureArea texture1 = texture;
-                texture1.TexCoord0 = texture.TexCoord0;
-                texture1.TexCoord1 = texture.TexCoord1;
-                texture1.TexCoord2 = texture.TexCoord3;
-
-                if (face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2)
-                    Swap.Do(ref texture1.TexCoord0, ref texture1.TexCoord2);
-
-                TriangleTextureAreas[(range.Start + 3) / 3] = texture1;
+                TriangleTextureAreas[i / 3] = Faces.TextureOfTriangle(drawn, i);
             }
         }
 
@@ -867,58 +788,14 @@ namespace TombLib.LevelData
         private void AddQuad(int x, int z, SectorFace face, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
                              TextureArea texture, Vector2 editorUV0, Vector2 editorUV1, Vector2 editorUV2, Vector2 editorUV3)
         {
-            if (texture.DoubleSided)
-                DoubleSidedTriangleCount += 2;
-
-            VertexRangeLookup.Add(new SectorFaceIdentity(x, z, face), new VertexRange(VertexPositions.Count, 6));
-
-            VertexPositions.Add(p1);
-            VertexPositions.Add(p2);
-            VertexPositions.Add(p0);
-            VertexPositions.Add(p3);
-            VertexPositions.Add(p0);
-            VertexPositions.Add(p2);
-
-            VertexEditorUVs.Add(editorUV1);
-            VertexEditorUVs.Add(editorUV2);
-            VertexEditorUVs.Add(editorUV0);
-            VertexEditorUVs.Add(editorUV3);
-            VertexEditorUVs.Add(editorUV0);
-            VertexEditorUVs.Add(editorUV2);
-
-            TextureArea texture0 = texture;
-            texture0.TexCoord0 = texture.TexCoord2;
-            texture0.TexCoord1 = texture.TexCoord3;
-            texture0.TexCoord2 = texture.TexCoord1;
-            TriangleTextureAreas.Add(texture0);
-            TriangleSectorInfo.Add(new SectorFaceIdentity(x, z, face));
-
-            TextureArea texture1 = texture;
-            texture1.TexCoord0 = texture.TexCoord0;
-            texture1.TexCoord1 = texture.TexCoord1;
-            texture1.TexCoord2 = texture.TexCoord3;
-            TriangleTextureAreas.Add(texture1);
-            TriangleSectorInfo.Add(new SectorFaceIdentity(x, z, face));
+            Faces.AddQuad(new FaceId(x, z, face), [p0, p1, p2, p3], [editorUV0, editorUV1, editorUV2, editorUV3], texture);
         }
 
         private void AddTriangle(int x, int z, SectorFace face, Vector3 p0, Vector3 p1, Vector3 p2, TextureArea texture, Vector2 editorUV0, Vector2 editorUV1, Vector2 editorUV2, bool isXEqualYDiagonal)
         {
-            if (texture.DoubleSided)
-                DoubleSidedTriangleCount++;
-
             var editorUvFactor = new Vector2(isXEqualYDiagonal ? -1.0f : 1.0f, -1.0f);
-            VertexRangeLookup.Add(new SectorFaceIdentity(x, z, face), new VertexRange(VertexPositions.Count, 3));
 
-            VertexPositions.Add(p0);
-            VertexPositions.Add(p1);
-            VertexPositions.Add(p2);
-
-            VertexEditorUVs.Add(editorUV0 * editorUvFactor);
-            VertexEditorUVs.Add(editorUV1 * editorUvFactor);
-            VertexEditorUVs.Add(editorUV2 * editorUvFactor);
-
-            TriangleTextureAreas.Add(texture);
-            TriangleSectorInfo.Add(new SectorFaceIdentity(x, z, face));
+            Faces.AddTriangle(new FaceId(x, z, face), [p0, p1, p2], [editorUV0 * editorUvFactor, editorUV1 * editorUvFactor, editorUV2 * editorUvFactor], texture);
         }
     }
 

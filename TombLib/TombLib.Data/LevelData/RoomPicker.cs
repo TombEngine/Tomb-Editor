@@ -1,27 +1,25 @@
 #nullable enable
 
-using System.Collections.Generic;
+using System;
 using System.Numerics;
-using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.LevelData;
 
 /// <summary>
-/// Finds the face of a room that a ray hits. In a large room it tests boxes around groups of faces first, which are made for the first pick after a build of the geometry.
+/// Finds the face of a room that a ray hits. In a large room it tests boxes around groups of faces first, which are made for the first pick after a build of the room.
 /// </summary>
-/// <param name="geometry">The geometry to pick in.</param>
-public sealed class RoomPicker(RoomGeometry geometry)
+/// <param name="faces">The faces to pick from.</param>
+public sealed class RoomPicker(RoomFaces faces)
 {
     private const int FacesPerLeaf = 16;
 
     private PickBounds? _pickBounds;
 
-    /// <summary>Finds the nearest front-facing sector within the inclusive distance in room units.</summary>
+    /// <summary>Finds the nearest face that a ray hits from the front, within the inclusive distance in room units.</summary>
     public IntersectionInfo? RayIntersectsGeometry(Ray ray, float maxDistance = float.PositiveInfinity)
     {
-        int count = geometry.VertexRangeLookup.Count;
+        int count = faces.SortedFaces.Count;
         var result = new IntersectionInfo { Distance = maxDistance };
 
         if (count <= FacesPerLeaf)
@@ -29,8 +27,8 @@ public sealed class RoomPicker(RoomGeometry geometry)
 
         PickBounds? bounds = _pickBounds;
 
-        if (bounds is null || bounds.BuildCount != geometry.BuildCount)
-            _pickBounds = bounds = new PickBounds(geometry.BuildCount, BuildPickBounds(count));
+        if (bounds is null || bounds.BuildCount != faces.BuildCount)
+            _pickBounds = bounds = new PickBounds(faces.BuildCount, BuildPickBounds(count));
 
         return PickRange(ray, ray.Direction.Length(), bounds.Boxes, 1, 0, count, ref result) ? result : null;
     }
@@ -59,14 +57,12 @@ public sealed class RoomPicker(RoomGeometry geometry)
         var min = new Vector3(float.MaxValue);
         var max = new Vector3(float.MinValue);
 
-        for (int face = start; face < end; face++)
+        foreach (ref readonly RoomFace face in faces.SortedFaceSpan[start..end])
         {
-            var range = geometry.VertexRangeLookup.GetValueAtIndex(face);
-
-            for (int i = range.Start; i < range.Start + range.Count; i++)
+            foreach (Vector3 position in faces.PositionSpan.Slice(face.FirstVertex, face.VertexCount))
             {
-                min = Vector3.Min(min, geometry.VertexPositions[i]);
-                max = Vector3.Max(max, geometry.VertexPositions[i]);
+                min = Vector3.Min(min, position);
+                max = Vector3.Max(max, position);
             }
         }
 
@@ -76,7 +72,7 @@ public sealed class RoomPicker(RoomGeometry geometry)
 
     private bool PickRange(Ray ray, float directionLength, BoundingBox[] bounds, int node, int start, int end, ref IntersectionInfo result)
     {
-        // Box intersections return a ray parameter, while sector hits use physical distance.
+        // Box intersections return a ray parameter, while hits of faces use physical distance.
         if (!Collision.RayIntersectsBox(ray, bounds[node], out float entry) || entry * directionLength > result.Distance)
             return false;
 
@@ -91,15 +87,12 @@ public sealed class RoomPicker(RoomGeometry geometry)
 
     private bool PickFaces(Ray ray, int start, int end, ref IntersectionInfo result)
     {
-        SortedList<SectorFaceIdentity, VertexRange> faces = geometry.VertexRangeLookup;
-        List<Vector3> positions = geometry.VertexPositions;
+        ReadOnlySpan<Vector3> positions = faces.PositionSpan;
         bool hit = false;
 
-        for (int face = start; face < end; face++)
+        foreach (ref readonly RoomFace face in faces.SortedFaceSpan[start..end])
         {
-            var range = faces.GetValueAtIndex(face);
-
-            for (int i = range.Start; i < range.Start + range.Count; i += 3)
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i += 3)
             {
                 Vector3 p0 = positions[i];
                 Vector3 p1 = positions[i + 1];
@@ -114,12 +107,10 @@ public sealed class RoomPicker(RoomGeometry geometry)
                 // Later faces win ties at sector boundaries.
                 if (Vector3.Dot(ray.Direction, normal) <= 0 && distance <= result.Distance)
                 {
-                    var identity = faces.GetKeyAtIndex(face);
                     result = new IntersectionInfo
                     {
                         Distance = distance,
-                        Face = identity.Face,
-                        Pos = identity.Position,
+                        Face = face.Id,
                         VerticalCoord = hitPosition.Y
                     };
                     hit = true;
@@ -135,11 +126,8 @@ public sealed class RoomPicker(RoomGeometry geometry)
     /// </summary>
     public struct IntersectionInfo
     {
-        /// <summary>The sector of the face.</summary>
-        public VectorInt2 Pos;
-
-        /// <summary>The face of the sector.</summary>
-        public SectorFace Face;
+        /// <summary>The name of the face.</summary>
+        public FaceId Face;
 
         /// <summary>The distance from the start of the ray, in room units.</summary>
         public float Distance;
@@ -148,6 +136,6 @@ public sealed class RoomPicker(RoomGeometry geometry)
         public float VerticalCoord;
     }
 
-    // The boxes around the groups of faces, with the build of the geometry that they belong to.
+    // The boxes around the groups of faces, with the build of the room that they belong to.
     private sealed record PickBounds(int BuildCount, BoundingBox[] Boxes);
 }

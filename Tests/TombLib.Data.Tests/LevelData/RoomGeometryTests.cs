@@ -60,8 +60,7 @@ public class RoomGeometryTests
         RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(point with { Y = above }, -Vector3.UnitY));
 
         Assert.IsNotNull(hit, "The ray straight down hits the floor.");
-        Assert.AreEqual(new VectorInt2(1, 1), hit.Value.Pos);
-        Assert.AreEqual(SectorFace.Floor, hit.Value.Face, "The step half of the split XpZn is the face Floor.");
+        Assert.AreEqual(new FaceId(1, 1, SectorFace.Floor), hit.Value.Face, "The step half of the split XpZn is the face Floor.");
         Assert.AreEqual(-1.75f * Click, hit.Value.VerticalCoord, 0.01f, "The hit is on the tilted step half.");
     }
 

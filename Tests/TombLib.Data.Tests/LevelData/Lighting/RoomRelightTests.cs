@@ -44,7 +44,7 @@ public class RoomRelightTests
         Room room = BuildRoom(game, size: 16, lights: 8, random);
         var edits = new RandomRoomEdits(room, random);
         var geometry = new RoomGeometry();
-        var roomLight = new RoomLight(geometry) { MinRememberedLightSamples = 0 };
+        var roomLight = new RoomLight(geometry.Faces) { MinRememberedLightSamples = 0 };
         var history = new List<string>();
         bool highQuality = seed % 2 == 0;
         int vertices = 0;
@@ -66,7 +66,7 @@ public class RoomRelightTests
             calculated += roomLight.RelitVertexCount;
 
             var full = new RoomGeometry();
-            var fullLight = new RoomLight(full) { MinRememberedLightSamples = long.MaxValue };
+            var fullLight = new RoomLight(full.Faces) { MinRememberedLightSamples = long.MaxValue };
 
             full.Build(room);
             fullLight.Relight(room, highQuality);
@@ -107,7 +107,7 @@ public class RoomRelightTests
     private static void AssertSameAfter(Room room, string edit, Action change)
     {
         var geometry = new RoomGeometry();
-        var roomLight = new RoomLight(geometry) { MinRememberedLightSamples = 0 };
+        var roomLight = new RoomLight(geometry.Faces) { MinRememberedLightSamples = 0 };
 
         geometry.Build(room);
         roomLight.Relight(room, highQuality: true);
@@ -143,7 +143,7 @@ public class RoomRelightTests
                 room.AddObject(room.Level, light);
 
                 var geometry = new RoomGeometry();
-                var roomLight = new RoomLight(geometry) { MinRememberedLightSamples = 0 };
+                var roomLight = new RoomLight(geometry.Faces) { MinRememberedLightSamples = 0 };
 
                 geometry.Build(room);
                 roomLight.Relight(room, highQuality: true);
@@ -283,7 +283,7 @@ public class RoomRelightTests
             colors[i] = VertexLighting.CalculateVertexColor(room, lights, positions[i], normal, highQuality);
         }
 
-        foreach (List<int> shared in room.RoomGeometry.SharedVertices.Values)
+        foreach (List<int> shared in room.Drawn.SharedVertices.Values)
         {
             Vector3 sum = Vector3.Zero;
 
