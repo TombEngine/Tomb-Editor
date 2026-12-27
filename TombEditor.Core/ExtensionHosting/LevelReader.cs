@@ -82,11 +82,24 @@ public sealed class LevelReader(LevelIds ids)
         _ => LevelObjectKind.Other
     };
 
-    private static WadSlot? GetSlot(ObjectInstance instance) => instance switch
+    /// <summary>
+    /// Gets the slot that an object shows.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The slot, or <see langword="null"/> for an object without one.</returns>
+    public static WadSlot? GetSlot(ObjectInstance instance) => instance switch
     {
         MoveableInstance moveable => WadSlots.GetSlot(moveable.WadObjectId),
         StaticInstance wadStatic => WadSlots.GetSlot(wadStatic.WadObjectId),
         SpriteInstance { Sequence: >= 0 } sprite => WadSlots.GetSlot(new WadSpriteSequenceId((uint)sprite.Sequence)),
+        _ => null
+    };
+
+    private static string? GetType(ObjectInstance instance) => instance switch
+    {
+        TriggerInstance trigger => trigger.TriggerType.ToString(),
+        LightInstance light => light.Type.ToString(),
+        VolumeInstance volume => volume.Shape().ToString(),
         _ => null
     };
 
@@ -127,7 +140,9 @@ public sealed class LevelReader(LevelIds ids)
             Ocb = (instance as ItemInstance)?.Ocb,
             LuaName = instance is IHasLuaName { LuaName: { Length: > 0 } name } ? name : null,
             ScriptId = (instance as IHasScriptID)?.ScriptId,
-            Type = trigger?.TriggerType.ToString() ?? (instance as LightInstance)?.Type.ToString(),
+            Type = GetType(instance),
+            Text = (instance as MemoInstance)?.Text,
+            Sound = instance is SoundSourceInstance { SoundId: >= 0 } source ? source.SoundId : null,
             TargetObject = trigger?.Target is ObjectInstance target ? ids.GetId(target) : null,
             TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room)
         };

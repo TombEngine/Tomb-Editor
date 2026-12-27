@@ -80,6 +80,22 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AnExtensionReadsWhatOnlyOneKindOfObjectHas()
+    {
+        using var rig = new Rig();
+
+        rig.Hall.AddObject(rig.Level, new MemoInstance { Text = "The key is here." });
+        rig.Hall.AddObject(rig.Level, new SoundSourceInstance { SoundId = 12 });
+        rig.Hall.AddObject(rig.Level, new SoundSourceInstance());
+        rig.Hall.AddObject(rig.Level, new BoxVolumeInstance());
+        rig.Hall.AddObject(rig.Level, new SphereVolumeInstance());
+
+        CollectionAssert.AreEqual(
+            new (string?, int?, string?)[] { ("The key is here.", null, null), (null, 12, null), (null, null, null), (null, null, "Box"), (null, null, "Sphere") },
+            rig.Extension.Read()!.Objects.Select(static instance => (instance.Text, instance.Sound, instance.Type)).ToArray());
+    }
+
+    [TestMethod]
     public void EveryKindOfObjectHasAName()
     {
         Type[] kinds = [.. typeof(ObjectInstance).Assembly.GetTypes().Where(static type => type.IsSubclassOf(typeof(ObjectInstance)) && !type.IsAbstract && type != typeof(ObjectGroup))];

@@ -116,8 +116,14 @@ public sealed record LevelObject
     /// <summary>Gets the number for scripts.</summary>
     public uint? ScriptId { get; init; }
 
-    /// <summary>Gets the type of a light or of a trigger, such as <c>Point</c> or <c>Switch</c>.</summary>
+    /// <summary>Gets the type of a light or of a trigger, such as <c>Point</c> or <c>Switch</c>, or the shape of a volume, <c>Box</c> or <c>Sphere</c>.</summary>
     public string? Type { get; init; }
+
+    /// <summary>Gets the text of a memo.</summary>
+    public string? Text { get; init; }
+
+    /// <summary>Gets the number of the sound that a sound source plays.</summary>
+    public int? Sound { get; init; }
 
     /// <summary>Gets the object that a trigger works on.</summary>
     public ObjectId? TargetObject { get; init; }
