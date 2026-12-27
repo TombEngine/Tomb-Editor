@@ -79,7 +79,7 @@ namespace TombEditor.Controls.Panel3D
         private void EndTools()
         {
             _gizmoEnabled = false;
-            HandleBrushMouseUp();
+            _brushDirection.Angle = null;
             _gizmo?.MouseUp();
             Invalidate();
         }

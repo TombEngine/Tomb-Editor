@@ -6,7 +6,6 @@ using System.Numerics;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Selection;
 using TombLib;
-using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -43,7 +42,7 @@ namespace TombEditor.Controls.Panel3D
             if (CanUseGizmo() && _gizmo?.MouseMoved(_viewProjection, GetRay(location.X, location.Y)) == true)
                 return true;
 
-            if (HandleBrushMouseMove(location))
+            if (MoveBrush(location))
                 return true;
 
             return _gesture?.Move(location) ?? false;
@@ -51,7 +50,7 @@ namespace TombEditor.Controls.Panel3D
 
         private bool OnMouseMovedNone(Point location)
         {
-            HandleBrushMouseMove(location);
+            MoveBrush(location);
 
             if (_modes.Tool.Tool != EditorToolType.GridPaint)
                 return false;

@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using TestSupport;
 using TombEditor.Navigation;
+using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
@@ -133,6 +134,52 @@ public sealed class ViewportGestureStateTests
         Assert.IsFalse(workspace.Level.ExistingRooms.Contains(dug), "The press and the drag are one undo step.");
     });
 
+    // The wheel and the shortcuts work during a stroke, so a stroke does not keep the tool of its press.
+    [TestMethod]
+    public void AnotherToolGoesOnWithTheStrokeOfTheObjectBrush_WhichStaysOneUndoStep() => WithView(static (workspace, panel, _) =>
+    {
+        StartPencilStroke(workspace, panel);
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Line });
+        Assert.IsTrue(panel.IsGestureRunning);
+        Send(panel, MouseMove, 1, At(panel, workspace.Room, 2, 5));
+        Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 5));
+        Assert.IsFalse(panel.IsGestureRunning);
+        Assert.AreEqual(2, workspace.Room.Objects.Count);
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(0, workspace.Room.Objects.Count);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+    });
+
+    [TestMethod]
+    public void AStrokeOfTheObjectBrushGoesOnInALevelThatOpensInItsMiddle() => WithView(static (workspace, panel, _) =>
+    {
+        StartPencilStroke(workspace, panel);
+
+        Level old = workspace.Level;
+        int inOld = CountObjects(old);
+
+        workspace.Open(FixtureLevel.CreateLevel().Level);
+
+        Assert.AreEqual(0, workspace.Picks.ChosenItems.Count);
+        workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
+        workspace.Room.BuildGeometry();
+        panel.CollectVisibleRooms();
+
+        int inNew = CountObjects(workspace.Level);
+
+        Send(panel, MouseMove, 1, At(panel, workspace.Room, 2, 5));
+        Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 5));
+
+        Assert.IsFalse(panel.IsGestureRunning);
+        Assert.AreEqual(inOld, CountObjects(old));
+        Assert.AreEqual(inNew + 1, CountObjects(workspace.Level));
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(inNew, CountObjects(workspace.Level));
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+    });
+
     [TestMethod]
     public void OnlyAnObjectThatCanBeDraggedOutStartsAGesture() => WithView(static (workspace, panel, _) =>
     {
@@ -184,6 +231,20 @@ public sealed class ViewportGestureStateTests
         workspace.Undo.Undo();
         Assert.AreEqual(1, workspace.Room.Sectors[3, 3].ExtraFloorSplits.Count);
     });
+
+    private static int CountObjects(Level level)
+        => level.ExistingRooms.Sum(static room => room.Objects.Count);
+
+    private static void StartPencilStroke(Workspace workspace, LevelPanel panel)
+    {
+        workspace.Undo.ClearAll();
+        workspace.Settings.SetAsync(UiStateSettings.ObjectBrushRadius, Level.SectorSizeUnit).Wait();
+        workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Pencil });
+        workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
+        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Assert.AreEqual(1, workspace.Room.Objects.Count);
+    }
 
     private static void WithView(Action<Workspace, LevelPanel, PostedKeys> test) => StaUiThread.Run(() =>
     {

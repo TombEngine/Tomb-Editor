@@ -32,17 +32,18 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
         services.TryAddSingleton(Random.Shared);
         services.TryAddScoped<SectorSelectionArguments>();
 
-        services.TryAddScoped<Actions>();
         services.TryAddScoped<ClipboardInteractiveCommands>();
         services.TryAddScoped<FlybyCameraEditing>();
         services.TryAddScoped<GeneralInteractiveCommands>();
         services.TryAddScoped<GeometryInteractiveCommands>();
         services.TryAddScoped<GhostBlockDiagonalCommands>();
-        services.TryAddScoped<Helpers>();
         services.TryAddScoped<LevelBuildDialogs>();
         services.TryAddScoped<LevelClipboard>();
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();
+        services.TryAddScoped<ObjectBrushEdits>();
+        services.TryAddScoped<ObjectBrushPicking>();
+        services.TryAddScoped<ObjectBrushPlacement>();
         services.TryAddScoped<ObjectClickPlacement>();
         services.TryAddScoped<ObjectDeletionCommands>();
         services.TryAddScoped<ObjectInteractiveCommands>();
