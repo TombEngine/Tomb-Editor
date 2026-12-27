@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Utils;
@@ -19,6 +20,10 @@ internal sealed class ParentAreaIndex(TexInfoLookupRules rules)
 
     // By the texture object, because the comparison of two different objects takes long and is needed only once for each two of them.
     private readonly Dictionary<Texture, TextureEntry> _entries = new(ReferenceEqualityComparer.Instance);
+
+    // Two textures count as the same only when they have the same hash code or the same path, so only those are compared. A wad can have thousands of textures.
+    private readonly Dictionary<int, List<Texture>> _byHashCode = [];
+    private readonly Dictionary<string, List<Texture>> _byPath = new(StringComparer.OrdinalIgnoreCase);
 
     private int _nextOrder;
 
@@ -74,15 +79,10 @@ internal sealed class ParentAreaIndex(TexInfoLookupRules rules)
             return entry;
 
         entry = new TextureEntry();
+        Connect(entry, texture, _byHashCode, texture.GetHashCode());
 
-        foreach ((Texture other, TextureEntry otherEntry) in _entries)
-        {
-            if (!rules.IsSameTexture(texture, other))
-                continue;
-
-            entry.Same.Add(otherEntry);
-            otherEntry.Same.Add(entry);
-        }
+        if (!string.IsNullOrEmpty(texture.AbsolutePath))
+            Connect(entry, texture, _byPath, texture.AbsolutePath);
 
         if (entry.Same.Count > 0)
         {
@@ -93,6 +93,24 @@ internal sealed class ParentAreaIndex(TexInfoLookupRules rules)
         entry.Same.Add(entry);
         _entries.Add(texture, entry);
         return entry;
+    }
+
+    // Connects a new entry with those of the same textures among the ones with the same key.
+    private void Connect<TKey>(TextureEntry entry, Texture texture, Dictionary<TKey, List<Texture>> texturesByKey, TKey key) where TKey : notnull
+    {
+        if (!texturesByKey.TryGetValue(key, out List<Texture>? others))
+            texturesByKey.Add(key, others = []);
+
+        foreach (Texture other in others)
+        {
+            if (!rules.IsSameTexture(texture, other))
+                continue;
+
+            entry.Same.Add(_entries[other]);
+            _entries[other].Same.Add(entry);
+        }
+
+        others.Add(texture);
     }
 
     // What a face with one texture can find.
