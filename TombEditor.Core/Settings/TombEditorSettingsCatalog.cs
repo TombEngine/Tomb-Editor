@@ -32,7 +32,7 @@ public static class TombEditorSettingsCatalog
     /// <summary>
     /// Gets what the editor keeps by itself.
     /// </summary>
-    public static IReadOnlyList<SettingDescriptor> UiState => UiStateSettings.All;
+    public static IReadOnlyList<SettingDescriptor> UiState { get; } = [.. UiStateSettings.All, .. ExtensionSettings.All];
 
     /// <summary>
     /// Gets every setting: the user settings, the theme colours, then the UI state.

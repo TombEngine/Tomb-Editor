@@ -5,7 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using TombEditor.Features.CommandPalette;
+using TombEditor.Features.Extensions;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF.Services.Abstract;
@@ -17,6 +19,7 @@ namespace TombEditor.Commands;
 /// <param name="relay">Tells the menus and the toolbar when a rule can have another answer.</param>
 /// <param name="keys">Brings the keys to life.</param>
 /// <param name="palette">Opens the command palette.</param>
+/// <param name="extensions">Fills the menu of the extensions.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="commands">The commands of the host. The menu and the buttons run commands through it.</param>
 /// <param name="text">The texts of the program.</param>
@@ -25,6 +28,7 @@ internal sealed class WindowCommands(
     CommandStateRelay relay,
     TombEditorKeys keys,
     CommandPaletteLauncher palette,
+    ExtensionsMenu extensions,
     ShortcutTexts shortcuts,
     HostCommands commands,
     ILocalizationService text)
@@ -70,6 +74,11 @@ internal sealed class WindowCommands(
     /// <param name="getTop">Gets the distance of the palette from the top of the window.</param>
     public void AttachPalette(Window window, Func<double> getTop)
         => palette.Attach(window, getTop);
+
+    /// <summary>Adds the commands of the extensions to their menu.</summary>
+    /// <param name="menu">The menu, which is empty.</param>
+    public void FillExtensionsMenu(MenuItem menu)
+        => extensions.Fill(menu);
 
     /// <summary>Opens the command palette.</summary>
     public void ShowPalette()

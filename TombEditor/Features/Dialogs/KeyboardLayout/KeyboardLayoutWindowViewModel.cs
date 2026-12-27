@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Commands;
+using TombEditor.ExtensionHosting;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
@@ -25,9 +26,15 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 {
     public partial class HotkeyRow : ObservableObject
     {
-        public CommandObj Command { get; init; } = null!;
-        public string FriendlyName => Command.FriendlyName;
-        public string TypeName => Command.Type.ToString();
+        /// <summary>Gets the id of the command.</summary>
+        public required string Name { get; init; }
+
+        /// <summary>Gets the title of the command.</summary>
+        public required string FriendlyName { get; init; }
+
+        /// <summary>Gets the group of the command.</summary>
+        public required string TypeName { get; init; }
+
         [ObservableProperty] private string _hotkeysText = string.Empty;
         [ObservableProperty] private bool _isConflicting;
     }
@@ -57,6 +64,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 
     public KeyboardLayoutWindowViewModel(
         KeyBindingEditSession session,
+        IEnumerable<ExtensionCommandEntry> extensionCommands,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
@@ -66,7 +74,10 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         foreach (var cmd in CommandHandler.Commands)
-            Rows.Add(new HotkeyRow { Command = cmd });
+            Rows.Add(new HotkeyRow { Name = cmd.Name, FriendlyName = cmd.FriendlyName, TypeName = cmd.Type.ToString() });
+
+        foreach (ExtensionCommandEntry entry in extensionCommands)
+            Rows.Add(new HotkeyRow { Name = entry.Id, FriendlyName = entry.Command.Title, TypeName = entry.Extension.Manifest.Name });
 
         RefreshAllRows();
     }
@@ -74,7 +85,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     private void RefreshAllRows()
     {
         foreach (var row in Rows)
-            row.HotkeysText = _session.GetText(row.Command.Name);
+            row.HotkeysText = _session.GetText(row.Name);
 
         ShowConflicts([.. _session.FindConflicts().Select(static conflict => (conflict.First, conflict.Second))]);
     }
@@ -83,7 +94,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     {
         var conflictingNames = new HashSet<string>(conflictPairs.SelectMany(p => new[] { p.Item1, p.Item2 }), StringComparer.OrdinalIgnoreCase);
         foreach (var row in Rows)
-            row.IsConflicting = conflictingNames.Contains(row.Command.Name);
+            row.IsConflicting = conflictingNames.Contains(row.Name);
 
         HasConflicts = conflictPairs.Count > 0;
         if (HasConflicts)
@@ -170,9 +181,9 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         }
 
         if (_listeningClearAfterwards)
-            _session.Replace(_listeningTarget.Command.Name, new KeyChord(stroke));
+            _session.Replace(_listeningTarget.Name, new KeyChord(stroke));
         else
-            _session.Add(_listeningTarget.Command.Name, new KeyChord(stroke));
+            _session.Add(_listeningTarget.Name, new KeyChord(stroke));
 
         RefreshAllRows();
         StopListening();
@@ -184,7 +195,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (row is null)
             return;
 
-        _session.Clear(row.Command.Name);
+        _session.Clear(row.Name);
         RefreshAllRows();
     }
 
@@ -192,7 +203,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 
     private bool MatchesSearch(HotkeyRow row)
         => row.FriendlyName.IndexOf(SearchText, StringComparison.InvariantCultureIgnoreCase) >= 0
-        || row.Command.Name.IndexOf(SearchText, StringComparison.InvariantCultureIgnoreCase) >= 0;
+        || row.Name.IndexOf(SearchText, StringComparison.InvariantCultureIgnoreCase) >= 0;
 
     [RelayCommand]
     private void RestoreDefaults()
@@ -238,8 +249,8 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         return result.FailedCommand is null ? words : _localizationService.Format("SaveFailedCommand", words, GetFriendlyName(result.FailedCommand));
     }
 
-    private static string GetFriendlyName(string commandName)
-        => CommandHandler.Commands.FirstOrDefault(command => command.Name == commandName)?.FriendlyName ?? commandName;
+    private string GetFriendlyName(string commandName)
+        => Rows.FirstOrDefault(row => row.Name == commandName)?.FriendlyName ?? commandName;
 
     [RelayCommand]
     private void Cancel() => RequestClose(false);

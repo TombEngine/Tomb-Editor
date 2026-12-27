@@ -1,0 +1,49 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
+using TombEditor.Features.Extensions;
+using TombEditor.Settings;
+using TombLib.Workbench.DependencyInjection;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The extensions slice of the composition root: what finds the extensions, starts them and gives them the services of the editor.
+/// </summary>
+public static class TombEditorExtensionsServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the host of the extensions (<see cref="ExtensionHost"/>, one for the program) and their page in the options. The host finds and starts nothing by itself: the program does both before the main window is
+    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension.
+    /// </summary>
+    /// <param name="services">The service collection, with the level session host and the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorExtensions(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
+        services.TryAddSingleton<ExtensionServices>();
+        services.TryAddSingleton<ExtensionStarter>();
+        services.TryAddSingleton(static provider => ActivatorUtilities.CreateInstance<ExtensionHost>(provider, TombEditorUserData.ExtensionsFolder));
+        services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
+        services.TryAddTransient<ExtensionsViewModel>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu. Their keys belong to
+    /// the slice of the key bindings.
+    /// </summary>
+    /// <param name="services">The service collection, with the slices of the command host, the surfaces and the key bindings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorExtensionCommands(this IServiceCollection services)
+    {
+        services.AddCommandContributor<ExtensionCommandContributor>();
+        services.AddSingleton<ExtensionsMenu>();
+
+        return services;
+    }
+}

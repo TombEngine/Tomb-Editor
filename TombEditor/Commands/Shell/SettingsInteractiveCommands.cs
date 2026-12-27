@@ -3,6 +3,7 @@
 using NLog;
 using System;
 using System.Diagnostics;
+using TombEditor.ExtensionHosting;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombLib.LevelData;
@@ -24,7 +25,8 @@ namespace TombEditor.Commands.Shell;
 /// </remarks>
 /// <param name="session">The session of the level.</param>
 /// <param name="notifications">Shows messages to the user.</param>
-internal sealed class SettingsInteractiveCommands(LevelSession session, INotificationService notifications)
+/// <param name="extensionCommands">The commands of the extensions, which the keyboard layout dialog lists.</param>
+internal sealed class SettingsInteractiveCommands(LevelSession session, INotificationService notifications, ExtensionCommands extensionCommands)
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -81,6 +83,6 @@ internal sealed class SettingsInteractiveCommands(LevelSession session, INotific
             return;
         }
 
-        _ = KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, messages, localization);
+        _ = KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, extensionCommands.All, messages, localization);
     }
 }

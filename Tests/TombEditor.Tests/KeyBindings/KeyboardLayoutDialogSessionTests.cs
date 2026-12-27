@@ -24,7 +24,7 @@ public class KeyboardLayoutDialogSessionTests
     {
         WithDialog((rig, messages, dialog) =>
         {
-            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
+            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Name == "AddItem");
 
             Assert.AreEqual(string.Empty, row.HotkeysText);
 
@@ -46,13 +46,13 @@ public class KeyboardLayoutDialogSessionTests
     {
         WithDialog((rig, messages, dialog) =>
         {
-            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
+            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Name == "AddItem");
 
             Record(dialog, row, Keys.Control | Keys.Z);
 
             Assert.IsTrue(dialog.HasConflicts);
             Assert.IsTrue(row.IsConflicting);
-            Assert.IsTrue(dialog.Rows.Single(static other => other.Command.Name == "Undo").IsConflicting);
+            Assert.IsTrue(dialog.Rows.Single(static other => other.Name == "Undo").IsConflicting);
 
             dialog.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
@@ -67,7 +67,7 @@ public class KeyboardLayoutDialogSessionTests
     {
         WithDialog((rig, messages, dialog) =>
         {
-            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
+            KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Name == "AddItem");
 
             Record(dialog, row, Keys.CapsLock);
             Record(dialog, row, Keys.Left);
@@ -82,7 +82,7 @@ public class KeyboardLayoutDialogSessionTests
     {
         WithDialog((rig, messages, dialog) =>
         {
-            KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Command.Name == "SaveLevel");
+            KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Name == "SaveLevel");
 
             dialog.DeleteHotkeysCommand.Execute(save);
 
@@ -103,7 +103,7 @@ public class KeyboardLayoutDialogSessionTests
     public void TheSearchKeepsTheSelectedCommand_AndTheDeleteKeyLeavesTheKeysOfAHiddenOne()
         => StaUiThread.Run(() => WithDialog((_, _, dialog) =>
         {
-            KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Command.Name == "SaveLevel");
+            KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Name == "SaveLevel");
             var view = new KeyboardLayoutWindow();
 
             using (new ShownView(view, dialog))
@@ -117,7 +117,7 @@ public class KeyboardLayoutDialogSessionTests
                 search.Text = "AddItem";
                 Assert.AreEqual(dialog.Rows.Count, grid.Items.Count, "The search waits for the end of the typing.");
                 Assert.IsTrue(ShownView.Press(search, Key.Enter));
-                Assert.AreEqual("AddItem", grid.Items.Cast<KeyboardLayoutWindowViewModel.HotkeyRow>().First().Command.Name);
+                Assert.AreEqual("AddItem", grid.Items.Cast<KeyboardLayoutWindowViewModel.HotkeyRow>().First().Name);
                 Assert.IsNull(grid.SelectedItem);
                 Assert.AreSame(save, dialog.SelectedRow);
                 Assert.IsNull(dialog.DialogResult);
@@ -154,7 +154,7 @@ public class KeyboardLayoutDialogSessionTests
         localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
         localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns("text");
 
-        var dialog = new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(rig.Keys), messages.Object, localization.Object);
+        var dialog = new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(rig.Keys), [], messages.Object, localization.Object);
 
         body(rig, messages, dialog);
     }

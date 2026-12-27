@@ -11,6 +11,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using TombEditor.Events;
+using TombEditor.Features.Extensions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -57,6 +58,9 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
+        /// <summary>Gets the page of the "Extensions" tab: the extensions of the editor and which of them are turned on.</summary>
+        public ExtensionsViewModel Extensions { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -64,6 +68,7 @@ namespace TombEditor.Features.Dialogs.Options
             ISettings settings,
             ISettingsAnnouncer announcer,
             ViewMessages messages,
+            ExtensionsViewModel extensions,
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
@@ -78,6 +83,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            Extensions = extensions;
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
@@ -241,6 +247,9 @@ namespace TombEditor.Features.Dialogs.Options
                 if (value != null)
                     values.Add(new SettingValue(setting, value));
             }
+
+            IReadOnlyList<string> turnedOn = _settings.Get(ExtensionSettings.TurnedOn);
+            values.Add(new SettingValue(ExtensionSettings.TurnedOn, Extensions.GetTurnedOn(turnedOn)));
 
             return values;
         }
@@ -503,6 +512,10 @@ namespace TombEditor.Features.Dialogs.Options
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
 
+            Tabs.Add(Tab(Loc("Tab_Extensions"),
+                Group(string.Empty,
+                    ExtensionsRow("Opt_Extensions"))));
+
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
                 item.PropertyChanged += (_, e) =>
@@ -577,6 +590,9 @@ namespace TombEditor.Features.Dialogs.Options
         // The page of the file types; its model keeps its own state and has no setting.
         private OptionItem FileTypesRow(string labelKey)
             => new() { Kind = OptionKind.FileTypes, Label = Loc(labelKey) };
+
+        private OptionItem ExtensionsRow(string labelKey)
+            => new() { Kind = OptionKind.Extensions, Label = Loc(labelKey) };
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, SettingDescriptor boolSetting, SettingDescriptor numberSetting)
