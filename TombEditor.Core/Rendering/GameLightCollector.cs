@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -35,10 +36,14 @@ internal sealed class GameLightCollector
         {
             RoomGameLights own = OwnOf(room);
             int portals = own.Lighting.PortalsToNeighbors;
-            RoomGameLights all = portals == 0 ? own : new RoomGameLights(own, NeighborsOf(room, portals).Select(OwnOf));
+            RoomGameLights[] sources = portals == 0 ? [own] : [own, .. NeighborsOf(room, portals).Select(OwnOf)];
 
-            if (!all.Equals(known.All))
-                known.All = all;
+            // The lights of each room are the same instance while nothing changes in it.
+            if (known.All is null || !sources.AsSpan().SequenceEqual(known.Sources))
+            {
+                known.All = portals == 0 ? own : new RoomGameLights(own, sources.Skip(1));
+                known.Sources = sources;
+            }
 
             known.AllFrame = _frame;
         }
@@ -81,11 +86,38 @@ internal sealed class GameLightCollector
 
         if (known.AdjoiningRooms is null || known.AdjoiningFrame != _frame)
         {
-            known.AdjoiningRooms = [.. room.Portals.Select(static portal => portal.AdjoiningRoom).Distinct()];
+            known.AdjoiningRooms = FindAdjoiningRooms(room);
             known.AdjoiningFrame = _frame;
         }
 
         return known.AdjoiningRooms;
+    }
+
+    // Runs for each room in each frame, so it does without the list that Room.Portals makes.
+    private static Room[] FindAdjoiningRooms(Room room)
+    {
+        var rooms = new List<Room>();
+        PortalInstance? last = null;
+
+        foreach (Sector sector in room.Sectors)
+        {
+            Add(sector.WallPortal);
+            Add(sector.FloorPortal);
+            Add(sector.CeilingPortal);
+        }
+
+        return [.. rooms];
+
+        void Add(PortalInstance? portal)
+        {
+            if (portal is null || ReferenceEquals(portal, last))
+                return;
+
+            last = portal;
+
+            if (!rooms.Contains(portal.AdjoiningRoom))
+                rooms.Add(portal.AdjoiningRoom);
+        }
     }
 
     private sealed class Known
@@ -97,6 +129,8 @@ internal sealed class GameLightCollector
         public long AllFrame { get; set; }
 
         public RoomGameLights? All { get; set; }
+
+        public RoomGameLights[] Sources { get; set; } = [];
 
         public long AdjoiningFrame { get; set; }
 

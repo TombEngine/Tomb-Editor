@@ -211,7 +211,8 @@ once more on top, which adds the rest.
   cast shadows and ambient occlusion. The old games TR1 to TR3 were not read (TRX stands for them), and neither was TRNG (tomb4 stands for it).
 - **Off by default**, by measurement (processor time, a room of 20 x 20 sectors with 8 lights, a busy machine). With 100 merged statics of 300 vertices a frame took 1.3 ms and not 1.0, and a
   frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. With 50
-  moveables (22500 vertices) a frame took 0.5 ms and not 0.2, and 4.9 ms and not 0.2 while a light is dragged; they followed about 5 frames later. Faster
+  moveables (22500 vertices) a frame took 0.5 ms and not 0.2, and 4.9 ms and not 0.2 while a light is dragged; they followed about 5 frames later.
+  To look for changed lights in 100 rooms of 20 x 20 sectors with 8 lights each takes 0.4 ms of a frame, and 2.2 ms for TombEngine, which looks into the rooms around too. Faster
   would be: only the vertices that the changed light reaches, as `LitRoomState` does it for rooms, and one draw for all lit objects.
 
 ## 12. The gizmo
