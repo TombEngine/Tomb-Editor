@@ -26,7 +26,7 @@ internal static class ExtensionEntry
         if (constructors is not [var constructor])
             throw new InvalidDataException($"{entry.Name} has {constructors.Length} public constructors, and it needs exactly one.");
 
-        return (IExtension)constructor.Invoke([.. constructor.GetParameters().Select(parameter => GetService(parameter, services))]);
+        return (IExtension)constructor.Invoke([.. GetParameters(constructor).Select(parameter => GetService(parameter, services))]);
     }
 
     private static Type Find(Assembly assembly)
@@ -38,6 +38,20 @@ internal static class ExtensionEntry
         return entries is [var entry]
             ? entry
             : throw new InvalidDataException($"{assembly.GetName().Name}.dll has {entries.Length} public classes that implement {nameof(IExtension)}, and it needs exactly one.");
+    }
+
+    private static ParameterInfo[] GetParameters(ConstructorInfo constructor)
+    {
+        try
+        {
+            return constructor.GetParameters();
+        }
+        catch (FileNotFoundException exception) when (exception.FileName is { } library)
+        {
+            throw new InvalidDataException(
+                $"The extension asks for a type of {new AssemblyName(library).Name}.dll, which is not in its folder. An extension that can also work with another one brings a copy of the DLL that the other one shares.",
+                exception);
+        }
     }
 
     private static object? GetService(ParameterInfo parameter, IServiceProvider services)

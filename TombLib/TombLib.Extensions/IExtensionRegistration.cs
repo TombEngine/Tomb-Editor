@@ -32,25 +32,53 @@ public interface IExtensionRegistration
     /// <param name="service">The object. Its code runs in this extension, whoever calls it.</param>
     /// <exception cref="ArgumentException">The type is no interface of the shared DLL, or the extension shares an object for it already.</exception>
     /// <remarks>
-    /// The shared DLL needs a name that no other extension uses, best the id of the giver, as in <c>Someone.Exporter.Shared.dll</c>. Each giver has a shared DLL of its own: an extension cannot use
-    /// two givers whose DLLs have the same name, and a giver cannot use another one whose DLL has the name of its own.
+    /// <para>
+    /// The version under <c>"uses"</c> is the one that stands in the description file of the giver. The same major version fits, from the minor version on that is asked for: 1.2 fits 1.2 and 1.5,
+    /// and neither 1.1 nor 2.0. So the author of a giver raises the major version when a change of the shared DLL breaks the extensions that use it.
+    /// </para>
+    /// <para>
+    /// A user does not start without its giver, unless it says <c>"optional": true</c>. Then its parameter is nullable, and it keeps a copy of the shared DLL in its own folder, which is used
+    /// while the giver does not run. Without the copy it fails then. When two extensions can also work with each other, only one of them gets the object of the other, because one has to start
+    /// first.
+    /// </para>
+    /// <para>
+    /// The shared DLL needs a name that no other extension uses, best the id of the giver, as in <c>Someone.Exporter.Shared.dll</c>. Each giver has a shared DLL of its own: an extension cannot
+    /// use two givers whose DLLs have the same name, and a giver cannot use another one whose DLL has the name of its own.
+    /// </para>
     /// </remarks>
     /// <example>
     /// An exporter to which others add formats:
     /// <code>
-    /// // Someone.Exporter.Shared.dll
+    /// // Someone.Exporter.Shared.dll, in the folder of the exporter and as a copy in the folder of PlainText
     /// public interface IExportFormats
     /// {
     ///     void Add(string title, Func&lt;string, Task&gt; write);
     /// }
     ///
-    /// // The exporter: "version": "1.2", "shares": "Someone.Exporter.Shared.dll"
-    /// registration.Share&lt;IExportFormats&gt;(_formats);
+    /// // The exporter: "id": "Someone.Exporter", "version": "1.2", "shares": "Someone.Exporter.Shared.dll"
+    /// public sealed class Exporter : IExtension, IExportFormats
+    /// {
+    ///     private readonly Dictionary&lt;string, Func&lt;string, Task&gt;&gt; _formats = [];
+    ///
+    ///     public void Add(string title, Func&lt;string, Task&gt; write) =&gt; _formats.Add(title, write);
+    ///
+    ///     public void Register(IExtensionRegistration registration)
+    ///     {
+    ///         registration.Share&lt;IExportFormats&gt;(this);
+    ///         registration.Add(new ExtensionCommand("Export", "Export", _ =&gt; _formats["Plain text"]("Level.txt")));
+    ///     }
+    /// }
     ///
     /// // A user: "uses": [ { "id": "Someone.Exporter", "version": "1.2", "optional": true } ]
-    /// public sealed class Entry(IExportFormats? formats) : IExtension
+    /// public sealed class PlainText(IExportFormats? formats) : IExtension
     /// {
-    ///     public void Register(IExtensionRegistration registration) =&gt; formats?.Add("Plain text", WriteAsync);
+    ///     public void Register(IExtensionRegistration registration)
+    ///     {
+    ///         formats?.Add("Plain text", WriteAsync);
+    ///         registration.Add(new ExtensionCommand("Write", "Write as plain text", _ =&gt; WriteAsync("Level.txt")));
+    ///     }
+    ///
+    ///     private static Task WriteAsync(string file) =&gt; File.WriteAllTextAsync(file, "A level");
     /// }
     /// </code>
     /// </example>

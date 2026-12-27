@@ -221,6 +221,73 @@ public sealed class ExtensionLinkTests
     }
 
     [TestMethod]
+    public async Task AnOptionalUserWithoutItsCopyOfTheSharedDll_FailsWithTheReason()
+    {
+        using var rig = new Rig();
+        rig.AddUser("Adder", User, isOptional: true, hasCopy: false);
+        await rig.Program.StartAsync("test.Adder");
+
+        string reason = rig.Program.Host.Failures.Single().Reason;
+
+        StringAssert.Contains(reason, "Exporter.Shared.dll, which is not in its folder");
+        StringAssert.Contains(reason, "a copy");
+    }
+
+    // The code is the example in the documentation of IExtensionRegistration.Share.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TheDocumentedExample_WorksWithAndWithoutTheGiver(bool isGiverOn)
+    {
+        const string SharedFormats = "using System; using System.Threading.Tasks; public interface IExportFormats { void Add(string title, Func<string, Task> write); }";
+        const string Giver = """
+            using System.Collections.Generic;
+
+            public sealed class Exporter : IExtension, IExportFormats
+            {
+                private readonly Dictionary<string, Func<string, Task>> _formats = [];
+
+                public void Add(string title, Func<string, Task> write) => _formats.Add(title, write);
+
+                public void Register(IExtensionRegistration registration)
+                {
+                    registration.Share<IExportFormats>(this);
+                    registration.Add(new ExtensionCommand("Export", "Export", _ => _formats["Plain text"]("Level.txt")));
+                }
+            }
+            """;
+        const string PlainText = """
+            #nullable enable
+            public sealed class PlainText(IExportFormats? formats) : IExtension
+            {
+                public void Register(IExtensionRegistration registration)
+                {
+                    formats?.Add("Plain text", WriteAsync);
+                    registration.Add(new ExtensionCommand("Write", "Write as plain text", _ => WriteAsync("Level.txt")));
+                }
+
+                private static Task WriteAsync(string file) => System.IO.File.WriteAllTextAsync(file, "A level");
+            }
+            """;
+
+        using var rig = new Rig();
+        string file = Path.Combine(rig.Program.Extensions.Path, "Written.txt");
+        string library = rig.AddGiver("Exporter", SharedFormats, Giver.Replace("Level.txt", file.Replace('\\', '/')), "1.2");
+        string folder = rig.Program.Extensions.Add("PlainText", PlainText, references: library);
+        File.Copy(library, Path.Combine(folder, Path.GetFileName(library)));
+        rig.Use("PlainText", "test.Exporter", "1.2", isOptional: true);
+        await rig.Program.StartAsync(isGiverOn ? ["test.Exporter", "test.PlainText"] : ["test.PlainText"]);
+
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Program.Host.Failures.Select(static failure => failure.Reason)));
+
+        if (isGiverOn)
+        {
+            await rig.Program.Host.Running[0].Commands.Single().RunAsync(new CommandRun());
+            Assert.AreEqual("A level", File.ReadAllText(file));
+        }
+    }
+
+    [TestMethod]
     public async Task AnInterfaceThatTheGiverDoesNotShare_EndsTheStartOfTheUser()
     {
         using var rig = new Rig();
