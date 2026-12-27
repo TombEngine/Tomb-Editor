@@ -91,6 +91,12 @@ public sealed class LevelRenderer : IDisposable
     private const uint TextureFaceBit = 0x80u;
     private const uint InvisibleFaceBit = 0x40u;
 
+    // Water rooms take an aqua tint in every 3D view. Sector colors are blended here; textured faces carry
+    // WaterFaceBit, the highest bit of the sector X field, and the shader tints them.
+    private const uint WaterFaceBit = 0x80000u;
+    private static readonly Vector3 s_waterSectorColor = new(128.0f / 255.0f, 224.0f / 255.0f, 1.0f); // #80E0FF, as in the games.
+    private const float WaterSectorBlend = 0.35f;
+
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
     {
@@ -858,6 +864,7 @@ public sealed class LevelRenderer : IDisposable
         int triCount = geom.VertexPositions.Count / 3;
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
         bool lighting = kind == RenderScene.RoomDrawKind.Lighting;
+        bool waterTinted = room.Properties.Type == RoomType.Water;
 
         // Preserve the extended lighting range in the same packed vertex format.
         float colorScale = lighting ? 128.0f : 255.0f;
@@ -935,7 +942,12 @@ public sealed class LevelRenderer : IDisposable
                 scale = 255.0f;
 
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
-                c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
+                var sectorColor = new Vector3(color.X, color.Y, color.Z);
+
+                if (waterTinted)
+                    sectorColor = Vector3.Lerp(sectorColor, s_waterSectorColor, WaterSectorBlend);
+
+                c0 = c1 = c2 = sectorColor * (res.Dimmed ? 0.7f : 1.0f);
 
                 if (res.SectorTexture != SectorTexture.None)
                 {
@@ -956,7 +968,7 @@ public sealed class LevelRenderer : IDisposable
             layer |= (uint)faceId.Position.X << 8 | (uint)faceId.Position.Y << 20;
 
             if (textured && !ta.TextureIsInvisible)
-                layer |= TextureFaceBit;
+                layer |= waterTinted ? TextureFaceBit | WaterFaceBit : TextureFaceBit;
             else if (textured && ta.Texture is not null)
                 layer |= InvisibleFaceBit;
 
