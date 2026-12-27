@@ -9,13 +9,11 @@ using TombLib.Utils;
 namespace TombLib.LevelData.Lighting.Objects;
 
 /// <summary>
-/// The lights of a room on the objects of TR3, as TRX lights them with its default curve: the sun and the brightest bulb, while the other bulbs in reach only raise the ambient light. All of
-/// it is half of what the same light gives a room.
+/// The lights of a room on the objects of TR3, as TRX lights them: the sun and the brightest bulb, while the other bulbs in reach only raise the ambient light.
 /// </summary>
-internal sealed class Tr3ObjectLighting : ObjectLighting
+/// <param name="shareOfRoomLight">How bright an object is beside a room in the same light: 1.0 is as bright as the room.</param>
+internal sealed class Tr3ObjectLighting(float shareOfRoomLight) : ObjectLighting
 {
-    private const float ShareOfRoomLight = 0.5f;
-
     // The level file can hold more, but TRX keeps it in a signed word.
     private const float MaxIntensity = short.MaxValue / (float)LightRules.FileIntensityOfOne;
 
@@ -57,7 +55,7 @@ internal sealed class Tr3ObjectLighting : ObjectLighting
             if (light.Type == LightType.Sun)
             {
                 // The level file has no intensity for a sun.
-                rays.Add(new(-light.Direction, light.Color * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
+                rays.Add(new(-light.Direction, light.Color * shareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
                 continue;
             }
 
@@ -69,9 +67,9 @@ internal sealed class Tr3ObjectLighting : ObjectLighting
         }
 
         if (brightest is { } bulb)
-            rays.Add(new(GameLight.DirectionBetween(point, bulb.Position), Vector3.Min(bulb.Color * strength, s_brightestBulb) * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
+            rays.Add(new(GameLight.DirectionBetween(point, bulb.Position), Vector3.Min(bulb.Color * strength, s_brightestBulb) * shareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
 
-        return new DirectedMeshLight(new Vector3(ambient * ShareOfRoomLight), rays);
+        return new DirectedMeshLight(new Vector3(ambient * shareOfRoomLight), rays);
     }
 
     // The game takes the distance and the range in different units, so a bulb reaches twice as far as in the rooms.

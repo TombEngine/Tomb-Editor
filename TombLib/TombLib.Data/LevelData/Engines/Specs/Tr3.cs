@@ -67,7 +67,7 @@ internal static class Tr3
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Sun],
-            ObjectLighting = new Tr3ObjectLighting(),
+            ObjectLighting = new Tr3ObjectLighting(shareOfRoomLight: 1.0f),
             MaxFileIntensity = ushort.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,

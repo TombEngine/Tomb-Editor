@@ -199,7 +199,7 @@ once more on top, which adds the rest.
   | Engine | Lights that count | How |
   |---|---|---|
   | TR1, TR2 (TRX) | the brightest bulb of the room | measured at the center of the object, gray, half strength at half of the outer range, soft around the object |
-  | TR3 (TRX) | the last sun and the brightest bulb; every other bulb in reach raises the ambient light | a bulb reaches twice its range; the default curve of TRX shows all of it at half of the light of a room, and the bulb gives 1.0 at most |
+  | TR3 (TRX) | the last sun and the brightest bulb; every other bulb in reach raises the ambient light | a bulb reaches twice its range; TR3X shows all of it at half of the light of a room, as the PlayStation game does (the default of its "Lighting model"), TR3 on the PC as bright as the room; before that, the bulb is cut at 2.0 |
   | TR4, TRNG | all of the room that reach the object | for each vertex, as if each mesh stood at the center of the object; a point light counts twice; the cone has a hard edge at the outer angle; from slot 108 (`GAME_PIECE1`) on, spotlights count twice too and point lights also raise the ambient light |
   | TR5 | as TR4 | once for each mesh; the file has no intensity but for shadow bulbs; point lights are soft around the object, the sun has 3/4 |
   | TombEngine | the strongest eight of the room and of the rooms up to two portals away, the sun of the own room only | the intensity counts twice, one light gives 2.0 at most; tint and vertex colors multiply all of it |
