@@ -5,9 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Selection;
-using TombEditor.Settings;
-using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -205,73 +204,10 @@ namespace TombEditor.Controls.Panel3D
 
                 if (_gesture is not null)
                     return _gesture.Move(location);
-
-                var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
-
-                if (newSectorPicking != null)
-                {
-                    VectorInt2 pos = newSectorPicking.Pos;
-
-                    // Disable texturing in lighting mode, if option is set
-                    if (_modes.Mode == EditorMode.Lighting &&
-                        !View.AllowTexturingInLightingMode)
-                    {
-                        return false;
-                    }
-                    else if ((_modes.Mode == EditorMode.FaceEdit || _modes.Mode == EditorMode.Lighting) && _modes.Action == null && ModifierKeys == Keys.None && !_objectPlaced)
-                    {
-                        if (_modes.Tool.Tool == EditorToolType.Brush && _toolHandler.Engaged)
-                        {
-                            if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) ||
-                                selection.Sectors.Empty)
-                                return _edits.Texturing.ApplyTexture(selection.Room!, pos, newSectorPicking.Face, _picks.Value.Texture, true);
-                        }
-                        else if (_modes.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
-                        {
-                            int factor = GridPaintSize;
-                            var point = new VectorInt2();
-
-                            point.X = _toolHandler.ReferencePicking.Pos.X + (int)Math.Floor((float)(pos.X - _toolHandler.ReferencePicking.Pos.X) / factor) * factor;
-                            point.Y = _toolHandler.ReferencePicking.Pos.Y + (int)Math.Floor((float)(pos.Y - _toolHandler.ReferencePicking.Pos.Y) / factor) * factor;
-
-                            var newSelection = new SectorSelection { Start = point, End = point + VectorInt2.One * (factor - 1) };
-
-                            if (selection.HighlightedSectors != newSelection)
-                            {
-                                selection.HighlightSectors(newSelection);
-                                _edits.Texturing.TexturizeGroup(selection.Room!,
-                                    selection.HighlightedSectors,
-                                    selection.Sectors,
-                                    _picks.Value.Texture,
-                                    _toolHandler.ReferencePicking.Face,
-                                    ModifierKeys.HasFlag(Keys.Control),
-                                    !ModifierKeys.HasFlag(Keys.Shift),
-                                    true,
-                                    rows: GetGridPaintRows(_toolHandler.ReferencePicking));
-
-                                return true;
-                            }
-                        }
-                    }
-                }
             }
 
             return false;
         }
-
-        // The sectors along one side of the block that the grid paint tool paints, which are also the rows of its texture.
-        private int GridPaintSize => _modes.Tool.GridSize switch
-        {
-            PaintGridSize.Grid3x3 => 3,
-            PaintGridSize.Grid4x4 => 4,
-            _ => 2
-        };
-
-        // The rows that the pieces of the walls take from the clicked one on, or null when the grid paint tool stretches the texture over the walls.
-        private WallPieceRows? GetGridPaintRows(PickingResultSector clicked)
-            => clicked.Face.IsWall() && _settings.Get(UiStateSettings.GridPaintCountsWallPieces)
-                ? WallPieceRows.From(_selection.Value.Room!, clicked.Pos, clicked.Face, GridPaintSize)
-                : null;
 
         private bool OnMouseMovedNone(Point location)
         {
@@ -281,11 +217,10 @@ namespace TombEditor.Controls.Panel3D
                 return false;
 
             // Disable highlight in lighting mode, if option is set
-            if (_modes.Mode == EditorMode.Lighting &&
-                !View.AllowTexturingInLightingMode)
+            if (!MayTexture)
                 return false;
 
-            int addToSelection = GridPaintSize - 1;
+            int addToSelection = GridPaintGesture.GetBlockSize(_modes.Tool.GridSize) - 1;
             ISelectionService selection = _selection.Value;
 
             PickingResultSector? newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;

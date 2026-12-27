@@ -22,12 +22,9 @@ namespace TombEditor.Controls.Panel3D.Gestures;
 /// <param name="pressed">The sector that was pressed.</param>
 /// <param name="startsOnFloor">Whether the stroke changes floors instead of ceilings.</param>
 internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selection, Func<Point, PointedSector?> pointedSector, Action<Room?> redrawRoom, Room room, PointedSector pressed, bool startsOnFloor)
-    : IViewportGesture
+    : RoomEditGesture(selection, redrawRoom, room)
 {
     private readonly bool[,] _changed = new bool[room.NumXSectors, room.NumZSectors];
-
-    /// <summary>Gets the room of the stroke.</summary>
-    protected Room Room { get; } = room;
 
     /// <summary>Gets the position of the sector that was pressed.</summary>
     protected VectorInt2 Start { get; } = pressed.Position;
@@ -36,7 +33,7 @@ internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selectio
     protected bool StartsOnFloor { get; } = startsOnFloor;
 
     /// <inheritdoc/>
-    public void Begin()
+    public override void Begin()
     {
         RecordUndo();
 
@@ -45,31 +42,13 @@ internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selectio
     }
 
     /// <inheritdoc/>
-    public bool Move(Point location)
+    public override bool Move(Point location)
     {
         if (pointedSector(location) is not { } pointed || !TryTake(pointed.Position) || IsWall(pointed.Position) != IsWall(Start))
             return false;
 
         Change(pointed.Position, pointed.BelongsToFloor, isPressed: false);
         return true;
-    }
-
-    /// <inheritdoc/>
-    public void End()
-    {
-        selection.Value.HighlightSectors(SectorSelection.None);
-        redrawRoom(Room);
-    }
-
-    /// <inheritdoc/>
-    public void Cancel()
-        => End();
-
-    /// <inheritdoc/>
-    public bool ChangeTool()
-    {
-        End();
-        return false;
     }
 
     /// <summary>Records the undo step of the whole stroke.</summary>
@@ -89,7 +68,7 @@ internal abstract class SectorStrokeGesture(ICurrent<ISelectionService> selectio
         if ((KeyboardState.ModifierKeys & (EditorKey.Alt | EditorKey.Shift)) != EditorKey.None || _changed[sector.X, sector.Y])
             return false;
 
-        SectorSelection sectors = selection.Value.Sectors;
+        SectorSelection sectors = Selection.Sectors;
 
         if (!sectors.Empty && !(sectors.Valid && sectors.Region.Contains(sector)))
             return false;

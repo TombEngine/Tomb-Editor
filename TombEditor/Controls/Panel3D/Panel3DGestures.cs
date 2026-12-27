@@ -1,6 +1,7 @@
 #nullable enable
 
 using DragDropEffects = TombLib.Input.TransferEffects;
+using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombLib.LevelData;
@@ -50,7 +51,7 @@ namespace TombEditor.Controls.Panel3D
 
         private SectorStrokeGesture CreateSectorStroke(EditorToolType tool, Room room, PickingResultSector picking)
         {
-            var pressed = new PointedSector(picking.Pos, picking.BelongsToFloor);
+            var pressed = GetPointedSector(picking);
             bool startsOnFloor = _toolHandler.BelongsToFloor(picking, room);
 
             return tool == EditorToolType.Flatten
@@ -59,7 +60,17 @@ namespace TombEditor.Controls.Panel3D
         }
 
         private PointedSector? GetPointedSector(Point location)
-            => DoPicking(GetRay(location.X, location.Y)) is PickingResultSector sector ? new PointedSector(sector.Pos, sector.BelongsToFloor) : null;
+            => DoPicking(GetRay(location.X, location.Y)) is PickingResultSector sector ? GetPointedSector(sector) : null;
+
+        private static PointedSector GetPointedSector(PickingResultSector picking)
+            => new(picking.Pos, picking.Face);
+
+        // The sector that a stroke of a texture tool paints on a move, or null while a key is held or something else is under way.
+        private PointedSector? GetPaintedSector(Point location)
+            => MayTexture && _modes.Action is null && ModifierKeys == Keys.None ? GetPointedSector(location) : null;
+
+        // In the lighting mode the user chooses whether the texture tools work.
+        private bool MayTexture => _modes.Mode != EditorMode.Lighting || View.AllowTexturingInLightingMode;
 
         private void DragObjectOut(ObjectInstance instance)
         {

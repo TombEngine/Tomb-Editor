@@ -38,6 +38,8 @@ public sealed class ViewportGestureStateTests
     [DataRow(EditorMode.Geometry, EditorToolType.Flatten, false, false, DisplayName = "The flatten tool")]
     [DataRow(EditorMode.Geometry, EditorToolType.Drag, false, true, DisplayName = "A selection with the drag tool")]
     [DataRow(EditorMode.FaceEdit, EditorToolType.Brush, false, false, DisplayName = "The texture brush")]
+    [DataRow(EditorMode.FaceEdit, EditorToolType.Pencil, false, false, DisplayName = "The texture pencil")]
+    [DataRow(EditorMode.FaceEdit, EditorToolType.GridPaint, false, false, DisplayName = "The grid paint tool")]
     public void AGestureRunsFromThePressToTheRelease(EditorMode mode, EditorToolType tool, bool control, bool outlivesTheTool) => WithView((workspace, panel, keys) =>
     {
         workspace.Modes.SwitchMode(mode);
@@ -45,7 +47,7 @@ public sealed class ViewportGestureStateTests
         keys.Hold(control);
         Assert.IsFalse(panel.IsGestureRunning);
 
-        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Press();
         Assert.IsTrue(panel.IsGestureRunning, "after the press");
         Send(panel, MouseMove, 1, At(panel, workspace.Room, 3, 3));
         Assert.IsTrue(panel.IsGestureRunning, "after a move");
@@ -53,16 +55,23 @@ public sealed class ViewportGestureStateTests
         Assert.IsFalse(panel.IsGestureRunning, "after the release");
 
         workspace.Selection.SelectSectors(SectorSelection.None);
-        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Press();
         Send(panel, KillFocus, 0, 0);
         Assert.IsFalse(panel.IsGestureRunning, "after the focus is lost");
 
         workspace.Selection.SelectSectors(SectorSelection.None);
-        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Press();
         workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Group });
         Assert.AreEqual(outlivesTheTool, panel.IsGestureRunning, "after another tool is chosen");
         Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 2));
         Assert.IsFalse(panel.IsGestureRunning, "after the last release");
+
+        // The grid paint tool paints the block that the pointer highlights before the press.
+        void Press()
+        {
+            Send(panel, MouseMove, 0, At(panel, workspace.Room, 2, 2));
+            Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        }
     });
 
     [TestMethod]

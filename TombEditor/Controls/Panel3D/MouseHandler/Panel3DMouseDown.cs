@@ -128,8 +128,7 @@ namespace TombEditor.Controls.Panel3D
                     case EditorMode.FaceEdit:
 
                         // Disable texturing in lighting mode, if option is set
-                        if (_modes.Mode == EditorMode.Lighting &&
-                            !View.AllowTexturingInLightingMode)
+                        if (!MayTexture)
                             break;
 
                         // Do texturing
@@ -153,15 +152,7 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_modes.Tool.Tool == EditorToolType.GridPaint && !selection.HighlightedSectors.Empty)
                         {
-                            _edits.Texturing.TexturizeGroup(room,
-                                selection.HighlightedSectors,
-                                selection.Sectors,
-                                _picks.Value.Texture,
-                                newSectorPicking.Face,
-                                ModifierKeys.HasFlag(Keys.Control),
-                                !ModifierKeys.HasFlag(Keys.Shift),
-                                rows: GetGridPaintRows(newSectorPicking));
-                            _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
+                            BeginGesture(new GridPaintGesture(_selection, _modes, _picks, _settings, _edits, GetPaintedSector, InvalidateRoom, room, GetPointedSector(newSectorPicking)));
                         }
                         else if (selection.Sectors.Valid && selection.Sectors.Region.Contains(pos) || selection.Sectors.Empty)
                         {
@@ -189,8 +180,7 @@ namespace TombEditor.Controls.Panel3D
 
                                 case EditorToolType.Brush:
                                 case EditorToolType.Pencil:
-                                    _edits.Texturing.ApplyTexture(room, pos, newSectorPicking.Face, _picks.Value.Texture);
-                                    _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
+                                    BeginGesture(new TexturePaintGesture(_selection, _picks, _edits, GetPaintedSector, InvalidateRoom, room, GetPointedSector(newSectorPicking), paintsMoves: _modes.Tool.Tool == EditorToolType.Brush));
                                     break;
 
                                 default:
