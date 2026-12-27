@@ -65,7 +65,7 @@ internal static class PairedRuns
                 }
             }
 
-            same &= oldReports.Concat(newReports).All(report => report.Messages.SequenceEqual(oldReports[0].Messages));
+            same &= oldReports.Concat(newReports).All(report => MessagesOf(report).SequenceEqual(MessagesOf(oldReports[0])));
 
             Print(oldReports, newReports);
             Console.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
@@ -125,6 +125,9 @@ internal static class PairedRuns
         string program = Path.Combine(folder, "LevelTimes.dll");
         return File.Exists(program) ? program : throw new InvalidOperationException($"There is no {program}.");
     }
+
+    private static IEnumerable<string> MessagesOf(LevelReport report)
+        => report.Messages.Where(message => message != StepNames.Waiting);
 
     private static byte[] FileWithoutMachine(string path)
     {

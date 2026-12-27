@@ -27,6 +27,9 @@ A TombEngine build empties the folder `Scripts/Engine/NodeCatalogs` of the game 
 also after an error or Ctrl+C. When the program is killed, the scripts of the last build stay there, and the copy lies in the folder for temporary files, in `level-times-scripts-...`; **compare** prints its
 name at the start. Nothing else in the project is written.
 
+The loader reads the wads, textures, sound catalogs and imported geometry while it reads the rooms, so their work is in the steps of the rooms. What is not read by then is the step `Open: Rest of the files`.
+An older program reads one kind after the other and has a step for each, so compare the lines `Open, all`.
+
 The packing of the texture pages in 16 bit runs together with the compression, so both are in one step. The samples of a generated level are in the format of the engine already, so the
 conversion of samples, which needs Windows, is not measured with it.
 

@@ -3,6 +3,9 @@ namespace LevelTimes;
 /// <summary>The messages of the loader and the compilers that start a step, with the names of the steps.</summary>
 internal static class StepNames
 {
+    /// <summary>The message of the loader that only comes when it has read the rooms before the files, so it can differ between two runs.</summary>
+    public const string Waiting = "Waiting for wads, textures and imported geometry";
+
     /// <summary>The steps of opening a level.</summary>
     public static IReadOnlyDictionary<string, string> Opening { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -16,7 +19,8 @@ internal static class StepNames
         ["Loading imported geometry into level"] = "Imported geometry",
         ["Loading rooms"] = "Rooms",
         ["Linking rooms with objects"] = "Links of objects",
-        ["Building world geometry"] = "Room geometry and light"
+        ["Building world geometry"] = "Room geometry and light",
+        [Waiting] = "Rest of the files"
     };
 
     /// <summary>The steps of building a level, of all engines.</summary>
