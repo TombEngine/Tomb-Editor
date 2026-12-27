@@ -5,8 +5,8 @@ using System;
 namespace WadTool.Operations;
 
 /// <summary>
-/// The largest values of the cells of a state change (one dispatch) that the state changes editor accepts when the option to clamp the state change values is on: the limits both the editor
-/// and the state change commands use. Without the option every cell goes up to <see cref="Maximum"/>.
+/// The largest values of the cells of a state change (one dispatch) that the state changes editor accepts when the option to clamp the state change values is on. Without the
+/// option every cell goes up to <see cref="Maximum"/>.
 /// </summary>
 internal static class WadStateChangeLimits
 {

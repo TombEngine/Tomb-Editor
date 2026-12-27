@@ -28,14 +28,18 @@ public class WadActionsMeshExportTests
     {
         string folder = CreateFolder();
         string blocked = Path.Combine(folder, name);
+        var context = new QueuedSynchronizationContext();
 
         try
         {
             Directory.CreateDirectory(blocked);
 
-            Exception error = Assert.ThrowsException<InvalidOperationException>(() => WadMeshFiles.Export(WadPlaceholderMesh.Create("Cube"), blocked, ExportSettings()));
+            using var scope = new ToolScope(context);
+            Task export = WadMeshFiles.ExportInBackground(WadPlaceholderMesh.Create("Cube"), scope.Notifications, blocked, ExportSettings());
 
-            StringAssert.StartsWith(error.Message, "The mesh could not be exported: ");
+            Assert.IsTrue(export.Wait(s_timeout), "The export ends.");
+            Assert.IsTrue(context.RunPending(s_timeout), "The report was posted to the context of the caller.");
+            StringAssert.StartsWith(scope.Messages.Single(), "Error: There was an error exporting 3D model.\nException: ");
         }
         finally
         {
@@ -96,7 +100,7 @@ public class WadActionsMeshExportTests
     }
 
     private static IOGeometrySettings ExportSettings()
-        => WadMeshFiles.GetExportSettings(null, null);
+        => IOSettingsPresets.GeometryExportSettingsPresets[0].Settings with { Export = true };
 
     private static string CreateFolder()
         => Directory.CreateTempSubdirectory("WadToolMeshExport").FullName;

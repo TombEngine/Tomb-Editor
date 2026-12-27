@@ -4,15 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib;
-using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Wad;
 
 namespace WadTool.Operations;
 
 /// <summary>
-/// The changes that WadTool makes to the objects of a wad, without a window, a dialog or a message: the cores of the commands that an agent may run, and of the operations of
-/// the main window, which ask and report around them.
+/// The changes that WadTool makes to the objects of a wad, without a window, a dialog or a message: the cores of the operations of the main window, which ask and report
+/// around them.
 /// </summary>
 /// <remarks>The operations change the wad that they get and report what they did. Telling the document state of the wad about the change (its messages) is the job of the caller.</remarks>
 internal static class WadObjectOperations

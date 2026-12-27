@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -200,12 +199,6 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem
-                    Header="{Binding AgentSwitch.SwitchText, ElementName=Root}"
-                    IsCheckable="True"
-                    IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" />
-                <MenuItem Command="{Binding AgentSwitch.CopySetupCommand, ElementName=Root}" Header="{Binding AgentSwitch.CopySetupText, ElementName=Root}" />
-                <Separator />
                 <MenuItem Command="{Binding Commands[tools.options], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.Options}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/options}" />
@@ -230,14 +223,6 @@
                 <MenuItem Click="DebugMeshEditorMenu_Click" Header="{tombLib:Localize ~WadTool.Main.DebugAction9MeshEditor}" />
             </MenuItem>
         </Menu>
-
-        <!--  Bottom: the status bar, which holds only the agent status, so it is there only while an agent is connected.  -->
-        <StatusBar
-            Height="22"
-            DockPanel.Dock="Bottom"
-            Visibility="{Binding Visibility, ElementName=agentStatusIndicator}">
-            <agentBridge:AgentStatusIndicator x:Name="agentStatusIndicator" DataContext="{Binding AgentStatus, ElementName=Root}" />
-        </StatusBar>
 
         <!--  Top toolbar: Destination | Source | Reference project.  -->
         <Border

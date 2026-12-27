@@ -60,7 +60,6 @@ public sealed class SelectionActionCommand : ICommand
     {
         // While the selected object is in the source wad the item is unavailable: converting objects that the user
         // does not see as the target is a surprise even when it can be undone.
-        // The guard is for the menu; an agent names the ids and is not asked.
         if (_workspace.MainSelection?.WadArea == WadArea.Source)
             return false;
 

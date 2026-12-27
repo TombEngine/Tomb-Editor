@@ -2,49 +2,22 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using TombLib.GeometryIO;
-using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.ModelFiles;
-using TombLib.Workbench.AgentBridge;
 
 namespace WadTool.Operations;
 
 /// <summary>What an export of a whole model wrote, and what it could not write.</summary>
 /// <param name="Path">The full path of the file.</param>
 /// <param name="AnimationCount">The number of animations in the file.</param>
-/// <param name="Textures">The full paths of the textures next to it.</param>
-/// <param name="Notes">What the file does not have, in words for the user, as <see cref="WadModelFiles.Describe"/> tells it before the export.</param>
 /// <param name="SkippedNote">The animations that could not be written, in words, or <see langword="null"/> when all are in the file.</param>
-internal sealed record ModelExportOutcome(string Path, int AnimationCount, IReadOnlyList<string> Textures, IReadOnlyList<string> Notes, string? SkippedNote);
+internal sealed record ModelExportOutcome(string Path, int AnimationCount, string? SkippedNote);
 
-/// <summary>Writes whole moveables to 3D files, without the export window and the file dialog: the core that the window and the agent command share.</summary>
+/// <summary>Writes whole moveables to 3D files, without the export window and the file dialog.</summary>
 internal static class WadModelFiles
 {
-    /// <summary>Checks that a model can be written to a file.</summary>
-    /// <param name="path">The file.</param>
-    /// <param name="overwrite">Whether an existing file may be replaced.</param>
-    /// <returns>The full path.</returns>
-    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The path is not a full path, its folder is missing, or the file exists without <paramref name="overwrite"/>.</exception>
-    /// <exception cref="ArgumentException">The format of the file cannot be written, or the exporters cannot handle its path.</exception>
-    public static string RequireExportable(string? path, bool overwrite)
-    {
-        string fullPath = AgentFilePaths.RequireWritablePath(path, "3D file");
-
-        if (!MoveableFile.FileExtensions.Matches(fullPath))
-        {
-            throw new ArgumentException("A model is not written to ." + Path.GetExtension(fullPath).TrimStart('.') + " files; it is written to "
-                + string.Join(", ", MoveableFile.FileExtensions.SelectMany(static format => format.Extensions).Select(static extension => "." + extension)) + ".");
-        }
-
-        WadMeshFiles.RequireAnsiPath(fullPath);
-        AgentFilePaths.RequireFreeOrOverwrite(fullPath, overwrite);
-
-        return fullPath;
-    }
-
     /// <summary>Tells what an export will not write, before it runs.</summary>
     /// <param name="wad">The wad of the moveable, which may hold its skin.</param>
     /// <param name="moveable">The moveable.</param>
@@ -81,7 +54,6 @@ internal static class WadModelFiles
         var skin = GetMeshSource(wad, moveable);
         var copy = new WadMoveable(moveable.Id);
         string name = moveable.Id.ShortName(wad.GameVersion);
-        var notes = Describe(wad, moveable, fullPath, animations.Count > 0);
         bool hasAnimations = MoveableFile.HasAnimations(fullPath);
 
         copy.Bones.AddRange(moveable.Bones.Select((bone, index) => new WadBone { Name = bone.Name, OpCode = bone.OpCode, Translation = bone.Translation, Mesh = skin.Bones[index].Mesh?.Clone() }));
@@ -101,7 +73,7 @@ internal static class WadModelFiles
                     ? "Without key frames for the bones of this model, so not in the file: " + string.Join(", ", result.SkippedAnimations) + "."
                     : null;
 
-                return new(fullPath, result.AnimationCount, result.Textures, notes, skipped);
+                return new(fullPath, result.AnimationCount, skipped);
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {

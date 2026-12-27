@@ -2,7 +2,6 @@
 
 using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Windowing;
 using System.Linq;
 using System.Numerics;
@@ -14,7 +13,6 @@ using System.Windows.Interop;
 using TestSupport;
 using TombLib.Graphics;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using WadTool.Commands;
@@ -22,7 +20,6 @@ using WadTool.Controls;
 using WadTool.Features.Dialogs.ResizeModel;
 using WadTool.Operations;
 using WadTool.Services;
-using WadTool.Sessions;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.ResizeModel;
@@ -176,7 +173,7 @@ public sealed class ResizeModelPreviewTests
         {
             Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
 
-            using var host = new WadToolTestHost(realDialogs: true, agentEnabled: true);
+            using var host = new WadToolTestHost(realDialogs: true);
             using var located = new LocatedServices(host.Provider);
             host.Wads.Destination = WadFixture.Create();
             var wad = host.Wads.Destination;
@@ -268,12 +265,6 @@ public sealed class ResizeModelPreviewTests
                     Assert.AreEqual("1.7", box.TextBox!.Text);
                     Assert.IsTrue(box.IsKeyboardFocusWithin, "The keyboard stays in the number box.");
                     Assert.AreEqual(selection, host.Workspace.MainSelection);
-                    Assert.AreEqual(before, WadTextDump.Dump(wad));
-
-                    var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
-                    var refused = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]))).GetAwaiter().GetResult();
-                    Assert.AreEqual(CommandRunOutcome.Failed, refused.Outcome);
-                    StringAssert.Contains(refused.Message, "WadTool is busy");
                     Assert.AreEqual(before, WadTextDump.Dump(wad));
                 }
 

@@ -146,7 +146,7 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(TRVersion.Game.TR4, scope.Wads.Destination.GameVersion);
         Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges, "The title shows the wad as unsaved, and closing asks about it.");
 
-        files.CreateNew(TRVersion.Game.TR2, discardUnsavedChanges: true);
+        files.CreateNew(TRVersion.Game.TR2);
 
         Assert.AreEqual(TRVersion.Game.TR2, scope.Wads.Destination.GameVersion);
         Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
@@ -244,7 +244,7 @@ public sealed class WadToolShellFileAndCopyTests
 
         // The first save of a wad without a file reads it back.
         dialogs.SavePath = Path.Combine(folder.Path, "new.wad2");
-        scope.Services.GetRequiredService<WadFileService>().CreateNew(TRVersion.Game.TR4, discardUnsavedChanges: true);
+        scope.Services.GetRequiredService<WadFileService>().CreateNew(TRVersion.Game.TR4);
         scope.Shell.Save(saveAs: false);
         scope.Shell.Save(saveAs: false);
 

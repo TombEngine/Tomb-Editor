@@ -64,13 +64,6 @@ public static class AnimationFrameLinks
         return emptied;
     }
 
-    /// <summary>Gets whether an animation leads to another one: by its next animation or by a state change.</summary>
-    /// <param name="animation">The animation.</param>
-    /// <param name="target">The index of the other animation.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
-    public static bool LeadsTo(WadAnimation animation, int target)
-        => animation.NextAnimation == target || animation.StateChanges.Any(change => change.Dispatches.Any(dispatch => dispatch.NextAnimation == target));
-
     /// <summary>
     /// Moves the next frames of an animation that lead to an animation that was edited. A link to the first frame still leads to the first frame, and a reversal moves no link: an animation
     /// that starts another one starts it at the same time as before.

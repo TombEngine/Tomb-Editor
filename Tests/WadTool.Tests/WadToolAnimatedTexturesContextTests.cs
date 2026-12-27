@@ -8,7 +8,6 @@ using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Features.AnimatedTextures;
 using WadTool.Controls;
-using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
@@ -118,18 +117,6 @@ public sealed class WadToolAnimatedTexturesContextTests
         });
     }
 
-    [TestMethod]
-    [DataRow(0)]
-    [DataRow(19)]
-    public void ACommandGivesASetOfAWadWhoseNumberNamesNoEngineFramesOnly(int number)
-    {
-        Wad2 wad = Reopened(number);
-        AnimatedTextureSet set = wad.AnimatedTextureSets[0];
-
-        Assert.AreEqual(AnimatedTextureAnimationType.Frames, WadAnimatedTextureEdits.With(set, ChangeTo(AnimatedTextureAnimationType.Frames), wad.GameVersion).AnimationType);
-        StringAssert.Contains(Assert.ThrowsException<ArgumentException>(() => WadAnimatedTextureEdits.With(set, ChangeTo(AnimatedTextureAnimationType.Video), wad.GameVersion)).Message, "it plays Frames.");
-    }
-
     // The fixture wad as a file with another number gives it.
     private static Wad2 Reopened(int number)
     {
@@ -142,7 +129,4 @@ public sealed class WadToolAnimatedTexturesContextTests
 
         return Wad2Loader.LoadFromStream(saved, "newer.wad2");
     }
-
-    private static AnimatedSetChange ChangeTo(AnimatedTextureAnimationType type)
-        => new(null, type, null, null, null, null, null);
 }

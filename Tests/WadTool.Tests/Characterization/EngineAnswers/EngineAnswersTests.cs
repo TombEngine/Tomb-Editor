@@ -3,10 +3,9 @@ using System.IO;
 using System.Reflection;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.WPF.Services;
-using WadTool.Commands;
 using WadTool.Features.Dialogs.NewWad2;
 using WadTool.Features.Dialogs.SelectSlot;
 using WadTool.Features.Main;
@@ -15,7 +14,7 @@ using WadTool.Operations;
 namespace WadTool.Tests.Characterization.EngineAnswers;
 
 /// <summary>
-/// What WadTool answers for a wad of each engine: what its editors offer, hide or disable, and which commands run and which are refused. The answers are the ones of the code, also where two places
+/// What WadTool answers for a wad of each engine: what its editors offer, hide or disable, and what its operations do. The answers are the ones of the code, also where two places
 /// disagree; each place has a line of its own then.
 /// </summary>
 /// <remarks>The golden is <c>Characterization/Goldens/EngineAnswers.txt</c>; see <see cref="EngineTable"/> for its form and how it is written again.</remarks>
@@ -26,8 +25,6 @@ public sealed partial class EngineAnswersTests
     // More slots than any engine has moveables.
     private const uint SlotCount = 1200;
 
-    private static readonly WadObjectIdArgument s_moveable = new(WadObjectIdArgument.Moveable, WadFixture.RichMoveableId);
-    private static readonly WadObjectIdArgument s_static = new(WadObjectIdArgument.Static, 5);
 
     [TestMethod]
     [Timeout(300_000)]
@@ -58,21 +55,8 @@ public sealed partial class EngineAnswersTests
         table.Ask("new wad window: offers the engine", static engine => new NewWad2WindowViewModel(new LocalizationService()).GameVersions.Contains(engine));
         table.Ask("new wad window: the engine that is chosen at first", static engine => new NewWad2WindowViewModel(new LocalizationService()).SelectedGameVersion);
 
-        table.Ask("wad.new", engine =>
-        {
-            _ = bench.Open(TRVersion.Game.TR4);
-
-            return bench.Command(WadToolCommandIds.WadNew, new NewWadArguments(engine.ToString(), true));
-        });
-
-        table.Ask("wad.info: the engine of the wad", engine => bench.Open(engine).Result(WadToolCommandIds.WadInfo, new WadAreaArguments(), static result => result.GetProperty("gameVersion").GetString()));
-        table.Ask("wad.convertToTombEngine", engine => bench.Open(engine).Command(WadToolCommandIds.WadConvertToTombEngine, new ConvertWadArguments(true)));
-
-        table.Ask("wad.convertToTombEngine: the slots of the converted wad", engine => bench.Open(engine, WithLara).Result(WadToolCommandIds.WadConvertToTombEngine, new ConvertWadArguments(true),
-            _ => bench.Wad.Moveables.Keys.Select(static id => "moveable " + id.TypeId).Concat(bench.Wad.SpriteSequences.Keys.Select(static id => "sprites " + id.TypeId))));
-
-        table.Ask("wad.validate: the problems of the wad", engine => bench.Open(engine, Break).Result(WadToolCommandIds.WadValidate, new ValidateWadArguments(),
-            static result => result.GetProperty("problems").EnumerateArray().Select(static problem => problem.GetProperty("kind").ToString()).Distinct()));
+        table.Ask("conversion to Tomb Engine: the slots of the converted wad", engine => Slots(WadEngineConversion.ToTombEngine(WadBench.NewWad(engine, WithLara), bench.ReferenceWadPath)));
+        table.Ask("wad validation: the problems of the wad", static engine => WadValidator.Validate(WadBench.NewWad(engine, Break)).Select(static problem => problem.Kind.ToString()).Distinct());
     }
 
     private static void AskAboutSlots(EngineTable table, WadBench bench)
@@ -106,38 +90,43 @@ public sealed partial class EngineAnswersTests
                 return source.Moveables.Keys.Count(id => CopyQuestions.AskSlots(source, target, [id], false, new TestWadToolDialogs()) is [{ } request] && !request.From.Equals(request.To));
             });
 
-            table.Ask($"object.copy, to a wad of {destination}: the number of moveables that need a slot from the caller", engine =>
+            table.Ask($"copy without questions, to a wad of {destination}: the number of moveables that need a slot from the caller", engine =>
             {
                 Wad2 source = WithEveryMoveable(engine);
 
                 return source.Moveables.Keys.Count(id => PlannedSlot(source, destination, id) is null);
             });
 
-            table.Ask($"object.copy, to a wad of {destination}: the number of moveables that get another slot", engine =>
+            table.Ask($"copy without questions, to a wad of {destination}: the number of moveables that get another slot", engine =>
             {
                 Wad2 source = WithEveryMoveable(engine);
 
                 return source.Moveables.Keys.Count(id => PlannedSlot(source, destination, id) is { } slot && !slot.Equals(id));
             });
 
-            table.Ask($"object.copy, to a wad of {destination}: the reference wad is used", engine =>
+            table.Ask($"copy without questions, to a wad of {destination}: the reference wad is used", engine =>
             {
                 Wad2 source = WithEveryMoveable(engine);
 
                 return WadObjectCopy.Plan(source, new Wad2 { GameVersion = destination }, [new CopyRequest(WadMoveableId.Lara, null)], false, false, string.Empty).ReferenceWad is not null;
             });
 
-            table.Ask($"object.copy of the moveable 35, to a wad of {destination}", engine =>
+            table.Ask($"copy of the moveable 35, to a wad of {destination}", engine =>
             {
-                _ = bench.Open(destination, static wad => wad.Moveables.Clear());
-                bench.Host.Wads.Source = WadBench.NewWad(engine);
+                WadContentService content = bench.Open(destination, static wad => wad.Moveables.Clear()).Host.Provider.GetRequiredService<WadContentService>();
 
-                return bench.Command(WadToolCommandIds.ObjectCopy, new CopyObjectsArguments([new CopyObjectItem(s_moveable)]));
+                bench.Host.Wads.Source = WadBench.NewWad(engine);
+                _ = content.RunCopy(WadArea.Source, content.PlanCopy(WadArea.Source, [new CopyRequest(new WadMoveableId(WadFixture.RichMoveableId), null)], false, false), false);
+
+                return Slots(bench.Wad);
             });
         }
     }
 
-    // The slot that the command chooses, or nothing when the caller has to give it.
+    private static IEnumerable<string> Slots(Wad2 wad)
+        => wad.Moveables.Keys.Select(static id => "moveable " + id.TypeId).Concat(wad.SpriteSequences.Keys.Select(static id => "sprites " + id.TypeId));
+
+    // The slot that a copy chooses, or nothing when the caller has to give it.
     private static IWadObjectId? PlannedSlot(Wad2 source, TRVersion.Game destination, IWadObjectId id)
     {
         try

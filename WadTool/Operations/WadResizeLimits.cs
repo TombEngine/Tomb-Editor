@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Numerics;
 using TombLib;
 using TombLib.Wad;
-using TombLib.Wad.AnimationEditing;
 
 namespace WadTool.Operations;
 
@@ -15,7 +14,7 @@ namespace WadTool.Operations;
 internal readonly record struct WadResizeLimits(Vector3 Factors, Vector3 Given)
 {
     // The levels of the games hold vertices, joints, boxes, speeds and positions in 16 bits.
-    private const float Limit = WadKeyFrameEdits.MaxCoordinate;
+    private const float Limit = short.MaxValue;
 
     /// <summary>Refuses factors that are no numbers above zero.</summary>
     /// <param name="factors">The factors.</param>

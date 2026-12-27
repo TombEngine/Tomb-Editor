@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData;
@@ -190,7 +189,7 @@ public sealed class WadHistory : IDisposable
     internal string Text(string key, params object[] arguments)
         => arguments.Length == 0 ? _text["~WadToolCommands." + key] : _text.Format("~WadToolCommands." + key, arguments);
 
-    /// <summary>Gets a value indicating whether a change is being recorded: a command is between the state it took and its commit. The agent bridge does not read it: its gate reads <see cref="TombLib.Workbench.AgentBridge.UserRunActivity"/>, because the questions of a command are asked outside the record.</summary>
+    /// <summary>Gets a value indicating whether a change is being recorded: a command is between the state it took and its commit.</summary>
     public bool IsRecording => _recording > 0;
 
     // A second change that begins while one records would be compared against the whole wad and recorded twice, and one undo would run the two in the wrong order. It is a bug of the

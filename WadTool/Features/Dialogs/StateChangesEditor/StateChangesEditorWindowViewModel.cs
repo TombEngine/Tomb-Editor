@@ -12,7 +12,6 @@ using System.Linq;
 using System.Windows.Threading;
 using TombLib;
 using TombLib.Graphics;
-using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Types;
 using TombLib.Wad;
@@ -197,7 +196,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         // The same rows in the same groups change nothing.
         var before = WadStateChangeEdits.Group(_animation.WadAnimation.StateChanges.SelectMany(static change => change.Dispatches.Select(dispatch => ((int)change.StateId, dispatch))));
 
-        if (WadStateChangeEdits.Same(before, StateChanges, hasBlending: true))
+        if (WadStateChangeEdits.Same(before, StateChanges))
         {
             _initializing = false;
             return;

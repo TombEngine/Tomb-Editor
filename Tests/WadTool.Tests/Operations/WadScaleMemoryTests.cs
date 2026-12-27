@@ -141,7 +141,9 @@ public sealed class WadScaleMemoryTests
         var wad = CreateWad();
         var resized = (WadMoveable)WadModelResize.Resize(wad, wad.TryGet(MoveableId)!, new Vector3(2), true)!;
         var mesh = new WadMesh { Name = "Other", VertexPositions = [Vector3.One, Vector3.Zero, Vector3.UnitX], VertexNormals = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY] };
-        var edited = (WadMoveable)WadObjectEdits.WithMesh(resized, 1, mesh, false);
+        var edited = WadObjectEdits.CopyMoveable(resized);
+        edited.Bones[1] = WadObjectEdits.CopyBone(edited.Bones[1]);
+        edited.Bones[1].Mesh = mesh;
 
         Assert.AreEqual(0, WadModelResize.Describe(wad, resized, Vector3.One, ofOriginal: true).Count(IsAboutParts));
         Assert.AreEqual(new Vector3(2), edited.ScaleNote!.Factors);
@@ -158,7 +160,7 @@ public sealed class WadScaleMemoryTests
     }
 
     [TestMethod]
-    public void TheNoteGoesWithEveryCopy_ButNotWithAnotherMeshOfAStatic()
+    public void TheNoteGoesWithEveryCopy()
     {
         var wad = CreateWad();
 
@@ -177,9 +179,6 @@ public sealed class WadScaleMemoryTests
             WadObjectCopy.Copy(wad, newer, new CopyPlan([new(other, other)], [], new Wad2()), false);
             Assert.AreSame(note, ScaleFingerprint.GetNote(newer.TryGet(other)!));
         }
-
-        var wadStatic = wad.TryGet(new WadStaticId(77))!;
-        Assert.IsNull(ScaleFingerprint.GetNote(WadObjectEdits.WithMesh(wadStatic, null, WadMesh.Empty.Clone(), false)));
     }
 
     [TestMethod]

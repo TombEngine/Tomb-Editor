@@ -1,11 +1,12 @@
 using System.IO;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.GeometryIO;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.ExportModel;
+using WadTool.Operations;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.ExportModel;
@@ -65,7 +66,7 @@ public sealed class ExportModelWindowTests
                 Assert.IsTrue(window.WasAsked && file.WasAsked);
                 StaUiThread.Wait(Task.Run(() => SpinWait.SpinUntil(() => File.Exists(Path.Combine(folder, "lara_0.png")), TimeSpan.FromSeconds(20))), TimeSpan.FromSeconds(30));
                 Assert.IsTrue(File.Exists(Path.Combine(folder, "lara_0.png")), "The model and its textures are written.");
-                Assert.AreEqual("Walk", WadTool.Operations.WadAnimationFiles.Read(path, null, null, 0).Animations.Single().Name);
+                Assert.AreEqual("Walk", WadAnimationFiles.ReadModelAnimations(path, IOSettingsPresets.AnimationSettingsPresets[0].Settings)!.Single().Name);
             }
             finally
             {

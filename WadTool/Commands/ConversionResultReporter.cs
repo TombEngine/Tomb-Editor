@@ -11,13 +11,8 @@ namespace WadTool.Commands;
 
 /// <summary>
 /// Shows what a conversion that the user started from a menu did, as the operations of the menus always said it in the popup of the main window (for example "3 meshes were
-/// converted"). The commands of the conversions show nothing themselves, because an agent that runs them must never wait for the user; they return the count, which this class
-/// turns into the message.
+/// converted"). The commands of the conversions show nothing themselves; they return the count, which this class turns into the message.
 /// </summary>
-/// <remarks>
-/// <see cref="CommandHost.CommandRunCompleted"/> is the history of the runs of the menus, buttons and keys. The agent bridge runs through a runner of its own, so an agent run never
-/// reaches this class and an agent never causes a popup.
-/// </remarks>
 public sealed class ConversionResultReporter
 {
     private readonly INotificationService _notifications;

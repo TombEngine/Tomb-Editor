@@ -1,16 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
-using System.Text.Json;
 using TestSupport;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LuaProperties;
-using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.WPF.Services;
-using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -32,9 +27,6 @@ public sealed partial class EngineAnswersTests
         table.Section("Meshes and textures");
 
         table.Ask("mesh editor: the blend modes", engine => OfMeshEditor(bench, engine, null, static editor => editor.FaceAttributes.BlendModes));
-
-        foreach (BlendMode mode in Enum.GetValues<BlendMode>())
-            table.Ask($"mesh.setFaces with the blend mode {mode}", engine => bench.Open(engine).Command(WadToolCommandIds.MeshSetFaces, new SetFacesArguments(s_static, All: true, BlendMode: mode)));
 
         table.Ask("mesh editor of an object: shows the materials and the animated textures",
             engine => OfMeshEditor(bench, engine, new WadMoveableId(WadFixture.RichMoveableId), static editor => editor.TextureList.ShowTextureTools));
@@ -66,12 +58,6 @@ public sealed partial class EngineAnswersTests
 
             return $"{area.Width} x {area.Height}";
         });
-
-        foreach (AnimatedTextureAnimationType type in Enum.GetValues<AnimatedTextureAnimationType>())
-        {
-            table.Ask($"animatedSets.add {type}", engine => bench.Open(engine).Command(WadToolCommandIds.AnimatedSetsAdd,
-                new AddAnimatedSetArguments([new AnimatedFrameValue(new PixelRectangle(0, 0, 8, 8), s_static, 0), new AnimatedFrameValue(new PixelRectangle(8, 8, 8, 8), s_static, 0)], Type: type)));
-        }
     }
 
     private static void AskAboutObjects(EngineTable table, WadBench bench)
@@ -93,8 +79,6 @@ public sealed partial class EngineAnswersTests
             return editor.WorkingStatic.Shatter;
         }));
 
-        table.Ask("static.setProperties: shatter", engine => bench.Open(engine).Command(WadToolCommandIds.StaticSetProperties, new SetStaticPropertiesArguments(s_static, Shatter: true)));
-
         table.Ask("Lua properties window: the number of moveables that have properties", engine => MoveablesWithProperties(bench, engine).Count);
 
         table.Ask("Lua properties window: the first moveable that has properties, and how many", engine =>
@@ -111,16 +95,6 @@ public sealed partial class EngineAnswersTests
             window.SelectedObject = window.Objects.First(static entry => entry.Id.Equals(new WadStaticId(5)));
 
             return !string.IsNullOrEmpty(window.PropertyGrid.StatusMessage);
-        });
-
-        table.Ask("object.setLuaProperties: a property that the catalog of TombEngine has", engine =>
-        {
-            uint slot = MoveablesWithProperties(bench, TRVersion.Game.TombEngine)[0].Slot;
-            var id = new WadMoveableId(slot);
-            string name = LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, slot, TRVersion.Game.TombEngine)[0].InternalName;
-
-            return bench.Open(engine, wad => wad.Moveables[id] = new WadMoveable(id))
-                .Command(WadToolCommandIds.ObjectSetLuaProperties, new SetLuaPropertiesArguments(new WadObjectIdArgument(WadObjectIdArgument.Moveable, slot), [new LuaPropertyValue(name, null)]));
         });
     }
 

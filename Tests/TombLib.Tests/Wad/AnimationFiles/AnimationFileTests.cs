@@ -35,33 +35,24 @@ public sealed class AnimationFileTests
         string path = Path.Combine(s_folder, "run.anim");
         WriteAsTheEditorDoes(animation, path);
 
-        var contents = AnimationFile.Read(path, new IOGeometrySettings(), 7);
-        var entry = contents.Animations.Single();
+        var read = ReadXml(path);
 
-        Assert.AreEqual(AnimationFileFormat.Xml, contents.Format);
-        Assert.IsTrue(entry.HasProperties);
-        Assert.AreEqual("Run", entry.Name);
-        Assert.AreEqual(3, entry.BoneCount);
-        Assert.AreEqual(2, entry.Animation.FrameRate);
-        Assert.AreEqual(1, entry.Animation.NextAnimation, "The next animation of the XML is absolute.");
-        Assert.AreEqual(5.5f, entry.Animation.StartVelocity);
-        Assert.AreEqual(new Vector3(0, -12, 4), entry.Animation.KeyFrames[1].Offset);
-        Assert.AreEqual(8, entry.Animation.AnimCommands.Single().Parameter2);
+        Assert.AreEqual("Run", read.Name);
+        Assert.AreEqual(3, read.KeyFrames[0].Angles.Count);
+        Assert.AreEqual(2, read.FrameRate);
+        Assert.AreEqual(1, read.NextAnimation, "The next animation of the XML is absolute.");
+        Assert.AreEqual(5.5f, read.StartVelocity);
+        Assert.AreEqual(new Vector3(0, -12, 4), read.KeyFrames[1].Offset);
+        Assert.AreEqual(8, read.AnimCommands.Single().Parameter2);
     }
 
     [TestMethod]
-    public void AFileThatIsNotOfItsKindIsRefused_AndAFormatThatIsNotImportedNamesTheFormatsThatAre()
+    public void AFileThatIsNotOfItsKindIsRefused()
     {
         string notAnimation = Path.Combine(s_folder, "other.anim");
         File.WriteAllText(notAnimation, "<WadMoveable />");
 
-        Assert.ThrowsException<InvalidDataException>(() => AnimationFile.Read(notAnimation, new IOGeometrySettings(), 0));
-
-        var refusal = Assert.ThrowsException<ArgumentException>(() => AnimationFile.GetFormat("C:\\models\\lara.obj"));
-
-        StringAssert.Contains(refusal.Message, ".fbx");
-        StringAssert.Contains(refusal.Message, ".trw");
-        Assert.AreEqual(AnimationFileFormat.Model, AnimationFile.GetFormat("C:\\models\\lara.FBX"));
+        Assert.ThrowsException<InvalidDataException>(() => ReadXml(notAnimation));
     }
 
     [TestMethod]
@@ -70,16 +61,13 @@ public sealed class AnimationFileTests
         string path = Path.Combine(s_folder, "walk.fbx");
         WriteModel(path, "Hips", "Head");
 
-        var contents = AnimationFile.Read(path, IOSettingsPresets.AnimationSettingsPresets[1].Settings, 0);
-        var entry = AnimationFile.Choose(contents, null, null);
+        var animation = ReadModel(path);
 
-        Assert.AreEqual(AnimationFileFormat.Model, contents.Format);
-        Assert.IsFalse(entry.HasProperties);
-        Assert.AreEqual(2, entry.BoneCount, "Each mesh of the model is a bone.");
-        Assert.AreEqual(3, entry.Animation.KeyFrames.Count);
-        Assert.AreEqual(2, entry.Animation.EndFrame, "A model animation plays one key frame per game frame.");
-        Assert.AreEqual(1, entry.Animation.FrameRate);
-        Assert.IsTrue(entry.Animation.KeyFrames.Any(frame => frame.Angles.Any(angle => angle.Rotations != Vector3.Zero)), "The rotations of the channels reach the key frames.");
+        Assert.AreEqual(2, animation.KeyFrames[0].Angles.Count, "Each mesh of the model is a bone.");
+        Assert.AreEqual(3, animation.KeyFrames.Count);
+        Assert.AreEqual(2, animation.EndFrame, "A model animation plays one key frame per game frame.");
+        Assert.AreEqual(1, animation.FrameRate);
+        Assert.IsTrue(animation.KeyFrames.Any(frame => frame.Angles.Any(angle => angle.Rotations != Vector3.Zero)), "The rotations of the channels reach the key frames.");
     }
 
     [TestMethod]
@@ -88,41 +76,25 @@ public sealed class AnimationFileTests
         string path = Path.Combine(s_folder, "numbered.fbx");
         WriteModel(path, "Bone_1", "Bone_10");
 
-        var animation = AnimationFile.Read(path, IOSettingsPresets.AnimationSettingsPresets[1].Settings, 0).Animations.Single().Animation;
+        var animation = ReadModel(path);
 
         Assert.IsTrue(animation.KeyFrames.All(frame => frame.Angles[0].Rotations == Vector3.Zero), "Bone_1 does not turn.");
         Assert.IsTrue(animation.KeyFrames.Any(frame => frame.Angles[1].Rotations != Vector3.Zero), "Bone_10 turns.");
     }
 
-    [TestMethod]
-    public void AnAnimationIsChosenByIndexOrName_AndAChoiceThatNamesNoneOrSeveralListsThem()
+    private static WadAnimation ReadXml(string path)
     {
-        var contents = new AnimationFileContents(
-            AnimationFileFormat.Model,
-            [Entry(0, "Walk", 15), Entry(1, "Run", 15), Entry(2, "run", 15)],
-            []);
+        using var reader = new StreamReader(path);
 
-        Assert.AreEqual("Run", AnimationFile.Choose(contents, 1, null).Name);
-        Assert.AreEqual("Walk", AnimationFile.Choose(contents, null, "WALK").Name, "A name is found in any case.");
-
-        string none = Assert.ThrowsException<ArgumentException>(() => AnimationFile.Choose(contents, null, null)).Message;
-        string shared = Assert.ThrowsException<ArgumentException>(() => AnimationFile.Choose(contents, null, "Run")).Message;
-        string missing = Assert.ThrowsException<ArgumentException>(() => AnimationFile.Choose(contents, 3, null)).Message;
-
-        foreach (string message in new[] { none, shared, missing })
-            StringAssert.Contains(message, "0: \"Walk\" (2 key frames, 15 bones)");
-
-        Assert.ThrowsException<ArgumentException>(() => AnimationFile.Choose(contents, 0, "Walk"));
-        Assert.AreEqual("Walk", AnimationFile.Choose(new AnimationFileContents(AnimationFileFormat.Xml, [Entry(0, "Walk", 3)], []), null, null).Name);
+        return AnimationXmlReader.Read(reader);
     }
 
-    private static AnimationFileEntry Entry(int index, string name, int bones)
+    private static WadAnimation ReadModel(string path)
     {
-        var animation = new WadAnimation { Name = name };
-        animation.KeyFrames.Add(KeyFrame(bones, Vector3.Zero));
-        animation.KeyFrames.Add(KeyFrame(bones, Vector3.Zero));
+        var settings = IOSettingsPresets.AnimationSettingsPresets[1].Settings;
+        var model = BaseGeometryImporter.CreateForFile(path, settings, null).ImportFromFile(path);
 
-        return new AnimationFileEntry(index, name, animation, false);
+        return AnimationFile.FromModel(ModelAxes.CorrectIfAsked(model.Animations, settings).Single());
     }
 
     private static WadKeyFrame KeyFrame(int bones, Vector3 offset)

@@ -5,7 +5,6 @@ using TombEditor.Agent;
 using TombIDE.Agent;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.AgentBridge.Reference;
-using WadTool.Agent;
 
 namespace AgentReference;
 
@@ -17,7 +16,6 @@ internal static class Program
     private static readonly Func<AgentToolReference>[] s_references =
     [
         TombEditorAgentReference.Create,
-        WadToolAgentReference.Create,
         SoundToolAgentReference.Create,
         ProjectAgentReference.Create,
         StudioAgentReference.Create

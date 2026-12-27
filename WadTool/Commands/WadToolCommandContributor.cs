@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -21,15 +20,15 @@ using WadTool.Sessions;
 namespace WadTool.Commands;
 
 /// <summary>
-/// Gives the commands of WadTool to the command host of the workbench: the menus, the buttons, the keys and the agents all run a command by its id, and every handler
-/// calls into <see cref="WadToolShell"/>.
+/// Gives the commands of WadTool to the command host of the workbench: the menus, the buttons and the keys all run a command by its id, and every handler calls
+/// into <see cref="WadToolShell"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The kind of a command says what it needs. <see cref="CommandKind.Interactive"/> is a command that opens a dialog, a prompt or a confirmation, or may (a save of an
-/// untitled wad, New and Open with unsaved changes): the agent bridge refuses it. <see cref="CommandKind.Action"/> changes state and needs no user, and its operation never
-/// shows a dialog or a message: a failure is the failed run. <see cref="CommandKind.Query"/> only reads. An Action that works on objects requires their ids as an argument and never
-/// takes what the user has selected; a menu supplies the selected objects as the argument when it runs the command (see <see cref="WadToolCommandBindings"/>).
+/// untitled wad, New and Open with unsaved changes). <see cref="CommandKind.Action"/> changes state and needs no user, and its operation never shows a dialog or a message: a
+/// failure is the failed run. An Action that works on objects requires their ids as an argument and never takes what the user has selected; a menu supplies the selected objects
+/// as the argument when it runs the command (see <see cref="WadToolCommandBindings"/>).
 /// </para>
 /// <para>
 /// Each command is declared in one place with everything the surfaces need: the descriptor, the scope of its key and its default keys (<see cref="Entry"/>).
@@ -51,8 +50,8 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     /// <summary>Initializes a new instance of the <see cref="WadToolCommandContributor"/> class.</summary>
     /// <param name="shell">The operations that the commands run.</param>
-    /// <param name="workspace">The open wads, the main selection and the selection of the trees, which the availability of the commands and their answers read.</param>
-    /// <param name="referenceLevel">The reference level, which the answer of its load and the availability of its unload read.</param>
+    /// <param name="workspace">The open wads, the main selection and the selection of the trees, which the availability of the commands and their results read.</param>
+    /// <param name="referenceLevel">The reference level, which the result of its load and the availability of its unload read.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the wads, the selections and the reference level make the surfaces read the availability again.</param>
     /// <param name="text">The texts of the titles, categories and reasons.</param>
     public WadToolCommandContributor(WadToolShell shell, IWadWorkspace workspace, IReferenceLevelService referenceLevel, IMessenger messenger, ILocalizationService text)
@@ -129,7 +128,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
     private IEnumerable<Entry> CreateEntries()
     {
         // File. New and Open ask what to do with unsaved changes, Open and Save As use a file dialog, and Save of an untitled wad asks for a file name, so they are Interactive.
-        // Open takes an optional path: an agent or the menu of the recent files may give one, and even then the user may be asked about unsaved changes.
+        // Open takes an optional path: the menu of the recent files gives one, and even then the user may be asked about unsaved changes.
         // Clear recent only edits the list of the settings, so it is an Action.
         // The six keys of the window are the keys that it always had: Open is the source wad, as it was.
         yield return new(
@@ -221,19 +220,13 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             Interactive(WadToolCommandIds.ObjectCopyFromSourceToSlot, "ObjectCopyFromSourceToSlot", "CategoryObject", () => _shell.CopyFromSource(otherSlot: true)),
             KeyScope.Editor);
 
-        // The Actions with ids, which an agent may run: the core of Delete and of Change slot, and the conversions of the Selection menu. They require their ids, so no key can
-        // run them; the menus run them with the objects that are selected in the destination tree as the argument (see SelectionActionCommand).
-        yield return new(CreateRemove(), null);
-        yield return new(CreateAssignId(), null);
+        // The conversions of the Selection menu. They require the ids of their objects, so no key can run them; the menus run them with the objects that are selected in the
+        // destination tree as the argument (see SelectionActionCommand).
         yield return new(CreateConversion(WadToolCommandIds.LightingToVertexColors, "LightingToVertexColors", ids => _shell.ConvertLighting(ids, WadMeshLightingType.VertexColors)), null);
         yield return new(CreateConversion(WadToolCommandIds.LightingToNormals, "LightingToNormals", ids => _shell.ConvertLighting(ids, WadMeshLightingType.Normals)), null);
         yield return new(CreateConversion(WadToolCommandIds.UvToTiled, "UvToTiled", ids => _shell.ConvertUvMapping(ids, uvMapped: false)), null);
         yield return new(CreateConversion(WadToolCommandIds.UvToUvMapped, "UvToUvMapped", ids => _shell.ConvertUvMapping(ids, uvMapped: true)), null);
         yield return new(CreateConversion(WadToolCommandIds.TexturesConsolidate, "TexturesConsolidate", _shell.ConsolidateTextures), null);
-
-        // The reads for agents: they change nothing and have no key.
-        yield return new(CreateWadInfo(), null);
-        yield return new(CreateObjectsList(), null);
 
         // Tools and help are dialogs. Converting saves a file that the user names, and opens it.
         yield return new(
@@ -254,125 +247,62 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         yield return new(Interactive(WadToolCommandIds.HelpAbout, "HelpAbout", "CategoryHelp", _shell.ShowAbout), KeyScope.Global);
     }
 
+    // The result tells whether a wad is open after the run.
     private CommandDescriptor CreateOpen(string id, string titleKey, Action<string?> open)
     {
-        return CommandDescriptor.Create<OpenWadArguments, WadSummary>(
+        return CommandDescriptor.Create<OpenWadArguments, bool>(
                 id,
                 CommandKind.Interactive,
                 (arguments, _, _) =>
                 {
                     open(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
 
-                    return Task.FromResult(CreateSummary(id == WadToolCommandIds.FileOpenSource ? WadArea.Source : WadArea.Destination));
+                    return Task.FromResult(_workspace.Get(id == WadToolCommandIds.FileOpenSource ? WadArea.Source : WadArea.Destination) is not null);
                 })
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategoryFile"));
     }
 
+    // The result tells whether a reference level is loaded after the run.
     private CommandDescriptor CreateLoadReference()
     {
-        return CommandDescriptor.Create<LoadReferenceArguments, ReferenceLevelSummary>(
+        return CommandDescriptor.Create<LoadReferenceArguments, bool>(
                 WadToolCommandIds.ReferenceLoad,
                 CommandKind.Interactive,
                 (arguments, _, _) =>
                 {
                     _shell.LoadReference(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
 
-                    return Task.FromResult(new ReferenceLevelSummary(_referenceLevel.Level is not null, _referenceLevel.Level?.Settings.LevelFilePath));
+                    return Task.FromResult(_referenceLevel.Level is not null);
                 })
             .WithTitle(Text("ReferenceLoad"))
             .WithCategory(Text("CategoryReference"));
     }
 
-    private CommandDescriptor CreateRemove()
-    {
-        return CommandDescriptor.Create<RemoveObjectsArguments, ConversionResult>(
-                WadToolCommandIds.ObjectRemove,
-                CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))), _workspace))))
-            .WithTitle(Text("ObjectRemove"))
-            .WithCategory(Text("CategoryObject"))
-            .WithDescription(Text("ObjectRemoveDescription"));
-    }
-
-    private CommandDescriptor CreateAssignId()
-    {
-        return CommandDescriptor.Create<AssignIdArguments, AssignIdResult>(
-                WadToolCommandIds.ObjectAssignId,
-                CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(AssignId(arguments), _workspace))))
-            .WithTitle(Text("ObjectAssignId"))
-            .WithCategory(Text("CategoryObject"))
-            .WithDescription(Text("ObjectAssignIdDescription"));
-    }
-
-    private AssignIdResult AssignId(AssignIdArguments arguments)
-    {
-        var newId = arguments.To.ToId();
-
-        _shell.AssignId(arguments.From.ToId(), newId);
-
-        return new AssignIdResult(arguments.To, _workspace.Destination is { } destination ? newId.ToString(destination.Wad.GameVersion) : string.Empty);
-    }
-
-    // A conversion needs the ids: the menus run it with the objects that are selected, and an agent names them. The availability is the one that the menus read.
+    // A conversion needs the ids: the menus run it with the objects that are selected. The availability is the one that the menus read.
     private CommandDescriptor CreateConversion(string id, string titleKey, Func<IReadOnlyList<IWadObjectId>, int> convert)
     {
         return CommandDescriptor.Create<ObjectIdsArguments, ConversionResult>(
                 id,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => WadEditAnswer.Complete(new ConversionResult(convert(RequireIds(arguments.Ids))), _workspace))))
+                (arguments, _, _) => Task.FromResult(Convert(arguments, convert)))
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategorySelection"))
             .WithDescription(Text(titleKey + "Description"))
             .WithAvailability(NeedsDestinationSelection);
     }
 
-    private CommandDescriptor CreateWadInfo()
+    // An id that cannot be used is the mistake of the caller; a state that does not allow the conversion stays a failed run.
+    private static ConversionResult Convert(ObjectIdsArguments arguments, Func<IReadOnlyList<IWadObjectId>, int> convert)
     {
-        return CommandDescriptor.Create<WadAreaArguments, WadSummary>(
-                WadToolCommandIds.WadInfo,
-                CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateSummary(WadAnswers.ParseArea(arguments.Area)))))
-            .WithTitle(Text("WadInfo"))
-            .WithCategory(Text("CategoryWad"))
-            .WithDescription(Text("WadInfoDescription"));
-    }
-
-    private CommandDescriptor CreateObjectsList()
-    {
-        return CommandDescriptor.Create<ListObjectsArguments, WadObjectList>(
-                WadToolCommandIds.ObjectsList,
-                CommandKind.Query,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => CreateObjectList(arguments))))
-            .WithTitle(Text("ObjectsList"))
-            .WithCategory(Text("CategoryWad"))
-            .WithDescription(Text("ObjectsListDescription"));
-    }
-
-    private WadSummary CreateSummary(WadArea area)
-        => WadAnswers.Summarize(_workspace, area);
-
-    private WadObjectList CreateObjectList(ListObjectsArguments arguments)
-    {
-        WadArea area = WadAnswers.ParseArea(arguments.Area);
-        Wad2? wad = _workspace.Get(area)?.Wad;
-
-        IEnumerable<IWadObject> objects = wad is null ? [] : [.. wad.Moveables.Values, .. wad.Statics.Values, .. wad.SpriteSequences.Values];
-
-        WadObjectSummary[] matches = [.. objects
-            .Select(wadObject => new WadObjectSummary(
-                WadObjectIdArgument.From(wadObject.Id),
-                wadObject.Id.ToString(wad!.GameVersion),
-                wadObject is WadStatic { Mesh.Name: { Length: > 0 } mesh } ? mesh : null))
-            .Where(summary => Contains(summary.Name, arguments.Name) || Contains(summary.Mesh, arguments.Name))];
-
-        (IReadOnlyList<WadObjectSummary> page, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
-
-        return new WadObjectList(WadAnswers.NameOf(area), page, matches.Length, arguments.Offset, remaining);
-
-        static bool Contains(string? name, string? filter)
-            => string.IsNullOrEmpty(filter) || name is not null && name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            return new ConversionResult(convert(RequireIds(arguments.Ids)));
+        }
+        catch (ArgumentException exception)
+        {
+            throw new CommandInvalidArgumentsException(exception.Message, exception);
+        }
     }
 
     // The ids of an Action are required: a run without them (or with null) is refused, and never takes what the user has selected.
