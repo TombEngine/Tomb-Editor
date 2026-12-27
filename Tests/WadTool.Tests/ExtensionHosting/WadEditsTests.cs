@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
 using WadTool.Extensions;

@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -16,6 +17,7 @@ using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using WadTool.Commands;
 using WadTool.Extensions;
@@ -91,7 +93,7 @@ public class WadToolExtensionTests
                     public void Register(IExtensionRegistration registration)
                         => registration.Add(new ExtensionCommand("Build", "Build stairs", run => { messages.Show($"{run.Get(s_steps)} {run.Get(s_side)}"); return Task.CompletedTask; })
                         {
-                            Values = [s_steps, s_side, new SwitchOption("mirrored", "Mirrored"), new TextOption("name", "Name")]
+                            Values = [s_steps, s_side, new SwitchOption("mirrored", "Mirrored"), new FileOption("file", "File", FileOptionKind.FileToSave)]
                         });
                 }
                 """;
@@ -127,6 +129,61 @@ public class WadToolExtensionTests
 
                 item.Command.Execute(null);
                 Assert.IsTrue(dialog.WasAsked);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void ALongCommand_ShowsHowFarItIsInAWindowThatCanCancelIt()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry(IExtensionMessages messages) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Long", "Render all", async run =>
+                        {
+                            run.Progress.Report(new CommandProgress("Room 1", 0.25));
+                            run.Progress.Report(new CommandProgress("Room 2", 0.5));
+
+                            try
+                            {
+                                await Task.Delay(-1, run.CancellationToken);
+                            }
+                            finally
+                            {
+                                messages.Show("Stopped");
+                            }
+                        }));
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code));
+            var dialogs = host.Provider.GetRequiredService<DialogHost>();
+            var shown = new List<string>();
+
+            // The program has the context of its dispatcher, in place of the one of the test host.
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+
+            host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+            host.Provider.GetRequiredService<MainWindow>().extensionsMenu.Items.Cast<MenuItem>().Single().Command.Execute(null);
+            Pump();
+
+            CommandProgressViewModel window = dialogs.FindTool<CommandProgressViewModel>()!;
+
+            Assert.AreEqual(("Render all", "Room 2", 0.5, false), (window.Title, window.Text, window.Share, window.IsShareUnknown));
+
+            window.CancelCommand.Execute(null);
+            Pump();
+            Assert.IsNull(dialogs.FindTool<CommandProgressViewModel>());
+            Assert.AreEqual("Both: Stopped", string.Join("\n", shown));
+            Assert.AreEqual(string.Empty, string.Join("\n", host.Messages.Errors));
+
+            static void Pump()
+            {
+                for (int i = 0; i < 3; i++)
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
             }
         });
 
@@ -205,6 +262,46 @@ public class WadToolExtensionTests
 
             Assert.AreEqual(0, host.Wads.Destination.Moveables.Count + host.Wads.Destination.Statics.Count + host.Wads.Destination.SpriteSequences.Count);
             Assert.AreEqual("Clear the wad", string.Join(", ", host.History.UndoDescriptions));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void ACommandForAnObject_IsInTheMenuOfTheObjectAndKnowsTheSelection()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits, IWadSelection selection) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Remove", "Remove quietly", _ =>
+                        {
+                            edits.Run("Remove", edit => edit.Delete(selection.Get(WadPlace.Destination)[0]));
+                            return Task.CompletedTask;
+                        })
+                        {
+                            ContextMenus = [WadMenus.DestinationStatic, WadMenus.Source, new ContextMenuPlace("unknown")]
+                        });
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code, typeof(IOpenWads).Assembly.Location));
+            MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+
+            host.Wads.Destination = WadFixture.Create();
+            window.treeDestWad.Select(new WadStaticId(5));
+
+            MenuItem[] items = [.. window.treeDestWad.ContextMenu.Items.OfType<MenuItem>()];
+
+            Assert.AreEqual("Delete object, Remove quietly", string.Join(", ", items[^2..].Select(static item => item.Header)));
+            items[^1].Command.Execute(null);
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
+
+            window.treeDestWad.Select(new WadMoveableId(WadFixture.RichMoveableId));
+            Assert.AreEqual("Delete object", window.treeDestWad.ContextMenu.Items.OfType<MenuItem>().Last().Header);
+            Assert.AreEqual("Remove quietly", window.treeSourceWad.ContextMenu.Items.OfType<MenuItem>().Single().Header);
         });
 
     [TestMethod]

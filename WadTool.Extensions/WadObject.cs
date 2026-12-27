@@ -1,3 +1,5 @@
+using TombLib.Extensions;
+
 namespace WadTool.Extensions;
 
 /// <summary>

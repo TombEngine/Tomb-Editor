@@ -2,7 +2,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// An option of an extension, described as plain data. The program shows it in the options, below the list of the extensions, and stores its value. The kinds are
-/// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/> and <see cref="ChoiceOption"/>.
+/// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/>, <see cref="ChoiceOption"/> and <see cref="FileOption"/>.
 /// </summary>
 /// <param name="Name">The name of the option inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the value is stored under it.</param>
 /// <param name="Title">The title that the user sees.</param>

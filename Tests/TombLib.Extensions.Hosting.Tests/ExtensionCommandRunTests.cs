@@ -137,6 +137,23 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task TheWindowOfTheProgress_CancelsTheRunAndClosesWithIt()
+    {
+        var windows = new ProgressWindows();
+        using var program = new Program(null, windows, new ExtensionCommand("Long", "Long", async run =>
+        {
+            run.Progress.Report(new CommandProgress("First", 0.5));
+            windows.Cancel!();
+            await Task.Delay(Timeout.Infinite, run.CancellationToken);
+        }));
+
+        CommandOutcome outcome = await program.Commands.RunAsync("extension.Test.A.Long");
+
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, outcome.Kind);
+        Assert.AreEqual("First 0.5, closed", string.Join(", ", windows.Heard));
+    }
+
+    [TestMethod]
     public void BeforeTheProgramIsReady_ThereAreNoCommands()
     {
         using var rig = new ExtensionRig();
@@ -156,16 +173,40 @@ public sealed class ExtensionCommandRunTests
         }
     }
 
+    private sealed class ProgressWindows : ICommandProgressWindows, ICommandProgressWindow
+    {
+        public Action? Cancel { get; private set; }
+
+        public List<string> Heard { get; } = [];
+
+        public ICommandProgressWindow Begin(ExtensionCommandEntry entry, Action cancel)
+        {
+            Cancel = cancel;
+
+            return this;
+        }
+
+        public void Report(CommandProgress value)
+            => Heard.Add(string.Create(CultureInfo.InvariantCulture, $"{value.Text} {value.Share}"));
+
+        public void Dispose()
+            => Heard.Add("closed");
+    }
+
     /// <summary>A program that is ready, with one extension.</summary>
     private sealed class Program : IDisposable
     {
         private readonly ExtensionRig _rig = new();
 
         public Program(ICommandValuePrompt? prompt, params ExtensionCommand[] commands)
+            : this(prompt, null, commands)
+        { }
+
+        public Program(ICommandValuePrompt? prompt, ICommandProgressWindows? windows, params ExtensionCommand[] commands)
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
-            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt));
+            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt, windows));
             _rig.Get<ExtensionProgram>().AnnounceReady();
             Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host);
         }

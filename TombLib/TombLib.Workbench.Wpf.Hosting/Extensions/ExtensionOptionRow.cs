@@ -33,6 +33,7 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
             SwitchOption item => new SwitchOptionRow(item),
             NumberOption item => new NumberOptionRow(item),
             ChoiceOption item => new ChoiceOptionRow(item),
+            FileOption item => new FileOptionRow(item),
             _ => new TextOptionRow(option)
         };
 

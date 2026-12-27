@@ -1,13 +1,12 @@
 using System;
 using TombLib.Wad;
-using WadTool.Extensions;
 
-namespace WadTool.ExtensionHosting;
+namespace TombLib.Extensions.GameData;
 
 /// <summary>
 /// Turns the ids of the wad library into the slots of the extensions, and back.
 /// </summary>
-internal static class WadSlots
+public static class WadSlots
 {
     /// <summary>Gets the slot of an id.</summary>
     /// <param name="id">The id.</param>

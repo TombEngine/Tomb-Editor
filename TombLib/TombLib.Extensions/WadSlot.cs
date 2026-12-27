@@ -1,4 +1,4 @@
-namespace WadTool.Extensions;
+namespace TombLib.Extensions;
 
 /// <summary>
 /// Names a slot of a wad.

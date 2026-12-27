@@ -37,7 +37,7 @@ public static class ExtensionOptionValues
             SwitchOption => bool.TryParse(text, out bool isOn) ? isOn : null,
             NumberOption item => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && number >= item.Minimum && number <= item.Maximum ? number : null,
             ChoiceOption item => item.Choices.Any(choice => choice.Value == text) ? text : null,
-            TextOption => text,
+            TextOption or FileOption => text,
             _ => throw CreateUnknownKind(option)
         };
 

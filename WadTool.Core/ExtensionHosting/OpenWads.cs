@@ -3,8 +3,10 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Extensions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -44,7 +46,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
         _notices = notices;
         _dispatcher = dispatcher;
 
-        messenger.Register<OpenWads, WadSessionChangedMessage>(this, static (wads, message) => wads.Add(GetPlace(message.Area), Happened.Replaced));
+        messenger.Register<OpenWads, WadSessionChangedMessage>(this, static (wads, message) => wads.Add(WadPlaces.GetPlace(message.Area), Happened.Replaced));
         messenger.Register<OpenWads, WadChangedMessage>(this, static (wads, message) => wads.Add(message.Session, Happened.Changed));
         messenger.Register<OpenWads, WadSavedMessage>(this, static (wads, message) => wads.Add(message.Session, Happened.Saved));
     }
@@ -86,9 +88,6 @@ public sealed class OpenWads : IOpenWads, IDisposable
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
-    private static WadPlace GetPlace(WadArea area)
-        => area is WadArea.Source ? WadPlace.Source : WadPlace.Destination;
-
     private static OpenWad Read(WadSession session)
     {
         WadDocumentState document = WadDocumentState.Of(session);
@@ -97,7 +96,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return new OpenWad
         {
             FileName = document.FileName,
-            Engine = wad.GameVersion.Native().ToString(),
+            Engine = EngineCatalog.GetName(wad.GameVersion.Native()),
             HasUnsavedChanges = document.HasUnsavedChanges,
             Objects =
             [
@@ -136,12 +135,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
     }
 
     private WadSession? GetSession(WadPlace place)
-        => place switch
-        {
-            WadPlace.Destination => _workspace.Destination,
-            WadPlace.Source => _workspace.Source,
-            _ => throw new ArgumentOutOfRangeException(nameof(place), place, "A wad is open in the place of the destination or of the source.")
-        };
+        => _workspace.Get(WadPlaces.GetArea(place));
 
     private void Add(WadSession session, Happened happened)
     {

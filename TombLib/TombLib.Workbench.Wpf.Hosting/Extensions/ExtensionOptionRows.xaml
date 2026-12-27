@@ -41,6 +41,24 @@
         </DockPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type local:FileOptionRow}">
+        <DockPanel Margin="0,3">
+            <TextBlock
+                Width="260"
+                VerticalAlignment="Center"
+                Text="{Binding Title}"
+                TextWrapping="Wrap" />
+            <Button
+                Margin="4,0,0,0"
+                Padding="8,0"
+                AutomationProperties.Name="{Binding Title}"
+                Command="{Binding BrowseCommand}"
+                Content="..."
+                DockPanel.Dock="Right" />
+            <TextBox AutomationProperties.Name="{Binding Title}" Text="{Binding Path, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </DockPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type local:ChoiceOptionRow}">
         <DockPanel Margin="0,3">
             <TextBlock

@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.GeometryIO;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
@@ -59,7 +61,7 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, preset) with { Export = true };
         Func<ExportedModel>? export = null;
 
-        dispatcher.RunOnUiThread(() => export = PrepareExport(place is WadPlace.Source ? WadArea.Source : WadArea.Destination, slot, file, settings));
+        dispatcher.RunOnUiThread(() => export = PrepareExport(WadPlaces.GetArea(place), slot, file, settings));
 
         return export is null ? throw new OperationCanceledException("WadTool has ended.") : await Task.Run(export);
     }

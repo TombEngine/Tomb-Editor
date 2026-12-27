@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
@@ -13,7 +14,8 @@ using TombLib.Workbench.Wpf.Commands;
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// Fills the menu Extensions of the main window: each command directly in it, or in the submenus that its extension names. The menu is hidden while no extension has a command.
+/// Fills the menu Extensions of the main window: each command directly in it, or in the submenus that its extension names. The menu is hidden while no extension has a command. The commands
+/// that name a menu of a right click are there too.
 /// </summary>
 /// <param name="commands">The commands of the extensions.</param>
 /// <param name="host">The host that runs the commands and knows their state.</param>
@@ -40,6 +42,34 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
 
         menu.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         menu.SubmenuOpened += (_, _) => items.ForEach(pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    /// <summary>
+    /// Adds the commands that name a menu of a right click to it, after what it has.
+    /// </summary>
+    /// <param name="menu">The menu, or <see langword="null"/> for a place where the program has none of its own.</param>
+    /// <param name="place">The place that the commands name.</param>
+    /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    /// <returns>The menu, or <see langword="null"/> when there is still none, because no command names the place.</returns>
+    public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand)
+    {
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items =
+            [.. commands.All.Where(entry => entry.Command.ContextMenus.Contains(place)).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+
+        if (items.Length == 0)
+            return menu;
+
+        menu ??= new ContextMenu();
+
+        if (menu.Items.Count > 0)
+            menu.Items.Add(new Separator());
+
+        foreach ((MenuItem item, _) in items)
+            menu.Items.Add(item);
+
+        menu.Opened += (_, _) => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+
+        return menu;
     }
 
     private MenuItem CreateItem(ExtensionCommandEntry entry, ICommand command)

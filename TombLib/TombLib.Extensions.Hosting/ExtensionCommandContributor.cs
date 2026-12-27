@@ -14,8 +14,9 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="commands">The commands of the extensions, which run before the host is made.</param>
 /// <param name="prompt">Asks the user for the values of a command, or <see langword="null"/> to run it with the defaults.</param>
+/// <param name="progress">Shows how far a command is, or <see langword="null"/> to show nothing.</param>
 /// <param name="logger">Takes the states that could not be read.</param>
-public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ILogger<ExtensionCommandContributor>? logger = null) : ICommandContributor
+public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -49,7 +50,12 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         if (GetValues(entry, arguments) is not { } values)
             return new ExtensionCommandAnswer(IsCancelled: true);
 
-        var run = new CommandRun { CancellationToken = cancellationToken, Values = values };
+        // The window of the progress can cancel the run too, which is no cancel of who started it.
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using ICommandProgressWindow? window = progress?.Begin(entry, cancellation.Cancel);
+        CommandRun run = window is null
+            ? new CommandRun { CancellationToken = cancellation.Token, Values = values }
+            : new CommandRun { CancellationToken = cancellation.Token, Values = values, Progress = window };
 
         try
         {

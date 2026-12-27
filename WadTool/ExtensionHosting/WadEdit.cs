@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Wad;
 using WadTool.Extensions;
 using WadTool.Operations;
@@ -55,7 +57,7 @@ internal sealed class WadEdit(WadContentService content, IWadObjectId? selected)
     {
         CheckNotEnded();
 
-        WadArea area = from is WadPlace.Source ? WadArea.Source : WadArea.Destination;
+        WadArea area = WadPlaces.GetArea(from);
         WadCopyOptions rules = options ?? new WadCopyOptions();
         CopyRequest[] requests = [.. copies.Select(static copy => new CopyRequest(WadSlots.GetId(copy.From), copy.To is { } to ? WadSlots.GetId(to) : null))];
         CopyPlan plan = content.PlanCopy(area, requests, rules.Replace, rules.UseShippedLara);

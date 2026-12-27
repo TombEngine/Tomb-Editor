@@ -22,6 +22,11 @@ public sealed record ExtensionCommand(string Name, string Title, Func<CommandRun
     public IReadOnlyList<string> MenuPath { get; init; } = [];
 
     /// <summary>
+    /// Gets the menus of a right click that hold the command too, beside the menu Extensions. There it is after the entries of the program and outside of submenus.
+    /// </summary>
+    public IReadOnlyList<ContextMenuPlace> ContextMenus { get; init; } = [];
+
+    /// <summary>
     /// Gets the icon of the command as the path of a PNG file inside the folder of the extension, such as <c>Icons/open.png</c>, or <see langword="null"/> for none. A toolbar button without one shows the common icon of extensions.
     /// It is drawn 16 units large, so 32 or 48 pixels look sharp on every screen.
     /// </summary>

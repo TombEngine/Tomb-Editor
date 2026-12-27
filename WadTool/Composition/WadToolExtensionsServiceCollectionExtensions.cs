@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.Extensions;
@@ -34,6 +35,8 @@ public static class WadToolExtensionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IOpenWads, OpenWads>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenWads>()));
+        services.TryAddSingleton<IWadSelection, SelectedWadObjects>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadSelection>()));
         services.TryAddSingleton<IWadModels, WadModels>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadModels>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));
@@ -41,6 +44,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();
 
         services.AddExtensionHosting();
+        services.AddGameDataForExtensions();
         services.AddExtensionCommands(static provider =>
             [provider.GetRequiredService<WadToolCommandContributor>(), provider.GetRequiredService<WadToolUndoContributor>()]);
         services.AddExtensionSurfaces();

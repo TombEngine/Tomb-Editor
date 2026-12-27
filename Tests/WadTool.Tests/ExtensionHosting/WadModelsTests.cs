@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using TestSupport;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;

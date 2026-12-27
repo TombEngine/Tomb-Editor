@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -11,6 +12,12 @@ public sealed class CommandRun
 {
     /// <summary>Gets the token that is cancelled when the run should end early. A command that takes long hands it on or looks at it.</summary>
     public CancellationToken CancellationToken { get; init; }
+
+    /// <summary>
+    /// Gets what a command that takes long tells how far it is, on any thread. The first report opens a small window beside the main window, whose button cancels
+    /// <see cref="CancellationToken"/>, and the end of the run closes it. A command that works on the UI thread without a break cannot be seen in it.
+    /// </summary>
+    public IProgress<CommandProgress> Progress { get; init; } = new NoProgress();
 
     /// <summary>Gets the values of the run by the names in <see cref="ExtensionCommand.Values"/>. One that is missing has its default.</summary>
     public IReadOnlyDictionary<string, object> Values { get; init; } = new Dictionary<string, object>();
@@ -28,4 +35,10 @@ public sealed class CommandRun
     /// <returns>The value of the run, or the default.</returns>
     public T Get<T>(ExtensionOption<T> value)
         => Values.TryGetValue(value.Name, out object? given) ? (T)given : value.Default;
+
+    private sealed class NoProgress : IProgress<CommandProgress>
+    {
+        public void Report(CommandProgress value)
+        { }
+    }
 }

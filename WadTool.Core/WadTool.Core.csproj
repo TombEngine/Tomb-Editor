@@ -9,6 +9,7 @@
     <InternalsVisibleTo Include="WadTool.Core.Tests" />
     <InternalsVisibleTo Include="WadTool.Tests" />
     <ProjectReference Include="..\TombLib\TombLib.Data\TombLib.Data.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Extensions.GameData\TombLib.Extensions.GameData.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Extensions.Hosting\TombLib.Extensions.Hosting.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
     <ProjectReference Include="..\WadTool.Extensions\WadTool.Extensions.csproj" />
