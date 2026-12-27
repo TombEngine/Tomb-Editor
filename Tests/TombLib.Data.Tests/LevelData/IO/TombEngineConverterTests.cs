@@ -359,7 +359,8 @@ public class TombEngineConverterTests
         text.Append("\nlevel: what changes (- before, + after)\n");
         AppendDifference(text, LevelTextDump.Create(before), LevelTextDump.Create(after));
 
-        return text.ToString().Replace(_folder, "<folder>", StringComparison.Ordinal).Replace('\\', '/');
+        // The dump of a level writes a backslash twice, the log writes it once.
+        return text.ToString().Replace(@"\\", @"\", StringComparison.Ordinal).Replace(_folder, "<folder>", StringComparison.Ordinal).Replace('\\', '/');
     }
 
     private static void AppendWad(StringBuilder text, int index, Wad2 before, Wad2 after)
