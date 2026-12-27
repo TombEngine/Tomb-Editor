@@ -441,6 +441,9 @@ namespace TombLib.Utils
             if (OperatingSystem.IsWindows() && PngStatesGamma(data))
                 return FromGdiPlus(data);
 
+            if (PlainPngReader.TryRead(data, out int width, out int height, out byte[]? pixels))
+                return new ImageC(width, height, pixels);
+
             ImageDecodeResult decoded = ImageDecoders.Decode(data);
 
             if (decoded.Succeeded)
@@ -464,7 +467,12 @@ namespace TombLib.Utils
         /// <exception cref="InvalidDataException">The data is no image file that the decoders read, or the file is damaged.</exception>
         public static ImageC DecodeTexture(Stream stream)
         {
-            ImageDecodeResult decoded = ImageDecoders.Decode(ReadToEnd(stream));
+            byte[] data = ReadToEnd(stream);
+
+            if (PlainPngReader.TryRead(data, out int width, out int height, out byte[]? pixels))
+                return new ImageC(width, height, pixels);
+
+            ImageDecodeResult decoded = ImageDecoders.Decode(data);
 
             return decoded.Succeeded
                 ? FromRasterImage(decoded.Image)
