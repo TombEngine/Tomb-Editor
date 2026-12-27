@@ -134,6 +134,7 @@ Tomb Editor - fixes:
  * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
+ * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.

@@ -102,8 +102,8 @@ mirror and turn by 180 degrees one room: sectors n=195 fnv=89d446abe1ce874a, fac
 mirror and turn by 180 degrees two rooms: sectors n=390 fnv=b0e1d896bc15f0e5, faces n=6900 fnv=4aaae6adcf9ad1bc, objects n=15 fnv=0a86da850d993a11
 cut a room: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
 cut a room and keep the floor: sectors n=78 fnv=866196a86424d02c, faces n=894 fnv=753258a3d2dfb818, objects n=6 fnv=adb54afad8d2d283
-enlarge a room: sectors n=363 fnv=8216d0085d00fc15, faces n=7158 fnv=b530136a284d4e95, objects n=12 fnv=488f4fe34dd28e8a
-enlarge a room with walls: sectors n=267 fnv=7467f3d4bc348172, faces n=3411 fnv=35fe6537a5513625, objects n=12 fnv=08588cfb77d86639
+enlarge a room: sectors n=363 fnv=8216d0085d00fc15, faces n=7227 fnv=56c0be39241391bb, objects n=9 fnv=2e2ddab5eef64ac5
+enlarge a room with walls: sectors n=267 fnv=7467f3d4bc348172, faces n=3405 fnv=11ee28b787a35a43, objects n=9 fnv=f294666276ffa4b6
 split a room at 0 0 4 7: sectors n=246 fnv=ae440feb5fdd863a, faces n=3357 fnv=f77dbe7e83cc0c9a, objects n=18 fnv=c5803b77840ac993
 split a room at 3 0 7 7: sectors n=246 fnv=c2f02ea8622cd0aa, faces n=3357 fnv=ef6d71199dd718d8, objects n=18 fnv=142ab679da77dd7f
 split a room at 0 0 7 4: sectors n=246 fnv=a2b2786548578c62, faces n=3357 fnv=be1fce5410170e6f, objects n=24 fnv=e440147a8586f0dd
