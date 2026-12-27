@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.Toolkit.Commands;
 using TestSupport;
 using TombEditor.ExtensionHosting;
@@ -6,8 +7,10 @@ using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Undo;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -18,6 +21,8 @@ namespace TombEditor.Tests.ExtensionHosting;
 [DoNotParallelize]
 public sealed class CommandUndoTests
 {
+    private const string Other = "extension.Test.B.Name";
+
     [TestMethod]
     public void TheWorkOfTheUser_IsUndoneAtOnce_AndACommandThatChangesNothingLeavesNoStep()
         => Run(static work =>
@@ -112,6 +117,65 @@ public sealed class CommandUndoTests
             Assert.IsFalse(work.Undo.UndoPossible);
         });
 
+    // Each step has the title of the command that made it. An object that another extension shares works in the run of its caller.
+    [TestMethod]
+    public void ACommandThatRunsOneOfAnotherExtension_LeavesAStepOfEachInTheirOrder()
+        => Run(static work =>
+        {
+            work.Edit("One");
+            work.Do(() =>
+            {
+                Assert.AreEqual(LevelEditOutcomeKind.Applied, new SharedNames(work).NameAsync("Shared").Result.Kind);
+
+                Task<CommandOutcome> other = work.Rig.Provider.GetRequiredService<IProgramCommands>().RunAsync(Other);
+
+                Assert.IsTrue(other.IsCompletedSuccessfully);
+                Assert.AreEqual("Applied: ", other.Result.Answer);
+            });
+            work.Edit("Two");
+
+            CollectionAssert.AreEqual(new[] { "Tidy the rooms", "Name the room", "Tidy the rooms" }, work.LoggedSteps());
+            work.Undo.Undo();
+            Assert.AreEqual("Of the other", work.Room.Name);
+            work.Undo.Undo();
+            Assert.AreEqual("Shared", work.Room.Name);
+            work.Undo.Undo();
+            Assert.AreEqual(work.NameBefore, work.Room.Name);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void TheWorkBeforeABuild_CannotChangeTheLevelThroughAnotherExtension()
+        => Run(static work =>
+        {
+            var commands = work.Rig.Provider.GetRequiredService<IProgramCommands>();
+            var builds = work.Rig.Provider.GetRequiredService<LevelBuilds>();
+            var answers = new List<string?>();
+
+            builds.For("A").AddStep(async _ =>
+            {
+                LevelEditOutcome shared = await new SharedNames(work).NameAsync("Shared");
+
+                answers.Add($"{shared.Kind}: {shared.Reason}");
+                answers.Add((await commands.RunAsync(Other)).Answer);
+                answers.Add((await commands.RunAsync("AddNewRoom")).Kind.ToString());
+            });
+
+            Task build = Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, new Mock<IProgressReporter>().Object, CancellationToken.None));
+
+            while (!build.IsCompleted)
+                SurfaceRig.Pump();
+
+            build.GetAwaiter().GetResult();
+
+            const string Refusal = "Refused: The level cannot be changed by the work before a build.";
+            CollectionAssert.AreEqual(new[] { Refusal, Refusal, "Unavailable" }, answers);
+            Assert.AreEqual(work.NameBefore, work.Room.Name);
+
+            work.Edit("One");
+            Assert.AreEqual("One", work.Room.Name);
+        });
+
     // An extension that hears of the change answers with an edit of its own, while the command goes on.
     [TestMethod]
     public void AnEditInANotice_IsNoPartOfTheRun()
@@ -130,15 +194,31 @@ public sealed class CommandUndoTests
             Assert.AreEqual("One", work.Room.Name);
         });
 
+    /// <summary>An object that an extension shares, which changes the level when another extension calls it.</summary>
+    private sealed class SharedNames(Work work)
+    {
+        public Task<LevelEditOutcome> NameAsync(string name)
+            => work.ApplyAsync(name);
+    }
+
     private static void Run(Action<Work> body)
         => StaUiThread.Run(() =>
         {
             var command = new LongCommand("Tidy the rooms...", SurfaceRig.Pump);
+            Work? work = null;
+            var name = new ExtensionCommand("Name", "Name the room...", async run =>
+            {
+                LevelEditOutcome outcome = await work!.ApplyAsync("Of the other");
+
+                run.Answer = $"{outcome.Kind}: {outcome.Reason}";
+            });
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), AppContext.BaseDirectory, [command.Command], []);
+            var other = new RunningExtension(new("Test.B", "B", "1.0", "Someone", string.Empty, "B.dll"), AppContext.BaseDirectory, [name], []);
 
-            using SurfaceRig rig = SurfaceRig.Create(configure: services => services.AddSingleton(new ExtensionCommands([extension])));
+            using SurfaceRig rig = SurfaceRig.Create(configure: services => services.AddSingleton(new ExtensionCommands([extension, other])));
 
-            var work = new Work(rig, command);
+            rig.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            work = new Work(rig, command);
 
             body(work);
             work.EndCommand();
@@ -183,8 +263,11 @@ public sealed class CommandUndoTests
             Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome?.Kind, outcome?.Reason);
 
             void Apply()
-                => outcome = Rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new("Rename", [new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }])).Result;
+                => outcome = ApplyAsync(name).Result;
         }
+
+        public Task<LevelEditOutcome> ApplyAsync(string name)
+            => Rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new("Rename", [new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
 
         public string[] LoggedSteps()
             => [.. Rig.Workspace.Get<LevelHistoryLog>().GetEntries().Select(static entry => entry.Title)];

@@ -9,4 +9,8 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="Folder">The full path of its folder.</param>
 /// <param name="Commands">The commands that it added, in its order.</param>
 /// <param name="Options">The options that it added, in its order.</param>
-public sealed record RunningExtension(ExtensionManifest Manifest, string Folder, IReadOnlyList<ExtensionCommand> Commands, IReadOnlyList<ExtensionOption> Options);
+public sealed record RunningExtension(ExtensionManifest Manifest, string Folder, IReadOnlyList<ExtensionCommand> Commands, IReadOnlyList<ExtensionOption> Options)
+{
+    /// <summary>Gets what the extension shares with others, or <see langword="null"/> when it shares nothing.</summary>
+    public ExtensionShare? Share { get; init; }
+}

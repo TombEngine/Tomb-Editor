@@ -76,6 +76,78 @@ public sealed class ExtensionsViewModelTests
         CollectionAssert.AreEqual(new[] { ("First", true), ("Second", false) }, page.Items.Select(static item => (item.Name, item.IsOpen)).ToArray(), "The page keeps what the user opened.");
     }
 
+    [TestMethod]
+    public void AnExtensionThatNeedsAnother_SaysWhatKeepsItFromStarting_AsTheSwitchesAreNow()
+    {
+        using var rig = new Rig();
+        rig.Add("Exporter", "\"author\": \"\"");
+        rig.Add("Formats", "\"uses\": [{ \"id\": \"Test.Exporter\", \"version\": \"1.2\" }]");
+        rig.Add("Report", "\"uses\": [{ \"id\": \"Test.Exporter\", \"version\": \"1.0\", \"optional\": true }]");
+        ExtensionsViewModel page = rig.CreatePage();
+        (ExtensionItemViewModel exporter, ExtensionItemViewModel formats, ExtensionItemViewModel report) = (page.Items[0], page.Items[1], page.Items[2]);
+
+        Assert.AreEqual("This extension needs Exporter 1.2. Exporter is turned off.", formats.Problem);
+        Assert.AreEqual(("This extension can also work with Exporter 1.0. Exporter is turned off.", false), (report.LinksNote, report.HasProblem));
+        Assert.IsFalse(page.Items.Any(static item => item.IsOpen || item.HasUsersNote), "Nothing is turned on, so nothing is wrong.");
+
+        formats.IsTurnedOn = true;
+
+        Assert.IsTrue(formats.IsOpen, "The reason is in sight.");
+        Assert.AreEqual("These extensions need Exporter and do not start without it: Formats", exporter.UsersNote);
+        Assert.IsFalse(page.NeedsRestart, "It would not start.");
+
+        exporter.IsTurnedOn = true;
+
+        Assert.AreEqual((string.Empty, string.Empty, string.Empty), (formats.Problem, report.LinksNote, exporter.UsersNote));
+        Assert.IsTrue(page.NeedsRestart);
+
+        exporter.IsOpen = false;
+        exporter.IsTurnedOn = false;
+
+        Assert.IsTrue(exporter.HasUsersNote && exporter.IsOpen, "Whoever turns it off sees who needs it.");
+        Assert.IsTrue(formats.HasProblem);
+    }
+
+    [TestMethod]
+    public void ExtensionsThatCanAlsoWorkWithEachOther_BothStart_AndTheOneThatGetsNothingSaysSoWithoutAWarning()
+    {
+        using var rig = new Rig();
+        rig.Add("Exporter", "\"uses\": [{ \"id\": \"Test.Formats\", \"version\": \"1.0\", \"optional\": true }]");
+        rig.Add("Formats", "\"uses\": [{ \"id\": \"Test.Exporter\", \"version\": \"1.0\", \"optional\": true }]");
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.Exporter", "Test.Formats"]).Result;
+
+        ExtensionsViewModel page = rig.CreatePage();
+
+        Assert.AreEqual(string.Empty, page.Items[0].LinksNote);
+        Assert.AreEqual("This extension can also work with Exporter 1.0. Exporter uses this extension, itself or through others, and has to start after it, so this extension runs without Exporter.", page.Items[1].LinksNote);
+        Assert.IsTrue(page.Items.All(static item => item.WillStart && !item.IsOpen));
+    }
+
+    [TestMethod]
+    [DataRow("\"Test.Absent\", \"version\": \"2.0\"", "This extension needs Test.Absent 2.0. Test.Absent is not installed for Tomb Editor.")]
+    [DataRow("\"Test.Exporter\", \"version\": \"1.3\"", "This extension needs Exporter 1.3. The installed version 1.2 is too old.")]
+    [DataRow("\"Test.Exporter\", \"version\": \"0.9\"", "This extension needs Exporter 0.9. The installed version 1.2 is too new. Ask the author of this extension for a new version.")]
+    [DataRow("\"Test.Broken\", \"version\": \"1.2\"", "This extension needs Broken 1.2. Broken cannot start itself.")]
+    [DataRow("\"Test.Partner\", \"version\": \"1.2\"", "These extensions need each other, so none of them can start: Formats, Partner")]
+    [DataRow("\"Test.Exporter\", \"version\": \"1.2\" }, { \"id\": \"Test.Second\", \"version\": \"1.2\"", "This extension needs Second 1.2. Second and Exporter each share a file with the name Shared.dll, and this extension can load only one of the two. Ask one of their authors for another name.")]
+    public void EachReasonThatKeepsAnExtensionFromUsingAnother_IsSaid(string use, string problem)
+    {
+        using var rig = new Rig();
+        rig.Add("Exporter", "\"shares\": \"Shared.dll\"");
+        rig.Add("Second", "\"shares\": \"Shared.dll\"");
+        File.WriteAllText(Path.Combine(rig.Folder, "Exporter", "Shared.dll"), string.Empty);
+        File.WriteAllText(Path.Combine(rig.Folder, "Second", "Shared.dll"), string.Empty);
+        rig.Add("Broken", "\"shares\": \"Absent.dll\"");
+        rig.Add("Partner", "\"uses\": [{ \"id\": \"Test.Formats\", \"version\": \"1.2\" }]");
+        rig.Add("Formats", $"\"uses\": [{{ \"id\": {use} }}]");
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.Exporter", "Test.Second", "Test.Broken", "Test.Partner", "Test.Formats"]).Result;
+
+        ExtensionItemViewModel item = rig.CreatePage().Items.Single(static item => item.Name == "Formats");
+
+        Assert.AreEqual(problem, item.Problem);
+        Assert.IsTrue(item.IsOpen);
+    }
+
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();

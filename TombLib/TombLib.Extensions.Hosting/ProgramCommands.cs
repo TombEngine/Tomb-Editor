@@ -15,16 +15,18 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="program">Knows when the program is ready.</param>
 /// <param name="getHost">Gets the command host, which is made after the extensions have started, because it lists their commands.</param>
+/// <param name="getExtensionCommands">Gets the commands of the extensions, which are given this service while they start.</param>
 /// <param name="logger">Takes the runs that failed.</param>
 /// <param name="runs">Knows the work that may change nothing, or <see langword="null"/> when there is none.</param>
-public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> getHost, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null) : IProgramCommands
+public sealed class ProgramCommands(
+    ExtensionProgram program, Func<CommandHost> getHost, Func<ExtensionCommands> getExtensionCommands, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null) : IProgramCommands
 {
     // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
     private readonly Lazy<CommandRunner> _runner = new(() => getHost().CreateRunner());
 
     /// <inheritdoc />
     public IReadOnlyList<ProgramCommand> GetAll()
-        => [.. GetHost().Catalog.Descriptors.Where(static command => command.BindsWithoutArguments).Select(static command => new ProgramCommand(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty))];
+        => [.. GetHost().Catalog.Descriptors.Where(static command => command.BindsWithoutArguments).Select(Describe)];
 
     /// <inheritdoc />
     public async Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
@@ -54,6 +56,9 @@ public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> 
 
         return new CommandOutcome(GetKind(result.Outcome), result.Message ?? string.Empty);
     }
+
+    private ProgramCommand Describe(CommandDescriptor command)
+        => new(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty) { Values = getExtensionCommands().Find(command.Id)?.Command.Values ?? [] };
 
     private CommandHost GetHost()
         => program.IsReady ? getHost() : throw new InvalidOperationException($"The commands can be used when {nameof(IProgram)}.{nameof(IProgram.Ready)} was raised.");

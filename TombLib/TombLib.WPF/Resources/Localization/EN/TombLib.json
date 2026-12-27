@@ -330,7 +330,19 @@
         "NoOptions": "This extension has no options.",
         "OptionsWhileRunning": "The options of this extension are shown here while it runs.",
         "NeedsRestart": "The change takes effect the next time {0} starts.",
-        "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}"
+        "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}",
+        "Needs": "This extension needs {0} {1}. {2}",
+        "CanUse": "This extension can also work with {0} {1}. {2}",
+        "GiverMissing": "{0} is not installed for {1}.",
+        "GiverTurnedOff": "{0} is turned off.",
+        "GiverTooOld": "The installed version {0} is too old.",
+        "GiverTooNew": "The installed version {0} is too new. Ask the author of this extension for a new version.",
+        "GiverFailed": "{0} failed to start and was turned off.",
+        "GiverCannotStart": "{0} cannot start itself.",
+        "GiverSameLibrary": "{0} and {1} each share a file with the name {2}, and this extension can load only one of the two. Ask one of their authors for another name.",
+        "GiverStartsLater": "{0} uses this extension, itself or through others, and has to start after it, so this extension runs without {0}.",
+        "NeedEachOther": "These extensions need each other, so none of them can start: {0}",
+        "NeededBy": "These extensions need {0} and do not start without it: {1}"
     },
     "CheckList": {
         "SelectAll": "Select all",

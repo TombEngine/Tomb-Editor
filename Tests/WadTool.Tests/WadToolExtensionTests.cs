@@ -2,11 +2,14 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -32,6 +35,7 @@ using WadTool.Features.Dialogs.Options;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Settings;
+using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
@@ -299,6 +303,73 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void ACommandThatWorksWithAnotherExtension_LeavesStepsWithTheTitlesOfTheCommands()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string program = typeof(IOpenWads).Assembly.Location;
+            string library = Path.Combine(folder.Path, "Sorter.Shared.dll");
+
+            ExtensionFolder.Compile(library, "public interface ISorter { void Sort(); }");
+
+            string sorter = folder.AddForBothEditors("Sorter", SuiteUserData.WadTool, """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits) : IExtension, ISorter
+                {
+                    public void Sort() => edits.Run("Sort", edit => edit.Move(new WadSlot(WadObjectKind.Static, 5), new WadSlot(WadObjectKind.Static, 40)));
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Share<ISorter>(this);
+                        registration.Add(new ExtensionCommand("Clean", "Clean the wad...", _ => { edits.Run("Clean", edit => edit.Delete(new WadSlot(WadObjectKind.Static, 6))); return Task.CompletedTask; }));
+                    }
+                }
+                """, program, library);
+            string user = folder.AddForBothEditors("User", SuiteUserData.WadTool, """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits, ISorter sorter, IProgramCommands commands) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Prepare", "Prepare the wad", async _ =>
+                        {
+                            edits.Run("Light", edit => edit.SetLighting(new WadSlot(WadObjectKind.Static, 5), WadLighting.Dynamic));
+                            sorter.Sort();
+                            await commands.RunAsync("extension.test.Sorter.Clean");
+                            edits.Run("Move", edit => edit.Move(new WadSlot(WadObjectKind.Static, 40), new WadSlot(WadObjectKind.Static, 41)));
+                        }));
+                }
+                """, program, library);
+
+            File.Copy(library, Path.Combine(folder.Path, "Sorter", Path.GetFileName(library)));
+            ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Sorter"), "\"shares\": \"Sorter.Shared.dll\"");
+            ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "User"), $"\"uses\": [{{ \"id\": \"{sorter}\", \"version\": \"1.2\" }}]");
+
+            using WadToolTestHost host = Create(folder, sorter, user);
+
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            string before = WadTextDump.Dump(host.Wads.Destination);
+            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.User.Prepare"));
+
+            while (!run.IsCompleted)
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Exception?.ToString());
+            Assert.IsTrue(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(41)));
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(6)));
+            Assert.AreEqual("Prepare the wad, Clean the wad, Prepare the wad", string.Join(", ", host.History.UndoDescriptions));
+
+            for (int i = 0; i < 3; i++)
+                Assert.AreEqual(UndoOutcome.Applied, host.History.UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);
+
+            Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ACommandForAnObject_IsInTheMenuOfTheObjectAndKnowsTheSelection()
         => StaUiThread.Run(static () =>
         {
@@ -452,6 +523,86 @@ public class WadToolExtensionTests
             static void Settle()
                 => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
         });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionThatUsesAnother_WorksWithItAndIsNamedWhenTheOtherIsTurnedOff()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string[] ids = AddExporterAndUser(folder, "registration.Share<IFormats>(this);");
+            using WadToolTestHost host = Create(folder, ids);
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+            host.Provider.GetRequiredService<MainWindow>().extensionsMenu.Items.Cast<MenuItem>().Single().Command.Execute(null);
+
+            Assert.AreEqual("Exporter: glTF", string.Join("\n", shown));
+
+            ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
+
+            Assert.IsFalse(page.NeedsRestart || page.Items.Any(static item => item.IsOpen));
+            page.Items[0].IsTurnedOn = false;
+
+            Assert.AreEqual("These extensions need Exporter and do not start without it: Formats", page.Items[0].UsersNote);
+            Assert.AreEqual("This extension needs Exporter 1.2. Exporter is turned off.", page.Items[1].Problem);
+            Assert.IsTrue(page.NeedsRestart);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhenAnExtensionFails_TheMessageNamesThoseThatNeedIt()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string[] ids = AddExporterAndUser(folder, "throw new InvalidOperationException(\"No luck.\");");
+            using WadToolTestHost host = Create(folder);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            host.Session.Store.Update(current => current with { ExtensionsTurnedOn = ids });
+            startup.Start([]);
+            startup.ShowFailures();
+
+            Assert.AreEqual(
+                "The extension \"Exporter\" failed to start and was turned off:\nNo luck.\nThese extensions need Exporter and do not start without it: Formats",
+                string.Join("\n\n", host.Messages.Errors));
+            Assert.AreEqual(ids[1], string.Join(", ", host.Session.Store.Current.ExtensionsTurnedOn));
+        });
+
+    /// <summary>Adds an exporter that shares its formats, and an extension that needs it and adds one.</summary>
+    /// <returns>The ids of both.</returns>
+    private static string[] AddExporterAndUser(ExtensionFolder folder, string register)
+    {
+        string library = Path.Combine(folder.Path, "Exporter.Shared.dll");
+        ExtensionFolder.Compile(library, "public interface IFormats { void Add(string name); }");
+
+        string exporter = folder.AddForBothEditors("Exporter", SuiteUserData.WadTool, $$"""
+            public sealed class Entry(IExtensionMessages messages) : IExtension, IFormats
+            {
+                private string _names = "";
+
+                public void Add(string name) => _names += name;
+
+                public void Register(IExtensionRegistration registration)
+                {
+                    registration.Add(new ExtensionCommand("Export", "Export", _ => { messages.Show(_names); return Task.CompletedTask; }));
+                    {{register}}
+                }
+            }
+            """, library);
+        string user = folder.AddForBothEditors("Formats", SuiteUserData.WadTool, """
+            public sealed class Entry(IFormats formats) : IExtension
+            {
+                public void Register(IExtensionRegistration registration) => formats.Add("glTF");
+            }
+            """, library);
+
+        File.Copy(library, Path.Combine(folder.Path, "Exporter", Path.GetFileName(library)));
+        ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Exporter"), "\"shares\": \"Exporter.Shared.dll\"");
+        ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Formats"), $"\"uses\": [{{ \"id\": \"{exporter}\", \"version\": \"1.2\" }}]");
+
+        return [exporter, user];
+    }
 
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
     {

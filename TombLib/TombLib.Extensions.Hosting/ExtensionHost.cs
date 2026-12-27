@@ -13,7 +13,8 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <remarks>
 /// An extension is off until the user turns it on (<see cref="IExtensionSettings.TurnedOn"/>), because it can do everything that the user can do on the computer. The choice counts from
-/// the next start on: the keys are fixed when the program starts, and the code of an extension cannot be taken out of a running program.
+/// the next start on: the keys are fixed when the program starts, and the code of an extension cannot be taken out of a running program. An extension starts after those that it uses. When one
+/// that it needs does not run, it does not start either and stays turned on, so it starts once the other does.
 /// </remarks>
 /// <param name="environment">Where the extensions are.</param>
 /// <param name="starter">Starts an extension.</param>
@@ -36,6 +37,9 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     /// <summary>Gets the extensions that failed in <see cref="StartAsync"/> and are turned off since.</summary>
     public IReadOnlyList<ExtensionFailure> Failures => _failures;
 
+    /// <summary>Gets which of the found extensions work with each other.</summary>
+    public ExtensionLinks Links => new(Found, GetState);
+
     /// <summary>
     /// Looks for the extensions, without running code of them.
     /// </summary>
@@ -57,7 +61,9 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     /// <returns>A task that ends when the failed ones are turned off in the settings. The extensions run when the call returns.</returns>
     public Task StartAsync()
     {
-        foreach (FoundExtension extension in Found.Where(IsTurnedOn))
+        ExtensionLinks links = Links;
+
+        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension)))
         {
             if (extension.Problem is not null)
             {
@@ -65,7 +71,13 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
                 continue;
             }
 
-            Start(extension);
+            if (links.FindProblems(extension).FirstOrDefault(static problem => problem.KeepsFromStarting) is { } blocking)
+            {
+                logger?.LogWarning("The extension {Name} is turned on and cannot be started because of {Giver}: {Problem}", extension.Name, blocking.Use.Id, blocking.Kind);
+                continue;
+            }
+
+            Start(extension, givers);
         }
 
         if (_failures.Count == 0)
@@ -84,12 +96,25 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     public bool IsTurnedOn(FoundExtension extension)
         => extension.Manifest is { } manifest && settings.TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Tells whether an extension is there for those that use it.
+    /// </summary>
+    /// <param name="extension">The extension.</param>
+    /// <returns>Whether it is turned on, or that it failed in this run of the program.</returns>
+    public ExtensionState GetState(FoundExtension extension)
+    {
+        if (_failures.Any(failure => failure.Extension.Folder == extension.Folder))
+            return ExtensionState.Failed;
+
+        return IsTurnedOn(extension) ? ExtensionState.TurnedOn : ExtensionState.TurnedOff;
+    }
+
     // The code of an extension can throw anything, and the program has to start all the same.
-    private void Start(FoundExtension extension)
+    private void Start(FoundExtension extension, IReadOnlyList<FoundExtension> givers)
     {
         try
         {
-            _running.Add(starter.Start(extension));
+            _running.Add(starter.Start(extension, _running.Where(running => givers.Any(giver => giver.Folder == running.Folder))));
             logger?.LogInformation("The extension {Name} {Version} was started.", extension.Name, extension.Manifest!.Version);
         }
         catch (Exception exception)

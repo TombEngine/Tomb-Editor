@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace TombLib.Extensions.Hosting;
 
 /// <summary>
-/// Makes the services that the program gives to an extension. They are apart from the container of the program, so an extension gets what the libraries of the extensions name and nothing else.
+/// Makes the services that the constructor of an extension can name. They are apart from the container of the program, so an extension gets what the libraries of the extensions name, what
+/// the extensions that it uses share, and nothing else.
 /// </summary>
 /// <param name="environment">Where the files of the extensions are, and the language of the program.</param>
 /// <param name="program">Tells about the program.</param>
@@ -21,8 +23,9 @@ public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, I
     /// </summary>
     /// <param name="folder">The full path of the folder of the extension.</param>
     /// <param name="manifest">What the description file of the extension says.</param>
+    /// <param name="shares">What the extensions that it uses share.</param>
     /// <returns>The services.</returns>
-    public IServiceProvider Create(string folder, ExtensionManifest manifest)
+    public IServiceProvider Create(string folder, ExtensionManifest manifest, IEnumerable<ExtensionShare> shares)
     {
         var services = new Dictionary<Type, object>
         {
@@ -37,6 +40,9 @@ public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, I
 
         foreach (ExtensionService service in programServices)
             services.Add(service.Type, service.GetFor(manifest.Name));
+
+        foreach ((Type type, object service) in shares.SelectMany(static share => share.Services))
+            services.Add(type, service);
 
         return new Services(services);
     }

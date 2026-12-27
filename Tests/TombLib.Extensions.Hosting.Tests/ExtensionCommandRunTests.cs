@@ -63,6 +63,38 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task WhatACommandLeavesBehind_MayOnlyRead_AsLongAsTheWorkThatRanIt()
+    {
+        IProgramCommands? commands = null;
+        TaskCompletionSource goOn = new();
+        Task<CommandOutcome>? left = null;
+        using var program = new Program(null, new ExtensionCommand("Leave", "Leave", _ => { left = SaveLaterAsync(); return Task.CompletedTask; }));
+
+        commands = program.Commands;
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => Task.CompletedTask).WithTitle("Save").WithCategory("File")]);
+
+        using (program.Runs.BeginReadOnly("Work before a build"))
+        {
+            await commands.RunAsync("extension.Test.A.Leave");
+            goOn.SetResult();
+            Assert.AreEqual(CommandOutcomeKind.Unavailable, (await left!).Kind);
+
+            goOn = new();
+            await commands.RunAsync("extension.Test.A.Leave");
+        }
+
+        goOn.SetResult();
+        Assert.AreEqual(CommandOutcomeKind.Done, (await left!).Kind);
+
+        async Task<CommandOutcome> SaveLaterAsync()
+        {
+            await goOn.Task;
+
+            return await commands!.RunAsync("file.save");
+        }
+    }
+
+    [TestMethod]
     public async Task ACommandWithValues_AsksTheUserOnlyWhenItGetsNone()
     {
         var prompt = new Prompt(new Dictionary<string, object> { ["steps"] = 7.0 });
@@ -159,6 +191,36 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task TheListOfTheCommands_SaysWhichValuesEachTakes()
+    {
+        using var program = new Program(null, s_build, new ExtensionCommand("Plain", "Plain", static _ => Task.CompletedTask));
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, static (_, _) => Task.CompletedTask).WithTitle("Save").WithCategory("File")]);
+
+        Dictionary<string, IReadOnlyList<ExtensionOption>> values = program.Commands.GetAll().ToDictionary(static command => command.Id, static command => command.Values);
+
+        CollectionAssert.AreEqual(new ExtensionOption[] { s_steps, s_mirrored }, values[BuildId].ToArray());
+        Assert.AreEqual(0, values["extension.Test.A.Plain"].Count + values["file.save"].Count);
+
+        // A caller that knows nothing of the command gives a value to each switch and leaves the others at their defaults.
+        Dictionary<string, object> chosen = values[BuildId].OfType<SwitchOption>().ToDictionary(static option => option.Name, static option => (object)!option.Default);
+
+        Assert.AreEqual("4 True", (await program.Commands.RunAsync(BuildId, chosen)).Answer);
+    }
+
+    [TestMethod]
+    public void TheListOfTheCommands_HasTheValuesOfEachKind()
+    {
+        ExtensionOption[] options =
+        [
+            s_steps, s_mirrored, new TextOption("text", "Text"), new ChoiceOption("side", "Side", "a", [new("a", "Left"), new("b", "Right")]),
+            new CheckListOption("rooms", "Rooms", static () => [new("hall", "Hall")]), new FileOption("file", "File") { EnabledBy = s_mirrored }
+        ];
+        using var program = new Program(null, new ExtensionCommand("All", "All", static _ => Task.CompletedTask) { Values = options });
+
+        CollectionAssert.AreEqual(options, program.Commands.GetAll().Single().Values.ToArray());
+    }
+
+    [TestMethod]
     public async Task ACommandCanRunAnother_ButNotItselfAgain()
     {
         IProgramCommands? commands = null;
@@ -245,9 +307,11 @@ public sealed class ExtensionCommandRunTests
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
-            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt, windows, runs: Runs));
+            var extensionCommands = new ExtensionCommands([extension]);
+
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, runs: Runs);
+            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs);
         }
 
         public CommandHost Host { get; } = new();

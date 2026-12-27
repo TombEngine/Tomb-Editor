@@ -1,5 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -17,33 +17,26 @@ public sealed class ExtensionStarter(ExtensionEnvironment environment, Extension
     /// Starts an extension.
     /// </summary>
     /// <param name="extension">An extension without a problem.</param>
+    /// <param name="givers">The extensions that it uses and that run.</param>
     /// <returns>The extension with what it added.</returns>
     /// <remarks>This runs code of the extension, so any exception can come out of it.</remarks>
-    public RunningExtension Start(FoundExtension extension)
+    public RunningExtension Start(FoundExtension extension, IEnumerable<RunningExtension> givers)
     {
         if (extension is not { Manifest: { } manifest, Problem: null })
             throw new ArgumentException("The extension cannot be started: " + extension.Problem, nameof(extension));
 
-        string file = Path.GetFullPath(Path.Combine(extension.Folder, manifest.AssemblyFile));
-        var context = new ExtensionLoadContext(manifest.Id, file, environment.Libraries);
-        Assembly assembly = context.LoadFromAssemblyPath(file);
-        var registration = new ExtensionRegistration();
+        ExtensionShare[] shares = [.. givers.Select(static giver => giver.Share).OfType<ExtensionShare>()];
+        string folder = Path.GetFullPath(extension.Folder);
+        string file = Path.Combine(folder, manifest.AssemblyFile);
+        var context = new ExtensionLoadContext(manifest.Id, file, environment.Libraries, shares.Select(static share => share.Library));
 
-        var entry = (IExtension)ActivatorUtilities.CreateInstance(services.Create(extension.Folder, manifest), FindEntry(assembly, manifest));
-        entry.Register(registration);
+        Assembly assembly = context.LoadFromAssemblyPath(file);
+        Assembly? sharedLibrary = manifest.SharedFile is { } sharedFile ? context.LoadFromAssemblyPath(Path.Combine(folder, sharedFile)) : null;
+        var registration = new ExtensionRegistration(sharedLibrary);
+
+        ExtensionEntry.Create(assembly, services.Create(extension.Folder, manifest, shares)).Register(registration);
         context.IsRunning = true;
 
-        return new(manifest, extension.Folder, registration.Commands, registration.Options);
-    }
-
-    private static Type FindEntry(Assembly assembly, ExtensionManifest manifest)
-    {
-        Type[] entries = assembly.GetExportedTypes()
-            .Where(static type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(IExtension)))
-            .ToArray();
-
-        return entries is [var entry]
-            ? entry
-            : throw new InvalidDataException($"{manifest.AssemblyFile} has {entries.Length} public classes that implement {nameof(IExtension)}, and it needs exactly one.");
+        return new(manifest, extension.Folder, registration.Commands, registration.Options) { Share = registration.Shared };
     }
 }
