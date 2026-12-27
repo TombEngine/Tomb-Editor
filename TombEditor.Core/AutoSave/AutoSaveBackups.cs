@@ -19,8 +19,11 @@ public static class AutoSaveBackups
     /// <summary>The name that the backups of a level without a file take.</summary>
     public const string UntitledName = "Untitled";
 
+    /// <summary>What the backups of a level add to its name when parts of its file could not be read.</summary>
+    public const string DamagedSuffix = " (damaged)";
+
     /// <summary>
-    /// Writes a backup of a level and deletes the oldest backups of the level beyond the count of the options, unless the file of the level was damaged when it was opened.
+    /// Writes a backup of a level and deletes the oldest backups of the level beyond the count of the options.
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="untitledFolder">The folder of the backups of a level that has no file yet; it is made when it does not exist.</param>
@@ -49,13 +52,16 @@ public static class AutoSaveBackups
             levelName = Path.GetFileNameWithoutExtension(levelFile);
         }
 
+        // Under a name of their own they are counted apart, so they never replace the backups from before the damage, which may be the last whole copies.
+        if (level.HasDamagedData)
+            levelName += DamagedSuffix;
+
         string date = time.ToString(options.DateFormat, CultureInfo.CurrentCulture);
         string fileName = Path.Combine(folder, (options.DateFirst ? date + options.Separator + levelName : levelName + options.Separator + date) + Extension);
 
         Prj2Writer.SaveToPrj2(fileName, level);
 
-        // The older backups may be the last whole copies of a level that lost data when it was opened.
-        if (options.Cleanup && !level.HasDamagedData)
+        if (options.Cleanup)
             DeleteOldest(folder, levelName, options);
 
         return fileName;

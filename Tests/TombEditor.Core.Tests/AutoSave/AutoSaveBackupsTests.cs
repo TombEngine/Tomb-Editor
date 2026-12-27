@@ -94,23 +94,37 @@ public sealed class AutoSaveBackupsTests
         Assert.IsTrue(File.Exists(fileName));
     }
 
+    // The level is opened with its damaged file, saved over it and opened again: it counts as whole from then on, and the backups from before the damage are the oldest.
     [TestMethod]
-    public void NoBackupIsDeleted_WhenTheFileOfTheLevelWasDamaged()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheBackupsOfADamagedLevelTakeNoPlaceFromThoseBeforeIt(bool dateFirst)
     {
         using var folder = new TemporaryFolder();
         Level level = LevelIn(folder.Path, "MyLevel.prj2");
-        string[] whole = ["MyLevel_20250101-000000.backup.prj2", "MyLevel_20260101-000000.backup.prj2"];
+        AutoSaveOptions options = Options(dateFirst, cleanup: true, maxCount: 2);
+        string whole = Name("MyLevel", "20250101-000000");
 
+        File.WriteAllText(folder.Combine(whole), whole);
         level.HasDamagedData = true;
 
-        foreach (string name in whole)
-            File.WriteAllText(folder.Combine(name), name);
+        for (int i = 0; i < 3; ++i)
+            AutoSaveBackups.Write(level, folder.Combine("Untitled"), options, s_time.AddSeconds(i));
 
-        AutoSaveBackups.Write(level, folder.Combine("Untitled"), Options(dateFirst: false, cleanup: true, maxCount: 1), s_time);
+        string[] damaged = [Name("MyLevel (damaged)", "20261221-101531"), Name("MyLevel (damaged)", "20261221-101532")];
 
-        string[] expected = [.. whole, "MyLevel_20261221-101530.backup.prj2"];
+        CollectionAssert.AreEquivalent((string[])[whole, .. damaged], Files());
 
-        CollectionAssert.AreEquivalent(expected, Directory.GetFiles(folder.Path).Select(Path.GetFileName).ToArray());
+        level.HasDamagedData = false;
+        AutoSaveBackups.Write(level, folder.Combine("Untitled"), options, s_time.AddDays(1));
+
+        CollectionAssert.AreEquivalent((string[])[whole, .. damaged, Name("MyLevel", "20261222-101530")], Files());
+
+        string?[] Files()
+            => [.. Directory.GetFiles(folder.Path).Select(Path.GetFileName)];
+
+        string Name(string levelName, string date)
+            => (dateFirst ? date + "_" + levelName : levelName + "_" + date) + AutoSaveBackups.Extension;
     }
 
     private static AutoSaveOptions Options(bool dateFirst, bool cleanup, int maxCount = 10)

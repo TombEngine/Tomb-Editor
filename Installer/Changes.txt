@@ -141,7 +141,7 @@ Tomb Editor - fixes:
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
- * Fixed autosave deleting the older, whole backups of a level whose file is damaged.
+ * Fixed autosave deleting the older, whole backups of a level whose file is damaged: the backups of such a level have "(damaged)" in their name and are counted apart.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
