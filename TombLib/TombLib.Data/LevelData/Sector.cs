@@ -329,6 +329,10 @@ namespace TombLib.LevelData
             {
                 case FaceShape.Triangle:
                     Swap.Do(ref area.TexCoord0, ref area.TexCoord1);
+
+                    // A triangle shows three corners, but a texture from when the wall was a square still has its fourth. With two of the others swapped, the four would cross and have no area,
+                    // and a texture without an area becomes the invisible one as soon as it is set again.
+                    area.TexCoord3 = area.TexCoord2;
                     break;
                 case FaceShape.Quad:
                     Swap.Do(ref area.TexCoord0, ref area.TexCoord3);

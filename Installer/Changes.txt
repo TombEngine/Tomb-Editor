@@ -108,6 +108,7 @@ Tomb Editor - fixes:
  * Fixed the extra splits of walls with a portal, and their textures, getting lost when the level is saved.
  * Fixed "Add portal" removing the extra splits of the selected wall, and their textures, also below and above the opening.
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
+ * Fixed triangular walls turning invisible after an undo or a reload of the level, when their room was mirrored and their texture was from when they were square.
  * Fixed slide arrows and illegal slope marks being wrong on some diagonal steps.
  * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.
  * Fixed copied, stamped and grouped moveables and statics sharing their Lua properties with the original until the level is saved and loaded.
