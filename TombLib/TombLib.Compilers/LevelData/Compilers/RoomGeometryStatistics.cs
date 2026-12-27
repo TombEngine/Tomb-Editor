@@ -21,6 +21,7 @@ namespace TombLib.LevelData.Compilers;
 public sealed class RoomGeometryStatistics
 {
     private readonly List<tr_room_vertex> _vertices = [];
+    private readonly ImportedGeometryVertices _importedVertices;
     private readonly List<WadMesh> _mergedMeshes = [];
     private readonly List<(ImportedGeometryInstance Instance, ImportedGeometry.Model Model)> _importedGeometry = [];
     private readonly LevelSettings _settings;
@@ -33,6 +34,7 @@ public sealed class RoomGeometryStatistics
         _settings = room.Level.Settings;
         _hasFaceForEachSide = _settings.Engine.Textures.HasFaceForEachSide;
         _roomHeight = room.WorldPos.Y;
+        _importedVertices = new ImportedGeometryVertices(_vertices);
 
         AddRoomFaces(room);
         FindMeshes(room);
@@ -167,7 +169,7 @@ public sealed class RoomGeometryStatistics
                 if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
                     (trVertex.Lighting1, trVertex.Lighting2) = LevelCompilerClassicTR.PackLightColor(vertex.Color * geometry.Color, _settings);
 
-                indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, _vertices));
+                indexList.Add(_importedVertices.GetOrAdd(geometry, trVertex));
                 currentMeshIndexCount++;
             }
 

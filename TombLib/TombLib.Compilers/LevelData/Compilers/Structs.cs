@@ -30,7 +30,7 @@ namespace TombLib.LevelData.Compilers
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    public struct tr_vertex
+    public struct tr_vertex : IEquatable<tr_vertex>
     {
         public short X;
         public short Y;

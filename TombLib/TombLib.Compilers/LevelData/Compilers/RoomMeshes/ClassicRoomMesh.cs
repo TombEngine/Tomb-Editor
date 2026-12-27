@@ -90,13 +90,15 @@ internal sealed class ClassicRoomMesh
     /// <summary>Adds the imported geometry.</summary>
     public void AddImportedGeometry()
     {
+        var importedVertices = new ImportedGeometryVertices(Vertices);
+
         foreach (ImportedGeometryInstance geometry in _room.Objects.OfType<ImportedGeometryInstance>())
         {
             if (geometry.Model?.LoadedModel is not { } model)
                 continue;
 
             foreach (ImportedGeometryMesh mesh in model.Meshes)
-                AddImportedMesh(geometry, mesh);
+                AddImportedMesh(geometry, mesh, importedVertices);
         }
     }
 
@@ -187,7 +189,7 @@ internal sealed class ClassicRoomMesh
     private bool ShadesAreEffects(AutoStaticMeshMergeEntry merge)
         => merge.InterpretShadesAsEffect && _fileEngine.Rooms.HasVertexEffects;
 
-    private void AddImportedMesh(ImportedGeometryInstance geometry, ImportedGeometryMesh mesh)
+    private void AddImportedMesh(ImportedGeometryInstance geometry, ImportedGeometryMesh mesh, ImportedGeometryVertices importedVertices)
     {
         Matrix4x4 rotation = geometry.RotationMatrix;
         Matrix4x4 transform = rotation * Matrix4x4.CreateScale(geometry.Scale) * Matrix4x4.CreateTranslation(geometry.Position);
@@ -200,7 +202,7 @@ internal sealed class ClassicRoomMesh
             Vector3 normal = Vector3.Normalize(MathC.HomogenousTransform(vertex.Normal, rotation));
             tr_room_vertex roomVertex = VertexOf(position, ObjectLight.OfImported(_room, geometry, vertex.Color, position, normal), attributes: 0);
 
-            roomVertices.Add(ImportedGeometryVertices.GetOrAdd(geometry, roomVertex, Vertices));
+            roomVertices.Add(importedVertices.GetOrAdd(geometry, roomVertex));
         }
 
         // The importer writes a vertex for each corner, in the order of the faces of all submeshes.
