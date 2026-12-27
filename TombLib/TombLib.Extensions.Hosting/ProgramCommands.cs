@@ -16,7 +16,8 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="program">Knows when the program is ready.</param>
 /// <param name="getHost">Gets the command host, which is made after the extensions have started, because it lists their commands.</param>
 /// <param name="logger">Takes the runs that failed.</param>
-public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> getHost, ILogger<ProgramCommands>? logger = null) : IProgramCommands
+/// <param name="runs">Knows the work that may change nothing, or <see langword="null"/> when there is none.</param>
+public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> getHost, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null) : IProgramCommands
 {
     // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
     private readonly Lazy<CommandRunner> _runner = new(() => getHost().CreateRunner());
@@ -30,6 +31,10 @@ public sealed class ProgramCommands(ExtensionProgram program, Func<CommandHost> 
     {
         CommandHost host = GetHost();
         JsonElement? arguments = null;
+
+        // The commands of the extensions change the open file through the services of the program, which ask the same.
+        if (runs?.Current is { IsReadOnly: true } run && !ExtensionCommands.IsExtensionCommand(id))
+            return new CommandOutcome(CommandOutcomeKind.Unavailable, $"The commands of the program cannot be run here: {run.Title}.");
 
         if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
         {

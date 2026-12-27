@@ -55,7 +55,7 @@ internal sealed class LevelEdits(
 
     private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run)
     {
-        if (GetRefusal(edit) is { } refusal)
+        if (GetRefusal(edit, run) is { } refusal)
             return CreateRefusal(refusal);
 
         try
@@ -79,10 +79,13 @@ internal sealed class LevelEdits(
         }
     }
 
-    private string? GetRefusal(LevelEdit edit)
+    private string? GetRefusal(LevelEdit edit, ExtensionRun? run)
     {
         if (sessions.Current is null)
             return refusals.Describe("NoLevel");
+
+        if (run is { IsReadOnly: true })
+            return refusals.Describe("BeforeBuild");
 
         if (user.IsWindowOpen)
             return refusals.Describe("WindowOpen");

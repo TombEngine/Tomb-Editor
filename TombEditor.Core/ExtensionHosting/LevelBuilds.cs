@@ -14,7 +14,8 @@ namespace TombEditor.ExtensionHosting;
 /// Runs the work of the extensions before a build, and tells them when a level was built.
 /// </summary>
 /// <param name="notices">Calls the extensions.</param>
-public sealed class LevelBuilds(ExtensionNotices notices)
+/// <param name="runs">Marks the work before a build, which may not change the level, or <see langword="null"/> when nothing asks for it.</param>
+public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = null)
 {
     private readonly List<(string Extension, Func<LevelBuildRun, Task> Step)> _steps = [];
 
@@ -53,8 +54,8 @@ public sealed class LevelBuilds(ExtensionNotices notices)
 
             try
             {
-                // The user can end the build also when the extension does not listen to the token.
-                step(run).WaitAsync(cancellationToken).GetAwaiter().GetResult();
+                // Away from this thread, so the user can end the build also when the extension keeps its thread or does not listen to the token.
+                Task.Run(() => WorkAsync(step, run)).WaitAsync(cancellationToken).GetAwaiter().GetResult();
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -64,6 +65,10 @@ public sealed class LevelBuilds(ExtensionNotices notices)
             {
                 // A faulty extension must not keep the user from building the level.
                 progress.ReportWarn($"{extension} failed before the build: {exception.Message}");
+            }
+            finally
+            {
+                run.End();
             }
 
             if (run.IsStopped)
@@ -80,6 +85,14 @@ public sealed class LevelBuilds(ExtensionNotices notices)
     /// <param name="level">The level that was built.</param>
     public void AnnounceFinished(BuiltLevel level)
         => notices.Raise(Finished, handler => handler(level));
+
+    // The mark lasts as long as the step, which goes on when the user has ended the build and the level can be changed again.
+    private async Task WorkAsync(Func<LevelBuildRun, Task> step, LevelBuildRun run)
+    {
+        using ExtensionRun? mark = runs?.BeginReadOnly("Work before a build");
+
+        await step(run);
+    }
 
     private sealed class ExtensionBuilds(LevelBuilds builds, string extension) : ILevelBuilds
     {
@@ -100,6 +113,8 @@ public sealed class LevelBuilds(ExtensionNotices notices)
 
     private sealed class Run(string extension, string fileName, bool isPreview, IProgressReporter progress, CancellationToken cancellationToken) : LevelBuildRun
     {
+        private volatile bool _isEnded;
+
         public bool IsStopped { get; private set; }
 
         public override string FileName => fileName;
@@ -108,8 +123,15 @@ public sealed class LevelBuilds(ExtensionNotices notices)
 
         public override CancellationToken CancellationToken => cancellationToken;
 
+        /// <summary>Cuts off a step that goes on after the build has stopped waiting for it.</summary>
+        public void End()
+            => _isEnded = true;
+
         public override void Report(string text, MessageKind kind = MessageKind.Information)
         {
+            if (_isEnded)
+                return;
+
             string line = $"{extension}: {text}";
 
             if (kind is MessageKind.Information)
@@ -120,6 +142,9 @@ public sealed class LevelBuilds(ExtensionNotices notices)
 
         public override void Stop(string reason)
         {
+            if (_isEnded)
+                return;
+
             IsStopped = true;
             Report(reason, MessageKind.Error);
         }

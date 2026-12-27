@@ -1529,6 +1529,7 @@
     },
     "LevelEdits": {
         "NoLevel": "No level is open.",
+        "BeforeBuild": "The level cannot be changed by the work before a build.",
         "WindowOpen": "Close the window that is open over the main window first.",
         "Dragging": "Something is being dragged right now.",
         "UndoPlaying": "A step is being undone or redone right now.",

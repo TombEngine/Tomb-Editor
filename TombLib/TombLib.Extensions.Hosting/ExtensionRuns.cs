@@ -18,16 +18,22 @@ public sealed class ExtensionRuns
     /// </summary>
     /// <param name="commandTitle">The title of the command that runs.</param>
     /// <returns>The run, which ends when it is disposed.</returns>
+    /// <remarks>A command that is run by something that may only read may only read too.</remarks>
     public ExtensionRun BeginCommand(string commandTitle)
     {
         // The dots of a title announce a window, which is nothing for a list of steps.
         string title = commandTitle.TrimEnd('.', '\u2026').Trim();
-        var run = new ExtensionRun(title.Length > 0 ? title : commandTitle);
 
-        _current.Value = run;
-
-        return run;
+        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }));
     }
+
+    /// <summary>
+    /// Begins the run of something that is no command and may read the open file without changing it. The async method that calls this belongs to it from here on, with everything that it calls.
+    /// </summary>
+    /// <param name="title">What runs.</param>
+    /// <returns>The run, which ends when it is disposed.</returns>
+    public ExtensionRun BeginReadOnly(string title)
+        => Begin(new(title, isReadOnly: true));
 
     /// <summary>
     /// Calls something that belongs to no run, such as another extension that hears of a change.
@@ -47,5 +53,12 @@ public sealed class ExtensionRuns
         {
             _current.Value = run;
         }
+    }
+
+    private ExtensionRun Begin(ExtensionRun run)
+    {
+        _current.Value = run;
+
+        return run;
     }
 }

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Numerics;
 using TombEditor.Documents;
@@ -9,6 +10,7 @@ using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -259,6 +261,37 @@ public sealed class LevelEditsTests
         rig.Workspace.Undo.Undo();
         Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
         Assert.AreEqual(before, rig.Save());
+    }
+
+    // The step goes on after the user ended the build, when the window of the build is closed.
+    [TestMethod]
+    [Timeout(60000)]
+    public async Task TheStepOfABuild_CannotChangeTheLevel_AlsoAfterTheBuildEnded()
+    {
+        using var rig = new LevelEditRig();
+        using var cancellation = new CancellationTokenSource();
+        var builds = rig.Services.GetRequiredService<LevelBuilds>();
+        var goOn = new TaskCompletionSource();
+        var outcomes = new TaskCompletionSource<LevelEditOutcome[]>();
+        var edit = new LevelEdit("Tidy up", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]);
+
+        builds.For("Late").AddStep(async _ =>
+        {
+            LevelEditOutcome during = await rig.Edits.ApplyAsync(edit);
+
+            cancellation.Cancel();
+            await goOn.Task;
+            outcomes.SetResult([during, await rig.Edits.ApplyAsync(edit)]);
+        });
+
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, new Mock<IProgressReporter>().Object, cancellation.Token)));
+        goOn.SetResult();
+
+        foreach (LevelEditOutcome outcome in await outcomes.Task)
+            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level cannot be changed by the work before a build."), (outcome.Kind, outcome.Reason));
+
+        Assert.AreEqual(0, rig.Wolf.Ocb);
+        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(edit).Kind);
     }
 
     [TestMethod]

@@ -20,7 +20,8 @@ public interface ILevelBuilds
     /// </summary>
     /// <param name="step">
     /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed there. When it throws, the log of the
-    /// build says so and the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build.
+    /// build says so and the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step
+    /// that goes on still reports is dropped.
     /// </param>
     void AddStep(Func<LevelBuildRun, Task> step);
 }

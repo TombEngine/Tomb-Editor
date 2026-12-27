@@ -157,6 +157,43 @@ public sealed class EditorExtensionTests
     }
 
     [TestMethod]
+    [Timeout(60000)]
+    public async Task TheUserCanEndABuild_WhoseStepKeepsItsThread_AndTheStepIsCutOff()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        var log = new Log();
+        var ended = new TaskCompletionSource();
+        using var cancellation = new CancellationTokenSource();
+        using var goOn = new ManualResetEventSlim();
+
+        builds.For("Busy").AddStep(run =>
+        {
+            goOn.Wait();
+            run.Report("Late.");
+            run.Stop("Too late.");
+            ended.SetResult();
+
+            return Task.CompletedTask;
+        });
+
+        cancellation.CancelAfter(20);
+        Task build = Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, log, cancellation.Token));
+
+        try
+        {
+            Assert.AreSame(build, await Task.WhenAny(build, Task.Delay(10000)), "The build waits for the step after the user ended it.");
+            await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => build);
+        }
+        finally
+        {
+            goOn.Set();
+        }
+
+        await ended.Task;
+        Assert.AreEqual(0, log.Lines.Count);
+    }
+
+    [TestMethod]
     public async Task AnExtensionThatFailedToStart_TakesNoPartInABuild()
     {
         using var folder = new ExtensionFolder();

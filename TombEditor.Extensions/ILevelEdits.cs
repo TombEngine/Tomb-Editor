@@ -26,7 +26,8 @@ public interface ILevelEdits
     /// <param name="edit">The edit.</param>
     /// <param name="cancellationToken">Cancels an edit that waits for the UI thread. One that has begun is applied.</param>
     /// <returns>
-    /// What became of the edit. It is refused while no level is open, a window is open over the main window, such as the one of a running build, the user drags something in the level, or undo is blocked.
+    /// What became of the edit. It is refused while no level is open, a window is open over the main window, such as the one of a running build, the user drags something in the level, or undo is blocked,
+    /// and always in the work before a build (<see cref="ILevelBuilds.AddStep"/>).
     /// </returns>
     /// <exception cref="System.ArgumentException">The edit has no title.</exception>
     /// <exception cref="System.OperationCanceledException">The edit was canceled before it began.</exception>

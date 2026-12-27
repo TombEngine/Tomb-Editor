@@ -43,6 +43,25 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandRunOutcome.Canceled, (await run).Outcome);
     }
 
+    // Such as the work before a build, which can run a command of its own extension that runs one of the program.
+    [TestMethod]
+    public async Task WorkThatMayOnlyRead_RunsNoCommandOfTheProgram()
+    {
+        int saved = 0;
+        IProgramCommands? commands = null;
+        using var program = new Program(null, new ExtensionCommand("Save", "Save", async run => run.Answer = (await commands!.RunAsync("file.save")).Kind.ToString()));
+
+        commands = program.Commands;
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => { saved++; return Task.CompletedTask; }).WithTitle("Save").WithCategory("File")]);
+
+        using (program.Runs.BeginReadOnly("Work before a build"))
+            Assert.AreEqual("Unavailable", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+
+        Assert.AreEqual(0, saved);
+        Assert.AreEqual("Done", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual(1, saved);
+    }
+
     [TestMethod]
     public async Task ACommandWithValues_AsksTheUserOnlyWhenItGetsNone()
     {
@@ -226,12 +245,14 @@ public sealed class ExtensionCommandRunTests
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
-            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt, windows));
+            Host.Register(new ExtensionCommandContributor(new ExtensionCommands([extension]), prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host);
+            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, runs: Runs);
         }
 
         public CommandHost Host { get; } = new();
+
+        public ExtensionRuns Runs { get; } = new();
 
         public IProgramCommands Commands { get; }
 
