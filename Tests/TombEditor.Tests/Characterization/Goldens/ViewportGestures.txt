@@ -1960,3 +1960,1165 @@ FlyModeToggledMessage
 CameraResetMessage
 (a frame)
   camera: at 5120 9291.7 -6216.5, turned 0.6 3.1
+
+== Drag: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Drag
+  sectors: <5, 6> to <7, 8>, 9 sectors, EdgeN
+  heights: 22:256/256/0/0 32:512/0/0/0 56:512/512/0/0 57:512/512/0/0 58:512/512/0/0 66:512/512/0/128 67:512/512/0/0 68:512/512/0/0 76:512/512/0/0 77:512/512/0/0 78:512/512/0/0 | ceilings 1228288
+
+== Drag: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 46:0/512/0/0 47:0/512/512/0 48:0/512/512/0 56:512/512/0/0 57:512/512/512/512 58:512/512/512/512 66:512/512/0/128 67:512/512/512/512 68:512/512/512/512 76:512/512/0/0 77:512/512/512/512 78:512/512/512/512 86:512/0/0/0 87:512/0/0/512 88:512/0/0/512 | ceilings 1228288
+
+== Drag: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:512/512/0/0 57:512/512/0/0 58:512/512/0/0 66:512/512/0/128 67:512/512/0/0 68:512/512/0/0 76:512/512/0/0 77:512/512/0/0 78:512/512/0/0 | ceilings 1228288
+
+== Ramp: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Ramp
+  heights: 22:256/256/0/0 32:512/0/0/0 56:512/512/0/0 57:768/768/512/512 58:1280/1280/768/768 66:512/512/0/128 67:768/768/512/512 68:1280/1280/768/768 76:512/512/0/0 77:768/768/512/512 78:1280/1280/768/768 | ceilings 1228288
+
+== Ramp: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 57:512/512/512/512 58:1280/1280/1280/1280 66:0/0/0/128 67:512/512/512/512 68:1280/1280/1280/1280 77:512/512/512/512 78:1280/1280/1280/1280 | ceilings 1228288
+
+== Ramp: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 57:256/256/0/0 58:256/256/256/256 66:0/0/0/128 67:256/256/0/0 68:256/256/256/256 77:256/256/0/0 78:256/256/256/256 | ceilings 1228288
+
+== QuarterPipe: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: QuarterPipe
+  heights: 22:256/256/0/0 32:512/0/0/0 57:256/256/0/0 58:1280/1280/256/256 66:0/0/0/128 67:256/256/0/0 68:1280/1280/256/256 77:256/256/0/0 78:1280/1280/256/256 | ceilings 1228288
+
+== QuarterPipe: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 57:256/256/256/256 58:1280/1280/1280/1280 66:0/0/0/128 67:256/256/256/256 68:1280/1280/1280/1280 77:256/256/256/256 78:1280/1280/1280/1280 | ceilings 1228288
+
+== QuarterPipe: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 58:256/256/0/0 66:0/0/0/128 68:256/256/0/0 78:256/256/0/0 | ceilings 1228288
+
+== HalfPipe: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: HalfPipe
+  heights: 22:256/256/0/0 32:512/0/0/0 56:1280/1280/0/0 57:1280/1280/1280/1280 58:0/0/1280/1280 66:1280/1280/0/128 67:1280/1280/1280/1280 68:0/0/1280/1280 76:1280/1280/0/0 77:1280/1280/1280/1280 78:0/0/1280/1280 | ceilings 1228288
+
+== HalfPipe: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 57:1280/1280/1280/1280 66:0/0/0/128 67:1280/1280/1280/1280 77:1280/1280/1280/1280 | ceilings 1228288
+
+== HalfPipe: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:256/256/0/0 57:256/256/256/256 58:0/0/256/256 66:256/256/0/128 67:256/256/256/256 68:0/0/256/256 76:256/256/0/0 77:256/256/256/256 78:0/0/256/256 | ceilings 1228288
+
+== Bowl: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Bowl
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/768/0/0 57:0/1024/768/0 58:0/1280/1024/0 66:768/768/0/128 67:1024/1024/768/768 68:1280/1280/1024/1024 76:768/0/0/0 77:1024/0/0/768 78:1280/0/0/1024 | ceilings 1228288
+
+== Bowl: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 67:1024/1024/1024/1024 68:1280/1280/1280/1280 | ceilings 1228288
+
+== Bowl: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/256/0/0 57:0/256/256/0 58:0/256/256/0 66:256/256/0/128 67:256/256/256/256 68:256/256/256/256 76:256/0/0/0 77:256/0/0/256 78:256/0/0/256 | ceilings 1228288
+
+== Pyramid: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Pyramid
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/512/0/0 57:0/768/512/0 58:0/768/768/0 66:512/512/0/128 67:768/768/512/512 68:768/768/768/768 76:512/0/0/0 77:768/0/0/512 78:768/0/0/768 | ceilings 1228288
+
+== Pyramid: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 67:512/512/512/512 68:1280/1280/1280/1280 | ceilings 1228288
+
+== Pyramid: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 57:0/256/0/0 58:0/256/256/0 66:0/0/0/128 67:256/256/0/0 68:256/256/256/256 77:256/0/0/0 78:256/0/0/256 | ceilings 1228288
+
+== Terrain: sectors with an arrow are dragged with no key
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  tool: Terrain
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/512/0/0 57:0/1024/512/0 58:0/1024/1024/0 66:512/512/0/128 67:1024/1024/512/512 68:1024/1024/1024/1024 76:512/0/0/0 77:1024/0/0/512 78:1024/0/0/1024 | ceilings 1228288
+
+== Terrain: sectors with an arrow are dragged with Alt
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:1280/1280/1280/1280 57:1280/1280/1280/1280 58:1280/1280/1280/1280 66:1280/1280/1280/1408 67:1280/1280/1280/1280 68:1280/1280/1280/1280 76:1280/1280/1280/1280 77:1280/1280/1280/1280 78:1280/1280/1280/1280 | ceilings 1228288
+
+== Terrain: sectors with an arrow are dragged with Shift
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  heights: 22:256/256/0/0 32:512/0/0/0 56:0/256/0/0 57:0/256/256/0 58:0/256/256/0 66:256/256/0/128 67:256/256/256/256 68:256/256/256/256 76:256/0/0/0 77:256/0/0/256 78:256/0/0/256 | ceilings 1228288
+
+== a room is dug at the floor
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug below): 4 by 4 sectors at <5, -3072, 5>, heights 0 to 3072
+  tool: PortalDigger
+  rooms: Room 5 (dug below)
+  sectors: none
+
+== a room is dug at the floor with Shift
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug below): 4 by 4 sectors at <5, -768, 5>, heights 0 to 768
+  rooms: Room 5 (dug below)
+  sectors: none
+
+== a room is dug at the floor with Ctrl
+RoomListChangedMessage
+RoomSectorPropertiesChangedMessage x2
+UndoStackChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame) x2
+  Room 5 (dug below): 4 by 4 sectors at <5, -3072, 5>, heights 0 to 3072
+
+== a room is dug at the floor with Alt
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug below): 4 by 4 sectors at <5, -3072, 5>, heights 0 to 3072
+  rooms: Room 5 (dug below)
+  sectors: none
+  heights: 22:256/256/0/0 32:512/0/0/0 | ceilings 1228288
+
+== that is undone
+RenderingSuspendedMessage
+ObjectChangedMessage x3
+RoomSelectionChangedMessage
+RoomListChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+SectorSelectionChangedMessage
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  rooms: Hall
+  sectors: <6, 6> to <7, 7>, 4 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== a room is dug at the ceiling
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug above): 4 by 4 sectors at <5, 5120, 5>, heights -2048 to 1024
+  rooms: Room 5 (dug above)
+  sectors: none
+
+== a room is dug at the ceiling with Shift
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug above): 4 by 4 sectors at <5, 3584, 5>, heights -512 to 256
+  rooms: Room 5 (dug above)
+  sectors: none
+
+== a room is dug at the ceiling with Ctrl
+RoomListChangedMessage
+RoomSectorPropertiesChangedMessage x2
+UndoStackChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame) x2
+  Room 5 (dug above): 4 by 4 sectors at <5, 5120, 5>, heights -2048 to 1024
+
+== a room is dug at the ceiling with Alt
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug above): 4 by 4 sectors at <5, 5120, 5>, heights -2048 to 1024
+  rooms: Room 5 (dug above)
+  sectors: none
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228800
+
+== that is undone
+RenderingSuspendedMessage
+ObjectChangedMessage x3
+RoomSelectionChangedMessage
+RoomListChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+SectorSelectionChangedMessage
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  rooms: Hall
+  sectors: <6, 6> to <7, 7>, 4 sectors, EntireFace
+  heights: 22:256/256/0/0 32:512/0/0/0 66:0/0/0/128 | ceilings 1228288
+
+== a room is dug at the south wall
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
+  rooms: Room 5 (dug back)
+  sectors: none
+
+== a room is dug at the south wall and dragged against the room
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame) x3
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug back): 4 by 3 sectors at <5, 0, -1>, heights 0 to 3072
+  rooms: Room 5 (dug back)
+  sectors: none
+
+== a room is dug at the south wall with Shift
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
+  rooms: Room 5 (dug back)
+  sectors: none
+
+== a room is dug at the south wall with Ctrl
+RoomListChangedMessage
+RoomSectorPropertiesChangedMessage x2
+UndoStackChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+(a frame) x2
+  Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
+
+== a room is dug at the south wall with Alt
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
+  rooms: Room 5 (dug back)
+  sectors: none
+
+== that is undone
+RenderingSuspendedMessage
+ObjectChangedMessage x3
+RoomSelectionChangedMessage
+RoomListChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomPropertiesChangedMessage
+RoomSectorPropertiesChangedMessage
+SectorSelectionChangedMessage
+RenderingResumedMessage
+UndoStackChangedMessage
+(a frame)
+  rooms: Hall
+  sectors: <6, 0> to <7, 0>, 2 sectors, EntireFace
+
+== a room is dug at the west wall
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug left): 5 by 4 sectors at <-3, 0, 5>, heights 0 to 3072
+  rooms: Room 5 (dug left)
+  sectors: none
+
+== a room is dug at the north wall
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug in front): 4 by 5 sectors at <5, 0, 8>, heights 0 to 3072
+  rooms: Room 5 (dug in front)
+  sectors: none
+
+== a room is dug at the east wall
+RoomListChangedMessage
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+NotificationPostedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+RoomSectorPropertiesChangedMessage x2
+RoomPositionChangedMessage
+SectorHighlightChangedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  Room 5 (dug right): 5 by 4 sectors at <8, 0, 5>, heights 0 to 3072
+  rooms: Room 5 (dug right)
+  sectors: none
+
+== Flatten: floors with extra splits are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  sector 6: 0 floor splits, 1 ceiling splits
+  sector 7: 0 floor splits, 1 ceiling splits
+  sector 8: 2 floor splits, 1 ceiling splits
+  tool: Flatten
+  sectors: none
+
+== that is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+  sector 6: 2 floor splits, 1 ceiling splits
+  sector 7: 2 floor splits, 1 ceiling splits
+  sector 8: 2 floor splits, 1 ceiling splits
+(a frame)
+
+== Flatten: ceilings with extra splits are painted
+UndoStackChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame) x2
+  sector 6: 2 floor splits, 0 ceiling splits
+  sector 7: 2 floor splits, 0 ceiling splits
+  sector 8: 2 floor splits, 1 ceiling splits
+
+== that is undone
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage x2
+RenderingResumedMessage
+UndoStackChangedMessage
+  sector 6: 2 floor splits, 1 ceiling splits
+  sector 7: 2 floor splits, 1 ceiling splits
+  sector 8: 2 floor splits, 1 ceiling splits
+(a frame)
+
+== sectors are split
+  tool: Selection
+  heights: 18:0/0/512/0 22:256/256/0/0 32:512/0/0/0 38:0/0/0/512 58:512/0/0/0 66:0/0/0/128 78:0/512/0/0 | ceilings 1226240
+
+== the Main half of the floor split XnZp is clicked twice, with the option on
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Half(XnZp, floor)
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeN
+
+== the Main half of the floor split XnZp is clicked twice, with the option off
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Whole
+SectorSelectionChangedMessage
+(a frame)
+
+== the Main half of the floor split XnZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/256/512/256
+  ceiling 3072/3072/2560/3072
+  tool: Drag
+  sectors: <1, 8> to <1, 8>, 1 sectors, EntireFace
+
+== the Step half of the floor split XnZp is clicked twice, with the option on
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Half(XpZn, floor)
+SectorSelectionChangedMessage
+(a frame)
+  tool: Selection
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeE
+
+== the Step half of the floor split XnZp is clicked twice, with the option off
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Whole
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeN
+
+== the Step half of the floor split XnZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 512/256/256/256
+  ceiling 3072/3072/2560/3072
+  tool: Drag
+  sectors: <1, 8> to <1, 8>, 1 sectors, EntireFace
+
+== the Main half of the floor split XpZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/256/256/512
+  ceiling 3072/3072/3072/2560
+  sectors: <3, 8> to <3, 8>, 1 sectors, EntireFace
+
+== the Step half of the floor split XpZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/512/256/256
+  ceiling 3072/3072/3072/2560
+
+== the Main half of the floor split XpZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 512/256/256/256
+  ceiling 2560/3072/3072/3072
+  sectors: <5, 8> to <5, 8>, 1 sectors, EntireFace
+
+== the Step half of the floor split XpZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/256/512/256
+  ceiling 2560/3072/3072/3072
+
+== the Main half of the floor split XnZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/512/256/256
+  ceiling 3072/2560/3072/3072
+  sectors: <7, 8> to <7, 8>, 1 sectors, EntireFace
+
+== the Step half of the floor split XnZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 256/256/256/512
+  ceiling 3072/2560/3072/3072
+
+== the Main half of the ceiling split XnZp is clicked twice, with the option on
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Half(XnZp, ceiling)
+SectorSelectionChangedMessage
+(a frame)
+  tool: Selection
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeN
+
+== the Main half of the ceiling split XnZp is clicked twice, with the option off
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Whole
+SectorSelectionChangedMessage
+(a frame)
+
+== the Main half of the ceiling split XnZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/0/512/0
+  ceiling 2816/3072/3072/3072
+  tool: Drag
+  sectors: <1, 8> to <1, 8>, 1 sectors, EntireFace
+
+== the Step half of the ceiling split XnZp is clicked twice, with the option on
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Half(XpZn, ceiling)
+SectorSelectionChangedMessage
+(a frame)
+  tool: Selection
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeE
+
+== the Step half of the ceiling split XnZp is clicked twice, with the option off
+SectorSelectionChangedMessage
+(a frame) x2
+  selected: Whole
+SectorSelectionChangedMessage
+(a frame)
+  sectors: <1, 8> to <1, 8>, 1 sectors, EdgeN
+
+== the Step half of the ceiling split XnZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/0/512/0
+  ceiling 3072/3072/2816/3072
+  tool: Drag
+  sectors: <1, 8> to <1, 8>, 1 sectors, EntireFace
+
+== the Main half of the ceiling split XpZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/0/0/512
+  ceiling 3072/2816/3072/3072
+  sectors: <3, 8> to <3, 8>, 1 sectors, EntireFace
+
+== the Step half of the ceiling split XpZp is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/0/0/512
+  ceiling 3072/3072/3072/2816
+
+== the Main half of the ceiling split XpZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 512/0/0/0
+  ceiling 3072/3072/2816/3072
+  sectors: <5, 8> to <5, 8>, 1 sectors, EntireFace
+
+== the Step half of the ceiling split XpZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 512/0/0/0
+  ceiling 2816/3072/3072/3072
+
+== the Main half of the ceiling split XnZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/512/0/0
+  ceiling 3072/3072/3072/2816
+  sectors: <7, 8> to <7, 8>, 1 sectors, EntireFace
+
+== the Step half of the ceiling split XnZn is dragged
+UndoStackChangedMessage
+SectorHighlightChangedMessage
+RenderingSuspendedMessage
+RoomGeometryChangedMessage
+RenderingResumedMessage
+(a frame)
+SectorHighlightChangedMessage
+(a frame)
+  floor 0/512/0/0
+  ceiling 3072/2816/3072/3072
+
+== Fill: the selected sectors are filled
+ObjectChangedMessage x2
+UndoStackChangedMessage
+(a frame) x2
+  in sector <6, 6>
+  in sector <8, 6>
+  mode: ObjectPlacement
+  tool: Fill
+  sectors: <6, 6> to <8, 6>, 2 sectors, EntireFace
+  objects: 13
+  brush: 1501.7 1 20
+
+== that is undone
+ObjectChangedMessage x2
+UndoStackChangedMessage
+(a frame)
+  objects: 11
+
+== a camera is dragged out of the view
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame)
+(an object is dragged)
+(a frame)
+  mode: Geometry
+  tool: Selection
+  object: CameraInstance
+
+== a light is dragged out of the view, which it cannot
+BookmarkChangedMessage
+NotificationPostedMessage
+ObjectSelectionChangedMessage
+(a frame) x2
+  object: LightInstance
+  bookmark: LightInstance
+
+== an item is dropped
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+  effect: Copy
+  StaticInstance in Hall at 6656 32 6656
+(a frame)
+  object: StaticInstance
+  objects: 12
+
+== a moveable is dropped
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+  effect: Copy
+  MoveableInstance in Hall at 6656 32 6656
+(a frame)
+  object: MoveableInstance
+  objects: 13
+
+== an imported geometry is dropped
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+  effect: Copy
+  ImportedGeometryInstance in Hall at 6656 32 6656
+(a frame)
+  object: ImportedGeometryInstance
+  objects: 14
+
+== two items are dropped together
+ObjectChangedMessage x2
+UndoStackChangedMessage
+ObjectSelectionChangedMessage
+  effect: Copy
+  StaticInstance in Hall at 7680 0 6656
+  MoveableInstance in Hall at 7680 0 6656
+(a frame)
+  object: a group of StaticInstance, MoveableInstance
+  objects: 16
+
+== a list of one item is dropped
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+  effect: Copy
+  StaticInstance in Hall at 7680 0 6656
+(a frame)
+  object: StaticInstance
+  objects: 17
+
+== something else is dropped
+  effect: None
+
+== an item is dropped beside the room
+  effect: Copy
+
+== they are undone
+ObjectSelectionChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+ObjectChangedMessage x2
+UndoStackChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+ObjectChangedMessage
+UndoStackChangedMessage
+(a frame)
+  object: none
+  objects: 11
+
+== an item is dropped into another room
+  effect: Copy
+
+== an item is dropped into another room, which selects it with the option
+RoomSelectionChangedMessage
+SectorSelectionChangedMessage
+ObjectChangedMessage
+ObjectSelectionChangedMessage
+UndoStackChangedMessage
+  effect: Copy
+  StaticInstance in Annex at 5632 0 5632
+(a frame)
+  rooms: Annex
+  sectors: none
+  object: StaticInstance
