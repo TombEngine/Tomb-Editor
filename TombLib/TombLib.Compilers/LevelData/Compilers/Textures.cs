@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
@@ -224,7 +225,6 @@ namespace TombLib.LevelData.Compilers
         {
             int offset = predefinedColors.Count;
             int colorCount = 256 - offset;
-            int pixelCount = textureData.Length / 4;
 
             // Initialize quantizer
             var quantizer = new OctreeQuantizer();
@@ -233,44 +233,60 @@ namespace TombLib.LevelData.Compilers
             // Put palette indices into texture data array
             var result = new byte[textureData.Length / 4];
 
-            // Create temporary bitmap out of texture data
-            using (var bitmap = ImageC.FromByteArray(textureData, 256, textureData.Length / 4 / 256).ToBitmap())
+            // Many pixels have the same color, so each color goes into the tree once, with the number of its pixels. The order of the colors decides the palette; it is the order of their first pixels.
+            ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(textureData);
+            var numbers = new Dictionary<uint, int>();
+            var colors = new List<(uint Color, int Count)>();
+            var numberOfPixel = new int[pixels.Length];
+
+            for (int i = 0; i < pixels.Length; i++)
             {
-                ((Image)bitmap).AddColorsToQuantizer(quantizer);
+                ref int number = ref CollectionsMarshal.GetValueRefOrAddDefault(numbers, pixels[i], out bool isKnown);
 
-                // Get palette and merge with predefined colors
-                var newPalette = predefinedColors.Concat(quantizer.GetPalette(colorCount)).ToList();
-
-                for (int x = 0; x < 256; x++)
-                    for (int y = 0; y < pixelCount / 256; y++)
-                    {
-                        var current = bitmap.GetPixel(x, y);
-                        int paletteIndex;
-
-                        if (current.A == 0)
-                            paletteIndex = 0;
-                        else
-                            paletteIndex = quantizer.GetPaletteIndex(QuantizationHelper.ConvertAlpha(current)) + offset;
-
-                        result[y * 256 + x] = (byte)paletteIndex;
-                    }
-
-                // Convert system palette to TR palette
-                palette = new tr_color[256];
-                for (int i = 0; i < palette.Length; i++)
+                if (!isKnown)
                 {
-                    if (i < offset)
-                    {
-                        palette[i].Red = newPalette[i].R;
-                        palette[i].Green = newPalette[i].G;
-                        palette[i].Blue = newPalette[i].B;
-                    }
-                    else if (i < newPalette.Count)
-                    {
-                        palette[i].Red = (byte)(newPalette[i].R / 4);
-                        palette[i].Green = (byte)(newPalette[i].G / 4);
-                        palette[i].Blue = (byte)(newPalette[i].B / 4);
-                    }
+                    number = colors.Count;
+                    colors.Add((pixels[i], 0));
+                }
+
+                CollectionsMarshal.AsSpan(colors)[number].Count++;
+                numberOfPixel[i] = number;
+            }
+
+            foreach ((uint color, int count) in colors)
+                quantizer.AddColor(Color.FromArgb((int)color), count);
+
+            // Get palette and merge with predefined colors
+            var newPalette = predefinedColors.Concat(quantizer.GetPalette(colorCount)).ToList();
+
+            byte[] paletteIndices = new byte[colors.Count];
+
+            for (int i = 0; i < paletteIndices.Length; i++)
+            {
+                Color current = Color.FromArgb((int)colors[i].Color);
+
+                if (current.A != 0)
+                    paletteIndices[i] = (byte)(quantizer.GetPaletteIndex(current) + offset);
+            }
+
+            for (int i = 0; i < numberOfPixel.Length; i++)
+                result[i] = paletteIndices[numberOfPixel[i]];
+
+            // Convert system palette to TR palette
+            palette = new tr_color[256];
+            for (int i = 0; i < palette.Length; i++)
+            {
+                if (i < offset)
+                {
+                    palette[i].Red = newPalette[i].R;
+                    palette[i].Green = newPalette[i].G;
+                    palette[i].Blue = newPalette[i].B;
+                }
+                else if (i < newPalette.Count)
+                {
+                    palette[i].Red = (byte)(newPalette[i].R / 4);
+                    palette[i].Green = (byte)(newPalette[i].G / 4);
+                    palette[i].Blue = (byte)(newPalette[i].B / 4);
                 }
             }
 
