@@ -8,6 +8,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -21,7 +22,8 @@ namespace SoundTool.Services;
 public sealed class SoundToolDialogs(
     AppThemeService themes,
     ILocalizationService localization,
-    ISoundToolSettingsStore settings) : ISoundToolDialogs
+    ISoundToolSettingsStore settings,
+    Func<ExtensionsViewModel> createExtensionsPage) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -61,8 +63,8 @@ public sealed class SoundToolDialogs(
 
     public void ShowOptions()
     {
-        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization));
-        viewModel.Applied += (_, _) => settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
+        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), extensions: createExtensionsPage());
+        viewModel.Applied += (_, _) => settings.Update(viewModel.WriteTo);
         DialogHost.Show(viewModel, Owner);
     }
 

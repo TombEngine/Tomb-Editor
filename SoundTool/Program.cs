@@ -19,6 +19,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -56,7 +57,7 @@ internal static class Program
 
         try
         {
-            Run(configuration, startupLog, archive, referenceLevel);
+            Run(args, configuration, startupLog, archive, referenceLevel);
         }
         finally
         {
@@ -73,7 +74,7 @@ internal static class Program
         return archive is not null && SingleInstanceManagement.Send(current, [Path.GetExtension(archive)], archive) || SingleInstanceManagement.Bump(current);
     }
 
-    private static void Run(SoundToolSettingsStore configuration, List<LogEventInfo> startupLog, string? archive, string? referenceLevel)
+    private static void Run(string[] args, SoundToolSettingsStore configuration, List<LogEventInfo> startupLog, string? archive, string? referenceLevel)
     {
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
@@ -85,7 +86,7 @@ internal static class Program
         {
             Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.SoundTool)
         };
-        var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
+        var services = WPFInitializer.InitializeWPF(themeOptions, static catalog => catalog.AddExtensionDialogs().Add<OptionsViewModel, OptionsWindow>());
         services.AddSoundTool(configuration, SoundToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
@@ -104,6 +105,10 @@ internal static class Program
 
             TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
             var viewModel = provider.GetRequiredService<MainViewModel>();
+
+            var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
+            extensions.Start(args);
+
             var window = provider.GetRequiredService<MainWindow>();
 
             // An update that another tool runs asks SoundTool to save and close. The slot stays taken until the process ends.
@@ -112,6 +117,7 @@ internal static class Program
             application.MainWindow = window;
             application.ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.ContentRendered += Initialize;
+            extensions.Follow(window);
             application.Run(window);
 
             void Initialize(object? sender, EventArgs e)
@@ -119,6 +125,7 @@ internal static class Program
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
                 _ = SoundToolKeys.StartAsync(provider, window);
+                extensions.ShowFailures();
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

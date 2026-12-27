@@ -1,7 +1,7 @@
 namespace TombLib.Extensions;
 
 /// <summary>
-/// Tells the user something in passing, as a short message over the level that goes away by itself.
+/// Tells the user something in passing, as a short message that goes away by itself.
 /// </summary>
 public interface IExtensionMessages
 {

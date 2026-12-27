@@ -2,6 +2,7 @@
 
 using DarkUI.WPF.Extensions;
 using SoundTool.Commands;
+using SoundTool.ExtensionHosting;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
@@ -16,6 +17,8 @@ using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
+using PopUpInfo = TombLib.WPF.PopUpInfo;
 
 namespace SoundTool;
 
@@ -23,6 +26,8 @@ namespace SoundTool;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private readonly SoundToolExtensionMessages _extensionMessages;
+    private readonly PopUpInfo _popup = new();
     private bool _closeConfirmed;
 
     public MainWindow(
@@ -30,14 +35,20 @@ public partial class MainWindow : Window
         MainViewModel viewModel,
         HostCommands commands,
         HostCommandTitles titles,
-        ShortcutTexts shortcuts)
+        ShortcutTexts shortcuts,
+        ExtensionsMenu extensions,
+        SoundToolExtensionMessages extensionMessages)
     {
         _viewModel = viewModel;
+        _extensionMessages = extensionMessages;
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
         InitializeComponent();
         DataContext = viewModel;
+
+        extensions.Fill(ExtensionsMenuItem, id => commands[id]);
+        _extensionMessages.Shown += ShowExtensionMessage;
 
         // Like the WinForms list, sounds are shown sorted by id.
         SoundList.Items.SortDescriptions.Add(new SortDescription(nameof(SoundInfoViewModel.Id), ListSortDirection.Ascending));
@@ -52,7 +63,12 @@ public partial class MainWindow : Window
         WindowConfiguration.ConfigureWindow(this, new SettingsWindowPlacementStore(settings), "Main");
 
         // The last chance for a change whose write failed: the place of a minimized window is not kept, so its closing need not write anything.
-        Closed += (_, _) => settings.Flush();
+        Closed += (_, _) =>
+        {
+            _extensionMessages.Shown -= ShowExtensionMessage;
+            _popup.Dispose();
+            settings.Flush();
+        };
 
         // A move of the keyboard focus ends the run of edits that merge into one undo step.
         PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
@@ -74,6 +90,13 @@ public partial class MainWindow : Window
 
     /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
     public ShortcutTexts Shortcuts { get; }
+
+    // The popup takes its place from the window, so there is none before the window is shown.
+    private void ShowExtensionMessage(string text, PopupType type)
+    {
+        if (IsLoaded)
+            PopUpInfo.Show(_popup, null, (FrameworkElement)Content, text, type);
+    }
 
     // A row that the search hides leaves the selection of the grid, but not the one of the user.
     private void SoundsSelectionChanged(object sender, SelectionChangedEventArgs e)

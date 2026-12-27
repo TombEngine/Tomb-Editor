@@ -60,16 +60,23 @@ internal sealed class ExtensionFolder : IDisposable
     /// </summary>
     /// <returns>The id of the extension.</returns>
     public string AddForBothEditors(string name, string program, string source, params string[] references)
+        => AddFor(["TombEditor", "WadTool"], name, program, source, references);
+
+    /// <summary>
+    /// Writes the folder of an extension for several programs. Only the DLL for one of them can be loaded.
+    /// </summary>
+    /// <returns>The id of the extension.</returns>
+    public string AddFor(IReadOnlyList<string> programs, string name, string program, string source, params string[] references)
     {
         string id = "test." + name;
         string folder = AddDescription(name, $$"""
             {
                 "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.",
-                "programs": { "TombEditor": "{{name}}.TombEditor.dll", "WadTool": "{{name}}.WadTool.dll" }
+                "programs": { {{string.Join(", ", programs.Select(each => $"\"{each}\": \"{name}.{each}.dll\""))}} }
             }
             """);
 
-        foreach (string each in new[] { "TombEditor", "WadTool" })
+        foreach (string each in programs)
         {
             string file = System.IO.Path.Combine(folder, $"{name}.{each}.dll");
 
