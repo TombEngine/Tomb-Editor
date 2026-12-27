@@ -50,6 +50,13 @@ internal sealed class ParentTextureArea
     public IReadOnlyList<ChildTextureArea> Children
         => _children;
 
+    /// <summary>Gets the corners of the children (see <see cref="GetCorner"/>), each one once.</summary>
+    public IReadOnlyCollection<(int X, int Y)> Corners
+        => _childrenByCorner.Keys;
+
+    /// <summary>Gets or sets the place of the area in the order in which the areas of its collection were added.</summary>
+    public int Order { get; set; }
+
     /// <summary>Gets a value that says whether a face needs the area at the top of its page without a border above it (see <see cref="TextureRequest.TopmostAndUnpadded"/>).</summary>
     public bool TopmostAndUnpadded { get; private set; }
 
@@ -86,16 +93,24 @@ internal sealed class ParentTextureArea
         return string.IsNullOrEmpty(levelTexture.BumpPath) ? levelTexture.GetBumpMappingLevelFromTexCoord(Area.GetMid()) ?? BumpMappingLevel.None : BumpMappingLevel.Level1;
     }
 
-    /// <summary>Gets the children whose corners can be exactly the given ones, in any order.</summary>
+    /// <summary>Gets the whole pixel of the top left corner of what a face shows. Children with exactly the same corners have the same one.</summary>
     /// <param name="corners">The corners in the texture.</param>
-    public IReadOnlyList<ChildTextureArea> GetChildrenAt(ReadOnlySpan<Vector2> corners)
+    public static (int X, int Y) GetCorner(ReadOnlySpan<Vector2> corners)
     {
         Vector2 topLeft = corners[0];
 
         foreach (Vector2 corner in corners[1..])
             topLeft = Vector2.Min(topLeft, corner);
 
-        if (_childrenByCorner.TryGetValue(GetKey(topLeft), out List<ChildTextureArea>? children))
+        // Rounded and not cut off, so that corners a hair apart around zero have the same key.
+        return ((int)MathF.Round(topLeft.X), (int)MathF.Round(topLeft.Y));
+    }
+
+    /// <summary>Gets the children whose corners can be exactly the given ones, in any order.</summary>
+    /// <param name="corners">The corners in the texture.</param>
+    public IReadOnlyList<ChildTextureArea> GetChildrenAt(ReadOnlySpan<Vector2> corners)
+    {
+        if (_childrenByCorner.TryGetValue(GetCorner(corners), out List<ChildTextureArea>? children))
             return children;
 
         // Not in one expression with the list above: that would make a new empty list for each parent area that a face does not match.
@@ -125,7 +140,7 @@ internal sealed class ParentTextureArea
     {
         _children.Add(child);
 
-        (int X, int Y) key = GetKey(child.GetRect().Start);
+        (int X, int Y) key = GetCorner(child.AbsCoord);
 
         if (!_childrenByCorner.TryGetValue(key, out List<ChildTextureArea>? children))
         {
@@ -181,8 +196,4 @@ internal sealed class ParentTextureArea
 
     private void GrowTo(Rectangle2 area)
         => Area = ParentTextureAreaBounds.Grow(Area, area, _children);
-
-    // Rounded and not cut off, so that corners a hair apart around zero have the same key.
-    private static (int X, int Y) GetKey(Vector2 corner)
-        => ((int)MathF.Round(corner.X), (int)MathF.Round(corner.Y));
 }
