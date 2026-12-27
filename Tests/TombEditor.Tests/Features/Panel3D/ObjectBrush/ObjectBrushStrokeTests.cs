@@ -141,6 +141,60 @@ public sealed class ObjectBrushStrokeTests
         Assert.AreEqual(inUpper, upper.Objects.Count);
     }
 
+    [TestMethod]
+    [DataRow(EditorToolType.Brush, true)]
+    [DataRow(EditorToolType.Brush, false)]
+    [DataRow(EditorToolType.Pencil, true)]
+    [DataRow(EditorToolType.Pencil, false)]
+    [DataRow(EditorToolType.Eraser, true)]
+    [DataRow(EditorToolType.Eraser, false)]
+    [DataRow(EditorToolType.ObjectSelection, true)]
+    [DataRow(EditorToolType.ObjectSelection, false)]
+    [DataRow(EditorToolType.Fill, true)]
+    [DataRow(EditorToolType.Fill, false)]
+    public void TheSelectedSectorsHoldTheBrushInTheNextRoomToo(EditorToolType tool, bool selectsThePortal)
+    {
+        using Workspace workspace = Open(tool, radius: 2.0f * Sector, density: 8.0f, adjacent: true);
+        (Room hall, Room annex) = (workspace.Room, workspace.Level.Rooms[FixtureLevel.AnnexSlot]!);
+
+        // The sectors far from the portal have the numbers in the hall that the sectors behind the portal have in the annex.
+        RectangleInt2 selected = selectsThePortal ? new RectangleInt2(8, 2, 9, 4) : new RectangleInt2(1, 2, 3, 4);
+
+        if (tool is EditorToolType.Eraser or EditorToolType.ObjectSelection)
+        {
+            foreach (int z in new[] { 1, 2, 3, 4, 5 })
+            {
+                hall.AddObject(workspace.Level, new StaticInstance { WadObjectId = s_item.Id, Position = new Vector3(8.5f * Sector, 0.0f, (z + 0.5f) * Sector) });
+
+                foreach (int x in new[] { 1, 2, 3 })
+                    annex.AddObject(workspace.Level, new StaticInstance { WadObjectId = s_item.Id, Position = new Vector3((x + 0.5f) * Sector, 0.0f, (z + 0.5f) * Sector) });
+            }
+        }
+
+        Dictionary<PositionBasedObjectInstance, Room> before = Objects();
+
+        workspace.Selection.SelectSectors(new SectorSelection { Region = selected });
+
+        if (tool == EditorToolType.Fill)
+            workspace.Get<Actions>().ExecuteFill(hall);
+        else
+            Press(workspace, s_wallPortal);
+
+        Dictionary<PositionBasedObjectInstance, Room> after = Objects();
+        IEnumerable<PositionBasedObjectInstance> selection = workspace.Selection.Object is ObjectGroup group ? group : [.. new[] { workspace.Selection.Object }.OfType<PositionBasedObjectInstance>()];
+        List<(Room Room, VectorInt2 Sector)> touched = tool == EditorToolType.ObjectSelection
+            ? [.. selection.Select(static item => (item.Room, SectorOf(item)))]
+            : [.. before.Concat(after).Where(entry => before.ContainsKey(entry.Key) != after.ContainsKey(entry.Key)).Select(static entry => (entry.Value, SectorOf(entry.Key)))];
+
+        foreach ((Room room, VectorInt2 sector) in touched)
+            Assert.IsTrue(selected.Contains(sector + room.SectorPos - hall.SectorPos), $"Sector {sector} of {room.Name} is not selected.");
+
+        Assert.AreEqual(selectsThePortal, touched.Exists(entry => entry.Room == annex), "In the next room.");
+
+        Dictionary<PositionBasedObjectInstance, Room> Objects()
+            => workspace.Level.ExistingRooms.SelectMany(static room => room.Objects).ToDictionary(static item => item, static item => item.Room);
+    }
+
     private static Workspace Open(EditorToolType tool, float radius, float density, bool adjacent = false)
     {
         CatalogSetup.EnsureLoaded();

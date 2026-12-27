@@ -91,6 +91,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         public static bool IsWithinConstraint(int sectorX, int sectorZ, SectorRegion? constraint)
             => constraint is not { } region || region.Contains(sectorX, sectorZ);
 
+        // The selected sectors of a room, in the coordinates of a room that the brush reaches from there.
+        private static SectorRegion? MoveConstraint(SectorRegion? constraint, Room from, Room to)
+            => constraint?.Translate(from.SectorPos - to.SectorPos);
+
         public static (Room Room, float LocalX, float LocalZ) ResolveFloorRoom(Room room, float localX, float localZ)
         {
             int sectorX = (int)(localX / Level.SectorSizeUnit);
@@ -448,6 +452,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 var offset = room.WorldPos - targetRoom.WorldPos;
                 float localCenterX = x + offset.X;
                 float localCenterZ = z + offset.Z;
+                SectorRegion? localConstraint = MoveConstraint(sectorConstraint, room, targetRoom);
 
                 int existingCount = CountMatchingObjectsInArea(context.PosCache[targetRoom], localCenterX, localCenterZ, radius, shape);
                 if (existingCount >= targetCount)
@@ -468,7 +473,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     var chosenItem = picks.ChosenItems[_rng.Next(picks.ChosenItems.Count)];
 
                     if (!TryPlaceObject(session.Level, targetRoom, candidate, chosenItem,
-                        minDistSq, ref context, sectorConstraint, out var instance))
+                        minDistSq, ref context, localConstraint, out var instance))
                         continue;
 
                     placedObjects.Add(instance);
@@ -633,7 +638,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 float localCenterX = centerWorldX + offset.X;
                 float localCenterZ = centerWorldZ + offset.Z;
 
-                var toRemove = CollectObjectsInBrushArea(targetRoom, localCenterX, localCenterZ, radius, shape, filterByChosen ? picks.ChosenItems : null, sectorConstraint);
+                var toRemove = CollectObjectsInBrushArea(targetRoom, localCenterX, localCenterZ, radius, shape, filterByChosen ? picks.ChosenItems : null,
+                    MoveConstraint(sectorConstraint, room, targetRoom));
 
                 // Shuffle, so removal is spatially random rather than biased by iteration order.
                 ShuffleList(toRemove);
@@ -723,6 +729,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 var offset = room.WorldPos - targetRoom.WorldPos;
                 float localCenterX = centerWorldX + offset.X;
                 float localCenterZ = centerWorldZ + offset.Z;
+                SectorRegion? localConstraint = MoveConstraint(sectorConstraint, room, targetRoom);
 
                 foreach (var obj in targetRoom.Objects)
                 {
@@ -736,11 +743,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     if (filter && !MatchesChosen(obj, picks.ChosenItems))
                         continue;
 
-                    if (sectorConstraint.HasValue)
+                    if (localConstraint.HasValue)
                     {
                         int sx = (int)(obj.Position.X / Level.SectorSizeUnit);
                         int sz = (int)(obj.Position.Z / Level.SectorSizeUnit);
-                        if (!IsWithinConstraint(sx, sz, sectorConstraint))
+                        if (!IsWithinConstraint(sx, sz, localConstraint))
                             continue;
                     }
 
@@ -900,7 +907,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 };
 
                 var candidate = new Vector2(localX, localZ);
-                if (TryPlaceObject(level, targetRoom, candidate, chosenItem, 0, ref context, sectorConstraint, out var instance))
+                if (TryPlaceObject(level, targetRoom, candidate, chosenItem, 0, ref context,
+                    MoveConstraint(sectorConstraint, room, targetRoom), out var instance))
                 {
                     placedObjects.Add(instance);
                     itemIndex++;
@@ -982,6 +990,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             foreach (var targetRoom in rooms)
             {
                 var offset = room.WorldPos - targetRoom.WorldPos;
+                SectorRegion? localRegion = MoveConstraint(region, room, targetRoom);
 
                 foreach (var candidate in candidates)
                 {
@@ -989,7 +998,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     var chosenItem = chosenItems[_rng.Next(chosenItems.Count)];
 
                     if (TryPlaceObject(level, targetRoom, localCandidate, chosenItem, minDistSq, ref context,
-                        region, out var instance))
+                        localRegion, out var instance))
                         placedObjects.Add(instance);
                 }
             }
