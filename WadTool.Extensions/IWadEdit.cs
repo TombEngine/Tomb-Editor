@@ -44,6 +44,15 @@ public interface IWadEdit
     /// <param name="lighting">The lighting.</param>
     /// <exception cref="ArgumentException">The slot is empty.</exception>
     void SetLighting(WadSlot slot, WadLighting lighting);
+
+    /// <summary>
+    /// Gives a static a mesh from a file, and sets its two boxes to the size of the mesh. An empty slot gets a new static; one that is there keeps the rest, such as its lights.
+    /// </summary>
+    /// <param name="slot">The slot of the static.</param>
+    /// <param name="mesh">The mesh, which <see cref="IWadModels.ReadAsync"/> has read. It can go into several slots.</param>
+    /// <exception cref="ArgumentException">The slot is not for a static, or the mesh is not one that WadTool has read.</exception>
+    /// <exception cref="InvalidOperationException">The mesh was read for a wad of an engine with other textures. Read it again.</exception>
+    void SetMesh(WadSlot slot, IWadMesh mesh);
 }
 
 /// <summary>

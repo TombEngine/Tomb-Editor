@@ -34,6 +34,8 @@ public static class WadToolExtensionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IOpenWads, OpenWads>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenWads>()));
+        services.TryAddSingleton<IWadModels, WadModels>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadModels>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));
         services.TryAddSingleton<IExtensionMessages, WadToolExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();

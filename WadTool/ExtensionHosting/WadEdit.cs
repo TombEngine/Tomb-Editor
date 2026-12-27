@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using TombLib.Wad;
 using WadTool.Extensions;
 using WadTool.Operations;
@@ -67,6 +68,31 @@ internal sealed class WadEdit(WadContentService content, IWadObjectId? selected)
     /// <inheritdoc />
     public void SetLighting(WadSlot slot, WadLighting lighting)
         => WadObjectOperations.ConvertLighting(_wad, [Require(slot)], lighting is WadLighting.Static ? WadMeshLightingType.VertexColors : WadMeshLightingType.Normals);
+
+    /// <inheritdoc />
+    public void SetMesh(WadSlot slot, IWadMesh mesh)
+    {
+        CheckNotEnded();
+
+        if (WadSlots.GetId(slot) is not WadStaticId id)
+            throw new ArgumentException("Only a static can get a mesh from a file.", nameof(slot));
+
+        if (mesh is not ReadMesh read)
+            throw new ArgumentException("The mesh does not come from " + nameof(IWadModels) + "." + nameof(IWadModels.ReadAsync) + ".", nameof(mesh));
+
+        if (read.PageSize != WadModels.GetPageSize(_wad))
+            throw new InvalidOperationException("The mesh was read for a wad of another engine. Read it again.");
+
+        WadStatic replacement = _wad.Statics.TryGetValue(id, out WadStatic? old) ? WadObjectEdits.CopyStatic(old) : new WadStatic(id);
+
+        replacement.Mesh = read.Mesh.Clone();
+        replacement.VisibilityBox = replacement.CollisionBox = replacement.Mesh.CalculateBoundingBox(Matrix4x4.Identity);
+
+        // Another mesh has its own original size.
+        replacement.ScaleNote = null;
+
+        WadObjectEdits.Replace(_wad, replacement);
+    }
 
     private IWadObjectId Require(WadSlot slot)
     {
