@@ -121,6 +121,7 @@ Tomb Editor - fixes:
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
+ * Fixed copying many objects at once sometimes losing one of them, or pointing a pasted trigger at another object of the same room.
  * Fixed new, copied and pasted event sets getting the name of an existing one, so that nodes could not find them.
  * Fixed "Replace object" not replacing the OCB or the scale when the object itself stays the same.
  * Fixed the question of "Delete lights in selected rooms", which spoke of all lights in the level.

@@ -108,29 +108,7 @@ namespace TombLib.LevelData.IO
                     foreach (var objectLinkAction in objectLinkActions)
                         try
                         {
-                            // Decode room index and truncated object hash from lookup key.
-
-                            var roomID = objectLinkAction.Key & 1023;
-                            int   hash = (int)((objectLinkAction.Key & 0xFFFFFC00) >> 10);
-                            bool found = false;
-
-                            if (level.Rooms[roomID] != null)
-                            {
-                                var objects = level.Rooms[roomID].Objects;
-                                foreach (var obj in objects)
-                                    if (hash == (obj.GetHashCode() & 0x3FFFFF))
-                                    {
-                                        objectLinkAction.Value(obj);
-                                        found = true;
-                                        break;
-                                    }
-
-                                if (!found)
-                                    throw new InvalidDataException();
-                            }
-                            else
-                                throw new InvalidDataException();
-
+                            objectLinkAction.Value(CopiedObjectIds.Find(level, (int)objectLinkAction.Key) ?? throw new InvalidDataException());
                         }
                         catch (Exception exc)
                         {
