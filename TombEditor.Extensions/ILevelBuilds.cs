@@ -19,9 +19,9 @@ public interface ILevelBuilds
     /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.
     /// </summary>
     /// <param name="step">
-    /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed there. When it throws, the log of the
-    /// build says so and the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step
-    /// that goes on still reports is dropped.
+    /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed there, and a command that the
+    /// step runs cannot change it either until that command ends, also when nothing waits for it. When the step throws, the log of the build says so and
+    /// the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step that goes on still reports is dropped.
     /// </param>
     void AddStep(Func<LevelBuildRun, Task> step);
 }
