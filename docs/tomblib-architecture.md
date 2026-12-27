@@ -93,7 +93,7 @@ A copy of `TombLib.csproj` retargeted to plain `net10.0` **builds with 0 errors*
 
 | File | CA1416 hits | What |
 |---|---:|---|
-| `Utils/ImageC.cs` | 102 | decode/encode through GDI+ (PNG, BMP, JPEG, GIF, WMF), PSD via bzPSD to `Bitmap`, `ToBitmap`, `Resize`, `CalculatePalette` (ColorThief on a `Bitmap`) |
+| `Utils/ImageC.cs` | 102 | decode/encode through GDI+ (PNG, BMP, JPEG, GIF, WMF), PSD via bzPSD to `Bitmap`, `ToBitmap`, `Resize`, `Palette` (ColorThief on a `Bitmap`, when it is first read) |
 | `LevelData/Compilers/Util/ScrollingPicture.cs` | 24 | UVRotate "squeeze and duplicate" with GDI+ `HighQualityBicubic` |
 | `ResourcesC/ResourcesC.cs` | 16 | embedded PNGs decoded to `Bitmap` |
 | `Utils/LegacyInstallLocator.cs` | 12 | registry |
