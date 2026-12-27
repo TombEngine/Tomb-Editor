@@ -94,6 +94,31 @@ public class ClipboardDataTests
         CollectionAssert.Contains(workspace.Room.Sectors[2, 2].Triggers, pasted);
     }
 
+    // The numbers that name the objects of a level in a copy mean other objects in another run of the program.
+    [TestMethod]
+    [DataRow(false, DisplayName = "Pasted in the program that copied it")]
+    [DataRow(true, DisplayName = "Pasted in another run of the program")]
+    public void ATriggerKeepsItsTargetOnlyInTheProgramThatCopiedIt(bool otherRun)
+    {
+        using Workspace workspace = Workspace.Create();
+        FlybyCameraInstance target = AddFlyby(workspace.Level, workspace.Room, 0);
+        var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.FlyByCamera, Target = target };
+
+        workspace.Room.AddObject(workspace.Level, trigger);
+        workspace.Selection.SelectObject(trigger);
+
+        byte[] bytes = ClipboardHelper.ToBytes(workspace.Get<LevelClipboard>().Copy(workspace.Selected<ObjectInstance>()));
+
+        // The number of the run comes last.
+        if (otherRun)
+            bytes[^1] ^= 1;
+
+        var pasted = (TriggerInstance)workspace.Get<LevelClipboard>().MakeObject(ClipboardHelper.FromBytes<ObjectClipboardData>(bytes)!)!;
+
+        Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
+        Assert.AreSame(otherRun ? null : target, pasted.Target);
+    }
+
     [TestMethod]
     public void AGroupWithFlybyCamerasIsPastedWholeIntoAnotherLevel_InOneUndoStep()
     {

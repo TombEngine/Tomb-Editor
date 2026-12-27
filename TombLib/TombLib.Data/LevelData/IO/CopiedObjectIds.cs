@@ -6,7 +6,8 @@ namespace TombLib.LevelData.IO;
 
 /// <summary>
 /// The numbers that stand for the objects of a level in a copy of some of them (<see cref="Prj2Writer.SaveToPrj2OnlyObjects"/>): the room in the low bits and a part of the hash code of the object
-/// above them, so that a paste finds the target of a copied trigger again after other objects came or went, and finds none in another run of the program.
+/// above them, so that a paste finds the target of a copied trigger again after other objects came or went. In another run of the program the same numbers can mean other objects
+/// (<see cref="Prj2Loader.Settings.IgnoreObjectLinks"/>).
 /// </summary>
 internal static class CopiedObjectIds
 {

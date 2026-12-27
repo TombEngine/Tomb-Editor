@@ -28,6 +28,9 @@ namespace TombLib.LevelData.IO
             public bool IgnoreWads = false;
             public bool IgnoreTextures = false;
             public bool IgnoreSoundsCatalogs = false;
+
+            /// <summary>Whether triggers that <see cref="LoadFromPrj2OnlyObjects"/> reads come back without the objects of the level that they point at.</summary>
+            public bool IgnoreObjectLinks = false;
         }
 
         public static Level LoadFromPrj2(string filename, IProgressReporter progressReporter,CancellationToken cancelToken, Settings loadSettings)
@@ -105,7 +108,7 @@ namespace TombLib.LevelData.IO
                 if (level != null)
                 {
                     // Link objects
-                    foreach (var objectLinkAction in objectLinkActions)
+                    foreach (var objectLinkAction in loadSettings.IgnoreObjectLinks ? [] : objectLinkActions)
                         try
                         {
                             objectLinkAction.Value(CopiedObjectIds.Find(level, (int)objectLinkAction.Key) ?? throw new InvalidDataException());
