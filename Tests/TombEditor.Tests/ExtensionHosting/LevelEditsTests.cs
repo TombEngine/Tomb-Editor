@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Numerics;
 using TombEditor.Documents;
@@ -9,6 +10,8 @@ using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -262,6 +265,72 @@ public sealed class LevelEditsTests
     }
 
     [TestMethod]
+    public void TheOriginOfASelectedGroup_FollowsItsRoot()
+    {
+        using var rig = new LevelEditRig();
+        rig.Workspace.Selection.SelectObjects([rig.Wolf, rig.Tree]);
+        var group = (ObjectGroup)rig.Workspace.Selection.Object!;
+        Vector3 before = group.Position;
+
+        rig.Apply(new ChangeObject(rig.IdOf(rig.Wolf)) { Position = rig.Wolf.WorldPosition + new Vector3(512, 0, 0) });
+        Assert.AreEqual(before + new Vector3(512, 0, 0), group.Position);
+
+        rig.Workspace.Undo.Undo();
+        Assert.AreEqual(before, group.Position);
+    }
+
+    [TestMethod]
+    public void AChangeThatFailsHalfway_LeavesTheLevelAsItWas()
+    {
+        using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+        var failing = new FailingStatic { WadObjectId = new WadStaticId(LevelEditRig.TreeSlot) };
+
+        rig.Hall.AddObject(rig.Level, failing);
+
+        string before = rig.Save();
+        var plan = new LevelEditPlan();
+
+        plan.Changes.Add(new(rig.Wolf, new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 }, null, null));
+        plan.Changes.Add(new(failing, new ChangeObject(rig.IdOf(failing)) { RotationY = 90, Scale = FailingStatic.WrongScale }, null, null));
+
+        Assert.ThrowsException<NotSupportedException>(() => rig.Services.GetRequiredService<ICurrent<LevelEditSteps>>().Value.Run("Tidy up", plan));
+
+        Assert.AreEqual(before, rig.Save());
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+    }
+
+    // The step goes on after the user ended the build, when the window of the build is closed.
+    [TestMethod]
+    [Timeout(60000)]
+    public async Task TheStepOfABuild_CannotChangeTheLevel_AlsoAfterTheBuildEnded()
+    {
+        using var rig = new LevelEditRig();
+        using var cancellation = new CancellationTokenSource();
+        var builds = rig.Services.GetRequiredService<LevelBuilds>();
+        var goOn = new TaskCompletionSource();
+        var outcomes = new TaskCompletionSource<LevelEditOutcome[]>();
+        var edit = new LevelEdit("Tidy up", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]);
+
+        builds.For("Late").AddStep(async _ =>
+        {
+            LevelEditOutcome during = await rig.Edits.ApplyAsync(edit);
+
+            cancellation.Cancel();
+            await goOn.Task;
+            outcomes.SetResult([during, await rig.Edits.ApplyAsync(edit)]);
+        });
+
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, new Mock<IProgressReporter>().Object, cancellation.Token)));
+        goOn.SetResult();
+
+        foreach (LevelEditOutcome outcome in await outcomes.Task)
+            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level cannot be changed by the work before a build."), (outcome.Kind, outcome.Reason));
+
+        Assert.AreEqual(0, rig.Wolf.Ocb);
+        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(edit).Kind);
+    }
+
+    [TestMethod]
     public void NamesChangeTogether()
     {
         using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
@@ -377,5 +446,16 @@ public sealed class LevelEditsTests
 
         public IDisposable Schedule(TimeSpan delay, Action callback)
             => throw new NotSupportedException();
+    }
+
+    private sealed class FailingStatic : StaticInstance, IScaleable
+    {
+        public const float WrongScale = 13;
+
+        float IScaleable.Scale
+        {
+            get => Scale;
+            set => Scale = value == WrongScale ? throw new NotSupportedException() : value;
+        }
     }
 }

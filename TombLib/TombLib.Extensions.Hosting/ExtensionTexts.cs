@@ -49,7 +49,9 @@ internal sealed class ExtensionTexts(string folder, Func<string?> getLanguage) :
     {
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(file)) ?? [];
+            using FileStream stream = File.OpenRead(file);
+
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? [];
         }
         catch (JsonException exception)
         {

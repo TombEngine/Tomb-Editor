@@ -52,7 +52,7 @@ public sealed class WadToolCoreArchitectureTests
             .Select(static reference => Path.GetFileNameWithoutExtension(((string?)reference.Attribute("Include") ?? string.Empty).Replace('\\', '/')))
             .Order(StringComparer.Ordinal)];
 
-        CollectionAssert.AreEqual(new[] { "TombLib.Data", "TombLib.Extensions.Hosting", "TombLib.Workbench", "WadTool.Extensions" }, references, "A new reference of " + Project + " is a decision of its layer: no application, no renderer, no UI library.");
+        CollectionAssert.AreEqual(new[] { "TombLib.Data", "TombLib.Extensions.GameData", "TombLib.Extensions.Hosting", "TombLib.Workbench", "WadTool.Extensions" }, references, "A new reference of " + Project + " is a decision of its layer: no application, no renderer, no UI library.");
     }
 
     [TestMethod]

@@ -1,3 +1,4 @@
+using System.Text;
 using TestSupport;
 
 namespace TombLib.Extensions.Hosting.Tests;
@@ -97,6 +98,22 @@ public sealed class ExtensionLinkTests
         Assert.AreEqual((kind, true, "test.Exporter"), (needed.Kind, needed.KeepsFromStarting, needed.Use.Id));
         Assert.AreEqual((kind, false), (optional.Kind, optional.KeepsFromStarting));
         Assert.AreEqual(giver == "missing" ? 0 : 1, needed.Extensions.Count);
+    }
+
+    [TestMethod]
+    public async Task AGiverWhoseDescriptionIsNoUtf8_IsMissingForItsUsers_AndTheOthersStart()
+    {
+        using var rig = new Rig();
+        rig.AddExporter();
+        rig.AddUser("Needy", User);
+        rig.AddUser("Relaxed", User, isOptional: true);
+        string file = Path.Combine(rig.Program.Extensions.Path, "Exporter", ExtensionManifestReader.FileName);
+        File.WriteAllBytes(file, Encoding.Latin1.GetBytes(File.ReadAllText(file).Replace("Someone", "M\u00fcller")));
+        await rig.Program.StartAsync("test.Exporter", "test.Needy", "test.Relaxed");
+
+        CollectionAssert.AreEqual(new[] { "alone" }, rig.Program.Titles);
+        StringAssert.Contains(rig.Find("Exporter").Problem, "is damaged");
+        Assert.AreEqual(ExtensionLinkProblemKind.Missing, rig.Program.Host.Links.FindProblems(rig.Find("Needy")).Single().Kind);
     }
 
     [TestMethod]
@@ -300,8 +317,8 @@ public sealed class ExtensionLinkTests
             {
                 public void Register(IExtensionRegistration registration)
                 {
-                    formats?.Add("Plain text", WriteAsync);
                     registration.Add(new ExtensionCommand("Write", "Write as plain text", _ => WriteAsync("Level.txt")));
+                    formats?.Add("Plain text", WriteAsync);
                 }
 
                 private static Task WriteAsync(string file) => System.IO.File.WriteAllTextAsync(file, "A level");

@@ -93,9 +93,9 @@ internal sealed class WadChangeEntry : IUndoEntry
 {
     private readonly WadHistory _history;
     private readonly Wad2 _wad;
-    private readonly IReadOnlyList<ObjectChange> _objects;
-    private readonly IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
-    private readonly AnimatedSetsChange? _animatedSets;
+    private IReadOnlyList<ObjectChange> _objects;
+    private IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
+    private AnimatedSetsChange? _animatedSets;
 
     public WadChangeEntry(
         WadHistory history,
@@ -119,7 +119,31 @@ internal sealed class WadChangeEntry : IUndoEntry
     public string Description { get; }
 
     /// <inheritdoc />
-    public long EstimatedBytes { get; }
+    public long EstimatedBytes { get; private set; }
+
+    /// <summary>Gets or sets what the step is a part of, whose next change may still join it (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>. A step that was undone or redone has none.</summary>
+    public object? Owner { get; set; }
+
+    /// <summary>Takes over the change that was made after the one of the entry: the entry then goes from the state before the first to the state after the second.</summary>
+    /// <param name="next">The change, which began with the state that the entry left.</param>
+    public void Extend(WadChangeEntry next)
+    {
+        _objects =
+        [
+            .. _objects.Select(change => next._objects.FirstOrDefault(other => other.Id.Equals(change.Id)) is { } later ? change with { After = later.After } : change),
+            .. next._objects.Where(later => !_objects.Any(change => change.Id.Equals(later.Id)))
+        ];
+        _meshes =
+        [
+            .. _meshes.Select(state => (state.Before, next._meshes.FirstOrDefault(other => ReferenceEquals(other.Before.Mesh, state.Before.Mesh)).After ?? state.After)),
+            .. next._meshes.Where(later => !_meshes.Any(state => ReferenceEquals(state.Before.Mesh, later.Before.Mesh)))
+        ];
+
+        if (next._animatedSets is { } sets)
+            _animatedSets = _animatedSets is { } own ? own with { After = sets.After } : sets;
+
+        EstimatedBytes = WadChangeSize.Estimate(_wad, _objects, _meshes, _animatedSets);
+    }
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -190,6 +214,7 @@ internal sealed class WadChangeEntry : IUndoEntry
 
     private void Apply(bool undo)
     {
+        Owner = null;
         PutBack(undo);
         _history.AfterApply();
     }

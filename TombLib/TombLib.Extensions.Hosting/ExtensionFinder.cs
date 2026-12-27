@@ -48,6 +48,7 @@ public static class ExtensionFinder
         ];
     }
 
+    // Whatever is wrong with one folder is a problem of that extension alone, because the program looks into all of them while it starts.
     private static FoundExtension? Inspect(string folder, ExtensionEnvironment environment)
     {
         try
@@ -56,7 +57,7 @@ public static class ExtensionFinder
                 ? new(folder, manifest, FindProblem(folder, manifest, environment))
                 : null;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception exception)
         {
             return new FoundExtension(folder, null, exception.Message);
         }

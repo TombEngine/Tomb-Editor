@@ -57,6 +57,40 @@ public sealed class ExtensionHostTests
     }
 
     [TestMethod]
+    [DataRow("", 1)]
+    [DataRow("throw new InvalidOperationException(\"No luck.\");", 0)]
+    public async Task OnlyAnExtensionThatRuns_HearsANotice(string end, int heard)
+    {
+        using var rig = new ExtensionRig();
+        rig.Extensions.Add("User", $$"""
+            public sealed class Entry(IProgram program, IExtensionMessages messages) : IExtension
+            {
+                public void Register(IExtensionRegistration registration)
+                {
+                    program.Ready += () => messages.Show("Ready");
+                    {{end}}
+                }
+            }
+            """);
+
+        await rig.StartAsync("test.User");
+        rig.Get<ExtensionProgram>().AnnounceReady();
+
+        Assert.AreEqual(heard, rig.Host.Running.Count);
+        Assert.AreEqual(heard, rig.Messages.All.Count);
+    }
+
+    [TestMethod]
+    public void AnExtensionCannotAddAKindOfOption()
+    {
+        using var folder = new ExtensionFolder();
+
+        var refusal = Assert.ThrowsException<AssertFailedException>(() => folder.Add("Own", "public sealed record ColorOption(string Name, string Title, int Default) : ExtensionOption<int>(Name, Title, Default);"));
+
+        StringAssert.Contains(refusal.Message, "inaccessible due to its protection level");
+    }
+
+    [TestMethod]
     public async Task AnExtensionWithAProblem_DoesNotStart_AndStaysTurnedOn()
     {
         using var rig = new ExtensionRig();

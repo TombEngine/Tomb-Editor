@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.KeyBindings;
 using NLog;
 using System;
 using System.Threading.Tasks;
@@ -19,6 +20,15 @@ namespace WadTool.Composition;
 public static class WadToolKeys
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <summary>
+    /// Tells whether a command can start with a key that an extension would like: one with Ctrl or Alt, or a function key. The keys of the commands work in the whole window, so the user could
+    /// not type any other key into a text field.
+    /// </summary>
+    /// <param name="stroke">The key.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool CanBeKeyOfExtension(KeyStroke stroke)
+        => (stroke.Modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != KeyModifiers.None || stroke.Key is >= KeyCode.F1 and <= KeyCode.F24;
 
     /// <summary>Loads the key bindings and attaches them to the window. A failure is logged and the program works with its menus and buttons.</summary>
     /// <param name="provider">The services.</param>

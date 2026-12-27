@@ -25,11 +25,13 @@ public static class ExtensionHostingServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionHosting(this IServiceCollection services)
     {
+        services.TryAddSingleton<ExtensionRuns>();
         services.TryAddSingleton<ExtensionNotices>();
         services.TryAddSingleton<ExtensionProgram>();
         services.TryAddSingleton<IProgram>(static provider => provider.GetRequiredService<ExtensionProgram>());
         services.TryAddSingleton<IProgramCommands>(static provider => new ProgramCommands(
-            provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetRequiredService<ExtensionCommands>, provider.GetService<ILogger<ProgramCommands>>()));
+            provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetRequiredService<ExtensionCommands>,
+            provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>()));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();

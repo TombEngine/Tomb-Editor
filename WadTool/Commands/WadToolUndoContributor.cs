@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -14,12 +15,13 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every command run (of the menus and the keys) one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every run of a command of WadTool (of the menus and the keys) one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a group opens for every run of a command that may change the wad. The step is
-/// named by the title of the command.
+/// named by the title of the command. The commands of the extensions open none: one of them can go on for long while the user works and undoes, so its changes find their step themselves
+/// (<see cref="History.WadHistory.RunWhole"/>).
 /// </para>
 /// <para>
 /// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): they work while the focus is in the destination tree and not in a text input (see <see cref="WadTreeFocus"/>), so a text
@@ -71,10 +73,10 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
             primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }
 
-    // The group of a run is named by the title of the command; the two undo commands open none.
+    // The group of a run is named by the title of the command; the two undo commands and the commands of the extensions open none.
     private IDisposable? BeginGroup(CommandDescriptor descriptor)
     {
-        if (descriptor.Id == UndoCommandSet.UndoCommandId || descriptor.Id == UndoCommandSet.RedoCommandId)
+        if (descriptor.Id == UndoCommandSet.UndoCommandId || descriptor.Id == UndoCommandSet.RedoCommandId || ExtensionCommands.IsExtensionCommand(descriptor.Id))
             return null;
 
         string title = (string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title).TrimEnd('.');

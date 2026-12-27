@@ -43,6 +43,25 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandRunOutcome.Canceled, (await run).Outcome);
     }
 
+    // Such as the work before a build, which can run a command of its own extension that runs one of the program.
+    [TestMethod]
+    public async Task WorkThatMayOnlyRead_RunsNoCommandOfTheProgram()
+    {
+        int saved = 0;
+        IProgramCommands? commands = null;
+        using var program = new Program(null, new ExtensionCommand("Save", "Save", async run => run.Answer = (await commands!.RunAsync("file.save")).Kind.ToString()));
+
+        commands = program.Commands;
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => { saved++; return Task.CompletedTask; }).WithTitle("Save").WithCategory("File")]);
+
+        using (program.Runs.BeginReadOnly("Work before a build"))
+            Assert.AreEqual("Unavailable", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+
+        Assert.AreEqual(0, saved);
+        Assert.AreEqual("Done", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual(1, saved);
+    }
+
     [TestMethod]
     public async Task ACommandWithValues_AsksTheUserOnlyWhenItGetsNone()
     {
@@ -157,6 +176,19 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public void TheListOfTheCommands_HasTheValuesOfEachKind()
+    {
+        ExtensionOption[] options =
+        [
+            s_steps, s_mirrored, new TextOption("text", "Text"), new ChoiceOption("side", "Side", "a", [new("a", "Left"), new("b", "Right")]),
+            new CheckListOption("rooms", "Rooms", static () => [new("hall", "Hall")]), new FileOption("file", "File") { EnabledBy = s_mirrored }
+        ];
+        using var program = new Program(null, new ExtensionCommand("All", "All", static _ => Task.CompletedTask) { Values = options });
+
+        CollectionAssert.AreEqual(options, program.Commands.GetAll().Single().Values.ToArray());
+    }
+
+    [TestMethod]
     public async Task ACommandCanRunAnother_ButNotItselfAgain()
     {
         IProgramCommands? commands = null;
@@ -245,12 +277,14 @@ public sealed class ExtensionCommandRunTests
 
             var extensionCommands = new ExtensionCommands([extension]);
 
-            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows));
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands);
+            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs);
         }
 
         public CommandHost Host { get; } = new();
+
+        public ExtensionRuns Runs { get; } = new();
 
         public IProgramCommands Commands { get; }
 

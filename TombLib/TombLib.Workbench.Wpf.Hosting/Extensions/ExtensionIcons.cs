@@ -45,8 +45,9 @@ public sealed class ExtensionIcons(ExtensionCommands commands, ILogger<Extension
 
             return frame;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        catch (Exception exception)
         {
+            // Each kind of damage has an exception of its own, and the menus are made while the program starts.
             logger?.LogWarning(exception, "The icon {File} of an extension could not be read.", file);
 
             return null;

@@ -6,10 +6,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombEditor.Settings;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Features.Dialogs.ToolBarLayout;
 
@@ -20,6 +22,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
 
     private readonly ISettings _settings;
     private readonly ISettingsAnnouncer _announcer;
+    private readonly ILocalizationService _localization;
     private readonly IReadOnlyList<ToolBarLayoutEntry> _universe;
 
     [ObservableProperty]
@@ -43,8 +46,8 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     {
         _settings = settings;
         _announcer = announcer;
-        ILocalizationService localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-        SeparatorDisplay = localization["Separator"];
+        _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        SeparatorDisplay = _localization["Separator"];
 
         _universe = availableButtons.ToList();
 
@@ -67,6 +70,8 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
                 Current.Add(button);
                 used.Add(entry);
             }
+            else if (ExtensionCommands.IsExtensionCommand(entry))
+                Current.Add(CreateMissing(entry));
         }
 
         // Available always exposes the separator (can be added multiple times).
@@ -75,6 +80,10 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
             if (!used.Contains(button.Name))
                 Available.Add(button);
     }
+
+    // The extension can run again at the next start, so its button stays where it is until the user removes it.
+    private ToolBarLayoutEntry CreateMissing(string commandId)
+        => new(commandId, title: _localization.Format("NotRunning", commandId[(commandId.IndexOf('.') + 1)..]), icon: ExtensionIcons.Default);
 
     private ToolBarLayoutEntry CreateSeparator() => new(SeparatorDisplay, isSeparator: true);
 

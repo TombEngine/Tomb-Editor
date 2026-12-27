@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using TestSupport;
 
 namespace TombLib.Extensions.Hosting.Tests;
@@ -35,6 +36,53 @@ public sealed class ExtensionFinderTests
         File.WriteAllText(Path.Combine(extension, "Damaged.dll"), content);
 
         StringAssert.Contains(Find(folder.Path).Single().Problem, reason);
+    }
+
+    [TestMethod]
+    public void ADescriptionThatIsNoUtf8_IsNamedAsTheReason_AndTheOthersAreFound()
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.AddDescription("Ansi", "");
+        folder.Add("Good", ExtensionFolder.OneCommand);
+        File.WriteAllBytes(Path.Combine(extension, ExtensionManifestReader.FileName), Encoding.Latin1.GetBytes(ExtensionFolder.Describe("test.Ansi", "Ansi").Replace("Someone", "M\u00fcller")));
+
+        IReadOnlyList<FoundExtension> found = Find(folder.Path);
+
+        CollectionAssert.AreEqual(new[] { "Ansi", "Good" }, found.Select(static one => one.Name).ToArray());
+        StringAssert.Contains(found[0].Problem, "extension.json is damaged");
+        Assert.IsNull(found[1].Problem);
+    }
+
+    [TestMethod]
+    [DataRow("\"shares\": \"M\u00fcller.dll\"")]
+    [DataRow("\"uses\": [{ \"id\": \"M\u00fcller.Exporter\", \"version\": \"1.2\" }]")]
+    [DataRow("\"uses\": [{ \"id\": \"test.Exporter\", \"version\": \"1.\u00fc\" }]")]
+    public void ALinkThatIsNoUtf8_IsNamedAsTheReason(string link)
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.Add("Ansi", ExtensionFolder.OneCommand);
+        string file = Path.Combine(extension, ExtensionManifestReader.FileName);
+
+        ExtensionFolder.AddToDescription(extension, link);
+        File.WriteAllBytes(file, Encoding.Latin1.GetBytes(File.ReadAllText(file)));
+
+        StringAssert.Contains(Find(folder.Path).Single().Problem, "extension.json is damaged");
+    }
+
+    [TestMethod]
+    public void ADescriptionWithAByteOrderMark_IsRead()
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.Add("Marked", ExtensionFolder.OneCommand);
+        string file = Path.Combine(extension, ExtensionManifestReader.FileName);
+
+        ExtensionFolder.AddToDescription(extension, "\"shares\": \"Marked.dll\", \"uses\": [{ \"id\": \"test.Exporter\", \"version\": \"1.2\" }]");
+        File.WriteAllText(file, File.ReadAllText(file), Encoding.UTF8);
+
+        FoundExtension found = Find(folder.Path).Single();
+
+        Assert.IsNull(found.Problem);
+        Assert.AreEqual(("Marked.dll", "test.Exporter"), (found.Manifest!.SharedFile, found.Manifest.Uses.Single().Id));
     }
 
     [TestMethod]

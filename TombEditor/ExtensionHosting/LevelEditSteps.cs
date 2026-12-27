@@ -23,8 +23,9 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
     /// <param name="plan">The changes.</param>
+    /// <param name="owner">What the edit is a part of, whose edits are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when the level changed.</returns>
-    public bool Run(string title, LevelEditPlan plan)
+    public bool Run(string title, LevelEditPlan plan, object? owner = null)
         => history.RunWhole(title, () =>
         {
             HashSet<Room> unlit = [];
@@ -38,7 +39,7 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
 
             if (unlit.Count > 0)
                 lighting.UpdateRooms(unlit);
-        });
+        }, owner);
 
     private void Delete(List<PositionBasedObjectInstance> objects, HashSet<Room> unlit)
     {
@@ -63,7 +64,16 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             Room room = change.Instance.Room;
             EditorUndoRedoInstance[] before = [history.CreateObjectTransformed(change.Instance), new ChangeObjectPropertyUndoInstance(history, change.Instance)];
 
-            Write(change);
+            try
+            {
+                Write(change);
+            }
+            catch
+            {
+                // The objects before this one have no step yet, and without one nothing takes them back.
+                history.Push(new EditorUndoRedoBatch(history, [.. steps, .. before]));
+                throw;
+            }
 
             EditorUndoRedoInstance[] real = [.. before.Where(static step => step.HasChanged())];
 
@@ -98,6 +108,10 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             instance.Position = position - instance.Room.WorldPos;
 
         ObjectValues.Write(change.Values, instance);
+
+        // The place of a selected group is that of its root.
+        if (history.Selection.Object is ObjectGroup group && group.RootObject == instance)
+            group.SetRoom(instance.Room).SetOrigin(instance.Position);
     }
 
     private void Rename(List<ObjectChangePlan> changes)

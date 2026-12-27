@@ -42,8 +42,10 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="bridge">The bridge that holds the history of the entry.</param>
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps)
+    /// <param name="owner">What the entry is a part of, or <see langword="null"/>.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, object? owner = null)
     {
+        Owner = owner;
         _bridge = bridge;
         Description = description;
         _steps = steps;
@@ -54,6 +56,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;
+
+    /// <summary>Gets what the entry is a part of, whose next change may still join it (<see cref="LegacyUndoBridge.RunWhole"/>), or <see langword="null"/>. An entry that was played has none.</summary>
+    public object? Owner { get; private set; }
 
     /// <summary>
     /// Gets the instances of the step that plays first on an undo (the newest one), or <see langword="null"/> when the entry holds none.
@@ -75,6 +80,11 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// </summary>
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
+
+    /// <summary>Adds the steps of a change that continues the one of the entry.</summary>
+    /// <param name="steps">The steps, oldest first.</param>
+    public void Extend(List<List<UndoRedoInstance>> steps)
+        => _steps.AddRange(steps);
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -152,6 +162,7 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         List<List<UndoRedoInstance>> produced = [];
         bool lostCounter = false;
 
+        Owner = null;
         _bridge.BeginPlayback();
 
         try

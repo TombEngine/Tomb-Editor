@@ -21,7 +21,7 @@ namespace TombEditor;
 /// <remarks>
 /// <para>
 /// <b>What a step is.</b> Every <c>Push</c> of the legacy manager arrives here as a list of undo instances. Outside a command run it becomes an entry of its own (a gesture, a dialog, a panel
-/// push exactly as before). Inside a run (<see cref="BeginRun"/>, which the command host calls for every command) every push of the run joins one entry, so a command is one step
+/// push exactly as before). Inside a run (<see cref="BeginRun"/>, which the command host calls for every command of the editor) every push of the run joins one entry, so a command is one step
 /// whatever number of pushes it makes. The run collects the pushes of its thread between its start and its end, and does not depend on the ambient group of the Toolkit: a push from the
 /// OK handler of a modal dialog that the command opened runs in a nested dispatcher frame, whose async context is not the one of the command.
 /// </para>
@@ -178,8 +178,12 @@ public sealed class LegacyUndoBridge
     /// </summary>
     /// <param name="title">The title of the step. A step that joins an open run has the title of that run.</param>
     /// <param name="change">The change, on the thread of the caller. No step may be playing.</param>
+    /// <param name="owner">
+    /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
+    /// nothing else came after it: no other step, no undo or redo, and no save.
+    /// </param>
     /// <returns><see langword="true"/> when the change pushed a step.</returns>
-    internal bool RunWhole(string title, Action change)
+    internal bool RunWhole(string title, Action change, object? owner = null)
     {
         LegacyRun? outer = _run;
         var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
@@ -201,8 +205,8 @@ public sealed class LegacyUndoBridge
 
         if (outer?.ThreadId == run.ThreadId)
             outer.Steps.AddRange(run.Steps);
-        else
-            RecordRun(run);
+        else if (owner is null || !TryJoinNewest(run.Steps, owner))
+            RecordRun(run, owner);
 
         return run.Steps.Count > 0;
     }
@@ -412,14 +416,38 @@ public sealed class LegacyUndoBridge
         RecordRun(run);
     }
 
-    private void RecordRun(LegacyRun run)
+    // The history refuses when something waits to be redone. It does not know the saves of the editor: a change that joined a saved step would be missing in the notes since the save.
+    private bool TryJoinNewest(List<List<UndoRedoInstance>> steps, object owner)
+    {
+        if (steps.Count == 0 || _undoEntries is not [.., var newest] || newest.Owner != owner || _log.EndsWithSave)
+            return false;
+
+        BeginQuiet();
+
+        try
+        {
+            if (!History.TryAmendNewest(newest))
+                return false;
+
+            newest.Extend(steps);
+            _changedWhileQuiet = true;
+
+            return true;
+        }
+        finally
+        {
+            EndQuiet();
+        }
+    }
+
+    private void RecordRun(LegacyRun run, object? owner = null)
     {
         if (run.Steps.Count == 0)
             return;
 
         string title = run.Title.TrimEnd('.', '\u2026').Trim();
 
-        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps));
+        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps, owner));
     }
 
     // One action that throws does not keep the others from running, but what it was to restore is lost: the older steps of the history may not fit the level any more.

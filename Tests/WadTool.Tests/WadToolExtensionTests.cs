@@ -2,11 +2,14 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -31,6 +34,7 @@ using WadTool.Features.Dialogs.Options;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Settings;
+using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
@@ -54,6 +58,8 @@ public class WadToolExtensionTests
                     MenuPath = ["Greetings"]
                 });
                 registration.Add(new ExtensionCommand("Save", "Save too", _ => Task.CompletedTask) { DefaultKey = "Ctrl+S" });
+                registration.Add(new ExtensionCommand("Letter", "Letter", _ => Task.CompletedTask) { DefaultKey = "Shift+K" });
+                registration.Add(new ExtensionCommand("Function", "Function", _ => Task.CompletedTask) { DefaultKey = "Shift+F11" });
             }
         }
         """;
@@ -73,15 +79,20 @@ public class WadToolExtensionTests
             MenuItem[] items = [.. menu.Items.Cast<MenuItem>()];
 
             Assert.AreEqual(Visibility.Visible, menu.Visibility);
-            Assert.AreEqual("Greetings, Save too", string.Join(", ", items.Select(static item => item.Header)));
+            Assert.AreEqual("Greetings, Save too, Letter, Function", string.Join(", ", items.Select(static item => item.Header)));
 
             ((MenuItem)items[0].Items[0]!).Command.Execute(null);
             Assert.AreEqual("Warning: Both: Hello from WadTool", string.Join("\n", shown));
 
             WorkbenchKeyBinding[] keys = [.. host.Provider.GetServices<IKeyBindingContributor>().SelectMany(static contributor => contributor.CreateKeyBindings(Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile.Windows))];
 
-            Assert.AreEqual(1, keys.Single(static key => key.CommandId == "extension.test.Both.Run").DefaultBindings.Count);
-            Assert.AreEqual(0, keys.Single(static key => key.CommandId == "extension.test.Both.Save").DefaultBindings.Count, "WadTool saves with that key.");
+            Assert.AreEqual(1, Count("Run"));
+            Assert.AreEqual(0, Count("Save"), "WadTool saves with that key.");
+            Assert.AreEqual(0, Count("Letter"), "The user types it into the search box.");
+            Assert.AreEqual(1, Count("Function"));
+
+            int Count(string command)
+                => keys.Single(key => key.CommandId == "extension.test.Both." + command).DefaultBindings.Count;
         });
 
     [TestMethod]
@@ -267,6 +278,73 @@ public class WadToolExtensionTests
 
             Assert.AreEqual(0, host.Wads.Destination.Moveables.Count + host.Wads.Destination.Statics.Count + host.Wads.Destination.SpriteSequences.Count);
             Assert.AreEqual("Clear the wad", string.Join(", ", host.History.UndoDescriptions));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void ACommandThatWorksWithAnotherExtension_LeavesStepsWithTheTitlesOfTheCommands()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string program = typeof(IOpenWads).Assembly.Location;
+            string library = Path.Combine(folder.Path, "Sorter.Shared.dll");
+
+            ExtensionFolder.Compile(library, "public interface ISorter { void Sort(); }");
+
+            string sorter = folder.AddForBothEditors("Sorter", SuiteUserData.WadTool, """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits) : IExtension, ISorter
+                {
+                    public void Sort() => edits.Run("Sort", edit => edit.Move(new WadSlot(WadObjectKind.Static, 5), new WadSlot(WadObjectKind.Static, 40)));
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Share<ISorter>(this);
+                        registration.Add(new ExtensionCommand("Clean", "Clean the wad...", _ => { edits.Run("Clean", edit => edit.Delete(new WadSlot(WadObjectKind.Static, 6))); return Task.CompletedTask; }));
+                    }
+                }
+                """, program, library);
+            string user = folder.AddForBothEditors("User", SuiteUserData.WadTool, """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits, ISorter sorter, IProgramCommands commands) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Prepare", "Prepare the wad", async _ =>
+                        {
+                            edits.Run("Light", edit => edit.SetLighting(new WadSlot(WadObjectKind.Static, 5), WadLighting.Dynamic));
+                            sorter.Sort();
+                            await commands.RunAsync("extension.test.Sorter.Clean");
+                            edits.Run("Move", edit => edit.Move(new WadSlot(WadObjectKind.Static, 40), new WadSlot(WadObjectKind.Static, 41)));
+                        }));
+                }
+                """, program, library);
+
+            File.Copy(library, Path.Combine(folder.Path, "Sorter", Path.GetFileName(library)));
+            ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Sorter"), "\"shares\": \"Sorter.Shared.dll\"");
+            ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "User"), $"\"uses\": [{{ \"id\": \"{sorter}\", \"version\": \"1.2\" }}]");
+
+            using WadToolTestHost host = Create(folder, sorter, user);
+
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            string before = WadTextDump.Dump(host.Wads.Destination);
+            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.User.Prepare"));
+
+            while (!run.IsCompleted)
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Exception?.ToString());
+            Assert.IsTrue(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(41)));
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(6)));
+            Assert.AreEqual("Prepare the wad, Clean the wad, Prepare the wad", string.Join(", ", host.History.UndoDescriptions));
+
+            for (int i = 0; i < 3; i++)
+                Assert.AreEqual(UndoOutcome.Applied, host.History.UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);
+
+            Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination));
         });
 
     [TestMethod]

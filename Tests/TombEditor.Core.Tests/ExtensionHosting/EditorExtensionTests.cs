@@ -156,6 +156,153 @@ public sealed class EditorExtensionTests
         { }
     }
 
+    [TestMethod]
+    [Timeout(60000)]
+    public async Task TheUserCanEndABuild_WhoseStepKeepsItsThread_AndTheStepIsCutOff()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        var log = new Log();
+        var ended = new TaskCompletionSource();
+        using var cancellation = new CancellationTokenSource();
+        using var goOn = new ManualResetEventSlim();
+
+        builds.For("Busy").AddStep(run =>
+        {
+            goOn.Wait();
+            run.Report("Late.");
+            run.Stop("Too late.");
+            ended.SetResult();
+
+            return Task.CompletedTask;
+        });
+
+        cancellation.CancelAfter(20);
+        Task build = Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, log, cancellation.Token));
+
+        try
+        {
+            Assert.AreSame(build, await Task.WhenAny(build, Task.Delay(10000)), "The build waits for the step after the user ended it.");
+            await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => build);
+        }
+        finally
+        {
+            goOn.Set();
+        }
+
+        await ended.Task;
+        Assert.AreEqual(0, log.Lines.Count);
+    }
+
+    [TestMethod]
+    public async Task AnExtensionThatFailedToStart_TakesNoPartInABuild()
+    {
+        using var folder = new ExtensionFolder();
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        var notifications = new RecordedNotifications();
+
+        folder.Add("Half", """
+            using TombEditor.Extensions;
+
+            public sealed class Entry(ILevelBuilds builds, IExtensionMessages messages) : IExtension
+            {
+                public void Register(IExtensionRegistration registration)
+                {
+                    builds.AddStep(run => { run.Stop("My settings were not read."); return Task.CompletedTask; });
+                    builds.Finished += _ => messages.Show("Finished");
+                    throw new InvalidOperationException("No luck.");
+                }
+            }
+            """, null, typeof(ILevelBuilds).Assembly.Location);
+
+        using ServiceProvider program = new ServiceCollection()
+            .AddSingleton(new ExtensionEnvironment(ExtensionFolder.Program, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(ILevelBuilds).Assembly })
+            .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(notifications))
+            .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
+            .AddSingleton<LevelBuilds>()
+            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddExtensionHosting()
+            .BuildServiceProvider();
+        ExtensionHost host = program.GetRequiredService<ExtensionHost>();
+        LevelBuilds builds = program.GetRequiredService<LevelBuilds>();
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, ["test.Half"]);
+        host.Find();
+        await host.StartAsync();
+        Assert.AreEqual("No luck.", host.Failures.Single().Reason);
+
+        builds.RunSteps("Level.ten", isPreview: false, new Log(), CancellationToken.None);
+        builds.AnnounceFinished(new BuiltLevel("Level.ten", IsPreview: false));
+        Assert.AreEqual(0, notifications.All.Count);
+    }
+
+    // The giver passes the checks of its users on to the build, and one user fails after it gave its check. A giver that fails itself gives its object to nobody.
+    [TestMethod]
+    [DataRow("", "Checks: Checked.", "", DisplayName = "The giver runs")]
+    [DataRow("throw new InvalidOperationException(\"No luck.\");", "", "Failed", DisplayName = "The giver fails")]
+    public async Task OnlyExtensionsThatRun_TakePartInABuild_AlsoThroughAnotherOne(string end, string log, string problem)
+    {
+        using var folder = new ExtensionFolder();
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        string editor = typeof(ILevelBuilds).Assembly.Location;
+        string library = Path.Combine(folder.Path, "Checks.Shared.dll");
+
+        ExtensionFolder.Compile(library, "public interface IChecks { void Add(System.Func<TombEditor.Extensions.LevelBuildRun, System.Threading.Tasks.Task> check); }", editor);
+
+        string giver = folder.Add("Checks", $$"""
+            using TombEditor.Extensions;
+
+            public sealed class Entry(ILevelBuilds builds) : IExtension, IChecks
+            {
+                public void Add(Func<LevelBuildRun, Task> check) => builds.AddStep(check);
+
+                public void Register(IExtensionRegistration registration)
+                {
+                    registration.Share<IChecks>(this);
+                    {{end}}
+                }
+            }
+            """, null, editor, library);
+
+        File.Copy(library, Path.Combine(giver, "Checks.Shared.dll"));
+        ExtensionFolder.AddToDescription(giver, "\"shares\": \"Checks.Shared.dll\"");
+
+        foreach ((string name, string register) in new[] { ("Good", ""), ("Half", "throw new InvalidOperationException(\"No luck.\");") })
+        {
+            string user = folder.Add(name, $$"""
+                public sealed class Entry(IChecks checks) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        checks.Add(run => { run.Report("Checked."); return Task.CompletedTask; });
+                        {{register}}
+                    }
+                }
+                """, null, editor, library);
+
+            ExtensionFolder.AddToDescription(user, "\"uses\": [{ \"id\": \"test.Checks\", \"version\": \"1.2\" }]");
+        }
+
+        using ServiceProvider program = new ServiceCollection()
+            .AddSingleton(new ExtensionEnvironment(ExtensionFolder.Program, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(ILevelBuilds).Assembly })
+            .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(new RecordedNotifications()))
+            .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
+            .AddSingleton<LevelBuilds>()
+            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddExtensionHosting()
+            .BuildServiceProvider();
+        ExtensionHost host = program.GetRequiredService<ExtensionHost>();
+        var lines = new Log();
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, ["test.Checks", "test.Good", "test.Half"]);
+        host.Find();
+        await host.StartAsync();
+        program.GetRequiredService<LevelBuilds>().RunSteps("Level.ten", isPreview: false, lines, CancellationToken.None);
+
+        Assert.AreEqual("No luck.", host.Failures.Single().Reason);
+        Assert.AreEqual(log, string.Join("\n", lines.Lines));
+        Assert.AreEqual(problem, string.Join(", ", host.Links.FindProblems(host.Found.Single(static extension => extension.Name == "Good")).Select(static found => found.Kind)));
+    }
+
     private sealed class Log : IProgressReporter
     {
         public List<string> Lines { get; } = [];

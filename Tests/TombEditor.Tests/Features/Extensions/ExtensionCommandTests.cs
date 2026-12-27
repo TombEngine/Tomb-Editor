@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.QuickPick;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -180,6 +181,24 @@ public sealed class ExtensionCommandTests
             Assert.IsNull(icons.Find("extension.Test.A.One"));
             Assert.IsNull(icons.Find("extension.Test.A.Two"));
             Assert.IsNull(icons.Find("extension.Test.A.Three"));
+        });
+
+    [TestMethod]
+    [DataRow(0, 0)]
+    [DataRow(12, 40)]
+    [DataRow(20, 0)]
+    [DataRow(45, 20)]
+    public void ADamagedPicture_IsNoIcon(int intactBytes, int wrongBytes)
+        => StaUiThread.Run(() =>
+        {
+            byte[] picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+            string file = Path.Combine(Directory.CreateTempSubdirectory("icon").FullName, "icon.png");
+
+            File.WriteAllBytes(file, [.. picture.Take(intactBytes), .. Enumerable.Repeat((byte)0xAA, wrongBytes)]);
+
+            var icons = new ExtensionIcons(new ExtensionCommands([Extension("A", Command("One") with { Icon = file })]));
+
+            Assert.IsNull(icons.Find("extension.Test.A.One"));
         });
 
     [TestMethod]

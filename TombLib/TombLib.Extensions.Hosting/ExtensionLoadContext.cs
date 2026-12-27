@@ -39,6 +39,9 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         Resolving += (_, library) => LoadFromFolder(Path.GetDirectoryName(assemblyFile) ?? string.Empty, library);
     }
 
+    /// <summary>Gets or sets a value indicating whether the extension has started. What it registered before counts from then on.</summary>
+    public bool IsRunning { get; set; }
+
     /// <inheritdoc />
     protected override Assembly? Load(AssemblyName assemblyName)
     {

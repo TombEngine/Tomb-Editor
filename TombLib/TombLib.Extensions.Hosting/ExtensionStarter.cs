@@ -35,6 +35,7 @@ public sealed class ExtensionStarter(ExtensionEnvironment environment, Extension
         var registration = new ExtensionRegistration(sharedLibrary);
 
         ExtensionEntry.Create(assembly, services.Create(extension.Folder, manifest, shares)).Register(registration);
+        context.IsRunning = true;
 
         return new(manifest, extension.Folder, registration.Commands, registration.Options) { Share = registration.Shared };
     }
