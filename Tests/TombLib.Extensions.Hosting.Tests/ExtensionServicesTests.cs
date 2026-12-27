@@ -110,6 +110,16 @@ public sealed class ExtensionServicesTests
     }
 
     [TestMethod]
+    public void TextsWithAByteOrderMark_AreRead()
+    {
+        using var rig = new Rig();
+
+        rig.AddTexts("en", "\uFEFF{ \"hello\": \"Hello\" }");
+
+        Assert.AreEqual("Hello", rig.Get<IExtensionTexts>()["hello"]);
+    }
+
+    [TestMethod]
     public void AMessageNamesTheExtension()
     {
         using var rig = new Rig();

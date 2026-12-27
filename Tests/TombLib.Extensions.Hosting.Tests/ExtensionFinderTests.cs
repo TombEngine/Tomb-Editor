@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using TestSupport;
 
 namespace TombLib.Extensions.Hosting.Tests;
@@ -35,6 +36,31 @@ public sealed class ExtensionFinderTests
         File.WriteAllText(Path.Combine(extension, "Damaged.dll"), content);
 
         StringAssert.Contains(Find(folder.Path).Single().Problem, reason);
+    }
+
+    [TestMethod]
+    public void ADescriptionThatIsNoUtf8_IsNamedAsTheReason_AndTheOthersAreFound()
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.AddDescription("Ansi", "");
+        folder.Add("Good", ExtensionFolder.OneCommand);
+        File.WriteAllBytes(Path.Combine(extension, ExtensionManifestReader.FileName), Encoding.Latin1.GetBytes(ExtensionFolder.Describe("test.Ansi", "Ansi").Replace("Someone", "M\u00fcller")));
+
+        IReadOnlyList<FoundExtension> found = Find(folder.Path);
+
+        CollectionAssert.AreEqual(new[] { "Ansi", "Good" }, found.Select(static one => one.Name).ToArray());
+        StringAssert.Contains(found[0].Problem, "extension.json is damaged");
+        Assert.IsNull(found[1].Problem);
+    }
+
+    [TestMethod]
+    public void ADescriptionWithAByteOrderMark_IsRead()
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.Add("Marked", ExtensionFolder.OneCommand);
+        File.WriteAllText(Path.Combine(extension, ExtensionManifestReader.FileName), ExtensionFolder.Describe("test.Marked", "Marked"), Encoding.UTF8);
+
+        Assert.IsNull(Find(folder.Path).Single().Problem);
     }
 
     [TestMethod]

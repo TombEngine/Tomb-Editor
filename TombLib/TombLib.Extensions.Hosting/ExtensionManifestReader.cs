@@ -29,12 +29,15 @@ public static class ExtensionManifestReader
     {
         try
         {
-            using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(file), s_options);
+            // From a stream, which may begin with the mark that some editors put before UTF-8.
+            using FileStream stream = File.OpenRead(file);
+            using JsonDocument document = JsonDocument.Parse(stream, s_options);
 
             return Read(document.RootElement, programId);
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
+            // A text in another encoding than UTF-8 is an invalid operation, and it is found when the text is read.
             throw new InvalidDataException($"{FileName} is damaged: {exception.Message}", exception);
         }
     }
