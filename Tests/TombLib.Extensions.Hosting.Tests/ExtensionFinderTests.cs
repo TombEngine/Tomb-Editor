@@ -73,6 +73,15 @@ public sealed class ExtensionFinderTests
     [DataRow("""{ "id": "a..b", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "The id \"a..b\"")]
     [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "../A.dll" } }""", "is the name of a file")]
     [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "A.dll is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "shares": "Shared/A.dll" }""", "\"shares\" in extension.json is the name of a file")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "new", "programs": { "TestProgram": "A.dll" }, "shares": "A.Shared.dll" }""", "it is \"new\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": "b" }""", "\"uses\" in extension.json is no list")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": ["b"] }""", "\"uses\" in extension.json is no list")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "version": "1.2" }] }""", "\"id\" is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b" }] }""", "\"version\" is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2.3" }] }""", "The \"version\" of \"b\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2", "optional": "yes" }] }""", "\"optional\" of \"b\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2" }, { "id": "B", "version": "1.3" }] }""", "names an extension twice")]
     public void AnExtensionThatCannotBeStarted_IsListedWithTheReason(string description, string reason)
     {
         using var folder = new ExtensionFolder();
@@ -81,6 +90,19 @@ public sealed class ExtensionFinderTests
         FoundExtension found = Find(folder.Path).Single();
 
         StringAssert.Contains(found.Problem, reason);
+    }
+
+    [TestMethod]
+    public void TheDescriptionSaysWhatIsSharedAndUsed()
+    {
+        using var folder = new ExtensionFolder();
+        string extension = folder.Add("First", ExtensionFolder.OneCommand);
+        ExtensionFolder.AddToDescription(extension, "\"shares\": \"First.Shared.dll\", \"uses\": [{ \"id\": \"a.b\", \"version\": \"1.2\" }, { \"id\": \"c\", \"version\": \"3.0\", \"optional\": true }]");
+
+        FoundExtension found = Find(folder.Path).Single();
+
+        StringAssert.Contains(found.Problem, "First.Shared.dll is missing");
+        CollectionAssert.AreEqual(new ExtensionUse[] { new("a.b", new Version(1, 2), IsOptional: false), new("c", new Version(3, 0), IsOptional: true) }, found.Manifest!.Uses.ToArray());
     }
 
     [TestMethod]

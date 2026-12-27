@@ -23,4 +23,33 @@ public interface IExtensionRegistration
     /// before, or the section has no title.
     /// </exception>
     void Add(ExtensionOption option);
+
+    /// <summary>
+    /// Offers an object to the extensions that use this one. The interface is in a small DLL of its own, which <c>"shares"</c> names in the description file. The extensions that name this one
+    /// under <c>"uses"</c> start after it and get the object by their constructor.
+    /// </summary>
+    /// <typeparam name="T">The interface, which the constructor of a user names.</typeparam>
+    /// <param name="service">The object. Its code runs in this extension, whoever calls it.</param>
+    /// <exception cref="ArgumentException">The type is no interface of the shared DLL, or the extension shares an object for it already.</exception>
+    /// <example>
+    /// An exporter to which others add formats:
+    /// <code>
+    /// // Someone.Exporter.Shared.dll
+    /// public interface IExportFormats
+    /// {
+    ///     void Add(string title, Func&lt;string, Task&gt; write);
+    /// }
+    ///
+    /// // The exporter: "version": "1.2", "shares": "Someone.Exporter.Shared.dll"
+    /// registration.Share&lt;IExportFormats&gt;(_formats);
+    ///
+    /// // A user: "uses": [ { "id": "Someone.Exporter", "version": "1.2", "optional": true } ]
+    /// public sealed class Entry(IExportFormats? formats) : IExtension
+    /// {
+    ///     public void Register(IExtensionRegistration registration) =&gt; formats?.Add("Plain text", WriteAsync);
+    /// }
+    /// </code>
+    /// </example>
+    void Share<T>(T service)
+        where T : class;
 }

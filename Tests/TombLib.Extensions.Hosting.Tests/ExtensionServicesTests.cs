@@ -163,7 +163,7 @@ public sealed class ExtensionServicesTests
         {
             Program = new(language);
             Folder = Path.Combine(Program.Extensions.Path, "One");
-            Services = Program.Get<ExtensionServicesFactory>().Create(Folder, new("Test.One", "One", "1.0", "Someone", string.Empty, "One.dll"));
+            Services = Program.Get<ExtensionServicesFactory>().Create(Folder, new("Test.One", "One", "1.0", "Someone", string.Empty, "One.dll"), []);
         }
 
         public ExtensionRig Program { get; }

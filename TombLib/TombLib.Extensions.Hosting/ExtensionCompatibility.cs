@@ -55,12 +55,26 @@ internal static class ExtensionCompatibility
         Version version = own.Version!;
         string versions = $"({own.Name} {builtWith.ToString(2)}, and this {program} has {version.ToString(2)})";
 
-        if (builtWith.Major < version.Major)
-            return $"It is made for older versions of {program} {versions}. Ask its author for a new version.";
+        return Compare(builtWith, version) switch
+        {
+            VersionFit.TooNew => $"It is made for older versions of {program} {versions}. Ask its author for a new version.",
+            VersionFit.TooOld => $"It needs a newer {program} {versions}.",
+            _ => null
+        };
+    }
 
-        return builtWith.Major > version.Major || builtWith.Minor > version.Minor
-            ? $"It needs a newer {program} {versions}."
-            : null;
+    /// <summary>
+    /// Compares two versions by the rule for what is shared: the same major version fits, from the minor version on that is asked for.
+    /// </summary>
+    /// <param name="wanted">The version that is asked for.</param>
+    /// <param name="own">The version that is there.</param>
+    /// <returns>Whether the version that is there fits.</returns>
+    public static VersionFit Compare(Version wanted, Version own)
+    {
+        if (own.Major > wanted.Major)
+            return VersionFit.TooNew;
+
+        return own.Major < wanted.Major || own.Minor < wanted.Minor ? VersionFit.TooOld : VersionFit.Fits;
     }
 
     private static IReadOnlyDictionary<string, Version> ReadReferences(string assemblyFile)
@@ -78,4 +92,19 @@ internal static class ExtensionCompatibility
 
         return references;
     }
+}
+
+/// <summary>
+/// How a version that is there fits one that is asked for.
+/// </summary>
+internal enum VersionFit
+{
+    /// <summary>It fits.</summary>
+    Fits,
+
+    /// <summary>It lacks what later versions added.</summary>
+    TooOld,
+
+    /// <summary>It has a higher major version, which works in another way.</summary>
+    TooNew
 }

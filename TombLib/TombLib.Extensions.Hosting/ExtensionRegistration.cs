@@ -1,22 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 namespace TombLib.Extensions.Hosting;
 
 /// <summary>
 /// Collects what an extension adds while it starts.
 /// </summary>
-internal sealed class ExtensionRegistration : IExtensionRegistration
+/// <param name="sharedLibrary">The library with the types that the extension shares with others, or <see langword="null"/> when its description file names none.</param>
+internal sealed class ExtensionRegistration(Assembly? sharedLibrary) : IExtensionRegistration
 {
     private readonly List<ExtensionCommand> _commands = [];
     private readonly List<ExtensionOption> _options = [];
+    private readonly Dictionary<Type, object> _sharedServices = [];
 
     /// <summary>Gets the commands in the order in which they were added.</summary>
     public IReadOnlyList<ExtensionCommand> Commands => _commands;
 
     /// <summary>Gets the options in the order in which they were added.</summary>
     public IReadOnlyList<ExtensionOption> Options => _options;
+
+    /// <summary>Gets what the extension shares with others, or <see langword="null"/> when it shares nothing.</summary>
+    public ExtensionShare? Shared => sharedLibrary is null ? null : new(sharedLibrary, _sharedServices);
 
     /// <inheritdoc />
     public void Add(ExtensionCommand command)
@@ -37,6 +43,18 @@ internal sealed class ExtensionRegistration : IExtensionRegistration
     {
         CheckOption("option", option, _options);
         _options.Add(option);
+    }
+
+    /// <inheritdoc />
+    public void Share<T>(T service)
+        where T : class
+    {
+        // Each extension shares types of its own library alone, so no two of them can offer the same one to a user of both.
+        if (!typeof(T).IsInterface || typeof(T).Assembly != sharedLibrary)
+            throw new ArgumentException($"The extension cannot share {typeof(T).Name}, which is no interface of the DLL that \"shares\" names in {ExtensionManifestReader.FileName}.");
+
+        if (!_sharedServices.TryAdd(typeof(T), service))
+            throw new ArgumentException($"The extension shares {typeof(T).Name} twice.");
     }
 
     private static void CheckOption(string kind, ExtensionOption option, IReadOnlyCollection<ExtensionOption> others)

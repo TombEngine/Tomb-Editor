@@ -53,7 +53,7 @@ public static class ExtensionFinder
         try
         {
             return ExtensionManifestReader.Read(Path.Combine(folder, ExtensionManifestReader.FileName), environment.ProgramId) is { } manifest
-                ? new(folder, manifest, FindProblem(Path.Combine(folder, manifest.AssemblyFile), environment))
+                ? new(folder, manifest, FindProblem(folder, manifest, environment))
                 : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -62,6 +62,10 @@ public static class ExtensionFinder
         }
     }
 
-    private static string? FindProblem(string assemblyFile, ExtensionEnvironment environment)
-        => File.Exists(assemblyFile) ? ExtensionCompatibility.FindProblem(assemblyFile, environment) : $"The file {Path.GetFileName(assemblyFile)} is missing.";
+    private static string? FindProblem(string folder, ExtensionManifest manifest, ExtensionEnvironment environment)
+    {
+        string? missing = new[] { manifest.AssemblyFile, manifest.SharedFile }.OfType<string>().FirstOrDefault(file => !File.Exists(Path.Combine(folder, file)));
+
+        return missing is null ? ExtensionCompatibility.FindProblem(Path.Combine(folder, manifest.AssemblyFile), environment) : $"The file {missing} is missing.";
+    }
 }

@@ -30,6 +30,8 @@ public sealed class ExtensionHostTests
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) => throw new InvalidOperationException(\"No luck.\"); }", "No luck.")]
     [DataRow("public sealed class Entry : IExtension { public Entry() => throw new InvalidOperationException(\"No start.\"); public void Register(IExtensionRegistration registration) { } }", "No start.")]
     [DataRow("public sealed class Entry : IExtension { public Entry(IDisposable unknown) { } public void Register(IExtensionRegistration registration) { } }", "IDisposable")]
+    [DataRow("public sealed class Entry : IExtension { public Entry() { } public Entry(IProgram program) { } public void Register(IExtensionRegistration registration) { } }", "2 public constructors")]
+    [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) => registration.Share<IDisposable>(null); }", "cannot share IDisposable")]
     [DataRow("sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) { } }", "has 0 public classes")]
     [DataRow("public sealed class A : IExtension { public void Register(IExtensionRegistration registration) { } } public sealed class B : IExtension { public void Register(IExtensionRegistration registration) { } }", "has 2 public classes")]
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) { for (int i = 0; i < 2; i++) registration.Add(new ExtensionCommand(\"Run\", \"Run\", _ => Task.CompletedTask)); } }", "two commands with the name \"Run\"")]

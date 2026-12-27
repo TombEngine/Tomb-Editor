@@ -82,6 +82,14 @@ internal sealed class ExtensionFolder : IDisposable
         return id;
     }
 
+    /// <summary>Adds properties to the description file of an extension, such as <c>"shares"</c>. One that the file has already gets the new value.</summary>
+    public static void AddToDescription(string folder, string properties)
+    {
+        string file = System.IO.Path.Combine(folder, "extension.json");
+
+        File.WriteAllText(file, $"{File.ReadAllText(file).TrimEnd()[..^1]}, {properties} }}");
+    }
+
     /// <summary>Makes a description file.</summary>
     public static string Describe(string id, string name)
         => $$"""{ "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.", "programs": { "{{Program}}": "{{name}}.dll" } }""";
