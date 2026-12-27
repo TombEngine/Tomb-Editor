@@ -54,6 +54,8 @@ public class WadToolExtensionTests
                     MenuPath = ["Greetings"]
                 });
                 registration.Add(new ExtensionCommand("Save", "Save too", _ => Task.CompletedTask) { DefaultKey = "Ctrl+S" });
+                registration.Add(new ExtensionCommand("Letter", "Letter", _ => Task.CompletedTask) { DefaultKey = "Shift+K" });
+                registration.Add(new ExtensionCommand("Function", "Function", _ => Task.CompletedTask) { DefaultKey = "Shift+F11" });
             }
         }
         """;
@@ -73,15 +75,20 @@ public class WadToolExtensionTests
             MenuItem[] items = [.. menu.Items.Cast<MenuItem>()];
 
             Assert.AreEqual(Visibility.Visible, menu.Visibility);
-            Assert.AreEqual("Greetings, Save too", string.Join(", ", items.Select(static item => item.Header)));
+            Assert.AreEqual("Greetings, Save too, Letter, Function", string.Join(", ", items.Select(static item => item.Header)));
 
             ((MenuItem)items[0].Items[0]!).Command.Execute(null);
             Assert.AreEqual("Warning: Both: Hello from WadTool", string.Join("\n", shown));
 
             WorkbenchKeyBinding[] keys = [.. host.Provider.GetServices<IKeyBindingContributor>().SelectMany(static contributor => contributor.CreateKeyBindings(Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile.Windows))];
 
-            Assert.AreEqual(1, keys.Single(static key => key.CommandId == "extension.test.Both.Run").DefaultBindings.Count);
-            Assert.AreEqual(0, keys.Single(static key => key.CommandId == "extension.test.Both.Save").DefaultBindings.Count, "WadTool saves with that key.");
+            Assert.AreEqual(1, Count("Run"));
+            Assert.AreEqual(0, Count("Save"), "WadTool saves with that key.");
+            Assert.AreEqual(0, Count("Letter"), "The user types it into the search box.");
+            Assert.AreEqual(1, Count("Function"));
+
+            int Count(string command)
+                => keys.Single(key => key.CommandId == "extension.test.Both." + command).DefaultBindings.Count;
         });
 
     [TestMethod]
