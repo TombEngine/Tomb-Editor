@@ -1,6 +1,6 @@
 # The rework of `Room`, `Sector` and `RoomGeometry`
 
-The detailed design of the rework. Done so far: the steps that section 7 marks as done. The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
+The detailed design of the rework. All steps of section 7 are done. The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
 This document says what the three classes should look like, so that the features fit in without another rework. More about the features:
 [face-overlays.md](face-overlays.md) (decals), [detail-geometry.md](detail-geometry.md) (facts for sculpting), [freeform-geometry.md](freeform-geometry.md) (brushes),
 [seam-repair.md](seam-repair.md) and [diagonal-halves.md](diagonal-halves.md). Line numbers are those of December 2026.
@@ -44,7 +44,7 @@ shape follows it.
 | `GetFaceTextures()` hands out the dictionary itself, and about 15 files loop over it in their own way | Decals would have to be added to each loop |
 | The content of a sector is copied field by field in `Clone`, `ReplaceGeometry`, `Transform`, the clipboard, and the reader and writer of `.prj2` | One forgotten place loses data without a message |
 | `ReplaceGeometry` hands over the split objects themselves instead of copies | No fault is known, because every source is used once today. It is a trap for the next tool |
-| `Room` (2032 lines) also holds portal rules, slope checks, height tools, split and resize, and copying of level settings | Hard to find anything |
+| `Room` (2032 lines then) also holds portal rules, slope checks, height tools, split and resize, and copying of level settings | Hard to find anything |
 
 ## 4. The new shape
 
@@ -129,17 +129,19 @@ change that order.
 
 ### 4.4 The room
 
-`Room` keeps its data, its objects and small questions about itself. These leave, each to a class of its own:
+`Room` keeps its data, its objects and small questions about itself. These have left it, each for a class of its own. All of them are static functions without state, in TombLib.Data:
 
-| Leaves | About | To |
-|---|---|---|
-| Portal rules (`FixupNeighborPortals`, `CalculateRoomConnectionType`, ...) | 250 lines | `RoomConnections` |
-| Slope check (`IsIllegalSlope`) | 240 lines | `Analysis` |
-| Height tools and valid splits (`RaiseSector`, `ChangeSectorHeight`, ...) | 280 lines | `SectorEditing` |
-| `Resize`, `Split`, `Clone` | 210 lines | `RoomEditing` |
-| `CopyDependentLevelSettings` | 100 lines | next to the level settings |
+| What | Where |
+|---|---|
+| Where a floor or a ceiling is open to the room behind its portal | `PortalConnections`, which returns a `RoomConnectionInfo` with a `RoomConnectionType` |
+| The portals of the rooms around an edited room | `RoomEditing/NeighborPortals` |
+| The check for illegal slopes | `Analysis/IllegalSlopes` |
+| Height tools | `SectorEditing/SectorHeights` |
+| Which extra splits are saved, and which lie where no wall is drawn | `SectorEditing/ExtraSplits` |
+| Resize, split and copy of a room | `RoomEditing/RoomArea`, `RoomSplit` and `RoomCopy` |
+| The level settings that a room needs in another level | `DependentLevelSettings`, with `CopyDependentLevelSettingsArgs` |
 
-The callers move along. No empty forwarding methods stay behind.
+`Room` has no forwarding methods for them.
 
 ## 5. Do the features fit?
 
@@ -189,7 +191,7 @@ The plan calls them R0 to R6.
 | 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end (done: `RoomFaceBuilder` fills the `RoomFaces` of the room) | **features** | large |
 | 4 | The default texture as a step of its own (done: `DefaultTextures`, which `Room.Rebuild` calls after the faces are built) | **features** | small |
 | 5 | `SectorLooks` with the textures, one way to copy a sector (done: `Sector.Looks`; section 4.3 names the ways to copy) | **features** | medium |
-| 6 | Take the parts of section 4.4 out of `Room` | tidy | medium |
+| 6 | Take the parts of section 4.4 out of `Room` (done; section 4.4 names the classes) | tidy | medium |
 
 **Steps 0 to 5 are what decals need. Step 6 is hygiene** and better a pull request of its own: it moves many lines, helps no feature, and would hide the interesting part in a review.
 

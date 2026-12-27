@@ -124,7 +124,7 @@ Latent, no way for a user found: U/VertexNormalAverageHelper.cs:30-31 (index1 te
 - WT WadToolShell.ConvertToTombEngine has no guard of its own against a damaged reference wad: a run with a broken file settles it.
 - WT MainWindow.xaml.cs:113-114, notes of the source wad can be edited but nothing marks the wad as changed: try it.
 - Options window of Tomb Editor (108-112) reads all rows again when a setting changes from outside: is there a way to do so while it is open?
-- LD DependentLevelSettings.Copy and RoomArea.Resize. In the first, an animated set that uses two new textures may end the search before the sets of the second are copied: a test with two textures settles it.
+- LD DependentLevelSettings.Copy and RoomArea.Resize. In the first, an animated set that uses two new textures ends the search before the sets of the second are copied, so a set that shows only the second texture is lost.
 - NgXmlBuilder 615-630 would write "Target" lists as "Timer" on the next run: compare a run with the shipped file.
 - LuaApiBuilder/ApiXmlParser.cs:134-144: the step for the description is indeed never reached; whether today's API file has such a field was not looked up.
 
