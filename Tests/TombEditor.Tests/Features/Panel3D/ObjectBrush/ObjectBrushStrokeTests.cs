@@ -1,0 +1,189 @@
+using System.Numerics;
+using TestSupport;
+using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Features.Panel3D.ObjectBrush;
+
+/// <summary>Where the strokes of the object brush reach: the spacing of the objects, the selected sectors and the rooms next to the current one. The brush picks its places at random, so the tests ask for what holds for each of them.</summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class ObjectBrushStrokeTests
+{
+    private const float Sector = Level.SectorSizeUnit;
+
+    private static readonly WadStatic s_item = new(new WadStaticId(3));
+
+    // The east border of the hall is the first column of the annex behind its portal; the middle of that portal.
+    private static readonly Vector3 s_wallPortal = new(9.5f * Sector, 0.0f, 3.5f * Sector);
+
+    [TestMethod]
+    [DataRow(512.0f, 1024.0f, 0.0f, false, 1024.0f, DisplayName = "The item is longer than the radius")]
+    [DataRow(512.0f, 1024.0f, 0.0f, true, 512.0f, DisplayName = "The item is turned, so its width counts")]
+    [DataRow(1536.0f, 1024.0f, 0.0f, false, 1536.0f, DisplayName = "The radius is longer than the item")]
+    [DataRow(512.0f, 1024.0f, 90.0f, false, 1024.0f, DisplayName = "The stroke goes east")]
+    public void TheLineAndThePencilKeepTheLengthOfTheItemBetweenTheObjects(float radius, float length, float rotation, bool orthogonal, float spacing)
+    {
+        using Workspace workspace = Open(EditorToolType.Pencil, radius, density: 1.0f);
+        var mesh = new WadMesh { BoundingBox = new BoundingBox(new Vector3(-128.0f), new Vector3(128.0f)) };
+
+        workspace.Picks.ChooseItems([new WadStatic(s_item.Id) { Mesh = mesh, CollisionBox = new BoundingBox(new Vector3(-128.0f, 0.0f, length * -0.5f), new Vector3(128.0f, 256.0f, length * 0.5f)) }]);
+        Set(workspace, UiStateSettings.ObjectBrushRotation, rotation);
+        Set(workspace, UiStateSettings.ObjectBrushOrthogonal, orthogonal);
+        Set(workspace, UiStateSettings.ObjectBrushFitToGround, false);
+
+        Actions brush = workspace.Get<Actions>();
+        Room hall = workspace.Room;
+        Vector3 start = new(4.5f * Sector, 0.0f, 5.5f * Sector);
+        Vector3 forward = rotation == 0.0f ? Vector3.UnitZ : Vector3.UnitX;
+        List<PositionBasedObjectInstance> before = [.. hall.Objects];
+
+        Assert.AreEqual(spacing, brush.ComputeLineSpacing());
+
+        brush.BeginBrushStroke(hall, start);
+        brush.ContinueBrushStroke(hall, start + forward * (spacing - 8.0f), null, radius);
+        Assert.AreEqual(1, hall.Objects.Except(before).Count(), "The next object would be too near.");
+        brush.ContinueBrushStroke(hall, start + forward * spacing, null, radius);
+        brush.EndBrushStroke();
+
+        CollectionAssert.AreEqual(new[] { start, start + forward * spacing }, hall.Objects.Except(before).Select(static placed => placed.Position).ToArray());
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(0, hall.Objects.Except(before).Count(), "A stroke is one undo step.");
+    }
+
+    [TestMethod]
+    [DataRow(EditorToolType.Pencil)]
+    [DataRow(EditorToolType.Brush)]
+    public void AMoveShorterThanTheRadiusPlacesNothing(EditorToolType tool)
+    {
+        using Workspace workspace = Open(tool, radius: Sector, density: 4.0f);
+        Actions brush = workspace.Get<Actions>();
+        Vector3 start = new(4.5f * Sector, 0.0f, 5.5f * Sector);
+
+        brush.BeginBrushStroke(workspace.Room, start);
+
+        int placed = workspace.Room.Objects.Count;
+
+        Assert.IsFalse(brush.ContinueBrushStroke(workspace.Room, start + Vector3.UnitX * (Sector - 1.0f), start, Sector));
+        Assert.AreEqual(placed, workspace.Room.Objects.Count);
+        Assert.IsTrue(brush.ContinueBrushStroke(workspace.Room, start + Vector3.UnitX * Sector, start, Sector));
+        brush.EndBrushStroke();
+    }
+
+    [TestMethod]
+    public void TheBrushPlacesNoMoreThanTheDensityAsksFor_AndKeepsHalfACellBetweenTheObjects()
+    {
+        using Workspace workspace = Open(EditorToolType.Brush, radius: 2.0f * Sector, density: 2.0f);
+        Vector3 center = new(6.0f * Sector, 0.0f, 6.0f * Sector);
+        List<PositionBasedObjectInstance> before = [.. workspace.Room.Objects];
+
+        for (int press = 0; press < 5; press++)
+            Press(workspace, center);
+
+        List<PositionBasedObjectInstance> placed = [.. workspace.Room.Objects.Except(before)];
+
+        Assert.IsTrue(placed.Count > 0 && placed.Count <= Helpers.GetTargetObjectCount(2.0f * Sector, 2.0f, ObjectBrushShape.Circle), $"{placed.Count} objects.");
+        Assert.IsTrue(placed.TrueForAll(item => Vector3.Distance(item.Position, center) <= 2.0f * Sector));
+        AssertSpacing(placed, 2.0f);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheFillStaysInTheSelection_OrInTheInsideOfTheRoom_AndIsOneUndoStep(bool selects)
+    {
+        using Workspace workspace = Open(EditorToolType.Fill, radius: Sector, density: 4.0f);
+        SectorRegion region = selects ? SectorRegion.FromRectangles([new RectangleInt2(5, 5, 6, 6), new RectangleInt2(8, 7, 8, 8)]) : new RectangleInt2(1, 1, 8, 8);
+        List<PositionBasedObjectInstance> before = [.. workspace.Room.Objects];
+
+        if (selects)
+            workspace.Selection.SelectSectors(new SectorSelection { Region = region });
+
+        workspace.Get<Actions>().ExecuteFill(workspace.Room);
+
+        List<PositionBasedObjectInstance> placed = [.. workspace.Room.Objects.Except(before)];
+
+        Assert.IsTrue(placed.Count > region.Count, $"{placed.Count} objects in {region.Count} sectors.");
+        Assert.IsTrue(placed.TrueForAll(item => region.Contains(SectorOf(item))));
+        AssertSpacing(placed, 4.0f);
+
+        workspace.Undo.Undo();
+        CollectionAssert.AreEqual(before, workspace.Room.Objects.ToList());
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheBrushReachesTheNextRoomOnlyWithTheOption(bool adjacent)
+    {
+        using Workspace workspace = Open(EditorToolType.Pencil, radius: Sector, density: 1.0f, adjacent);
+        (Room hall, Room annex, Room upper) = (workspace.Level.Rooms[FixtureLevel.HallSlot]!, workspace.Level.Rooms[FixtureLevel.AnnexSlot]!, workspace.Level.Rooms[FixtureLevel.UpperSlot]!);
+        int inHall = hall.Objects.Count;
+        int inAnnex = annex.Objects.Count;
+
+        Press(workspace, s_wallPortal);
+        Assert.AreEqual(inAnnex + (adjacent ? 1 : 0), annex.Objects.Count, "Behind the wall portal.");
+
+        // The room above the hall has the portal in its floor, so what is placed there falls to the floor of the hall.
+        workspace.Selection.SelectRooms([upper]);
+        workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(2, 4, 2, 4) });
+
+        int inUpper = upper.Objects.Count;
+
+        Press(workspace, upper.WorldPos + new Vector3(2.5f * Sector, 0.0f, 4.5f * Sector));
+        Assert.AreEqual(inHall + (adjacent ? 1 : 0), hall.Objects.Count, "Below the floor portal.");
+        Assert.AreEqual(inUpper, upper.Objects.Count);
+    }
+
+    private static Workspace Open(EditorToolType tool, float radius, float density, bool adjacent = false)
+    {
+        CatalogSetup.EnsureLoaded();
+
+        var workspace = new Workspace(TestSettings.Create(), FixtureLevel.CreateLevel().Level);
+
+        workspace.Selection.SelectRooms([workspace.Level.Rooms[FixtureLevel.HallSlot]!]);
+        Set(workspace, UiStateSettings.ObjectBrushRadius, radius);
+        Set(workspace, UiStateSettings.ObjectBrushDensity, density);
+        Set(workspace, UiStateSettings.ObjectBrushRandomizeRotation, false);
+        Set(workspace, UiStateSettings.ObjectBrushPlaceInAdjacentRooms, adjacent);
+        workspace.Picks.ChooseItems([s_item]);
+        workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+        workspace.Modes.SelectTool(new EditorTool { Tool = tool });
+        workspace.Undo.ClearAll();
+
+        return workspace;
+    }
+
+    private static void Press(Workspace workspace, Vector3 position)
+    {
+        workspace.Get<Actions>().BeginBrushStroke(workspace.Room, position);
+        workspace.Get<Actions>().EndBrushStroke();
+    }
+
+    private static void AssertSpacing(List<PositionBasedObjectInstance> placed, float density)
+    {
+        float distance = Sector / MathF.Sqrt(density) * 0.5f;
+
+        for (int first = 0; first < placed.Count; first++)
+        {
+            for (int second = first + 1; second < placed.Count; second++)
+            {
+                Vector3 between = placed[first].Position - placed[second].Position;
+
+                Assert.IsTrue(new Vector2(between.X, between.Z).Length() >= distance - 0.1f, $"Two objects are {between.Length()} apart.");
+            }
+        }
+    }
+
+    private static VectorInt2 SectorOf(PositionBasedObjectInstance item)
+        => new((int)(item.Position.X / Sector), (int)(item.Position.Z / Sector));
+
+    private static void Set<T>(Workspace workspace, TombLib.Workbench.Settings.SettingDescriptor<T> setting, T value)
+        => workspace.Settings.SetAsync(setting, value).Wait();
+}
