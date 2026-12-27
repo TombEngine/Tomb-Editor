@@ -64,6 +64,19 @@ public class WadToolCommandTests
         ("edit.redo", CommandKind.Action, "EditRedo", true)
     ];
 
+    // Extensions run a command by its id, and the keys of the users are saved with it: an id that changes breaks both.
+    private const string PublishedIds = """
+        file.new file.openDestination file.openSource file.save file.saveAs file.clearRecent file.exit reference.load reference.unload
+        object.newMoveable object.newStatic object.newSpriteSequence object.edit object.editSkeleton object.editProperties object.exportModel
+        object.resizeModel object.changeSlot object.delete object.copyFromSource object.copyFromSourceToSlot lighting.toVertexColors
+        lighting.toNormals uv.toTiled uv.toUvMapped textures.consolidate tools.animatedTextures tools.meshEditor tools.itemProperties
+        tools.convertToTombEngine tools.options help.about edit.undo edit.redo
+        """;
+
+    [TestMethod]
+    public void TheIdsOfTheCommandsStayAsTheyArePublished()
+        => CollectionAssert.AreEqual(PublishedIds.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries), s_commands.Select(static command => command.Id).ToArray());
+
     [TestMethod]
     public void TheHostHasEveryCommandOnce()
     {
