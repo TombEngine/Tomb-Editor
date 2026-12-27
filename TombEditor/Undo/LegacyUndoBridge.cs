@@ -47,6 +47,10 @@ namespace TombEditor;
 /// not know yet, and an undo of the older step underneath them would lose the redo entry of the one that the run records next.
 /// </para>
 /// <para>
+/// <b>A held step.</b> Work that can still be given up as a whole keeps its changes in a step that the history does not know yet (<see cref="HeldUndoStep"/>). It is recorded when the work ends, or
+/// before the step of anything else that changes the level meanwhile, so the order of the steps stays the one of the changes. Undo and redo are refused while it holds something.
+/// </para>
+/// <para>
 /// <b>A failing undo.</b> An action that throws after the play changed something ends the history (the Toolkit records a barrier that empties both lists): the exception goes on and the user is told
 /// that the history ended. A failure while the first step of a play is prepared happens before any change; the play is refused and the history stays.
 /// </para>
@@ -64,6 +68,7 @@ public sealed class LegacyUndoBridge
     private readonly LevelHistoryLog _log;
 
     private LegacyRun? _run;
+    private HeldUndoStep? _held;
     private int _depth;
     private int _playing;
     private int _quiet;
@@ -180,13 +185,17 @@ public sealed class LegacyUndoBridge
     /// <param name="change">The change, on the thread of the caller. No step may be playing.</param>
     /// <param name="owner">
     /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
-    /// nothing else came after it: no other step, no undo or redo, and no save.
+    /// nothing else came after it: no other step, no undo or redo, and no save. The changes of a <see cref="HeldUndoStep"/> stay in that step, which has to be open.
     /// </param>
     /// <returns><see langword="true"/> when the change pushed a step.</returns>
     internal bool RunWhole(string title, Action change, object? owner = null)
     {
         LegacyRun? outer = _run;
-        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
+        var held = owner as HeldUndoStep;
+        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId, held);
+
+        if (held is { IsOpen: false })
+            throw new InvalidOperationException("The step takes no more changes.");
 
         _run = run;
 
@@ -203,12 +212,51 @@ public sealed class LegacyUndoBridge
 
         _run = outer;
 
-        if (outer?.ThreadId == run.ThreadId)
+        if (held is not null)
+            Hold(held, run.Steps);
+        else if (outer?.ThreadId == run.ThreadId)
             outer.Steps.AddRange(run.Steps);
         else if (owner is null || !TryJoinNewest(run.Steps, owner))
             RecordRun(run, owner);
 
         return run.Steps.Count > 0;
+    }
+
+    /// <summary>Gets a value indicating whether a command is between its start and its end.</summary>
+    internal bool IsRunOpen => _run is not null;
+
+    /// <summary>Ends a held step: what it holds becomes the newest step of the history. A step that has ended already stays as it is.</summary>
+    /// <param name="step">The step.</param>
+    internal void Release(HeldUndoStep step)
+    {
+        if (!step.IsOpen)
+            return;
+
+        step.IsOpen = false;
+
+        if (_held == step)
+            _held = null;
+
+        if (step.Steps.Count > 0)
+            Record(new LegacyStepEntry(this, step.Title, step.Steps));
+    }
+
+    /// <summary>Ends a held step and takes back what it holds, so the level and the history are as before it.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns><see langword="false"/> when the step has ended already, so its changes stay.</returns>
+    internal bool TakeBack(HeldUndoStep step)
+    {
+        if (!step.IsOpen)
+            return false;
+
+        step.IsOpen = false;
+
+        if (_held == step)
+            _held = null;
+
+        TakeBack(step.Steps);
+
+        return true;
     }
 
     internal string? GetBlockReason()
@@ -236,6 +284,10 @@ public sealed class LegacyUndoBridge
 
             return;
         }
+
+        // The step of something else comes after what is held. The changes of the held step itself are in a run of their own.
+        if (_held is { } held && _run?.Held != held)
+            Release(held);
 
         // A change that began outside the run that is open now (or in no run) is a step of its own: it is not part of that command.
         if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId && (mark is not { } begun || ReferenceEquals(begun.Run, run)))
@@ -329,8 +381,15 @@ public sealed class LegacyUndoBridge
 
     internal void ClearAll()
     {
-        // What a run has collected so far belongs to the level that goes away.
+        // What a run or a held step has collected so far belongs to the level that goes away.
         _run?.Steps.Clear();
+
+        if (_held is { } held)
+        {
+            held.IsOpen = false;
+            held.Steps.Clear();
+            _held = null;
+        }
 
         BeginQuiet();
 
@@ -404,6 +463,18 @@ public sealed class LegacyUndoBridge
         {
             EndQuiet();
         }
+    }
+
+    private void Hold(HeldUndoStep held, List<List<UndoRedoInstance>> steps)
+    {
+        if (steps.Count == 0)
+            return;
+
+        if (_held is { } other && other != held)
+            Release(other);
+
+        held.Steps.AddRange(steps);
+        _held = held;
     }
 
     private void EndRun(LegacyRun run)
@@ -495,7 +566,7 @@ public sealed class LegacyUndoBridge
 
         // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list). A play that is
         // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the first one to finish on the thread that holds it.
-        if (_run is not null || _playing > 0)
+        if (_run is not null || _held is not null || _playing > 0)
         {
             string openReason = Texts.Get("RunOpen");
 
@@ -573,8 +644,10 @@ public sealed class LegacyUndoBridge
         StackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, int threadId) : IDisposable
+    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, int threadId, HeldUndoStep? held = null) : IDisposable
     {
+        public HeldUndoStep? Held { get; } = held;
+
         public string Title { get; } = title;
 
         public int ThreadId { get; } = threadId;
