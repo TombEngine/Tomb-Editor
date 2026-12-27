@@ -162,6 +162,15 @@ public sealed class ObjectLightingTests
     public void TombEngine_HasNoHighestIntensity()
         => Assert.AreEqual(4.0f, (OfRoom(TRVersion.Game.TombEngine, LightType.Point, 16.0f).X - 1.0f) / (OfRoom(TRVersion.Game.TombEngine, LightType.Point, 8.0f).X - 1.0f), 0.001f);
 
+    [TestMethod]
+    public void Tr3_CutsTheBrightestBulb_BeforeItIsHalved()
+    {
+        GameLight bulb = Bulb(1024.0f, 2.0f) with { Color = new Vector3(2.0f, 1.0f, 0.0f) };
+
+        // Color and strength together are 3.0 and 1.5. The game keeps 255 / 128 at most. The ambient light gets the strength of 1.5.
+        AssertLight(new Vector3(0.85f + (255.0f / 256.0f), 1.6f, 0.85f), LightOf(TRVersion.Game.TR3X, [bulb], Vector3.UnitY));
+    }
+
     // The light of an object on the floor, from a weak color almost two blocks above it.
     private static Vector3 OfRoom(TRVersion.Game version, LightType type, float intensity)
     {

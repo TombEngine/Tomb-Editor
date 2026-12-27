@@ -19,6 +19,9 @@ internal sealed class Tr3ObjectLighting : ObjectLighting
     // The level file can hold more, but TRX keeps it in a signed word.
     private const float MaxIntensity = short.MaxValue / (float)LightRules.FileIntensityOfOne;
 
+    // The game keeps the color of the bulb at its place in bytes, where 128 is the light 1.0.
+    private static readonly Vector3 s_brightestBulb = new(255.0f / 128.0f);
+
     /// <inheritdoc/>
     public override GameLight[] Choose(IReadOnlyList<GameLight> lights, in ObjectPlace place)
     {
@@ -66,7 +69,7 @@ internal sealed class Tr3ObjectLighting : ObjectLighting
         }
 
         if (brightest is { } bulb)
-            rays.Add(new(GameLight.DirectionBetween(point, bulb.Position), bulb.Color * strength * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
+            rays.Add(new(GameLight.DirectionBetween(point, bulb.Position), Vector3.Min(bulb.Color * strength, s_brightestBulb) * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
 
         return new DirectedMeshLight(new Vector3(ambient * ShareOfRoomLight), rays);
     }
