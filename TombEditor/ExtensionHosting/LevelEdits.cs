@@ -1,0 +1,100 @@
+#nullable enable
+
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombEditor.Extensions;
+using TombEditor.Sessions;
+
+namespace TombEditor.ExtensionHosting;
+
+/// <summary>
+/// Applies the edits of the extensions to the open level.
+/// </summary>
+/// <param name="sessions">Gives the open level.</param>
+/// <param name="level">Knows the revision of the level.</param>
+/// <param name="ids">Numbers the objects.</param>
+/// <param name="check">Checks an edit.</param>
+/// <param name="steps">Makes the changes.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="user">Tells what the user is in the middle of.</param>
+/// <param name="refusals">Says why an edit is refused.</param>
+/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+internal sealed class LevelEdits(
+    ILevelSessionHost sessions,
+    IOpenLevel level,
+    LevelIds ids,
+    ICurrent<LevelEditCheck> check,
+    ICurrent<LevelEditSteps> steps,
+    ICurrent<EditorUndoManager> history,
+    IUserActivity user,
+    LevelEditRefusals refusals,
+    IUiDispatcher? dispatcher = null) : ILevelEdits
+{
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <inheritdoc />
+    public Task<LevelEditOutcome> ApplyAsync(LevelEdit edit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
+
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<LevelEditOutcome>(cancellationToken);
+
+        return dispatcher is null ? Task.FromResult(Apply(edit)) : dispatcher.InvokeAsync(() => Apply(edit), cancellationToken);
+    }
+
+    private LevelEditOutcome Apply(LevelEdit edit)
+    {
+        if (GetRefusal(edit) is { } refusal)
+            return CreateRefusal(refusal);
+
+        try
+        {
+            LevelEditPlan plan = check.Value.Check(edit);
+
+            if (!steps.Value.Run(edit.Title, plan))
+                return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision);
+
+            return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision) { Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))] };
+        }
+        catch (LevelEditRefusedException exception)
+        {
+            return CreateRefusal(exception.Message) with { RefusedChange = exception.Change };
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
+
+            return CreateRefusal(refusals.Describe("Failed", exception.Message));
+        }
+    }
+
+    private string? GetRefusal(LevelEdit edit)
+    {
+        if (sessions.Current is null)
+            return refusals.Describe("NoLevel");
+
+        if (user.IsWindowOpen)
+            return refusals.Describe("WindowOpen");
+
+        if (user.IsDragging)
+            return refusals.Describe("Dragging");
+
+        LegacyUndoBridge bridge = history.Value.Bridge;
+
+        if (bridge.IsPlaying)
+            return refusals.Describe("UndoPlaying");
+
+        if (bridge.GetBlockReason() is { } reason)
+            return reason;
+
+        return edit.ExpectedRevision is { } expected && expected != level.Revision ? refusals.Describe("LevelChanged") : null;
+    }
+
+    private LevelEditOutcome CreateRefusal(string reason)
+        => new(LevelEditOutcomeKind.Refused, level.Revision) { Reason = reason };
+}

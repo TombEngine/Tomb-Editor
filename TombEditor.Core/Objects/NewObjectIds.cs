@@ -17,6 +17,17 @@ public static class NewObjectIds
         Give(level, instances, ref names);
     }
 
+    /// <summary>Gives the objects that have none a script id or a Lua name that is not among the given ones. The members of a group get theirs too.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="instances">The objects, which are in rooms of the level.</param>
+    /// <param name="takenNames">The names that no object may get. A name that is given joins them.</param>
+    public static void Give(Level level, IEnumerable<PositionBasedObjectInstance> instances, HashSet<string> takenNames)
+    {
+        HashSet<string>? names = takenNames;
+
+        Give(level, instances, ref names);
+    }
+
     private static void Give(Level level, IEnumerable<PositionBasedObjectInstance> instances, ref HashSet<string>? names)
     {
         foreach (PositionBasedObjectInstance instance in instances)
