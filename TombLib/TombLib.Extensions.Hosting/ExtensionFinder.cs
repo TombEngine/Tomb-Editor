@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace TombLib.Extensions.Hosting;
+
+/// <summary>
+/// Finds the extensions in the folder of the extensions and checks what can be checked without running their code.
+/// </summary>
+public static class ExtensionFinder
+{
+    /// <summary>
+    /// Finds the extensions.
+    /// </summary>
+    /// <param name="environment">The program, and the folder that has one folder for each extension. The folder need not exist.</param>
+    /// <returns>
+    /// The extensions by name, those with a problem included. A folder without a description file is no extension, and one that has nothing for the program is left out.
+    /// </returns>
+    /// <exception cref="IOException">The folder cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder cannot be read.</exception>
+    public static IReadOnlyList<FoundExtension> Find(ExtensionEnvironment environment)
+    {
+        if (!Directory.Exists(environment.Folder))
+            return [];
+
+        FoundExtension[] found = Directory.GetDirectories(environment.Folder)
+            .Where(static folder => File.Exists(Path.Combine(folder, ExtensionManifestReader.FileName)))
+            .Select(folder => Inspect(folder, environment))
+            .OfType<FoundExtension>()
+            .ToArray();
+
+        HashSet<string> sharedIds = found
+            .Where(static extension => extension.Manifest is not null)
+            .GroupBy(static extension => extension.Manifest!.Id, StringComparer.OrdinalIgnoreCase)
+            .Where(static group => group.Count() > 1)
+            .Select(static group => group.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return
+        [
+            .. found
+                .Select(extension => extension.Manifest is { } manifest && sharedIds.Contains(manifest.Id)
+                    ? extension with { Problem = $"Two folders hold an extension with the id \"{manifest.Id}\"." }
+                    : extension)
+                .OrderBy(static extension => extension.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(static extension => extension.Folder, StringComparer.OrdinalIgnoreCase)
+        ];
+    }
+
+    private static FoundExtension? Inspect(string folder, ExtensionEnvironment environment)
+    {
+        try
+        {
+            return ExtensionManifestReader.Read(Path.Combine(folder, ExtensionManifestReader.FileName), environment.ProgramId) is { } manifest
+                ? new(folder, manifest, FindProblem(Path.Combine(folder, manifest.AssemblyFile), environment))
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return new FoundExtension(folder, null, exception.Message);
+        }
+    }
+
+    private static string? FindProblem(string assemblyFile, ExtensionEnvironment environment)
+        => File.Exists(assemblyFile) ? ExtensionCompatibility.FindProblem(assemblyFile, environment) : $"The file {Path.GetFileName(assemblyFile)} is missing.";
+}

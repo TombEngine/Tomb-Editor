@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombEditor.ExtensionHosting;
-using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.Options;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 
 namespace TombEditor.Features.Extensions;
 

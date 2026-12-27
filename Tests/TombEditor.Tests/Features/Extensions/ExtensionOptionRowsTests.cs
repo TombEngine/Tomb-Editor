@@ -1,7 +1,7 @@
-using TombEditor.ExtensionHosting;
-using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.Options;
 using TombEditor.Features.Extensions;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 
 namespace TombEditor.Tests.Features.Extensions;
 

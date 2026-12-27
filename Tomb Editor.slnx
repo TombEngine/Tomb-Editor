@@ -58,6 +58,10 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tests/TombLib.Extensions.Hosting.Tests/TombLib.Extensions.Hosting.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tests/TombLib.Rendering.Graphics.Tests/TombLib.Rendering.Graphics.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -123,6 +127,14 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="TombLib/TombLib.Data/TombLib.Data.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Extensions/TombLib.Extensions.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Extensions.Hosting/TombLib.Extensions.Hosting.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>

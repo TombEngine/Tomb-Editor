@@ -7,6 +7,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Documents;
 

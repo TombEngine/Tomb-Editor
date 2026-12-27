@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 

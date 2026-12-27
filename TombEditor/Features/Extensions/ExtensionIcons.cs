@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 
 namespace TombEditor.Features.Extensions;

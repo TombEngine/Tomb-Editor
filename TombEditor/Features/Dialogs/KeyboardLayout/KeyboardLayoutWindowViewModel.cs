@@ -10,7 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;

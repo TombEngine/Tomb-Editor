@@ -3,9 +3,9 @@
 using NLog;
 using System;
 using System.Diagnostics;
-using TombEditor.ExtensionHosting;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;

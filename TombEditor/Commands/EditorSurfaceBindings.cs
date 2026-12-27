@@ -9,7 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;

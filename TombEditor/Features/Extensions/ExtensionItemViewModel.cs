@@ -1,7 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Extensions;

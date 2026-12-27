@@ -5,8 +5,8 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombLib.Extensions.Hosting;
 
 namespace TombEditor.Features.Extensions;
 

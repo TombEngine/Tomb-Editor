@@ -1,6 +1,7 @@
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Extensions;
 using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
@@ -12,7 +13,6 @@ using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
-using TombEditor.Extensions;
 using TombEditor.Rooms;
 
 namespace TombEditor.Tests.Composition;

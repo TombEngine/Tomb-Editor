@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
-using TombEditor.Settings;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.Workbench.DependencyInjection;
 
@@ -28,13 +30,19 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton<LevelBuilds>();
         services.TryAddSingleton<ILevelBuilds>(static provider => provider.GetRequiredService<LevelBuilds>());
-        services.TryAddSingleton<CommandStateRequests>();
-        services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
-        services.TryAddSingleton(static _ => new ExtensionEnvironment(TombEditorUserData.ExtensionsFolder, TombEditorUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag));
-        services.TryAddSingleton<ExtensionServicesFactory>();
-        services.TryAddSingleton<ExtensionStarter>();
-        services.TryAddSingleton<ExtensionHost>();
-        services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBuilds>()));
+
+        services.TryAddSingleton(static _ => new ExtensionEnvironment(
+            SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
+        {
+            ProgramLibrary = typeof(IOpenLevel).Assembly
+        });
+        services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
+        services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
+        services.AddExtensionHosting();
+
         services.TryAddSingleton<ExtensionIcons>();
         services.TryAddTransient<ExtensionsViewModel>();
 

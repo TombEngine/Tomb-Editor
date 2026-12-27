@@ -4,8 +4,8 @@ using System.Linq;
 using TombEditor.Commands;
 using TombEditor.Documents;
 using TombEditor.Events;
-using TombEditor.ExtensionHosting;
 using TombEditor.Settings;
+using TombLib.Extensions.Hosting;
 
 namespace TombEditor.Features.Extensions;
 

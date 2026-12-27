@@ -363,6 +363,8 @@ public static class Program
                 extensions.ShowFailures();
                 OpenStartupLevel(services.GetRequiredService<LevelFileDialogs>(), settings, mainWindow.GetWin32Window(), startFile);
             };
+            extensions.Follow(mainWindow);
+
             application.Run(mainWindow);
         }
         catch (Exception exception)

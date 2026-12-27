@@ -6,14 +6,14 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
-using TombEditor.Extensions;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombEditor.Features.Extensions;
 using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
 using PrimaryModifierProfile = Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile;
 

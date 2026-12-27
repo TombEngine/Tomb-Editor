@@ -5,7 +5,7 @@ using NLog;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Input;
 using Keys = TombLib.Input.EditorKey;

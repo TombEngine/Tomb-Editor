@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.CommandPalette;

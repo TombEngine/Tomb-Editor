@@ -3,8 +3,8 @@ using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using System.Windows;
 using TombEditor.Commands;
-using TombEditor.ExtensionHosting;
 using TombEditor.Features.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 

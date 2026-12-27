@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace TombLib.Extensions.Hosting;
+
+/// <summary>
+/// Makes the services that the program gives to an extension. They are apart from the container of the program, so an extension gets what the libraries of the extensions name and nothing else.
+/// </summary>
+/// <param name="environment">Where the files of the extensions are, and the language of the program.</param>
+/// <param name="program">Tells about the program.</param>
+/// <param name="states">Has the program ask for the state of commands again.</param>
+/// <param name="messages">Shows messages to the user.</param>
+/// <param name="settings">Holds the options.</param>
+/// <param name="programServices">The services that only this program has.</param>
+public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, IProgram program, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings, IEnumerable<ExtensionService> programServices)
+{
+    /// <summary>
+    /// Makes the services of one extension.
+    /// </summary>
+    /// <param name="folder">The full path of the folder of the extension.</param>
+    /// <param name="manifest">What the description file of the extension says.</param>
+    /// <returns>The services.</returns>
+    public IServiceProvider Create(string folder, ExtensionManifest manifest)
+    {
+        var services = new Dictionary<Type, object>
+        {
+            [typeof(IProgram)] = program,
+            [typeof(ICommandStates)] = states,
+            [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
+            [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id),
+            [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),
+            [typeof(IExtensionFiles)] = new ExtensionFiles(folder, Path.Combine(environment.DataFolder, manifest.Id))
+        };
+
+        foreach (ExtensionService service in programServices)
+            services.Add(service.Type, service.Instance);
+
+        return new Services(services);
+    }
+
+    private sealed class Services(IReadOnlyDictionary<Type, object> services) : IServiceProvider
+    {
+        public object? GetService(Type serviceType)
+            => services.GetValueOrDefault(serviceType);
+    }
+}

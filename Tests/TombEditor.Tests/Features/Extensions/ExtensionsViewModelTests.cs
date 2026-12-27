@@ -1,10 +1,11 @@
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.IO;
 using TombEditor.ExtensionHosting;
-using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
-using TombEditor.Notifications;
 using TombEditor.Settings;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.Settings;
@@ -73,23 +74,26 @@ public sealed class ExtensionsViewModelTests
 
         public Rig()
         {
-            var environment = new ExtensionEnvironment(Folder, Path.Combine(Folder, "Data"), static () => "en");
-            var notifications = Mock.Of<INotificationService>();
-
-            _host = new(environment, new(new(Mock.Of<IOpenLevel>(), Mock.Of<ILevelHistory>(), new LevelBuilds(notifications), new CommandStateRequests(), notifications, Settings, environment)), Settings);
+            _host = new ServiceCollection()
+                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en"))
+                .AddSingleton(Mock.Of<IExtensionMessages>())
+                .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(Settings))
+                .AddExtensionHosting()
+                .BuildServiceProvider()
+                .GetRequiredService<ExtensionHost>();
         }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("TombEditorExtensions").FullName;
 
         public ISettings Settings => _settingsHost.Settings;
 
-        // The core of the editor stands for the DLL, because it uses the library of the extensions: the page never runs one.
+        // The host of the extensions stands for the DLL, because it uses the library of the extensions: the page never runs one.
         public void Add(string name, string details)
         {
             string folder = Directory.CreateDirectory(Path.Combine(Folder, name)).FullName;
 
             File.Copy(typeof(ExtensionHost).Assembly.Location, Path.Combine(folder, name + ".dll"));
-            File.WriteAllText(Path.Combine(folder, ExtensionManifestReader.FileName), $$"""{ "id": "Test.{{name}}", "name": "{{name}}", "version": "1.2", "assembly": "{{name}}.dll", {{details}} }""");
+            File.WriteAllText(Path.Combine(folder, ExtensionManifestReader.FileName), $$"""{ "id": "Test.{{name}}", "name": "{{name}}", "version": "1.2", "programs": { "TombEditor": "{{name}}.dll" }, {{details}} }""");
         }
 
         public ExtensionsViewModel CreatePage()
