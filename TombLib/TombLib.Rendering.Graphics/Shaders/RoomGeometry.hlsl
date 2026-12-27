@@ -65,6 +65,8 @@ VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 // view, draws its sector color and carries the geometry flags in its color alpha.
 static const uint TextureFaceBit = 128u;
 static const uint InvisibleFaceBit = 64u;
+// The face belongs to a water room; the highest bit of the sector X field.
+static const uint WaterFaceBit = 0x80000u;
 
 // Layer bits that the vertex shader passes on: the sector is highlighted, the face shows the
 // selection outline, it draws its sector color, it is invisible.
@@ -72,6 +74,7 @@ static const uint HighlightedOut = 64u;
 static const uint SelectedOut = 128u;
 static const uint SectorFaceOut = 256u;
 static const uint InvisibleOut = 512u;
+static const uint WaterOut = 1024u;
 
 struct VsIn
 {
@@ -190,6 +193,9 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
     o.Layer = (input.Layer & 63u) | (sectorFace ? SectorFaceOut : 0u) | (invisible ? InvisibleOut : 0u);
+
+    if ((input.Layer & WaterFaceBit) != 0u)
+        o.Layer |= WaterOut;
     o.Arrow = 0u;
 
     if (sectorFace)
@@ -197,7 +203,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 
     if (activeRoom != 0u)
     {
-        int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
+        int2 sector = int2((input.Layer >> 8) & 2047u, input.Layer >> 20);
 
         if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
             o.Layer |= HighlightedOut;
@@ -351,6 +357,10 @@ float4 ps_main(VsOut input) : SV_Target
             }
         }
     }
+
+    // The water color of the games, #80E0FF, multiplied over the face.
+    if ((input.Layer & WaterOut) != 0u)
+        outColor.rgb *= float3(128.0, 224.0, 255.0) / 255.0;
 
     bool selected = (input.Layer & SelectedOut) != 0u;
     float3 outline = 0.0;
