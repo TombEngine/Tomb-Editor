@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace TombLib.Extensions;
@@ -11,7 +10,7 @@ namespace TombLib.Extensions;
 /// <param name="Name">The name of the command inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the keys of the user are stored under it.</param>
 /// <param name="Title">The title that the user sees.</param>
 /// <param name="RunAsync">Runs the command. The program calls it on the UI thread, and an exception is shown to the user with the title.</param>
-public sealed record ExtensionCommand(string Name, string Title, Func<CancellationToken, Task> RunAsync)
+public sealed record ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
 {
     /// <summary>Gets one sentence about what the command does.</summary>
     public string Description { get; init; } = string.Empty;

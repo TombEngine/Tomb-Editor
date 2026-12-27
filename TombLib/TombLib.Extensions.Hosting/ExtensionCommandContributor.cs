@@ -47,7 +47,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ILog
     {
         try
         {
-            await entry.Command.RunAsync(cancellationToken);
+            await entry.Command.RunAsync(new CommandRun { CancellationToken = cancellationToken });
         }
         finally
         {
