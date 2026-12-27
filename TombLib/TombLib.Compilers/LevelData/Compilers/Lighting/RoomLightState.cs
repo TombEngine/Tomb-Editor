@@ -13,8 +13,8 @@ public sealed class RoomLightState : IEquatable<RoomLightState>
     private readonly Vector3 _ambientLight;
     private readonly int _numXSectors;
     private readonly int _numZSectors;
-    private readonly RoomGeometry? _geometry;
-    private readonly int _geometryVersion;
+    private readonly RoomFaces? _faces;
+    private readonly int _facesVersion;
     private readonly ObjectLightSource[] _lights;
 
     /// <summary>Initializes a new instance of the <see cref="RoomLightState"/> class with what a room has now.</summary>
@@ -40,18 +40,18 @@ public sealed class RoomLightState : IEquatable<RoomLightState>
         _numZSectors = room.NumZSectors;
         _lights = [.. lights];
 
-        // The sectors matter only where they throw a shadow, and the geometry is built anew when they change.
+        // The sectors matter only where they throw a shadow, and the faces are built anew when they change.
         if (hasShadows)
         {
-            _geometry = room.RoomGeometry;
-            _geometryVersion = _geometry?.Version ?? 0;
+            _faces = room.Drawn;
+            _facesVersion = _faces.Version;
         }
     }
 
     /// <inheritdoc/>
     public bool Equals(RoomLightState? other)
         => ReferenceEquals(this, other) || (other is not null && _ambientLight == other._ambientLight && _numXSectors == other._numXSectors && _numZSectors == other._numZSectors
-        && ReferenceEquals(_geometry, other._geometry) && _geometryVersion == other._geometryVersion && _lights.AsSpan().SequenceEqual(other._lights));
+        && ReferenceEquals(_faces, other._faces) && _facesVersion == other._facesVersion && _lights.AsSpan().SequenceEqual(other._lights));
 
     /// <inheritdoc/>
     public override bool Equals(object? obj)
@@ -59,7 +59,7 @@ public sealed class RoomLightState : IEquatable<RoomLightState>
 
     /// <inheritdoc/>
     public override int GetHashCode()
-        => HashCode.Combine(_ambientLight, _numXSectors, _numZSectors, _geometryVersion, _lights.Length);
+        => HashCode.Combine(_ambientLight, _numXSectors, _numZSectors, _facesVersion, _lights.Length);
 
     private readonly record struct ObjectLightSource(LitRoomState.BakedLight Light, bool IsStatic, bool IsForImportedGeometry);
 }

@@ -629,18 +629,19 @@ public class DiagonalStepCollisionTests
     private static List<Vector3[]> DrawnTriangles(Room room, bool isCeiling)
     {
         room.BuildGeometry();
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var triangles = new List<Vector3[]>();
 
-        for (int i = 0; i < geometry.TriangleSectorInfo.Count; i++)
+        foreach ((RoomFace face, int vertex) in faces.GetTriangles())
         {
-            SectorFaceIdentity identity = geometry.TriangleSectorInfo[i];
+            Assert.IsTrue(face.Id.TryGetSector(out SectorFaceIdentity identity));
+
             bool isSurface = isCeiling
                 ? identity.Face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2
                 : identity.Face is SectorFace.Floor or SectorFace.Floor_Triangle2;
 
             if (identity.Position == new VectorInt2(X, Z) && isSurface)
-                triangles.Add([geometry.VertexPositions[3 * i], geometry.VertexPositions[3 * i + 1], geometry.VertexPositions[3 * i + 2]]);
+                triangles.Add([faces.Positions[vertex], faces.Positions[vertex + 1], faces.Positions[vertex + 2]]);
         }
 
         return triangles;

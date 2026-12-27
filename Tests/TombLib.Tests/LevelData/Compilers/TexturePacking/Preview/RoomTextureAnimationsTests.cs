@@ -61,7 +61,7 @@ public sealed class RoomTextureAnimationsTests
 
                     for (int i = 0; i < face.Corners.Count; i++)
                     {
-                        Vector2 still = room.RoomGeometry.TriangleTextureAreas[(face.FirstVertex + i) / 3].GetTexCoord(i % 3);
+                        Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex + i];
 
                         for (int frame = 0; frame < animation.Frames.Count; frame++)
                         {
@@ -69,7 +69,7 @@ public sealed class RoomTextureAnimationsTests
                             Vector2 actual = animation.Frames[frame].GetTexCoord(face.Corners[i]);
 
                             Assert.IsTrue(Vector2.Distance(expected, actual) < 0.01f,
-                                $"Turn {turn}, mirrored {mirrored}, {room.RoomGeometry.TriangleSectorInfo[face.FirstVertex / 3]}, vertex {i}, frame {frame}: {expected} is expected, not {actual}.");
+                                $"Turn {turn}, mirrored {mirrored}, {face.Face.Id}, vertex {i}, frame {frame}: {expected} is expected, not {actual}.");
                         }
                     }
                 }
@@ -100,7 +100,7 @@ public sealed class RoomTextureAnimationsTests
 
         foreach (AnimatedRoomFace face in faces)
         {
-            Vector2 still = room.RoomGeometry.TriangleTextureAreas[face.FirstVertex / 3].TexCoord0;
+            Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex];
             Vector2 last = face.Animation.Frames[2].GetTexCoord(face.Corners[0]);
 
             Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");

@@ -18,6 +18,6 @@ internal abstract class ShadeColorRules<TColor> where TColor : struct
     /// <param name="reference">The color the vertex of this room has so far: its own, or the one an earlier match gave it.</param>
     public abstract TColor Blend(TColor otherColor, TColor reference);
 
-    /// <summary>Gets the light that a vertex color stands for, as <see cref="RoomGeometry.VertexColors"/> holds it: 1 is normal brightness.</summary>
+    /// <summary>Gets the light that a vertex color stands for, as <see cref="RoomFaces.Colors"/> holds it: 1 is normal brightness.</summary>
     public abstract Vector3 ToLight(TColor color);
 }
