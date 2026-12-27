@@ -55,6 +55,31 @@ public sealed class RoomGameLights : IEquatable<RoomGameLights>
     /// <summary>Gets the lights of the room in their order, followed by those of its neighbors.</summary>
     public GameLight[] Lights { get; }
 
+    /// <summary>Tells whether a room still has these lights, without those of its neighbors. It takes no memory, so it can be asked in each frame.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="rules">The rules of the engine.</param>
+    public bool IsStillOf(Room room, LightRules rules)
+    {
+        if (AmbientLight != room.Properties.AmbientLight || !ReferenceEquals(Lighting, rules.ObjectLighting))
+            return false;
+
+        IReadOnlyList<PositionBasedObjectInstance> objects = room.Objects;
+        int count = 0;
+
+        for (int i = 0; i < objects.Count; i++)
+        {
+            if (objects[i] is not LightInstance light || GameLight.Of(light, rules) is not { } known)
+                continue;
+
+            if (count == Lights.Length || Lights[count] != known)
+                return false;
+
+            count++;
+        }
+
+        return count == Lights.Length;
+    }
+
     /// <inheritdoc/>
     public bool Equals(RoomGameLights? other)
         => ReferenceEquals(this, other) || (other is not null && AmbientLight == other.AmbientLight && ReferenceEquals(Lighting, other.Lighting) && Lights.AsSpan().SequenceEqual(other.Lights));
