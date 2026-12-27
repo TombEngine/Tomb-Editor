@@ -144,6 +144,46 @@ public sealed class ObjectLightingTests
         Assert.AreEqual(0, lighting.Choose([Bulb(21000.0f, 1.0f) with { OuterRange = 30000.0f }, Light(LightType.FogBulb)], place).Length);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, LightType.Point, 4.0f)]
+    [DataRow(TRVersion.Game.TR2X, LightType.Point, 4.0f)]
+    [DataRow(TRVersion.Game.TR3X, LightType.Point, 4.0f)]
+    [DataRow(TRVersion.Game.TR4, LightType.Point, 4.0f)]
+    [DataRow(TRVersion.Game.TRNG, LightType.Shadow, 4.0f)]
+    [DataRow(TRVersion.Game.TR5, LightType.Shadow, 8.0f)]
+    public void AnIntensityAboveTheHighestOneThatReachesTheGame_LooksLikeThatOne(TRVersion.Game version, LightType type, float highest)
+    {
+        AssertLight(OfRoom(version, type, highest), OfRoom(version, type, 128.0f));
+        AssertLight(OfRoom(version, type, highest), OfRoom(version, type, -128.0f));
+        Assert.AreNotEqual(OfRoom(version, type, highest).X, OfRoom(version, type, highest * 0.9f).X, 0.0001f);
+    }
+
+    [TestMethod]
+    public void TombEngine_HasNoHighestIntensity()
+        => Assert.AreEqual(4.0f, (OfRoom(TRVersion.Game.TombEngine, LightType.Point, 16.0f).X - 1.0f) / (OfRoom(TRVersion.Game.TombEngine, LightType.Point, 8.0f).X - 1.0f), 0.001f);
+
+    // The light of an object on the floor, from a weak color almost two blocks above it.
+    private static Vector3 OfRoom(TRVersion.Game version, LightType type, float intensity)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        Room room = level.Rooms[0];
+
+        room.Properties.AmbientLight = Vector3.One;
+        room.AddObject(level, new LightInstance(type)
+        {
+            Position = new Vector3(2048.0f, 1920.0f, 2048.0f),
+            Color = new Vector3(0.05f),
+            Intensity = intensity,
+            InnerRange = 0.0f,
+            OuterRange = 2.0f,
+            IsDynamicallyUsed = true
+        });
+
+        LightRules rules = EngineSpec.Of(version).Lights;
+        Vector3 at = room.WorldPos + new Vector3(2048.0f, 0.0f, 2048.0f);
+        return LightOf(version, new RoomGameLights(room, rules).Lights, new ObjectPlace(at, at, new WadMoveableId(Creature)), at, at, Vector3.UnitY, room.Properties.AmbientLight);
+    }
+
     // A light above the object with a range of two blocks, as seen by a spotlight of any angle below 90 degrees.
     private static GameLight Bulb(float height, float intensity)
         => Light(LightType.Point) with { Position = new Vector3(0.0f, height, 0.0f), Intensity = intensity, OuterRange = 2048.0f, OuterCone = 0.5f, InnerCone = 0.9f };
@@ -154,10 +194,10 @@ public sealed class ObjectLightingTests
     private static Vector3 LightOf(TRVersion.Game version, GameLight[] lights, Vector3 normal, uint slot = Creature)
         => LightOf(version, lights, new ObjectPlace(Vector3.Zero, Vector3.Zero, new WadMoveableId(slot)), Vector3.Zero, Vector3.Zero, normal);
 
-    private static Vector3 LightOf(TRVersion.Game version, IReadOnlyList<GameLight> lights, ObjectPlace place, Vector3 meshOrigin, Vector3 position, Vector3 normal)
+    private static Vector3 LightOf(TRVersion.Game version, IReadOnlyList<GameLight> lights, ObjectPlace place, Vector3 meshOrigin, Vector3 position, Vector3 normal, Vector3? ambient = null)
     {
         ObjectLighting lighting = EngineSpec.Of(version).Lights.ObjectLighting;
-        return lighting.OfMesh(s_ambient, lighting.Choose(lights, place), place, meshOrigin).At(position, normal);
+        return lighting.OfMesh(ambient ?? s_ambient, lighting.Choose(lights, place), place, meshOrigin).At(position, normal);
     }
 
     private static void AssertLight(Vector3 expected, Vector3 actual)

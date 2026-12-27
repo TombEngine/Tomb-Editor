@@ -76,6 +76,7 @@ internal static class TombEngine
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
             ObjectLighting = new TombEngineObjectLighting(),
+            MaxFileIntensity = null,
             DynamicShadowCasters = [LightType.Point, LightType.Spot],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,

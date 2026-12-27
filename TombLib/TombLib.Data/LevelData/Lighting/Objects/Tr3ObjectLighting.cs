@@ -1,7 +1,9 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Lighting.Objects;
@@ -13,6 +15,9 @@ namespace TombLib.LevelData.Lighting.Objects;
 internal sealed class Tr3ObjectLighting : ObjectLighting
 {
     private const float ShareOfRoomLight = 0.5f;
+
+    // The level file can hold more, but TRX keeps it in a signed word.
+    private const float MaxIntensity = short.MaxValue / (float)LightRules.FileIntensityOfOne;
 
     /// <inheritdoc/>
     public override GameLight[] Choose(IReadOnlyList<GameLight> lights, in ObjectPlace place)
@@ -68,5 +73,5 @@ internal sealed class Tr3ObjectLighting : ObjectLighting
 
     // The game takes the distance and the range in different units, so a bulb reaches twice as far as in the rooms.
     private static float StrengthOf(in GameLight light, Vector3 point)
-        => light.Intensity * light.FadeFromCenter(Vector3.Distance(light.Position, point) / 2.0f);
+        => MathF.Min(light.Intensity, MaxIntensity) * light.FadeFromCenter(Vector3.Distance(light.Position, point) / 2.0f);
 }

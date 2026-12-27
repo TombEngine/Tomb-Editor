@@ -69,6 +69,7 @@ internal static class Tr5
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
             ObjectLighting = new Tr5ObjectLighting(),
+            MaxFileIntensity = ushort.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,

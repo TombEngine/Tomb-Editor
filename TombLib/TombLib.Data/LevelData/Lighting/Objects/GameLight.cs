@@ -28,7 +28,12 @@ public readonly record struct GameLight(LightType Type, Vector3 Position, Vector
         if (!light.Enabled || !light.IsDynamicallyUsed || !rules.LightsMoveables(light.Type) || light.Intensity == 0.0f || light.Color == Vector3.Zero)
             return null;
 
-        return new GameLight(light.Type, light.Room.WorldPos + light.Position, light.GetDirection(), light.Color, MathF.Abs(light.Intensity),
+        float intensity = MathF.Abs(light.Intensity);
+
+        if (rules.MaxFileIntensity is { } highest)
+            intensity = MathF.Min(intensity, highest / (float)LightRules.FileIntensityOfOne);
+
+        return new GameLight(light.Type, light.Room.WorldPos + light.Position, light.GetDirection(), light.Color, intensity,
             light.InnerRange * Level.SectorSizeUnit, light.OuterRange * Level.SectorSizeUnit, ConeOf(light.InnerAngle), ConeOf(light.OuterAngle), IsOfNeighbor: false);
     }
 

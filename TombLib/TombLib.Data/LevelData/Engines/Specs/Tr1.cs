@@ -69,6 +69,7 @@ internal static class Tr1
         {
             MoveableLights = [LightType.Point],
             ObjectLighting = new Tr2ObjectLighting(),
+            MaxFileIntensity = (ushort)short.MaxValue,
             DynamicShadowCasters = [],
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
