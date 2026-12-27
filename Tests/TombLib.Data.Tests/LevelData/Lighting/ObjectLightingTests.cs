@@ -39,9 +39,11 @@ public sealed class ObjectLightingTests
         GameLight weak = Bulb(1024.0f, 0.4f);
         GameLight sun = Light(LightType.Sun) with { Direction = -Vector3.UnitY, Color = Vector3.UnitZ * 0.4f, Intensity = 3.0f };
 
-        // A bulb reaches twice its range, so it has 3/4 of its strength at half of it: 0.6 and 0.3.
-        AssertLight(new Vector3(1.1f) * shareOfRoomLight, LightOf(version, [weak, sun, bulb], Vector3.UnitX));
-        AssertLight(new Vector3(1.7f, 1.1f, 1.5f) * shareOfRoomLight, LightOf(version, [weak, sun, bulb], Vector3.UnitY));
+        // A bulb reaches twice its range, so it has 3/4 of its strength at half of it: 0.6 and 0.3. Half of both goes to the ambient light, whatever the share is.
+        Vector3 ambient = (s_ambient * shareOfRoomLight) + new Vector3(0.45f);
+
+        AssertLight(ambient, LightOf(version, [weak, sun, bulb], Vector3.UnitX));
+        AssertLight(ambient + (new Vector3(0.6f, 0.0f, 0.4f) * shareOfRoomLight), LightOf(version, [weak, sun, bulb], Vector3.UnitY));
         AssertLight(new Vector3(0.2f) * shareOfRoomLight, LightOf(version, [Bulb(4097.0f, 1.0f)], Vector3.UnitY));
     }
 
