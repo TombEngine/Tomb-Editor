@@ -1,0 +1,258 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombLib;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.ExtensionHosting;
+
+/// <summary>
+/// The level that extensions read, its notices, and the selection that they read and change.
+/// </summary>
+[TestClass]
+public sealed class OpenLevelTests
+{
+    [TestMethod]
+    public void AnExtensionReadsRoomsObjectsAndFiles()
+    {
+        using var rig = new Rig();
+        Room hall = rig.Hall;
+        Room flipped = AddRoom(rig.Level, 3, "Hall, flooded");
+
+        hall.Position = new VectorInt3(4, -512, 6);
+        hall.Properties.Tags = ["water", "start"];
+        hall.AlternateRoom = flipped;
+        flipped.AlternateBaseRoom = hall;
+        hall.AlternateGroup = flipped.AlternateGroup = 2;
+
+        var wolf = new MoveableInstance { WadObjectId = new WadMoveableId(35), Position = new Vector3(1536, 256, 2560), RotationY = 90, Ocb = 7, LuaName = "wolf_1" };
+        var lamp = new LightInstance(LightType.Spot) { Position = new Vector3(1024), Color = new Vector3(1, 0.5f, 0) };
+        var trigger = new TriggerInstance(new RectangleInt2(1, 2, 3, 2)) { TriggerType = TriggerType.Switch, TargetType = TriggerTargetType.Object, Target = wolf };
+
+        hall.AddObject(rig.Level, wolf);
+        hall.AddObject(rig.Level, lamp);
+        hall.AddObject(rig.Level, trigger);
+        rig.Level.Settings.Textures.Add(new LevelTexture(rig.Level.Settings, Path.Combine(Path.GetTempPath(), "No such file.png")));
+        rig.Level.Settings.SkyTextureFilePath = Path.Combine(Path.GetTempPath(), "Sky.bmp");
+
+        LevelContent content = rig.Extension.Read()!;
+
+        Assert.IsNull(content.FileName);
+        Assert.AreEqual("TR4", content.Engine);
+        Assert.IsFalse(content.HasUnsavedChanges);
+        Assert.AreEqual(rig.Extension.Revision, content.Revision);
+
+        CollectionAssert.AreEqual(new[] { 0, 3 }, content.Rooms.Select(static room => room.Number).ToArray());
+        LevelRoom room = content.Rooms[0];
+        Assert.AreEqual((hall.Name, new Vector3(4096, -512, 6144), hall.NumXSectors, hall.NumZSectors), (room.Name, room.Position, room.Width, room.Length));
+        CollectionAssert.AreEqual(new[] { "water", "start" }, room.Tags.ToArray());
+        Assert.AreEqual((2, content.Rooms[1].Id, false), (room.FlipMap, room.FlipRoom, room.IsFlipped));
+        Assert.AreEqual((2, room.Id, true), (content.Rooms[1].FlipMap, content.Rooms[1].FlipRoom, content.Rooms[1].IsFlipped));
+
+        LevelObject read = content.Objects.Single(static instance => instance.Kind == LevelObjectKind.Moveable);
+        Assert.AreEqual((room.Id, new Vector3(5632, -256, 8704), 90.0f, 7, "wolf_1"), (read.Room, read.Position, read.RotationY, read.Ocb, read.LuaName));
+        Assert.AreEqual(new WadSlot(WadObjectKind.Moveable, 35), read.Slot);
+        Assert.IsNull(read.Area);
+        Assert.IsNull(read.Scale);
+
+        LevelObject light = content.Objects.Single(static instance => instance.Kind == LevelObjectKind.Light);
+        Assert.AreEqual(("Spot", new Vector3(1, 0.5f, 0)), (light.Type, light.Color));
+        Assert.IsNull(light.Slot);
+        Assert.IsNull(light.LuaName);
+
+        LevelObject pressed = content.Objects.Single(static instance => instance.Kind == LevelObjectKind.Trigger);
+        Assert.AreEqual(("Switch", read.Id, new SectorArea(1, 2, 3, 1)), (pressed.Type, pressed.TargetObject, pressed.Area));
+        Assert.IsNull(pressed.Position);
+
+        CollectionAssert.AreEqual(new[] { LevelFileKind.Texture, LevelFileKind.Sky }, content.Files.Select(static file => file.Kind).ToArray());
+        Assert.IsNotNull(content.Files[0].Problem);
+        Assert.IsNull(content.Files[1].Problem);
+    }
+
+    [TestMethod]
+    public void EveryKindOfObjectHasAName()
+    {
+        Type[] kinds = [.. typeof(ObjectInstance).Assembly.GetTypes().Where(static type => type.IsSubclassOf(typeof(ObjectInstance)) && !type.IsAbstract && type != typeof(ObjectGroup))];
+
+        foreach (Type kind in kinds)
+        {
+            var instance = (ObjectInstance)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(kind);
+
+            Assert.AreNotEqual(LevelObjectKind.Other, LevelReader.GetKind(instance), kind.Name);
+        }
+
+        Assert.IsTrue(kinds.Length > 10);
+    }
+
+    [TestMethod]
+    public void AnIdStaysWithItsObject_AlsoAfterADeleteThatIsUndone()
+    {
+        using var rig = new Rig();
+        var first = new MemoInstance();
+        var second = new MemoInstance();
+
+        rig.Hall.AddObject(rig.Level, first);
+        ObjectId id = rig.Extension.Read()!.Objects.Single().Id;
+
+        rig.Hall.RemoveObject(rig.Level, first);
+        rig.Hall.AddObject(rig.Level, second);
+        Assert.AreNotEqual(id, rig.Extension.Read()!.Objects.Single().Id);
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectObjects([id]), "The object is not in the level now.");
+
+        rig.Hall.AddObject(rig.Level, first);
+        rig.Selection.SelectObjects([id]);
+        Assert.AreSame(first, rig.Selected.Object);
+    }
+
+    [TestMethod]
+    public void EachChangeCounts_AndIsTold()
+    {
+        using var rig = new Rig();
+        long revision = rig.Extension.Revision;
+
+        rig.Document.MarkChanged();
+        rig.Document.Announce(new RoomPropertiesChangedMessage(rig.Hall));
+        Assert.AreEqual(revision + 2, rig.Extension.Revision);
+        Assert.IsTrue(rig.Extension.Read()!.HasUnsavedChanges);
+
+        rig.Document.MarkSaved();
+        Assert.AreEqual(revision + 2, rig.Extension.Revision);
+        Assert.AreEqual("Changed, Changed", rig.Heard);
+
+        rig.Messenger.Send<LevelSavedMessage>();
+
+        Level next = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        rig.Messenger.Send(new LevelOpenedMessage(rig.Level, [], rig.Sessions.Open(next)));
+
+        Assert.AreEqual("Changed, Changed, Saved, Opened, Selected", rig.Heard);
+        Assert.AreEqual(revision + 3, rig.Extension.Revision);
+        Assert.AreEqual("TombEngine", rig.Extension.Read()!.Engine);
+    }
+
+    [TestMethod]
+    public void AnExtensionReadsAndChangesTheSelection()
+    {
+        using var rig = new Rig();
+        Room attic = AddRoom(rig.Level, 1, "Attic");
+        var memo = new MemoInstance();
+        var other = new MemoInstance();
+
+        attic.AddObject(rig.Level, memo);
+        attic.AddObject(rig.Level, other);
+        rig.Selected.SelectRooms([rig.Hall]);
+
+        LevelContent content = rig.Extension.Read()!;
+        RoomId hall = content.Rooms[0].Id;
+
+        CollectionAssert.AreEqual(new[] { hall }, rig.Selection.Rooms.ToArray());
+        Assert.AreEqual(0, rig.Selection.Objects.Count + rig.Selection.Sectors.Count);
+
+        SectorArea[] corner = [new(1, 1, 2, 1), new(1, 2, 1, 3)];
+        rig.Selection.SelectSectors(corner);
+        CollectionAssert.AreEqual(corner, rig.Selection.Sectors.ToArray());
+        Assert.AreEqual(5, rig.Selected.Sectors.Region.Count);
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectSectors([new(1, 1, int.MaxValue, 1)]));
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectSectors([new(1, 1, 0, 1)]));
+
+        ObjectId[] objects = [.. content.Objects.Select(static instance => instance.Id)];
+        rig.Selection.SelectObjects(objects);
+        Assert.AreSame(attic, rig.Selected.Room, "The objects are in a room that was not selected.");
+        CollectionAssert.AreEqual(objects, rig.Selection.Objects.ToArray());
+        Assert.AreEqual(0, rig.Selection.Sectors.Count);
+
+        rig.Selection.SelectObjects([]);
+        Assert.IsNull(rig.Selected.Object);
+
+        rig.Selection.SelectRooms([hall, content.Rooms[1].Id]);
+        CollectionAssert.AreEqual(new[] { rig.Hall, attic }, rig.Selected.Rooms.ToArray());
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectRooms([]));
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectRooms([hall, hall]));
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectRooms([new RoomId(-1)]));
+        StringAssert.EndsWith(rig.Heard, "Selected");
+    }
+
+    [TestMethod]
+    public void WithoutALevel_ThereIsNothingToRead()
+    {
+        using var rig = new Rig(isOpen: false);
+
+        Assert.IsNull(rig.Extension.Read());
+        Assert.AreEqual(0, rig.Selection.Rooms.Count + rig.Selection.Objects.Count + rig.Selection.Sectors.Count);
+        Assert.ThrowsException<InvalidOperationException>(() => rig.Selection.SelectObjects([]));
+    }
+
+    private static Room AddRoom(Level level, int number, string name)
+        => level.Rooms[number] = new Room(level, 6, 8, Vector3.One, name);
+
+    private sealed class Rig : IDisposable
+    {
+        private readonly TombEditorSettingsHost _settings = TombEditorSettingsHost.CreateInMemory();
+        private readonly ServiceProvider _services;
+        private readonly OpenLevelInfo _extension;
+        private readonly LevelSelection _selection;
+        private readonly List<string> _heard = [];
+
+        public Rig(bool isOpen = true)
+        {
+            _services = new ServiceCollection().AddSingleton(_settings.Settings).AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+                .AddTombEditorLighting().AddTombEditorDocuments().BuildServiceProvider();
+            Sessions = _services.GetRequiredService<ILevelSessionHost>();
+            Messenger = _services.GetRequiredService<IMessenger>();
+            Level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+            if (isOpen)
+                Sessions.Open(Level);
+
+            var ids = new LevelIds();
+            var notices = new ExtensionNotices(new SilentMessages());
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), Messenger, notices);
+            _extension.Opened += () => _heard.Add("Opened");
+            _extension.Changed += () => _heard.Add("Changed");
+            _extension.Saved += () => _heard.Add("Saved");
+            _selection = new LevelSelection(Sessions, _services.GetRequiredService<ICurrent<ISelectionService>>(), ids, Messenger, notices);
+            _selection.Changed += () => _heard.Add("Selected");
+        }
+
+        public ILevelSessionHost Sessions { get; }
+
+        public IMessenger Messenger { get; }
+
+        public Level Level { get; }
+
+        public Room Hall => Level.Rooms[0];
+
+        public ILevelDocument Document => _services.GetRequiredService<ICurrent<ILevelDocument>>().Value;
+
+        public ISelectionService Selected => _services.GetRequiredService<ICurrent<ISelectionService>>().Value;
+
+        public IOpenLevel Extension => _extension;
+
+        public ILevelSelection Selection => _selection;
+
+        public string Heard => string.Join(", ", _heard);
+
+        public void Dispose()
+        {
+            _selection.Dispose();
+            _extension.Dispose();
+            _services.Dispose();
+            _settings.Dispose();
+        }
+    }
+
+    private sealed class SilentMessages : IExtensionMessages
+    {
+        public void Show(string text, MessageKind kind = MessageKind.Information)
+        { }
+    }
+}

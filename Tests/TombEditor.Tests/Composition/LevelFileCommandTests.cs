@@ -5,6 +5,7 @@ using TombEditor.Extensions;
 using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -92,8 +93,14 @@ public class LevelFileCommandTests
             names.Rename(workspace.Room, "Entrance");
             string rename = workspace.Undo.Bridge.NextUndoDescription!;
 
-            FilesOf(workspace, new RecordedRecentLevelFiles()).WriteTo(cellar);
+            var level = workspace.Get<IOpenLevel>();
+            (string? File, bool HasUnsavedChanges)? saved = null;
+            level.Saved += () => saved = (level.FileName, level.Read()!.HasUnsavedChanges);
 
+            FilesOf(workspace, new RecordedRecentLevelFiles()).WriteTo(cellar);
+            SurfaceRig.Pump();
+
+            Assert.AreEqual((cellar, false), saved);
             Assert.AreEqual((0, false), (history.EntriesSinceSave.Count, history.HasUnsavedChanges));
 
             workspace.Undo.Undo();

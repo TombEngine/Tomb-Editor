@@ -160,10 +160,16 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
     private void SetUnsavedChanges(bool value)
     {
-        if (_isDisposed || value == _hasUnsavedChanges)
+        if (_isDisposed)
             return;
 
-        _hasUnsavedChanges = value;
-        _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        if (value != _hasUnsavedChanges)
+        {
+            _hasUnsavedChanges = value;
+            _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        }
+
+        if (value)
+            _messenger.Send<LevelChangedMessage>();
     }
 }

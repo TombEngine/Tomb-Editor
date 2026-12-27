@@ -1,15 +1,109 @@
-using TombEditor.ExtensionHosting;
+using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using System.Threading;
+using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
+using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
 
 /// <summary>
-/// Tells extensions about the level of the current session.
+/// Tells extensions about the level of the current session, and reads it for them.
 /// </summary>
-/// <param name="sessions">Gives the current session.</param>
-public sealed class OpenLevelInfo(ILevelSessionHost sessions) : IOpenLevel
+public sealed class OpenLevelInfo : IOpenLevel, IDisposable
 {
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ILevelDocument> _document;
+    private readonly LevelReader _reader;
+    private readonly IMessenger _messenger;
+    private readonly IUiDispatcher? _dispatcher;
+    private readonly NoticeQueue<Notice> _queue;
+
+    private long _revision;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OpenLevelInfo"/> class and starts listening.
+    /// </summary>
+    /// <param name="sessions">Gives the current session.</param>
+    /// <param name="document">Knows whether the open level has unsaved changes.</param>
+    /// <param name="reader">Copies the level.</param>
+    /// <param name="messenger">The messenger of the program.</param>
+    /// <param name="notices">Calls the extensions.</param>
+    /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, IMessenger messenger, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    {
+        _sessions = sessions;
+        _document = document;
+        _reader = reader;
+        _messenger = messenger;
+        _dispatcher = dispatcher;
+        _queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
+
+        messenger.Register<OpenLevelInfo, LevelOpenedMessage>(this, static (level, _) => level.AddRevision(Notice.Opened));
+        messenger.Register<OpenLevelInfo, LevelChangedMessage>(this, static (level, _) => level.AddRevision(Notice.Changed));
+        messenger.Register<OpenLevelInfo, LevelSavedMessage>(this, static (level, _) => level.Add(Notice.Saved));
+    }
+
     /// <inheritdoc />
-    public string? FileName => sessions.Current?.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+    public event Action? Opened;
+
+    /// <inheritdoc />
+    public event Action? Changed;
+
+    /// <inheritdoc />
+    public event Action? Saved;
+
+    // In the order in which they are told.
+    private enum Notice
+    {
+        Opened,
+        Changed,
+        Saved
+    }
+
+    /// <inheritdoc />
+    public string? FileName => _sessions.Current?.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+
+    /// <inheritdoc />
+    public long Revision => Interlocked.Read(ref _revision);
+
+    /// <inheritdoc />
+    public LevelContent? Read()
+    {
+        LevelContent? content = null;
+
+        _dispatcher.RunOnUiThread(() =>
+        {
+            if (_sessions.Current is { } session)
+                content = _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision);
+        });
+
+        return content;
+    }
+
+    /// <summary>
+    /// Stops listening.
+    /// </summary>
+    public void Dispose()
+        => _messenger.UnregisterAll(this);
+
+    private Action? GetHandlers(Notice notice) => notice switch
+    {
+        Notice.Opened => Opened,
+        Notice.Changed => Changed,
+        _ => Saved
+    };
+
+    private void AddRevision(Notice notice)
+    {
+        Interlocked.Increment(ref _revision);
+        Add(notice);
+    }
+
+    // Work in the background can mark the level as changed.
+    private void Add(Notice notice)
+        => _dispatcher.RunOnUiThread(() => _queue.Add(notice));
 }

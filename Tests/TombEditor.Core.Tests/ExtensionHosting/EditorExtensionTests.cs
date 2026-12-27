@@ -175,6 +175,17 @@ public sealed class EditorExtensionTests
 
     private sealed class TestLevel : IOpenLevel
     {
+        public event Action? Opened { add { } remove { } }
+
+        public event Action? Changed { add { } remove { } }
+
+        public event Action? Saved { add { } remove { } }
+
         public string? FileName { get; set; }
+
+        public long Revision => 0;
+
+        public LevelContent? Read()
+            => null;
     }
 }
