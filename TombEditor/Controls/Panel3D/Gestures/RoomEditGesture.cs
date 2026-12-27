@@ -46,4 +46,8 @@ internal abstract class RoomEditGesture(ICurrent<ISelectionService> selection, A
         End();
         return false;
     }
+
+    /// <summary>Has the view draw the room anew.</summary>
+    protected void RedrawRoom()
+        => redrawRoom(Room);
 }

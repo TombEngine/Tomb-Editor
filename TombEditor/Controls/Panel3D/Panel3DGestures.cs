@@ -59,6 +59,13 @@ namespace TombEditor.Controls.Panel3D
                 : new GeometryPaintGesture(_selection, _document, _undo, _edits, GetPointedSector, InvalidateRoom, tool, room, pressed, startsOnFloor);
         }
 
+        private HeightDragGesture CreateHeightDrag(Point location, Room room, PickingResultSector picking)
+        {
+            bool changesFloor = _toolHandler.BelongsToFloor(picking, room);
+
+            return new HeightDragGesture(_selection, _modes, _document, _undo, _edits, _view, InvalidateRoom, _modes.Tool.Tool, room, location, changesFloor, () => _toolHandler.ReferenceIsOppositeDiagonalStep);
+        }
+
         private PointedSector? GetPointedSector(Point location)
             => DoPicking(GetRay(location.X, location.Y)) is PickingResultSector sector ? GetPointedSector(sector) : null;
 

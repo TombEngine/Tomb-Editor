@@ -3,7 +3,6 @@
 using System;
 using System.Drawing;
 using System.Linq;
-using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib.LevelData;
@@ -17,17 +16,12 @@ namespace TombEditor.Controls.Panel3D
         private class ToolHandler
         {
             private readonly Panel3D _parent;
-            private RoomHeightsSnapshot? _heightsBeforeDrag;
-            private Point _referencePosition;
             private Point _newPosition;
 
             private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent.View.DragMouseSensitivity), (int)(y * _parent.View.DragMouseSensitivity));
 
-            public float[,]? RandomHeightMap;
-
             public bool Engaged { get; private set; }
             public bool Dragged { get; private set; }
-            public bool PositionDiffers(int x, int y) => _newPosition != GetQuantizedPosition(x, y);
 
             public PickingResultSector ReferencePicking { get; private set; }
             public Room ReferenceRoom { get; private set; }
@@ -241,26 +235,14 @@ namespace TombEditor.Controls.Panel3D
                 return ReferencePicking.BelongsToFloor;
             }
 
-            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room? refRoom = null)
+            public void Engage(int refX, int refY, PickingResultSector refPicking, Room refRoom)
             {
                 if (!Engaged)
                 {
                     Engaged = true;
-                    _referencePosition = new Point((int)(refX * _parent.View.DragMouseSensitivity), (int)(refY * _parent.View.DragMouseSensitivity));
-                    _newPosition = _referencePosition;
+                    _newPosition = GetQuantizedPosition(refX, refY);
                     ReferencePicking = refPicking;
-                    ReferenceRoom = refRoom ?? _parent._selection.Value.Room!;
-
-                    // Relocate picking may be not needed for texture operations (e.g. wall 4x4 painting)
-                    if (relocatePicking)
-                        RelocatePicking();
-
-                    // Initialize data structures
-                    _heightsBeforeDrag = new RoomHeightsSnapshot(ReferenceRoom);
-
-                    RandomHeightMap = _parent._modes.Tool.Tool == EditorToolType.Terrain
-                        ? TerrainHeightMap.Create(Math.Max(ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors), Random.Shared)
-                        : null;
+                    ReferenceRoom = refRoom;
                 }
             }
 
@@ -275,35 +257,21 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public Point? UpdateDragState(int newX, int newY, bool relative, bool highlightSelection = true)
+            public Point? UpdateDragState(int newX, int newY)
             {
                 var newPosition = GetQuantizedPosition(newX, newY);
 
                 if (newPosition != _newPosition)
                 {
-                    Point delta;
-                    if (relative)
-                        delta = new Point(Math.Sign(_newPosition.X - newPosition.X), Math.Sign(_newPosition.Y - newPosition.Y));
-                    else
-                        delta = new Point(_referencePosition.X - newPosition.X, _referencePosition.Y - newPosition.Y);
+                    var delta = new Point(Math.Sign(_newPosition.X - newPosition.X), Math.Sign(_newPosition.Y - newPosition.Y));
                     _newPosition = newPosition;
                     Dragged = true;
-                    if (highlightSelection)
-                    {
-                        ISelectionService selection = _parent._selection.Value;
-
-                        selection.HighlightSectors(selection.Sectors);
-                    }
-
                     _parent.InvalidateRoom(ReferenceRoom);
                     return delta;
                 }
                 else
                     return null;
             }
-
-            public void DiscardEditedGeometry()
-                => _heightsBeforeDrag?.Restore();
         }
     }
 }

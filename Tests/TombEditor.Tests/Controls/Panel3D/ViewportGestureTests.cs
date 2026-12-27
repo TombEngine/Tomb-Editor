@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -83,7 +84,8 @@ public sealed class ViewportGestureTests
         private readonly IDisposable _window;
         private readonly PostedKeys _keys = new();
         private readonly FieldInfo _renderPending = typeof(RenderingPanel).GetField("_renderPending", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        private readonly FieldInfo _tools = typeof(LevelPanel).GetField("_toolHandler", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        private readonly FieldInfo _gesture = typeof(LevelPanel).GetField("_gesture", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        private readonly FieldInfo _hills = typeof(HeightDragGesture).GetField("_hills", BindingFlags.Instance | BindingFlags.NonPublic)!;
         private readonly FieldInfo _menu = typeof(LevelPanel).GetField("_currentWpfContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         private ReactionLog _log = new();
@@ -442,7 +444,7 @@ public sealed class ViewportGestureTests
                     {
                         Send(LeftDown, 1, At(6, 7));
 
-                        if (_tools.GetValue(_panel) is { } handler && handler.GetType().GetField("RandomHeightMap")!.GetValue(handler) is float[,] map)
+                        if (_gesture.GetValue(_panel) is HeightDragGesture drag && _hills.GetValue(drag) is float[,] map)
                             MemoryMarshal.CreateSpan(ref map[0, 0], map.Length).Fill(1.0f);
 
                         Send(MouseMove, 1, At(6, 7) - (40 << 16));

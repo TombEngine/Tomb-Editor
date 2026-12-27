@@ -97,7 +97,7 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_modes.Tool.Tool != EditorToolType.Selection && _modes.Tool.Tool != EditorToolType.PortalDigger)
                         {
-                            _toolHandler.Engage(location.X, location.Y, newSectorPicking);
+                            BeginGesture(CreateHeightDrag(location, room, newSectorPicking));
                         }
                         else if (_modes.Tool.Tool == EditorToolType.PortalDigger && selection.Sectors.Valid && selection.Sectors.Region.Contains(pos))
                         {
@@ -115,7 +115,7 @@ namespace TombEditor.Controls.Panel3D
                             {
                                 if (!ModifierKeys.HasFlag(Keys.Control))
                                     selection.HighlightSectors(new SectorSelection() { Region = newRoom.LocalArea });
-                                _toolHandler.Engage(location.X, location.Y, newSectorPicking, false, newRoom);
+                                _toolHandler.Engage(location.X, location.Y, newSectorPicking, newRoom);
 
                                 if (!ShowPortals && !ShowAllRooms)
                                     _notifications.NotifyOrClear("Parent is invisible. Turn on Draw Portals mode.", TombLib.Utils.PopupType.Info);

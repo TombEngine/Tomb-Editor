@@ -1,7 +1,6 @@
 #nullable enable
 
 using Keys = TombLib.Input.EditorKey;
-using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
@@ -9,7 +8,6 @@ using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombEditor.Controls.Panel3D
@@ -53,19 +51,7 @@ namespace TombEditor.Controls.Panel3D
             }
             else if (_modes.Tool.Tool >= EditorToolType.Drag && _toolHandler.Engaged)
             {
-                if (_modes.Tool.Tool != EditorToolType.PortalDigger && !_toolHandler.Dragged && _toolHandler.PositionDiffers(location.X, location.Y))
-                {
-                    Room room = selection.Room!;
-                    RectangleInt2 area = selection.Sectors.Bounds;
-                    HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area);
-                    affectedRooms.Add(room);
-
-                    _undo.Value.PushGeometryChanged(affectedRooms);
-                }
-
-                var dragValue = _toolHandler.UpdateDragState(location.X, location.Y,
-                    _modes.Tool.Tool == EditorToolType.Drag || _modes.Tool.Tool == EditorToolType.PortalDigger,
-                    _modes.Tool.Tool != EditorToolType.PortalDigger);
+                var dragValue = _toolHandler.UpdateDragState(location.X, location.Y);
 
                 if (dragValue.HasValue)
                 {
@@ -130,67 +116,6 @@ namespace TombEditor.Controls.Panel3D
                             _edits.RoomMoves.Move(currRoom.Versions, move);
                             if (_toolHandler.ReferenceRoom == selection.Room!)
                                 selection.HighlightSectors(new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea });
-                        }
-                    }
-                    else if (selection.Sectors.Valid)
-                    {
-                        SectorVerticalPart splitToEdit;
-
-                        if (_toolHandler.ReferencePicking.BelongsToFloor)
-                        {
-                            if (ModifierKeys.HasFlag(Keys.Control))
-                                splitToEdit = SectorVerticalPart.Floor2;
-                            else if (_modes.HighlightedSplit <= 1)
-                                splitToEdit = SectorVerticalPart.QA;
-                            else
-                                splitToEdit = SectorVerticalPartExtensions.GetExtraFloorSplit(_modes.HighlightedSplit - 2);
-                        }
-                        else
-                        {
-                            if (ModifierKeys.HasFlag(Keys.Control))
-                                splitToEdit = SectorVerticalPart.Ceiling2;
-                            else if (_modes.HighlightedSplit <= 1)
-                                splitToEdit = SectorVerticalPart.WS;
-                            else
-                                splitToEdit = SectorVerticalPartExtensions.GetExtraCeilingSplit(_modes.HighlightedSplit - 2);
-                        }
-
-                        switch (_modes.Tool.Tool)
-                        {
-                            case EditorToolType.Drag:
-                            {
-                                _edits.Sectors.EditGeometry(selection.Room!,
-                                    selection.Sectors.Region,
-                                    selection.Sectors.Arrow,
-                                    splitToEdit,
-                                    Math.Sign(dragValue.Value.Y) * _document.Value.IncrementReference,
-                                    ModifierKeys.HasFlag(Keys.Alt),
-                                    _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true, grabbedFace: true,
-                                    raiseConnectedHalves: View.RaiseConnectedDiagonalHalves);
-                                break;
-                            }
-                            case EditorToolType.Terrain:
-                                _toolHandler.DiscardEditedGeometry();
-                                _edits.Gestures.ApplyHeightMap(selection.Room!,
-                                    selection.Sectors.Region,
-                                    selection.Sectors.Arrow,
-                                    splitToEdit,
-                                    _toolHandler.RandomHeightMap,
-                                    dragValue.Value.Y,
-                                    ModifierKeys.HasFlag(Keys.Shift),
-                                    ModifierKeys.HasFlag(Keys.Alt));
-                                break;
-                            default:
-                                _toolHandler.DiscardEditedGeometry();
-                                _edits.Gestures.ApplyShape(selection.Room!,
-                                    selection.Sectors.Region,
-                                    selection.Sectors.Arrow,
-                                    _modes.Tool.Tool,
-                                    splitToEdit,
-                                    dragValue.Value.Y,
-                                    ModifierKeys.HasFlag(Keys.Shift),
-                                    ModifierKeys.HasFlag(Keys.Alt));
-                                break;
                         }
                     }
 
