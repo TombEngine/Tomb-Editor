@@ -1,5 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TestSupport;
+using TombEditor.Composition;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -9,7 +11,7 @@ using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.Panel3D.ObjectBrush;
 
-/// <summary>Where the strokes of the object brush reach: the spacing of the objects, the selected sectors and the rooms next to the current one. The brush picks its places at random, so the tests ask for what holds for each of them.</summary>
+/// <summary>Where the strokes of the object brush reach: the spacing of the objects, the selected sectors and the rooms next to the current one. The brush picks its places at random, so most tests ask for what holds for each of them.</summary>
 [TestClass]
 [DoNotParallelize]
 public sealed class ObjectBrushStrokeTests
@@ -90,6 +92,35 @@ public sealed class ObjectBrushStrokeTests
         Assert.IsTrue(placed.Count > 0 && placed.Count <= Helpers.GetTargetObjectCount(2.0f * Sector, 2.0f, ObjectBrushShape.Circle), $"{placed.Count} objects.");
         Assert.IsTrue(placed.TrueForAll(item => Vector3.Distance(item.Position, center) <= 2.0f * Sector));
         AssertSpacing(placed, 2.0f);
+    }
+
+    [TestMethod]
+    [DataRow(EditorToolType.Brush)]
+    [DataRow(EditorToolType.Fill)]
+    public void TheSameRandomSourceGivesTheSameObjects(EditorToolType tool)
+    {
+        List<(Vector3, float)> first = Place(7);
+
+        Assert.IsTrue(first.Count > 3, $"{first.Count} objects.");
+        CollectionAssert.AreEqual(first, Place(7));
+        CollectionAssert.AreNotEqual(first, Place(8));
+
+        List<(Vector3, float)> Place(int seed)
+        {
+            using ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Create()).AddSingleton(new Random(seed)).AddTombEditorState().BuildServiceProvider();
+            using Workspace workspace = Use(new Workspace(services, FixtureLevel.CreateLevel().Level), tool, radius: 2.0f * Sector, density: 2.0f);
+
+            Set(workspace, UiStateSettings.ObjectBrushRandomizeRotation, true);
+
+            List<PositionBasedObjectInstance> before = [.. workspace.Room.Objects];
+
+            if (tool == EditorToolType.Fill)
+                workspace.Get<Actions>().ExecuteFill(workspace.Room);
+            else
+                Press(workspace, new Vector3(6.0f * Sector, 0.0f, 6.0f * Sector));
+
+            return [.. workspace.Room.Objects.Except(before).Select(static item => (item.Position, ((IRotateableY)item).RotationY))];
+        }
     }
 
     [TestMethod]
@@ -199,8 +230,11 @@ public sealed class ObjectBrushStrokeTests
     {
         CatalogSetup.EnsureLoaded();
 
-        var workspace = new Workspace(TestSettings.Create(), FixtureLevel.CreateLevel().Level);
+        return Use(new Workspace(TestSettings.Create(), FixtureLevel.CreateLevel().Level), tool, radius, density, adjacent);
+    }
 
+    private static Workspace Use(Workspace workspace, EditorToolType tool, float radius, float density, bool adjacent = false)
+    {
         workspace.Selection.SelectRooms([workspace.Level.Rooms[FixtureLevel.HallSlot]!]);
         Set(workspace, UiStateSettings.ObjectBrushRadius, radius);
         Set(workspace, UiStateSettings.ObjectBrushDensity, density);

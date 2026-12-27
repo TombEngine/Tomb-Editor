@@ -30,6 +30,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
     /// <param name="document">Announces the objects.</param>
     /// <param name="lighting">The lighting of the level.</param>
     /// <param name="objects">Adds objects to the selection and takes them out.</param>
+    /// <param name="random">Where the objects come and how they are turned and scaled.</param>
     internal sealed class Helpers(
         LevelSession session,
         ISelectionService selection,
@@ -38,10 +39,9 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         ISettings settings,
         ILevelDocument document,
         ILevelLighting lighting,
-        ObjectSelectionCommands objects)
+        ObjectSelectionCommands objects,
+        Random random)
     {
-        private static readonly Random _rng = new Random();
-
         // Direction angle for FollowMouseDirection mode. Set by Panel3D before each stroke call.
         internal float? MouseDirectionAngle { get; set; }
 
@@ -354,7 +354,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return null;
         }
 
-        public static List<Vector2> GenerateCandidatePositions(float centerWorldX, float centerWorldZ, float radius, float density, ObjectBrushShape shape)
+        private List<Vector2> GenerateCandidatePositions(float centerWorldX, float centerWorldZ, float radius, float density, ObjectBrushShape shape)
         {
             var result = new List<Vector2>();
 
@@ -372,8 +372,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             {
                 for (int gz = gridMinZ; gz <= gridMaxZ; gz++)
                 {
-                    float px = (gx + (float)_rng.NextDouble()) * cellSizeWorld;
-                    float pz = (gz + (float)_rng.NextDouble()) * cellSizeWorld;
+                    float px = (gx + (float)random.NextDouble()) * cellSizeWorld;
+                    float pz = (gz + (float)random.NextDouble()) * cellSizeWorld;
 
                     if (IsInBrushArea(px, pz, centerWorldX, centerWorldZ, radius, shape))
                         result.Add(new Vector2(px, pz));
@@ -470,7 +470,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     if (placed >= toPlace)
                         break;
 
-                    var chosenItem = picks.ChosenItems[_rng.Next(picks.ChosenItems.Count)];
+                    var chosenItem = picks.ChosenItems[random.Next(picks.ChosenItems.Count)];
 
                     if (!TryPlaceObject(session.Level, targetRoom, candidate, chosenItem,
                         minDistSq, ref context, localConstraint, out var instance))
@@ -548,13 +548,13 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             {
                 rotY = MouseDirectionAngle ?? config.Rotation;
                 if (randomRot)
-                    rotY += ((float)_rng.NextDouble() - 0.5f) * 45.0f;
+                    rotY += ((float)random.NextDouble() - 0.5f) * 45.0f;
 
                 rotY = (rotY % 360.0f + 360.0f) % 360.0f;
             }
             else if (randomRot)
             {
-                rotY = (float)(_rng.NextDouble() * 360.0f);
+                rotY = (float)(random.NextDouble() * 360.0f);
             }
             else
             {
@@ -567,7 +567,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             float scale = 1.0f;
 
             if (config.RandomizeScale && chosenItem is WadStatic or ImportedGeometry)
-                scale = config.ScaleMin + (float)_rng.NextDouble() * (config.ScaleMax - config.ScaleMin);
+                scale = config.ScaleMin + (float)random.NextDouble() * (config.ScaleMax - config.ScaleMin);
 
             // Determine Y position in the placement room (use cached bounds to avoid repeated wad look-ups).
             if (!context.BoundsCache.TryGetValue(chosenItem, out var bbox))
@@ -697,11 +697,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return bbox;
         }
 
-        public static void ShuffleList<T>(List<T> list)
+        private void ShuffleList<T>(List<T> list)
         {
             for (int i = list.Count - 1; i > 0; i--)
             {
-                int j = _rng.Next(i + 1);
+                int j = random.Next(i + 1);
                 (list[i], list[j]) = (list[j], list[i]);
             }
         }
@@ -977,8 +977,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             {
                 for (int gridZ = gridMinZ; gridZ <= gridMaxZ; gridZ++)
                 {
-                    float posX = (gridX + (float)_rng.NextDouble()) * cellSizeWorld;
-                    float posZ = (gridZ + (float)_rng.NextDouble()) * cellSizeWorld;
+                    float posX = (gridX + (float)random.NextDouble()) * cellSizeWorld;
+                    float posZ = (gridZ + (float)random.NextDouble()) * cellSizeWorld;
 
                     if (posX >= areaMinX && posX < areaMaxX && posZ >= areaMinZ && posZ < areaMaxZ)
                         candidates.Add(new Vector2(posX, posZ));
@@ -995,7 +995,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 foreach (var candidate in candidates)
                 {
                     var localCandidate = new Vector2(candidate.X + offset.X, candidate.Y + offset.Z);
-                    var chosenItem = chosenItems[_rng.Next(chosenItems.Count)];
+                    var chosenItem = chosenItems[random.Next(chosenItems.Count)];
 
                     if (TryPlaceObject(level, targetRoom, localCandidate, chosenItem, minDistSq, ref context,
                         localRegion, out var instance))

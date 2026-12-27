@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Lights;
@@ -28,6 +29,7 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorInteractiveCommands(this IServiceCollection services)
     {
+        services.TryAddSingleton(Random.Shared);
         services.TryAddScoped<SectorSelectionArguments>();
 
         services.TryAddScoped<Actions>();
