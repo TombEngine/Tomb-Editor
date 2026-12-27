@@ -18,10 +18,10 @@ internal static class LevelRun
         NgCatalog.LoadCatalog(Path.Combine(AppContext.BaseDirectory, "Catalogs", "NgCatalog.xml"));
     }
 
-    /// <summary>Opens a level and builds it into a file.</summary>
+    /// <summary>Opens a level and builds it into a file. The report has the messages of the last of the two.</summary>
     /// <param name="levelPath">The path of the .prj2 file.</param>
-    /// <param name="outputPath">The path of the level file to write.</param>
-    public static LevelReport Measure(string levelPath, string outputPath)
+    /// <param name="outputPath">The path of the level file to write, or <see langword="null"/> to open the level only.</param>
+    public static LevelReport Measure(string levelPath, string? outputPath)
     {
         LoadCatalogs();
 
@@ -30,6 +30,12 @@ internal static class LevelRun
         var opening = new StepClock(StepNames.Opening, "File");
         Level level = Prj2Loader.LoadFromPrj2(levelPath, opening, CancellationToken.None, new Prj2Loader.Settings());
         AddPhase(report, "Open", opening);
+
+        if (outputPath is null)
+        {
+            report.Messages.AddRange(opening.Messages);
+            return report;
+        }
 
         // What the opening left behind is not work of the build.
         GC.Collect();

@@ -16,8 +16,9 @@ internal static class PairedRuns
     /// <param name="newFolder">The folder of the program built with the new libraries.</param>
     /// <param name="levelPath">The path of the .prj2 file.</param>
     /// <param name="pairs">The number of pairs that count. One more pair runs before them, so that both sides find the files in the memory of the system.</param>
+    /// <param name="onlyOpening">Whether the level is only opened and not built, so that there is no level file to compare.</param>
     /// <returns><see langword="true"/> when every level file and every list of messages is the same.</returns>
-    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs)
+    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs, bool onlyOpening)
     {
         DirectoryInfo work = Directory.CreateTempSubdirectory("level-times-");
 
@@ -33,9 +34,9 @@ internal static class PairedRuns
                 // The side that runs first changes with each pair.
                 foreach (bool isNew in pair % 2 == 0 ? [false, true] : (bool[])[true, false])
                 {
-                    string output = Path.Combine(work.FullName, "level.out");
+                    string? output = onlyOpening ? null : Path.Combine(work.FullName, "level.out");
                     LevelReport report = Run(isNew ? newFolder : oldFolder, levelPath, output, Path.Combine(work.FullName, "report.txt"));
-                    byte[] file = FileWithoutMachine(output);
+                    byte[] file = output is null ? [] : FileWithoutMachine(output);
 
                     expected ??= file;
                     same &= file.AsSpan().SequenceEqual(expected);
@@ -48,7 +49,7 @@ internal static class PairedRuns
             same &= oldReports.Concat(newReports).All(report => report.Messages.SequenceEqual(oldReports[0].Messages));
 
             Print(oldReports, newReports);
-            Console.WriteLine($"Level file: {expected?.Length} bytes. Files and messages of all runs: {(same ? "the same" : "DIFFERENT")}.");
+            Console.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
             return same;
         }
         finally
@@ -57,11 +58,11 @@ internal static class PairedRuns
         }
     }
 
-    private static LevelReport Run(string folder, string levelPath, string output, string reportPath)
+    private static LevelReport Run(string folder, string levelPath, string? output, string reportPath)
     {
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true };
 
-        foreach (string argument in (string[])[Path.Combine(folder, "LevelTimes.dll"), "run", levelPath, output, reportPath])
+        foreach (string argument in (string[])[Path.Combine(folder, "LevelTimes.dll"), .. output is null ? (string[])["open", levelPath, reportPath] : ["run", levelPath, output, reportPath]])
             start.ArgumentList.Add(argument);
 
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The program did not start.");
