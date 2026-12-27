@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using TombLib.LevelData.Lighting;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -126,7 +127,7 @@ namespace TombLib.LevelData
         public string Name { get; set; }
         public RoomProperties Properties { get; set; }
         public VectorInt3 Position { get; set; }
-        public Sector[,] Sectors { get; private set; }
+        public Sector[,] Sectors { get; internal set; }
 
         private List<PositionBasedObjectInstance> _objects = new List<PositionBasedObjectInstance>();
 
@@ -166,233 +167,13 @@ namespace TombLib.LevelData
             RoomLight = new RoomLight(Drawn);
             RoomPicker = new RoomPicker(Drawn);
             Properties = new RoomProperties() { AmbientLight = ambientLight };
-            Resize(null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
+            RoomArea.Resize(this, null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
             Rebuild(relight: true, highQualityLighting: true);
         }
 
         public Room(Level level, VectorInt2 sectorSize, Vector3 ambientLight, string name = "Unnamed", int ceiling = DefaultHeight)
             : this(level, sectorSize.X, sectorSize.Y, ambientLight, name, ceiling)
         { }
-
-        // Usually it's highly recommended to call NeighborPortals.Fixup afterwards, to fix neighboring portals.
-        public void Resize(Level level, RectangleInt2 area, int floor = 0, int ceiling = DefaultHeight, bool? useFloor = false)
-        {
-            int numXSectors = area.Width + 1;
-            int numZSectors = area.Height + 1;
-            VectorInt2 offset = area.Start;
-
-            if (numXSectors < 3 || numZSectors < 3)
-                throw new ArgumentOutOfRangeException(nameof(area), area, "Provided area for resizing the room is too small. The area must span at least 3 sectors in X and Z dimension.");
-
-            // Remove sector based objects if there are any
-            var sectorObjects = Sectors != null ? SectorObjects.ToList() : new List<SectorBasedObjectInstance>();
-            foreach (var instance in sectorObjects)
-                RemoveObjectAndSingularPortalAndKeepAlive(level, instance);
-
-            // Build new sectors
-            Sector[,] newSectors = new Sector[numXSectors, numZSectors];
-            for (int x = 0; x < numXSectors; x++)
-                for (int z = 0; z < numZSectors; z++)
-                {
-                    VectorInt2 oldSectorVec = new VectorInt2(x, z) + offset;
-                    Sector oldSector = GetSectorTry(oldSectorVec);
-                    newSectors[x, z] = oldSector ?? new Sector(floor, ceiling);
-
-                    if (oldSector == null || (useFloor.HasValue && newSectors[x, z].Type == SectorType.BorderWall))
-                        newSectors[x, z].Type = !useFloor.HasValue || useFloor.Value ? SectorType.Floor : SectorType.Wall;
-
-                    if (!useFloor.HasValue)
-                    {
-                        // The whole floor and the whole ceiling move, with both halves of a diagonal split and every corner of the extra splits.
-                        oldSector.Floor.Offset(floor);
-                        oldSector.Ceiling.Offset(ceiling);
-
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                        {
-                            foreach (SectorSplit split in oldSector.ExtraFloorSplits)
-                                split.SetEdge(edge, split.GetEdge(edge) + floor);
-
-                            foreach (SectorSplit split in oldSector.ExtraCeilingSplits)
-                                split.SetEdge(edge, split.GetEdge(edge) + ceiling);
-                        }
-                    }
-
-                    if (x == 0 || z == 0 || x == numXSectors - 1 || z == numZSectors - 1)
-                    {
-                        newSectors[x, z].Type = SectorType.BorderWall;
-                        newSectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                        newSectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                    }
-                }
-
-            // Update data structures
-            Sectors = newSectors;
-
-            // Move objects
-            SectorPos = SectorPos + offset;
-            foreach (var instance in _objects)
-                instance.Position -= new Vector3(offset.X * Level.SectorSizeUnit, 0, offset.Y * Level.SectorSizeUnit);
-
-            // Add sector based objects again
-            foreach (var instance in sectorObjects)
-                AddObjectAndSingularPortalCutSectors(level, area, instance);
-        }
-
-        // Usually it's highly recommended to call NeighborPortals.Fixup on both rooms afterwards, to fix neighboring portals.
-        public Room Split(Level level, RectangleInt2 area, Room alternateOppositeSplitRoom = null)
-        {
-            var newRoom = Clone(level, instance => !(instance is PositionBasedObjectInstance) && !(instance is PortalInstance));
-            newRoom.Name = "Room split from " + Name;
-            newRoom.Resize(level, area);
-
-            // Setup alternate rooms
-            newRoom.AlternateGroup = AlternateGroup;
-            if (alternateOppositeSplitRoom != null)
-                if (AlternateRoom != null)
-                {
-                    alternateOppositeSplitRoom.AlternateBaseRoom = newRoom;
-                    newRoom.AlternateRoom = alternateOppositeSplitRoom;
-                }
-                else if (AlternateBaseRoom != null)
-                {
-                    alternateOppositeSplitRoom.AlternateRoom = newRoom;
-                    newRoom.AlternateBaseRoom = alternateOppositeSplitRoom;
-                }
-
-            // Detect if the room was split by a straight line
-            // If this is the case, resize the original room
-            List<PortalInstance> portals = Portals.ToList();
-            if (area.X0 == 0 && area.Y0 == 0 && area.X1 == NumXSectors - 1 && area.Y1 < NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X0, area.Y1 - 1, area.X1, NumZSectors - 1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, 0, area.X1 - 1, 0), PortalDirection.WallNegativeZ, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, newRoom.NumZSectors - 1, area.X1 - 1, newRoom.NumZSectors - 1), PortalDirection.WallPositiveZ, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.Z < Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 == 0 && area.Y0 == 0 && area.X1 < NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X1 - 1, area.Y0, NumXSectors - 1, area.Y1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(0, area.Y0 + 1, 0, area.Y1 - 1), PortalDirection.WallNegativeX, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(newRoom.NumXSectors - 1, area.Y0 + 1, newRoom.NumXSectors - 1, area.Y1 - 1), PortalDirection.WallPositiveX, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X < Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 == 0 && area.Y0 > 0 && area.X1 == NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X0, 0, area.X1, area.Y0 + 1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, NumZSectors - 1, area.X1 - 1, NumZSectors - 1), PortalDirection.WallPositiveZ, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, 0, area.X1 - 1, 0), PortalDirection.WallNegativeZ, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.Z > (NumZSectors - 1) * Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 > 0 && area.Y0 == 0 && area.X1 == NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(0, area.Y0, area.X0 + 1, area.Y1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(NumXSectors - 1, area.Y0 + 1, NumXSectors - 1, area.Y1 - 1), PortalDirection.WallPositiveX, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(0, area.Y0 + 1, 0, area.Y1 - 1), PortalDirection.WallNegativeX, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X > (NumXSectors - 1) * Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else
-            {
-                // Resize area
-                for (int z = area.Y0 + 1; z < area.Y1; ++z)
-                    for (int x = area.X0 + 1; x < area.X1; ++x)
-                    {
-                        // A full wall: with the diagonal split of a step or a diagonal wall, half of the sector would stay open.
-                        Sector sector = Sectors[x, z];
-                        sector.Type = SectorType.Wall;
-                        sector.Floor.DiagonalSplit = DiagonalSplit.None;
-                        sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
-                        sector.Floor.JoinStepHalf();
-                        sector.Ceiling.JoinStepHalf();
-                    }
-
-                // Move objects
-                Vector2 start = (area.Start + new Vector2(1, 1)) * Level.SectorSizeUnit;
-                Vector2 end = (area.End - new Vector2(0, 0)) * Level.SectorSizeUnit;
-                foreach (PortalInstance portal in portals)
-                {
-                    RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
-                    RectangleInt2 validPortalArea = portal.GetValidArea(area);
-                    foreach (PortalInstance splitPortal in portal.SplitIntoRectangles(pos => !validPortalArea.Contains(pos), new VectorInt2()))
-                        AddObjectAndSingularPortal(level, splitPortal);
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                }
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X > start.X && instance.Position.Z > start.Y &&
-                        instance.Position.X < end.X && instance.Position.Z < end.Y)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-
-            newRoom.Rebuild(relight: true, highQualityLighting: true);
-            Rebuild(relight: true, highQualityLighting: true);
-            return newRoom;
-        }
-
-        public Room Clone(Level level, Predicate<ObjectInstance> decideToCopy, bool fullCopy = false)
-        {
-            // Copy most variables
-            var result = new Room(level, NumXSectors, NumZSectors, Properties.AmbientLight);
-            result.Position = Position;
-            if (!fullCopy)
-            {
-                result.AlternateBaseRoom = null;
-                result.AlternateRoom = null;
-                result.AlternateGroup = -1;
-            }
-
-            // Copy properties
-            result.Properties = Properties.Clone();
-
-            // Copy sectors
-            result.Sectors = new Sector[NumXSectors, NumZSectors];
-            for (int z = 0; z < NumZSectors; ++z)
-                for (int x = 0; x < NumXSectors; ++x)
-                    result.Sectors[x, z] = Sectors[x, z].Clone();
-
-            if (decideToCopy != null)
-            {
-                // Copy objects
-                result._objects = new List<PositionBasedObjectInstance>();
-                foreach (var instance in AnyObjects)
-                    if (decideToCopy(instance))
-                    {
-                        var copy = instance.Clone();
-                        result.AddObjectAndSingularPortal(level, copy);
-                        if (copy is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
-                            scripted.AllocateNewScriptId();
-                    }
-            }
-
-            return result;
-        }
-
-        public Room Clone(Level level)
-        {
-            return Clone(level, instance => !(instance is PortalInstance));
-        }
 
         /// <summary>
         /// This methode should be invoked after the object was added to a room and the object will go out of scope.
@@ -870,19 +651,6 @@ namespace TombLib.LevelData
 
             foreach (var instance in _objects)
                 instance.Position -= new Vector3(0, lowest, 0);
-        }
-
-        private bool AddObjectAndSingularPortalCutSectors(Level level, RectangleInt2 newArea, SectorBasedObjectInstance instance)
-        {
-            // Determine area
-            RectangleInt2 instanceNewAreaConstraint = instance.GetValidArea(newArea);
-            if (!instance.Area.Intersects(instanceNewAreaConstraint))
-                return false;
-            RectangleInt2 instanceNewArea = instance.Area.Intersect(instanceNewAreaConstraint) - newArea.Start;
-
-            // Add object
-            AddObjectAndSingularPortal(level, instance.Clone(instanceNewArea));
-            return true;
         }
 
         public ObjectInstance AddObjectAndSingularPortal(Level level, ObjectInstance instance)

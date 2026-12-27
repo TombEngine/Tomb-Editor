@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
@@ -192,7 +193,7 @@ public class RoomStructureSnapshotTests
         var level = Level.CreateSimpleLevel();
         var (room0, room1, _, _) = BuildTwoRoomLevel(level);
 
-        var flip = room1.Clone(level, instance => instance.CopyToAlternateRooms);
+        var flip = RoomCopy.Create(room1, level, instance => instance.CopyToAlternateRooms);
         var snapshot = RoomStructureSnapshot.Capture(level, [room1]);
 
         level.AssignRoomToFree(flip);

@@ -39,9 +39,9 @@ public sealed class RoomCropping(
         HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
 
         if (room.AlternateOpposite is { } flipRoom)
-            flipRoom.Resize(session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
+            RoomArea.Resize(flipRoom, session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
 
-        room.Resize(session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
+        RoomArea.Resize(room, session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
         NeighborPortals.Fixup(session.Level, [room], [room], ref changed);
         Parallel.ForEach(changed, roomRebuild.Rebuild);
 

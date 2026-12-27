@@ -8,6 +8,7 @@ using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -75,20 +76,20 @@ internal static class SectorCopies
             }
         }
 
-        yield return Edit(seed, "copy a room", static rooms => [rooms.First.Clone(rooms.Level)]);
-        yield return Edit(seed, "copy a room as its flip room", static rooms => [rooms.First.Clone(rooms.Level, static instance => instance.CopyToAlternateRooms)]);
+        yield return Edit(seed, "copy a room", static rooms => [RoomCopy.Create(rooms.First, rooms.Level)]);
+        yield return Edit(seed, "copy a room as its flip room", static rooms => [RoomCopy.Create(rooms.First, rooms.Level, static instance => instance.CopyToAlternateRooms)]);
 
         foreach (RectangleInt2 area in new RectangleInt2[] { new(1, 1, 3, 4), new(-1, 0, 5, 4) })
         {
             yield return Edit(seed, $"resize a room to {area}", rooms =>
             {
-                rooms.First.Resize(rooms.Level, area);
+                RoomArea.Resize(rooms.First, rooms.Level, area);
                 return [rooms.First];
             });
         }
 
         foreach (RectangleInt2 area in new RectangleInt2[] { new(0, 0, 2, 4), new(2, 0, 4, 4), new(0, 0, 4, 2), new(0, 2, 4, 4), new(1, 1, 3, 3) })
-            yield return Edit(seed, $"split a room at {area}", rooms => [rooms.First, rooms.First.Split(rooms.Level, area)]);
+            yield return Edit(seed, $"split a room at {area}", rooms => [rooms.First, RoomSplit.Split(rooms.First, rooms.Level, area)]);
 
         yield return Edit(seed, "a change of rooms is taken back", static rooms =>
         {

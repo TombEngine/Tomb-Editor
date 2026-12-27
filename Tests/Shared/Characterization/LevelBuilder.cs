@@ -1,6 +1,7 @@
 using System;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 
 namespace TestSupport;
 
@@ -60,7 +61,7 @@ public sealed class LevelBuilder
         if (baseRoom.Alternated)
             throw new InvalidOperationException($"The room {baseRoom.Name} has a flip room or is one already.");
 
-        Room flipped = baseRoom.Clone(Level, instance => instance.CopyToAlternateRooms);
+        Room flipped = RoomCopy.Create(baseRoom, Level, instance => instance.CopyToAlternateRooms);
 
         flipped.Properties.Locked = false;
         flipped.Name = baseRoom.Name + " (Flipped)";

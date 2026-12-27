@@ -78,12 +78,12 @@ public sealed class RoomMerge
 
         if (_isFlipped)
         {
-            Kept.AlternateOpposite.Resize(level, area,
+            RoomArea.Resize(Kept.AlternateOpposite, level, area,
                 Rooms.Min(static room => (room.AlternateOpposite ?? room).GetLowestCorner()),
                 Rooms.Max(static room => (room.AlternateOpposite ?? room).GetHighestCorner()));
         }
 
-        Kept.Resize(level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()));
+        RoomArea.Resize(Kept, level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()));
 
         MergeInto(level, Kept, _merged, _sectors, takeAll: !_isFlipped);
 

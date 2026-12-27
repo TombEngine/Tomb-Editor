@@ -2,6 +2,7 @@ using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 
 namespace TombEditor.Tests.Features.Dialogs.ResizeRoom;
 
@@ -40,7 +41,7 @@ public class ResizeRoomWindowViewModelTests
         using Workspace workspace = Workspace.Create(TRVersion.Game.TR2);
         Room room = workspace.Room;
 
-        room.Resize(workspace.Level, new RectangleInt2(0, 0, 69, room.NumZSectors - 1), 0, 12);
+        RoomArea.Resize(room, workspace.Level, new RectangleInt2(0, 0, 69, room.NumZSectors - 1), 0, 12);
 
         var viewModel = Create(workspace, room);
 

@@ -49,14 +49,14 @@ public sealed class RoomSplitting(
 
         HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
 
-        Room newRoom = room.Split(level, area);
+        Room newRoom = RoomSplit.Split(room, level, area);
         int slot = level.AssignRoomToFree(newRoom);
 
         newRoom.Name = "Room " + slot + " (split from " + room.Name + ")";
 
         if (room.AlternateRoom is { } flipRoom)
         {
-            Room newFlipRoom = flipRoom.Split(level, area, newRoom);
+            Room newFlipRoom = RoomSplit.Split(flipRoom, level, area, newRoom);
 
             level.AssignRoomToFree(newFlipRoom);
             newFlipRoom.Name = "Room " + slot + " Split from " + flipRoom.Name + ")";

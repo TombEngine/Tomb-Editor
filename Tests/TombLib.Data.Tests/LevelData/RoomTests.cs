@@ -1,5 +1,6 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
@@ -24,7 +25,7 @@ public class RoomTests
             before[position.X, position.Y] = room.Sectors[position.X, position.Y].Clone();
 
         // Without a fill for new sectors the two heights are the distances that the floor and the ceiling move, as when somebody drags the floor or the ceiling of a room.
-        room.Resize(level, room.LocalArea, down, up, useFloor: null);
+        RoomArea.Resize(room, level, room.LocalArea, down, up, useFloor: null);
 
         foreach (VectorInt2 position in InnerSectors())
         {

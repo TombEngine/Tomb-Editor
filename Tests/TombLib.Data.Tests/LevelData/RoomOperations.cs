@@ -6,6 +6,7 @@ using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -125,7 +126,7 @@ internal static class RoomOperations
         {
             yield return ForRooms(name, (level, room, _) =>
             {
-                room.Resize(level, area, Click, 14 * Click, useFloor);
+                RoomArea.Resize(room, level, area, Click, 14 * Click, useFloor);
                 return [room];
             });
         }
@@ -133,9 +134,9 @@ internal static class RoomOperations
         RectangleInt2[] halves = [new(0, 0, 4, 7), new(3, 0, 7, 7), new(0, 0, 7, 4), new(0, 3, 7, 7), new(2, 2, 5, 5)];
 
         foreach (RectangleInt2 area in halves)
-            yield return ForRooms($"split a room at {area.X0} {area.Y0} {area.X1} {area.Y1}", (level, room, _) => [room, room.Split(level, area)]);
+            yield return ForRooms($"split a room at {area.X0} {area.Y0} {area.X1} {area.Y1}", (level, room, _) => [room, RoomSplit.Split(room, level, area)]);
 
-        yield return ForRooms("copy a room", (level, room, _) => [room.Clone(level)]);
+        yield return ForRooms("copy a room", (level, room, _) => [RoomCopy.Create(room, level)]);
         yield return ForRooms("move a room to its floor", (_, room, _) =>
         {
             foreach ((int x, int z) in Inside(room))

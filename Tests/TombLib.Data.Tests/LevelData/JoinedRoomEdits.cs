@@ -174,7 +174,7 @@ internal static class JoinedRoomEdits
             yield return Line(name, rooms =>
             {
                 foreach (Room version in rooms.Middle.Versions)
-                    version.Resize(rooms.Level, area, Click, 14 * Click, useFloor);
+                    RoomArea.Resize(version, rooms.Level, area, Click, 14 * Click, useFloor);
 
                 return Dump(rooms);
             });
@@ -193,19 +193,19 @@ internal static class JoinedRoomEdits
 
         yield return Line("copy a room", static rooms =>
         {
-            rooms.Level.AssignRoomToFree(rooms.Middle.Clone(rooms.Level));
+            rooms.Level.AssignRoomToFree(RoomCopy.Create(rooms.Middle, rooms.Level));
             return Dump(rooms);
         });
 
         yield return Line("copy a room with all that flip rooms have", static rooms =>
         {
-            rooms.Level.AssignRoomToFree(rooms.Middle.Clone(rooms.Level, static instance => instance.CopyToAlternateRooms, fullCopy: true));
+            rooms.Level.AssignRoomToFree(RoomCopy.Create(rooms.Middle, rooms.Level, static instance => instance.CopyToAlternateRooms, fullCopy: true));
             return Dump(rooms);
         });
 
         yield return Line("copy a room without its objects", static rooms =>
         {
-            rooms.Level.AssignRoomToFree(rooms.Middle.Clone(rooms.Level, null));
+            rooms.Level.AssignRoomToFree(RoomCopy.Create(rooms.Middle, rooms.Level, null));
             return Dump(rooms);
         });
     }
@@ -223,7 +223,7 @@ internal static class JoinedRoomEdits
                     foreach (PortalInstance portal in version.Portals)
                         changed.Add(portal.AdjoiningRoom);
 
-                    version.Resize(rooms.Level, area, useFloor: true);
+                    RoomArea.Resize(version, rooms.Level, area, useFloor: true);
                 }
 
                 NeighborPortals.Fixup(rooms.Level, [rooms.AnyMiddle], [rooms.AnyMiddle], ref changed);
@@ -373,11 +373,11 @@ internal static class JoinedRoomEdits
             Room first = AnyMiddle;
             Room? second = first.AlternateOpposite;
 
-            Room part = first.Split(Level, area);
+            Room part = RoomSplit.Split(first, Level, area);
             Level.AssignRoomToFree(part);
 
             if (second is not null)
-                Level.AssignRoomToFree(second.Split(Level, area, part));
+                Level.AssignRoomToFree(RoomSplit.Split(second, Level, area, part));
 
             return part;
         }

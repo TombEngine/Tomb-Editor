@@ -12,6 +12,7 @@ using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -131,7 +132,7 @@ namespace TombEditor.Controls.Panel3D
                         {
                             bool? operateOnFloor = null;
                             if (_toolHandler.ReferencePicking.IsVerticalPlane) operateOnFloor = true;
-                            currRoom.Resize(_document.Value.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
+                            RoomArea.Resize(currRoom, _document.Value.Level, resizeArea, resizeHeight[0], resizeHeight[1], operateOnFloor);
                             _edits.RoomMoves.Move(currRoom.Versions, move);
                             if (_toolHandler.ReferenceRoom == selection.Room!)
                                 selection.HighlightSectors(new SectorSelection() { Region = _toolHandler.ReferenceRoom.LocalArea });

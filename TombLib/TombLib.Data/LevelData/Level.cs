@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -410,8 +411,8 @@ namespace TombLib.LevelData
 
                 // Create room
                 var newSize = transformation.QuadrantRotation % 2 == 0 ? oldRoom.SectorSize : new VectorInt2(oldRoom.NumZSectors, oldRoom.NumXSectors);
-                var newRoom = oldRoom.Clone(this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
-                newRoom.Resize(this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
+                var newRoom = RoomCopy.Create(oldRoom, this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
+                RoomArea.Resize(newRoom, this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
 
                 // The new room takes the place of the old one. Both rooms of a flip pair are transformed, so each keeps the group that the triggers flip it with.
                 newRoom.Name = oldRoom.Name;
