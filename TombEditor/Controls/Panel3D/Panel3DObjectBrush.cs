@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Settings;
 using TombLib;
@@ -15,10 +16,8 @@ namespace TombEditor.Controls.Panel3D
 {
     internal partial class Panel3D
     {
-        // Brush stroke state.
-        private bool _brushEngaged;
-        private Vector3? _lastBrushWorldPosition;
-        private float? _lastBrushDirectionAngle;
+        // The direction of the brush, which a stroke follows and the wheel and the keys turn between strokes.
+        private readonly BrushDirection _brushDirection = new();
 
         // Brush hover adjustment state.
         private bool _brushParamEngaged = false;
@@ -59,9 +58,7 @@ namespace TombEditor.Controls.Panel3D
         // Update brush cursor position for rendering overlay.
         private void SetBrushCursor(Vector3 worldPos, Room room)
         {
-            float localX = worldPos.X - room.WorldPos.X;
-            float localZ = worldPos.Z - room.WorldPos.Z;
-            float? floorH = Helpers.GetFloorHeightAtPoint(room, localX, localZ);
+            float? floorH = BrushFloor.GetHeight(room, new Vector2(worldPos.X - room.WorldPos.X, worldPos.Z - room.WorldPos.Z));
             float y = floorH.HasValue ? (floorH.Value + room.WorldPos.Y) : room.WorldPos.Y;
 
             _brushCursorPosition = new Vector3(worldPos.X, y, worldPos.Z);
@@ -71,19 +68,6 @@ namespace TombEditor.Controls.Panel3D
         #endregion
 
         #region Mouse Handlers
-
-        private void HandleBrushMouseUp()
-        {
-            Actions brush = _edits.Brush;
-
-            if (_brushEngaged)
-                brush.EndBrushStroke();
-
-            _brushEngaged = false;
-            _lastBrushWorldPosition = null;
-            _lastBrushDirectionAngle = null;
-            brush.MouseDirectionAngle = null;
-        }
 
         // Returns true if the scroll event was consumed by the brush handler.
         internal bool HandleBrushWheelScroll(int delta, Point location, Keys modifiers)
@@ -111,7 +95,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 float rotation = _settings.Get(UiStateSettings.ObjectBrushRotation) + steps * Constants.AngleAdjustmentStep;
                 rotation = ((rotation % 360.0f) + 360.0f) % 360.0f;
-                _edits.Brush.MouseDirectionAngle = _lastBrushDirectionAngle = SetBrush(UiStateSettings.ObjectBrushRotation,
+                _brushDirection.Angle = SetBrush(UiStateSettings.ObjectBrushRotation,
                     (float)(Math.Round(rotation / Constants.AngleAdjustmentStep) * Constants.AngleAdjustmentStep));
             }
 
@@ -143,135 +127,44 @@ namespace TombEditor.Controls.Panel3D
             if (!floorHit.HasValue)
                 return;
 
-            Room room = _selection.Value.Room!;
-
             if (_modes.Tool.Tool == EditorToolType.Fill)
-            {
-                // Fill executes immediately without brush engagement.
-                _edits.Brush.ExecuteFill(room);
-            }
+                _edits.BrushFill.Fill(_selection.Value.Room!, _brushDirection);
             else
-            {
-                _brushEngaged = true;
-                _lastBrushWorldPosition = _edits.Brush.BeginBrushStroke(room, floorHit.Value.WorldPos);
-            }
+                BeginGesture(new ObjectBrushGesture(_selection, _modes, _edits, _brushDirection, MoveBrushCursor, Invalidate, floorHit.Value.WorldPos));
 
             Invalidate();
         }
 
+        // The brush goes along with the pointer in the object placement mode, whatever else a button does there.
+        private bool MoveBrush(Point location)
+            => _gesture is ObjectBrushGesture stroke ? stroke.Move(location) : HoverBrush(location);
+
         // Returns true if the brush consumed the mouse move event (redraw needed).
-        private bool HandleBrushMouseMove(Point location)
+        private bool HoverBrush(Point location)
         {
-            const float EraserQuantizationDistance = Level.SectorSizeUnit * 0.15f;
-
-            EditorToolType tool = _modes.Tool.Tool;
-
-            if (_modes.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection)
+            if (_modes.Mode != EditorMode.ObjectPlacement || _modes.Tool.Tool == EditorToolType.Selection)
                 return false;
 
-            // When brush is not engaged, just update the cursor position for visual display.
-            if (!_brushEngaged)
-            {
-                var hoverHit = PickBrushFloorPosition(location);
-                if (hoverHit.HasValue)
-                {
-                    if (UpdateBrushParameters(location, hoverHit.Value.WorldPos))
-                        return true;
+            if (PickBrushFloorPosition(location) is not { } hit)
+                return false;
 
-                    SetBrushCursor(hoverHit.Value.WorldPos, hoverHit.Value.Room);
-                    Invalidate();
-                }
-
-                return hoverHit.HasValue;
-            }
-
-            var floorHit = PickBrushFloorPosition(location);
-            if (!floorHit.HasValue)
+            if (UpdateBrushParameters(location, hit.WorldPos))
                 return true;
 
-            // Update visible cursor.
-            SetBrushCursor(floorHit.Value.WorldPos, floorHit.Value.Room);
-
-            // Eraser fires on fixed step; other tools quantize to avoid over-painting.
-            float quantizationDistance = tool == EditorToolType.Eraser ? EraserQuantizationDistance : _settings.Get(UiStateSettings.ObjectBrushRadius);
-
-            Actions brush = _edits.Brush;
-            Room room = _selection.Value.Room!;
-
-            // For Line tool, constrain movement to the rotation direction.
-            // Use bounding box extent along the rotation axis for seamless spacing.
-            if (tool == EditorToolType.Line)
-            {
-                if (!_lastBrushWorldPosition.HasValue)
-                    return true;
-
-                float rotRad = _settings.Get(UiStateSettings.ObjectBrushRotation) * (float)(Math.PI / 180.0);
-                var rotDir = new Vector3((float)Math.Sin(rotRad), 0, (float)Math.Cos(rotRad));
-
-                var delta = floorHit.Value.WorldPos - _lastBrushWorldPosition.Value;
-                delta.Y = 0;
-
-                float proj = Vector3.Dot(delta, rotDir);
-                float spacing = brush.ComputeLineSpacing();
-
-                if (proj < spacing)
-                    return true;
-
-                // Snap to exact one-step advance from the last anchor for gapless tiling.
-                var snappedPos = _lastBrushWorldPosition.Value + rotDir * spacing;
-                bool painted = brush.ContinueBrushStroke(room, snappedPos, null, spacing);
-
-                if (painted)
-                {
-                    _lastBrushWorldPosition = snappedPos;
-                    Invalidate();
-                }
-            }
-            else
-            {
-                // Track mouse movement direction for FollowMouseDirection mode.
-                UpdateMouseDirectionAngle(floorHit.Value.WorldPos);
-
-                bool painted = brush.ContinueBrushStroke(room,
-                    floorHit.Value.WorldPos, _lastBrushWorldPosition, quantizationDistance);
-
-                if (painted)
-                {
-                    _lastBrushWorldPosition = floorHit.Value.WorldPos;
-                    Invalidate();
-                }
-            }
+            SetBrushCursor(hit.WorldPos, hit.Room);
+            Invalidate();
 
             return true;
         }
 
-        #endregion
-
-        #region Mouse Direction Tracking
-
-        private void UpdateMouseDirectionAngle(Vector3 currentPos)
+        private Vector3? MoveBrushCursor(Point location)
         {
-            if (!_lastBrushWorldPosition.HasValue)
-                return;
+            if (PickBrushFloorPosition(location) is not { } hit)
+                return null;
 
-            float dx = currentPos.X - _lastBrushWorldPosition.Value.X;
-            float dz = currentPos.Z - _lastBrushWorldPosition.Value.Z;
+            SetBrushCursor(hit.WorldPos, hit.Room);
 
-            if (dx * dx + dz * dz <= 0.01f)
-                return;
-
-            float angle = (float)(Math.Atan2(dx, dz) * (180.0f / Math.PI));
-            angle = ((angle % 360.0f) + 360.0f) % 360.0f;
-
-            if (_lastBrushDirectionAngle.HasValue)
-            {
-                float diff = ((angle - _lastBrushDirectionAngle.Value + 540.0f) % 360.0f) - 180.0f;
-                _lastBrushDirectionAngle = ((_lastBrushDirectionAngle.Value + diff * 0.35f) % 360.0f + 360.0f) % 360.0f;
-            }
-            else
-                _lastBrushDirectionAngle = angle;
-
-            _edits.Brush.MouseDirectionAngle = _lastBrushDirectionAngle;
+            return hit.WorldPos;
         }
 
         #endregion
@@ -345,12 +238,11 @@ namespace TombEditor.Controls.Panel3D
             // Alt: rotation = smoothed angle from pin point to current cursor position.
             if (KeyboardState.ModifierKeys.HasFlag(Keys.Alt))
             {
-                _lastBrushWorldPosition = _brushParamPinPoint;
-                UpdateMouseDirectionAngle(cursorWorldPos);
+                _brushDirection.Follow(_brushParamPinPoint.Value, cursorWorldPos);
 
-                if (_lastBrushDirectionAngle.HasValue)
+                if (_brushDirection.Angle is { } rotation)
                 {
-                    SetBrush(UiStateSettings.ObjectBrushRotation, _lastBrushDirectionAngle.Value);
+                    SetBrush(UiStateSettings.ObjectBrushRotation, rotation);
                     settingsChanged = true;
                 }
             }
@@ -397,7 +289,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 bool follow = !fill && brush.FollowMouseDirection;
 
-                if (follow && tool != EditorToolType.Line && _lastBrushDirectionAngle is { } angle)
+                if (follow && tool != EditorToolType.Line && _brushDirection.Angle is { } angle)
                     rotation = angle;
                 else if (tool == EditorToolType.Line || !brush.RandomizeRotation || follow)
                     rotation = brush.Rotation;

@@ -1,0 +1,6 @@
+side by side on X: n=800 fnv=b95c3203cdb5145f
+side by side on Z: n=800 fnv=4f925296afb4088f
+side by side at other heights: n=1280 fnv=25978b727497f395
+over each other: n=720 fnv=9e44233e83db0477
+shifted against each other: n=1120 fnv=e17a6a3144f014a4
+around a corner with a flip room: n=2560 fnv=62338f760058ace3

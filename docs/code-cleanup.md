@@ -1,9 +1,9 @@
 # Code cleanup: what is hard to read, worst first
 
 Status: a list to choose from; the maintainer picks what is done. What is done leaves the list and the numbers stay, so a missing number is
-work that is finished: the small faults of package 1 but for three, the conversion to TombEngine (2), the two ways to build rooms (3, with
-faults 11 and 12), the search for the rooms around a wall in the floor data (4), the models (5) and one settings store for WadTool and
-SoundTool (8).
+work that is finished: the small faults of package 1 but for one, the conversion to TombEngine (2), the two ways to build rooms (3, with
+faults 11 and 12), the search for the rooms around a wall in the floor data (4), the models (5), the mouse tools of the 3D view with the object
+brush (7, with fault 7; the flatten tool clears the extra splits on purpose, fault 5) and one settings store for WadTool and SoundTool (8).
 
 It comes from a reading of the whole suite except TombIDE at commit 0f422550a (December 2026): seven readers, one region each, and
 a second reader who opened the worst entries and followed the faults in the code. Nothing was built or run for it, so a fault marked as
@@ -34,11 +34,9 @@ Risk = risk for users if it is rebuilt.
 | 5 | W/TrLevels/TrLevelOperations.cs (619) and W/Tr4Wad/Tr4WadOperations.cs (737) | The conversion of old objects exists twice and has drifted: each copy has repairs the other lacks. | 7 | 8 | none | M | high: silent damage to imported objects | LEAVE until sample files exist |
 | 6 | W/TrLevels/TrLevel.cs LoadLevel 46-1019, Structs.cs (586) | One method of nearly 1000 lines reads five level formats, reads values only "for debugging" and has its own copies of the compilers' structs. | 7 | 7 | none | L | high | LEAVE (format code, one commit in the history at hand) |
 | 7 | C/FloorData.cs: BuildFloorData, BuildFloorDataForSector; C/TombEngine/FloorData.cs | Three methods of 190 to 340 lines: the sectors and portals, the triggers of the older engines and those of TombEngine. The search for the room behind a wall is done. | 7 | 7 | good | M | high: collision in the game | WITH THE NEXT WORK THERE |
-| 8 | TE/Features/Panel3D: MouseHandler/Panel3DMouseMove.cs 48-385, Panel3DMouseDown.cs, ToolHandler.cs | One stroke of any tool runs through two methods of about 300 lines that ask again and again which tool is active. | 8 | 7 | some | L | middling: undo helps | WITH THE NEXT WORK THERE (package 7) |
 | 11 | G/RoomGeometryExporter.cs 91-329 | Corner tables for floor, ceiling and triangles are written out twice, with dead factors. | 7 | 6 | good | M | small | The tables with step R3 of the geometry plan |
 | 12 | C/Wad.cs 31-205 and 213-549 | Mesh size is counted by hand; unused objects, frames and animations are handled in one method. | 7 | 7 | good | M | high | WITH THE NEXT WORK THERE |
 | 13 | LD/IO/Prj2Loader.cs (2168), Prj2Writer.cs (1054) | Long readers and writers of the project file. | 6 | 7 | good | L | high | LEAVE (decided by the owner) |
-| 14 | TE/Features/Panel3D/Brush/Helper.cs (977), Actions.cs, Panel3DObjectBrush.cs | One stroke is spread over static fields, fields of the view and settings; the loops over the area stand two or three times. | 6 | 7 | some | M | middling | WITH THE NEXT WORK THERE (package 7); the fault now |
 | 15 | U/ScriptingUtils.cs GetAllNodeFunctions 73-272 | The parser of the node catalogs is one deep method. | 7 | 5 | none of the parser | S | middling: event nodes | WITH THE NEXT WORK THERE |
 | 16 | R/SectorTextures.cs 252-656 | 400 lines of nested switches hold what could be a table by direction. | 6 | 6 | good | M | small: only shown | LEAVE until step R5 of the geometry plan |
 | | **MIDDLING** | | | | | | | |
@@ -79,11 +77,10 @@ Changes to code that writes game files or project files are a risk of their own.
 
 | # | Package | Goal | Entries | Needed first | Size | Must not change | Clashes, and when |
 |---|---|---|---|---|---|---|---|
-| 1 | Rest of the small faults | Three faults of the 3D view and the 2D map, one commit and one test each; no rebuilding | faults 5, 7, 8 | Nothing. If time allows, a decision on "Import rooms" (fault 3) and on the Escape key (open point below), which could then join | S each | Files that are saved | They touch the 3D view and the 2D map, so not while those files are open in the removal of Editor.cs |
+| 1 | Rest of the small faults | One fault of the 2D map, one commit with a test; no rebuilding | fault 8 | Nothing. If time allows, a decision on "Import rooms" (fault 3) and on the Escape key (open point below), which could then join | S | Files that are saved | Nothing is in the way |
 | 6 | Texturing of faces | One GetFaces that takes the direction; later the corner rules from one place | 4 | Tests that record the four corners for each face shape, turn and mirror; today only clicks, picked parts and one turn command are covered | M (GetFaces alone S after the tests) | Where the picture lies on a face; the undo steps | docs/geometry-plan.md wants the corner rules replaced by its face list, and docs/open-work.md (279) wants the pure part in Core. So GetFaces and tests now, corner rules only with R3 |
-| 7 | Mouse tools of the 3D view | One class for each tool with press, move and release; the two long methods only choose the tool. The object brush gets one object that lives for one stroke | 8, 14 | Tests for each tool: press, drag, release, undo. LevelViewportTests is a base; most tools are missing | L, a third of it tests | Undo steps, modifier keys, the order gizmo before tool | Editor.cs is gone, so nothing is in the way |
 
-Order: 1 and 7 are free now. 6 is split over now and R3.
+Order: 1 is free now. 6 is split over now and R3.
 Not proposed on purpose: the readers of old formats (1, 5, 6). They have no tests and no sample files that may be shared, almost nobody changes them, and a slip there damages old projects without a sign.
 The import of old `.prj` files (entry 1, fault 23) is left as it is for now.
 If the owner can supply a few old projects and levels for local use, entry 5 (the twin conversion) is the first that would be worth it.
@@ -97,8 +94,6 @@ If the owner can supply a few old projects and levels for local use, entry 5 (th
 | # | Where | What the user sees | How bad | Size |
 |---|---|---|---|---|
 | 3 | TE/LevelResources/RoomGeometryFiles.cs:78-166 against G/RoomGeometryExporter.cs | "Import rooms" adds the model but never places the rooms that the editor itself exported. Known (open-work, line 87). | Bad: the command does not do its job | M; decide first whether the command stays |
-| 5 | TE Panel3DMouseMove.cs:262-283, ToolHandler.cs | The Flatten tool deletes the extra splits of all sectors it goes over, because it empties the sector it copies from. Known in part (tombeditor-views 13). | Middling: each use on sectors with splits; undo brings them back | S |
-| 7 | TE/Features/Panel3D/Brush/Helper.cs:475, 634-640, 713-719, 966 | With "place in adjacent rooms" and a selection, the object brush places, erases or selects in the wrong part of the next room. | Middling; undo helps | S |
 | 8 | TE/Features/Map2D/Panel2DMap.Input.cs, near 334 | Another mouse button released during a drag of rooms: the rooms stay moved without an undo step. | Middling, seldom | S |
 | 23 | LD/IO/PrjLoader.cs:989-993, 1062-1064, 1209; texture ranges with gaps; LegacyWallGeometry.cs:197 (start and end of the floor exchanged) | Import of an old .prj: missing portals or a failed import in seldom cases, wrong animation data on ranges with gaps, wrong middle walls where the edge slopes. The wall line is the same in the old editor. | Middling, seldom | S each, but only with sample projects |
 | 24 | W/TrLevels/TrLevelOperations.cs:576-578 | Objects of a level with a damaged state change cannot be loaded at all. | Seldom | S |
@@ -124,7 +119,7 @@ Latent, no way for a user found: U/VertexNormalAverageHelper.cs:30-31 (index1 te
 - WT WadToolShell.ConvertToTombEngine has no guard of its own against a damaged reference wad: a run with a broken file settles it.
 - WT MainWindow.xaml.cs:113-114, notes of the source wad can be edited but nothing marks the wad as changed: try it.
 - Options window of Tomb Editor (108-112) reads all rows again when a setting changes from outside: is there a way to do so while it is open?
-- LD Room.CopyDependentLevelSettings 1849-1861 and Room.Resize:185. In the first, an animated set that uses two new textures may end the search before the sets of the second are copied: a test with two textures settles it.
+- LD DependentLevelSettings.Copy and RoomArea.Resize. In the first, an animated set that uses two new textures ends the search before the sets of the second are copied, so a set that shows only the second texture is lost.
 - NgXmlBuilder 615-630 would write "Target" lists as "Timer" on the next run: compare a run with the shipped file.
 - LuaApiBuilder/ApiXmlParser.cs:134-144: the step for the description is indeed never reached; whether today's API file has such a field was not looked up.
 

@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.RoomEditing;
 
 namespace TombLib.Data.Tests.LevelData;
 
@@ -17,7 +18,7 @@ public class ScriptIdTests
     public void ACopyOfARoom_HasIdsOnlyWhereTheGameKnowsThem(TRVersion.Game game, bool hasId)
     {
         Level level = LevelWithCamera(game, 7);
-        Room copy = level.Rooms[0].Clone(level);
+        Room copy = RoomCopy.Create(level.Rooms[0], level);
 
         Assert.AreEqual(hasId, IdOfCamera(copy) is not null);
         Assert.AreEqual(7u, IdOfCamera(level.Rooms[0]), "The room that was copied stays as it is.");

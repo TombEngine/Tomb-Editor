@@ -168,7 +168,7 @@ public static class SurfaceHeightEdits
 
                 for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                 {
-                    room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
+                    SectorHeights.ChangeCorner(room, area.X0 + x, area.Y0 + z, vertical, edge,
                         (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
                 }
 
@@ -199,7 +199,7 @@ public static class SurfaceHeightEdits
 
                 for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                 {
-                    room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
+                    SectorHeights.ChangeCorner(room, area.X0 + x, area.Y0 + z, vertical, edge,
                         (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
                 }
 

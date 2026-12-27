@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -220,7 +221,7 @@ namespace TombLib.Rendering
             // Draw illegal slopes
             if (DrawIllegalSlopes)
                 if (face == SectorFace.Floor || face == SectorFace.Floor_Triangle2)
-                    if (room.IsIllegalSlope(x, z))
+                    if (IllegalSlopes.IsAt(room, x, z))
                     {
                         SectorTexture = SectorTexture.illegal_slope;
                         Overlay = ColoringInfo.SectorColorScheme.ColorIllegalSlope;

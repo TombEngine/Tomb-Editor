@@ -1,6 +1,8 @@
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.SectorEditing;
 
@@ -41,7 +43,24 @@ public static class SectorHalf
     }
 
     /// <summary>
-    /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a raise of the whole face of a sector: a half raises that half (the level half is the diagonal step), and the
+    /// Gets whether a face belongs to the step half of a split floor or ceiling: it draws that half, or it is a wall on one of the two sides of it. The wall along the diagonal and the middle of a wall
+    /// belong to no half.
+    /// </summary>
+    /// <param name="sector">The sector of the face.</param>
+    /// <param name="face">The face.</param>
+    /// <returns><see langword="true"/> when the face belongs to the step half.</returns>
+    public static bool IsOnStepHalf(Sector sector, SectorFace face)
+    {
+        SectorSurface surface = face.IsOnFloor() ? sector.Floor : sector.Ceiling;
+
+        if (face.IsNonWall())
+            return surface.HalfOf(face) == SurfaceHalf.Step;
+
+        return (face.IsFloorWall() || face.IsCeilingWall()) && !face.IsDiagonal() && surface.HalfOf(face.GetDirection()) == SurfaceHalf.Step;
+    }
+
+    /// <summary>
+    /// Gets the diagonal step flag of <see cref="SectorHeights.RaiseStepWise"/> for a raise of the whole face of a sector: a half raises that half (the level half is the diagonal step), and the
     /// key for the other diagonal half raises the other one. Without a half the flag is the key's, as before.
     /// </summary>
     /// <param name="sector">The sector.</param>
@@ -58,7 +77,7 @@ public static class SectorHalf
     }
 
     /// <summary>
-    /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a drag of the whole face, which grabbed one triangle of a sector: a half moves itself, whichever triangle
+    /// Gets the diagonal step flag of <see cref="SectorHeights.RaiseStepWise"/> for a drag of the whole face, which grabbed one triangle of a sector: a half moves itself, whichever triangle
     /// the drag grabbed, and any other part moves the triangle that matches the grabbed one, as before.
     /// </summary>
     /// <param name="sector">The sector.</param>

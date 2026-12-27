@@ -51,7 +51,7 @@ namespace TombEditor.Controls.Panel3D
             if (ShowRoomNames)
                 foreach (Room room in rooms)
                 {
-                    if (room?.RoomGeometry == null) continue;
+                    if (room is null) continue;
                     labels.Add(TextLabel.World(room.Name, _visibility.GetWorldCenter(room),
                                                _textWhite, overlay, _alignCenter));
                 }

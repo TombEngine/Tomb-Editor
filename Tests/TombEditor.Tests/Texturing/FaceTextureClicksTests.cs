@@ -130,11 +130,10 @@ public sealed class FaceTextureClicksTests
     // The clicks change the drawn faces in place, which must give what a rebuild of the room gives.
     private static void AssertTheGeometryIsCurrent(Room room)
     {
-        (TextureArea[] textures, int doubleSided) = ([.. room.RoomGeometry.TriangleTextureAreas], room.RoomGeometry.DoubleSidedTriangleCount);
+        TextureArea[] textures = room.Drawn.TriangleTextures();
 
         room.Rebuild(false);
-        CollectionAssert.AreEqual(room.RoomGeometry.TriangleTextureAreas, textures);
-        Assert.AreEqual(room.RoomGeometry.DoubleSidedTriangleCount, doubleSided);
+        CollectionAssert.AreEqual(room.Drawn.TriangleTextures(), textures);
     }
 
     private static TextureArea Quad(Texture texture)

@@ -1,5 +1,6 @@
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.SectorEditing;
@@ -11,7 +12,7 @@ namespace TombEditor.SectorEditing;
 public static class SectorRegionCorners
 {
     /// <summary>
-    /// Moves one corner of the grid of a room for the sectors of a region that meet at it, as <see cref="Room.ModifyHeightThroughPortal"/> does for the sectors of a rectangle: a
+    /// Moves one corner of the grid of a room for the sectors of a region that meet at it, as <see cref="SectorHeights.ChangeGridPoint"/> does for the sectors of a rectangle: a
     /// sector with a diagonal split on that surface keeps its corner.
     /// </summary>
     /// <param name="room">The room.</param>
@@ -24,7 +25,7 @@ public static class SectorRegionCorners
     {
         if (region.TryGetRectangle(out RectangleInt2 rectangle))
         {
-            room.ModifyHeightThroughPortal(x, z, vertical, increment, rectangle);
+            SectorHeights.ChangeGridPoint(room, x, z, vertical, increment, rectangle);
             return;
         }
 
@@ -34,7 +35,7 @@ public static class SectorRegionCorners
             for (int sectorZ = z - 1; sectorZ <= z; sectorZ++)
             {
                 if (region.Contains(sectorX, sectorZ))
-                    room.ModifyHeightThroughPortal(x, z, vertical, increment, new RectangleInt2(sectorX, sectorZ, sectorX, sectorZ));
+                    SectorHeights.ChangeGridPoint(room, x, z, vertical, increment, new RectangleInt2(sectorX, sectorZ, sectorX, sectorZ));
             }
         }
     }

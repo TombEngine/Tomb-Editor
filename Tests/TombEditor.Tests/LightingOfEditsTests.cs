@@ -709,7 +709,7 @@ public class LightingOfEditsTests
         workspace.Selection.SelectObject(light);
         workspace.Modes.SwitchMode(EditorMode.Lighting);
 
-        Assert.AreEqual(room.RoomGeometry.VertexPositions.Count, room.RoomGeometry.RelitVertexCount, "Entering the lighting mode lights the whole room.");
+        Assert.AreEqual(room.Drawn.Positions.Count, room.RoomLight.RelitVertexCount, "Entering the lighting mode lights the whole room.");
 
         AssertPartial("moving a light", () => workspace.Get<ObjectTransforms>().MoveBy(light, new Vector3(1024.0f, 0.0f, 0.0f)));
         AssertPartial("undoing the move", workspace.Undo.Undo);
@@ -733,14 +733,14 @@ public class LightingOfEditsTests
         {
             change();
 
-            var geometry = room.RoomGeometry;
-            var full = new Vector3[geometry.VertexPositions.Count];
+            RoomFaces faces = room.Drawn;
+            var full = new Vector3[faces.Positions.Count];
 
-            geometry.CalculateVertexColors(room, highQuality: false, full);
+            room.RoomLight.CalculateVertexColors(room, highQuality: false, full);
 
             Assert.IsFalse(room.PendingRelight, $"The room is lit after {edit}.");
-            CollectionAssert.AreEqual(full, geometry.VertexColors, $"The colors after {edit} are those of a full calculation.");
-            Assert.IsTrue(geometry.RelitVertexCount > 0 && geometry.RelitVertexCount < full.Length / 4, $"After {edit}, {geometry.RelitVertexCount} of {full.Length} vertices were calculated.");
+            CollectionAssert.AreEqual(full, faces.Colors.ToArray(), $"The colors after {edit} are those of a full calculation.");
+            Assert.IsTrue(room.RoomLight.RelitVertexCount > 0 && room.RoomLight.RelitVertexCount < full.Length / 4, $"After {edit}, {room.RoomLight.RelitVertexCount} of {full.Length} vertices were calculated.");
         }
     }
 

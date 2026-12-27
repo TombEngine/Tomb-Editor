@@ -37,7 +37,7 @@ public abstract class PortalLight
         => ReferenceEquals(level.Settings, _settings) && Options.Of(level.Settings) == _options;
 
     /// <summary>
-    /// Gets the light of each vertex of the geometry of a room, as <see cref="RoomGeometry.VertexColors"/> holds it, with the colors of the compiler at the portals. It is that
+    /// Gets the light of each vertex of the faces of a room, as <see cref="RoomFaces.Colors"/> holds it, with the colors of the compiler at the portals. It is that
     /// list itself when the compiler matches nothing in the room.
     /// </summary>
     /// <param name="room">A room of the level, with its geometry built and lit.</param>

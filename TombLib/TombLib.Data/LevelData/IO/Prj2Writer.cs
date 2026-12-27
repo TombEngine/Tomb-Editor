@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -51,9 +52,9 @@ namespace TombLib.LevelData.IO
                 if (filter != null && filter.FilterLevelSettings)
                 {
                     settingsToSave = new LevelSettings();
-                    var copyInstance = new Room.CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
+                    var copyInstance = new CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
                     foreach (Room room in rooms.Keys)
-                        room.CopyDependentLevelSettings(copyInstance);
+                        DependentLevelSettings.Copy(room, copyInstance);
                 }
 
                 // Write settings
@@ -94,7 +95,7 @@ namespace TombLib.LevelData.IO
 
                 // Write settings
                 LevelSettings settingsToSave = new LevelSettings();
-                Room.CopyDependentLevelSettingsArgs copyInstance = new Room.CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
+                CopyDependentLevelSettingsArgs copyInstance = new CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
                 foreach (ObjectInstance instance in objects)
                     instance.CopyDependentLevelSettings(copyInstance);
                 LevelSettingsIds levelSettingIds = WriteLevelSettings(chunkIO, settingsToSave);
@@ -473,8 +474,8 @@ namespace TombLib.LevelData.IO
                                         WriteStepHalf(chunkIO, Prj2Chunks.SectorFloorStepHalf, b.Floor);
                                         WriteStepHalf(chunkIO, Prj2Chunks.SectorCeilingStepHalf, b.Ceiling);
 
-                                        var validFloorSplits = room.GetValidFloorSplitsForSector(x, z).ToArray();
-                                        var validCeilingSplits = room.GetValidCeilingSplitsForSector(x, z).ToArray();
+                                        var validFloorSplits = ExtraSplits.GetValidFloorSplits(room, x, z).ToArray();
+                                        var validCeilingSplits = ExtraSplits.GetValidCeilingSplits(room, x, z).ToArray();
 
                                         using (var chunkSectorExtraFloorSplits = chunkIO.WriteChunk(Prj2Chunks.SectorFloorSubdivisions2, LEB128.MaximumSize2Byte))
                                         {
@@ -492,7 +493,7 @@ namespace TombLib.LevelData.IO
                                                 for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                                                     LEB128.Write(chunkIO.Raw, b.GetHeight(splitVertical, edge));
                                         }
-                                        foreach (SectorFace face in b.GetFaceTextures().Where(texture => room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(x, z, texture.Key))).Select(x => x.Key))
+                                        foreach (SectorFace face in b.GetFaceTextures().Where(texture => room.Plain.Contains(new FaceId(x, z, texture.Key))).Select(x => x.Key))
                                         {
                                             TextureArea texture = b.GetFaceTexture(face);
 

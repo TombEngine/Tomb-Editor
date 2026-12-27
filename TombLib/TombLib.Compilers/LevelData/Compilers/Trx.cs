@@ -136,9 +136,9 @@ public partial class LevelCompilerClassicTR
         var teSector = teRoom.Sectors[x, z];
         var pos = new VectorInt2(x, z);
         var roomBelow = GetPortalRoom(teSector.FloorPortal,
-            teRoom.GetFloorRoomConnectionInfo(pos, true).TraversableType);
+            PortalConnections.OfFloor(teRoom, pos, true).TraversableType);
         var roomAbove = GetPortalRoom(teSector.CeilingPortal,
-            teRoom.GetCeilingRoomConnectionInfo(pos, true).TraversableType);
+            PortalConnections.OfCeiling(teRoom, pos, true).TraversableType);
         
         // The level file holds the rooms below this number (BuildFloorData).
         int firstRoomBeside = _limits[Limit.RoomSafeCount];
@@ -168,10 +168,10 @@ public partial class LevelCompilerClassicTR
         };
     }
 
-    private int GetPortalRoom(PortalInstance portal, Room.RoomConnectionType connType)
+    private int GetPortalRoom(PortalInstance portal, RoomConnectionType connType)
     {
         return portal != null && portal.Opacity != PortalOpacity.SolidFaces
-            && connType != Room.RoomConnectionType.NoPortal
+            && connType != RoomConnectionType.NoPortal
             ? _roomRemapping[portal.AdjoiningRoom]
             : _noRoom;
     }

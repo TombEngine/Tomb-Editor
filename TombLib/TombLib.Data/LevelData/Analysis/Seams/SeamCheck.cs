@@ -12,7 +12,7 @@ using TombLib.Utils;
 namespace TombLib.LevelData.Analysis.Seams;
 
 /// <summary>
-/// Finds the T-junctions of the room geometry that the editor builds and the level compilers write (<see cref="RoomGeometry"/>): a corner of a face that lies inside a
+/// Finds the T-junctions of the room geometry that the editor builds and the level compilers write (<see cref="Room.Drawn"/>): a corner of a face that lies inside a
 /// vertical edge of another face instead of on one of its corners, within a room and across its portals.
 /// </summary>
 /// <remarks>
@@ -93,24 +93,25 @@ public static class SeamCheck
     // Adds the corners of the visible triangles of a room in world units and, for the room under check, their vertical edges.
     private static void AddFaces(Room room, Dictionary<LineKey, Line> lines, bool withEdges, Window? window)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         VectorInt3 offset = room.WorldPos;
 
-        for (int triangle = 0; triangle < geometry.TriangleSectorInfo.Count; triangle++)
+        foreach ((RoomFace drawn, int vertex) in faces.GetTriangles())
         {
-            if (geometry.TriangleTextureAreas[triangle].Texture is TextureInvisible)
+            // A finding names the sector of the face.
+            if (faces.TextureOf(drawn).Texture is TextureInvisible || !drawn.Id.TryGetSector(out SectorFaceIdentity identity))
                 continue;
 
-            SectorFaceIdentity identity = geometry.TriangleSectorInfo[triangle];
             var face = new SeamFace(room, identity.Position, identity.Face);
-            Point a = Point.Of(geometry.VertexPositions[triangle * 3], offset);
-            Point b = Point.Of(geometry.VertexPositions[triangle * 3 + 1], offset);
-            Point c = Point.Of(geometry.VertexPositions[triangle * 3 + 2], offset);
+            Point a = Point.Of(faces.Positions[vertex], offset);
+            Point b = Point.Of(faces.Positions[vertex + 1], offset);
+            Point c = Point.Of(faces.Positions[vertex + 2], offset);
+            ReadOnlySpan<Point> points = [a, b, c];
 
-            foreach (Point point in (ReadOnlySpan<Point>)[a, b, c])
+            for (int i = 0; i < points.Length; i++)
             {
-                if (window is not { } bounds || bounds.Contains(point))
-                    LineAt(lines, point).Corners.Add(new Corner(point.Y, face));
+                if (window is not { } bounds || bounds.Contains(Point.Of(faces.SectorPositionOf(vertex + i), offset)))
+                    LineAt(lines, points[i]).Corners.Add(new Corner(points[i].Y, face));
             }
 
             if (!withEdges)
