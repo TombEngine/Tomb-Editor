@@ -15,19 +15,46 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        using var cancel = new CancellationTokenSource();
+
+        // Ctrl+C reaches the programs that a comparison started too. This one goes on until it has cleaned up.
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cancel.Cancel();
+        };
+
+        try
+        {
+            return Run(args, cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Console.Error.WriteLine("Cancelled.");
+            return 2;
+        }
+        catch (InvalidOperationException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return 2;
+        }
+    }
+
+    private static int Run(string[] args, CancellationToken cancelToken)
+    {
         switch (args)
         {
             case ["run", string level, .. { Length: <= 2 } rest]:
-                Run(Path.GetFullPath(level), rest);
+                Build(Path.GetFullPath(level), rest, cancelToken);
                 return 0;
 
             case ["open", string level, .. { Length: <= 1 } rest]:
-                Open(Path.GetFullPath(level), rest);
+                Open(Path.GetFullPath(level), rest, cancelToken);
                 return 0;
 
             case ["compare" or "compare-open", string oldFolder, string newFolder, string level, .. { Length: <= 1 } rest]:
                 int pairs = rest.Length > 0 ? int.Parse(rest[0]) : 5;
-                return PairedRuns.Compare(oldFolder, newFolder, Path.GetFullPath(level), pairs, onlyOpening: args[0] == "compare-open") ? 0 : 1;
+                return PairedRuns.Compare(oldFolder, newFolder, Path.GetFullPath(level), pairs, onlyOpening: args[0] == "compare-open", cancelToken) ? 0 : 1;
 
             case ["generate", string folder, string version, "large" or "middle"]:
                 string path = GeneratedLevel.Write(Path.GetFullPath(folder), Enum.Parse<TRVersion.Game>(version), isLarge: args[3] == "large");
@@ -40,9 +67,9 @@ internal static class Program
         }
     }
 
-    private static void Open(string level, string[] paths)
+    private static void Open(string level, string[] paths, CancellationToken cancelToken)
     {
-        LevelReport report = LevelRun.Measure(level, outputPath: null);
+        LevelReport report = LevelRun.Measure(level, outputPath: null, cancelToken);
 
         report.Print(Console.Out);
 
@@ -50,14 +77,14 @@ internal static class Program
             report.Write(paths[0]);
     }
 
-    private static void Run(string level, string[] paths)
+    private static void Build(string level, string[] paths, CancellationToken cancelToken)
     {
         // Without a path the built file goes away with the measurement, so that a build in the game folder stays.
         string output = paths.Length > 0 ? Path.GetFullPath(paths[0]) : Path.GetTempFileName();
 
         try
         {
-            LevelReport report = LevelRun.Measure(level, output);
+            LevelReport report = LevelRun.Measure(level, output, cancelToken);
 
             report.Print(Console.Out);
 

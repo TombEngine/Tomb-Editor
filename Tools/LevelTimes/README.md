@@ -13,18 +13,64 @@ LevelTimes generate <folder> TRNG|TombEngine large|middle
 
 Build it in Release: `dotnet build Tools/LevelTimes -c Release -p:Platform=x64`.
 
-- **run** measures one opening and one build. The level file goes to a temporary file unless a path is given, so the game folder keeps its level. A TombEngine build still copies the node
-  scripts into the script folder of the level.
+- **run** measures one opening and one build. The level file goes to a temporary file unless a path is given, so the game folder keeps its level.
 - **open** measures one opening without a build.
 - **compare** measures two builds of this program, each with its own libraries: the program copied from the older commit and the program of this tree. The two run by turns in
   processes of their own, one pair to warm up and then five pairs, and the medians are printed side by side. It also compares the level files byte by byte and the messages of the compilers, and
-  ends with 1 when anything differs. (A TombEngine file holds a number of the computer that is another one in each process; it is left out.)
-- **compare-open** compares only the opening. There is no file to compare then, only the messages of the loader. Most of an opening is work that the program does for the first time, so each
+  ends with 1 when anything differs. The step `Build: Sounds` is nearly all conversion of samples. (A TombEngine file holds a number of the computer that is another one in each process; it is left out.)
+- **compare-open** compares only the opening. Both programs must know `open`, so neither can be older than that command; `compare` measures the opening too. There is no file to compare then, only the messages of the loader. Most of an opening is work that the program does for the first time, so each
   opening needs a process of its own, as here.
 - **generate** writes a level from fixed formulas. It has the size of a big custom level, but the mix of work in it is a guess: a number from it has to say "generated level". The large
   level has 155 rooms, 12 textures, 100,000 polygons in 3 wads and 800 samples; the middle one about a third.
+
+A TombEngine build empties the folder `Scripts/Engine/NodeCatalogs` of the game and copies its node scripts there. **run** and **compare** copy the files of that folder aside and put them back at the end,
+also after an error or Ctrl+C. When the program is killed, the scripts of the last build stay there, and the copy lies in the folder for temporary files, in `level-times-scripts-...`; **compare** prints its
+name at the start. Nothing else in the project is written.
 
 The packing of the texture pages in 16 bit runs together with the compression, so both are in one step. The samples of a generated level are in the format of the engine already, so the
 conversion of samples, which needs Windows, is not measured with it.
 
 On Linux the pictures need the Unix build of System.Drawing.Common 6.0 beside the program and `libgdiplus`; see [linux-builds.md](../../docs/linux-builds.md).
+
+## Comparing two commits with a real level on Windows
+
+The first commit with this tool, `3c03f909c`, has the compilers and the loader as they were before the work on their speed, so the old program is built from it. The new one is built from the commit that is
+measured. Both need Git and the .NET SDK 10.
+
+1. Close Tomb Editor and other large programs, plug a laptop in, and choose the power mode for the best performance. Leave the virus scanner as it is and write down which one it is: it looks at every file that
+   is opened, so it is a part of the times.
+2. Copy the whole project with its wads, textures, sounds and game folder, and use only the copy.
+3. In PowerShell, in an empty folder, build both programs and copy them out of the clone:
+
+   ```text
+   git clone <address of the repository> clone
+   cd clone
+
+   git checkout 3c03f909c
+   dotnet build Tools/LevelTimes -c Release -p:Platform=x64
+   Copy-Item -Recurse Tools/LevelTimes/bin/x64/Release/net10.0 ../old
+
+   git checkout <the commit to measure>
+   dotnet build Tools/LevelTimes -c Release -p:Platform=x64
+   Copy-Item -Recurse Tools/LevelTimes/bin/x64/Release/net10.0 ../new
+
+   cd ..
+   ```
+
+4. See how long one run takes, and whether the level builds at all:
+
+   ```text
+   dotnet new/LevelTimes.dll run "C:/copy/level.prj2"
+   ```
+
+5. Compare the two. One command measures the opening and the building, each step on its own:
+
+   ```text
+   dotnet new/LevelTimes.dll compare old new "C:/copy/level.prj2" 5 > level.txt
+   ```
+
+   The number of pairs is the last number. Each pair runs both programs once, and one more pair runs before them. Take 5 when the old program needs less than a minute, 3 when it needs a few minutes, and 1 above
+   ten minutes. Do nothing else on the computer meanwhile.
+6. Keep `level.txt` of each level. It names the computer, both commits and the level, has the table, and says in its last line whether the level files and messages of all runs were the same. Add the numbers of
+   rooms, wads and textures of the level, and the virus scanner. When the last line says that something differs, build the level file with both programs (`run` with the path of an output file) and keep
+   the two files.

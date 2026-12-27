@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace LevelTimes;
 
@@ -17,9 +18,23 @@ internal static class PairedRuns
     /// <param name="levelPath">The path of the .prj2 file.</param>
     /// <param name="pairs">The number of pairs that count. One more pair runs before them, so that both sides find the files in the memory of the system.</param>
     /// <param name="onlyOpening">Whether the level is only opened and not built, so that there is no level file to compare.</param>
+    /// <param name="cancelToken">Ends the comparison.</param>
     /// <returns><see langword="true"/> when every level file and every list of messages is the same.</returns>
-    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs, bool onlyOpening)
+    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs, bool onlyOpening, CancellationToken cancelToken)
     {
+        if (onlyOpening && !(CanOpen(oldFolder) && CanOpen(newFolder)))
+            throw new InvalidOperationException("One of the two programs is too old to open a level without building it. Use compare, which measures the opening too.");
+
+        Console.WriteLine($"Computer: {RuntimeInformation.OSDescription}, {Environment.ProcessorCount} processors, {LevelReport.Megabytes(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes):F0} MB, .NET {Environment.Version}");
+        Console.WriteLine($"Old: {GetVersion(oldFolder)}");
+        Console.WriteLine($"New: {GetVersion(newFolder)}");
+        Console.WriteLine($"Level: {Path.GetFileName(levelPath)}, pairs: {pairs}");
+
+        using KeptScripts? scripts = onlyOpening ? null : KeptScripts.Of(levelPath);
+
+        if (scripts is not null)
+            Console.Error.WriteLine(scripts.Notice);
+
         DirectoryInfo work = Directory.CreateTempSubdirectory("level-times-");
 
         try
@@ -35,11 +50,15 @@ internal static class PairedRuns
                 foreach (bool isNew in pair % 2 == 0 ? [false, true] : (bool[])[true, false])
                 {
                     string? output = onlyOpening ? null : Path.Combine(work.FullName, "level.out");
+                    cancelToken.ThrowIfCancellationRequested();
                     LevelReport report = Run(isNew ? newFolder : oldFolder, levelPath, output, Path.Combine(work.FullName, "report.txt"));
                     byte[] file = output is null ? [] : FileWithoutMachine(output);
 
                     expected ??= file;
                     same &= file.AsSpan().SequenceEqual(expected);
+
+                    string number = pair == 0 ? "warm-up" : $"pair {pair}";
+                    Console.Error.WriteLine($"{number}, {(isNew ? "new" : "old")}: {report.Steps.Sum(step => step.Cost.Seconds):F1} s");
 
                     if (pair > 0)
                         (isNew ? newReports : oldReports).Add(report);
@@ -60,12 +79,8 @@ internal static class PairedRuns
 
     private static LevelReport Run(string folder, string levelPath, string? output, string reportPath)
     {
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true };
+        using Process process = Start(folder, output is null ? ["open", levelPath, reportPath] : ["run", levelPath, output, reportPath], showErrors: true);
 
-        foreach (string argument in (string[])[Path.Combine(folder, "LevelTimes.dll"), .. output is null ? (string[])["open", levelPath, reportPath] : ["run", levelPath, output, reportPath]])
-            start.ArgumentList.Add(argument);
-
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("The program did not start.");
         process.StandardOutput.ReadToEnd();
         process.WaitForExit();
 
@@ -73,6 +88,42 @@ internal static class PairedRuns
             throw new InvalidOperationException($"The program in {folder} ended with {process.ExitCode}.");
 
         return LevelReport.Read(reportPath);
+    }
+
+    // The usage that the program prints without arguments names its commands.
+    private static bool CanOpen(string folder)
+    {
+        using Process process = Start(folder, [], showErrors: false);
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        string usage = process.StandardError.ReadToEnd();
+
+        output.Wait();
+        process.WaitForExit();
+
+        return usage.Contains("LevelTimes open", StringComparison.Ordinal);
+    }
+
+    private static Process Start(string folder, string[] arguments, bool showErrors)
+    {
+        string program = GetProgram(folder);
+        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = !showErrors };
+
+        start.ArgumentList.Add(program);
+
+        foreach (string argument in arguments)
+            start.ArgumentList.Add(argument);
+
+        return Process.Start(start) ?? throw new InvalidOperationException("The program did not start.");
+    }
+
+    // The version names the commit when the program was built in a clone of the repository.
+    private static string GetVersion(string folder)
+        => FileVersionInfo.GetVersionInfo(GetProgram(folder)).ProductVersion ?? "unknown";
+
+    private static string GetProgram(string folder)
+    {
+        string program = Path.Combine(folder, "LevelTimes.dll");
+        return File.Exists(program) ? program : throw new InvalidOperationException($"There is no {program}.");
     }
 
     private static byte[] FileWithoutMachine(string path)

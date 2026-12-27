@@ -21,14 +21,15 @@ internal static class LevelRun
     /// <summary>Opens a level and builds it into a file. The report has the messages of the last of the two.</summary>
     /// <param name="levelPath">The path of the .prj2 file.</param>
     /// <param name="outputPath">The path of the level file to write, or <see langword="null"/> to open the level only.</param>
-    public static LevelReport Measure(string levelPath, string? outputPath)
+    /// <param name="cancelToken">Ends the opening or the build at its next step.</param>
+    public static LevelReport Measure(string levelPath, string? outputPath, CancellationToken cancelToken)
     {
         LoadCatalogs();
 
         var report = new LevelReport();
 
         var opening = new StepClock(StepNames.Opening, "File");
-        Level level = Prj2Loader.LoadFromPrj2(levelPath, opening, CancellationToken.None, new Prj2Loader.Settings());
+        Level level = Prj2Loader.LoadFromPrj2(levelPath, opening, cancelToken, new Prj2Loader.Settings());
         AddPhase(report, "Open", opening);
 
         if (outputPath is null)
@@ -36,6 +37,8 @@ internal static class LevelRun
             report.Messages.AddRange(opening.Messages);
             return report;
         }
+
+        using KeptScripts? scripts = KeptScripts.Of(level.Settings);
 
         // What the opening left behind is not work of the build.
         GC.Collect();
@@ -46,7 +49,7 @@ internal static class LevelRun
             ? new LevelCompilerTombEngine(level, outputPath, building)
             : new LevelCompilerClassicTR(level, outputPath, building);
 
-        compiler.CompileLevel(CancellationToken.None);
+        compiler.CompileLevel(cancelToken);
         AddPhase(report, "Build", building);
 
         // The path of the output is the one text that differs between two runs.
