@@ -106,6 +106,19 @@ public sealed class ExtensionHostTests
     }
 
     [TestMethod]
+    public async Task ALeftoverLibraryThatTheDepsFileDoesNotName_DoesNotReplaceTheOneOfTheProgram()
+    {
+        using var rig = new ExtensionRig();
+        string folder = rig.Extensions.Add("User", CommandNamedBy("typeof(CommunityToolkit.Mvvm.Messaging.IMessenger).Name"));
+        ExtensionFolder.AddDependencies(folder, "User");
+        File.WriteAllText(Path.Combine(folder, "CommunityToolkit.Mvvm.dll"), "This is no DLL.");
+        await rig.StartAsync("test.User");
+
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Host.Failures.Select(static failure => failure.Reason)));
+        CollectionAssert.AreEqual(new[] { "IMessenger" }, rig.Titles);
+    }
+
+    [TestMethod]
     public async Task ACopyOfTheExtensionLibraryInTheFolder_IsNotUsed()
     {
         using var rig = new ExtensionRig();

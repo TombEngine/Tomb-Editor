@@ -19,7 +19,6 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
     private readonly HashSet<string?> _programLibraries;
     private readonly Dictionary<string, Assembly> _givenLibraries;
     private readonly AssemblyDependencyResolver _resolver;
-    private readonly string _folder;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionLoadContext"/> class.
@@ -32,9 +31,12 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         : base(id)
     {
         _resolver = new(assemblyFile);
-        _folder = Path.GetDirectoryName(assemblyFile) ?? string.Empty;
         _programLibraries = programLibraries.Select(static library => library.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _givenLibraries = givenLibraries.ToDictionary(static library => library.GetName().Name!, StringComparer.OrdinalIgnoreCase);
+
+        // The resolver leaves out a DLL that the .deps.json of the extension does not name, such as one that the author copied into the folder by hand. It counts only when the program does not
+        // have the library either, so a file that was left over in the folder replaces none of the program.
+        Resolving += (_, library) => LoadFromFolder(Path.GetDirectoryName(assemblyFile) ?? string.Empty, library);
     }
 
     /// <inheritdoc />
@@ -47,13 +49,14 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         if (assemblyName.Name is { } name && _givenLibraries.TryGetValue(name, out Assembly? given))
             return given;
 
-        if (_resolver.ResolveAssemblyToPath(assemblyName) is { } path)
-            return LoadFromAssemblyPath(path);
+        return _resolver.ResolveAssemblyToPath(assemblyName) is { } path ? LoadFromAssemblyPath(path) : null;
+    }
 
-        // The resolver leaves out a DLL that the .deps.json of the extension does not name, such as one that the author copied into the folder by hand.
-        string file = Path.Combine(_folder, assemblyName.Name + ".dll");
+    private Assembly? LoadFromFolder(string folder, AssemblyName library)
+    {
+        string file = Path.Combine(folder, library.Name + ".dll");
 
-        return File.Exists(file) ? LoadFromAssemblyPath(file) : null;
+        return !_programLibraries.Contains(library.Name) && File.Exists(file) ? LoadFromAssemblyPath(file) : null;
     }
 
     /// <inheritdoc />

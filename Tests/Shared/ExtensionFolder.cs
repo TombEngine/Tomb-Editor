@@ -90,6 +90,17 @@ internal sealed class ExtensionFolder : IDisposable
         File.WriteAllText(file, $"{File.ReadAllText(file).TrimEnd()[..^1]}, {properties} }}");
     }
 
+    /// <summary>Writes the <c>.deps.json</c> that a build makes for an extension without references that it copies.</summary>
+    public static void AddDependencies(string folder, string name)
+        => File.WriteAllText(System.IO.Path.Combine(folder, name + ".deps.json"), $$"""
+            {
+                "runtimeTarget": { "name": ".NETCoreApp,Version=v10.0", "signature": "" },
+                "compilationOptions": { },
+                "targets": { ".NETCoreApp,Version=v10.0": { "{{name}}/1.0.0": { "runtime": { "{{name}}.dll": { } } } } },
+                "libraries": { "{{name}}/1.0.0": { "type": "project", "serviceable": false, "sha512": "" } }
+            }
+            """);
+
     /// <summary>Makes a description file.</summary>
     public static string Describe(string id, string name)
         => $$"""{ "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.", "programs": { "{{Program}}": "{{name}}.dll" } }""";

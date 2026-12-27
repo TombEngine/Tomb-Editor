@@ -20,13 +20,13 @@ internal static class ExtensionEntry
     /// <remarks>This runs code of the extension, so any other exception can come out of it too.</remarks>
     public static IExtension Create(Assembly assembly, IServiceProvider services)
     {
-        Type entry = Find(assembly);
+        Type entry = ReadTypes(() => Find(assembly));
         ConstructorInfo[] constructors = entry.GetConstructors();
 
         if (constructors is not [var constructor])
             throw new InvalidDataException($"{entry.Name} has {constructors.Length} public constructors, and it needs exactly one.");
 
-        return (IExtension)constructor.Invoke([.. GetParameters(constructor).Select(parameter => GetService(parameter, services))]);
+        return (IExtension)constructor.Invoke([.. ReadTypes(constructor.GetParameters).Select(parameter => GetService(parameter, services))]);
     }
 
     private static Type Find(Assembly assembly)
@@ -40,11 +40,12 @@ internal static class ExtensionEntry
             : throw new InvalidDataException($"{assembly.GetName().Name}.dll has {entries.Length} public classes that implement {nameof(IExtension)}, and it needs exactly one.");
     }
 
-    private static ParameterInfo[] GetParameters(ConstructorInfo constructor)
+    // The runtime loads the types of other DLLs that a type names only when the type is read.
+    private static T ReadTypes<T>(Func<T> read)
     {
         try
         {
-            return constructor.GetParameters();
+            return read();
         }
         catch (FileNotFoundException exception) when (exception.FileName is { } library)
         {

@@ -234,11 +234,13 @@ public sealed class ExtensionLinkTests
     }
 
     [TestMethod]
-    public async Task AGiverWithAnotherVersionOfTheSharedDll_EndsTheStartOfTheUserWithTheReason()
+    [DataRow("")]
+    [DataRow("public sealed class Own : IFormats { public string Describe(Format format) => string.Empty; public void Add(Format format) { } }", DisplayName = "With a public class that implements the missing interface")]
+    public async Task AGiverWithAnotherVersionOfTheSharedDll_EndsTheStartOfTheUserWithTheReason(string more)
     {
         using var rig = new Rig();
         rig.AddGiver("Exporter", "public interface IOld { }", ExtensionFolder.OneCommand, "1.2");
-        rig.AddUser("Adder", User, isOptional: true);
+        rig.AddUser("Adder", User + more, isOptional: true);
         await rig.Program.StartAsync("test.Exporter", "test.Adder");
 
         string reason = rig.Program.Host.Failures.Single().Reason;
@@ -258,15 +260,8 @@ public sealed class ExtensionLinkTests
         rig.AddUser("Format", User, isOptional: true);
         string folder = Path.Combine(rig.Program.Extensions.Path, "Format");
 
-        // What a build writes for a reference that it does not copy. The author puts the DLL into the folder by hand.
-        File.WriteAllText(Path.Combine(folder, "Format.deps.json"), """
-            {
-                "runtimeTarget": { "name": ".NETCoreApp,Version=v10.0", "signature": "" },
-                "compilationOptions": { },
-                "targets": { ".NETCoreApp,Version=v10.0": { "Format/1.0.0": { "runtime": { "Format.dll": { } } } } },
-                "libraries": { "Format/1.0.0": { "type": "project", "serviceable": false, "sha512": "" } }
-            }
-            """);
+        // The build did not copy the shared DLL, and the author puts it into the folder by hand.
+        ExtensionFolder.AddDependencies(folder, "Format");
 
         // The library of the extensions is always the one of the program.
         File.WriteAllText(Path.Combine(folder, "TombLib.Extensions.dll"), "This is no DLL.");
