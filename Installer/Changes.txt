@@ -61,7 +61,7 @@ All tools:
 
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
-   and in the list of keyboard shortcuts. They can be put into the toolbar, and extensions can have options of their own.
+   and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.

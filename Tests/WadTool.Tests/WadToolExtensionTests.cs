@@ -425,6 +425,86 @@ public class WadToolExtensionTests
                 => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionThatUsesAnother_WorksWithItAndIsNamedWhenTheOtherIsTurnedOff()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string[] ids = AddExporterAndUser(folder, "registration.Share<IFormats>(this);");
+            using WadToolTestHost host = Create(folder, ids);
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+            host.Provider.GetRequiredService<MainWindow>().extensionsMenu.Items.Cast<MenuItem>().Single().Command.Execute(null);
+
+            Assert.AreEqual("Exporter: glTF", string.Join("\n", shown));
+
+            ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
+
+            Assert.IsFalse(page.NeedsRestart || page.Items.Any(static item => item.IsOpen));
+            page.Items[0].IsTurnedOn = false;
+
+            Assert.AreEqual("These extensions need Exporter and do not start without it: Formats", page.Items[0].UsersNote);
+            Assert.AreEqual("This extension needs Exporter 1.2. Exporter is turned off.", page.Items[1].Problem);
+            Assert.IsTrue(page.NeedsRestart);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhenAnExtensionFails_TheMessageNamesThoseThatNeedIt()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string[] ids = AddExporterAndUser(folder, "throw new InvalidOperationException(\"No luck.\");");
+            using WadToolTestHost host = Create(folder);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            host.Session.Store.Update(current => current with { ExtensionsTurnedOn = ids });
+            startup.Start([]);
+            startup.ShowFailures();
+
+            Assert.AreEqual(
+                "The extension \"Exporter\" failed to start and was turned off:\nNo luck.\nThese extensions need Exporter and do not start without it: Formats",
+                string.Join("\n\n", host.Messages.Errors));
+            Assert.AreEqual(ids[1], string.Join(", ", host.Session.Store.Current.ExtensionsTurnedOn));
+        });
+
+    /// <summary>Adds an exporter that shares its formats, and an extension that needs it and adds one.</summary>
+    /// <returns>The ids of both.</returns>
+    private static string[] AddExporterAndUser(ExtensionFolder folder, string register)
+    {
+        string library = Path.Combine(folder.Path, "Exporter.Shared.dll");
+        ExtensionFolder.Compile(library, "public interface IFormats { void Add(string name); }");
+
+        string exporter = folder.AddForBothEditors("Exporter", SuiteUserData.WadTool, $$"""
+            public sealed class Entry(IExtensionMessages messages) : IExtension, IFormats
+            {
+                private string _names = "";
+
+                public void Add(string name) => _names += name;
+
+                public void Register(IExtensionRegistration registration)
+                {
+                    registration.Add(new ExtensionCommand("Export", "Export", _ => { messages.Show(_names); return Task.CompletedTask; }));
+                    {{register}}
+                }
+            }
+            """, library);
+        string user = folder.AddForBothEditors("Formats", SuiteUserData.WadTool, """
+            public sealed class Entry(IFormats formats) : IExtension
+            {
+                public void Register(IExtensionRegistration registration) => formats.Add("glTF");
+            }
+            """, library);
+
+        File.Copy(library, Path.Combine(folder.Path, "Exporter", Path.GetFileName(library)));
+        ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Exporter"), "\"shares\": \"Exporter.Shared.dll\"");
+        ExtensionFolder.AddToDescription(Path.Combine(folder.Path, "Formats"), $"\"uses\": [{{ \"id\": \"{exporter}\", \"version\": \"1.2\" }}]");
+
+        return [exporter, user];
+    }
+
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
     {
         var session = WadToolSettingsSession.CreateDetached(new Configuration());

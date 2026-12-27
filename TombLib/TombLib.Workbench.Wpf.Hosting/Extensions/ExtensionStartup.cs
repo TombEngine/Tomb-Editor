@@ -39,10 +39,19 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
         mainWindow.Closed += (_, _) => program.AnnounceEnding();
     }
 
-    /// <summary>Tells the user which extensions failed in <see cref="Start"/> and are turned off since. It shows nothing when all of them run.</summary>
+    /// <summary>Tells the user which extensions failed in <see cref="Start"/> and are turned off since, and which others do not start without them. It shows nothing when none failed.</summary>
     public void ShowFailures()
     {
         if (extensions.Failures.Count > 0)
-            messages.ShowError(string.Join("\n\n", extensions.Failures.Select(failure => text.Format("~TombLib.Extensions.StartFailed", failure.Extension.Name, failure.Reason))), program.Name);
+            messages.ShowError(string.Join("\n\n", extensions.Failures.Select(Describe)), program.Name);
+    }
+
+    // Those that need the failed one did not start either, and they stay turned on.
+    private string Describe(ExtensionFailure failure)
+    {
+        string reason = text.Format("~TombLib.Extensions.StartFailed", failure.Extension.Name, failure.Reason);
+        string users = new ExtensionLinkTexts(text, program.Name).DescribeUsers(failure.Extension, extensions.Links.FindThoseThatNeed(failure.Extension));
+
+        return users.Length > 0 ? $"{reason}\n{users}" : reason;
     }
 }

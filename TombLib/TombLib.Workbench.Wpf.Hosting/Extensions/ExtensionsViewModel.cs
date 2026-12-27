@@ -23,6 +23,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 {
     private readonly ExtensionHost _host;
     private readonly ILocalizationService _text;
+    private readonly ExtensionLinkTexts _linkTexts;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFolderError))]
@@ -38,6 +39,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     {
         _host = host;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
+        _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
         Options = new ExtensionOptionsViewModel(host.Running);
         Description = _text.Format("Description", program.Name);
@@ -64,9 +66,9 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Gets a value indicating whether there are no extensions.</summary>
     public bool IsEmpty => Items.Count == 0;
 
-    /// <summary>Gets a value indicating whether other extensions are turned on than those that run, so the program has to start again.</summary>
+    /// <summary>Gets a value indicating whether other extensions would start than those that run, so the program has to start again.</summary>
     public bool NeedsRestart
-        => Items.Any(item => !item.HasProblem && item.IsTurnedOn != _host.Running.Any(running => running.Manifest.Id == item.Id));
+        => Items.Any(item => item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
 
     /// <summary>
     /// Gets what a search in the options finds the page by: its label, the extensions and the titles of their options.
@@ -128,14 +130,33 @@ public sealed partial class ExtensionsViewModel : ObservableObject
             ExtensionItemViewModel item = CreateItem(extension);
 
             if (wasOpen.TryGetValue(extension.Folder, out bool isOpen))
-                item.IsOpen = isOpen || item.HasProblem;
+                item.IsOpen = isOpen;
 
             item.PropertyChanged += HandleItemChanged;
             Items.Add(item);
         }
 
+        ShowLinks();
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    // The page answers for the switches as they are now, also before they are stored.
+    private void ShowLinks()
+    {
+        var links = new ExtensionLinks([.. Items.Select(static item => item.Extension)], GetState);
+
+        foreach (ExtensionItemViewModel item in Items)
+            item.ShowLinks(links, _linkTexts);
+
         OnPropertyChanged(nameof(NeedsRestart));
+    }
+
+    private ExtensionState GetState(FoundExtension extension)
+    {
+        if (Items.Any(item => item.Extension == extension && item.IsTurnedOn))
+            return ExtensionState.TurnedOn;
+
+        return _host.GetState(extension) is ExtensionState.Failed ? ExtensionState.Failed : ExtensionState.TurnedOff;
     }
 
     private ExtensionItemViewModel CreateItem(FoundExtension extension)
@@ -151,5 +172,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         => extension.Problem ?? _host.Failures.FirstOrDefault(failure => failure.Extension.Folder == extension.Folder)?.Reason;
 
     private void HandleItemChanged(object? sender, PropertyChangedEventArgs e)
-        => OnPropertyChanged(nameof(NeedsRestart));
+    {
+        if (e.PropertyName == nameof(ExtensionItemViewModel.IsTurnedOn))
+            ShowLinks();
+    }
 }

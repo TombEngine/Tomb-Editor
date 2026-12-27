@@ -82,6 +82,15 @@
                                     Message="{Binding Problem}"
                                     Severity="Warning"
                                     Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisConverter}}" />
+                                <controls:InfoBar
+                                    Message="{Binding UsersNote}"
+                                    Severity="Warning"
+                                    Visibility="{Binding HasUsersNote, Converter={StaticResource BoolToVisConverter}}" />
+                                <TextBlock
+                                    Style="{StaticResource MutedText}"
+                                    Text="{Binding LinksNote}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding HasLinksNote, Converter={StaticResource BoolToVisConverter}}" />
                                 <TextBlock
                                     Text="{Binding OptionsNote}"
                                     TextWrapping="Wrap"

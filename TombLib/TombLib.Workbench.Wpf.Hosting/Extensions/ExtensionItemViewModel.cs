@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Linq;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
@@ -15,28 +16,42 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     [ObservableProperty]
     private bool _isOpen;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem), nameof(HasOptionsNote))]
+    private string _problem;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUsersNote))]
+    private string _usersNote = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLinksNote))]
+    private string _linksNote = string.Empty;
+
+    private readonly string _ownProblem;
+    private bool _hadWarning;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionItemViewModel"/> class.
     /// </summary>
     /// <param name="extension">The extension.</param>
     /// <param name="isTurnedOn">Whether it is turned on in the settings.</param>
-    /// <param name="problem">Why it does not run, or <see langword="null"/>.</param>
+    /// <param name="problem">What is wrong with it apart from the extensions that it uses, or <see langword="null"/>.</param>
     /// <param name="running">The extension while it runs, or <see langword="null"/>.</param>
     /// <param name="options">Its options, or <see langword="null"/> when it does not run or has none.</param>
     /// <param name="text">The language of the user, with the keys of the page.</param>
     public ExtensionItemViewModel(FoundExtension extension, bool isTurnedOn, string? problem, RunningExtension? running, ExtensionOptionForm? options, ILocalizationService text)
     {
         _isTurnedOn = isTurnedOn;
-        _isOpen = problem is not null;
+        _ownProblem = _problem = problem ?? string.Empty;
+        Extension = extension;
         Id = extension.Manifest?.Id;
         Name = extension.Name;
         Folder = extension.Folder;
-        Problem = problem ?? string.Empty;
         Options = options;
         SwitchText = text.Format("TurnOn", extension.Name);
 
-        // A problem already says why there is nothing to set.
-        if (options is null && problem is null)
+        if (options is null)
             OptionsNote = text[running is null ? "OptionsWhileRunning" : "NoOptions"];
 
         if (extension.Manifest is { } manifest)
@@ -45,6 +60,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
             Description = manifest.Description;
         }
     }
+
+    /// <summary>Gets the extension as it was found on the disk.</summary>
+    public FoundExtension Extension { get; }
 
     /// <summary>Gets the id, or <see langword="null"/> when the description file cannot be used.</summary>
     public string? Id { get; }
@@ -64,24 +82,53 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     /// <summary>Gets the options, or <see langword="null"/> when there are none to show.</summary>
     public ExtensionOptionForm? Options { get; }
 
-    /// <summary>Gets why there are no options to show; empty when there are some, or when <see cref="Problem"/> says it.</summary>
+    /// <summary>Gets why there are no options to show; empty when there are some.</summary>
     public string OptionsNote { get; } = string.Empty;
 
-    /// <summary>Gets a value indicating whether <see cref="OptionsNote"/> has something to say.</summary>
-    public bool HasOptionsNote => OptionsNote.Length > 0;
+    /// <summary>Gets a value indicating whether <see cref="OptionsNote"/> has something to say. A problem already says why there is nothing to set.</summary>
+    public bool HasOptionsNote => OptionsNote.Length > 0 && !HasProblem;
 
     /// <summary>Gets the full path of its folder.</summary>
     public string Folder { get; }
 
-    /// <summary>Gets why it does not run; empty when nothing is wrong.</summary>
-    public string Problem { get; }
-
-    /// <summary>Gets a value indicating whether <see cref="Problem"/> has something to say.</summary>
+    /// <summary>Gets a value indicating whether <see cref="Problem"/> has something to say: why it does not run, or would not when it is turned on.</summary>
     public bool HasProblem => Problem.Length > 0;
+
+    /// <summary>Gets a value indicating whether <see cref="UsersNote"/> has something to say: which extensions do not start because this one does not.</summary>
+    public bool HasUsersNote => UsersNote.Length > 0;
+
+    /// <summary>Gets a value indicating whether <see cref="LinksNote"/> has something to say: which others it could work with, but does not need.</summary>
+    public bool HasLinksNote => LinksNote.Length > 0;
+
+    /// <summary>Gets a value indicating whether it runs after the next start of the program.</summary>
+    public bool WillStart => IsTurnedOn && !HasProblem;
 
     /// <summary>Gets a value indicating whether <see cref="Description"/> has something to say.</summary>
     public bool HasDescription => Description.Length > 0;
 
     /// <summary>Gets a value indicating whether the user can turn it on or off. One with a problem can still be turned off.</summary>
     public bool CanSwitch => Id is not null;
+
+    /// <summary>
+    /// Shows how it depends on the other extensions, as they are switched now. The section opens for a new warning, so it is in sight.
+    /// </summary>
+    /// <param name="links">The extensions of the page.</param>
+    /// <param name="texts">Says it in the language of the user.</param>
+    internal void ShowLinks(ExtensionLinks links, ExtensionLinkTexts texts)
+    {
+        ILookup<bool, ExtensionLinkProblem> problems = links.FindProblems(Extension).ToLookup(static problem => problem.KeepsFromStarting);
+        bool hasOwnProblem = _ownProblem.Length > 0;
+
+        Problem = hasOwnProblem ? _ownProblem : texts.Describe(problems[true]);
+        LinksNote = HasProblem ? string.Empty : texts.Describe(problems[false]);
+        UsersNote = hasOwnProblem || !IsTurnedOn ? texts.DescribeUsers(Extension, links.FindThoseThatNeed(Extension)) : string.Empty;
+
+        // An extension that is off needs nothing yet, so its section stays as it is.
+        bool hasWarning = hasOwnProblem || (HasProblem && IsTurnedOn) || HasUsersNote;
+
+        if (hasWarning && !_hadWarning)
+            IsOpen = true;
+
+        _hadWarning = hasWarning;
+    }
 }
