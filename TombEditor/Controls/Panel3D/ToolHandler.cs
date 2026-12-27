@@ -300,6 +300,18 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
+            /// <summary>
+            /// Gets whether a pressed face belongs to the floor instead of the ceiling. The middle of a wall counts to the nearer of the two.
+            /// </summary>
+            public bool BelongsToFloor(PickingResultSector picking, Room room)
+            {
+                ReferencePicking = picking;
+                ReferenceRoom = room;
+                RelocatePicking();
+
+                return ReferencePicking.BelongsToFloor;
+            }
+
             public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room? refRoom = null)
             {
                 if (!Engaged)

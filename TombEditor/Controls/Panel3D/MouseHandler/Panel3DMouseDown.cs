@@ -14,7 +14,6 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.Rendering;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 
@@ -89,42 +88,26 @@ namespace TombEditor.Controls.Panel3D
                     => BeginGesture(new SectorSelectionGesture(_selection, _modes, _edits, GetPointedSector, InvalidateRoom, SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked), kind));
 
                 // Act based on editor mode
-                bool belongsToFloor = newSectorPicking.BelongsToFloor;
-
                 switch (_modes.Mode)
                 {
                     case EditorMode.Geometry:
-                        if (_modes.Tool.Tool != EditorToolType.Selection && _modes.Tool.Tool != EditorToolType.PortalDigger)
+                        if (_modes.Tool.Tool is not EditorToolType.Selection and < EditorToolType.Flatten)
+                        {
+                            var pressed = new PointedSector(pos, newSectorPicking.BelongsToFloor);
+
+                            BeginGesture(new GeometryPaintGesture(_selection, _document, _undo, _edits, GetPointedSector, InvalidateRoom, _modes.Tool.Tool, room, pressed,
+                                _toolHandler.BelongsToFloor(newSectorPicking, room)));
+                        }
+                        else if (_modes.Tool.Tool != EditorToolType.Selection && _modes.Tool.Tool != EditorToolType.PortalDigger)
                         {
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking);
 
-                            if (_modes.Tool.Tool == EditorToolType.Brush || _modes.Tool.Tool == EditorToolType.Shovel)
-                                _undo.Value.PushGeometryChanged(room.AndAdjoiningRooms);
-                            else if (_modes.Tool.Tool < EditorToolType.Drag)
+                            if (_modes.Tool.Tool == EditorToolType.Flatten)
+                            {
                                 _undo.Value.PushGeometryChanged(room);
 
-                            // HACK: Clear bulldozer's initial sector heights
-                            if (_modes.Tool.Tool == EditorToolType.Flatten)
+                                // HACK: Clear bulldozer's initial sector heights
                                 OnMouseMovedLeft(location);
-
-                            if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
-                            {
-                                if (_modes.Tool.Tool == EditorToolType.Smooth)
-                                    _edits.Gestures.Smooth(room, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _document.Value.IncrementReference, record: true);
-                                else if (_modes.Tool.Tool < EditorToolType.Flatten)
-                                {
-                                    int increment =
-                                        (_modes.Tool.Tool == EditorToolType.Shovel || (_modes.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
-                                        ? _document.Value.IncrementReference : -_document.Value.IncrementReference;
-
-                                    _edits.Sectors.EditGeometry(room,
-                                        new RectangleInt2(pos, pos),
-                                        ArrowType.EntireFace,
-                                        belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
-                                        increment,
-                                        _modes.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
-                                        false, false, true, true);
-                                }
                             }
                         }
                         else if (_modes.Tool.Tool == EditorToolType.PortalDigger && selection.Sectors.Valid && selection.Sectors.Region.Contains(pos))

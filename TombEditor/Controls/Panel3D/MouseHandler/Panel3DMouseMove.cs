@@ -14,7 +14,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
-using TombLib.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -252,34 +251,6 @@ namespace TombEditor.Controls.Panel3D
                                         }
 
                                         _edits.Rebuild.RebuildArea(selection.Room!, new RectangleInt2(pos, pos));
-                                        break;
-
-                                    case EditorToolType.Smooth:
-                                        if (belongsToFloor != _toolHandler.ReferencePicking.BelongsToFloor)
-                                            break;
-
-                                        _edits.Gestures.Smooth(selection.Room!, pos.X, pos.Y, belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, _document.Value.IncrementReference, record: false);
-                                        break;
-
-                                    case EditorToolType.Drag:
-                                    case EditorToolType.Terrain:
-                                        break;
-
-                                    default:
-                                        if (belongsToFloor != _toolHandler.ReferencePicking.BelongsToFloor)
-                                            break;
-
-                                        int increment =
-                                            (_modes.Tool.Tool == EditorToolType.Shovel || (_modes.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
-                                            ? _document.Value.IncrementReference : -_document.Value.IncrementReference;
-
-                                        _edits.Sectors.EditGeometry(selection.Room!,
-                                            new RectangleInt2(pos, pos),
-                                            ArrowType.EntireFace,
-                                            belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
-                                            increment,
-                                            _modes.Tool.Tool is EditorToolType.Brush or EditorToolType.Shovel,
-                                            false, false, true, true);
                                         break;
                                 }
                                 return true;
