@@ -382,9 +382,9 @@ namespace TombLib.LevelData
             LevelSettings newSettings = applyLevelSettings == null ? Settings : Settings.Clone();
             newSettings.Textures = Settings.Textures.ToList(); // Make sure the same references are used.
             newSettings.ImportedGeometries = Settings.ImportedGeometries.ToList();
-            var copyInstance = new Room.CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
+            var copyInstance = new CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
             foreach (Room room in otherRooms)
-                room.CopyDependentLevelSettings(copyInstance);
+                DependentLevelSettings.Copy(room, copyInstance);
             applyLevelSettings?.Invoke(newSettings);
 
             // The objects are new here, so they bring no ID that the game does not use.

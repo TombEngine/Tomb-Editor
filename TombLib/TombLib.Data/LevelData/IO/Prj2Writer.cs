@@ -52,9 +52,9 @@ namespace TombLib.LevelData.IO
                 if (filter != null && filter.FilterLevelSettings)
                 {
                     settingsToSave = new LevelSettings();
-                    var copyInstance = new Room.CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
+                    var copyInstance = new CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
                     foreach (Room room in rooms.Keys)
-                        room.CopyDependentLevelSettings(copyInstance);
+                        DependentLevelSettings.Copy(room, copyInstance);
                 }
 
                 // Write settings
@@ -95,7 +95,7 @@ namespace TombLib.LevelData.IO
 
                 // Write settings
                 LevelSettings settingsToSave = new LevelSettings();
-                Room.CopyDependentLevelSettingsArgs copyInstance = new Room.CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
+                CopyDependentLevelSettingsArgs copyInstance = new CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
                 foreach (ObjectInstance instance in objects)
                     instance.CopyDependentLevelSettings(copyInstance);
                 LevelSettingsIds levelSettingIds = WriteLevelSettings(chunkIO, settingsToSave);
