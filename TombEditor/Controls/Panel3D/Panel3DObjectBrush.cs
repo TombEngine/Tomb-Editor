@@ -128,7 +128,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             if (_modes.Tool.Tool == EditorToolType.Fill)
-                _edits.Brush.Fill(_selection.Value.Room!, _brushDirection);
+                _edits.BrushFill.Fill(_selection.Value.Room!, _brushDirection);
             else
                 BeginGesture(new ObjectBrushGesture(_selection, _modes, _edits, _brushDirection, MoveBrushCursor, Invalidate, floorHit.Value.WorldPos));
 

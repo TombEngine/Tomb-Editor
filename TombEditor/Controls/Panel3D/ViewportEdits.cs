@@ -24,7 +24,8 @@ namespace TombEditor.Controls.Panel3D;
 /// <param name="placement">Puts new objects on a sector.</param>
 /// <param name="objects">Selects objects.</param>
 /// <param name="geometryFiles">Places imported geometry from files.</param>
-/// <param name="brush">The object brush.</param>
+/// <param name="brushFill">The fill of the object brush.</param>
+/// <param name="brushStroke">The stroke of the object brush.</param>
 internal sealed class ViewportEdits(
     ICurrent<SectorServices> sectors,
     ICurrent<SectorGestures> gestures,
@@ -36,7 +37,8 @@ internal sealed class ViewportEdits(
     ICurrent<ObjectPlacement> placement,
     ICurrent<ObjectSelectionCommands> objects,
     ICurrent<ImportedGeometryFiles> geometryFiles,
-    ICurrent<ObjectBrushEdits> brush)
+    ICurrent<ObjectBrushFill> brushFill,
+    ICurrent<ObjectBrushStroke> brushStroke)
 {
     /// <summary>Gets what changes the heights and the splits of sectors.</summary>
     public SectorServices Sectors => sectors.Value;
@@ -68,6 +70,9 @@ internal sealed class ViewportEdits(
     /// <summary>Gets what places imported geometry from files.</summary>
     public ImportedGeometryFiles GeometryFiles => geometryFiles.Value;
 
-    /// <summary>Gets the object brush.</summary>
-    public ObjectBrushEdits Brush => brush.Value;
+    /// <summary>Gets the fill of the object brush.</summary>
+    public ObjectBrushFill BrushFill => brushFill.Value;
+
+    /// <summary>Gets the stroke of the object brush.</summary>
+    public ObjectBrushStroke BrushStroke => brushStroke.Value;
 }

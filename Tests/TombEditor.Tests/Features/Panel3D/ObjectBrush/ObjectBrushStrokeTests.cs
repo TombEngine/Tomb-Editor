@@ -38,7 +38,7 @@ public sealed class ObjectBrushStrokeTests
         Set(workspace, UiStateSettings.ObjectBrushOrthogonal, orthogonal);
         Set(workspace, UiStateSettings.ObjectBrushFitToGround, false);
 
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
         Room hall = workspace.Room;
         Vector3 start = new(4.5f * Sector, 0.0f, 5.5f * Sector);
         Vector3 forward = rotation == 0.0f ? Vector3.UnitZ : Vector3.UnitX;
@@ -46,7 +46,7 @@ public sealed class ObjectBrushStrokeTests
 
         Assert.AreEqual(spacing, workspace.Get<ObjectBrushPlacement>().GetLineSpacing(ObjectBrushSettings.Read(workspace.Settings)));
 
-        stroke.Begin(hall, start);
+        stroke.Begin(hall, start, new BrushDirection());
         stroke.MoveTo(hall, start + forward * (spacing - 8.0f));
         Assert.AreEqual(1, hall.Objects.Except(before).Count(), "The next object would be too near.");
         stroke.MoveTo(hall, start + forward * spacing * 2.0f);
@@ -64,10 +64,10 @@ public sealed class ObjectBrushStrokeTests
     public void AMoveShorterThanTheRadiusPlacesNothing(EditorToolType tool)
     {
         using Workspace workspace = Open(tool, radius: Sector, density: 4.0f);
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
         Vector3 start = new(4.5f * Sector, 0.0f, 5.5f * Sector);
 
-        stroke.Begin(workspace.Room, start);
+        stroke.Begin(workspace.Room, start, new BrushDirection());
 
         int placed = workspace.Room.Objects.Count;
 
@@ -115,7 +115,7 @@ public sealed class ObjectBrushStrokeTests
             List<PositionBasedObjectInstance> before = [.. workspace.Room.Objects];
 
             if (tool == EditorToolType.Fill)
-                workspace.Get<ObjectBrushEdits>().Fill(workspace.Room, new BrushDirection());
+                workspace.Get<ObjectBrushFill>().Fill(workspace.Room, new BrushDirection());
             else
                 Press(workspace, new Vector3(6.0f * Sector, 0.0f, 6.0f * Sector));
 
@@ -135,7 +135,7 @@ public sealed class ObjectBrushStrokeTests
         if (selects)
             workspace.Selection.SelectSectors(new SectorSelection { Region = region });
 
-        workspace.Get<ObjectBrushEdits>().Fill(workspace.Room, new BrushDirection());
+        workspace.Get<ObjectBrushFill>().Fill(workspace.Room, new BrushDirection());
 
         List<PositionBasedObjectInstance> placed = [.. workspace.Room.Objects.Except(before)];
 
@@ -207,7 +207,7 @@ public sealed class ObjectBrushStrokeTests
         workspace.Selection.SelectSectors(new SectorSelection { Region = selected });
 
         if (tool == EditorToolType.Fill)
-            workspace.Get<ObjectBrushEdits>().Fill(hall, new BrushDirection());
+            workspace.Get<ObjectBrushFill>().Fill(hall, new BrushDirection());
         else
             Press(workspace, s_wallPortal);
 
@@ -250,9 +250,9 @@ public sealed class ObjectBrushStrokeTests
 
     private static void Press(Workspace workspace, Vector3 position)
     {
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
 
-        stroke.Begin(workspace.Room, position);
+        stroke.Begin(workspace.Room, position, new BrushDirection());
         stroke.End();
     }
 

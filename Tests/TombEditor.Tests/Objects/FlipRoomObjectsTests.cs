@@ -92,13 +92,13 @@ public class FlipRoomObjectsTests
 
         if (tool == EditorToolType.Fill)
         {
-            workspace.Get<ObjectBrushEdits>().Fill(room, new BrushDirection());
+            workspace.Get<ObjectBrushFill>().Fill(room, new BrushDirection());
             return;
         }
 
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
 
-        stroke.Begin(room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter));
+        stroke.Begin(room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter), new BrushDirection());
         stroke.End();
     }
 

@@ -41,9 +41,10 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
         services.TryAddScoped<LevelClipboard>();
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();
-        services.TryAddScoped<ObjectBrushEdits>();
+        services.TryAddScoped<ObjectBrushFill>();
         services.TryAddScoped<ObjectBrushPicking>();
         services.TryAddScoped<ObjectBrushPlacement>();
+        services.TryAddScoped<ObjectBrushStroke>();
         services.TryAddScoped<ObjectClickPlacement>();
         services.TryAddScoped<ObjectDeletionCommands>();
         services.TryAddScoped<ObjectInteractiveCommands>();

@@ -18,8 +18,8 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Features.Panel3D.ObjectBrush;
 
 /// <summary>
-/// One stroke of the object brush in a level, from the press of the button to its release: what it placed and erased is one undo step. The tool and the values of the brush are read at each step and not
-/// kept from the press, because the wheel and the shortcuts change them during a stroke.
+/// The stroke of the object brush in the open level, from the press of the button to its release: what it placed and erased is one undo step. One stroke runs at a time. The tool and the values of the
+/// brush are read at each step and not kept from the press, because the wheel and the shortcuts change them during a stroke.
 /// </summary>
 /// <param name="placement">Places the items.</param>
 /// <param name="picking">Finds the objects to erase and to select.</param>
@@ -29,8 +29,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush;
 /// <param name="settings">The values of the brush.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
-/// <param name="direction">The direction that the pointer moves in.</param>
-/// <param name="last">Where the stroke goes on when it does not begin with a press.</param>
 internal sealed class ObjectBrushStroke(
     ObjectBrushPlacement placement,
     ObjectBrushPicking picking,
@@ -39,41 +37,43 @@ internal sealed class ObjectBrushStroke(
     IPickService picks,
     ISettings settings,
     INotificationService notifications,
-    EditorUndoManager history,
-    BrushDirection direction,
-    Vector3 last)
+    EditorUndoManager history)
 {
     // The way of the eraser from one step to the next one, in world units. The other tools go by the radius of the brush.
     private const float EraserSpacing = Level.SectorSizeUnit * 0.15f;
 
-    private readonly List<UndoRedoInstance> _changes = [];
-    private readonly List<PositionBasedObjectInstance> _placed = [];
-    private readonly HashSet<ObjectInstance> _passed = [];
-    private readonly ObjectDeletionGroup _deletions = new();
-    private int _erasedObjects;
-    private int _removedTriggers;
+    private Run? _run;
 
-    // How many items the pencil and the line placed: they take the picked items in turn.
-    private int _drawnItems;
+    /// <summary>Gets whether a stroke runs in this level.</summary>
+    public bool IsRunning => _run is not null;
 
-    /// <summary>Gets where the last step was, in the world. The next one needs some way from there.</summary>
-    public Vector3 Last { get; private set; } = last;
+    /// <summary>Gets where the last step of the running stroke was, in the world. The next one needs some way from there.</summary>
+    public Vector3 Last => Current.Last;
 
-    /// <summary>Does the step of the press.</summary>
+    private Run Current => _run ?? throw new InvalidOperationException("No stroke of the brush is running.");
+
+    /// <summary>Starts a stroke and does the step of the press.</summary>
     /// <param name="room">The room.</param>
     /// <param name="position">The point of the floor under the pointer, in the world.</param>
-    public void Begin(Room room, Vector3 position)
+    /// <param name="direction">The direction that the pointer moves in.</param>
+    public void Begin(Room room, Vector3 position, BrushDirection direction)
     {
         EditorToolType tool = modes.Tool.Tool;
         bool snaps = tool is EditorToolType.Pencil or EditorToolType.Line && settings.Get(UiStateSettings.ObjectBrushAlignToGrid);
 
-        Last = snaps ? GetMiddleOfSector(position) : position;
+        _run = new Run(direction, snaps ? GetMiddleOfSector(position) : position);
 
         if (tool is EditorToolType.Brush or EditorToolType.Pencil or EditorToolType.Line)
             placement.TellWhatIsLeftOut(room);
 
         DoStep(room, Last);
     }
+
+    /// <summary>Starts a stroke without a press, for one that began in the level before this one.</summary>
+    /// <param name="last">Where the last step was, in the world.</param>
+    /// <param name="direction">The direction that the pointer moves in.</param>
+    public void GoOnFrom(Vector3 last, BrushDirection direction)
+        => _run = new Run(direction, last);
 
     /// <summary>Goes on to another point. It does a step there when the way from the last one is long enough.</summary>
     /// <param name="room">The room.</param>
@@ -86,7 +86,7 @@ internal sealed class ObjectBrushStroke(
         if (tool == EditorToolType.Line)
             return MoveAlongLine(room, position);
 
-        direction.Follow(Last, position);
+        Current.Direction.Follow(Last, position);
 
         bool snaps = tool == EditorToolType.Pencil && settings.Get(UiStateSettings.ObjectBrushAlignToGrid);
         Vector3 target = snaps ? GetMiddleOfSector(position) : position;
@@ -97,7 +97,7 @@ internal sealed class ObjectBrushStroke(
             return false;
 
         DoStep(room, target);
-        Last = position;
+        Current.Last = position;
 
         return true;
     }
@@ -105,13 +105,16 @@ internal sealed class ObjectBrushStroke(
     /// <summary>Ends the stroke: it becomes an undo step, if it changed something.</summary>
     public void End()
     {
-        NewObjectIds.Give(history.Level, _placed);
+        Run run = Current;
 
-        if (_changes.Count > 0)
-            history.Push(_changes);
+        _run = null;
+        NewObjectIds.Give(history.Level, run.Placed);
+
+        if (run.Changes.Count > 0)
+            history.Push(run.Changes);
 
         // The eraser does not ask: the user is told once for the whole stroke how many triggers went with the objects.
-        DeletionNotice.Report(notifications, _removedTriggers, inOtherRooms: false, deleted: _erasedObjects);
+        DeletionNotice.Report(notifications, run.RemovedTriggers, inOtherRooms: false, deleted: run.ErasedObjects);
     }
 
     private static Vector3 GetMiddleOfSector(Vector3 position)
@@ -136,7 +139,7 @@ internal sealed class ObjectBrushStroke(
         if (Vector3.Dot((position - Last) with { Y = 0.0f }, along) < spacing || picks.ChosenItems.Count == 0)
             return false;
 
-        Last += along * spacing;
+        Current.Last += along * spacing;
         DoStep(room, Last);
 
         return true;
@@ -149,7 +152,7 @@ internal sealed class ObjectBrushStroke(
 
         SectorSelection sectors = selection.Sectors;
         var place = new Vector2(position.X - room.WorldPos.X, position.Z - room.WorldPos.Z);
-        var step = new BrushStep(room, place, sectors.Valid && !sectors.Empty ? sectors.Region : null, ObjectBrushSettings.Read(settings), direction.Angle);
+        var step = new BrushStep(room, place, sectors.Valid && !sectors.Empty ? sectors.Region : null, ObjectBrushSettings.Read(settings), Current.Direction.Angle);
 
         switch (modes.Tool.Tool)
         {
@@ -170,30 +173,30 @@ internal sealed class ObjectBrushStroke(
                 break;
 
             case EditorToolType.ObjectSelection:
-                picking.Select(step, _passed);
+                picking.Select(step, Current.Passed);
                 break;
 
             case EditorToolType.ObjectDeselection:
-                picking.Deselect(step, _passed);
+                picking.Deselect(step, Current.Passed);
                 break;
         }
     }
 
     private void Draw(BrushStep step, bool keepsDistance)
     {
-        IWadObject item = picks.ChosenItems[_drawnItems % picks.ChosenItems.Count];
+        IWadObject item = picks.ChosenItems[Current.DrawnItems % picks.ChosenItems.Count];
 
         if (placement.PlaceOne(step, item, keepsDistance) is not { } placed)
             return;
 
-        _drawnItems++;
+        Current.DrawnItems++;
         Record([placed]);
     }
 
     private void Record(List<PositionBasedObjectInstance> placed)
     {
-        _changes.AddRange(placed.Select(instance => new AddRemoveObjectUndoInstance(history, instance, true)));
-        _placed.AddRange(placed);
+        Current.Changes.AddRange(placed.Select(instance => new AddRemoveObjectUndoInstance(history, instance, true)));
+        Current.Placed.AddRange(placed);
     }
 
     // The objects are recorded before they go, so they come back at their indexes with the triggers that pointed at them. The indexes of a step hold only after the later steps are undone; the changes are
@@ -204,12 +207,29 @@ internal sealed class ObjectBrushStroke(
             return;
 
         // The records check themselves before any of them restores. A trigger can hold objects of an earlier and of a later step, which must not make the earlier record refuse, so they form a group.
-        if (ObjectsDeletionUndoInstance.Capture(history, objects, _deletions) is not { } erasure)
+        if (ObjectsDeletionUndoInstance.Capture(history, objects, Current.Deletions) is not { } erasure)
             return;
 
-        _changes.Insert(0, erasure);
+        Current.Changes.Insert(0, erasure);
         erasure.Delete();
-        _removedTriggers += erasure.PointingTriggerCount;
-        _erasedObjects += erasure.ObjectCount;
+        Current.RemovedTriggers += erasure.PointingTriggerCount;
+        Current.ErasedObjects += erasure.ObjectCount;
+    }
+
+    // What one stroke needs until it ends.
+    private sealed class Run(BrushDirection direction, Vector3 last)
+    {
+        public BrushDirection Direction { get; } = direction;
+        public Vector3 Last { get; set; } = last;
+
+        public List<UndoRedoInstance> Changes { get; } = [];
+        public List<PositionBasedObjectInstance> Placed { get; } = [];
+        public HashSet<ObjectInstance> Passed { get; } = [];
+        public ObjectDeletionGroup Deletions { get; } = new();
+        public int ErasedObjects { get; set; }
+        public int RemovedTriggers { get; set; }
+
+        // How many items the pencil and the line placed: they take the picked items in turn.
+        public int DrawnItems { get; set; }
     }
 }

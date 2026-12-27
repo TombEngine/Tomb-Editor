@@ -16,7 +16,7 @@ namespace TombEditor.Controls.Panel3D.Gestures;
 /// </summary>
 /// <param name="selection">The selection of the open level.</param>
 /// <param name="modes">The mode and the tool.</param>
-/// <param name="edits">What makes the stroke.</param>
+/// <param name="edits">What holds the stroke of the open level.</param>
 /// <param name="direction">The direction that the pointer moves in.</param>
 /// <param name="moveCursor">Shows the brush on the floor under the pointer. It gives that point in the world, or nothing beside the floor.</param>
 /// <param name="redraw">Asks for a frame.</param>
@@ -30,12 +30,14 @@ internal sealed class ObjectBrushGesture(
     Action redraw,
     Vector3 pressed) : IViewportGesture
 {
-    private ObjectBrushEdits _brush = edits.Brush;
-    private ObjectBrushStroke _stroke = edits.Brush.CreateStroke(direction);
+    private Vector3 _last = pressed;
 
     /// <inheritdoc/>
     public void Begin()
-        => GetStroke().Begin(selection.Value.Room!, pressed);
+    {
+        edits.BrushStroke.Begin(selection.Value.Room!, pressed, direction);
+        _last = edits.BrushStroke.Last;
+    }
 
     /// <inheritdoc/>
     public bool Move(Point location)
@@ -43,8 +45,15 @@ internal sealed class ObjectBrushGesture(
         if (modes.Mode != EditorMode.ObjectPlacement || modes.Tool.Tool == EditorToolType.Selection)
             return false;
 
-        if (moveCursor(location) is { } position && GetStroke().MoveTo(selection.Value.Room!, position))
-            redraw();
+        if (moveCursor(location) is { } position)
+        {
+            ObjectBrushStroke stroke = GetStroke();
+
+            if (stroke.MoveTo(selection.Value.Room!, position))
+                redraw();
+
+            _last = stroke.Last;
+        }
 
         return true;
     }
@@ -63,12 +72,12 @@ internal sealed class ObjectBrushGesture(
 
     private ObjectBrushStroke GetStroke()
     {
-        if (_brush != edits.Brush)
-        {
-            _brush = edits.Brush;
-            _stroke = _brush.CreateStroke(direction, _stroke.Last);
-        }
+        ObjectBrushStroke stroke = edits.BrushStroke;
 
-        return _stroke;
+        // Another level opened in the middle of the stroke.
+        if (!stroke.IsRunning)
+            stroke.GoOnFrom(_last, direction);
+
+        return stroke;
     }
 }

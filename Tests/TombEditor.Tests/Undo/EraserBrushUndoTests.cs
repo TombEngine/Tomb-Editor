@@ -194,9 +194,9 @@ public class EraserBrushUndoTests
         var start = new Vector3(RoomCenter, 0.0f, RoomCenter);
         var next = new Vector3(RoomCenter + 3072.0f, 0.0f, RoomCenter);
 
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
 
-        stroke.Begin(room, start);
+        stroke.Begin(room, start, new BrushDirection());
         stroke.MoveTo(room, next);
         stroke.End();
 
@@ -235,9 +235,9 @@ public class EraserBrushUndoTests
         var before = room.Objects.ToList();
         var start = new Vector3(RoomCenter - 3072.0f, 0.0f, RoomCenter);
 
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
 
-        stroke.Begin(room, start);
+        stroke.Begin(room, start, new BrushDirection());
 
         for (int step = 1; step <= 6; step++)
             stroke.MoveTo(room, start + new Vector3(step * 1024.0f, 0.0f, 0.0f));
@@ -426,9 +426,9 @@ public class EraserBrushUndoTests
     // One click of the eraser: the stroke begins and ends at the same place.
     private static void Erase(Workspace workspace, Room room, float worldX, float worldZ)
     {
-        ObjectBrushStroke stroke = workspace.Get<ObjectBrushEdits>().CreateStroke(new BrushDirection());
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
 
-        stroke.Begin(room, new Vector3(worldX, 0.0f, worldZ));
+        stroke.Begin(room, new Vector3(worldX, 0.0f, worldZ), new BrushDirection());
         stroke.End();
     }
 }
