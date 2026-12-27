@@ -195,11 +195,6 @@ namespace TombEditor.Controls.Panel3D
         private Point _lastMousePosition;
         private Point _startMousePosition;
         private bool _objectPlaced = false;
-        private bool _doSectorSelection;
-        // The Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
-        private SectorRegionDrag? _sectorRegionDrag;
-        // The press that began a sector selection, which selects the picked half of a split sector until it turns into a drag.
-        private SectorClick? _sectorClick;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
         // The settings that the view reads for each frame.

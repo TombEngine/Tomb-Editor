@@ -72,38 +72,21 @@ namespace TombEditor.Controls.Panel3D
                 // Add the sector (or the picked half) to the selection or take it out; a drag goes on with the rectangle.
                 if (SectorSelectionGestures.StartsMultiSelect(_modes.Mode, _modes.Tool.Tool, ModifierKeys, insideSelection))
                 {
-                    var drag = SectorRegionDrag.BeginAddOrRemove(selection.Sectors, pos, picked);
-                    _sectorRegionDrag = drag;
-                    _sectorClick = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
-                    selection.SelectSectors(drag.SelectionAt(pos));
-                    _doSectorSelection = true;
+                    BeginSectorSelection(SectorSelectionKind.AddedOrRemovedSectors);
                     return;
                 }
 
                 // Handle face selection
-                if (SectorSelectionGestures.ToolSelectsSectors(_modes.Mode, _modes.Tool.Tool) &&
-                    (ModifierKeys == Keys.None || ModifierKeys == Keys.Control))
+                if (!insideSelection && SectorSelectionGestures.ToolSelectsSectors(_modes.Mode, _modes.Tool.Tool) && ModifierKeys is Keys.None or Keys.Control)
                 {
-                    if (!insideSelection)
-                    {
-                        // Select rectangle
-                        if (_modes.Tool.Tool == EditorToolType.Selection && ModifierKeys.HasFlag(Keys.Control))
-                        {
-                            // Multiple object selection
-                            _toolHandler.Engage(location.X, location.Y, newSectorPicking);
-                            selection.HighlightSectors(new SectorSelection { Start = pos, End = pos });
-                        }
-                        else
-                        {
-                            // Normal face selection: the picked half of a split sector until the press turns into a drag.
-                            var click = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
-                            _sectorClick = click;
-                            selection.SelectSectors(click.Selection());
-                        }
-                        _doSectorSelection = true;
-                        return;
-                    }
+                    bool selectsObjects = _modes.Tool.Tool == EditorToolType.Selection && ModifierKeys == Keys.Control;
+
+                    BeginSectorSelection(selectsObjects ? SectorSelectionKind.Objects : SectorSelectionKind.Sectors);
+                    return;
                 }
+
+                void BeginSectorSelection(SectorSelectionKind kind)
+                    => BeginGesture(new SectorSelectionGesture(_selection, _modes, _edits, GetPointedSector, InvalidateRoom, SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked), kind));
 
                 // Act based on editor mode
                 bool belongsToFloor = newSectorPicking.BelongsToFloor;

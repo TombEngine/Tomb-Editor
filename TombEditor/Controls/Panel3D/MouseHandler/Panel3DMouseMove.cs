@@ -55,7 +55,7 @@ namespace TombEditor.Controls.Panel3D
                 // Process gizmo
                 return true;
             }
-            else if (_modes.Tool.Tool >= EditorToolType.Drag && _toolHandler.Engaged && !_doSectorSelection)
+            else if (_modes.Tool.Tool >= EditorToolType.Drag && _toolHandler.Engaged)
             {
                 if (_modes.Tool.Tool != EditorToolType.PortalDigger && !_toolHandler.Dragged && _toolHandler.PositionDiffers(location.X, location.Y))
                 {
@@ -216,49 +216,7 @@ namespace TombEditor.Controls.Panel3D
                     VectorInt2 pos = newSectorPicking.Pos;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    // A press turns into a drag once it leaves its sector or moves far enough; from then on it selects whole sectors.
-                    if (_doSectorSelection && _sectorClick is { } click)
-                        _sectorClick = click.MovedTo(new Vector2(location.X, location.Y), pos);
-
-                    if (_doSectorSelection && _sectorRegionDrag is { } regionDrag)
-                    {
-                        if (_sectorClick is { Dragged: true })
-                            _sectorRegionDrag = regionDrag = regionDrag.Widened();
-
-                        SectorSelection changed = regionDrag.SelectionAt(pos);
-
-                        if (selection.Sectors == changed)
-                            return false;
-
-                        selection.SelectSectors(changed);
-                        return true;
-                    }
-                    else if ((_modes.Tool.Tool == EditorToolType.Selection || _modes.Tool.Tool == EditorToolType.Group || _modes.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
-                    {
-                        // A click keeps the part of the sector that it picked.
-                        if (_sectorClick is { Dragged: false })
-                            return false;
-
-                        var objectSelectionMode = _modes.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged;
-
-                        var newArea = new SectorSelection
-                        {
-                            Start = objectSelectionMode ? selection.HighlightedSectors.Start : selection.Sectors.Start,
-                            End = new VectorInt2(pos.X, pos.Y)
-                        };
-
-                        if (objectSelectionMode && selection.HighlightedSectors != newArea)
-                        {
-                            selection.HighlightSectors(newArea);
-                            return true;
-                        }
-                        else if (!objectSelectionMode && selection.Sectors != newArea)
-                        {
-                            selection.SelectSectors(newArea);
-                            return true;
-                        }
-                    }
-                    else if (_modes.Mode == EditorMode.Geometry && _toolHandler.Engaged && !ModifierKeys.HasFlag(Keys.Alt | Keys.Shift))
+                    if (_modes.Mode == EditorMode.Geometry && _toolHandler.Engaged && !ModifierKeys.HasFlag(Keys.Alt | Keys.Shift))
                     {
                         if (!ModifierKeys.HasFlag(Keys.Alt) && !ModifierKeys.HasFlag(Keys.Shift) && _toolHandler.Process(pos.X, pos.Y))
                         {

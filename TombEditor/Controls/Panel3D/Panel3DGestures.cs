@@ -15,7 +15,7 @@ namespace TombEditor.Controls.Panel3D
         /// <summary>
         /// Gets whether the user is in the middle of a gesture with the left button that selects, edits or drags something. A press that only acts on its release and the movement of the camera are none.
         /// </summary>
-        public bool IsGestureRunning => _gesture is not null || _doSectorSelection || _toolHandler.Engaged || _gizmoEnabled || _brushEngaged;
+        public bool IsGestureRunning => _gesture is not null || _toolHandler.Engaged || _gizmoEnabled || _brushEngaged;
 
         private void BeginGesture(IViewportGesture gesture)
         {

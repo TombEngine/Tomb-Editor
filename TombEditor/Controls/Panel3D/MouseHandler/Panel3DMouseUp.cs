@@ -3,6 +3,7 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Documents;
 using TombEditor.Selection;
 using TombLib;
@@ -46,7 +47,7 @@ namespace TombEditor.Controls.Panel3D
                     else if (tool == EditorToolType.Selection ||
                             (tool >= EditorToolType.Drag && tool < EditorToolType.PortalDigger))
                     {
-                        if (!_doSectorSelection && sectors.Valid && sectors.Region.Contains(pos))
+                        if (_gesture is not SectorSelectionGesture && sectors.Valid && sectors.Region.Contains(pos))
                         {
                             // Step through the arrows of the clicked part: a selected diagonal half has arrows of its own.
                             SectorPart clicked = sectors.Region.Resolve(room).PartAt(pos);
@@ -60,10 +61,6 @@ namespace TombEditor.Controls.Panel3D
             // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid)
             if (_gizmoEnabled && selection.Object is GhostBlockInstance)
                 _document.Value.AnnounceRoomSectorPropertiesChange(selection.Room!);
-
-            // Handle multiple object selection
-            if (tool == EditorToolType.Selection && _toolHandler.Engaged && ModifierKeys.HasFlag(Keys.Control))
-                _edits.Objects.SelectInArea(selection.HighlightedSectors, false);
         }
 
         private void OnMouseButtonUpRight(Point location)

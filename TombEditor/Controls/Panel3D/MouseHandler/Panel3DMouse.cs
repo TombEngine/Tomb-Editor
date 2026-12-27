@@ -79,9 +79,6 @@ namespace TombEditor.Controls.Panel3D
         private void EndTools()
         {
             _toolHandler?.Disengage();
-            _doSectorSelection = false;
-            _sectorRegionDrag = null;
-            _sectorClick = null;
             _gizmoEnabled = false;
             HandleBrushMouseUp();
             _gizmo?.MouseUp();
@@ -106,9 +103,6 @@ namespace TombEditor.Controls.Panel3D
             if (button != MouseButtons.Left && (PressedButtons & MouseButtons.Left) != 0)
                 return;
 
-            _doSectorSelection = false;
-            _sectorRegionDrag = null;
-            _sectorClick = null;
             _objectPlaced = false;
             CancelGesture();
 
