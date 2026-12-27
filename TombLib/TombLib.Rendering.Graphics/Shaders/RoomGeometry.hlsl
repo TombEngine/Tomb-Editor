@@ -62,16 +62,22 @@ VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 
 // Layer bits of a vertex (LevelRenderer): in the texture views the face draws its texture, or it
 // is invisible and draws its grid outline alone. Every other face, and every face of the geometry
-// view, draws its sector color and carries the geometry flags in its color alpha.
+// view, draws its sector color and carries the geometry flags in its color alpha. Both bits mark a
+// second face that only adds the light above 1.0 to the face below it.
 static const uint TextureFaceBit = 128u;
 static const uint InvisibleFaceBit = 64u;
+static const uint AddedLightBits = TextureFaceBit | InvisibleFaceBit;
+
+// The blend mode of an added light without the texture of its face.
+static const uint PlainLight = 15u;
 
 // Layer bits that the vertex shader passes on: the sector is highlighted, the face shows the
-// selection outline, it draws its sector color, it is invisible.
+// selection outline, it draws its sector color, it is invisible, it only adds light.
 static const uint HighlightedOut = 64u;
 static const uint SelectedOut = 128u;
 static const uint SectorFaceOut = 256u;
 static const uint InvisibleOut = 512u;
+static const uint AddedLightOut = 1024u;
 
 struct VsIn
 {
@@ -172,7 +178,8 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 
     uint flags = (uint)(input.Color.a * 255.0 + 0.5);
     bool sectorFace = (input.Layer & TextureFaceBit) == 0u;
-    bool invisible = (input.Layer & InvisibleFaceBit) != 0u;
+    bool addsLight = (input.Layer & AddedLightBits) == AddedLightBits;
+    bool invisible = !addsLight && (input.Layer & InvisibleFaceBit) != 0u;
 
     // Apply game-specific precision before interpolation. Faces in their sector colors are not lit.
     if (RoomLightMode >= 0 && !sectorFace)
@@ -189,7 +196,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.Uv            = input.Uv;
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
-    o.Layer = (input.Layer & 63u) | (sectorFace ? SectorFaceOut : 0u) | (invisible ? InvisibleOut : 0u);
+    o.Layer = (input.Layer & 63u) | (sectorFace ? SectorFaceOut : 0u) | (invisible ? InvisibleOut : 0u) | (addsLight ? AddedLightOut : 0u);
     o.Arrow = 0u;
 
     if (sectorFace)
@@ -199,7 +206,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     {
         int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
 
-        if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
+        if (!addsLight && all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
             o.Layer |= HighlightedOut;
 
         uint part = SelectedPart(sector);
@@ -274,6 +281,15 @@ float4 SectorColor(float3 color, float4 picture, float overlay)
     return float4(lerp(regularRgb, overlayRgb, overlay), lerp(picture.a, 1.0, overlay));
 }
 
+// Adds the color of the selection to a face. A bright face has no room for more color, so what goes
+// above white darkens the other channels instead and the selection stays visible.
+float3 AddSelection(float3 color, float3 selection)
+{
+    float3 filled = saturate(color) + selection;
+
+    return saturate(filled - max(max(max(filled.r, filled.g), filled.b) - 1.0, 0.0));
+}
+
 float4 ps_main(VsOut input) : SV_Target
 {
     float2 uv = input.Uv;
@@ -311,7 +327,8 @@ float4 ps_main(VsOut input) : SV_Target
         // LevelRenderer.PackColor. Color.rgb is the tint (full-bright in
         // texturing mode, per-vertex lighting in lighting mode).
         uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5) & 15u;
-        float3 rgb       = sampled.rgb * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
+        float3 texel     = blendMode == PlainLight ? 1.0 : sampled.rgb;
+        float3 rgb       = texel * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
         float  texA      = sampled.a;
 
         outColor = float4(rgb * texA, texA);
@@ -321,7 +338,7 @@ float4 ps_main(VsOut input) : SV_Target
             // Zero alpha with premultiplied blending adds the source to the destination.
             outColor.a = 0.0;
 
-            if (ShowExtraBlendingModes > 0.5 && blendMode != 2u)
+            if (ShowExtraBlendingModes > 0.5 && blendMode != 2u && blendMode != PlainLight)
             {
                 float2 wave = sin(input.GridUv * 8.0 * 3.14);
                 float2 width = max(fwidth(wave), 0.00001);
@@ -353,18 +370,32 @@ float4 ps_main(VsOut input) : SV_Target
     }
 
     bool selected = (input.Layer & SelectedOut) != 0u;
+    bool addsLight = (input.Layer & AddedLightOut) != 0u;
     float3 outline = 0.0;
-    if (selected)
-    {
-        outline = LightingAndOutline.yzw;
-        outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
-    }
 
     if ((input.Layer & HighlightedOut) != 0u)
         outColor.rgb = saturate(outColor.rgb + 0.2);
 
+    if (selected)
+    {
+        outline = LightingAndOutline.yzw;
+
+        if (addsLight)
+        {
+            // Only what is missing from the selected face below up to the selected face with all its light.
+            float3 below = sampled.rgb * sampled.a;
+            float3 selection = outline * 0.1 * sampled.a;
+            outColor.rgb = max(AddSelection(below + outColor.rgb, selection) - AddSelection(below, selection), 0.0);
+        }
+        else
+        {
+            outColor.rgb = AddSelection(outColor.rgb, outline * 0.1 * outColor.a);
+        }
+    }
+
     if (sectorFace || selected)
-    {        float2 absUV = abs(input.GridUv);
+    {
+        float2 absUV = abs(input.GridUv);
 
         // Perspective-corrected width: 10 (default) * 1024 / clip-w - 0.5.
         float lineWidth = (GridLineWidth * 1024.0) / input.PositionCS.w - 0.5;
@@ -385,8 +416,9 @@ float4 ps_main(VsOut input) : SV_Target
 
         float sectorAreaStrength = clamp(min(min(lineX, lineY), lineDiagonal), 0.0, 1.0);
 
-        outColor.rgb = lerp(outline, outColor.rgb, sectorAreaStrength);
-        outColor.a = 1.0 - (1.0 - outColor.a) * sectorAreaStrength;
+        // The outline of the face below keeps its color.
+        outColor.rgb = lerp(addsLight ? 0.0 : outline, outColor.rgb, sectorAreaStrength);
+        outColor.a = addsLight ? 0.0 : 1.0 - (1.0 - outColor.a) * sectorAreaStrength;
     }
 
     outColor *= RoomAlpha;
