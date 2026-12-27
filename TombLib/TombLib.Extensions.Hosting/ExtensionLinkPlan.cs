@@ -67,6 +67,8 @@ internal sealed class ExtensionLinkPlan
         {
             if (FindProblem(use, out FoundExtension? giver) is { } problem)
                 _problems[user].Add(problem);
+            else if (giver is not null && FindSameLibrary(user, giver) is { } other)
+                _problems[user].Add(new(ExtensionLinkProblemKind.SameLibrary, use, [giver, other]));
             else if (giver is not null)
                 _givers[user].Add(giver);
         }
@@ -119,6 +121,8 @@ internal sealed class ExtensionLinkPlan
                 continue;
             else if (!_running.Contains(giver))
                 _problems[user].Add(new(ExtensionLinkProblemKind.CannotStart, use, [giver]));
+            else if (giver != user && FindSameLibrary(user, giver) is { } other)
+                _problems[user].Add(new(ExtensionLinkProblemKind.SameLibrary, use, [giver, other]));
             else if (giver == user || FindWay(giver, user) is not null)
                 _problems[user].Add(new(ExtensionLinkProblemKind.StartsLater, use, [giver]));
             else
@@ -147,6 +151,14 @@ internal sealed class ExtensionLinkPlan
         };
 
         return kind is { } found ? new(found, use, [giver]) : null;
+    }
+
+    // The user itself, or a giver that it has already, with a shared DLL of the same name. A DLL is found by its name, so the user can have only one of the two.
+    private FoundExtension? FindSameLibrary(FoundExtension user, FoundExtension giver)
+    {
+        return giver.Manifest?.SharedFile is { } file
+            ? _givers[user].Prepend(user).FirstOrDefault(other => other != giver && string.Equals(other.Manifest?.SharedFile, file, StringComparison.OrdinalIgnoreCase))
+            : null;
     }
 
     // The extensions from the start to the last before the end, each with the next one as its giver, or null when no way leads there.

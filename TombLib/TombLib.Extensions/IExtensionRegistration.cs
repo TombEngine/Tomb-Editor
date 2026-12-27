@@ -31,6 +31,10 @@ public interface IExtensionRegistration
     /// <typeparam name="T">The interface, which the constructor of a user names.</typeparam>
     /// <param name="service">The object. Its code runs in this extension, whoever calls it.</param>
     /// <exception cref="ArgumentException">The type is no interface of the shared DLL, or the extension shares an object for it already.</exception>
+    /// <remarks>
+    /// The shared DLL needs a name that no other extension uses, best the id of the giver, as in <c>Someone.Exporter.Shared.dll</c>. Each giver has a shared DLL of its own: an extension cannot use
+    /// two givers whose DLLs have the same name, and a giver cannot use another one whose DLL has the name of its own.
+    /// </remarks>
     /// <example>
     /// An exporter to which others add formats:
     /// <code>

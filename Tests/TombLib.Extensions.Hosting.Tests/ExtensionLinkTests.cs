@@ -191,6 +191,23 @@ public sealed class ExtensionLinkTests
     }
 
     [TestMethod]
+    public async Task TwoGiversWithASharedDllOfTheSameName_KeepTheirUserFromStarting_WhichStaysTurnedOn()
+    {
+        using var rig = new Rig();
+        string library = rig.AddExporter();
+        string folder = rig.Program.Extensions.Add("Second", "public sealed class Entry : IExtension, IUnused { public void Register(IExtensionRegistration registration) => registration.Share<IUnused>(this); }", references: library);
+        File.Copy(library, Path.Combine(folder, Path.GetFileName(library)));
+        ExtensionFolder.AddToDescription(folder, $"\"shares\": \"{Path.GetFileName(library)}\"");
+        rig.Program.Extensions.Add("User", "public sealed class Entry(IFormats formats, IUnused unused) : IExtension { public void Register(IExtensionRegistration registration) { } }", references: library);
+        ExtensionFolder.AddToDescription(Path.Combine(rig.Program.Extensions.Path, "User"), "\"uses\": [{ \"id\": \"test.Exporter\", \"version\": \"1.2\" }, { \"id\": \"test.Second\", \"version\": \"1.2\" }]");
+        await rig.Program.StartAsync("test.Exporter", "test.Second", "test.User");
+
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Program.Host.Failures.Select(static failure => failure.Reason)));
+        CollectionAssert.Contains(rig.Program.Settings.TurnedOn.ToArray(), "test.User");
+        Assert.AreEqual(ExtensionLinkProblemKind.SameLibrary, rig.Program.Host.Links.FindProblems(rig.Find("User")).Single().Kind);
+    }
+
+    [TestMethod]
     [DataRow("registration.Share<IFormats>(this);", "shares IFormats twice")]
     [DataRow("registration.Share<Entry>(this);", "cannot share Entry")]
     [DataRow("registration.Share(new Format(\"\", 0));", "cannot share Format")]

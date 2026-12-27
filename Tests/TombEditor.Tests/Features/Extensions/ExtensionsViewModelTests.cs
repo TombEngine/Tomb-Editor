@@ -129,14 +129,18 @@ public sealed class ExtensionsViewModelTests
     [DataRow("\"Test.Exporter\", \"version\": \"0.9\"", "This extension needs Exporter 0.9. The installed version 1.2 is too new. Ask the author of this extension for a new version.")]
     [DataRow("\"Test.Broken\", \"version\": \"1.2\"", "This extension needs Broken 1.2. Broken cannot start itself.")]
     [DataRow("\"Test.Partner\", \"version\": \"1.2\"", "These extensions need each other, so none of them can start: Formats, Partner")]
+    [DataRow("\"Test.Exporter\", \"version\": \"1.2\" }, { \"id\": \"Test.Second\", \"version\": \"1.2\"", "This extension needs Second 1.2. Second and Exporter each share a file with the name Shared.dll, and only one of the two can be loaded. Ask one of their authors for another name.")]
     public void EachReasonThatKeepsAnExtensionFromUsingAnother_IsSaid(string use, string problem)
     {
         using var rig = new Rig();
-        rig.Add("Exporter", "\"author\": \"\"");
+        rig.Add("Exporter", "\"shares\": \"Shared.dll\"");
+        rig.Add("Second", "\"shares\": \"Shared.dll\"");
+        File.WriteAllText(Path.Combine(rig.Folder, "Exporter", "Shared.dll"), string.Empty);
+        File.WriteAllText(Path.Combine(rig.Folder, "Second", "Shared.dll"), string.Empty);
         rig.Add("Broken", "\"shares\": \"Absent.dll\"");
         rig.Add("Partner", "\"uses\": [{ \"id\": \"Test.Formats\", \"version\": \"1.2\" }]");
         rig.Add("Formats", $"\"uses\": [{{ \"id\": {use} }}]");
-        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.Exporter", "Test.Broken", "Test.Partner", "Test.Formats"]).Result;
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.Exporter", "Test.Second", "Test.Broken", "Test.Partner", "Test.Formats"]).Result;
 
         ExtensionItemViewModel item = rig.CreatePage().Items.Single(static item => item.Name == "Formats");
 

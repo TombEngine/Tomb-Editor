@@ -7,7 +7,7 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="Kind">The kind of the reason.</param>
 /// <param name="Use">What the description file of the user asks for.</param>
-/// <param name="Extensions">The giver, or none when it is missing. In a circle, all extensions of it.</param>
+/// <param name="Extensions">The giver, or none when it is missing. In a circle, all extensions of it. For a shared DLL with the same name, the giver and the other extension that has one.</param>
 public sealed record ExtensionLinkProblem(ExtensionLinkProblemKind Kind, ExtensionUse Use, IReadOnlyList<FoundExtension> Extensions)
 {
     /// <summary>Gets a value indicating whether the user does not start.</summary>
@@ -39,6 +39,9 @@ public enum ExtensionLinkProblemKind
 
     /// <summary>The extensions need each other, so none of them can start before the others.</summary>
     Circle,
+
+    /// <summary>The user itself, or another giver of it, shares a DLL with the same name, and only one of the two can be loaded for the user.</summary>
+    SameLibrary,
 
     /// <summary>The giver works with the user too, itself or through others, and starts after it. Only an optional giver can be left out for this.</summary>
     StartsLater

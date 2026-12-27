@@ -46,6 +46,7 @@ internal sealed class ExtensionLinkTexts(ILocalizationService text, string progr
             ExtensionLinkProblemKind.TooOld => text.Format(Section + "GiverTooOld", giver?.Manifest?.Version ?? string.Empty),
             ExtensionLinkProblemKind.TooNew => text.Format(Section + "GiverTooNew", giver?.Manifest?.Version ?? string.Empty),
             ExtensionLinkProblemKind.Failed => text.Format(Section + "GiverFailed", name),
+            ExtensionLinkProblemKind.SameLibrary => text.Format(Section + "GiverSameLibrary", name, problem.Extensions[^1].Name, giver?.Manifest?.SharedFile ?? string.Empty),
             ExtensionLinkProblemKind.StartsLater => text.Format(Section + "GiverStartsLater", name),
             _ => text.Format(Section + "GiverCannotStart", name)
         };

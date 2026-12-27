@@ -34,6 +34,20 @@ public sealed class ExtensionLinkRuleTests
         => Assert.AreEqual(problems, Describe(Create(found, uses)));
 
     [TestMethod]
+    [DataRow("C A B", "C: B A SameLibrary")]
+    [DataRow("C ?A B", "C: A B SameLibrary")]
+    [DataRow("C ?A ?B", "C: B A SameLibrary")]
+    [DataRow("B A", "B: A B SameLibrary")]
+    [DataRow("B ?A", "B: A B SameLibrary")]
+    [DataRow("C A, B C", "")]
+    public void AGiverWithASharedDllOfTheSameName_CannotBeUsedBesideTheOther(string uses, string problems)
+        => Assert.AreEqual(problems, Describe(Create("A B C", uses, sharing: "A B")));
+
+    [TestMethod]
+    public void AGiverThatIsNotUsed_LeavesTheNameOfItsSharedDllToAnother()
+        => Assert.AreEqual("C: A TurnedOff", Describe(Create("A B C", "C ?A ?B", off: "A", sharing: "A B")));
+
+    [TestMethod]
     public void AnExtensionThatIsOff_SaysWhatHappensWhenItIsTurnedOn()
     {
         ExtensionLinks links = Create("A B", "A B, B A", off: "A");
@@ -52,13 +66,17 @@ public sealed class ExtensionLinkRuleTests
         Assert.AreEqual(string.Empty, Describe(Create(found, uses)));
     }
 
-    /// <summary>Makes extensions that are found in an order. <c>A B ?C</c> says that A needs B and can also work with C.</summary>
-    private static ExtensionLinks Create(string found, string uses, string off = "")
+    /// <summary>Makes extensions that are found in an order. <c>A B ?C</c> says that A needs B and can also work with C. Those that share something all have a shared DLL of one name.</summary>
+    private static ExtensionLinks Create(string found, string uses, string off = "", string sharing = "")
     {
         Dictionary<string, ExtensionUse[]> usesByName = uses.Split(", ").Select(static text => text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .ToDictionary(static parts => parts[0], static parts => parts.Skip(1).Select(static use => new ExtensionUse("test." + use.TrimStart('?'), new Version(1, 0), use[0] == '?')).ToArray());
 
-        FoundExtension[] extensions = [.. found.Split(' ').Select(name => new FoundExtension(name, new("test." + name, name, "1.0", string.Empty, string.Empty, name + ".dll") { Uses = usesByName.GetValueOrDefault(name, []) }, null))];
+        FoundExtension[] extensions = [.. found.Split(' ').Select(name => new FoundExtension(name, new("test." + name, name, "1.0", string.Empty, string.Empty, name + ".dll")
+        {
+            Uses = usesByName.GetValueOrDefault(name, []),
+            SharedFile = sharing.Split(' ').Contains(name) ? (name == "A" ? "Someone.Shared.dll" : "someone.shared.DLL") : null
+        }, null))];
 
         return new ExtensionLinks(extensions, extension => extension.Name == off ? ExtensionState.TurnedOff : ExtensionState.TurnedOn);
     }
