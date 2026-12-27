@@ -91,7 +91,7 @@ Take it only if the measurement shows a gain; the first choice is no call at all
 | H2 | the open command run, and `TombEditorUndoContributor._listening` (old undo bridge -> manager -> session -> level) | until the command ended and the menus read the undo state again, or the next command | nothing for the timing; the bridge could drop its owner when the manager is disposed |
 | H3 | static `_strokeProcessedObjects`, `Features/Panel3D/ObjectBrush/Actions.cs:30`: filled by the select and deselect brush, cleared only when the **next** stroke begins | **without limit** | clear it in `EndBrushStroke`, whose own comment says that the fields must not keep the level alive |
 | H4 | `LevelRenderer._selectionMaskRoom` (`TombEditor.Core/Rendering/LevelRenderer.cs:82`, set at `:551`): after a selection with a shape or with halves | **without limit**, until the next such selection | set it and `_selectionMaskRegion` to null in `InvalidateAllRooms` (`:769`) |
-| H5 | 3D view: `_brushCursorRoom` (`Controls/Panel3D/Panel3DObjectBrush.cs:33`), and `ReferenceRoom` of `ToolHandler` (`ToolHandler.cs`; `Disengage` leaves it) | **without limit**, until that tool is used again | clear both on the level change |
+| H5 | 3D view: `_brushCursorRoom` (`Controls/Panel3D/Panel3DObjectBrush.cs:33`) | **without limit**, until that tool is used again | clear it on the level change |
 | H6 | 3D view: `_currentWpfContextMenu` (`Controls/Panel3D/Panel3D.cs:189`): the menu items hold the clicked object or room | **without limit**, until the next right click | null on the level change or when the menu closes |
 
 H3 to H6 each hold **one** old level, not a growing number. One room or placed object is enough to hold everything, because `Room.Level` points back to the level.
