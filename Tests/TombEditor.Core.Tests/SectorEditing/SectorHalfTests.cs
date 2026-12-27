@@ -224,7 +224,7 @@ public sealed class SectorHalfTests
         float north = corner is SectorEdge.XnZp or SectorEdge.XpZp ? 0.8f : 0.2f;
         bool down = surface == SectorVerticalPart.QA;
         var origin = new Vector3((X + east) * Level.SectorSizeUnit, down ? 100000.0f : -100000.0f, (Z + north) * Level.SectorSizeUnit);
-        RoomGeometry.IntersectionInfo? hit = room.RoomGeometry.RayIntersectsGeometry(new Ray(origin, down ? -Vector3.UnitY : Vector3.UnitY));
+        RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(origin, down ? -Vector3.UnitY : Vector3.UnitY));
 
         Assert.IsNotNull(hit, $"Nothing is hit near {corner} of the {surface}.");
         Assert.AreEqual(new VectorInt2(X, Z), hit.Value.Pos);

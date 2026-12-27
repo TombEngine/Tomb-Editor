@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -135,6 +136,17 @@ namespace TombLib.LevelData
 
         // Internal data structures
         public RoomGeometry RoomGeometry { get; } = new RoomGeometry();
+
+        /// <summary>
+        /// Gets what bakes the lights of the room into the vertex colors of <see cref="RoomGeometry"/>.
+        /// </summary>
+        public RoomLight RoomLight { get; }
+
+        /// <summary>
+        /// Gets what finds the face of <see cref="RoomGeometry"/> that a ray hits.
+        /// </summary>
+        public RoomPicker RoomPicker { get; }
+
         public bool PendingRelight { get; private set; } = true;
 
         private IEnumerable<PortalInstance> _portalsCache;
@@ -143,6 +155,8 @@ namespace TombLib.LevelData
         {
             Name = name;
             Level = level;
+            RoomLight = new RoomLight(RoomGeometry);
+            RoomPicker = new RoomPicker(RoomGeometry);
             Properties = new RoomProperties() { AmbientLight = ambientLight };
             Resize(null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
             Rebuild(relight: true, highQualityLighting: true);
@@ -1000,7 +1014,7 @@ namespace TombLib.LevelData
 
         public void RebuildLighting(bool highQualityLighting)
         {
-            RoomGeometry.Relight(this, highQualityLighting);
+            RoomLight.Relight(this, highQualityLighting);
             PendingRelight = false;
         }
 

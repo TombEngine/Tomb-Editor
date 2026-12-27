@@ -25,6 +25,8 @@ public class RoomStructureSnapshotTests
             "Room.Position: Value",
             "Room.Properties: Reference",
             "Room.RoomGeometry: Skipped",
+            "Room.RoomLight: Skipped",
+            "Room.RoomPicker: Skipped",
             "Room.Sectors: Array",
             "Room._objects: List",
             "Room._portalsCache: Skipped"

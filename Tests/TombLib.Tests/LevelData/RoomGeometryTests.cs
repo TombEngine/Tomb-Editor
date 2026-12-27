@@ -31,7 +31,7 @@ public sealed class RoomGeometryTests
         Vector3[] before = [.. geometry.VertexColors];
         var apart = new Vector3[geometry.VertexPositions.Count];
 
-        geometry.CalculateVertexColors(hall.Room, highQuality: false, apart);
+        hall.Room.RoomLight.CalculateVertexColors(hall.Room, highQuality: false, apart);
 
         CollectionAssert.AreEqual(before, geometry.VertexColors, "Computing the colors apart leaves the colors of the room as they were.");
 
@@ -81,11 +81,12 @@ public sealed class RoomGeometryTests
     {
         var level = Level.CreateSimpleLevel();
         var geometry = new RoomGeometry();
+        var picker = new RoomPicker(geometry);
         geometry.Build(new Room(level, 40, 40, Vector3.One));
         var ray = new Ray(new Vector3(4 * Level.SectorSizeUnit, 500.0f, 4 * Level.SectorSizeUnit), -Vector3.UnitY * speed);
 
-        Assert.IsNull(geometry.RayIntersectsGeometry(ray, 499.0f));
-        var hit = geometry.RayIntersectsGeometry(ray, 500.0f);
+        Assert.IsNull(picker.RayIntersectsGeometry(ray, 499.0f));
+        var hit = picker.RayIntersectsGeometry(ray, 500.0f);
         Assert.IsNotNull(hit);
         Assert.AreEqual(new VectorInt2(4, 4), hit.Value.Pos);
         Assert.AreEqual(500.0f, hit.Value.Distance);
@@ -96,28 +97,29 @@ public sealed class RoomGeometryTests
     {
         var level = Level.CreateSimpleLevel();
         var geometry = new RoomGeometry();
+        var picker = new RoomPicker(geometry);
         var small = new Room(level, 10, 10, Vector3.One);
         var large = new Room(level, 40, 40, Vector3.One);
         var edge = new Ray(new Vector3(4 * Level.SectorSizeUnit, 500.0f, 4 * Level.SectorSizeUnit), -Vector3.UnitY);
         var outside = new Ray(edge.Position + Vector3.UnitX * 20 * Level.SectorSizeUnit, edge.Direction);
 
         geometry.Build(small);
-        var hit = geometry.RayIntersectsGeometry(edge);
+        var hit = picker.RayIntersectsGeometry(edge);
         Assert.IsNotNull(hit);
         Assert.AreEqual(new VectorInt2(4, 4), hit.Value.Pos);
         Assert.AreEqual(SectorFace.Floor, hit.Value.Face);
         Assert.AreEqual(500.0f, hit.Value.Distance);
         Assert.AreEqual(0.0f, hit.Value.VerticalCoord);
-        Assert.IsNull(geometry.RayIntersectsGeometry(outside));
+        Assert.IsNull(picker.RayIntersectsGeometry(outside));
 
         geometry.Build(large);
-        var expanded = geometry.RayIntersectsGeometry(outside);
+        var expanded = picker.RayIntersectsGeometry(outside);
         Assert.IsNotNull(expanded);
         Assert.AreEqual(new VectorInt2(24, 4), expanded.Value.Pos);
 
         geometry.Build(small);
-        Assert.IsNull(geometry.RayIntersectsGeometry(outside));
-        Assert.AreEqual(hit, geometry.RayIntersectsGeometry(edge));
+        Assert.IsNull(picker.RayIntersectsGeometry(outside));
+        Assert.AreEqual(hit, picker.RayIntersectsGeometry(edge));
     }
 
     // A sector with two extra splits at the height of its floor has no other faces on its sides than those below the second split, whose number is higher than
@@ -137,9 +139,9 @@ public sealed class RoomGeometryTests
         var onEdge = new Ray(new Vector3(1024.0f, 2048.0f, 2560.0f), new Vector3(1.0f, -1.0f, 0.0f));
 
         Assert.IsTrue(wallStart < floorStart, "The wall is built before the floor.");
-        Assert.AreEqual(SectorFace.Floor, geometry.RayIntersectsGeometry(onEdge with { Position = onEdge.Position + Vector3.UnitY })?.Face, "Just above the edge");
-        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, geometry.RayIntersectsGeometry(onEdge with { Position = onEdge.Position - Vector3.UnitY })?.Face, "Just below the edge");
-        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, geometry.RayIntersectsGeometry(onEdge)?.Face, "On the edge");
+        Assert.AreEqual(SectorFace.Floor, room.Room.RoomPicker.RayIntersectsGeometry(onEdge with { Position = onEdge.Position + Vector3.UnitY })?.Face, "Just above the edge");
+        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, room.Room.RoomPicker.RayIntersectsGeometry(onEdge with { Position = onEdge.Position - Vector3.UnitY })?.Face, "Just below the edge");
+        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, room.Room.RoomPicker.RayIntersectsGeometry(onEdge)?.Face, "On the edge");
     }
 
     // The editor changes the texture of a face without a build. The corners of the texture turn then as they do in a build, for a ceiling in another way than for the

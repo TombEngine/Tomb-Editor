@@ -61,6 +61,8 @@ public sealed class RoomStructureSnapshot
     private static readonly (Type Owner, string Name, bool Reset)[] s_skippedFields =
     [
         (typeof(Room), nameof(Room.RoomGeometry), false), // Rebuilt by Room.Rebuild.
+        (typeof(Room), nameof(Room.RoomLight), false), // Compares the room with what it was last lit from.
+        (typeof(Room), nameof(Room.RoomPicker), false), // Notices the rebuild of the geometry.
         (typeof(Room), nameof(Room.PendingRelight), false), // Set by the rebuild.
         (typeof(Room), "_portalsCache", true) // Only used by the level compiler, which fills it first.
     ];

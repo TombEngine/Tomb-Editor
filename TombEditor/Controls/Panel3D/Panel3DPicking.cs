@@ -194,7 +194,7 @@ namespace TombEditor.Controls.Panel3D
                 {
                     // Check room geometry
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
-                    var roomIntersectInfo = room.RoomGeometry?.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
                     if (roomIntersectInfo != null && (result == null || roomIntersectInfo.Value.Distance < result.Distance))
                         result = new PickingResultSector(roomIntersectInfo.Value.Distance, roomIntersectInfo.Value.VerticalCoord, roomIntersectInfo.Value.Pos, room, roomIntersectInfo.Value.Face);
                 }

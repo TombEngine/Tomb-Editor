@@ -208,7 +208,7 @@ internal sealed class LitRoomState
 
         public static BakedLight Of(Room room, LightInstance light, bool highQuality)
             => new(light.Type, light.Enabled, light.Position, light.Color, light.Intensity, light.InnerRange, light.OuterRange,
-                light.InnerAngle, light.OuterAngle, light.RotationX, light.RotationY, light.IsObstructedByRoomGeometry, RoomGeometry.GetSamplesPerAxis(room, light, highQuality));
+                light.InnerAngle, light.OuterAngle, light.RotationX, light.RotationY, light.IsObstructedByRoomGeometry, LightObstruction.GetSamplesPerAxis(room, light, highQuality));
 
         /// <summary>Gets a value indicating whether sectors can keep the light from a vertex.</summary>
         public bool ThrowsShadows
@@ -220,7 +220,7 @@ internal sealed class LitRoomState
             {
                 LightType.Sun => true,
                 LightType.FogBulb => false,
-                _ => !RoomGeometry.IsOutOfReach((position - Position).Length(), OuterRange)
+                _ => !VertexLighting.IsOutOfReach((position - Position).Length(), OuterRange)
             };
 
         /// <summary>Checks whether the light can reach a vertex past a sector of an area.</summary>

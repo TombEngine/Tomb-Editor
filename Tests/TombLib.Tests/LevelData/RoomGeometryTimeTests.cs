@@ -41,15 +41,15 @@ public class RoomGeometryTimeTests
         Measure("Build", () => room.BuildGeometry());
 
         // A relight with many samples calculates only what changed since the last one, so the light of every vertex is measured apart from it.
-        Measure("Light of every vertex", () => geometry.CalculateVertexColors(room, highQuality: false, colors));
-        Measure("Light of every vertex in high quality", () => geometry.CalculateVertexColors(room, highQuality: true, colors));
+        Measure("Light of every vertex", () => room.RoomLight.CalculateVertexColors(room, highQuality: false, colors));
+        Measure("Light of every vertex in high quality", () => room.RoomLight.CalculateVertexColors(room, highQuality: true, colors));
         Measure("Relight of an unchanged room in high quality", () => room.RebuildLighting(highQualityLighting: true));
 
-        Measure($"{rays.Length} picks", () => hits = rays.Count(ray => geometry.RayIntersectsGeometry(ray) is not null));
+        Measure($"{rays.Length} picks", () => hits = rays.Count(ray => room.RoomPicker.RayIntersectsGeometry(ray) is not null));
         Measure("Build and the first pick", () =>
         {
             room.BuildGeometry();
-            geometry.RayIntersectsGeometry(rays[0]);
+            room.RoomPicker.RayIntersectsGeometry(rays[0]);
         });
 
         Assert.AreEqual(rays.Length, hits, "Every ray starts in the room and hits a face.");

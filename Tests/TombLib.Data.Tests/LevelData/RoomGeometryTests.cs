@@ -57,7 +57,7 @@ public class RoomGeometryTests
         var point = new Vector3(1.25f * Level.SectorSizeUnit, 0, 1.75f * Level.SectorSizeUnit);
         float above = 2 * Level.SectorSizeUnit;
 
-        RoomGeometry.IntersectionInfo? hit = room.RoomGeometry.RayIntersectsGeometry(new Ray(point with { Y = above }, -Vector3.UnitY));
+        RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(point with { Y = above }, -Vector3.UnitY));
 
         Assert.IsNotNull(hit, "The ray straight down hits the floor.");
         Assert.AreEqual(new VectorInt2(1, 1), hit.Value.Pos);

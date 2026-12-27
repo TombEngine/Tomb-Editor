@@ -1,6 +1,6 @@
 # The rework of `Room`, `Sector` and `RoomGeometry`
 
-The detailed design of the rework. Done so far: the stored results, and one method for the walls of all directions (section 7). The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
+The detailed design of the rework. Done so far: the steps that section 7 marks as done. The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
 This document says what the three classes should look like, so that the features fit in without another rework. More about the features:
 [face-overlays.md](face-overlays.md) (decals), [detail-geometry.md](detail-geometry.md) (facts for sculpting), [freeform-geometry.md](freeform-geometry.md) (brushes),
 [seam-repair.md](seam-repair.md) and [diagonal-halves.md](diagonal-halves.md). Line numbers are those of December 2026.
@@ -36,7 +36,7 @@ shape follows it.
 
 | Today | Why it hurts |
 |---|---|
-| `RoomGeometry` (1610 lines) does four jobs: build faces, hold them, bake light, pick with the mouse | Each feature touches all four |
+| `RoomGeometry` does two jobs: build faces and hold them | Each feature touches both |
 | There is no "face". There are six lists side by side, and a range of 3 or 6 corners stands for "triangle" or "quad" | A subdivided face has neither 3 nor 6 |
 | Which corner of a quad is the first is known in at least five places (`AddQuad`, `UpdateFaceTexture`, `RoomGeometryFace`, `FaceTexturing`, `RoomGeometryExporter`) | An overlay or a cut face would repeat all of them |
 | A texture is turned to fit each triangle when the room is built, and again in different code when a face is textured | Both must agree by hand, also for ceilings |
@@ -183,7 +183,7 @@ The plan calls them R0 to R6.
 |---|---|---|---|
 | 0 | More stored results first: the whole face list of a room that has everything (order, corners, textures, light), compiled levels for a classic engine and TombEngine, timings, the field test of section 4.3 (done) | safety | medium |
 | 1 | One method for the walls of all directions (done: `RoomExtensionMethods.GetWallData`) | tidy | small |
-| 2 | Take light and picking out of `RoomGeometry`, only moving code | tidy | small |
+| 2 | Take light and picking out of `RoomGeometry`, only moving code (done: `RoomLight`, which asks `VertexLighting` and `LightObstruction`, and `RoomPicker`) | tidy | small |
 | 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end | **features** | large |
 | 4 | The default texture as a step of its own | **features** | small |
 | 5 | `SectorLooks` with the textures, one way to copy a sector | **features** | medium |

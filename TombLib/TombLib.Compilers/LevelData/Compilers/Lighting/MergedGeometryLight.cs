@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Numerics;
+using TombLib.LevelData.Lighting;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -31,7 +32,7 @@ internal static class MergedGeometryLight
                 if ((!light.IsUsedForImportedGeometry && forImportedGeometry) || (!light.IsStaticallyUsed && !forImportedGeometry))
                     continue;
 
-                output += RoomGeometry.CalculateLightForVertex(room, light, position, normal, false, false);
+                output += VertexLighting.CalculateLightForVertex(room, light, position, normal, false, false);
             }
         }
 
