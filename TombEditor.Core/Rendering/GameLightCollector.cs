@@ -27,7 +27,10 @@ internal sealed class GameLightCollector
 
     /// <summary>Forgets everything.</summary>
     public void Clear()
-        => _rooms.Clear();
+    {
+        _rooms.Clear();
+        _roomsInReach.Clear();
+    }
 
     /// <summary>Gives the lights for the objects of a room, with those of the rooms around it that the game takes.</summary>
     /// <param name="room">The room.</param>

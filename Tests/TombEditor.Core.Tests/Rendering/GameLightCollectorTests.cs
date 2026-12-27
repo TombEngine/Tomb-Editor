@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
@@ -65,6 +66,33 @@ public sealed class GameLightCollectorTests
         room.RemoveObject(_level, portal);
         Assert.AreEqual(1, Frame(room).Lights.Length);
         Assert.AreEqual(1, Frame(next).Lights.Length);
+    }
+
+    // The view keeps its collector when another level is opened. The rooms of a TR4 level do not look behind their portals.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void ALevelThatWasClosed_IsLetGo(TRVersion.Game next)
+    {
+        WeakReference closed = LookAtALevel(TRVersion.Game.TombEngine);
+
+        _lights.Clear();
+        _ = LookAtALevel(next);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(closed.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private WeakReference LookAtALevel(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        _ = Frame(level.Rooms[0]);
+
+        return new WeakReference(level);
     }
 
     private void AssertChanges(Room room, Action change)
