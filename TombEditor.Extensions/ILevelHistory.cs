@@ -29,7 +29,7 @@ public interface ILevelHistory
 public sealed record LevelHistoryEntry(LevelHistoryKind Kind, string Title, DateTimeOffset Time);
 
 /// <summary>
-/// The kinds of things that happen to a level.
+/// The kinds of things that happen to a level. A later version of the library can have more of them.
 /// </summary>
 public enum LevelHistoryKind
 {

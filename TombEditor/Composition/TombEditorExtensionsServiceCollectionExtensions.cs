@@ -7,6 +7,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -30,10 +31,13 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton<LevelBuilds>();
-        services.TryAddSingleton<ILevelBuilds>(static provider => provider.GetRequiredService<LevelBuilds>());
+        services.TryAddSingleton<ILevelBackups, LevelBackups>();
+        services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
-        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBuilds>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
 
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
@@ -43,6 +47,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
         services.AddExtensionHosting();
+        services.AddGameDataForExtensions();
 
         services.AddExtensionSurfaces();
 

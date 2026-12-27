@@ -14,6 +14,7 @@
     <ProjectReference Include="..\TombLib\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
     <ProjectReference Include="..\TombEditor.Extensions\TombEditor.Extensions.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Extensions.GameData\TombLib.Extensions.GameData.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Extensions.Hosting\TombLib.Extensions.Hosting.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
   </ItemGroup>

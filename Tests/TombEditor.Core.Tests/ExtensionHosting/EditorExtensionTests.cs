@@ -42,7 +42,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton(ExtensionService.Create<IOpenLevel>(level))
             .AddSingleton(ExtensionService.Create<ILevelHistory>(new NoHistory()))
-            .AddSingleton(static provider => ExtensionService.Create<ILevelBuilds>(new LevelBuilds(provider.GetRequiredService<ExtensionNotices>())))
+            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -87,14 +87,90 @@ public sealed class EditorExtensionTests
         var level = new BuiltLevel("Level.ten", IsPreview: false);
         BuiltLevel? heard = null;
 
-        builds.Finished += static _ => throw new InvalidOperationException("No disk.");
-        builds.Finished += built => heard = built;
+        builds.For("A").Finished += static _ => throw new InvalidOperationException("No disk.");
+        builds.For("B").Finished += built => heard = built;
 
         builds.AnnounceFinished(level);
 
         Assert.AreSame(level, heard);
         Assert.AreEqual(PopupType.Error, notifications.All.Single().Type);
         StringAssert.Contains(notifications.All.Single().Text, "No disk.");
+    }
+
+    [TestMethod]
+    public void TheStepsBeforeABuild_WriteIntoItsLogAndCanStopIt()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        var log = new Log();
+
+        builds.For("Names").AddStep(static run =>
+        {
+            run.Report($"Wrote the names for {run.FileName}, preview {run.IsPreview}.");
+
+            return Task.CompletedTask;
+        });
+        builds.For("Broken").AddStep(static _ => throw new IOException("No disk."));
+        builds.RunSteps("Level.ten", isPreview: true, log, CancellationToken.None);
+        Assert.AreEqual("Names: Wrote the names for Level.ten, preview True.\n! Broken failed before the build: No disk.", string.Join("\n", log.Lines));
+
+        log.Lines.Clear();
+        builds.For("Rules").AddStep(static async run =>
+        {
+            await Task.Yield();
+            run.Stop("The level has no secrets.");
+        });
+        builds.For("Last").AddStep(static run =>
+        {
+            run.Report("Checked.", MessageKind.Warning);
+
+            return Task.CompletedTask;
+        });
+
+        var stopped = Assert.ThrowsException<InvalidOperationException>(() => builds.RunSteps("Level.ten", isPreview: false, log, CancellationToken.None));
+
+        Assert.AreEqual("The build was stopped by Rules.", stopped.Message);
+        CollectionAssert.AreEqual(new[] { "! Rules: The level has no secrets.", "! Last: Checked." }, log.Lines.TakeLast(2).ToArray());
+        Assert.ThrowsException<OperationCanceledException>(() => builds.RunSteps("Level.ten", isPreview: false, log, new CancellationToken(canceled: true)));
+    }
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void TheUserCanEndABuild_WhoseStepNeverEnds()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        using var cancellation = new CancellationTokenSource();
+
+        builds.For("Endless").AddStep(_ =>
+        {
+            cancellation.CancelAfter(20);
+
+            return new TaskCompletionSource().Task;
+        });
+
+        try
+        {
+            builds.RunSteps("Level.ten", isPreview: false, new Log(), cancellation.Token);
+            Assert.Fail("The build went on.");
+        }
+        catch (OperationCanceledException)
+        { }
+    }
+
+    private sealed class Log : IProgressReporter
+    {
+        public List<string> Lines { get; } = [];
+
+        public void ReportWarn(string message)
+            => Lines.Add("! " + message);
+
+        public void ReportInfo(string message)
+            => Lines.Add(message);
+
+        public void ReportProgress(float progress, string message)
+            => Lines.Add(message);
+
+        public void RaiseDialog(IDialogDescription description)
+        { }
     }
 
     private sealed class TestLevel : IOpenLevel

@@ -1,9 +1,12 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// Tells when a level was built.
+/// Tells when the open level is built, and lets an extension do something before it. A build that starts from a command line or a batch list runs no extensions.
 /// </summary>
 public interface ILevelBuilds
 {
@@ -11,6 +14,15 @@ public interface ILevelBuilds
     /// Raised on the UI thread after the editor built the open level, before the game starts with it. The editor waits for the handlers. A build that failed or was cancelled raises nothing.
     /// </summary>
     event Action<BuiltLevel> Finished;
+
+    /// <summary>
+    /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.
+    /// </summary>
+    /// <param name="step">
+    /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed there. When it throws, the log of the
+    /// build says so and the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build.
+    /// </param>
+    void AddStep(Func<LevelBuildRun, Task> step);
 }
 
 /// <summary>
@@ -19,3 +31,31 @@ public interface ILevelBuilds
 /// <param name="FileName">The full path of the level file for the game.</param>
 /// <param name="IsPreview">Whether it was the fast build for a preview, which leaves out the steps that take long.</param>
 public sealed record BuiltLevel(string FileName, bool IsPreview);
+
+/// <summary>
+/// A build that is about to begin.
+/// </summary>
+public abstract class LevelBuildRun
+{
+    /// <summary>Gets the full path of the level file for the game, which the build will write.</summary>
+    public abstract string FileName { get; }
+
+    /// <summary>Gets whether it is the fast build for a preview, which leaves out the steps that take long.</summary>
+    public abstract bool IsPreview { get; }
+
+    /// <summary>Gets the token that is cancelled when the user ends the build.</summary>
+    public abstract CancellationToken CancellationToken { get; }
+
+    /// <summary>
+    /// Writes a line into the log of the build.
+    /// </summary>
+    /// <param name="text">The text. The editor puts the name of the extension before it.</param>
+    /// <param name="kind">The kind of the line, which gives it its color.</param>
+    public abstract void Report(string text, MessageKind kind = MessageKind.Information);
+
+    /// <summary>
+    /// Stops the build. The other extensions still do their work before it ends, so the user sees everything that is wrong at once.
+    /// </summary>
+    /// <param name="reason">Why the level cannot be built, as a text for the user.</param>
+    public abstract void Stop(string reason);
+}

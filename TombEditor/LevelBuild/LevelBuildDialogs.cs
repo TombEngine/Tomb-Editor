@@ -22,7 +22,7 @@ namespace TombEditor.LevelBuild;
 /// <param name="session">The session of the level.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="statistics">The numbers of the level, which take those of a build.</param>
-/// <param name="builds">Tells the extensions of a build.</param>
+/// <param name="builds">Runs the work of the extensions before a build and tells them of it.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager history, ILevelStatistics statistics, LevelBuilds builds, INotificationService notifications)
 {
@@ -50,6 +50,8 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
 
         var operation = new OperationDialogWindowViewModel("Build level", closeWhenDone, false, (progress, cancellation) =>
         {
+            builds.RunSteps(path, level.Settings.FastMode, progress, cancellation);
+
             CompilerStatistics numbers = LevelCompilation.Compile(level, path, progress, cancellation);
 
             LevelBuildServices.RaiseCompleted(statistics, numbers);
