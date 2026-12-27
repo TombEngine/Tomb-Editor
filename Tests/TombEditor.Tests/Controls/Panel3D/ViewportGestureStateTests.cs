@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -123,7 +124,9 @@ public sealed class ViewportGestureStateTests
         Assert.IsTrue(panel.IsGestureRunning, "after the press");
         Assert.AreEqual(control ? SectorSelection.None : new SectorSelection { Region = dug.LocalArea }, workspace.Selection.HighlightedSectors);
 
+        AssertHoldsThePointer(panel, "after the press");
         Send(panel, MouseMove, 1, pressed + (60 << 16));
+        AssertHoldsThePointer(panel, "after the move");
         Assert.IsTrue(dug.GetHighestCorner() - dug.GetLowestCorner() > height, "The room gets deeper.");
         Assert.AreEqual(hall.WorldPos.Y, dug.WorldPos.Y + dug.GetHighestCorner(), "It stays at the floor of the hall.");
 
@@ -169,7 +172,9 @@ public sealed class ViewportGestureStateTests
 
         int inNew = CountObjects(workspace.Level);
 
+        AssertHoldsThePointer(panel, "after the level opened");
         Send(panel, MouseMove, 1, At(panel, workspace.Room, 2, 5));
+        AssertHoldsThePointer(panel, "after the move");
         Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 5));
 
         Assert.IsFalse(panel.IsGestureRunning);
@@ -258,6 +263,10 @@ public sealed class ViewportGestureStateTests
         Send(panel, LeftUp, 0, At(panel, room, added, 2));
     });
 
+    // Without the focus or the capture of the mouse, the view takes the moves for ones without a button.
+    private static void AssertHoldsThePointer(LevelPanel panel, string when)
+        => Assert.AreEqual("gesture True, focus True, capture True", $"gesture {panel.IsGestureRunning}, focus {panel.Focused}, capture {panel.Capture}", when);
+
     private static int CountObjects(Level level)
         => level.ExistingRooms.Sum(static room => room.Objects.Count);
 
@@ -281,6 +290,10 @@ public sealed class ViewportGestureStateTests
         Room room = rig.Handles.Hall;
 
         keys.Hold();
+
+        foreach (SettingDescriptor<bool> animation in new[] { ViewportSettings.AnimateCameraOnReset, ViewportSettings.AnimateCameraOnRelocation })
+            rig.Workspace.Settings.SetAsync(animation, false).Wait();
+
         rig.Workspace.Get<RoomNavigation>().SelectRoom(room);
         rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
         rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
@@ -295,6 +308,9 @@ public sealed class ViewportGestureStateTests
         panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
         panel.UpdateDisplayedCamera();
         panel.CollectVisibleRooms();
+
+        // A pointer is over the view before it presses a button there, and the view does something when it comes in.
+        Send(panel, MouseMove, 0, At(panel, room, 2, 2));
         test(rig.Workspace, panel, keys);
     });
 
