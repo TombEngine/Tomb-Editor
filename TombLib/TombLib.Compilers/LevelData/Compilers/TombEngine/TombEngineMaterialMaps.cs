@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using NLog;
 using TombLib.Utils;
@@ -50,30 +51,49 @@ internal sealed class TombEngineMaterialMaps
         if (string.IsNullOrEmpty(path))
             return new TombEngineMaterialMaps();
 
-        List<string> warnings = [];
         MaterialData material = MaterialData.TryLoadForTexture(texture, path);
-        ImageC? normal = LoadMap("Normal map", material.NormalMap, material.IsNormalMapFound);
-
-        if (normal is null && texture is LevelTexture levelTexture)
-        {
-            string bumpPath = settings.MakeAbsolute(levelTexture.BumpPath);
-            normal = LoadMap("Custom bump map", bumpPath, File.Exists(bumpPath));
-        }
 
         // The order is that of the warnings.
+        Func<List<string>, ImageC?>[] loaders =
+        [
+            LoadNormalMap,
+            warnings => LoadMap("Height map", material.HeightMap, material.IsHeightMapFound, warnings) is { } height ? CopyRedToAlpha(height) : null,
+            warnings => LoadMap("Specular map", material.SpecularMap, material.IsSpecularMapFound, warnings),
+            warnings => LoadMap("Ambient occlusion map", material.AmbientOcclusionMap, material.IsAmbientOcclusionMapFound, warnings),
+            warnings => LoadMap("Roughness map", material.RoughnessMap, material.IsRoughnessMapFound, warnings),
+            warnings => LoadMap("Emissive map", material.EmissiveMap, material.IsEmissiveMapFound, warnings)
+        ];
+
+        List<string>[] warningsOfMaps = [.. loaders.Select(static _ => new List<string>())];
+        var maps = new ImageC?[loaders.Length];
+
+        Parallel.For(0, loaders.Length, i => maps[i] = loaders[i](warningsOfMaps[i]));
+
         return new TombEngineMaterialMaps
         {
-            Warnings = warnings,
+            Warnings = [.. warningsOfMaps.SelectMany(static warnings => warnings)],
             IsReflective = MaterialCatalog.IsReflectiveType(material.Type),
-            Normal = normal,
-            Height = LoadMap("Height map", material.HeightMap, material.IsHeightMapFound) is { } height ? CopyRedToAlpha(height) : null,
-            Specular = LoadMap("Specular map", material.SpecularMap, material.IsSpecularMapFound),
-            AmbientOcclusion = LoadMap("Ambient occlusion map", material.AmbientOcclusionMap, material.IsAmbientOcclusionMapFound),
-            Roughness = LoadMap("Roughness map", material.RoughnessMap, material.IsRoughnessMapFound),
-            Emissive = LoadMap("Emissive map", material.EmissiveMap, material.IsEmissiveMapFound)
+            Normal = maps[0],
+            Height = maps[1],
+            Specular = maps[2],
+            AmbientOcclusion = maps[3],
+            Roughness = maps[4],
+            Emissive = maps[5]
         };
 
-        ImageC? LoadMap(string name, string mapPath, bool isFound)
+        ImageC? LoadNormalMap(List<string> warnings)
+        {
+            if (LoadMap("Normal map", material.NormalMap, material.IsNormalMapFound, warnings) is { } normal)
+                return normal;
+
+            if (texture is not LevelTexture levelTexture)
+                return null;
+
+            string bumpPath = settings.MakeAbsolute(levelTexture.BumpPath);
+            return LoadMap("Custom bump map", bumpPath, File.Exists(bumpPath), warnings);
+        }
+
+        ImageC? LoadMap(string name, string mapPath, bool isFound, List<string> warnings)
         {
             if (string.IsNullOrEmpty(mapPath))
                 return null;
