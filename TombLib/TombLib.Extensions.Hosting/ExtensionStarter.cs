@@ -25,11 +25,13 @@ public sealed class ExtensionStarter(ExtensionEnvironment environment, Extension
             throw new ArgumentException("The extension cannot be started: " + extension.Problem, nameof(extension));
 
         string file = Path.GetFullPath(Path.Combine(extension.Folder, manifest.AssemblyFile));
-        Assembly assembly = new ExtensionLoadContext(manifest.Id, file, environment.Libraries).LoadFromAssemblyPath(file);
+        var context = new ExtensionLoadContext(manifest.Id, file, environment.Libraries);
+        Assembly assembly = context.LoadFromAssemblyPath(file);
         var registration = new ExtensionRegistration();
 
         var entry = (IExtension)ActivatorUtilities.CreateInstance(services.Create(extension.Folder, manifest), FindEntry(assembly, manifest));
         entry.Register(registration);
+        context.IsRunning = true;
 
         return new(manifest, extension.Folder, registration.Commands, registration.Options);
     }

@@ -41,7 +41,7 @@ public sealed class LevelBuilds(ExtensionNotices notices)
         (string Extension, Func<LevelBuildRun, Task> Step)[] steps;
 
         lock (_steps)
-            steps = [.. _steps];
+            steps = [.. _steps.Where(static step => ExtensionNotices.Counts(step.Step))];
 
         var stoppedBy = new List<string>();
 

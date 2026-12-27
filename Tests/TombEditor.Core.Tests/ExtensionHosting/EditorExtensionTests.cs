@@ -156,6 +156,48 @@ public sealed class EditorExtensionTests
         { }
     }
 
+    [TestMethod]
+    public async Task AnExtensionThatFailedToStart_TakesNoPartInABuild()
+    {
+        using var folder = new ExtensionFolder();
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        var notifications = new RecordedNotifications();
+
+        folder.Add("Half", """
+            using TombEditor.Extensions;
+
+            public sealed class Entry(ILevelBuilds builds, IExtensionMessages messages) : IExtension
+            {
+                public void Register(IExtensionRegistration registration)
+                {
+                    builds.AddStep(run => { run.Stop("My settings were not read."); return Task.CompletedTask; });
+                    builds.Finished += _ => messages.Show("Finished");
+                    throw new InvalidOperationException("No luck.");
+                }
+            }
+            """, null, typeof(ILevelBuilds).Assembly.Location);
+
+        using ServiceProvider program = new ServiceCollection()
+            .AddSingleton(new ExtensionEnvironment(ExtensionFolder.Program, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(ILevelBuilds).Assembly })
+            .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(notifications))
+            .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
+            .AddSingleton<LevelBuilds>()
+            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddExtensionHosting()
+            .BuildServiceProvider();
+        ExtensionHost host = program.GetRequiredService<ExtensionHost>();
+        LevelBuilds builds = program.GetRequiredService<LevelBuilds>();
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, ["test.Half"]);
+        host.Find();
+        await host.StartAsync();
+        Assert.AreEqual("No luck.", host.Failures.Single().Reason);
+
+        builds.RunSteps("Level.ten", isPreview: false, new Log(), CancellationToken.None);
+        builds.AnnounceFinished(new BuiltLevel("Level.ten", IsPreview: false));
+        Assert.AreEqual(0, notifications.All.Count);
+    }
+
     private sealed class Log : IProgressReporter
     {
         public List<string> Lines { get; } = [];
