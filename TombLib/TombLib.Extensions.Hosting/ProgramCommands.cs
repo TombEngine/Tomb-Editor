@@ -18,21 +18,26 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="getExtensionCommands">Gets the commands of the extensions, which are given this service while they start.</param>
 /// <param name="logger">Takes the runs that failed.</param>
 /// <param name="runs">Knows the work that may change nothing, or <see langword="null"/> when there is none.</param>
+/// <param name="offersCommand">Tells whether the extensions see the command of the program with an id, or <see langword="null"/> when they see them all.</param>
 public sealed class ProgramCommands(
-    ExtensionProgram program, Func<CommandHost> getHost, Func<ExtensionCommands> getExtensionCommands, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null) : IProgramCommands
+    ExtensionProgram program, Func<CommandHost> getHost, Func<ExtensionCommands> getExtensionCommands, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null,
+    Func<string, bool>? offersCommand = null) : IProgramCommands
 {
     // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
     private readonly Lazy<CommandRunner> _runner = new(() => getHost().CreateRunner());
 
     /// <inheritdoc />
     public IReadOnlyList<ProgramCommand> GetAll()
-        => [.. GetHost().Catalog.Descriptors.Where(static command => command.BindsWithoutArguments).Select(Describe)];
+        => [.. GetHost().Catalog.Descriptors.Where(command => command.BindsWithoutArguments && IsOffered(command.Id)).Select(Describe)];
 
     /// <inheritdoc />
     public async Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
     {
         CommandHost host = GetHost();
         JsonElement? arguments = null;
+
+        if (!IsOffered(id))
+            return new CommandOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
 
         // The commands of the extensions change the open file through the services of the program, which ask the same.
         if (runs?.Current is { IsReadOnly: true } run && !ExtensionCommands.IsExtensionCommand(id))
@@ -56,6 +61,9 @@ public sealed class ProgramCommands(
 
         return new CommandOutcome(GetKind(result.Outcome), result.Message ?? string.Empty);
     }
+
+    private bool IsOffered(string id)
+        => offersCommand is null || ExtensionCommands.IsExtensionCommand(id) || offersCommand(id);
 
     private ProgramCommand Describe(CommandDescriptor command)
         => new(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty) { Values = getExtensionCommands().Find(command.Id)?.Command.Values ?? [] };

@@ -255,6 +255,23 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task ACommandThatTheProgramDoesNotOffer_IsNeitherListedNorRun()
+    {
+        var ran = new List<string>();
+        using var program = new Program(null, s_build) { OffersCommand = static id => id != "program.part" };
+
+        program.Host.Register("program", [Create("program.whole"), Create("program.part")]);
+
+        CollectionAssert.AreEquivalent(new[] { BuildId, "program.whole" }, program.Commands.GetAll().Select(static command => command.Id).ToArray());
+        Assert.AreEqual(CommandOutcomeKind.Done, (await program.Commands.RunAsync("program.whole")).Kind);
+        Assert.AreEqual(CommandOutcomeKind.NotFound, (await program.Commands.RunAsync("program.part")).Kind);
+        CollectionAssert.AreEqual(new[] { "program.whole" }, ran);
+
+        CommandDescriptor Create(string id)
+            => CommandDescriptor.CreateWithoutResult(id, CommandKind.Action, (_, _) => { ran.Add(id); return Task.CompletedTask; }).WithTitle(id);
+    }
+
+    [TestMethod]
     public void BeforeTheProgramIsReady_ThereAreNoCommands()
     {
         using var rig = new ExtensionRig();
@@ -311,7 +328,7 @@ public sealed class ExtensionCommandRunTests
 
             Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs);
+            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, offersCommand: id => OffersCommand(id));
         }
 
         public CommandHost Host { get; } = new();
@@ -319,6 +336,8 @@ public sealed class ExtensionCommandRunTests
         public ExtensionRuns Runs { get; } = new();
 
         public IProgramCommands Commands { get; }
+
+        public Func<string, bool> OffersCommand { get; init; } = static _ => true;
 
         public void Dispose()
         {
