@@ -19,6 +19,7 @@ is here; changes that only an agent sees are summed up at the end.
 | Tomb Editor | behaves differently | Panels could be made so small that their controls were cut off | A splitter stops at the smallest useful size. If the window is too small for all panels, a panel scrolls. The left column is 290 wide instead of 286 |
 | Tomb Editor | looks different | Text in the 3D view was heavier and spaced differently | Weight, spacing and line height as in the classic editor; labels no longer cover each other's text |
 | Tomb Editor | new (speed) | A light or sector edit in lighting mode lit the whole room again on one core | Only the part the light reaches, on all cores. The colors are the same |
+| Tomb Editor | new (speed) | Building a large level took long, most of it to search the textures of the faces, and opening one made a color palette of every texture | Both are much faster, and the built level is the same. Generated level, Linux: a large TRNG level builds in 7 s instead of 34 s and opens in 4 s instead of 7 s, a large TombEngine level builds in 8 s instead of 21 s |
 | Tomb Editor | new | - | New compile warnings, see "Old levels" |
 | WadTool | behaves differently | In the static editor, "Y min" held the top of a box and "Y max" the bottom | "Y min" is always the lowest value, as for X and Z |
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |

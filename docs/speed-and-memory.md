@@ -1,26 +1,22 @@
 # Speed and memory: the plan
 
-Faster builds, opening and editing with the same output, and less memory. Nothing of it is built. It comes after the rework of the room geometry (order of 2026-12-25; see
-[work-plan.md](work-plan.md)). The details, with the places in the code, the causes, risks and tests, are in the folder [speed](speed).
+Faster builds, opening and editing with the same output, and less memory. Building a level and the textures at opening are done; the rest is not. It comes after the rework of the room geometry
+(order of 2026-12-25; see [work-plan.md](work-plan.md)). The details, with the places in the code, the causes, risks and tests, are in the folder [speed](speed).
 
-**Nothing is measured yet.** The files in the folder hold estimates from reading the code, which can be off by two or three times. Measure first, and give no number to anybody that does
+**Only the numbers under "Measured" in [level-builds.md](speed/level-builds.md) are measured.** All others in the folder are estimates from reading the code, which can be off by two or three times.
+`Tools/LevelTimes` times the opening and building of any level, and compares two versions of the libraries. Measure first, and give no number to anybody that does
 not come from a measurement.
 
 What is promised: levels and wads stay the same byte for byte, unless an entry says otherwise and the maintainers agreed.
 
 ## 1. Building a level ([level-builds.md](speed/level-builds.md))
 
+Generated levels, Linux: the large TRNG level builds in 7 s instead of 34 s, the large TombEngine level in 8 s instead of 21 s. What is left:
+
 | What is slow | Games | Size |
 |---|---|---|
-| The texture of each face is searched in all animated textures and texture areas | TR1 to TR5, TRNG, TRX | M |
-| Colors of the vertices where rooms meet: each vertex is compared with all of the other room | all | M |
-| Dithering to 16 bit calculates about eleven results for a pixel and keeps one | TR2 to TR5, TRNG, TRX | S |
-| Sound samples are converted one after another, all again at each build | all with converted samples | M |
-| The texture list is written by position from a sorted list | TR1 to TR5, TRNG, TRX | S |
-| Rearranging of vertical rooms, only with that option and rooms beyond the limit | TR1 to TR5, TRNG | S |
+| Sound samples are converted one after another, all again at each build. Only Windows can measure it | all with converted samples | M |
 | The plugin file is read for every question about a trigger | TRNG | S to M |
-| The texture of each face, and the material pictures that are decoded again for each animated set | TombEngine | M |
-| Overlaps and zones of the pathfinding boxes | TombEngine | M |
 
 ## 2. Opening, saving, importing and exporting ([wads-models-textures.md](speed/wads-models-textures.md))
 
@@ -28,8 +24,7 @@ What is promised: levels and wads stay the same byte for byte, unless an entry s
 |---|---|
 | Export of many rooms as a 3D model | S, needs a reference file first |
 | Import of a large 3D model in WadTool | S |
-| Opening a level: a color palette of every texture, which one panel uses for one texture | S to M |
-| Opening a level: imported models are read one after another | M |
+| Opening a level: imported models are read one after another. The library is not safe in threads when two models are broken | M |
 | Opening a level: all rooms are lit twice, and the content browser is built three times | S |
 | Conversion of a wad to TombEngine, copies of many objects | S to M |
 | Saving a wad, opening an old one | S |
@@ -77,11 +72,10 @@ Those after a build move behind the end of the dialog. The one of the batch buil
 
 ## 7. Order
 
-1. A tool that times whole builds of any level, and the best candidates of each area.
-2. Level builds: dithering, room sort and texture list, then the texture search, the colors at portals and the samples.
-3. The old levels in memory and the forced collections.
-4. Editing: delete, paste, undo, content browser, 3D scene, 2D map.
-5. The rest in small groups.
+1. The samples of level builds, measured on Windows.
+2. The old levels in memory and the forced collections.
+3. Editing: delete, paste, undo, content browser, 3D scene, 2D map.
+4. The rest in small groups.
 
 For the team: the same large level, built by the last WinForms release, by the WPF version before this work and after it, on the same computer, in Release, several times, with the median, and the files
 compared byte by byte. One level for the classic engines and one for TombEngine.

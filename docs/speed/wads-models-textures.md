@@ -1,6 +1,6 @@
 # Assets: wads, models, textures, sounds, catalogs
 
-Read in the code on 2026-12-23, nothing was built or measured. **Every time and size is an estimate and can be off by two or three times. Measure before
+Read in the code on 2026-12-23, nothing was measured. What is done was taken out, so numbers are missing. **Every time and size is an estimate and can be off by two or three times. Measure before
 you start and before you tell anybody a number** (see [the plan](../speed-and-memory.md)). The code has moved since, so look up a place by its name when the line is wrong.
 
 Short names: `Data` = `TombLib/TombLib.Data`, `Comp` = `TombLib/TombLib.Compilers`.
@@ -45,23 +45,6 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
   Without a window: the same `Prj2Writer`/`Prj2Loader` calls directly.
 - Confidence: path read from paste to drop; time not measured.
 
-### 3. Open a level: the palette of every texture
-- Where: `Data/LevelData/LevelTexture.cs` (`Reload`, `image.CalculatePalette()`), `Data/Utils/ImageC.cs:327`.
-- Why slow: each texture is copied to a GDI+ bitmap, and the ColorThief library reads it with `GetPixel`, pixel by
-  pixel, into a list of bytes, to use only every tenth pixel. The result shows only in the palette panel, for the one
-  selected texture (`PaletteViewModel.cs`).
-- Now: est. 0.5-1 s of CPU per 2048 x 2048 texture, 2-4 s per 4096 x 4096. Textures load in parallel, so a level with ten 2048 x 2048
-  textures waits about 2-3 s on 4 cores. Also at each reload of a changed picture and at each room paste (2).
-- After: est. 0 at open when the palette is made at the first read; or about 10-50 ms per texture when the pixels come
-  straight from the byte array.
-- Change: make the palette at first use, in a holder that all copies of the `ImageC` struct share. Second step: give the
-  sampled pixels to the quantiser directly. Size: small to medium.
-- Risk: colours and order must stay the same; no test holds them. A new test should compare old and new on a few
-  pictures. With "first use", the panel waits once per texture.
-- Benchmark: `LevelTexture.Reload` for 1024 x 1024, 2048 x 2048, 4096 x 4096, with and without the palette call. **Needs Windows** (GDI+).
-  On Linux only the part after `GetPixel` can be measured.
-- Confidence: our code read; the inner loop of the library known only by the names in its dll.
-
 ### 4. Import a 3D mesh in WadTool
 - Where: `Data/Wad/WadMesh.cs:689-712` (`ImportFromExternalModel`). Callers: mesh import, skeleton editor.
 - Why slow: for each corner of each polygon the code looks through all vertices kept so far. Quadratic.
@@ -98,8 +81,9 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
 - Now: est. 20-100 ms per model; 200 models = 4-20 s.
 - After: 3-4 times faster on 4 cores, more on 8. No 10x, but many seconds at each open.
 - Change: import in parallel, share one load per texture file, then assign the results in the old order. Size: medium.
-- Risk: the shared texture lookup, the order of `Textures`, and the order of the warnings. It must be checked that each
-  thread has its own `AssimpContext`. Held in part by the PRJ2 goldens.
+- Not possible yet: Assimp 6 is not safe in threads when two models are broken, see "Opening a level" in
+  [level-builds.md](level-builds.md).
+- Risk: the shared texture lookup, the order of `Textures`, and the order of the warnings. Held in part by the PRJ2 goldens.
 - Benchmark: 50 OBJ and 50 glTF files; 1, 2, 4 threads; compare the vertex data.
 - Confidence: read.
 
@@ -108,10 +92,6 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
   in a loop:
   - `Data/Wad/WadSounds.cs:62-93` (`GetFormattedList`): twice per sound id. Runs when the animation command editor or the
     static editor of WadTool opens with a reference level. Est. 1200 sounds 0.5-1 s; 4000 sounds 5-10 s.
-  - `SelectedAndMissingSounds` (`:960`): once per selected sound. Level Settings reads it several times when the sound
-    list fills **and at each click on a check box** of a sound. Est. 300 selected of 1200: 0.1 s per read; 1000 of
-    4000: 1 s and more.
-  - `SelectedAndAvailableSounds` (`:962`): once per selected sound, in **each level build**.
   - `WadTryGetSoundInfo` (`:937`): in `Data/NG/NgParameterRange.cs:253-262`, 256 to 1024 times for a list of a sound
     trigger (also at each change of a parameter there); once per sound source in a build; and in the 3D view
     **in each frame while a sound source is selected** (`Panel3DLabels.cs:216`). Est. 0.1-0.5 ms per call.
@@ -120,7 +100,7 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
   that is dropped when a catalog changes. Size: small.
 - Risk: of two sounds with one id the first catalog wins; that stays when the same map is used. A cached map needs safe
   invalidation, so I suggest the first step only. Held by the compiled output goldens for builds; the lists need a test.
-- Benchmark: settings with catalogs of 1200 and 4000 sounds; the four calls above; compare the lists.
+- Benchmark: settings with catalogs of 1200 and 4000 sounds; the two calls above; compare the lists.
 - Confidence: read, callers checked.
 
 ### 8. Build a level: convert the samples
@@ -212,13 +192,6 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
 
 ## Memory
 
-### M1. Level textures at open (peak and garbage)
-The palette call (3) makes for **each** texture: a GDI+ copy (4 bytes per pixel), a byte list that grows by doubling
-(4-8 bytes per pixel) and a small array per sampled pixel (about 4 bytes per pixel). One 2048 x 2048 texture: est. 60-80 MB for
-a picture of 16 MB; 4096 x 4096: 250-300 MB. Four at a time in parallel -> est. up to 1 GB peak for a moment, all of it in the
-large object heap. Cure: the same change as in 3. A room paste (2) does all of it again **and** decodes all textures a
-second time while the first ones stay in use.
-
 ### M2. Undo of the mesh editor (stays while the editor is open)
 `WadTool/Undo.cs`, `MeshUndoInstance`: each stroke copies **all** lists of the mesh, also when one vertex changed. Mesh
 with 100,000 vertices: est. 10-25 MB per step; 30 steps (default) 300-750 MB; the setting allows 1000 steps. Small game
@@ -277,4 +250,4 @@ code of SoundTool; what the catalogs keep (est. a few MB).
 `MaterialCatalog`.
 
 ## Order for the measurements
-On Linux: 1, 4, 5, 7, 10, 11, 9, 2 (without palette), 12, 6, M3, M4. On Windows only: 3 + M1, 8.
+On Linux: 1, 4, 5, 7, 10, 11, 9, 2, 12, 6, M3, M4. On Windows only: 8.
