@@ -187,6 +187,10 @@
       "reason": "Texture map: the frame outlines and the labels are drawn over texture pixels, so no theme decides them."
     },
     {
+      "file": "WadTool/Controls/CameraWindow.cs",
+      "reason": "The window over the 3D view that takes the mouse: its background is black that is almost fully transparent, because Windows gives no clicks to pixels that are fully transparent. Nobody sees it."
+    },
+    {
       "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorVertexTools.cs",
       "reason": "The vertex color being painted starts white: a data value of the mesh editor, not a UI color."
     }
