@@ -3,12 +3,14 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Tests.Infrastructure;
+using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData;
 
 /// <summary>
-/// The baking of room lighting (<see cref="RoomGeometry"/>): computing the vertex colors into a span of its own gives exactly what a relight stores, and leaves the
-/// colors of the room alone, so an estimate of the light reads the baking itself without changing what the editor shows.
+/// The parts of <see cref="RoomGeometry"/> that a list of its faces does not show: computing the vertex colors apart from a relight, which face a ray picks, and what the textures of the
+/// faces are after a texture was changed in place or the default texture was given.
 /// </summary>
 [TestClass]
 public sealed class RoomGeometryTests
@@ -116,5 +118,85 @@ public sealed class RoomGeometryTests
         geometry.Build(small);
         Assert.IsNull(geometry.RayIntersectsGeometry(outside));
         Assert.AreEqual(hit, geometry.RayIntersectsGeometry(edge));
+    }
+
+    // A sector with two extra splits at the height of its floor has no other faces on its sides than those below the second split, whose number is higher than
+    // that of the floor although they are built before it.
+    [TestMethod]
+    public void ARayOnTheEdgeOfTwoFacesOfASectorPicksTheOneWithTheHigherNumber()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Room", 6, 6);
+
+        room.Floor(new RectangleInt2(2, 2, 2, 2), 1024).FloorSplit(2, 2, new SectorSplit(1024)).FloorSplit(2, 2, new SectorSplit(1024));
+        builder.Build();
+
+        RoomGeometry geometry = room.Room.RoomGeometry;
+        int wallStart = geometry.VertexRangeLookup[new SectorFaceIdentity(2, 2, SectorFace.Wall_NegativeX_Floor3)].Start;
+        int floorStart = geometry.VertexRangeLookup[new SectorFaceIdentity(2, 2, SectorFace.Floor)].Start;
+        var onEdge = new Ray(new Vector3(1024.0f, 2048.0f, 2560.0f), new Vector3(1.0f, -1.0f, 0.0f));
+
+        Assert.IsTrue(wallStart < floorStart, "The wall is built before the floor.");
+        Assert.AreEqual(SectorFace.Floor, geometry.RayIntersectsGeometry(onEdge with { Position = onEdge.Position + Vector3.UnitY })?.Face, "Just above the edge");
+        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, geometry.RayIntersectsGeometry(onEdge with { Position = onEdge.Position - Vector3.UnitY })?.Face, "Just below the edge");
+        Assert.AreEqual(SectorFace.Wall_NegativeX_Floor3, geometry.RayIntersectsGeometry(onEdge)?.Face, "On the edge");
+    }
+
+    // The editor changes the texture of a face without a build. The corners of the texture turn then as they do in a build, for a ceiling in another way than for the
+    // other faces.
+    [TestMethod]
+    public void ATextureChangedInPlaceIsWhatABuildGives()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        var first = new TexturePictures.Picture(ImageC.CreateNew(256, 256));
+        var second = new TexturePictures.Picture(ImageC.CreateNew(256, 256));
+
+        EveryShapeLevel.Shape(builder);
+        EveryShapeLevel.SetTexturesInMixedOrder(builder.Level, first);
+
+        foreach (Room room in builder.Build().ExistingRooms)
+        {
+            RoomGeometry geometry = room.RoomGeometry;
+
+            foreach (SectorFaceIdentity face in geometry.VertexRangeLookup.Keys)
+            {
+                Sector sector = room.Sectors[face.Position.X, face.Position.Y];
+                bool wasDoubleSided = sector.GetFaceTexture(face.Face).DoubleSided;
+                TextureArea texture = EveryShapeLevel.TextureOf(second, face.Position.X + 1, face.Position.Y, face.Face);
+
+                sector.SetFaceTexture(face.Face, texture);
+                geometry.UpdateFaceTexture(face.Position.X, face.Position.Y, face.Face, texture, wasDoubleSided);
+            }
+
+            TextureArea[] inPlace = [.. geometry.TriangleTextureAreas];
+            int doubleSidedInPlace = geometry.DoubleSidedTriangleCount;
+
+            room.BuildGeometry();
+
+            CollectionAssert.AreEqual(geometry.TriangleTextureAreas.ToArray(), inPlace, room.Name);
+            Assert.AreEqual(geometry.DoubleSidedTriangleCount, doubleSidedInPlace, room.Name);
+        }
+    }
+
+    // The second triangle of a floor or a ceiling gets the default texture also while it is drawn as one quad, and so has it when it folds later.
+    [TestMethod]
+    public void TheDefaultTextureGoesToTheFacesThatAreThereAndToTheSecondTriangleOfAFloorAndACeiling()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        TextureArea texture = EveryShapeLevel.TextureOf(new TexturePictures.Picture(ImageC.CreateNew(256, 256)), 1, 1, SectorFace.Floor);
+        Room room = builder.AddRoom("Room", 5, 5).Room;
+
+        builder.Level.Settings.DefaultTexture = texture;
+        room.Sectors[1, 1].SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
+        builder.Build();
+
+        Assert.AreEqual("Ceiling Floor Floor_Triangle2 Ceiling_Triangle2", FacesOf(1, 1), "A flat sector");
+        Assert.AreEqual("Wall_PositiveX_Middle", FacesOf(0, 1), "A border wall");
+        Assert.AreEqual(TextureArea.Invisible, room.Sectors[1, 1].GetFaceTexture(SectorFace.Ceiling), "A face that had a texture keeps it.");
+        Assert.AreEqual(texture, room.Sectors[1, 1].GetFaceTexture(SectorFace.Floor_Triangle2));
+        Assert.IsFalse(room.IsFaceDefined(1, 1, SectorFace.Floor_Triangle2));
+
+        string FacesOf(int x, int z)
+            => string.Join(' ', room.Sectors[x, z].GetFaceTextures().Keys);
     }
 }

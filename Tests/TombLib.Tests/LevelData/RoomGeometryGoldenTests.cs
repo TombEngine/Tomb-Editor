@@ -80,6 +80,20 @@ public class RoomGeometryGoldenTests
         Golden.Verify(s_goldenFolder, "Shapes", RoomGeometryDump.Create(level));
     }
 
+    // Every shape in one room, with the textures set in another order than the faces are built and looked up in.
+    [TestMethod]
+    public void TheGeometryOfARoomWithEveryShapeIsWhatTheGoldenSays()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        EveryShapeLevel.Shape(builder);
+        EveryShapeLevel.SetTexturesInMixedOrder(builder.Level, new TexturePictures.Picture(ImageC.CreateNew(256, 256)));
+        Level level = builder.Build();
+
+        Relight(level);
+
+        Golden.Verify(s_goldenFolder, "EveryShape", RoomGeometryDump.Create(level));
+    }
+
     // The legacy build is the one that the import of a PRJ file runs. It reads one extra floor and one extra ceiling split of every sector, which a
     // PRJ file always has, so the rooms get them first, at the height of the floor and of the ceiling, as the import gives a sector without a step.
     [TestMethod]
