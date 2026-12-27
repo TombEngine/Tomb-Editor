@@ -48,7 +48,7 @@ memory fits the code, but it is not proven.
     bridge, that the old undo manager, that the old `LevelSession`, and that the old level. It ends after the command.
   - WPF also lets go of old rows and bindings only at its next layout.
 - **The peak is not helped.** Open and import read the new level completely while the old one is still open. The highest point is over before the call.
-- **Without it.** After the first frame of the new level the old one is garbage (when H3 to H6 do not hold it), and the runtime takes it at its next full collection. That can be
+- **Without it.** After the first frame of the new level the old one is garbage (when H4 to H6 do not hold it), and the runtime takes it at its next full collection. That can be
   minutes later if the user only looks around. In 64 bit this shows in the Task Manager and hurts only on a computer that is short of memory.
 - **New** needs nothing: the new level is tiny, and the next real work collects.
 
@@ -123,5 +123,5 @@ and session classes directly, and the render classes only if a device without a 
 5. The classic editor with the same steps, for comparison.
 
 ## Order of work
-1. Clear H1 and H3 to H6 (a few lines, no change of output) with a test that a `WeakReference` to the level dies. 2. `CopyTo` in the writer and remove number 3. 3. Remove number 1.
+1. Clear H1 and H4 to H6 (a few lines, no change of output) with a test that a `WeakReference` to the level dies. 2. `CopyTo` in the writer and remove number 3. 3. Remove number 1.
 4. Limit the pool L1. 5. Decide 2, 4, 6 and 7 with the numbers of the measurements.
