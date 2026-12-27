@@ -5,6 +5,8 @@ using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Undo;
 
@@ -40,6 +42,56 @@ public class SectorPasteUndoTests
 
         AssertThePasteReachesTheNeighbor(workspace, room, below, new VectorInt2(3, 3));
     }
+
+    // The order of the textures is that of the faces in a compiled level. A redo gives the textures that the undo took away their places in reverse.
+    [TestMethod]
+    public void APaste_TakesOverTheTexturesAndTheSplits_AndEachUndoBringsBackWhatWasThere()
+    {
+        using Workspace workspace = Workspace.Create();
+        Room room = workspace.Level.Rooms[0];
+        Sector sector = room.Sectors[3, 3];
+
+        Fill(sector, -Step, SectorFace.Floor, SectorFace.Ceiling);
+        Fill(room.Sectors[12, 12], -2 * Step, SectorFace.Wall_PositiveX_QA, SectorFace.Ceiling, SectorFace.Wall_NegativeX_WS);
+        workspace.Selection.SelectRooms([room]);
+        workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(3, 3, 3, 3) });
+
+        Sector before = sector.Clone();
+        workspace.Get<SectorClipboard>().Paste(new SectorsClipboardData(room, new RectangleInt2(12, 12, 12, 12)));
+
+        Assert.IsTrue(sector.HasSameGeometry(room.Sectors[12, 12]));
+        Assert.AreEqual("Ceiling Wall_PositiveX_QA Wall_NegativeX_WS", OrderOf(sector));
+
+        workspace.Undo.Undo();
+        Assert.IsTrue(sector.HasSameGeometry(before));
+        Assert.AreEqual("Floor Ceiling", OrderOf(sector));
+
+        workspace.Undo.Redo();
+        Assert.IsTrue(sector.HasSameGeometry(room.Sectors[12, 12]));
+        Assert.AreEqual("Ceiling Wall_NegativeX_WS Wall_PositiveX_QA", OrderOf(sector));
+
+        // An edit after the redo changes the splits in place, and none of the steps may know of it.
+        Sector pasted = sector.Clone();
+        workspace.Undo.PushGeometryChanged(room);
+        sector.SetHeight(SectorVerticalPart.Floor2, SectorEdge.XnZp, -5 * Step);
+        sector.SetFaceTexture(SectorFace.Wall_NegativeX_WS, TextureArea.None);
+
+        workspace.Undo.Undo();
+        Assert.IsTrue(sector.HasSameGeometry(pasted));
+        workspace.Undo.Undo();
+        Assert.IsTrue(sector.HasSameGeometry(before));
+    }
+
+    private static void Fill(Sector sector, int split, params SectorFace[] faces)
+    {
+        sector.ExtraFloorSplits.Add(new SectorSplit(split));
+
+        foreach (SectorFace face in faces)
+            sector.SetFaceTexture(face, TextureArea.Invisible);
+    }
+
+    private static string OrderOf(Sector sector)
+        => string.Join(' ', sector.GetFaceTextures().Keys);
 
     private static void AssertThePasteReachesTheNeighbor(Workspace workspace, Room room, Room neighbor, VectorInt2 target)
     {

@@ -3,6 +3,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -77,6 +78,23 @@ public sealed class SectorPasteTests
         Assert.AreEqual(SectorType.Floor, room.Sectors[3, 3].Type);
         Assert.AreEqual(0, room.Sectors[3, 3].Floor.Max);
         Assert.AreEqual(Step, room.Sectors[0, 3].Floor.Max);
+    }
+
+    [TestMethod]
+    public void APastedSectorHasTheTexturesThatWereCopied()
+    {
+        var level = new Level();
+        Room room = CreateRoom(level, 0);
+        Sector[,] copied = CreateRaisedSectors(1, 1);
+
+        foreach (SectorFace face in new[] { SectorFace.Wall_PositiveX_QA, SectorFace.Ceiling, SectorFace.Floor })
+            copied[0, 0].SetFaceTexture(face, TextureArea.Invisible);
+
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Wall_NegativeZ_WS, TextureArea.Invisible);
+        SectorPaste.Apply(level, room, new RectangleInt2(3, 3, 3, 3), null, copied);
+
+        Assert.IsTrue(room.Sectors[3, 3].HasSameGeometry(copied[0, 0]));
+        Assert.AreEqual("Wall_PositiveX_QA Ceiling Floor", string.Join(' ', room.Sectors[3, 3].GetFaceTextures().Keys));
     }
 
     private static void AssertThePasteReachesTheNeighbor(Level level, Room room, Room neighbor, VectorInt2 target)

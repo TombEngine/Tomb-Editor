@@ -1,0 +1,157 @@
+using System.Numerics;
+using TestSupport;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+
+namespace TombLib.Data.Tests.LevelData;
+
+/// <summary>
+/// What comes out where a sector is made out of another one: by a copy, by taking over the geometry of another sector, by turning and mirroring, and by an undo of a change of rooms. The order
+/// of the textures counts everywhere, because it is the order of the faces in a compiled level.
+/// </summary>
+[TestClass]
+public sealed class SectorCopyTests
+{
+    private const int GoldenSeeds = 12;
+
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "LevelData", "Goldens");
+
+    private static readonly SectorFace[] s_someFaces = [SectorFace.Wall_NegativeX_QA, SectorFace.Ceiling, SectorFace.Wall_Diagonal_Middle, SectorFace.Floor];
+
+    [TestMethod]
+    public void EachWayMakesTheSectorsThatTheGoldenSays()
+    {
+        CatalogSetup.EnsureLoaded();
+
+        IEnumerable<string> lines = Enumerable.Range(0, GoldenSeeds).SelectMany(SectorCopies.Run).GroupBy(static copies => copies.Way)
+            .Select(static ways => $"{ways.Key}: {TextChecksum.OfLines(ways.SelectMany(static copies => copies.Sectors))}");
+
+        Golden.Verify(s_goldenFolder, "SectorCopies", string.Join("\n", lines));
+    }
+
+    // The sector that takes over the geometry keeps the places that its textures have in the order, and new ones come behind them.
+    [TestMethod]
+    public void TakingOverTheGeometry_KeepsTheOrderOfTheFacesThatHadTextures()
+    {
+        Level level = CreateLevel();
+        Sector source = CreateSector(level, s_someFaces);
+        Sector target = CreateSector(level, SectorFace.Floor, SectorFace.Ceiling);
+
+        target.ReplaceGeometry(level, source);
+
+        Assert.AreEqual("Floor Ceiling Wall_NegativeX_QA Wall_Diagonal_Middle", OrderOf(target));
+        Assert.IsTrue(target.HasSameGeometry(source));
+        Assert.AreEqual(string.Join(' ', s_someFaces), OrderOf(source.Clone()));
+    }
+
+    // A paste from another level: a face whose texture the level does not have keeps the one it has.
+    [TestMethod]
+    public void TakingOverTheGeometry_LeavesOutTheTexturesThatTheLevelLacks_AndACopyDoesNot()
+    {
+        Level level = CreateLevel();
+        Sector source = CreateSector(CreateLevel("other.png"), s_someFaces);
+        Sector target = CreateSector(level, SectorFace.Floor, SectorFace.Wall_PositiveX_WS);
+        source.SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
+
+        TextureArea floor = target.GetFaceTexture(SectorFace.Floor);
+        target.ReplaceGeometry(level, source);
+
+        Assert.AreEqual("Floor Ceiling", OrderOf(target));
+        Assert.AreEqual(floor, target.GetFaceTexture(SectorFace.Floor));
+        Assert.AreEqual(string.Join(' ', s_someFaces), OrderOf(source.Clone()));
+    }
+
+    // Where a sector folds or has splits, the walls and the halves change places; after a whole turn, and after two mirrors, everything is back.
+    [TestMethod]
+    public void FourQuarterTurnsAndTwoMirrorsGiveASectorBack()
+    {
+        Level level = CreateLevel();
+        var random = new RandomRooms(3, maxSplits: 2);
+        int folded = 0;
+
+        for (int i = 0; i < 300; i++)
+        {
+            var sector = new Sector(0, Room.DefaultHeight);
+            random.Shape(sector);
+            sector.ExtraFloorSplits.AddRange(Enumerable.Repeat(0, 2 - sector.ExtraFloorSplits.Count).Select(static height => new SectorSplit(height)));
+            sector.ExtraCeilingSplits.AddRange(Enumerable.Repeat(0, 2 - sector.ExtraCeilingSplits.Count).Select(static height => new SectorSplit(height)));
+            random.Texture(sector, level.Settings.Textures);
+            Sector before = sector.Clone();
+
+            for (int quarter = 0; quarter < 4; quarter++)
+                sector.Transform(new RectTransformation { QuadrantRotation = 1 });
+
+            Assert.IsTrue(sector.HasSameGeometry(before), "Four quarter turns of " + SectorText.Describe(before));
+
+            for (int mirror = 0; mirror < 2; mirror++)
+                sector.Transform(new RectTransformation { MirrorX = true }, oldFaceIsTriangle: static face => face.IsWall() ? FaceShape.Quad : FaceShape.Triangle);
+
+            Assert.IsTrue(sector.HasSameGeometry(before), "Two mirrors of " + SectorText.Describe(before));
+            folded += before.Floor.IsQuad ? 0 : 1;
+        }
+
+        Assert.IsTrue(folded is > 100 and < 290, $"{folded} of the floors fold.");
+    }
+
+    [TestMethod]
+    public void ACopyHasNothingInCommonWithItsSource()
+    {
+        Level level = CreateLevel();
+        Sector source = CreateSector(level, s_someFaces);
+        source.ExtraFloorSplits.Add(new SectorSplit(-256));
+        source.ExtraCeilingSplits.Add(new SectorSplit(8192));
+        Sector before = source.Clone();
+        Sector copy = source.Clone();
+
+        Change(copy);
+
+        Assert.IsTrue(source.HasSameGeometry(before));
+    }
+
+    private static void Change(Sector sector)
+    {
+        sector.ExtraFloorSplits[0].XnZp++;
+        sector.ExtraCeilingSplits[0].XnZp++;
+        sector.ExtraFloorSplits.Add(new SectorSplit(0));
+        sector.SetFaceTexture(SectorFace.Floor, TextureArea.None);
+        sector.SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
+        sector.Floor.XnZp++;
+    }
+
+    private static Level CreateLevel(string texture = "texture.png")
+    {
+        Level level = Level.CreateSimpleLevel();
+        level.Settings.Textures.Add(new LevelTexture(level.Settings, texture));
+
+        return level;
+    }
+
+    // A sector with a texture of its own on each of the faces, set in their order.
+    private static Sector CreateSector(Level level, params SectorFace[] faces)
+    {
+        var sector = new Sector(0, Room.DefaultHeight);
+
+        foreach (SectorFace face in faces)
+        {
+            Vector2 start = new((int)face, 0.0f);
+
+            sector.SetFaceTexture(face, new TextureArea
+            {
+                Texture = level.Settings.Textures[0],
+                TexCoord0 = start,
+                TexCoord1 = start + new Vector2(64.0f, 0.0f),
+                TexCoord2 = start + new Vector2(64.0f, 64.0f),
+                TexCoord3 = start + new Vector2(0.0f, 64.0f)
+            });
+        }
+
+        return sector;
+    }
+
+    private static string OrderOf(Sector sector)
+        => string.Join(' ', sector.GetFaceTextures().Keys);
+}
