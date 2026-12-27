@@ -65,10 +65,17 @@ internal static class PairedRuns
                 }
             }
 
-            same &= oldReports.Concat(newReports).All(report => MessagesOf(report).SequenceEqual(MessagesOf(oldReports[0])));
+            string[] expectedMessages = MessagesOf(oldReports[0]);
+            string[]? otherMessages = oldReports.Concat(newReports).Select(MessagesOf).FirstOrDefault(messages => !messages.SequenceEqual(expectedMessages));
+
+            same &= otherMessages is null;
 
             Print(oldReports, newReports);
             Console.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
+
+            if (otherMessages is not null)
+                PrintDifference(expectedMessages, otherMessages);
+
             return same;
         }
         finally
@@ -126,8 +133,19 @@ internal static class PairedRuns
         return File.Exists(program) ? program : throw new InvalidOperationException($"There is no {program}.");
     }
 
-    private static IEnumerable<string> MessagesOf(LevelReport report)
-        => report.Messages.Where(message => message != StepNames.Waiting);
+    private static string[] MessagesOf(LevelReport report)
+        => [.. report.Messages.Where(message => message != StepNames.Waiting)];
+
+    private static void PrintDifference(string[] expected, string[] messages)
+    {
+        int first = 0;
+
+        while (first < expected.Length && first < messages.Length && expected[first] == messages[first])
+            first++;
+
+        Console.WriteLine($"The first message that differs, in an old run: {expected.ElementAtOrDefault(first) ?? "none"}");
+        Console.WriteLine($"In another run: {messages.ElementAtOrDefault(first) ?? "none"}");
+    }
 
     private static byte[] FileWithoutMachine(string path)
     {

@@ -55,7 +55,7 @@ internal sealed class LevelReport
                     break;
 
                 default:
-                    report.Messages.Add(line);
+                    report.Messages.Add(line[(MessageLine.Length + 1)..]);
                     break;
             }
         }
