@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Reflection;
@@ -790,7 +791,15 @@ public sealed class LevelViewportTests
             int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
             int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
 
+            bool? isRunning = null;
+            var listener = new object();
+            IMessenger messenger = rig.Provider.GetRequiredService<IMessenger>();
+
+            messenger.Register<ObjectChangedMessage>(listener, (_, _) => isRunning ??= panel.IsGestureRunning);
             Drag(panel, x, y, 25, -20);
+            messenger.UnregisterAll(listener);
+            Assert.IsTrue(isRunning, "The view tells that a gesture is running.");
+            Assert.IsFalse(panel.IsGestureRunning);
             Assert.AreNotEqual(start.X, camera.Position.X);
             Assert.AreEqual(start with { X = camera.Position.X }, camera.Position);
             Assert.AreEqual(sectors, workspace.Selection.Sectors);

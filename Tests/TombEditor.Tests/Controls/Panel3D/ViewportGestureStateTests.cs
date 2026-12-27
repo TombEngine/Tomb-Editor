@@ -1,0 +1,157 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using TestSupport;
+using TombEditor.Navigation;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.KeyBindings;
+using TombEditor.Tests.Surfaces;
+using TombLib;
+using TombLib.Graphics;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
+using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
+
+namespace TombEditor.Tests.Controls.Panel3D;
+
+/// <summary>Whether the 3D view says that a gesture is running (<see cref="LevelPanel.IsGestureRunning"/>): from the press to the release, and no longer than the tool or the focus stays.</summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class ViewportGestureStateTests
+{
+    private const uint MouseMove = 0x0200;
+    private const uint LeftDown = 0x0201;
+    private const uint LeftUp = 0x0202;
+    private const uint RightDown = 0x0204;
+    private const uint RightUp = 0x0205;
+    private const uint KillFocus = 0x0008;
+
+    [TestMethod]
+    [DataRow(EditorMode.Geometry, EditorToolType.Selection, false, true, DisplayName = "A selection of sectors")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Selection, true, true, DisplayName = "A selection of objects")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Brush, false, false, DisplayName = "The brush")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Smooth, false, false, DisplayName = "The smooth tool")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Flatten, false, false, DisplayName = "The flatten tool")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Drag, false, true, DisplayName = "A selection with the drag tool")]
+    [DataRow(EditorMode.FaceEdit, EditorToolType.Brush, false, false, DisplayName = "The texture brush")]
+    public void AGestureRunsFromThePressToTheRelease(EditorMode mode, EditorToolType tool, bool control, bool outlivesTheTool) => WithView((workspace, panel, keys) =>
+    {
+        workspace.Modes.SwitchMode(mode);
+        workspace.Modes.SelectTool(new EditorTool { Tool = tool });
+        keys.Hold(control);
+        Assert.IsFalse(panel.IsGestureRunning);
+
+        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Assert.IsTrue(panel.IsGestureRunning, "after the press");
+        Send(panel, MouseMove, 1, At(panel, workspace.Room, 3, 3));
+        Assert.IsTrue(panel.IsGestureRunning, "after a move");
+        Send(panel, LeftUp, 0, At(panel, workspace.Room, 3, 3));
+        Assert.IsFalse(panel.IsGestureRunning, "after the release");
+
+        workspace.Selection.SelectSectors(SectorSelection.None);
+        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        Send(panel, KillFocus, 0, 0);
+        Assert.IsFalse(panel.IsGestureRunning, "after the focus is lost");
+
+        workspace.Selection.SelectSectors(SectorSelection.None);
+        Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Group });
+        Assert.AreEqual(outlivesTheTool, panel.IsGestureRunning, "after another tool is chosen");
+        Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 2));
+        Assert.IsFalse(panel.IsGestureRunning, "after the last release");
+    });
+
+    [TestMethod]
+    public void TheDragToolsAndTheObjectBrushRunToo() => WithView(static (workspace, panel, _) =>
+    {
+        Room room = workspace.Room;
+
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Ramp });
+        workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) });
+        Send(panel, LeftDown, 1, At(panel, room, 2, 2));
+        Assert.IsTrue(panel.IsGestureRunning, "The drag of a shape.");
+        Send(panel, LeftUp, 0, At(panel, room, 2, 2));
+        Assert.IsFalse(panel.IsGestureRunning);
+
+        workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+        workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Eraser });
+        workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
+        Send(panel, MouseMove, 0, At(panel, room, 2, 2));
+        Assert.IsFalse(panel.IsGestureRunning, "The pointer only moves over the floor.");
+        Send(panel, LeftDown, 1, At(panel, room, 2, 2));
+        Assert.IsTrue(panel.IsGestureRunning, "The stroke of the brush.");
+        Send(panel, LeftUp, 0, At(panel, room, 2, 2));
+        Assert.IsFalse(panel.IsGestureRunning);
+    });
+
+    [TestMethod]
+    public void OnlyAnObjectThatCanBeDraggedOutStartsAGesture() => WithView(static (workspace, panel, _) =>
+    {
+        var sink = new SinkInstance { Position = workspace.Room.GetLocalCenter() with { Y = 0.0f } };
+        var light = new LightInstance(LightType.Point) { Position = sink.Position + Vector3.UnitX * Level.SectorSizeUnit * 2 };
+
+        workspace.Room.AddObject(workspace.Level, sink);
+        workspace.Room.AddObject(workspace.Level, light);
+
+        foreach ((PositionBasedObjectInstance instance, bool runs) in new (PositionBasedObjectInstance, bool)[] { (sink, true), (light, false) })
+        {
+            Send(panel, LeftDown, 1, At(panel, instance.WorldPosition));
+            Assert.AreSame(instance, workspace.Selection.Object);
+            Assert.AreEqual(runs, panel.IsGestureRunning, instance.GetType().Name);
+            Send(panel, LeftUp, 0, At(panel, instance.WorldPosition));
+            Assert.IsFalse(panel.IsGestureRunning);
+        }
+    });
+
+    [TestMethod]
+    public void TheCameraIsNoGesture() => WithView(static (workspace, panel, _) =>
+    {
+        Send(panel, RightDown, 2, At(panel, workspace.Room, 2, 2));
+        Send(panel, MouseMove, 2, At(panel, workspace.Room, 3, 3));
+        Assert.IsFalse(panel.IsGestureRunning);
+        Send(panel, RightUp, 0, At(panel, workspace.Room, 3, 3));
+    });
+
+    private static void WithView(Action<Workspace, LevelPanel, PostedKeys> test) => StaUiThread.Run(() =>
+    {
+        using var rig = SurfaceRig.Create();
+        using LevelPanel panel = ViewportRig.CreatePanel(rig);
+        using IDisposable window = ViewportRig.Show(panel);
+        using var keys = new PostedKeys();
+        Room room = rig.Handles.Hall;
+
+        keys.Hold();
+        rig.Workspace.Get<RoomNavigation>().SelectRoom(room);
+        rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
+        rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
+        rig.Workspace.Picks.SelectTexture(new TextureArea { Texture = rig.Handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) });
+        rig.Workspace.Selection.SelectObject(null);
+        rig.Workspace.Selection.SelectSectors(SectorSelection.None);
+        panel.ShowMoveables = panel.ShowStatics = panel.ShowVolumes = panel.ShowGhostBlocks = panel.ShowImportedGeometry = false;
+
+        foreach (PositionBasedObjectInstance instance in room.Objects.ToArray())
+            room.RemoveObject(rig.Workspace.Level, instance);
+
+        panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
+        panel.UpdateDisplayedCamera();
+        panel.CollectVisibleRooms();
+        test(rig.Workspace, panel, keys);
+    });
+
+    private static nint At(LevelPanel panel, Room room, int x, int z)
+        => At(panel, room.WorldPos + new Vector3((x + 0.4f) * Level.SectorSizeUnit, 0.0f, (z + 0.4f) * Level.SectorSizeUnit));
+
+    private static nint At(LevelPanel panel, Vector3 point)
+    {
+        var size = panel.ClientSize;
+        Vector4 clip = Vector4.Transform(new Vector4(point, 1.0f), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+
+        return ((nint)((0.5f - clip.Y / clip.W * 0.5f) * size.Height) << 16) | (nint)((0.5f + clip.X / clip.W * 0.5f) * size.Width);
+    }
+
+    private static void Send(LevelPanel panel, uint message, nint buttons, nint position)
+        => _ = SendMessage(panel.Handle, message, buttons, position);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+}

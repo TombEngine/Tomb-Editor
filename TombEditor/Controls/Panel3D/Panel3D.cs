@@ -213,8 +213,6 @@ namespace TombEditor.Controls.Panel3D
         private System.Windows.Controls.ContextMenu? _currentWpfContextMenu;
         private ToolHandler _toolHandler;
         private readonly MovementTimer _movementTimer;
-        private bool _dragObjectPicked = false;
-        private bool _dragObjectMoved = false;
         private HighlightedObjects _highlightedObjects = HighlightedObjects.Create(null);
 
         // Picking bounds for service objects.

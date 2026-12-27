@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Notifications;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
@@ -296,7 +297,7 @@ namespace TombEditor.Controls.Panel3D
                 }
 
                 if (obj is ItemInstance || obj is CameraInstance || obj is SinkInstance)
-                    _dragObjectPicked = true; // Prepare for drag-n-drop
+                    BeginGesture(new ObjectDragGesture(_selection, GetPointedSector, DragObjectOut));
 
                 if (obj is ISpatial)
                     selection.NoteObjectSelected();

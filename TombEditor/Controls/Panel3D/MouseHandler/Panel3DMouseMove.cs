@@ -1,6 +1,5 @@
 #nullable enable
 
-using DragDropEffects = TombLib.Input.TransferEffects;
 using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Collections.Generic;
@@ -207,6 +206,9 @@ namespace TombEditor.Controls.Panel3D
                 if (HandleBrushMouseMove(location))
                     return true;
 
+                if (_gesture is not null)
+                    return _gesture.Move(location);
+
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
 
                 if (newSectorPicking != null)
@@ -370,13 +372,6 @@ namespace TombEditor.Controls.Panel3D
                             }
                         }
                     }
-                }
-                else if (_dragObjectPicked && !_dragObjectMoved && selection.Object is { } selectedObject)
-                {
-                    // Do drag-n-drop tasks, if any
-                    Update();
-                    DoDragDrop(selectedObject, DragDropEffects.Copy);
-                    return true;
                 }
             }
 
