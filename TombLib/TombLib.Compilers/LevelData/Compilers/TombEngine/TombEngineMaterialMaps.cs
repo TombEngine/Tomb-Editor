@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using NLog;
@@ -14,6 +15,9 @@ internal sealed class TombEngineMaterialMaps
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private TombEngineMaterialMaps() { }
+
+    /// <summary>Gets a warning for each map that cannot be used.</summary>
+    public IReadOnlyList<string> Warnings { get; private init; } = [];
 
     /// <summary>Gets a value that says whether the material reflects its surroundings.</summary>
     public bool IsReflective { get; private init; }
@@ -39,14 +43,14 @@ internal sealed class TombEngineMaterialMaps
     /// <summary>Loads the maps of a texture.</summary>
     /// <param name="texture">The texture.</param>
     /// <param name="settings">The settings of the level, for the path of the bump map.</param>
-    /// <param name="reporter">Takes a warning for each map that cannot be used.</param>
-    public static TombEngineMaterialMaps Load(Texture texture, LevelSettings settings, IProgressReporter reporter)
+    public static TombEngineMaterialMaps Load(Texture texture, LevelSettings settings)
     {
         string? path = texture is LevelTexture ? texture.Image.FileName : texture.AbsolutePath;
 
         if (string.IsNullOrEmpty(path))
             return new TombEngineMaterialMaps();
 
+        List<string> warnings = [];
         MaterialData material = MaterialData.TryLoadForTexture(texture, path);
         ImageC? normal = LoadMap("Normal map", material.NormalMap, material.IsNormalMapFound);
 
@@ -59,6 +63,7 @@ internal sealed class TombEngineMaterialMaps
         // The order is that of the warnings.
         return new TombEngineMaterialMaps
         {
+            Warnings = warnings,
             IsReflective = MaterialCatalog.IsReflectiveType(material.Type),
             Normal = normal,
             Height = LoadMap("Height map", material.HeightMap, material.IsHeightMapFound) is { } height ? CopyRedToAlpha(height) : null,
@@ -75,7 +80,7 @@ internal sealed class TombEngineMaterialMaps
 
             if (!isFound)
             {
-                reporter.ReportWarn($"{name} not found: {mapPath}");
+                warnings.Add($"{name} not found: {mapPath}");
                 return null;
             }
 
@@ -85,7 +90,7 @@ internal sealed class TombEngineMaterialMaps
 
                 if (image.Size != texture.Image.Size)
                 {
-                    reporter.ReportWarn($"Texture file '{texture}' has a {name.ToLower()} with a different size and was ignored.");
+                    warnings.Add($"Texture file '{texture}' has a {name.ToLower()} with a different size and was ignored.");
                     return null;
                 }
 
@@ -94,7 +99,7 @@ internal sealed class TombEngineMaterialMaps
             }
             catch (Exception)
             {
-                reporter.ReportWarn($"Error while loading {name.ToLower()}: {mapPath}");
+                warnings.Add($"Error while loading {name.ToLower()}: {mapPath}");
                 return null;
             }
         }
