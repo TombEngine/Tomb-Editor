@@ -1,5 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.KeyBindings;
+using System;
+using System.Collections.Generic;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -27,6 +33,22 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<ExtensionStarter>();
         services.TryAddSingleton<ExtensionHost>();
         services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers what brings the commands of the extensions to the command host and to the key bindings.
+    /// </summary>
+    /// <param name="services">The service collection, with <see cref="AddExtensionHosting"/> and the command host.</param>
+    /// <param name="getProgramKeys">Gets what declares the keys of the commands of the program, which come before those of the extensions.</param>
+    /// <param name="canUseKey">Tells whether the program lets a command have a key, or <see langword="null"/> when a command can have every key.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddExtensionCommands(this IServiceCollection services, Func<IServiceProvider, IEnumerable<IKeyBindingContributor>> getProgramKeys, Func<KeyStroke, bool>? canUseKey = null)
+    {
+        services.AddCommandContributor<ExtensionCommandContributor>();
+        services.AddSingleton<IKeyBindingContributor>(provider => new ExtensionKeyContributor(
+            provider.GetRequiredService<ExtensionCommands>(), getProgramKeys(provider), canUseKey, provider.GetService<ILogger<ExtensionKeyContributor>>()));
 
         return services;
     }

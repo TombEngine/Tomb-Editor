@@ -38,6 +38,8 @@ internal static class TombLibProjectGraph
             ["TombLib.Scripting", "TombLib.Scripting.GameFlowScript", "TombLib.Scripting.IrisScript", "TombLib.Scripting.Lua", "TombLib.Scripting.TRX"]),
 
         new("TombLib.Workbench", ProjectLayer.Workbench, []),
+        new("TombLib.Extensions", ProjectLayer.Workbench, []),
+        new("TombLib.Extensions.Hosting", ProjectLayer.Workbench, ["TombLib.Extensions", "TombLib.Workbench"]),
 
         new("TombLib.Icons", ProjectLayer.Wpf, ["DarkUI.WPF"]),
         new("TombLib.Theming.Wpf", ProjectLayer.Wpf, ["DarkUI.WPF"]),
@@ -47,7 +49,7 @@ internal static class TombLibProjectGraph
                 "DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Rendering", "TombLib.Rendering.Graphics", "TombLib.Rendering.Graphics.DX11",
                 "TombLib.Rendering.Graphics.OpenGL", "TombLib.Rendering.Graphics.Vulkan", "TombLib.Theming.Wpf", "TombLib.Updates"
             ]),
-        new("TombLib.Workbench.Wpf.Hosting", ProjectLayer.Wpf, ["DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib.Workbench"]),
+        new("TombLib.Workbench.Wpf.Hosting", ProjectLayer.Wpf, ["DarkUI.WPF", "TombLib.Extensions.Hosting", "TombLib.Icons", "TombLib.WPF", "TombLib.Workbench"]),
         new("TombLib.Workbench.Wpf", ProjectLayer.Wpf,
             ["DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Workbench", "TombLib.Workbench.Wpf.Hosting"]),
     ];

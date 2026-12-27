@@ -2,13 +2,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.IO;
 using TombEditor.ExtensionHosting;
-using TombEditor.Features.Extensions;
 using TombEditor.Settings;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Tests.Features.Extensions;
 
@@ -70,17 +70,16 @@ public sealed class ExtensionsViewModelTests
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
-        private readonly ExtensionHost _host;
+        private readonly ServiceProvider _program;
 
         public Rig()
         {
-            _host = new ServiceCollection()
+            _program = new ServiceCollection()
                 .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en"))
                 .AddSingleton(Mock.Of<IExtensionMessages>())
                 .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(Settings))
                 .AddExtensionHosting()
-                .BuildServiceProvider()
-                .GetRequiredService<ExtensionHost>();
+                .BuildServiceProvider();
         }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("TombEditorExtensions").FullName;
@@ -98,13 +97,14 @@ public sealed class ExtensionsViewModelTests
 
         public ExtensionsViewModel CreatePage()
         {
-            _host.Find();
+            _program.GetRequiredService<ExtensionHost>().Find();
 
-            return new(_host, new LocalizationService(AppLocalization.CreateEnglish()));
+            return ActivatorUtilities.CreateInstance<ExtensionsViewModel>(_program, new LocalizationService(AppLocalization.CreateEnglish()));
         }
 
         public void Dispose()
         {
+            _program.Dispose();
             _settingsHost.Dispose();
             Directory.Delete(Folder, recursive: true);
         }

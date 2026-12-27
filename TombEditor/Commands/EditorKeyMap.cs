@@ -5,6 +5,8 @@ using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Linq;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Commands;
 
@@ -66,6 +68,14 @@ internal static class EditorKeyMap
 
         return true;
     }
+
+    /// <summary>
+    /// Tells whether a command can have a stroke: the plain arrows and page keys move the camera and are never the key of a command.
+    /// </summary>
+    /// <param name="stroke">The stroke.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool CanBeCommandKey(KeyStroke stroke)
+        => TryGetEditorKey(stroke, out Keys keys) && !KeyboardInput.DirectionalCameraKeys.Contains(keys);
 
     /// <summary>
     /// Makes the stroke of the kind <see cref="KeyStrokeKind.Character"/> for a legacy key with its modifiers.

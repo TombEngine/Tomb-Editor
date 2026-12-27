@@ -1,8 +1,6 @@
-#nullable enable
-
 using System.Windows.Controls;
 
-namespace TombEditor.Features.Extensions;
+namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
 /// The page "Extensions" of the options (<see cref="ExtensionsViewModel"/>).

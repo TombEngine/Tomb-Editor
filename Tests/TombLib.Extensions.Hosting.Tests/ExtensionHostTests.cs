@@ -34,6 +34,7 @@ public sealed class ExtensionHostTests
     [DataRow("public sealed class A : IExtension { public void Register(IExtensionRegistration registration) { } } public sealed class B : IExtension { public void Register(IExtensionRegistration registration) { } }", "has 2 public classes")]
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) { for (int i = 0; i < 2; i++) registration.Add(new ExtensionCommand(\"Run\", \"Run\", _ => Task.CompletedTask)); } }", "two commands with the name \"Run\"")]
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) { for (int i = 0; i < 2; i++) registration.Add(new TextOption(\"Name\", \"Name\")); } }", "two options with the name \"Name\"")]
+    [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) => registration.Add(new NumberOption(\"Name\", \"Name\", 5, 0, 1)); }", "cannot have its own default")]
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) => registration.Add(new ExtensionCommand(\"Run it\", \"Run\", _ => Task.CompletedTask)); }", "The name \"Run it\"")]
     [DataRow("public sealed class Entry : IExtension { public void Register(IExtensionRegistration registration) => registration.Add(new ExtensionCommand(\"Run\", \"\", _ => Task.CompletedTask)); }", "Title")]
     public async Task AnExtensionThatFails_IsTurnedOffWithTheReason_AndTheOthersStart(string source, string reason)

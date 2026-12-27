@@ -15,6 +15,7 @@ using TombEditor.Tests.Surfaces;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Extensions;
 using PrimaryModifierProfile = Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile;
 
 namespace TombEditor.Tests.Features.Extensions;
@@ -196,7 +197,7 @@ public sealed class ExtensionCommandTests
         ]);
 
         var editorKeys = new TombEditorKeyContributor(static () => KeyboardLayout.Qwerty);
-        WorkbenchKeyBinding[] bindings = [.. new ExtensionKeyContributor(commands, editorKeys).CreateKeyBindings(PrimaryModifierProfile.Windows)];
+        WorkbenchKeyBinding[] bindings = [.. new ExtensionKeyContributor(commands, [editorKeys], EditorKeyMap.CanBeCommandKey).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
         CollectionAssert.AreEqual(
             new[] { "extension.Test.A.Free", "extension.Test.A.OfTheEditor", "extension.Test.A.Camera", "extension.Test.A.Nonsense", "extension.Test.A.None", "extension.Test.B.Second" },

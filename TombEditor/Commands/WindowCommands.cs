@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Extensions;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF.Services.Abstract;
 
@@ -20,6 +21,7 @@ namespace TombEditor.Commands;
 /// <param name="keys">Brings the keys to life.</param>
 /// <param name="palette">Opens the command palette.</param>
 /// <param name="extensions">Fills the menu of the extensions.</param>
+/// <param name="surfaces">Gives the command that an item of that menu runs.</param>
 /// <param name="extensionStates">Has the toolbar follow the state of the commands of the extensions.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="commands">The commands of the host. The menu and the buttons run commands through it.</param>
@@ -30,6 +32,7 @@ internal sealed class WindowCommands(
     TombEditorKeys keys,
     CommandPaletteLauncher palette,
     ExtensionsMenu extensions,
+    EditorSurfaceBindings surfaces,
     ExtensionStateNotices extensionStates,
     ShortcutTexts shortcuts,
     HostCommands commands,
@@ -81,7 +84,7 @@ internal sealed class WindowCommands(
     /// <summary>Adds the commands of the extensions to their menu.</summary>
     /// <param name="menu">The menu, which is empty.</param>
     public void FillExtensionsMenu(MenuItem menu)
-        => extensions.Fill(menu);
+        => extensions.Fill(menu, id => surfaces.GetCommand(id, CommandSurface.Menu));
 
     /// <summary>Opens the command palette.</summary>
     public void ShowPalette()

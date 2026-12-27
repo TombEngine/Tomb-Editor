@@ -1,3 +1,4 @@
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
 

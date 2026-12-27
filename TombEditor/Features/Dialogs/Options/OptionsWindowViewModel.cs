@@ -11,13 +11,13 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using TombEditor.Events;
-using TombEditor.Features.Extensions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -517,7 +517,8 @@ namespace TombEditor.Features.Dialogs.Options
                     FileTypesRow("Opt_FileTypes"))));
 
             Tabs.Add(Tab(Loc("Tab_Extensions"),
-                [Group(string.Empty, ExtensionsRow("Opt_Extensions")), .. Extensions.Options.Groups]));
+                Group(string.Empty,
+                    ExtensionsRow("Opt_Extensions"))));
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -594,8 +595,9 @@ namespace TombEditor.Features.Dialogs.Options
         private OptionItem FileTypesRow(string labelKey)
             => new() { Kind = OptionKind.FileTypes, Label = Loc(labelKey) };
 
+        // The page of the extensions with their options. The page does not show the label, but the search reads it.
         private OptionItem ExtensionsRow(string labelKey)
-            => new() { Kind = OptionKind.Extensions, Label = Loc(labelKey) };
+            => new() { Kind = OptionKind.Extensions, Label = Extensions.GetSearchText(Loc(labelKey)) };
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, SettingDescriptor boolSetting, SettingDescriptor numberSetting)

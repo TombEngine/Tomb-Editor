@@ -1535,16 +1535,5 @@
         "Recent": "recently used",
         "Other": "other commands",
         "Unavailable": "Not available right now."
-    },
-    "Extensions": {
-        "Description": "Extensions add commands to Tomb Editor. Each one has a folder of its own in the extensions folder. An extension can do everything that you can do on this computer, so only turn on extensions from people you trust.",
-        "Empty": "There are no extensions in the extensions folder.",
-        "Version": "version {0}",
-        "VersionAndAuthor": "version {0} by {1}",
-        "OpenFolder": "Open extensions folder",
-        "OpenFolderFailed": "The extensions folder could not be opened: {0}",
-        "Refresh": "Refresh",
-        "NeedsRestart": "The change takes effect the next time Tomb Editor starts.",
-        "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}"
     }
 }

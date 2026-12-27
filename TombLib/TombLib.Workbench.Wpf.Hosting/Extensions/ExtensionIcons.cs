@@ -1,6 +1,4 @@
-#nullable enable
-
-using NLog;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,16 +7,15 @@ using System.Windows.Media.Imaging;
 using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 
-namespace TombEditor.Features.Extensions;
+namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
 /// Loads the icons of the commands of the extensions from their folders.
 /// </summary>
 /// <param name="commands">The commands of the extensions.</param>
-public sealed class ExtensionIcons(ExtensionCommands commands)
+/// <param name="logger">Takes the icons that could not be read.</param>
+public sealed class ExtensionIcons(ExtensionCommands commands, ILogger<ExtensionIcons>? logger = null)
 {
-    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
-
     private readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.Ordinal);
 
     /// <summary>Gets the icon of the buttons whose command has none.</summary>
@@ -37,7 +34,7 @@ public sealed class ExtensionIcons(ExtensionCommands commands)
         return icon;
     }
 
-    private static BitmapFrame? Load(string file)
+    private BitmapFrame? Load(string file)
     {
         try
         {
@@ -50,7 +47,7 @@ public sealed class ExtensionIcons(ExtensionCommands commands)
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            s_logger.Warn(exception, "The icon {0} of an extension could not be read.", file);
+            logger?.LogWarning(exception, "The icon {File} of an extension could not be read.", file);
 
             return null;
         }

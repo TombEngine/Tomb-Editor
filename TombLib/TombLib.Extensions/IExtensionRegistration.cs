@@ -18,6 +18,6 @@ public interface IExtensionRegistration
     /// Adds an option.
     /// </summary>
     /// <param name="option">The option.</param>
-    /// <exception cref="ArgumentException">The name is not valid, or the extension has an option of that name.</exception>
+    /// <exception cref="ArgumentException">The name is not valid, the extension has an option of that name, or the default is no value that the option can have.</exception>
     void Add(ExtensionOption option);
 }

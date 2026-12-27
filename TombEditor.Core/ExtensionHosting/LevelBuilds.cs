@@ -1,4 +1,5 @@
 using System;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombLib.Extensions.Hosting;
 

@@ -33,6 +33,10 @@ internal sealed class ExtensionRegistration : IExtensionRegistration
     public void Add(ExtensionOption option)
     {
         CheckName("option", option.Name, _options.Select(static other => other.Name));
+
+        if (!ExtensionOptionValues.HasValidDefault(option))
+            throw new ArgumentException($"The option \"{option.Name}\" cannot have its own default.");
+
         _options.Add(option);
     }
 

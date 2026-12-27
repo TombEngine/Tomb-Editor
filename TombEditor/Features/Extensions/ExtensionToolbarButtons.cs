@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Features.Extensions;
 

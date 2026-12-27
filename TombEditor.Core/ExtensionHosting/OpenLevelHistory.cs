@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
 using TombEditor.Undo;

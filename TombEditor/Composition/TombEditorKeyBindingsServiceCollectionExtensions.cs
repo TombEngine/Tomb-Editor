@@ -3,7 +3,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TombEditor.Commands;
-using TombEditor.Features.Extensions;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
@@ -16,7 +15,7 @@ namespace TombEditor.Composition;
 public static class TombEditorKeyBindingsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the key bindings of the commands (<see cref="TombEditorKeyContributor"/>) and of the commands of the extensions (<see cref="ExtensionKeyContributor"/>), loaded on demand, the shortcut texts (<see cref="ShortcutTexts"/>) and the keys of the split
+    /// Registers the key bindings of the commands (<see cref="TombEditorKeyContributor"/>), loaded on demand, the shortcut texts (<see cref="ShortcutTexts"/>) and the keys of the split
     /// highlight (<see cref="SplitHighlightKeys"/>).
     /// </summary>
     /// <param name="services">The service collection, with the command host slice and the host of the extensions.</param>
@@ -39,7 +38,6 @@ public static class TombEditorKeyBindingsServiceCollectionExtensions
         services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
         services.AddSingleton<TombEditorKeyContributor>();
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<TombEditorKeyContributor>());
-        services.AddKeyBindingContributor<ExtensionKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<SplitHighlightKeys>();
         services.AddSingleton<TombEditorKeys>();

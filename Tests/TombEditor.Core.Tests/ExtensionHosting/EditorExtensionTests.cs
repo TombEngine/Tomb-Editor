@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
-
 using TombEditor.Settings;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
@@ -55,6 +54,29 @@ public sealed class EditorExtensionTests
         Assert.AreEqual(0, host.Failures.Count, host.Failures.FirstOrDefault()?.Reason);
         level.FileName = "Another.prj2";
         Assert.AreEqual("Another.prj2", host.Running.Single().Commands.Single().Unavailable!());
+    }
+
+    [TestMethod]
+    public async Task AnExtensionForBothEditors_RunsItsPartForTombEditor()
+    {
+        using var folder = new ExtensionFolder();
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        string id = folder.AddForBothEditors("Both", SuiteUserData.TombEditor, ExtensionFolder.OneCommand);
+
+        using ServiceProvider program = new ServiceCollection()
+            .AddSingleton(new ExtensionEnvironment(SuiteUserData.TombEditor, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenLevel).Assembly })
+            .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(new RecordedNotifications()))
+            .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
+            .AddExtensionHosting()
+            .BuildServiceProvider();
+        ExtensionHost host = program.GetRequiredService<ExtensionHost>();
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, [id]);
+        host.Find();
+        await host.StartAsync();
+
+        Assert.AreEqual(0, host.Failures.Count, host.Failures.FirstOrDefault()?.Reason);
+        Assert.AreEqual("Run", host.Running.Single().Commands.Single().Name);
     }
 
     [TestMethod]

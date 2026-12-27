@@ -1,5 +1,3 @@
-#nullable enable
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -8,13 +6,12 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using TombEditor.Settings;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombEditor.Features.Extensions;
+namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
 /// The page "Extensions" of the options: the extensions in the folder of the extensions, and which of them are turned on.
@@ -34,20 +31,29 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionsViewModel"/> class.
     /// </summary>
-    /// <param name="host">The extensions of the editor.</param>
+    /// <param name="host">The extensions of the program.</param>
+    /// <param name="program">Names the program in the texts of the page.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
-    public ExtensionsViewModel(ExtensionHost host, ILocalizationService? text = null)
+    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, ILocalizationService? text = null)
     {
         _host = host;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
 
-        Options = new ExtensionOptionRows(host.Running);
+        Options = new ExtensionOptionsViewModel(host.Running);
+        Description = _text.Format("Description", program.Name);
+        RestartNotice = _text.Format("NeedsRestart", program.Name);
 
         Load();
     }
 
-    /// <summary>Gets the options of the extensions that run, which the window shows below the page.</summary>
-    public ExtensionOptionRows Options { get; }
+    /// <summary>Gets what extensions are and whom to trust.</summary>
+    public string Description { get; }
+
+    /// <summary>Gets what the page says while <see cref="NeedsRestart"/> is set.</summary>
+    public string RestartNotice { get; }
+
+    /// <summary>Gets the options of the extensions that run.</summary>
+    public ExtensionOptionsViewModel Options { get; }
 
     /// <summary>Gets the extensions by name.</summary>
     public ObservableCollection<ExtensionItemViewModel> Items { get; } = [];
@@ -58,12 +64,20 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Gets a value indicating whether there are no extensions.</summary>
     public bool IsEmpty => Items.Count == 0;
 
-    /// <summary>Gets a value indicating whether other extensions are turned on than those that run, so the editor has to start again.</summary>
+    /// <summary>Gets a value indicating whether other extensions are turned on than those that run, so the program has to start again.</summary>
     public bool NeedsRestart
         => Items.Any(item => !item.HasProblem && item.IsTurnedOn != _host.Running.Any(running => running.Manifest.Id == item.Id));
 
     /// <summary>
-    /// Gets the ids of the extensions that are turned on, as <see cref="ExtensionSettings.TurnedOn"/> stores them. An extension that is not in the folder now keeps its place.
+    /// Gets what a search in the options finds the page by: its label, the extensions and the titles of their options.
+    /// </summary>
+    /// <param name="label">The label of the page.</param>
+    /// <returns>The texts, one in each line.</returns>
+    public string GetSearchText(string label)
+        => string.Join('\n', Items.Select(static item => item.Name).Concat(Options.Groups.SelectMany(static group => group.Rows).Select(static row => row.Title)).Prepend(label));
+
+    /// <summary>
+    /// Gets the ids of the extensions that are turned on, as <see cref="IExtensionSettings.TurnedOn"/> stores them. An extension that is not in the folder now keeps its place.
     /// </summary>
     /// <param name="stored">The ids that are stored now.</param>
     /// <returns>The ids.</returns>

@@ -4,10 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.QuickPick.Commands;
 using System;
 using TombEditor.Features.CommandPalette;
-using TombEditor.Features.Extensions;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Composition;

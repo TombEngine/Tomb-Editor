@@ -1,5 +1,3 @@
-#nullable enable
-
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
@@ -7,34 +5,34 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using TombEditor.Commands;
+using System.Windows.Input;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 
-namespace TombEditor.Features.Extensions;
+namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
 /// Fills the menu Extensions of the main window: each command directly in it, or in the submenus that its extension names. The menu is hidden while no extension has a command.
 /// </summary>
 /// <param name="commands">The commands of the extensions.</param>
 /// <param name="host">The host that runs the commands and knows their state.</param>
-/// <param name="surfaces">Gives the command that a menu item runs.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="icons">The icons of the commands.</param>
-internal sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, EditorSurfaceBindings surfaces, ShortcutTexts shortcuts, ExtensionIcons icons)
+public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, ShortcutTexts shortcuts, ExtensionIcons icons)
 {
     /// <summary>
     /// Adds the commands to the menu.
     /// </summary>
     /// <param name="menu">The menu Extensions, which is empty.</param>
-    public void Fill(MenuItem menu)
+    /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    public void Fill(MenuItem menu, Func<string, ICommand> getCommand)
     {
         var items = new List<(MenuItem Item, ExtensionCommandEntry Entry)>();
 
         foreach (ExtensionCommandEntry entry in commands.All)
         {
-            MenuItem item = CreateItem(entry);
+            MenuItem item = CreateItem(entry, getCommand(entry.Id));
 
             FindSubmenu(menu, entry).Items.Add(item);
             items.Add((item, entry));
@@ -44,12 +42,12 @@ internal sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost hos
         menu.SubmenuOpened += (_, _) => items.ForEach(pair => ShowState(pair.Item, pair.Entry));
     }
 
-    private MenuItem CreateItem(ExtensionCommandEntry entry)
+    private MenuItem CreateItem(ExtensionCommandEntry entry, ICommand command)
     {
         var item = new MenuItem
         {
             Header = EscapeAccessKeys(entry.Command.Title),
-            Command = surfaces.GetCommand(entry.Id, CommandSurface.Menu),
+            Command = command,
             IsCheckable = entry.Command.IsChecked is not null
         };
 

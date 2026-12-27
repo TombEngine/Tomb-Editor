@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
@@ -9,7 +10,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF;
-using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Composition;
 
@@ -43,22 +44,21 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
         services.AddExtensionHosting();
 
-        services.TryAddSingleton<ExtensionIcons>();
-        services.TryAddTransient<ExtensionsViewModel>();
+        services.AddExtensionSurfaces();
 
         return services;
     }
 
     /// <summary>
-    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu and their toolbar buttons. Their keys belong to
-    /// the slice of the key bindings.
+    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu and their toolbar buttons. A command gets the
+    /// key that its extension would like only when the editor has not given it to a command of its own.
     /// </summary>
     /// <param name="services">The service collection, with the slices of the command host, the surfaces and the key bindings.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorExtensionCommands(this IServiceCollection services)
     {
-        services.AddCommandContributor<ExtensionCommandContributor>();
-        services.AddSingleton<ExtensionsMenu>();
+        services.AddExtensionCommands(static provider => [provider.GetRequiredService<TombEditorKeyContributor>()], EditorKeyMap.CanBeCommandKey);
+        services.AddExtensionsMenu();
         services.AddSingleton<ExtensionToolbarButtons>();
         services.AddSingleton<ExtensionStateNotices>();
 

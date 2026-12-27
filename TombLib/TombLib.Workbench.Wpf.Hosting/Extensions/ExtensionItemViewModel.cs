@@ -1,10 +1,8 @@
-#nullable enable
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombEditor.Features.Extensions;
+namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
 /// One extension of the page "Extensions".

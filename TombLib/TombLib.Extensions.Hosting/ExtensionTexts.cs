@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace TombLib.Extensions.Hosting;
@@ -30,9 +31,9 @@ internal sealed class ExtensionTexts(string folder, Func<string?> getLanguage) :
     {
         var texts = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (string tag in new[] { FallbackLanguage, language?.Split('-')[0], language })
+        foreach (string tag in new[] { FallbackLanguage, language?.Split('-')[0], language }.OfType<string>())
         {
-            string file = Path.Combine(folder, tag?.ToLowerInvariant() + ".json");
+            string file = Path.Combine(folder, tag.ToLowerInvariant() + ".json");
 
             if (!File.Exists(file))
                 continue;

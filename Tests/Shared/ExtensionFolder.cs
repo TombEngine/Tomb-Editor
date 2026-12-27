@@ -1,5 +1,13 @@
+#nullable enable
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombLib.Extensions;
 
 namespace TestSupport;
 
@@ -47,6 +55,33 @@ internal sealed class ExtensionFolder : IDisposable
         return folder;
     }
 
+    /// <summary>
+    /// Writes the folder of an extension for Tomb Editor and WadTool. Only the DLL for one of them can be loaded, so a test shows that the program leaves the other one alone.
+    /// </summary>
+    /// <returns>The id of the extension.</returns>
+    public string AddForBothEditors(string name, string program, string source)
+    {
+        string id = "test." + name;
+        string folder = AddDescription(name, $$"""
+            {
+                "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.",
+                "programs": { "TombEditor": "{{name}}.TombEditor.dll", "WadTool": "{{name}}.WadTool.dll" }
+            }
+            """);
+
+        foreach (string each in new[] { "TombEditor", "WadTool" })
+        {
+            string file = System.IO.Path.Combine(folder, $"{name}.{each}.dll");
+
+            if (each == program)
+                Compile(file, Usings + source);
+            else
+                File.WriteAllText(file, "This is no DLL.");
+        }
+
+        return id;
+    }
+
     /// <summary>Makes a description file.</summary>
     public static string Describe(string id, string name)
         => $$"""{ "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.", "programs": { "{{Program}}": "{{name}}.dll" } }""";
@@ -54,7 +89,10 @@ internal sealed class ExtensionFolder : IDisposable
     /// <summary>Compiles a DLL against the libraries of this test run.</summary>
     public static void Compile(string file, string source, params string[] references)
     {
+        // A test run that starts from another program has the library beside the tests and not in the list.
         IEnumerable<string> platform = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(System.IO.Path.PathSeparator)
+            .Append(typeof(IExtension).Assembly.Location)
+            .DistinctBy(System.IO.Path.GetFileName)
             .Where(assembly => !references.Any(own => System.IO.Path.GetFileName(own) == System.IO.Path.GetFileName(assembly)));
 
         var compilation = CSharpCompilation.Create(

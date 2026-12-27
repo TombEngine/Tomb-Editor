@@ -6,11 +6,11 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using TombEditor.Features.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Palette;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Features.CommandPalette;

@@ -3,7 +3,6 @@ using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using System.Windows;
 using TombEditor.Commands;
-using TombEditor.Features.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
@@ -30,7 +29,7 @@ internal sealed class TombEditorKeyRig : IDisposable
         WorkbenchKeyBinding[] declarations =
         [
             .. editorKeys.CreateKeyBindings(PrimaryModifierProfile.Windows),
-            .. new ExtensionKeyContributor(extensions ?? new([]), editorKeys).CreateKeyBindings(PrimaryModifierProfile.Windows)
+            .. new ExtensionKeyContributor(extensions ?? new([]), [editorKeys], EditorKeyMap.CanBeCommandKey).CreateKeyBindings(PrimaryModifierProfile.Windows)
         ];
 
         string file = Path.Combine(_folder, "TombEditorKeyBindings.json");

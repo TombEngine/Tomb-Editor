@@ -16,6 +16,7 @@ using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
@@ -70,6 +71,7 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolCommandBindings commands,
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
+        ExtensionsMenu extensions,
         IPreviewPanelFactory previewFactory)
     {
         _workspace = workspace;
@@ -89,6 +91,7 @@ public partial class MainWindow : Window, IWadToolWindow
         InitializeComponent();
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
+        extensions.Fill(extensionsMenu, id => commands[id]);
 
         // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;

@@ -37,6 +37,16 @@ public static class ExtensionOptionValues
     public static object GetDefault(ExtensionOption option)
         => Read(new Dictionary<string, string>(), string.Empty, option);
 
+    /// <summary>Tells whether an option can have the default that it names.</summary>
+    /// <param name="option">The option.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool HasValidDefault(ExtensionOption option) => option switch
+    {
+        NumberOption item => item.Default >= item.Minimum && item.Default <= item.Maximum,
+        ChoiceOption item => item.Choices.Any(choice => choice.Value == item.Default),
+        _ => true
+    };
+
     /// <summary>
     /// Puts the values of options into the stored texts. A default is not stored, so an extension can change it in a new version.
     /// </summary>
