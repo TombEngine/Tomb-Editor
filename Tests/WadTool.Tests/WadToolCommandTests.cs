@@ -113,7 +113,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
-            // (the steps, the barriers and the refusals, which the history tests read through the history).
+            // (the steps, the barriers and the refusals, which the history tests read through the history), and why an extension cannot change the wad.
             string[] textsOfOtherParts =
             [
                 "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationModelSelected", "NoDestinationSelection",
@@ -121,7 +121,8 @@ public class WadToolCommandTests
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
-                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures"
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
+                "ExtensionEditRunning", "ExtensionEditWindowOpen"
             ];
 
             foreach (string key in textsOfOtherParts)

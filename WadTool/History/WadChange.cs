@@ -49,8 +49,9 @@ public sealed class WadChange : IDisposable
     }
 
     /// <summary>Records the step when the wad differs from what it was at <see cref="WadHistory.Begin"/>.</summary>
+    /// <param name="announce">Tells the program of the change, before the step is recorded, or <see langword="null"/> when the caller has done it. It is called when there is a step.</param>
     /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when nothing changed.</returns>
-    public bool Commit()
+    public bool Commit(Action? announce = null)
     {
         if (_finished)
             return false;
@@ -64,6 +65,7 @@ public sealed class WadChange : IDisposable
             if (entry is null)
                 return false;
 
+            announce?.Invoke();
             _history.Record(entry);
 
             return true;
@@ -94,6 +96,24 @@ public sealed class WadChange : IDisposable
         catch (Exception exception)
         {
             s_logger.Error(exception, "The undo step of '{0}' could not be recorded after the command failed.", _description);
+        }
+    }
+
+    /// <summary>Puts back what the change did until now, and records no step. Nobody was told of the change, so nobody is told of this.</summary>
+    public void TakeBack()
+    {
+        if (_finished)
+            return;
+
+        _finished = true;
+
+        try
+        {
+            CreateEntry()?.PutBack(undo: true);
+        }
+        finally
+        {
+            _history.EndRecording();
         }
     }
 

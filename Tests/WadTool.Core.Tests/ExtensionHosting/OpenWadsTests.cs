@@ -44,8 +44,8 @@ public sealed class OpenWadsTests
         CollectionAssert.AreEqual(
             new[]
             {
-                new WadObject { Slot = new WadSlot(WadObjectKind.Moveable, 0), Name = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), MeshCount = 2, PolygonCount = 3, AnimationCount = 1 },
-                new WadObject { Slot = new WadSlot(WadObjectKind.Static, 5), Name = TrCatalog.GetStaticName(TRVersion.Game.TR4, 5), MeshCount = 1 },
+                new WadObject { Slot = new WadSlot(WadObjectKind.Moveable, 0), Name = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), MeshCount = 2, PolygonCount = 3, Lighting = WadLighting.Dynamic, AnimationCount = 1 },
+                new WadObject { Slot = new WadSlot(WadObjectKind.Static, 5), Name = TrCatalog.GetStaticName(TRVersion.Game.TR4, 5), MeshCount = 1, Lighting = WadLighting.Dynamic },
                 new WadObject { Slot = new WadSlot(WadObjectKind.SpriteSequence, 463), Name = TrCatalog.GetSpriteSequenceName(TRVersion.Game.TR4, 463), SpriteCount = 1 }
             },
             before.Objects.ToArray());

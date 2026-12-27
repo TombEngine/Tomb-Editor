@@ -17,6 +17,9 @@ public sealed record WadObject
     /// <summary>Gets the number of triangles and quads of all meshes.</summary>
     public int PolygonCount { get; init; }
 
+    /// <summary>Gets how the meshes are lit, or <see langword="null"/> when they differ or there are none.</summary>
+    public WadLighting? Lighting { get; init; }
+
     /// <summary>Gets the number of animations of a moveable.</summary>
     public int AnimationCount { get; init; }
 

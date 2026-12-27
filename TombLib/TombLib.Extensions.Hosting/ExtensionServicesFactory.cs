@@ -36,7 +36,7 @@ public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, I
         };
 
         foreach (ExtensionService service in programServices)
-            services.Add(service.Type, service.Instance);
+            services.Add(service.Type, service.GetFor(manifest.Name));
 
         return new Services(services);
     }

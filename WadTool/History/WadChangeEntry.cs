@@ -169,7 +169,9 @@ internal sealed class WadChangeEntry : IUndoEntry
         return UndoReadiness.Ready;
     }
 
-    private void Apply(bool undo)
+    /// <summary>Puts the state before or after the step into the wad and tells nobody.</summary>
+    /// <param name="undo"><see langword="true"/> for the state before the step.</param>
+    public void PutBack(bool undo)
     {
         foreach (var change in _objects)
             SetObject(change.Id, undo ? change.Before : change.After);
@@ -184,6 +186,11 @@ internal sealed class WadChangeEntry : IUndoEntry
         }
 
         TouchOwners(_wad, _meshes.Select(static pair => pair.Before.Mesh));
+    }
+
+    private void Apply(bool undo)
+    {
+        PutBack(undo);
         _history.AfterApply();
     }
 

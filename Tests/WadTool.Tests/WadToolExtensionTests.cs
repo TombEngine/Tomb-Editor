@@ -178,6 +178,37 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void ACommandThatChangesTheWad_IsOneStepWithItsTitle()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits, IOpenWads wads) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Clear", "Clear the wad", _ =>
+                        {
+                            foreach (WadObject wadObject in wads.Get(WadPlace.Destination).Objects)
+                                edits.Run("Delete one", edit => edit.Delete(wadObject.Slot));
+
+                            return Task.CompletedTask;
+                        }));
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code, typeof(IOpenWads).Assembly.Location));
+
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<MainWindow>().extensionsMenu.Items.Cast<MenuItem>().Single().Command.Execute(null);
+
+            Assert.AreEqual(0, host.Wads.Destination.Moveables.Count + host.Wads.Destination.Statics.Count + host.Wads.Destination.SpriteSequences.Count);
+            Assert.AreEqual("Clear the wad", string.Join(", ", host.History.UndoDescriptions));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void WithoutExtensionsTheMenuIsHidden()
         => StaUiThread.Run(static () =>
         {

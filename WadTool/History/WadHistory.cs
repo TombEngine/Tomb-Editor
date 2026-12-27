@@ -142,6 +142,31 @@ public sealed class WadHistory : IDisposable
         return Finish(change, operation);
     }
 
+    /// <summary>Runs a change that is made whole or not at all: when it throws, what it did is put back and no step is recorded.</summary>
+    /// <param name="description">The text of the step, when the change is not part of a run that names it.</param>
+    /// <param name="operation">The change. It tells nobody of what it does.</param>
+    /// <param name="announce">Tells the program of the change (<see cref="WadDocumentState.NotifyChanged"/>), when there is one.</param>
+    /// <param name="meshes">The meshes that the change can change in place.</param>
+    /// <param name="parts">What the change can touch of those meshes.</param>
+    /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when the wad is as it was before.</returns>
+    public bool RunWhole(string description, Action operation, Action announce, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.None)
+    {
+        using var change = new WadChange(this, _session.Wad, description, meshes, parts);
+
+        try
+        {
+            operation();
+        }
+        catch
+        {
+            change.TakeBack();
+
+            throw;
+        }
+
+        return change.Commit(announce);
+    }
+
     /// <summary>Records the step of an editor that changed the animated texture sets in place. The history is free for other changes while the editor runs.</summary>
     /// <param name="step">The key of the text of the step.</param>
     /// <param name="before">Copies of the sets that the wad had before the editor ran.</param>

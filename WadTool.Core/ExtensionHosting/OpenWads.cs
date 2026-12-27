@@ -103,27 +103,36 @@ public sealed class OpenWads : IOpenWads, IDisposable
             [
                 .. wad.Moveables.Values.Select(moveable => new WadObject
                 {
-                    Slot = new WadSlot(WadObjectKind.Moveable, moveable.Id.TypeId),
+                    Slot = WadSlots.GetSlot(moveable.Id),
                     Name = TrCatalog.GetMoveableName(wad.GameVersion, moveable.Id.TypeId),
                     MeshCount = moveable.Bones.Count,
                     PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0),
+                    Lighting = GetLighting(moveable.Bones.Select(static bone => bone.Mesh).OfType<WadMesh>()),
                     AnimationCount = moveable.Animations.Count
                 }),
                 .. wad.Statics.Values.Select(wadStatic => new WadObject
                 {
-                    Slot = new WadSlot(WadObjectKind.Static, wadStatic.Id.TypeId),
+                    Slot = WadSlots.GetSlot(wadStatic.Id),
                     Name = TrCatalog.GetStaticName(wad.GameVersion, wadStatic.Id.TypeId),
                     MeshCount = 1,
-                    PolygonCount = wadStatic.Mesh.Polys.Count
+                    PolygonCount = wadStatic.Mesh.Polys.Count,
+                    Lighting = GetLighting([wadStatic.Mesh])
                 }),
                 .. wad.SpriteSequences.Values.Select(sequence => new WadObject
                 {
-                    Slot = new WadSlot(WadObjectKind.SpriteSequence, sequence.Id.TypeId),
+                    Slot = WadSlots.GetSlot(sequence.Id),
                     Name = TrCatalog.GetSpriteSequenceName(wad.GameVersion, sequence.Id.TypeId),
                     SpriteCount = sequence.Sprites.Count
                 })
             ]
         };
+    }
+
+    private static WadLighting? GetLighting(IEnumerable<WadMesh> meshes)
+    {
+        WadMeshLightingType[] types = [.. meshes.Select(static mesh => mesh.LightingType).Distinct().Take(2)];
+
+        return types.Length != 1 ? null : types[0] is WadMeshLightingType.VertexColors ? WadLighting.Static : WadLighting.Dynamic;
     }
 
     private WadSession? GetSession(WadPlace place)
