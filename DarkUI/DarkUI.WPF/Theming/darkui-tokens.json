@@ -111,6 +111,8 @@
         "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/CommandProgressWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/CommandValuesWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs",
