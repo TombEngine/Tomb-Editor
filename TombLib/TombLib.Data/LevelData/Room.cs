@@ -997,15 +997,23 @@ namespace TombLib.LevelData
             return Plain.TryGet(new FaceId(x, z, face), out RoomFace found) ? found.Shape : FaceShape.Unknown;
         }
 
+        /// <summary>
+        /// Builds the faces after a change of the sectors or the portals. Faces without a texture get the default texture of the level (<see cref="DefaultTextures"/>), which changes the sectors.
+        /// </summary>
+        /// <param name="relight">Whether to light the faces now. Otherwise the light waits (<see cref="PendingRelight"/>).</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
         public void Rebuild(bool relight, bool highQualityLighting = false)
         {
             new RoomFaceBuilder(Plain).Build(this);
+            DefaultTextures.Fill(this);
             InvalidateLighting();
 
             if (relight)
                 RebuildLighting(highQualityLighting);
         }
 
+        /// <summary>Builds the faces and leaves the level as it is, so that faces without a texture stay so. <see cref="Rebuild"/> is the way after an edit.</summary>
+        /// <param name="useLegacyCode">Whether the walls get the faces that the first editors gave them, for the import of their projects.</param>
         public void BuildGeometry(bool useLegacyCode = false)
         {
             new RoomFaceBuilder(Plain).Build(this, useLegacyCode);

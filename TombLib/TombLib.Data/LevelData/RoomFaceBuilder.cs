@@ -11,7 +11,7 @@ using TombLib.Utils;
 namespace TombLib.LevelData
 {
     /// <summary>
-    /// Builds the faces of a room from its sectors: the floors, the ceilings and the walls, sector by sector. An untextured face gets the default texture of the level, which the sector then keeps.
+    /// Builds the faces of a room from its sectors: the floors, the ceilings and the walls, sector by sector. It only reads the level: an untextured face stays so until <see cref="DefaultTextures"/> gives it a texture.
     /// </summary>
     /// <param name="faces">The list that receives the faces.</param>
     internal sealed class RoomFaceBuilder(RoomFaces faces)
@@ -79,6 +79,27 @@ namespace TombLib.LevelData
             }
 
             faces.Complete(room.Properties.AmbientLight);
+        }
+
+        /// <summary>
+        /// Tells whether a sector has a floor or a ceiling to build. The portal at the sector can still leave none of its triangles.
+        /// </summary>
+        /// <param name="room">The room.</param>
+        /// <param name="x">The sector on X.</param>
+        /// <param name="z">The sector on Z.</param>
+        /// <param name="isFloor">Whether to ask for the floor instead of the ceiling.</param>
+        /// <returns><see langword="true"/> when it has.</returns>
+        public static bool HasSurface(Room room, int x, int z, bool isFloor)
+        {
+            if (IsCornerSector(x, z, room.NumXSectors - 1, room.NumZSectors - 1))
+                return false;
+
+            Sector sector = room.Sectors[x, z];
+            var position = new VectorInt2(x, z);
+
+            return isFloor
+                ? ShouldBuildHorizontalFace(sector.Type, sector.Floor.DiagonalSplit, room.GetFloorRoomConnectionInfo(position).VisualType)
+                : ShouldBuildHorizontalFace(sector.Type, sector.Ceiling.DiagonalSplit, room.GetCeilingRoomConnectionInfo(position).VisualType);
         }
 
         #region Build Helpers
@@ -392,10 +413,6 @@ namespace TombLib.LevelData
             // Adjust split direction based on triangular portal orientation
             bool diagonalSplitXEqualsY = AdjustSplitDirectionForPortal(h0, h1, h2, h3, surface.SplitDirectionIsXEqualsZ, portalMode);
 
-            // Apply default textures if needed
-            ApplyDefaultTextureIfNone(sector, face1, room.Level.Settings.DefaultTexture);
-            ApplyDefaultTextureIfNone(sector, face2, room.Level.Settings.DefaultTexture);
-
             TextureArea face1Texture = sector.GetFaceTexture(face1);
             TextureArea face2Texture = sector.GetFaceTexture(face2);
 
@@ -464,12 +481,6 @@ namespace TombLib.LevelData
 
                 _ => splitXEqualsY
             };
-        }
-
-        private static void ApplyDefaultTextureIfNone(Sector sector, SectorFace face, TextureArea defaultTexture)
-        {
-            if (defaultTexture != TextureArea.None && sector.GetFaceTexture(face) == TextureArea.None)
-                sector.SetFaceTexture(face, defaultTexture);
         }
 
         /// <summary>
@@ -695,19 +706,10 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Adds a single vertical wall face (triangle or quad) to the list.
-        /// Applies the default texture if the face has no texture assigned.
         /// </summary>
         private void AddFace(Room room, int x, int z, SectorFaceData face)
         {
-            Sector sector = room.Sectors[x, z];
-
-            bool shouldApplyDefaultTexture = sector.GetFaceTexture(face.Face) == TextureArea.None
-                && room.Level.Settings.DefaultTexture != TextureArea.None;
-
-            if (shouldApplyDefaultTexture)
-                sector.SetFaceTexture(face.Face, room.Level.Settings.DefaultTexture);
-
-            TextureArea texture = sector.GetFaceTexture(face.Face);
+            TextureArea texture = room.Sectors[x, z].GetFaceTexture(face.Face);
 
             if (face.IsQuad && face.P3 is { } p3 && face.UV3 is { } uv3)
                 AddQuad(x, z, face.Face, face.P0, face.P1, face.P2, p3, texture, face.UV0, face.UV1, face.UV2, uv3);
