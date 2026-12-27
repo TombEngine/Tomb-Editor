@@ -69,6 +69,29 @@ public class NodeListKeyTests
         });
 
     [TestMethod]
+    public void EscapeEndsTheTypingInANode_ThenClearsTheSelection_ThenCancelsTheWindow()
+        => WithNodes((nodes, view) =>
+        {
+            Panel panel = ParentPanelOf(ListOf(view, true));
+            var text = new TextBox { Width = 40.0 };
+
+            panel.Children.Add(text);
+            Settle();
+
+            Assert.IsTrue(text.Focus());
+            Assert.IsTrue(Press(Key.Escape));
+            Assert.IsFalse(text.IsKeyboardFocused);
+            Assert.IsTrue(view.IsKeyboardFocused);
+            Assert.AreEqual(1, nodes.Nodes.Count(static node => node.IsSelected), "The key only ended the typing.");
+
+            Assert.IsTrue(Press(Key.Escape));
+            Assert.AreEqual(0, nodes.Nodes.Count(static node => node.IsSelected));
+
+            Assert.IsFalse(Press(Key.Escape), "Nothing in the window needs the key any more, so it goes to the Cancel button.");
+            Assert.IsTrue(Descendants<Button>(Window.GetWindow(view)).Single(static button => button.IsCancel).IsVisible);
+        });
+
+    [TestMethod]
     public void AListOfTheLevelThatChangesWhileAFunctionListIsOpen_LeavesTheNodeWithItsNewFunction()
         => WithNodes((nodes, view) =>
         {
