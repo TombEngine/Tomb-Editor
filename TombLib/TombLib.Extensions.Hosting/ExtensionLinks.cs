@@ -12,12 +12,13 @@ namespace TombLib.Extensions.Hosting;
 public sealed class ExtensionLinks(IReadOnlyList<FoundExtension> extensions, Func<FoundExtension, ExtensionState> getState)
 {
     /// <summary>
-    /// Gets the extensions in the order in which they start.
+    /// Gets the extensions in the order in which they start, each with the givers that it gets.
     /// </summary>
-    /// <returns>All extensions in their own order, except that each giver comes before those that use it.</returns>
-    public IReadOnlyList<FoundExtension> GetGiversFirst()
+    /// <returns>All extensions in their own order, except that each giver comes before those that get it.</returns>
+    public IReadOnlyList<(FoundExtension Extension, IReadOnlyList<FoundExtension> Givers)> GetGiversFirst()
     {
-        var ordered = new List<FoundExtension>();
+        var plan = new ExtensionLinkPlan(extensions, getState);
+        var ordered = new List<(FoundExtension, IReadOnlyList<FoundExtension>)>();
         var visited = new HashSet<FoundExtension>();
 
         foreach (FoundExtension extension in extensions)
@@ -30,28 +31,22 @@ public sealed class ExtensionLinks(IReadOnlyList<FoundExtension> extensions, Fun
             if (!visited.Add(extension))
                 return;
 
-            foreach (FoundExtension giver in GetUses(extension).Select(use => Find(use.Id)).OfType<FoundExtension>())
+            IReadOnlyList<FoundExtension> givers = plan.GetGivers(extension);
+
+            foreach (FoundExtension giver in givers)
                 Add(giver);
 
-            ordered.Add(extension);
+            ordered.Add((extension, givers));
         }
     }
 
     /// <summary>
     /// Finds out what an extension cannot use.
     /// </summary>
-    /// <param name="user">The extension, which need not be turned on.</param>
+    /// <param name="user">The extension. When it is off, the answer is the one for when it is turned on.</param>
     /// <returns>The problems, those of optional givers included; none when all givers can be used.</returns>
     public IReadOnlyList<ExtensionLinkProblem> FindProblems(FoundExtension user)
-        => FindCircle(user) is { } circle ? [circle] : [.. GetUses(user).Select(FindProblem).OfType<ExtensionLinkProblem>()];
-
-    /// <summary>
-    /// Finds the extensions that an extension can use.
-    /// </summary>
-    /// <param name="user">The extension.</param>
-    /// <returns>The givers without a problem.</returns>
-    public IReadOnlyList<FoundExtension> FindGivers(FoundExtension user)
-        => [.. GetUses(user).Where(use => FindProblem(use) is null).Select(use => Find(use.Id)).OfType<FoundExtension>()];
+        => new ExtensionLinkPlan(extensions, extension => extension == user ? ExtensionState.TurnedOn : getState(extension)).GetProblems(user);
 
     /// <summary>
     /// Finds the extensions that are turned on and do not start without another one, also when an extension between the two needs it.
@@ -62,73 +57,7 @@ public sealed class ExtensionLinks(IReadOnlyList<FoundExtension> extensions, Fun
         => [.. extensions.Where(extension => extension != giver && getState(extension) is ExtensionState.TurnedOn && Needs(extension, giver, []))];
 
     private bool Needs(FoundExtension user, FoundExtension giver, HashSet<FoundExtension> visited)
-        => GetUses(user).Where(static use => !use.IsOptional).Select(use => Find(use.Id)).OfType<FoundExtension>()
+        => (user.Manifest?.Uses ?? []).Where(static use => !use.IsOptional)
+            .SelectMany(use => extensions.Where(extension => string.Equals(extension.Manifest?.Id, use.Id, StringComparison.OrdinalIgnoreCase)))
             .Any(other => other == giver || (visited.Add(other) && Needs(other, giver, visited)));
-
-    private ExtensionLinkProblem? FindProblem(ExtensionUse use)
-    {
-        if (Find(use.Id) is not { } giver)
-            return new(ExtensionLinkProblemKind.Missing, use, []);
-
-        ExtensionLinkProblemKind? kind = FindProblem(use, giver);
-
-        if (kind is null && FindProblems(giver).Any(static problem => problem.KeepsFromStarting))
-            kind = ExtensionLinkProblemKind.CannotStart;
-
-        return kind is { } found ? new(found, use, [giver]) : null;
-    }
-
-    // What is wrong with the giver itself, apart from those that it uses. What the user cannot solve by turning it on comes first.
-    private ExtensionLinkProblemKind? FindProblem(ExtensionUse use, FoundExtension giver)
-    {
-        if (giver.Problem is not null)
-            return ExtensionLinkProblemKind.CannotStart;
-
-        VersionFit fit = Version.TryParse(giver.Manifest?.Version, out Version? version) ? ExtensionCompatibility.Compare(use.Version, version) : VersionFit.TooOld;
-
-        return (fit, getState(giver)) switch
-        {
-            (VersionFit.TooOld, _) => ExtensionLinkProblemKind.TooOld,
-            (VersionFit.TooNew, _) => ExtensionLinkProblemKind.TooNew,
-            (_, ExtensionState.Failed) => ExtensionLinkProblemKind.Failed,
-            (_, ExtensionState.TurnedOff) => ExtensionLinkProblemKind.TurnedOff,
-            _ => null
-        };
-    }
-
-    private ExtensionLinkProblem? FindCircle(FoundExtension start)
-    {
-        var visited = new HashSet<FoundExtension>();
-
-        if (Follow(start) is not { } circle)
-            return null;
-
-        FoundExtension next = circle.ElementAtOrDefault(1) ?? start;
-
-        return new(ExtensionLinkProblemKind.Circle, GetUses(start).First(use => Find(use.Id) == next), circle);
-
-        // The extensions from the given one to the last before the start, or null when no way leads back. A giver that cannot be used anyway closes no circle.
-        IReadOnlyList<FoundExtension>? Follow(FoundExtension extension)
-        {
-            foreach (ExtensionUse use in GetUses(extension))
-            {
-                if (Find(use.Id) is not { } giver || FindProblem(use, giver) is not null)
-                    continue;
-
-                if (giver == start)
-                    return [extension];
-
-                if (visited.Add(giver) && Follow(giver) is { } rest)
-                    return [extension, .. rest];
-            }
-
-            return null;
-        }
-    }
-
-    private FoundExtension? Find(string id)
-        => extensions.FirstOrDefault(extension => string.Equals(extension.Manifest?.Id, id, StringComparison.OrdinalIgnoreCase));
-
-    private static IReadOnlyList<ExtensionUse> GetUses(FoundExtension extension)
-        => extension.Manifest?.Uses ?? [];
 }

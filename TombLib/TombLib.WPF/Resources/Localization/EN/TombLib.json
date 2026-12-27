@@ -339,6 +339,7 @@
         "GiverTooNew": "The installed version {0} is too new. Ask the author of this extension for a new version.",
         "GiverFailed": "{0} failed to start and was turned off.",
         "GiverCannotStart": "{0} cannot start itself.",
+        "GiverStartsLater": "{0} also works with this extension and has to start after it, so this extension runs without {0}.",
         "NeedEachOther": "These extensions need each other, so none of them can start: {0}",
         "NeededBy": "These extensions need {0} and do not start without it: {1}"
     },

@@ -10,8 +10,8 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="Extensions">The giver, or none when it is missing. In a circle, all extensions of it.</param>
 public sealed record ExtensionLinkProblem(ExtensionLinkProblemKind Kind, ExtensionUse Use, IReadOnlyList<FoundExtension> Extensions)
 {
-    /// <summary>Gets a value indicating whether the user does not start. No extension of a circle starts, because none of them can be the first.</summary>
-    public bool KeepsFromStarting => Kind is ExtensionLinkProblemKind.Circle || !Use.IsOptional;
+    /// <summary>Gets a value indicating whether the user does not start.</summary>
+    public bool KeepsFromStarting => !Use.IsOptional;
 }
 
 /// <summary>
@@ -37,6 +37,9 @@ public enum ExtensionLinkProblemKind
     /// <summary>The giver failed while it started.</summary>
     Failed,
 
-    /// <summary>The extensions use each other, so none of them can start before the others.</summary>
-    Circle
+    /// <summary>The extensions need each other, so none of them can start before the others.</summary>
+    Circle,
+
+    /// <summary>The giver works with the user too, itself or through others, and starts after it. Only an optional giver can be left out for this.</summary>
+    StartsLater
 }

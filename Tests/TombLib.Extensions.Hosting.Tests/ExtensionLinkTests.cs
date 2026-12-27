@@ -136,7 +136,7 @@ public sealed class ExtensionLinkTests
     }
 
     [TestMethod]
-    public async Task ACircleIsRefusedWithItsExtensions_AndTheOthersStart()
+    public async Task ACircleOfExtensionsThatNeedEachOther_IsRefused_AndTheOthersStart()
     {
         using var rig = new Rig();
 
@@ -144,7 +144,7 @@ public sealed class ExtensionLinkTests
             rig.Program.Extensions.Add(name, ExtensionFolder.OneCommand);
 
         rig.Use("A", "test.B", "1.0");
-        rig.Use("B", "test.C", "1.0", isOptional: true);
+        rig.Use("B", "test.C", "1.0");
         rig.Use("C", "test.A", "1.0");
         rig.Use("D", "test.A", "1.0");
         await rig.Program.StartAsync("test.A", "test.B", "test.C", "test.D", "test.Other");
@@ -156,11 +156,38 @@ public sealed class ExtensionLinkTests
         Assert.AreEqual((ExtensionLinkProblemKind.Circle, true), (circle.Kind, circle.KeepsFromStarting));
         Assert.AreEqual("B, C, A", string.Join(", ", circle.Extensions.Select(static extension => extension.Name)));
         Assert.AreEqual(ExtensionLinkProblemKind.CannotStart, rig.Program.Host.Links.FindProblems(rig.Find("D")).Single().Kind, "It is outside of the circle.");
+    }
 
-        // Without C, B can do its work alone, so A and D start too.
-        await rig.Program.Settings.SetTurnedOnAsync(["test.A", "test.B", "test.D"]);
+    [TestMethod]
+    [DataRow("1.2", false, "Export, OBJ of 3")]
+    [DataRow("1.2", true, "alone, Export", DisplayName = "Both links are optional, and the one of the first id counts")]
+    [DataRow("2.0", false, "Export, OBJ of 3")]
+    [DataRow("2.0", true, "Export, OBJ of 3")]
+    public async Task AGiverThatCanAlsoWorkWithItsUser_RunsWithIt(string version, bool isOptional, string titles)
+    {
+        using var rig = new Rig();
+        rig.AddExporter();
+        rig.AddUser("Format", User, isOptional);
+        rig.Use("Exporter", "test.Format", version, isOptional: true);
+        await rig.Program.StartAsync("test.Exporter", "test.Format");
 
-        Assert.AreEqual(0, rig.Program.Host.Links.FindProblems(rig.Find("D")).Count);
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Program.Host.Failures.Select(static failure => failure.Reason)));
+        Assert.AreEqual(titles, string.Join(", ", rig.Program.Titles));
+    }
+
+    [TestMethod]
+    public async Task AGiverThatIsTurnedOff_DoesNotDecideTheOrder()
+    {
+        using var rig = new Rig();
+        rig.AddExporter();
+        rig.Program.Extensions.Add("Middle", ExtensionFolder.OneCommand);
+        rig.AddUser("Needy", User);
+        rig.Use("Exporter", "test.Middle", "1.0", isOptional: true);
+        rig.Use("Middle", "test.Needy", "1.0");
+        await rig.Program.StartAsync("test.Exporter", "test.Needy");
+
+        Assert.AreEqual(string.Empty, string.Join(", ", rig.Program.Host.Failures.Select(static failure => failure.Reason)));
+        CollectionAssert.AreEqual(new[] { "Export", "OBJ of 3" }, rig.Program.Titles);
     }
 
     [TestMethod]

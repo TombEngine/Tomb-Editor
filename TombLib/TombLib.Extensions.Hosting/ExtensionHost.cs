@@ -63,7 +63,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     {
         ExtensionLinks links = Links;
 
-        foreach (FoundExtension extension in links.GetGiversFirst().Where(IsTurnedOn))
+        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension)))
         {
             if (extension.Problem is not null)
             {
@@ -77,7 +77,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
                 continue;
             }
 
-            Start(extension, links.FindGivers(extension));
+            Start(extension, givers);
         }
 
         if (_failures.Count == 0)

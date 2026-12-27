@@ -109,6 +109,21 @@ public sealed class ExtensionsViewModelTests
     }
 
     [TestMethod]
+    public void ExtensionsThatCanAlsoWorkWithEachOther_BothStart_AndTheOneThatGetsNothingSaysSoWithoutAWarning()
+    {
+        using var rig = new Rig();
+        rig.Add("Exporter", "\"uses\": [{ \"id\": \"Test.Formats\", \"version\": \"1.0\", \"optional\": true }]");
+        rig.Add("Formats", "\"uses\": [{ \"id\": \"Test.Exporter\", \"version\": \"1.0\", \"optional\": true }]");
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.Exporter", "Test.Formats"]).Result;
+
+        ExtensionsViewModel page = rig.CreatePage();
+
+        Assert.AreEqual(string.Empty, page.Items[0].LinksNote);
+        Assert.AreEqual("This extension can also work with Exporter 1.0. Exporter also works with this extension and has to start after it, so this extension runs without Exporter.", page.Items[1].LinksNote);
+        Assert.IsTrue(page.Items.All(static item => item.WillStart && !item.IsOpen));
+    }
+
+    [TestMethod]
     [DataRow("\"Test.Absent\", \"version\": \"2.0\"", "This extension needs Test.Absent 2.0. Test.Absent is not installed for Tomb Editor.")]
     [DataRow("\"Test.Exporter\", \"version\": \"1.3\"", "This extension needs Exporter 1.3. The installed version 1.2 is too old.")]
     [DataRow("\"Test.Exporter\", \"version\": \"0.9\"", "This extension needs Exporter 0.9. The installed version 1.2 is too new. Ask the author of this extension for a new version.")]
