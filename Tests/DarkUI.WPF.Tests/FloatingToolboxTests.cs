@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -178,6 +179,36 @@ public class FloatingToolboxTests
 
         return null;
     }
+
+    [TestMethod]
+    public void AChangeOfTheScale_OpensTheToolboxAgain()
+        => Run((owner, toolbox) =>
+        {
+            int openings = 0;
+
+            toolbox.IsShown = true;
+            ElementKit.Settle();
+            toolbox.Opened += (_, _) => openings++;
+            RaiseDpiChanged(owner);
+            ElementKit.Settle();
+
+            Assert.AreEqual(1, openings, "A popup takes the scale of the screen when it opens.");
+            AssertOverItsWindow(owner, toolbox);
+
+            toolbox.IsShown = false;
+            RaiseDpiChanged(owner);
+            ElementKit.Settle();
+
+            Assert.IsFalse(toolbox.IsOpen);
+        });
+
+    private static void RaiseDpiChanged(Window window)
+        => window.RaiseEvent((DpiChangedEventArgs)Activator.CreateInstance(
+            typeof(DpiChangedEventArgs),
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            null,
+            [new DpiScale(1.0, 1.0), new DpiScale(1.5, 1.5), Window.DpiChangedEvent, window],
+            null)!);
 
     private static void Run(Action<Window, FloatingToolbox> test) => DarkUiTestHost.Run(() =>
     {
