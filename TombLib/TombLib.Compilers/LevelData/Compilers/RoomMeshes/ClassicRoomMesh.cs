@@ -207,6 +207,7 @@ internal sealed class ClassicRoomMesh
 
         // The importer writes a vertex for each corner, in the order of the faces of all submeshes.
         int corner = 0;
+        int pageSize = _settings.Engine.LimitOf(Limit.TexPageSize);
 
         foreach (Submesh submesh in mesh.Submeshes.Values)
         {
@@ -218,7 +219,7 @@ internal sealed class ClassicRoomMesh
                 if (vertices.Distinct().Count() < 3)
                     continue;
 
-                AddFace(vertices, ImportedGeometryTexture.Of(geometry, mesh, submesh, i, _settings.Engine.LimitOf(Limit.TexPageSize)));
+                AddFace(vertices, ImportedGeometryTexture.Of(geometry, mesh, submesh, i, pageSize));
             }
         }
     }
