@@ -228,6 +228,11 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tools/LevelTimes/LevelTimes.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tools/ViewRender/StudioViews/StudioViews.csproj">
       <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
