@@ -14,6 +14,7 @@ using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
 using WadTool.Extensions;
+using WadTool.History;
 using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests.ExtensionHosting;
@@ -103,6 +104,44 @@ public sealed class CommandUndoTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AfterAnUndo_TheNextEditStartsAnotherStep()
+        => Run(static work =>
+        {
+            work.Move(5, 40);
+            work.Host.RemoveObjects(new WadStaticId(6));
+            work.Undo();
+            work.Move(40, 41);
+            Assert.AreEqual(2, work.Host.History.UndoDescriptions.Count);
+
+            work.Undo();
+            Assert.IsTrue(work.Has(40));
+        });
+
+    // The wad still uses the textures of the removed objects, so they are no part of the sizes.
+    [TestMethod]
+    [Timeout(60000)]
+    public void AStepThatGrows_CountsForTheLimitOfTheHistory()
+    {
+        Wad2 wad = WadFixture.Create();
+        long removed = WadObjectSize.Estimate(wad.Statics[new WadStaticId(5)]) + WadObjectSize.Estimate(wad.Statics[new WadStaticId(6)]) + WadObjectSize.Estimate(wad.Moveables[new WadMoveableId(37)]);
+
+        Run(
+            static work =>
+            {
+                work.Edit(static edit => edit.Delete(new WadSlot(WadObjectKind.Static, 6)));
+                work.Edit(static edit => edit.Delete(new WadSlot(WadObjectKind.Moveable, 37)));
+                Assert.AreEqual("Sort the slots", work.Steps());
+
+                work.Host.RemoveObjects(new WadStaticId(5));
+                Assert.AreEqual(1, work.Host.History.UndoDescriptions.Count, "The step of the command was dropped.");
+                work.Undo();
+                Assert.IsTrue(work.Has(5));
+            },
+            new WadHistoryOptions(MaxEstimatedBytes: removed - 1));
+    }
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ACommandThatChangesNothing_LeavesNoStep()
         => Run(static work =>
         {
@@ -110,13 +149,13 @@ public sealed class CommandUndoTests
             Assert.AreEqual(string.Empty, work.Steps());
         });
 
-    private static void Run(Action<Work> body)
+    private static void Run(Action<Work> body, WadHistoryOptions? history = null)
         => StaUiThread.Run(() =>
         {
             var command = new LongCommand("Sort the slots...", static () => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background));
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), AppContext.BaseDirectory, [command.Command], []);
 
-            using var host = new WadToolTestHost(configure: services => services.AddSingleton(new ExtensionCommands([extension])));
+            using var host = new WadToolTestHost(history: history, configure: services => services.AddSingleton(new ExtensionCommands([extension])));
 
             host.Wads.Destination = WadFixture.Create();
             host.Wads.MarkSaved();

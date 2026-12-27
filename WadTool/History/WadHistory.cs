@@ -46,7 +46,6 @@ public sealed class WadHistory : IDisposable
     private readonly IMessenger _messenger;
     private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
-    private WadChangeEntry? _newest;
     private int _recording;
     private int _suppressed;
     private int _unsavedMarks;
@@ -236,17 +235,10 @@ public sealed class WadHistory : IDisposable
     internal void EndRecording()
         => _recording--;
 
-    // The history refuses the join when the step is not its newest one, when the wad was saved with it, or when something waits to be redone.
+    // The history lets the newest step take the entry over (WadChangeEntry.TryMerge), but not across an undo, a redo, a barrier or a save.
     internal void Record(WadChangeEntry entry, object? owner = null)
     {
-        if (owner is not null && _newest is { } newest && newest.Owner == owner && History.TryAmendNewest(newest))
-        {
-            newest.Extend(entry);
-            return;
-        }
-
         entry.Owner = owner;
-        _newest = owner is null ? null : entry;
         History.Record(entry);
     }
 

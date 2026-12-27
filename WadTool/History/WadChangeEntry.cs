@@ -121,13 +121,19 @@ internal sealed class WadChangeEntry : IUndoEntry
     /// <inheritdoc />
     public long EstimatedBytes { get; private set; }
 
-    /// <summary>Gets or sets what the step is a part of, whose next change may still join it (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>. A step that was undone or redone has none.</summary>
+    /// <summary>Gets or sets what the step is a part of, whose next change may still join it (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>.</summary>
     public object? Owner { get; set; }
 
-    /// <summary>Takes over the change that was made after the one of the entry: the entry then goes from the state before the first to the state after the second.</summary>
-    /// <param name="next">The change, which began with the state that the entry left.</param>
-    public void Extend(WadChangeEntry next)
+    /// <summary>
+    /// Takes over the change that was made after the one of the entry, when both are a part of the same thing: the entry then goes from the state before the first to the state after the second.
+    /// </summary>
+    /// <param name="newer">The change, which began with the state that the entry left.</param>
+    /// <returns><see langword="true"/> when the entry stands for both.</returns>
+    public bool TryMerge(IUndoEntry newer)
     {
+        if (Owner is null || newer is not WadChangeEntry next || next.Owner != Owner)
+            return false;
+
         _objects =
         [
             .. _objects.Select(change => next._objects.FirstOrDefault(other => other.Id.Equals(change.Id)) is { } later ? change with { After = later.After } : change),
@@ -143,6 +149,8 @@ internal sealed class WadChangeEntry : IUndoEntry
             _animatedSets = _animatedSets is { } own ? own with { After = sets.After } : sets;
 
         EstimatedBytes = WadChangeSize.Estimate(_wad, _objects, _meshes, _animatedSets);
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -214,7 +222,6 @@ internal sealed class WadChangeEntry : IUndoEntry
 
     private void Apply(bool undo)
     {
-        Owner = null;
         PutBack(undo);
         _history.AfterApply();
     }
