@@ -1,0 +1,72 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib.Utils;
+
+namespace TombLib.LevelData.Lighting.Objects;
+
+/// <summary>
+/// The lights of a room on the objects of TR3, as TRX lights them with its default curve: the sun and the brightest bulb, while the other bulbs in reach only raise the ambient light. All of
+/// it is half of what the same light gives a room.
+/// </summary>
+internal sealed class Tr3ObjectLighting : ObjectLighting
+{
+    private const float ShareOfRoomLight = 0.5f;
+
+    /// <inheritdoc/>
+    public override GameLight[] Choose(IReadOnlyList<GameLight> lights, in ObjectPlace place)
+    {
+        var chosen = new List<GameLight>();
+        GameLight? sun = null;
+
+        foreach (GameLight light in lights)
+        {
+            // Of several suns the last one counts.
+            if (light.Type == LightType.Sun)
+                sun = light;
+            else if (StrengthOf(light, place.CenterOrTorso) > 0.0f)
+                chosen.Add(light);
+        }
+
+        if (sun is { } last)
+            chosen.Add(last);
+
+        return [.. chosen];
+    }
+
+    /// <inheritdoc/>
+    public override IMeshLight OfMesh(Vector3 ambientLight, IReadOnlyList<GameLight> chosen, in ObjectPlace place, Vector3 meshOrigin)
+    {
+        Vector3 point = place.CenterOrTorso;
+        float ambient = ambientLight.GetLuma();
+        var rays = new List<DirectedMeshLight.Ray>();
+        GameLight? brightest = null;
+        float strength = 0.0f;
+
+        foreach (GameLight light in chosen)
+        {
+            if (light.Type == LightType.Sun)
+            {
+                // The level file has no intensity for a sun.
+                rays.Add(new(-light.Direction, light.Color * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
+                continue;
+            }
+
+            float other = StrengthOf(light, point);
+            ambient += other;
+
+            if (other > strength)
+                (brightest, strength) = (light, other);
+        }
+
+        if (brightest is { } bulb)
+            rays.Add(new(GameLight.DirectionBetween(point, bulb.Position), bulb.Color * strength * ShareOfRoomLight, DirectedMeshLight.Facing.FrontOnly));
+
+        return new DirectedMeshLight(new Vector3(ambient * ShareOfRoomLight), rays);
+    }
+
+    // The game takes the distance and the range in different units, so a bulb reaches twice as far as in the rooms.
+    private static float StrengthOf(in GameLight light, Vector3 point)
+        => light.Intensity * light.FadeFromCenter(Vector3.Distance(light.Position, point) / 2.0f);
+}

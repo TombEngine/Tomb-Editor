@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Lighting;
+using TombLib.LevelData.Lighting.Objects;
 
 namespace TombLib.LevelData.Engines;
 
@@ -18,6 +19,9 @@ public sealed record LightRules
     /// Gets the types that the game gets for its moveables when <see cref="LightInstance.IsDynamicallyUsed"/> is on. The compiler drops the other types. No engine gets effect lights.
     /// </summary>
     public required IReadOnlyList<LightType> MoveableLights { get; init; }
+
+    /// <summary>Gets how the game lights its moveables, and some of its static meshes, with those lights.</summary>
+    public required ObjectLighting ObjectLighting { get; init; }
 
     /// <summary>Gets the types that can cast dynamic shadows.</summary>
     public required IReadOnlyList<LightType> DynamicShadowCasters { get; init; }

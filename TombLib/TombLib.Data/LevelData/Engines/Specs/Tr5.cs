@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -67,6 +68,7 @@ internal static class Tr5
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            ObjectLighting = new Tr5ObjectLighting(),
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,
