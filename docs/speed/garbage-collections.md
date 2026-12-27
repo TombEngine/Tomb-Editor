@@ -89,12 +89,11 @@ Take it only if the measurement shows a gain; the first choice is no call at all
 |---|---|---|---|
 | H1 | `TombEditor.Core/Rendering/ObjectRenderer.cs:34` `_atlas` -> `TextureAtlas._level` (`TextureAtlas.cs:53`). `InvalidateAll` (`:209`) does not clear it | until the next 3D frame; in the 2D map with the 3D view hidden until the user goes back to 3D | `_atlas = null` in `InvalidateAll` |
 | H2 | the open command run, and `TombEditorUndoContributor._listening` (old undo bridge -> manager -> session -> level) | until the command ended and the menus read the undo state again, or the next command | nothing for the timing; the bridge could drop its owner when the manager is disposed |
-| H3 | static `_strokeProcessedObjects`, `Features/Panel3D/ObjectBrush/Actions.cs:30`: filled by the select and deselect brush, cleared only when the **next** stroke begins | **without limit** | clear it in `EndBrushStroke`, whose own comment says that the fields must not keep the level alive |
 | H4 | `LevelRenderer._selectionMaskRoom` (`TombEditor.Core/Rendering/LevelRenderer.cs:82`, set at `:551`): after a selection with a shape or with halves | **without limit**, until the next such selection | set it and `_selectionMaskRegion` to null in `InvalidateAllRooms` (`:769`) |
 | H5 | 3D view: `_brushCursorRoom` (`Controls/Panel3D/Panel3DObjectBrush.cs:33`) | **without limit**, until that tool is used again | clear it on the level change |
 | H6 | 3D view: `_currentWpfContextMenu` (`Controls/Panel3D/Panel3D.cs:189`): the menu items hold the clicked object or room | **without limit**, until the next right click | null on the level change or when the menu closes |
 
-H3 to H6 each hold **one** old level, not a growing number. One room or placed object is enough to hold everything, because `Room.Level` points back to the level.
+H4 to H6 each hold **one** old level, not a growing number. One room or placed object is enough to hold everything, because `Room.Level` points back to the level.
 They matter more than the seven calls: **no** collection frees a level that they hold.
 
 **L1, not a level:** `TombLib.Compilers/LevelData/Compilers/TombEngine/TombEngine.cs:17` has a static `RecyclableMemoryStreamManager` without options. Its largest
@@ -111,7 +110,7 @@ and session classes directly, and the render classes only if a device without a 
 2. Steps: open A, edit with undo steps, compile (one classic engine, Tomb Engine if its native parts run here), save 10 times, open B, new level.
 3. Variants by turns: as now; without calls; the later collection (`Optimized`, and `Forced` not blocking).
 4. Print after each step: peak of the process, live bytes, heap size with free holes (`GC.GetGCMemoryInfo`), collections of each generation, longest pause, time of the call.
-5. `WeakReference` to level A: does it die, and after which step? Then set each of H1, H3 and H4 by hand and show that the level stays.
+5. `WeakReference` to level A: does it die, and after which step? Then set each of H1 and H4 by hand and show that the level stays.
 6. Save: time and bytes of `ToArray`, `CopyTo` and direct file writing; the files must be equal byte for byte.
 7. L1: size of the free pools of a manager without options after a 300 MB stream, before and after `GC.Collect`.
 8. Batch: 5 levels in a row, call at the old place, at the new place, and none; compare the peak.
@@ -119,7 +118,7 @@ and session classes directly, and the render classes only if a device without a 
 ## To try on Windows
 1. A large level, Ctrl+S several times: the pause with and without the call (PerfView or `dotnet-counters`).
 2. Open A, turn the 3D view, open B, wait a minute: Task Manager, and `dotnet-gcdump` to count `Level` objects (must be 1). Again in the 2D map.
-3. The same after a select brush stroke (H3), a round selection (H4), an object brush and a sector tool (H5), a right click in 3D (H6), and with each tool window open.
+3. The same after a round selection (H4), an object brush (H5), a right click in 3D (H6), and with each tool window open.
 4. Build a Tomb Engine level twice: memory after the dialog closed, and whether the window stops at the end of the build.
 5. The classic editor with the same steps, for comparison.
 
