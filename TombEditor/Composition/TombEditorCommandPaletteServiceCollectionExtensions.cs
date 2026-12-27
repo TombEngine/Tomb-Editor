@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.QuickPick.Commands;
 using System;
 using TombEditor.Features.CommandPalette;
+using TombEditor.Features.Extensions;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Commands;
@@ -39,7 +40,7 @@ public static class TombEditorCommandPaletteServiceCollectionExtensions
 
             host.GetShortcutText = id => shortcuts[id];
 
-            return new CommandPaletteLauncher(host);
+            return new CommandPaletteLauncher(host, provider.GetRequiredService<ExtensionIcons>());
         });
 
         return services;

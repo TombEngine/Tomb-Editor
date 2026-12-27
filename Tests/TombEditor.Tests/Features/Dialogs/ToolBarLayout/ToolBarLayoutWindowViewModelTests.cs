@@ -69,7 +69,7 @@ public class ToolBarLayoutWindowViewModelTests
 
             _ = rig.Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, s_buttons).Result;
 
-            var viewModel = rig.Workspace.MakeWindow<ToolBarLayoutWindowViewModel>(s_buttons.Where(static token => token != "|"));
+            var viewModel = rig.Workspace.MakeWindow<ToolBarLayoutWindowViewModel>(s_buttons.Where(static token => token != "|").Select(static token => new ToolBarLayoutEntry(token)));
             var view = new ToolBarLayoutWindow();
 
             using (new ShownView(view, viewModel, 560.0, 460.0))

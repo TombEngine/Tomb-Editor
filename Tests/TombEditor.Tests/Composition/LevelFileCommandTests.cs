@@ -12,6 +12,8 @@ using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using TombEditor.Extensions;
+using TombEditor.Rooms;
 
 namespace TombEditor.Tests.Composition;
 
@@ -73,6 +75,42 @@ public class LevelFileCommandTests
 
             Assert.IsFalse(workspace.Document.HasUnsavedChanges);
             CollectionAssert.AreEqual(new[] { cellar }, recent.Files, "A save to its own file adds nothing.");
+        });
+    }
+
+    [TestMethod]
+    public void ExtensionsSeeTheChangesAndTheSavesInTheirOrder()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            var history = workspace.Get<ILevelHistory>();
+            var names = workspace.Get<RoomNames>();
+
+            names.Rename(workspace.Room, "Entrance");
+            string rename = workspace.Undo.Bridge.NextUndoDescription!;
+
+            FilesOf(workspace, new RecordedRecentLevelFiles()).WriteTo(cellar);
+
+            Assert.AreEqual((0, false), (history.EntriesSinceSave.Count, history.HasUnsavedChanges));
+
+            workspace.Undo.Undo();
+            workspace.Undo.Redo();
+            names.Rename(workspace.Room, "Hall");
+
+            (LevelHistoryKind Kind, string Title)[] sinceSave = [(LevelHistoryKind.Undone, rename), (LevelHistoryKind.Redone, rename), (LevelHistoryKind.Changed, rename)];
+
+            CollectionAssert.AreEqual(sinceSave, history.EntriesSinceSave.Select(static entry => (entry.Kind, entry.Title)).ToArray());
+            CollectionAssert.AreEqual(
+                (object[])[(LevelHistoryKind.Changed, rename), (LevelHistoryKind.Saved, cellar), .. sinceSave],
+                history.Entries.Select(static entry => (entry.Kind, entry.Title)).ToArray());
+            Assert.IsTrue(history.HasUnsavedChanges);
+
+            workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+
+            Assert.AreEqual(0, history.Entries.Count, "Another level has a history of its own.");
         });
     }
 

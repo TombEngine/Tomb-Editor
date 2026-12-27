@@ -41,8 +41,13 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _host = host;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
 
+        Options = new ExtensionOptionRows(host.Running);
+
         Load();
     }
+
+    /// <summary>Gets the options of the extensions that run, which the window shows below the page.</summary>
+    public ExtensionOptionRows Options { get; }
 
     /// <summary>Gets the extensions by name.</summary>
     public ObservableCollection<ExtensionItemViewModel> Items { get; } = [];

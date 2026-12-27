@@ -21,7 +21,8 @@ namespace TombEditor.Features.Extensions;
 /// <param name="host">The host that runs the commands and knows their state.</param>
 /// <param name="surfaces">Gives the command that a menu item runs.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
-internal sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, EditorSurfaceBindings surfaces, ShortcutTexts shortcuts)
+/// <param name="icons">The icons of the commands.</param>
+internal sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, EditorSurfaceBindings surfaces, ShortcutTexts shortcuts, ExtensionIcons icons)
 {
     /// <summary>
     /// Adds the commands to the menu.
@@ -52,13 +53,16 @@ internal sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost hos
             IsCheckable = entry.Command.IsChecked is not null
         };
 
+        if (icons.Find(entry.Id) is { } icon)
+            item.Icon = new Image { Source = icon, Width = 16.0, Height = 16.0 };
+
         item.SetBinding(MenuItem.InputGestureTextProperty, new Binding($"[{entry.Id}]") { Source = shortcuts, Mode = BindingMode.OneWay });
         ToolTipService.SetShowOnDisabled(item, true);
 
         return item;
     }
 
-    // An extension does not say when the state of a command changes, so the state is read each time the menu opens.
+    // An extension does not have to say when the state of a command changes, so the state is read each time the menu opens.
     private void ShowState(MenuItem item, ExtensionCommandEntry entry)
     {
         host.RaiseCommandStateChanged(entry.Id);

@@ -1,7 +1,9 @@
+using Moq;
 using System.IO;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
+using TombEditor.Notifications;
 using TombEditor.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -64,18 +66,18 @@ public sealed class ExtensionsViewModelTests
         Assert.AreEqual("First", page.Items.Single().Name);
     }
 
-    private sealed class NoLevel : IOpenLevel
-    {
-        public string? FileName => null;
-    }
-
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
         private readonly ExtensionHost _host;
 
         public Rig()
-            => _host = new(Folder, new(new(new NoLevel())), Settings);
+        {
+            var environment = new ExtensionEnvironment(Folder, Path.Combine(Folder, "Data"), static () => "en");
+            var notifications = Mock.Of<INotificationService>();
+
+            _host = new(environment, new(new(Mock.Of<IOpenLevel>(), Mock.Of<ILevelHistory>(), new LevelBuilds(notifications), new CommandStateRequests(), notifications, Settings, environment)), Settings);
+        }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("TombEditorExtensions").FullName;
 

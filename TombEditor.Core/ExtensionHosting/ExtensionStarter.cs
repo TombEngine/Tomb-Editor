@@ -10,8 +10,8 @@ namespace TombEditor.ExtensionHosting;
 /// <summary>
 /// Loads the code of an extension, makes its entry and lets it register what it adds.
 /// </summary>
-/// <param name="services">The services that the constructor of an entry can ask for, and no others.</param>
-public sealed class ExtensionStarter(ExtensionServices services)
+/// <param name="services">Makes the services that the constructor of an entry can ask for.</param>
+public sealed class ExtensionStarter(ExtensionServicesFactory services)
 {
     /// <summary>
     /// Starts an extension.
@@ -28,10 +28,10 @@ public sealed class ExtensionStarter(ExtensionServices services)
         Assembly assembly = new ExtensionLoadContext(manifest.Id, file).LoadFromAssemblyPath(file);
         var registration = new ExtensionRegistration();
 
-        var entry = (IEditorExtension)ActivatorUtilities.CreateInstance(services, FindEntry(assembly, manifest));
+        var entry = (IEditorExtension)ActivatorUtilities.CreateInstance(services.Create(extension.Folder, manifest), FindEntry(assembly, manifest));
         entry.Register(registration);
 
-        return new(manifest, [.. registration.Commands]);
+        return new(manifest, extension.Folder, registration.Commands, registration.Options);
     }
 
     private static Type FindEntry(Assembly assembly, ExtensionManifest manifest)

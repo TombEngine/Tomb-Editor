@@ -17,17 +17,17 @@ namespace TombEditor.ExtensionHosting;
 /// An extension is off until the user turns it on (<see cref="ExtensionSettings.TurnedOn"/>), because it can do everything that the user can do on the computer. The choice counts from
 /// the next start on: the keys are fixed when the program starts, and the code of an extension cannot be taken out of a running program.
 /// </remarks>
-/// <param name="folder">The folder that has one folder for each extension.</param>
+/// <param name="environment">Where the extensions are.</param>
 /// <param name="starter">Starts an extension.</param>
 /// <param name="settings">Holds which extensions are turned on.</param>
 /// <param name="logger">Takes what fails.</param>
-public sealed class ExtensionHost(string folder, ExtensionStarter starter, ISettings settings, ILogger<ExtensionHost>? logger = null)
+public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionStarter starter, ISettings settings, ILogger<ExtensionHost>? logger = null)
 {
     private readonly List<RunningExtension> _running = [];
     private readonly List<ExtensionFailure> _failures = [];
 
     /// <summary>Gets the folder that has one folder for each extension. It need not exist.</summary>
-    public string Folder => folder;
+    public string Folder => environment.Folder;
 
     /// <summary>Gets the extensions that <see cref="Find"/> found, by name.</summary>
     public IReadOnlyList<FoundExtension> Found { get; private set; } = [];
@@ -45,7 +45,7 @@ public sealed class ExtensionHost(string folder, ExtensionStarter starter, ISett
     {
         try
         {
-            Found = ExtensionFinder.Find(folder);
+            Found = ExtensionFinder.Find(environment.Folder);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

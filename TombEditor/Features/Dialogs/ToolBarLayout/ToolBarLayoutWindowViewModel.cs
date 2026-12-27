@@ -20,7 +20,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
 
     private readonly ISettings _settings;
     private readonly ISettingsAnnouncer _announcer;
-    private readonly IReadOnlyList<string> _universe;
+    private readonly IReadOnlyList<ToolBarLayoutEntry> _universe;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
@@ -36,7 +36,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     public ObservableCollection<ToolBarLayoutEntry> Current { get; } = new();
 
     public ToolBarLayoutWindowViewModel(
-        IEnumerable<string> availableButtonNames,
+        IEnumerable<ToolBarLayoutEntry> availableButtons,
         ISettings settings,
         ISettingsAnnouncer announcer,
         ILocalizationService? localizationService = null)
@@ -46,7 +46,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         ILocalizationService localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
         SeparatorDisplay = localization["Separator"];
 
-        _universe = availableButtonNames.ToList();
+        _universe = availableButtons.ToList();
 
         LoadFrom(settings.Get(UiStateSettings.ToolbarButtons));
     }
@@ -62,18 +62,18 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         {
             if (entry == SeparatorMarker)
                 Current.Add(CreateSeparator());
-            else if (_universe.Contains(entry))
+            else if (_universe.FirstOrDefault(button => button.Name == entry) is { } button)
             {
-                Current.Add(new ToolBarLayoutEntry(entry));
+                Current.Add(button);
                 used.Add(entry);
             }
         }
 
         // Available always exposes the separator (can be added multiple times).
         Available.Add(CreateSeparator());
-        foreach (var name in _universe)
-            if (!used.Contains(name))
-                Available.Add(new ToolBarLayoutEntry(name));
+        foreach (var button in _universe)
+            if (!used.Contains(button.Name))
+                Available.Add(button);
     }
 
     private ToolBarLayoutEntry CreateSeparator() => new(SeparatorDisplay, isSeparator: true);

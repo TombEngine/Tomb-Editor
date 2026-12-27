@@ -5,9 +5,11 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using TombEditor.Documents;
+using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -25,6 +27,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="sessions">Gives the level that is open.</param>
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>
+/// <param name="log">Notes the saves of the open level.</param>
 /// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
 public sealed class LevelFileServices(
@@ -32,6 +35,7 @@ public sealed class LevelFileServices(
     ILevelSessionHost sessions,
     ISettings settings,
     ICurrent<ILevelDocument> document,
+    ICurrent<LevelHistoryLog> log,
     ICurrent<NewRooms> newRooms,
     IRecentLevelFiles recent)
 {
@@ -180,6 +184,7 @@ public sealed class LevelFileServices(
             document.Value.AnnounceFileName();
         }
 
+        log.Value.Add(LevelHistoryKind.Saved, path);
         document.Value.MarkSaved();
     }
 

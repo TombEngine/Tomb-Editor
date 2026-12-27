@@ -23,6 +23,12 @@ public sealed record ExtensionCommand(string Name, string Title, Func<Cancellati
     public IReadOnlyList<string> MenuPath { get; init; } = [];
 
     /// <summary>
+    /// Gets the icon of the command as the path of a PNG file inside the folder of the extension, such as <c>Icons/open.png</c>, or <see langword="null"/> for none. A toolbar button without one shows the common icon of extensions.
+    /// It is drawn 16 units large, so 32 or 48 pixels look sharp on every screen.
+    /// </summary>
+    public string? Icon { get; init; }
+
+    /// <summary>
     /// Gets the shortcut that the extension would like, such as <c>Ctrl+Alt+F</c>, or <see langword="null"/> for none. The command gets it only when neither the editor nor the user
     /// has given it to another command.
     /// </summary>

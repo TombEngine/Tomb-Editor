@@ -38,6 +38,7 @@ public sealed class ExtensionHostTests
     [DataRow("sealed class Entry : IEditorExtension { public void Register(IExtensionRegistration registration) { } }", "has 0 public classes")]
     [DataRow("public sealed class A : IEditorExtension { public void Register(IExtensionRegistration registration) { } } public sealed class B : IEditorExtension { public void Register(IExtensionRegistration registration) { } }", "has 2 public classes")]
     [DataRow("public sealed class Entry : IEditorExtension { public void Register(IExtensionRegistration registration) { for (int i = 0; i < 2; i++) registration.Add(new ExtensionCommand(\"Run\", \"Run\", _ => Task.CompletedTask)); } }", "two commands with the name \"Run\"")]
+    [DataRow("public sealed class Entry : IEditorExtension { public void Register(IExtensionRegistration registration) { for (int i = 0; i < 2; i++) registration.Add(new TextOption(\"Name\", \"Name\")); } }", "two options with the name \"Name\"")]
     [DataRow("public sealed class Entry : IEditorExtension { public void Register(IExtensionRegistration registration) => registration.Add(new ExtensionCommand(\"Run it\", \"Run\", _ => Task.CompletedTask)); }", "The name \"Run it\"")]
     [DataRow("public sealed class Entry : IEditorExtension { public void Register(IExtensionRegistration registration) => registration.Add(new ExtensionCommand(\"Run\", \"\", _ => Task.CompletedTask)); }", "Title")]
     public async Task AnExtensionThatFails_IsTurnedOffWithTheReason_AndTheOthersStart(string source, string reason)
@@ -126,14 +127,17 @@ public sealed class ExtensionHostTests
     }
 
     [TestMethod]
-    public async Task TheConstructorOfAnExtensionGetsTheOpenLevel()
+    public async Task TheConstructorOfAnExtensionGetsTheServicesOfTheEditor()
     {
         using var rig = new Rig();
         rig.Extensions.Add("User", """
-            public sealed class Entry(IOpenLevel level) : IEditorExtension
+            public sealed class Entry(IOpenLevel level, ILevelHistory history, ILevelBuilds builds, ICommandStates states, IExtensionMessages messages, IExtensionOptions options, IExtensionTexts texts, IExtensionFiles files) : IEditorExtension
             {
                 public void Register(IExtensionRegistration registration)
-                    => registration.Add(new ExtensionCommand("Run", "Run", _ => Task.CompletedTask) { Unavailable = () => level.FileName });
+                {
+                    registration.Add(new SwitchOption("Quiet", texts["quiet"]));
+                    registration.Add(new ExtensionCommand("Run", "Run", _ => Task.CompletedTask) { Unavailable = () => level.FileName });
+                }
             }
             """);
 
@@ -141,6 +145,7 @@ public sealed class ExtensionHostTests
         await rig.StartAsync();
         Func<string?> readFileName = rig.Host.Running.Single().Commands.Single().Unavailable!;
 
+        Assert.AreEqual("quiet", rig.Host.Running.Single().Options.Single().Title);
         Assert.IsNull(readFileName());
 
         rig.Level.FileName = "Another.prj2";
@@ -166,7 +171,12 @@ public sealed class ExtensionHostTests
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
 
         public Rig()
-            => Host = new(Extensions.Path, new(new(Level)), Settings);
+        {
+            var environment = new ExtensionEnvironment(Extensions.Path, Path.Combine(Extensions.Path, "Data"), static () => "en");
+            var notifications = new RecordedNotifications();
+
+            Host = new(environment, new(new(Level, new NoHistory(), new LevelBuilds(notifications), new CommandStateRequests(), notifications, Settings, environment)), Settings);
+        }
 
         public ExtensionFolder Extensions { get; } = new();
 

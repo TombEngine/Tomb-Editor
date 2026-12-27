@@ -8,6 +8,8 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.Extensions;
+using TombEditor.Undo;
 using TombLib.Utils;
 
 namespace TombEditor;
@@ -59,6 +61,8 @@ public sealed class LegacyUndoBridge
     private readonly List<LegacyStepEntry> _undoEntries = [];
     private readonly List<LegacyStepEntry> _redoEntries = [];
 
+    private readonly LevelHistoryLog _log;
+
     private LegacyRun? _run;
     private int _depth;
     private int _playing;
@@ -66,9 +70,10 @@ public sealed class LegacyUndoBridge
     private bool _endUndoListAfterPlay;
     private bool _changedWhileQuiet;
 
-    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth, LegacyUndoTexts texts)
+    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth, LegacyUndoTexts texts, LevelHistoryLog log)
     {
         _owner = owner;
+        _log = log;
         _depth = Math.Clamp(undoDepth, 1, MaxDepth);
         Texts = texts;
 
@@ -321,6 +326,7 @@ public sealed class LegacyUndoBridge
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
+        _log.Add(toRedoList ? LevelHistoryKind.Undone : LevelHistoryKind.Redone, entry.Description);
     }
 
     internal void ForgetEntry(LegacyStepEntry entry)
@@ -346,6 +352,7 @@ public sealed class LegacyUndoBridge
         {
             _undoEntries.Add(entry);
             History.Record(entry);
+            _log.Add(LevelHistoryKind.Changed, entry.Description);
         }
         catch
         {

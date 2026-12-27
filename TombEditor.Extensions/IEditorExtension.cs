@@ -4,7 +4,8 @@ namespace TombEditor.Extensions;
 /// The entry of an extension. An extension has exactly one public class that implements it.
 /// </summary>
 /// <remarks>
-/// The constructor of the class names the services of the editor that the extension uses, such as <see cref="IOpenLevel"/>, and the editor passes them in.
+/// The constructor of the class names the services of the editor that the extension uses, and the editor passes them in: <see cref="IOpenLevel"/>,
+/// <see cref="ILevelHistory"/>, <see cref="ILevelBuilds"/>, <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/> and <see cref="IExtensionFiles"/>.
 /// </remarks>
 public interface IEditorExtension
 {

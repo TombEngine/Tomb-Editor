@@ -6,6 +6,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
 using TombEditor.Settings;
+using TombLib.WPF;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombEditor.Composition;
@@ -24,17 +25,24 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorExtensions(this IServiceCollection services)
     {
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
-        services.TryAddSingleton<ExtensionServices>();
+        services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
+        services.TryAddSingleton<LevelBuilds>();
+        services.TryAddSingleton<ILevelBuilds>(static provider => provider.GetRequiredService<LevelBuilds>());
+        services.TryAddSingleton<CommandStateRequests>();
+        services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
+        services.TryAddSingleton(static _ => new ExtensionEnvironment(TombEditorUserData.ExtensionsFolder, TombEditorUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag));
+        services.TryAddSingleton<ExtensionServicesFactory>();
         services.TryAddSingleton<ExtensionStarter>();
-        services.TryAddSingleton(static provider => ActivatorUtilities.CreateInstance<ExtensionHost>(provider, TombEditorUserData.ExtensionsFolder));
+        services.TryAddSingleton<ExtensionHost>();
         services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
+        services.TryAddSingleton<ExtensionIcons>();
         services.TryAddTransient<ExtensionsViewModel>();
 
         return services;
     }
 
     /// <summary>
-    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu. Their keys belong to
+    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu and their toolbar buttons. Their keys belong to
     /// the slice of the key bindings.
     /// </summary>
     /// <param name="services">The service collection, with the slices of the command host, the surfaces and the key bindings.</param>
@@ -43,6 +51,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.AddCommandContributor<ExtensionCommandContributor>();
         services.AddSingleton<ExtensionsMenu>();
+        services.AddSingleton<ExtensionToolbarButtons>();
+        services.AddSingleton<ExtensionStateNotices>();
 
         return services;
     }

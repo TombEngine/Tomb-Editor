@@ -3,12 +3,15 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.QuickPick;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.CommandPalette;
+using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombEditor.Features.Extensions;
+using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Workbench.Keys;
@@ -108,8 +111,74 @@ public sealed class ExtensionCommandTests
             using SurfaceRig rig = Create(Extension("A", Command("One")));
             var rows = rig.Provider.GetRequiredService<CommandPaletteRows>();
 
-            Assert.IsNotNull(rows.Refine(new QuickPickItem("extension.Test.A.One", "One")));
+            Assert.AreEqual(CommandPaletteRows.NoIconKey, rows.Refine(new QuickPickItem("extension.Test.A.One", "One"))?.IconKey);
             Assert.IsNull(rows.Refine(new QuickPickItem("extension.Test.A.Other", "Other")));
+        });
+
+    [TestMethod]
+    public void TheToolbarShowsTheCommandsThatTheUserPutsThere()
+        => StaUiThread.Run(static () =>
+        {
+            string? reason = null;
+            bool isOn = false;
+
+            using SurfaceRig rig = Create(Extension("A",
+                Command("One") with { Unavailable = () => reason },
+                new ExtensionCommand("Two", "Two", _ =>
+                {
+                    isOn = !isOn;
+
+                    return Task.CompletedTask;
+                }) { IsChecked = () => isOn },
+                Command("Three") with { IsChecked = () => !isOn }));
+
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, ["Undo", "extension.Test.A.One", "extension.Test.A.Two", "extension.Test.A.Three", "extension.Test.Absent.One"]).Result;
+            rig.Toolbar.BuildToolbar();
+
+            ButtonBase[] buttons = [.. rig.Toolbar.ToolBarTray.ToolBars.Single().Items.OfType<ButtonBase>()];
+
+            Assert.AreEqual(4, buttons.Length, "The one of an extension that does not run is left out.");
+            Assert.IsTrue(buttons[1].Command.CanExecute(null));
+            Assert.IsInstanceOfType(buttons[2], typeof(ToggleButton));
+            Assert.IsFalse(((ToggleButton)buttons[2]).IsChecked);
+
+            Run(rig, "extension.Test.A.Two");
+            SurfaceRig.Pump();
+
+            Assert.IsTrue(((ToggleButton)buttons[2]).IsChecked);
+            Assert.IsFalse(((ToggleButton)buttons[3]).IsChecked, "The other commands of the extension are asked too.");
+
+            reason = "Not now.";
+            int asked = 0;
+            buttons[1].Command.CanExecuteChanged += (_, _) => asked++;
+            rig.Provider.GetRequiredService<ICommandStates>().Refresh();
+            SurfaceRig.Pump();
+
+            Assert.AreEqual(1, asked);
+            Assert.IsFalse(buttons[1].Command.CanExecute(null));
+        });
+
+    [TestMethod]
+    public void TheWindowOfTheToolbarOffersTheCommandsByTheirTitle()
+        => StaUiThread.Run(static () =>
+        {
+            using SurfaceRig rig = Create(Extension("A", new ExtensionCommand("One", "Do one", static _ => Task.CompletedTask)));
+
+            ToolBarLayoutEntry entry = rig.Provider.GetRequiredService<ExtensionToolbarButtons>().GetEntries().Single();
+
+            Assert.AreEqual(("extension.Test.A.One", "Do one"), (entry.Name, entry.Title));
+            Assert.IsNotNull(entry.Icon);
+        });
+
+    [TestMethod]
+    public void AnIconThatCannotBeRead_IsNone()
+        => StaUiThread.Run(static () =>
+        {
+            var icons = new ExtensionIcons(new ExtensionCommands([Extension("A", Command("One") with { Icon = "Absent.png" }, Command("Two") with { Icon = "TombEditor.dll" }, Command("Three"))]));
+
+            Assert.IsNull(icons.Find("extension.Test.A.One"));
+            Assert.IsNull(icons.Find("extension.Test.A.Two"));
+            Assert.IsNull(icons.Find("extension.Test.A.Three"));
         });
 
     [TestMethod]
@@ -157,7 +226,7 @@ public sealed class ExtensionCommandTests
         => SurfaceRig.Create(configure: services => services.AddSingleton(new ExtensionCommands(extensions)));
 
     private static RunningExtension Extension(string name, params ExtensionCommand[] commands)
-        => new(new("Test." + name, name, "1.0", "Someone", string.Empty, name + ".dll"), commands);
+        => new(new("Test." + name, name, "1.0", "Someone", string.Empty, name + ".dll"), AppContext.BaseDirectory, commands, []);
 
     private static ExtensionCommand Command(string name)
         => new(name, name, static _ => Task.CompletedTask);

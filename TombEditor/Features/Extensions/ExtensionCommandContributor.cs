@@ -5,6 +5,8 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombLib.Workbench.Commands;
@@ -27,11 +29,13 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands) : IC
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
-        => commands.All.Select(static entry => Create(entry.Id, entry.Command));
+        => commands.All.Select(entry => Create(entry, state));
 
-    private static CommandDescriptor Create(string id, ExtensionCommand command)
+    private CommandDescriptor Create(ExtensionCommandEntry entry, ICommandStateNotifier state)
     {
-        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(id, CommandKind.Interactive, (_, cancellationToken) => command.RunAsync(cancellationToken))
+        (string id, ExtensionCommand command) = (entry.Id, entry.Command);
+
+        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(id, CommandKind.Interactive, (_, cancellationToken) => RunAsync(entry, state, cancellationToken))
             .WithTitle(command.Title)
             .WithCategory(Category)
             .WithDescription(string.IsNullOrWhiteSpace(command.Description) ? command.Title : command.Description)
@@ -41,6 +45,20 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands) : IC
             descriptor = descriptor.WithAvailability(() => Ask(unavailable, static exception => exception.Message, id));
 
         return command.IsChecked is { } isChecked ? descriptor.WithChecked(() => Ask(isChecked, static _ => false, id)) : descriptor;
+    }
+
+    // A command can change the state of the other commands of its extension, for example when two of them are a choice.
+    private async Task RunAsync(ExtensionCommandEntry entry, ICommandStateNotifier state, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await entry.Command.RunAsync(cancellationToken);
+        }
+        finally
+        {
+            foreach (ExtensionCommandEntry other in commands.All.Where(other => other.Extension == entry.Extension))
+                state.RaiseCommandStateChanged(other.Id);
+        }
     }
 
     // The surfaces ask for the state while they draw, where an exception of an extension would reach the user again and again.

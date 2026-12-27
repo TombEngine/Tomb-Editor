@@ -60,8 +60,8 @@ public sealed class CommandPaletteRows
     public QuickPickItem? Refine(QuickPickItem item)
     {
         // A command of an extension declares its availability, which the palette shows by itself.
-        if (_extensionCommands.Contains(item.Key))
-            return item with { IconKey = NoIconKey };
+        if (_extensionCommands.Find(item.Key) is { } entry)
+            return item with { IconKey = entry.Command.Icon is null ? NoIconKey : entry.Id };
 
         if (!IsListed(item.Key))
             return null;

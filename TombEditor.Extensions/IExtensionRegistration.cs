@@ -13,4 +13,11 @@ public interface IExtensionRegistration
     /// <param name="command">The command.</param>
     /// <exception cref="ArgumentException">The name is not valid, the title is empty, or the extension has a command of that name.</exception>
     void Add(ExtensionCommand command);
+
+    /// <summary>
+    /// Adds an option.
+    /// </summary>
+    /// <param name="option">The option.</param>
+    /// <exception cref="ArgumentException">The name is not valid, or the extension has an option of that name.</exception>
+    void Add(ExtensionOption option);
 }

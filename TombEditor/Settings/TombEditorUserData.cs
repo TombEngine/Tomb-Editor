@@ -26,6 +26,10 @@ internal static class TombEditorUserData
     public static string ExtensionsFolder
         => Path.Combine(ToolFolder, "Extensions");
 
+    /// <summary>Gets the folder that has one folder for the files of each extension, which stay when the extension is replaced.</summary>
+    public static string ExtensionDataFolder
+        => Path.Combine(ToolFolder, "ExtensionData");
+
     /// <summary>Gets the full path of the file of the keyboard shortcuts of the user.</summary>
     public static string KeyBindingsFile
         => Path.Combine(ToolFolder, KeyBindingsFileName);

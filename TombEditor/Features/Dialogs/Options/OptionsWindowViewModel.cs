@@ -187,6 +187,9 @@ namespace TombEditor.Features.Dialogs.Options
         {
             var items = (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems));
 
+            if (items.Any(static item => item.Kind == OptionKind.Extensions) && read(ExtensionSettings.Options) is IReadOnlyDictionary<string, string> extensionOptions)
+                Extensions.Options.Show(extensionOptions);
+
             foreach (var item in items)
             {
                 if (item.Setting is not { } setting)
@@ -250,6 +253,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             IReadOnlyList<string> turnedOn = _settings.Get(ExtensionSettings.TurnedOn);
             values.Add(new SettingValue(ExtensionSettings.TurnedOn, Extensions.GetTurnedOn(turnedOn)));
+            values.Add(new SettingValue(ExtensionSettings.Options, Extensions.Options.Collect(_settings.Get(ExtensionSettings.Options))));
 
             return values;
         }
@@ -513,8 +517,7 @@ namespace TombEditor.Features.Dialogs.Options
                     FileTypesRow("Opt_FileTypes"))));
 
             Tabs.Add(Tab(Loc("Tab_Extensions"),
-                Group(string.Empty,
-                    ExtensionsRow("Opt_Extensions"))));
+                [Group(string.Empty, ExtensionsRow("Opt_Extensions")), .. Extensions.Options.Groups]));
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))

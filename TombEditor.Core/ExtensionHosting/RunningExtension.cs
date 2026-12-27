@@ -7,5 +7,7 @@ namespace TombEditor.ExtensionHosting;
 /// An extension that was started.
 /// </summary>
 /// <param name="Manifest">What its description file says.</param>
+/// <param name="Folder">The full path of its folder.</param>
 /// <param name="Commands">The commands that it added, in its order.</param>
-public sealed record RunningExtension(ExtensionManifest Manifest, IReadOnlyList<ExtensionCommand> Commands);
+/// <param name="Options">The options that it added, in its order.</param>
+public sealed record RunningExtension(ExtensionManifest Manifest, string Folder, IReadOnlyList<ExtensionCommand> Commands, IReadOnlyList<ExtensionOption> Options);

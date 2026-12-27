@@ -3,6 +3,8 @@
 using System;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.Operation;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
@@ -20,8 +22,9 @@ namespace TombEditor.LevelBuild;
 /// <param name="session">The session of the level.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="statistics">The numbers of the level, which take those of a build.</param>
+/// <param name="builds">Tells the extensions of a build.</param>
 /// <param name="notifications">Shows messages to the user.</param>
-internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager history, ILevelStatistics statistics, INotificationService notifications)
+internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager history, ILevelStatistics statistics, LevelBuilds builds, INotificationService notifications)
 {
     /// <summary>Builds the level to the file that its settings name. What the level lacks for it is filled in first, as an undo step.</summary>
     /// <param name="closeWhenDone">Whether the window closes when the build succeeded; the user closes it otherwise.</param>
@@ -50,6 +53,7 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
             CompilerStatistics numbers = LevelCompilation.Compile(level, path, progress, cancellation);
 
             LevelBuildServices.RaiseCompleted(statistics, numbers);
+            builds.AnnounceFinished(new BuiltLevel(path, level.Settings.FastMode));
 
             // Compacts the memory of the compiler.
             GC.Collect();

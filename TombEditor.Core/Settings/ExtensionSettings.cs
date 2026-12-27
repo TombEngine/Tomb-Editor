@@ -15,6 +15,15 @@ public static class ExtensionSettings
         "Extensions that are on", "The extensions that the user turned on, by their id.",
         NoNullEntry);
 
+    /// <summary>
+    /// Gets the values of the options of the extensions that differ from their defaults, by the id of the extension and the name of the option (<c>Someone.LevelFolder/selectFile</c>).
+    /// The ones of an extension that does not run are kept.
+    /// </summary>
+    public static SettingDescriptor<IReadOnlyDictionary<string, string>> Options { get; } = State<IReadOnlyDictionary<string, string>>(
+        "state.extensions.options", UiStateSettings.PageId + "/Extensions", new Dictionary<string, string>(),
+        "Options of extensions", "What the user chose in the options of the extensions.",
+        static value => NoNullEntry([.. value.Values]));
+
     /// <summary>Gets every setting of the extensions.</summary>
-    public static IReadOnlyList<SettingDescriptor> All { get; } = [TurnedOn];
+    public static IReadOnlyList<SettingDescriptor> All { get; } = [TurnedOn, Options];
 }

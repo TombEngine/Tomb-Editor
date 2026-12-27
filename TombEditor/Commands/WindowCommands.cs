@@ -20,6 +20,7 @@ namespace TombEditor.Commands;
 /// <param name="keys">Brings the keys to life.</param>
 /// <param name="palette">Opens the command palette.</param>
 /// <param name="extensions">Fills the menu of the extensions.</param>
+/// <param name="extensionStates">Has the toolbar follow the state of the commands of the extensions.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="commands">The commands of the host. The menu and the buttons run commands through it.</param>
 /// <param name="text">The texts of the program.</param>
@@ -29,6 +30,7 @@ internal sealed class WindowCommands(
     TombEditorKeys keys,
     CommandPaletteLauncher palette,
     ExtensionsMenu extensions,
+    ExtensionStateNotices extensionStates,
     ShortcutTexts shortcuts,
     HostCommands commands,
     ILocalizationService text)
@@ -41,6 +43,7 @@ internal sealed class WindowCommands(
     {
         _paletteBar = new CommandPaletteBar(shortcuts, commands[CommandPaletteCommand.Name], text);
         relay.Attach();
+        extensionStates.Attach();
 
         return _paletteBar.Box;
     }
@@ -87,6 +90,7 @@ internal sealed class WindowCommands(
     /// <summary>Ends what <see cref="Start"/>, <see cref="ShowState"/> and <see cref="AttachPalette"/> began, when the window closes.</summary>
     public void Stop()
     {
+        extensionStates.Detach();
         relay.Detach();
         states.PanelShown = null;
         palette.Detach();
