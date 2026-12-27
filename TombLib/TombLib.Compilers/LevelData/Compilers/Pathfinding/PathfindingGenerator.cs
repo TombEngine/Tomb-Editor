@@ -580,10 +580,13 @@ public sealed class PathfindingGenerator
             }
         }
 
+        var grid = new PathfindingBoxGrid(_boxes);
+
         for (int i = 0; i < _boxes.Count; i++)
         {
             PathfindingBox box = _boxes[i];
             int count = _overlaps.Count;
+            IReadOnlyList<int> near = grid.GetNear(box);
 
             box.OverlapIndex = PathfindingBox.NoOverlaps;
 
@@ -591,7 +594,7 @@ public sealed class PathfindingGenerator
             {
                 _flipped = false;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     if (i != j && _boxes[j].Unflipped && CheckOverlap(box, _boxes[j]) && !AddOverlap(i, j))
                         return;
@@ -602,7 +605,7 @@ public sealed class PathfindingGenerator
             {
                 _flipped = true;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     PathfindingBox other = _boxes[j];
 
