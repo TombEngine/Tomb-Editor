@@ -36,13 +36,38 @@ public class WindowPlacesTests
         },
         "Tool");
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AToolWindowThatIsOpenWhenTheMainWindowCloses_KeepsItsPlace(bool isOwnerGiven)
+        => Run((host, store) =>
+        {
+            var main = new Window { Title = "Main", Width = 600.0, Height = 400.0, ShowInTaskbar = false };
+
+            main.Show();
+            DialogOwner.Attach(main);
+            host.ShowTool(new InputBoxWindowViewModel("Title", "Label"), isOwnerGiven ? main : null, placement: new DialogPlacement(store, "Tool"));
+            Infrastructure.ShownView.Pump();
+
+            Window tool = Application.Current.Windows.OfType<Window>().Single(window => window != main && window.IsVisible);
+
+            tool.Left = 123.0;
+            tool.Top = 87.0;
+            Infrastructure.ShownView.Pump();
+            main.Close();
+            Infrastructure.ShownView.Pump();
+
+            Assert.AreEqual(new System.Drawing.Point(123, 87), store.Last?.Position);
+        },
+        "Tool");
+
     private static void CloseWindows()
     {
         foreach (Window window in Application.Current.Windows.OfType<Window>().Where(static window => window.IsVisible).ToArray())
             window.Close();
     }
 
-    private static void Run(Action<DialogHost, IWindowPlacementStore> show, string key)
+    private static void Run(Action<DialogHost, RecordingStore> show, string key)
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
@@ -68,10 +93,15 @@ public class WindowPlacesTests
     {
         public List<string> Written { get; } = [];
 
+        public StoredWindowPlacement? Last { get; private set; }
+
         public StoredWindowPlacement Read(string key)
             => new(null, null, null);
 
         public void Write(string key, StoredWindowPlacement placement)
-            => Written.Add(key);
+        {
+            Written.Add(key);
+            Last = placement;
+        }
     }
 }
