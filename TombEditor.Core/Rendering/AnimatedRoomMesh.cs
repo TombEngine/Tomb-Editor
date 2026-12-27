@@ -51,11 +51,10 @@ internal sealed class AnimatedRoomMesh : IDisposable
                 numbers.Add(pictures, number = checked((ushort)numbers.Count));
 
             ref int start = ref next[(int)pictures.Pass];
+            bool doubleSided = room.Drawn.TextureOf(face.Face).DoubleSided;
 
             for (int triangle = 0; triangle < face.Corners.Count; triangle += 3)
             {
-                bool doubleSided = room.RoomGeometry.TriangleTextureAreas[(face.FirstVertex + triangle) / 3].DoubleSided;
-
                 for (int i = 0; i < 3; i++)
                 {
                     _sources[start + i] = (number, face.Corners[triangle + i]);

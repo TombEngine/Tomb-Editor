@@ -996,8 +996,8 @@ public sealed class LevelRendererTests
         var (level, camera, projection) = CreateRedFloor();
         var room = level.Rooms[0];
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = new Vector3(0.58f, 0.0f, 1.5f);
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -1024,8 +1024,8 @@ public sealed class LevelRendererTests
         level.Settings.Room32BitLighting = true;
         Assert.AreEqual(0x940020u, Sample(TRVersion.Game.TRNG));
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = Vector3.UnitY;
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = Vector3.UnitY;
 
         renderer.InvalidateRoomLighting(room);
         Assert.AreEqual(0x00FF00u, Sample(TRVersion.Game.TRNG, white: true));
