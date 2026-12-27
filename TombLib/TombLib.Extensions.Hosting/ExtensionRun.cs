@@ -7,7 +7,8 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="title">The title of the command as the undo list shows it, or the name of the other work.</param>
 /// <param name="isReadOnly">Whether the run may read the open file and not change it.</param>
-public sealed class ExtensionRun(string title, bool isReadOnly) : IDisposable
+/// <param name="parent">The run that began this one, or <see langword="null"/>.</param>
+public sealed class ExtensionRun(string title, bool isReadOnly, ExtensionRun? parent = null) : IDisposable
 {
     private volatile bool _isEnded;
 
@@ -17,8 +18,8 @@ public sealed class ExtensionRun(string title, bool isReadOnly) : IDisposable
     /// <summary>Gets a value indicating whether the run may read the open file and not change it.</summary>
     public bool IsReadOnly => isReadOnly;
 
-    /// <summary>Gets a value indicating whether the run has ended. What the extension still does then belongs to no run.</summary>
-    internal bool IsEnded => _isEnded;
+    /// <summary>Gets the run itself while it goes on, and after that the nearest one around it that goes on, or <see langword="null"/>.</summary>
+    internal ExtensionRun? Open => _isEnded ? parent?.Open : this;
 
     /// <summary>Ends the run.</summary>
     public void Dispose()

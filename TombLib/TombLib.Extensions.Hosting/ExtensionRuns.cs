@@ -10,8 +10,11 @@ public sealed class ExtensionRuns
 {
     private readonly AsyncLocal<ExtensionRun?> _current = new();
 
-    /// <summary>Gets the run that the caller belongs to, or <see langword="null"/> when it belongs to none or the run has ended.</summary>
-    public ExtensionRun? Current => _current.Value is { IsEnded: false } run ? run : null;
+    /// <summary>
+    /// Gets the run that the caller belongs to, or <see langword="null"/> when it belongs to none. What a command leaves behind when it ends belongs to the work that ran the command, as long as that
+    /// goes on.
+    /// </summary>
+    public ExtensionRun? Current => _current.Value?.Open;
 
     /// <summary>
     /// Begins a run. The async method that calls this belongs to it from here on, with everything that it calls.
@@ -24,7 +27,7 @@ public sealed class ExtensionRuns
         // The dots of a title announce a window, which is nothing for a list of steps.
         string title = commandTitle.TrimEnd('.', '\u2026').Trim();
 
-        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }));
+        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }, Current));
     }
 
     /// <summary>
@@ -33,7 +36,7 @@ public sealed class ExtensionRuns
     /// <param name="title">What runs.</param>
     /// <returns>The run, which ends when it is disposed.</returns>
     public ExtensionRun BeginReadOnly(string title)
-        => Begin(new(title, isReadOnly: true));
+        => Begin(new(title, isReadOnly: true, Current));
 
     /// <summary>
     /// Calls something that belongs to no run, such as another extension that hears of a change.

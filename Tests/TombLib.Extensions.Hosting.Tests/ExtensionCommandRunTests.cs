@@ -63,6 +63,38 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task WhatACommandLeavesBehind_MayOnlyRead_AsLongAsTheWorkThatRanIt()
+    {
+        IProgramCommands? commands = null;
+        TaskCompletionSource goOn = new();
+        Task<CommandOutcome>? left = null;
+        using var program = new Program(null, new ExtensionCommand("Leave", "Leave", _ => { left = SaveLaterAsync(); return Task.CompletedTask; }));
+
+        commands = program.Commands;
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => Task.CompletedTask).WithTitle("Save").WithCategory("File")]);
+
+        using (program.Runs.BeginReadOnly("Work before a build"))
+        {
+            await commands.RunAsync("extension.Test.A.Leave");
+            goOn.SetResult();
+            Assert.AreEqual(CommandOutcomeKind.Unavailable, (await left!).Kind);
+
+            goOn = new();
+            await commands.RunAsync("extension.Test.A.Leave");
+        }
+
+        goOn.SetResult();
+        Assert.AreEqual(CommandOutcomeKind.Done, (await left!).Kind);
+
+        async Task<CommandOutcome> SaveLaterAsync()
+        {
+            await goOn.Task;
+
+            return await commands!.RunAsync("file.save");
+        }
+    }
+
+    [TestMethod]
     public async Task ACommandWithValues_AsksTheUserOnlyWhenItGetsNone()
     {
         var prompt = new Prompt(new Dictionary<string, object> { ["steps"] = 7.0 });
