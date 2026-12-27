@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -175,7 +176,7 @@ public sealed class SectorArrowEditTests
             return;
         }
 
-        room.ChangeSectorHeight(X, Z, vertical, corner, increment);
+        SectorHeights.ChangeCorner(room, X, Z, vertical, corner, increment);
         sector.FixHeights(vertical);
     }
 

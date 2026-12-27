@@ -48,8 +48,8 @@ internal static class ClassicFloorData
             ?.GetProperty("Classic", BindingFlags.Static | BindingFlags.Public)?.GetValue(null)
             ?? throw new InvalidOperationException("The classic shape rules were not found; the test has to follow the change.");
         var sector = room.Sectors[position.X, position.Y];
-        var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false, rules);
-        var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false, rules);
+        var floor = Activator.CreateInstance(shapeType, sector, true, RoomConnectionType.NoPortal, false, rules);
+        var ceiling = Activator.CreateInstance(shapeType, sector, false, RoomConnectionType.NoPortal, false, rules);
         var words = new List<ushort>();
         var pluginBytes = new List<byte>();
 

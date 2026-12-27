@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Analysis.Seams;
 
 /// <summary>
 /// Keeps the findings of <see cref="SeamCheck"/> per room until its geometry changes: a room is checked again when the geometry of the room or of a room beyond one
-/// of its portals was rebuilt or retextured (<see cref="RoomGeometry.Version"/>), when one of them moved, or when one of them was hidden or shown.
+/// of its portals was rebuilt or retextured (<see cref="RoomFaces.Version"/>), when one of them moved, or when one of them was hidden or shown.
 /// </summary>
 /// <remarks>The cache holds its rooms weakly, so the rooms of a closed level go with it. It is not thread safe.</remarks>
 public sealed class SeamCache
@@ -116,9 +116,9 @@ public sealed class SeamCache
     private readonly record struct Stamp(Room Room, int Version, VectorInt3 Position, bool Hidden)
     {
         public static Stamp Of(Room room)
-            => new(room, room.RoomGeometry.Version, room.Position, room.Properties.Hidden);
+            => new(room, room.Drawn.Version, room.Position, room.Properties.Hidden);
 
         public bool IsCurrent()
-            => Room.RoomGeometry.Version == Version && Room.Position == Position && Room.Properties.Hidden == Hidden;
+            => Room.Drawn.Version == Version && Room.Position == Position && Room.Properties.Hidden == Hidden;
     }
 }

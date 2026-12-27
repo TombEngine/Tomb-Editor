@@ -570,12 +570,12 @@ namespace TombLib.LevelData.Compilers
                     compiledSector.FloorDataIndex = 0;
 
                     // Setup portals
-                    if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
+                    if (PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal)
                         compiledSector.RoomBelow = (byte)_roomRemapping[sector.FloorPortal.AdjoiningRoom];
                     else
                         compiledSector.RoomBelow = 255;
 
-                    if (room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
+                    if (PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal)
                         compiledSector.RoomAbove = (byte)_roomRemapping[sector.CeilingPortal.AdjoiningRoom];
                     else
                         compiledSector.RoomAbove = 255;

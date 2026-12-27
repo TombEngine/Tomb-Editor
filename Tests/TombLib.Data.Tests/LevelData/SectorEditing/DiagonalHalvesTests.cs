@@ -302,13 +302,13 @@ public sealed class DiagonalHalvesTests
     // Every triangle that the room draws, as its three corners in a fixed order and its texture, so two drawings compare whatever the order of their vertices and faces.
     private static List<string> DrawnTriangles(Room room, bool withTextures = true)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var triangles = new List<string>();
 
-        for (int triangle = 0; triangle < geometry.TriangleTextureAreas.Count; triangle++)
+        foreach ((RoomFace face, int vertex) in faces.GetTriangles())
         {
-            IEnumerable<Vector3> corners = geometry.VertexPositions.Skip(triangle * 3).Take(3).OrderBy(position => position.X).ThenBy(position => position.Z).ThenBy(position => position.Y);
-            TextureArea texture = geometry.TriangleTextureAreas[triangle];
+            IEnumerable<Vector3> corners = faces.Positions.Skip(vertex).Take(3).OrderBy(position => position.X).ThenBy(position => position.Z).ThenBy(position => position.Y);
+            TextureArea texture = faces.TextureOfTriangle(face, vertex);
             string textureName = texture == TextureArea.Invisible ? "invisible" : texture == TextureArea.None ? "none" : "other";
             triangles.Add(withTextures ? string.Join(" ", corners) + " " + textureName : string.Join(" ", corners));
         }

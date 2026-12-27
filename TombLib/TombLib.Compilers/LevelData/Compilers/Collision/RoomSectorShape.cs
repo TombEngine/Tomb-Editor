@@ -68,7 +68,7 @@ internal readonly struct RoomSectorShape
     /// <param name="portalType">The traversable portal through the surface.</param>
     /// <param name="wall">Whether the sector is drawn as a wall.</param>
     /// <param name="rules">The rules of the engine.</param>
-    public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall, SectorShapeRules rules)
+    public RoomSectorShape(Sector sector, bool floor, RoomConnectionType portalType, bool wall, SectorShapeRules rules)
     {
         IsGhostBlockDiagonal = sector.GhostBlock?.HasActingDiagonal(floor) == true;
         ReplacesDrawnDiagonal = sector.GhostBlock?.ReplacesDrawnDiagonal(floor) == true;
@@ -87,30 +87,30 @@ internal readonly struct RoomSectorShape
 
         switch (portalType)
         {
-            case Room.RoomConnectionType.NoPortal:
+            case RoomConnectionType.NoPortal:
                 SplitPortalFirst = false;
                 SplitPortalSecond = false;
                 break;
-            case Room.RoomConnectionType.FullPortal:
+            case RoomConnectionType.FullPortal:
                 SplitPortalFirst = true;
                 SplitPortalSecond = true;
                 break;
-            case Room.RoomConnectionType.TriangularPortalXnZn:
+            case RoomConnectionType.TriangularPortalXnZn:
                 SplitPortalFirst = true;
                 SplitPortalSecond = false;
                 SplitDirectionIsXEqualsZ = false;
                 break;
-            case Room.RoomConnectionType.TriangularPortalXnZp:
+            case RoomConnectionType.TriangularPortalXnZp:
                 SplitPortalFirst = true;
                 SplitPortalSecond = false;
                 SplitDirectionIsXEqualsZ = true;
                 break;
-            case Room.RoomConnectionType.TriangularPortalXpZp:
+            case RoomConnectionType.TriangularPortalXpZp:
                 SplitPortalFirst = false;
                 SplitPortalSecond = true;
                 SplitDirectionIsXEqualsZ = false;
                 break;
-            case Room.RoomConnectionType.TriangularPortalXpZn:
+            case RoomConnectionType.TriangularPortalXpZn:
                 SplitPortalFirst = false;
                 SplitPortalSecond = true;
                 SplitDirectionIsXEqualsZ = true;
@@ -163,8 +163,8 @@ internal readonly struct RoomSectorShape
     public static (RoomSectorShape Floor, RoomSectorShape Ceiling) Read(Room room, VectorInt2 position, SectorShapeRules rules)
     {
         Sector sector = room.GetSector(position);
-        Room.RoomConnectionType floorPortalType = room.GetFloorRoomConnectionInfo(position, true).TraversableType;
-        Room.RoomConnectionType ceilingPortalType = room.GetCeilingRoomConnectionInfo(position, true).TraversableType;
+        RoomConnectionType floorPortalType = PortalConnections.OfFloor(room, position, true).TraversableType;
+        RoomConnectionType ceilingPortalType = PortalConnections.OfCeiling(room, position, true).TraversableType;
 
         return (new RoomSectorShape(sector, true, floorPortalType, sector.IsAnyWall, rules),
             new RoomSectorShape(sector, false, ceilingPortalType, sector.IsAnyWall, rules));

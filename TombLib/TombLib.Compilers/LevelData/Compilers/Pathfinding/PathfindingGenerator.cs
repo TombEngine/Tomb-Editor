@@ -380,7 +380,7 @@ public sealed class PathfindingGenerator
 
         sector = room.Sectors[localX, localZ];
 
-        while (room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true).TraversableType == Room.RoomConnectionType.FullPortal)
+        while (PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true).TraversableType == RoomConnectionType.FullPortal)
         {
             Room adjoiningRoom = InState(sector.FloorPortal.AdjoiningRoom);
 
@@ -507,9 +507,9 @@ public sealed class PathfindingGenerator
         sectorRoom = room;
 
         // The portals are those of the collision: a ghost block can close one, and enemies then stand on it as Lara does.
-        var connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
+        var connection = PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true);
 
-        while (sector.FloorPortal is not null && connection.TraversableType != Room.RoomConnectionType.NoPortal)
+        while (sector.FloorPortal is not null && connection.TraversableType != RoomConnectionType.NoPortal)
         {
             Room roomBelow = InState(sector.FloorPortal.AdjoiningRoom);
 
@@ -524,7 +524,7 @@ public sealed class PathfindingGenerator
             localX = x - room.Position.X;
             localZ = z - room.Position.Z;
             sector = room.Sectors[localX, localZ];
-            connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
+            connection = PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true);
         }
 
         floorRoom = room;

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -96,7 +95,7 @@ internal static class AnimatedLevel
     }
 
     private static IReadOnlyList<SectorFaceIdentity> GetFaces(Room room)
-        => [.. room.RoomGeometry.VertexRangeLookup.Keys.OrderBy(static face => face.Position.X).ThenBy(static face => face.Position.Y).ThenBy(static face => face.Face)];
+        => [.. room.Drawn.SectorFaces()];
 
     // Each frame has colors of its own, and no line of it looks like another one. The fourth frame has none of the set.
     private static ImageC CreatePicture()

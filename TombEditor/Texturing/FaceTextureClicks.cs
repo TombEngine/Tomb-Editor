@@ -98,7 +98,7 @@ public sealed class FaceTextureClicks(
             history.PushGeometryChanged(selected);
 
         room.GetSector(position).SetFaceTexture(face, texture);
-        room.RoomGeometry.UpdateFaceTexture(position.X, position.Y, face, texture, texture.DoubleSided);
+        room.Drawn.SetTexture(new FaceId(position.X, position.Y, face), texture);
         document.AnnounceRoomTextureChange(room);
     }
 

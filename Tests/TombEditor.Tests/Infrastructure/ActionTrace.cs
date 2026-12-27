@@ -120,7 +120,7 @@ internal static class ActionTrace
 
         text.Append(CultureInfo.InvariantCulture, $" '{room.Name}' at {room.Position} size {room.SectorSize} heights {room.GetLowestCorner()}..{room.GetHighestCorner()} sectors {HashSectors(room):x8}");
         text.Append(CultureInfo.InvariantCulture, $" flip '{room.AlternateRoom?.Name}' base '{room.AlternateBaseRoom?.Name}' group {room.AlternateGroup} locked {room.Properties.Locked}");
-        text.Append(CultureInfo.InvariantCulture, $" {room.Properties.Type}:{room.Properties.TypeStrength}{DescribeFlags(room.Properties)} ambient {room.Properties.AmbientLight} relight {room.PendingRelight} vertices {room.RoomGeometry?.VertexPositions.Count}");
+        text.Append(CultureInfo.InvariantCulture, $" {room.Properties.Type}:{room.Properties.TypeStrength}{DescribeFlags(room.Properties)} ambient {room.Properties.AmbientLight} relight {room.PendingRelight} vertices {room.Drawn.Positions.Count}");
 
         foreach (string line in room.AnyObjects.Select(DescribeObject).Order(StringComparer.Ordinal))
             text.AppendLine().Append("      ").Append(line);

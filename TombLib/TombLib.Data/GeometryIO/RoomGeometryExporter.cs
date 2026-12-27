@@ -6,7 +6,6 @@ using System.Numerics;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.GeometryIO
@@ -148,9 +147,7 @@ namespace TombLib.GeometryIO
 
                 foreach (var room in roomsToExport)
                 {
-                    if (room.RoomGeometry == null)
-                        continue;
-
+                    RoomFaces faces = room.Drawn;
                     Vector3 offset;
                     if (exportInWorldCoordinates)
                         // If we're in multi-room export, use world position
@@ -186,121 +183,44 @@ namespace TombLib.GeometryIO
                             if (faceTexture.TextureIsInvisible || faceTexture.TextureIsUnavailable)
                                 continue;
 
-                            var range = room.RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
-                            var shape = room.GetFaceShape(x, z, face);
+                            if (!faces.TryGet(new FaceId(x, z, face), out RoomFace drawn))
+                                continue;
 
-                            if (shape == FaceShape.Quad)
+                            TextureArea textureArea = faces.TextureOf(drawn);
+
+                            if (textureArea.TextureIsUnavailable || textureArea.TextureIsInvisible)
+                                continue;
+
+                            int textureAreaPage = GetTextureAreaPage(textureArea, out bool crossesPageBorder);
+                            if (crossesPageBorder)
+                                result.Warnings.Add(GetPageBorderWarning(room, x, z));
+
+                            int textureWidth = textureArea.Texture.Image.Width;
+                            int textureHeight = textureArea.Texture.Image.Height;
+                            int cornerCount = faces.CornerCount(drawn);
+                            var poly = new IOPolygon(GetPolygonShape(drawn.Shape));
+
+                            for (int number = 0; number < cornerCount; number++)
                             {
-                                int i = range.Start;
+                                int vertex = faces.Corner(drawn, number);
 
-                                var textureArea1 = room.RoomGeometry.TriangleTextureAreas[i / 3];
-                                var textureArea2 = room.RoomGeometry.TriangleTextureAreas[(i + 3) / 3];
-
-                                if (textureArea1.TextureIsUnavailable || textureArea1.TextureIsInvisible)
-                                    continue;
-                                if (textureArea2.TextureIsUnavailable || textureArea2.TextureIsInvisible)
-                                    continue;
-
-                                int textureAreaPage = GetTextureAreaPage(textureArea1, textureArea2, out bool crossesPageBorder);
-                                if (crossesPageBorder)
-                                    result.Warnings.Add(GetPageBorderWarning(room, x, z));
-
-                                var poly = new IOPolygon(IOPolygonShape.Quad);
-                                poly.Indices.Add(lastIndex + 0);
-                                poly.Indices.Add(lastIndex + 1);
-                                poly.Indices.Add(lastIndex + 2);
-                                poly.Indices.Add(lastIndex + 3);
-
-                                var uvFactor = new Vector2(0.5f / (float)textureArea1.Texture.Image.Width, 0.5f / (float)textureArea1.Texture.Image.Height);
-                                int textureWidth = textureArea1.Texture.Image.Width;
-                                int textureHeight = textureArea1.Texture.Image.Height;
-
-                                if (face != SectorFace.Ceiling)
-                                {
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 3] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 2] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 0] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 1] + offset);
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea2.TexCoord0, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord2, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord0, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord1, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 3], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 2], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 0], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 1], 1.0f));
-                                }
-                                else
-                                {
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 1] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 2] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 0] + offset);
-                                    mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 5] + offset);
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord1, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord2, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea1.TexCoord0, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.UV.Add(GetNormalizedPageUVs(textureArea2.TexCoord2, textureWidth, textureHeight, textureAreaPage));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 1], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 2], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 0], 1.0f));
-                                    mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 5], 1.0f));
-                                }
-
-                                var mat = model.GetMaterial(textureArea1.Texture,
-                                                            textureArea1.BlendMode >= BlendMode.Additive,
-                                                            textureAreaPage,
-                                                            textureArea1.DoubleSided,
-                                                            0);
-
-                                if (!mesh.Submeshes.ContainsKey(mat))
-                                    mesh.Submeshes.Add(mat, new IOSubmesh(mat));
-
-                                mesh.Submeshes[mat].Polygons.Add(poly);
-                                lastIndex += 4;
+                                poly.Indices.Add(lastIndex + number);
+                                mesh.Positions.Add(faces.Positions[vertex] + offset);
+                                mesh.UV.Add(GetNormalizedPageUVs(faces.TextureCoordinates[vertex], textureWidth, textureHeight, textureAreaPage));
+                                mesh.Colors.Add(new Vector4(faces.Colors[vertex], 1.0f));
                             }
-                            else if (shape == FaceShape.Triangle)
-                            {
-                                int i = range.Start;
 
-                                var textureArea = room.RoomGeometry.TriangleTextureAreas[i / 3];
-                                if (textureArea.TextureIsUnavailable || textureArea.TextureIsInvisible || textureArea.Texture == null)
-                                    continue;
-                                int textureAreaPage = GetTextureAreaPage(textureArea, null, out bool crossesPageBorder);
-                                if (crossesPageBorder)
-                                    result.Warnings.Add(GetPageBorderWarning(room, x, z));
+                            var mat = model.GetMaterial(textureArea.Texture,
+                                                        textureArea.BlendMode >= BlendMode.Additive,
+                                                        textureAreaPage,
+                                                        textureArea.DoubleSided,
+                                                        0);
 
-                                var poly = new IOPolygon(IOPolygonShape.Triangle);
-                                poly.Indices.Add(lastIndex);
-                                poly.Indices.Add(lastIndex + 1);
-                                poly.Indices.Add(lastIndex + 2);
+                            if (!mesh.Submeshes.ContainsKey(mat))
+                                mesh.Submeshes.Add(mat, new IOSubmesh(mat));
 
-                                mesh.Positions.Add(room.RoomGeometry.VertexPositions[i]     + offset);
-                                mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 1] + offset);
-                                mesh.Positions.Add(room.RoomGeometry.VertexPositions[i + 2] + offset);
-
-                                var uvFactor = new Vector2(0.5f / (float)textureArea.Texture.Image.Width, 0.5f / (float)textureArea.Texture.Image.Height);
-                                int textureWidth = textureArea.Texture.Image.Width;
-                                int textureHeight = textureArea.Texture.Image.Height;
-                                mesh.UV.Add(GetNormalizedPageUVs(textureArea.TexCoord0, textureWidth, textureHeight, textureAreaPage));
-                                mesh.UV.Add(GetNormalizedPageUVs(textureArea.TexCoord1, textureWidth, textureHeight, textureAreaPage));
-                                mesh.UV.Add(GetNormalizedPageUVs(textureArea.TexCoord2, textureWidth, textureHeight, textureAreaPage));
-
-                                mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i], 1.0f));
-                                mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 1], 1.0f));
-                                mesh.Colors.Add(new Vector4(room.RoomGeometry.VertexColors[i + 2], 1.0f));
-
-                                var mat = model.GetMaterial(textureArea.Texture,
-                                                            textureArea.BlendMode >= BlendMode.Additive,
-                                                            textureAreaPage,
-                                                            textureArea.DoubleSided,
-                                                            0);
-
-                                if (!mesh.Submeshes.ContainsKey(mat))
-                                    mesh.Submeshes.Add(mat, new IOSubmesh(mat));
-
-                                mesh.Submeshes[mat].Polygons.Add(poly);
-                                lastIndex += 3;
-                            }
+                            mesh.Submeshes[mat].Polygons.Add(poly);
+                            lastIndex += cornerCount;
                         }
                     }
                     model.Meshes.Add(mesh);
@@ -323,20 +243,27 @@ namespace TombLib.GeometryIO
             return result;
         }
 
+        private static IOPolygonShape GetPolygonShape(FaceShape shape) => shape switch
+        {
+            FaceShape.Triangle => IOPolygonShape.Triangle,
+            FaceShape.Quad => IOPolygonShape.Quad,
+            _ => throw new NotSupportedException($"A face with the shape {shape} cannot be exported.")
+        };
+
         private static string GetPageBorderWarning(Room room, int x, int z)
         {
             return string.Format("The face at ({0},{1}) in room {2} has a texture that crosses the border of a page of {3} pixels. The exported face does not show all of it.", x, z, room, SplitPageSize);
         }
 
         // An area that crosses the border of a page belongs to the page of its upper left corner, or to the nearest one if that corner is outside of the picture.
-        private static int GetTextureAreaPage(TextureArea textureArea1, TextureArea? textureArea2, out bool crossesPageBorder)
+        private static int GetTextureAreaPage(TextureArea textureArea, out bool crossesPageBorder)
         {
-            int width = textureArea1.Texture.Image.Width;
-            int height = textureArea1.Texture.Image.Height;
+            int width = textureArea.Texture.Image.Width;
+            int height = textureArea.Texture.Image.Height;
             int numXPages = (int)Math.Ceiling((float)width / SplitPageSize);
             int numYPages = (int)Math.Ceiling((float)height / SplitPageSize);
 
-            Rectangle2 textureRect = textureArea2 != null ? textureArea1.GetRect().Union(textureArea2.Value.GetRect()) : textureArea1.GetRect();
+            Rectangle2 textureRect = textureArea.GetRect();
 
             for (int yPage = 0; yPage < numYPages; yPage++)
                 for (int xPage = 0; xPage < numXPages; xPage++)

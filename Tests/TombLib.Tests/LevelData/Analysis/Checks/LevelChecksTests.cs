@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -90,7 +91,7 @@ public class LevelChecksTests
     {
         LevelBuilder builder = Connected(out RoomBuilder first, out _);
         Level level = builder.Build();
-        first.Room.Resize(level, new RectangleInt2(0, 0, first.Room.NumXSectors + 1, first.Room.NumZSectors - 1));
+        RoomArea.Resize(first.Room, level, new RectangleInt2(0, 0, first.Room.NumXSectors + 1, first.Room.NumZSectors - 1));
 
         LevelFinding finding = new PortalCheck().Run(level).First(finding => finding.Room == first.Room);
 

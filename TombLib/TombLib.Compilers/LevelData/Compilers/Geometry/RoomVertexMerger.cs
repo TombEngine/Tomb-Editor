@@ -5,13 +5,14 @@ using System.Collections.Generic;
 namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
-/// Adds the corners of a room's own geometry to a compiler's vertex list, made by the compiler's <see cref="RoomGeometryRules{TVertex}"/>, so that the
+/// Adds the corners of the faces of a room to a compiler's vertex list, made by the compiler's <see cref="RoomGeometryRules{TVertex}"/>, so that the
 /// corners the rules call equal share one vertex (see <see cref="VertexMerger{TVertex}"/>).
 /// </summary>
 /// <typeparam name="TVertex">The room vertex type of the compiler.</typeparam>
 internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
 {
     private readonly Room _room;
+    private readonly RoomFaces _faces;
     private readonly RoomGeometryRules<TVertex> _rules;
     private readonly VertexMerger<TVertex> _merger;
 
@@ -22,16 +23,27 @@ internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
     public RoomVertexMerger(Room room, List<TVertex> vertices, RoomGeometryRules<TVertex> rules)
     {
         _room = room;
+        _faces = room.Drawn;
         _rules = rules;
         _merger = new VertexMerger<TVertex>(vertices, rules.Comparer);
     }
 
-    /// <summary>Returns the index of the vertex of a room geometry point, adding the vertex if no equal one is in the list.</summary>
-    /// <param name="geometryVertex">The index of the point in the room geometry, a corner of a <see cref="RoomGeometryFace"/>.</param>
-    /// <param name="corner">The corner of the face that the point is, from 0 to 3.</param>
-    public int GetOrAdd(int geometryVertex, int corner)
+    /// <summary>Adds the corners of a face in their order, except those that are equal to a vertex in the list.</summary>
+    /// <param name="face">The face.</param>
+    /// <returns>The index of the vertex of each corner.</returns>
+    public int[] GetOrAdd(in RoomFace face)
     {
-        var geometry = _room.RoomGeometry;
-        return _merger.GetOrAdd(_rules.CreateVertex(_room, geometry.VertexPositions[geometryVertex], geometry.VertexColors[geometryVertex], corner));
+        var vertices = new int[_faces.CornerCount(face)];
+
+        for (int number = 0; number < vertices.Length; number++)
+            vertices[number] = GetOrAdd(_faces.Corner(face, number), number);
+
+        return vertices;
     }
+
+    /// <summary>Returns the index of the vertex of a corner, adding the vertex if no equal one is in the list.</summary>
+    /// <param name="roomVertex">The index of the vertex in the faces of the room.</param>
+    /// <param name="corner">The corner of the face that the vertex is, from 0 to 3.</param>
+    public int GetOrAdd(int roomVertex, int corner)
+        => _merger.GetOrAdd(_rules.CreateVertex(_room, _faces.Positions[roomVertex], _faces.Colors[roomVertex], corner));
 }

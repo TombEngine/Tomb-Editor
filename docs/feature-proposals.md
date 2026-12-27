@@ -169,7 +169,7 @@ share at a portal (`PortalShadeMatcher`), so the game fades from one room to the
 because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
 - `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
-  (`RoomGeometry.VertexColors`) stay as they are, or the compiler would blend twice.
+  (`RoomFaces.Colors`) stay as they are, or the compiler would blend twice.
 - A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
 - **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
@@ -220,7 +220,7 @@ the engines and not an estimate. Read in the sources so far:
 - **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
   shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
   With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
-- **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
+- **Illegal slopes** (`IllegalSlopes`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
 

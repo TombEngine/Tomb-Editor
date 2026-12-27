@@ -45,8 +45,8 @@ ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds
 branch of `SectorRegionRaise.Apply`, TombEditor.Core/SectorEditing/SectorRegionRaise.cs: edge/corner arrow trims a row,
 then edits the ring around the rectangle), SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area). Dispatch:
 Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the rectangle and
-filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
-(TombLib/TombLib.Data/LevelData/Room.cs:621-660), which only changes the corners of sectors with `area.Contains`.
+filter writes through `SectorHeights.ChangeGridPoint(room, x, z, ..., RectangleInt2 area)`
+(TombLib/TombLib.Data/LevelData/SectorEditing/SectorHeights.cs), which only changes the corners of sectors with `area.Contains`.
 - With a mask: compute over `Bounds`, replace that `area` filter by `region.Contains` -> one dome with holes
   (unselected sectors untouched; selected sectors next to a hole get a step). Smooth drag: the "ring" becomes
   the unselected 8-neighbours of selected cells; arrow trimming applies only to whole rectangles.
@@ -111,7 +111,7 @@ shapes come from sculpting and brushes (`docs/geometry-plan.md`), not from small
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names
 do not map to fixed triangles (RoomGeometry.cs:578-640: `face1` is the flat triangle for XpZn/XnZn but the sloped one
-for XnZp/XpZp), and a 180 deg transform (`Room.RaiseSectorStepWise`, Room.cs:1982, which `SectorRegionRaise.Apply` reaches
+for XnZp/XpZp), and a 180 deg transform (`SectorHeights.RaiseStepWise`, which `SectorRegionRaise.Apply` reaches
 through `SectorArrowEdit.Apply`) keeps the same corner valid.
 - **Valid only where that surface has `DiagonalSplit != None`** (incl. diagonal walls). Non-planar quads that render as two
   triangles stay Whole for now: raising one triangle would move shared corners; when the independent-half-heights
@@ -138,14 +138,14 @@ through `SectorArrowEdit.Apply`) keeps the same corner valid.
 No overload enumerates "sectors" without choosing: tools call `Cells` (half-aware) or `SectorsWidened()` (explicit
 widening) or `TryGetRectangle` (rectangle-only). Per group:
 - Raise Q/A, W/S, drag tool (EntireFace arrow): **half-aware**. A half maps onto the existing `diagonalStep` flag of
-  `Room.RaiseSectorStepWise` (Room.cs:1962-1991), the same flag the opposite-diagonal keys set today
+  `SectorHeights.RaiseStepWise`, the same flag the opposite-diagonal keys set today
   (GeometryInteractiveCommands.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
   half. Whole cells behave exactly as today, so Q/A stays predictable.
 - Edge/corner arrows: a selected half keeps its half; the arrow names the corners of that half (its two cardinal edges, its diagonal edge and its three corners; diagonal-halves.md section 8).
 - Floor/ceiling texturing (TexturizeAll, fill, pencil): **half-aware** - only that triangle's face (today both, 2370-2385).
 - Flags, kind (wall/floor), diagonal, flip split, rotate, grid walls, force solid, ghost blocks, triggers/portals:
   per-sector data -> **widened** (later: "make wall" on a half could create the diagonal wall; not phase 1).
-- Shape tools: widened; note `ModifyHeightThroughPortal` already skips diagonal-split sectors (Room.cs:628-660), so halves
+- Shape tools: widened; note `ChangeGridPoint` already skips diagonal-split sectors, so halves
   never take part - consistent.
 - Rectangle-only operations: widen, then require a rectangle (section 3).
 
@@ -174,7 +174,7 @@ leaves an unselected cell inside the bounds unchanged (4 below).
 
 ### 3.2 Phase-1 call sites
 - Group A: loops over `region.Cells` / `SectorsWidened()`; `Process` (ToolHandler.cs:360) uses `Contains`.
-- Group B: `ModifyHeightThroughPortal(..., Func<int,int,bool> selected)` overload (keep rect overload); ShapeGroup,
+- Group B: `ChangeGridPoint(..., Func<int,int,bool> selected)` overload (keep rect overload); ShapeGroup,
   ApplyHeightmap, SmoothRandom compute over `Bounds`, write through the predicate; SmoothArea/AverageSectors per cell;
   TexturizeGroup computes UVs over `Bounds`, applies to cells.
 - Group C, per operation:
@@ -380,7 +380,7 @@ Last runs here: TombLib.Tests (net10.0) 457 pass / 99 fail pre-existing; TombEdi
 - TombLib.Tests / SectorRegion: rectangle round-trip (`IsWholeRectangle`, `TryGetRectangle`), toggle/union/except,
   checkerboard Count/Contains/Cells order, bounds shrink after removal, Translate/Intersect (crop), equality+hash,
   half normalization (two halves -> Whole, remove half of Whole -> other half), stale half -> Whole via `Resolve`.
-- TombLib.Tests / geometry: ModifyHeightThroughPortal predicate overload; a pure ShapeGroup core (extract the height
+- TombLib.Tests / geometry: ChangeGridPoint predicate overload; a pure ShapeGroup core (extract the height
   formula 623-656 into TombLib) on a real Room: checkerboard dome leaves unselected corners unchanged and selected ones equal
   to the rectangle dome; per-sector action leaves an unselected cell inside the bounds unchanged.
 - TombLib.Tests / picking: build rooms with each DiagonalSplit and a diagonal wall, cast rays with

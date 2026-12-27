@@ -134,11 +134,11 @@ internal sealed class PortalBuilder
             for (int x = portal.Area.X0; x <= portal.Area.X1; ++x)
             {
                 var position = new VectorInt2(x, z);
-                Room.RoomConnectionType connection = isCeiling
-                    ? room.GetCeilingRoomConnectionInfo(position, false).AnyType
-                    : room.GetFloorRoomConnectionInfo(position, false).AnyType;
+                RoomConnectionType connection = isCeiling
+                    ? PortalConnections.OfCeiling(room, position, false).AnyType
+                    : PortalConnections.OfFloor(room, position, false).AnyType;
 
-                if (connection == Room.RoomConnectionType.NoPortal)
+                if (connection == RoomConnectionType.NoPortal)
                     continue;
 
                 Sector sector = room.Sectors[x, z];
@@ -188,9 +188,9 @@ internal sealed class PortalBuilder
 
     // The planes of the open part of a sector: the plane of a sector that is one plane or the step half of a diagonal step, else the plane of each
     // triangle that the room connection opens.
-    private static IEnumerable<PortalPlane> OpenPlanes(SectorSurface s, int x, int z, Room.RoomConnectionType connection)
+    private static IEnumerable<PortalPlane> OpenPlanes(SectorSurface s, int x, int z, RoomConnectionType connection)
     {
-        bool full = connection == Room.RoomConnectionType.FullPortal;
+        bool full = connection == RoomConnectionType.FullPortal;
 
         if (s.DiagonalSplit != DiagonalSplit.None)
         {
@@ -203,18 +203,18 @@ internal sealed class PortalBuilder
         }
         else if (s.SplitDirectionIsXEqualsZ)
         {
-            if (full || connection == Room.RoomConnectionType.TriangularPortalXnZp)
+            if (full || connection == RoomConnectionType.TriangularPortalXnZp)
                 yield return new PortalPlane(x, s.XnZn, z, s.XpZp - s.XnZp, s.XnZp - s.XnZn);
 
-            if (full || connection == Room.RoomConnectionType.TriangularPortalXpZn)
+            if (full || connection == RoomConnectionType.TriangularPortalXpZn)
                 yield return new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XpZp - s.XpZn);
         }
         else
         {
-            if (full || connection == Room.RoomConnectionType.TriangularPortalXnZn)
+            if (full || connection == RoomConnectionType.TriangularPortalXnZn)
                 yield return new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XnZp - s.XnZn);
 
-            if (full || connection == Room.RoomConnectionType.TriangularPortalXpZp)
+            if (full || connection == RoomConnectionType.TriangularPortalXpZp)
                 yield return new PortalPlane(x + 1, s.XpZp, z + 1, s.XpZp - s.XnZp, s.XpZp - s.XpZn);
         }
     }

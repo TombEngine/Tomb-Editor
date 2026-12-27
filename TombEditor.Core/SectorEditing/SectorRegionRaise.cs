@@ -131,7 +131,7 @@ public static class SectorRegionRaise
                        !pair.Sector.IsAnyWall && smoothEditingType == SmoothGeometryEditingType.Floor ||
                         pair.Sector.IsAnyWall && smoothEditingType == SmoothGeometryEditingType.Wall)
                     {
-                        pair.Room.ChangeSectorHeight(pair.SectorPosition.X, pair.SectorPosition.Y, vertical, edge, increment);
+                        SectorHeights.ChangeCorner(pair.Room, pair.SectorPosition.X, pair.SectorPosition.Y, vertical, edge, increment);
                         pair.Sector.FixHeights(vertical);
                     }
                 }

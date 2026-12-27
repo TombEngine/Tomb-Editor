@@ -1,4 +1,5 @@
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -41,7 +42,7 @@ public static class SectorHalf
     }
 
     /// <summary>
-    /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a raise of the whole face of a sector: a half raises that half (the level half is the diagonal step), and the
+    /// Gets the diagonal step flag of <see cref="SectorHeights.RaiseStepWise"/> for a raise of the whole face of a sector: a half raises that half (the level half is the diagonal step), and the
     /// key for the other diagonal half raises the other one. Without a half the flag is the key's, as before.
     /// </summary>
     /// <param name="sector">The sector.</param>
@@ -58,7 +59,7 @@ public static class SectorHalf
     }
 
     /// <summary>
-    /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a drag of the whole face, which grabbed one triangle of a sector: a half moves itself, whichever triangle
+    /// Gets the diagonal step flag of <see cref="SectorHeights.RaiseStepWise"/> for a drag of the whole face, which grabbed one triangle of a sector: a half moves itself, whichever triangle
     /// the drag grabbed, and any other part moves the triangle that matches the grabbed one, as before.
     /// </summary>
     /// <param name="sector">The sector.</param>
