@@ -207,11 +207,11 @@ public class AgentBridgeTests
 	{
 		await using Kit kit = await StartAsync();
 
-		Assert.IsTrue(kit.Agents.Update(AgentTools.WadToolId, static current => current with
+		Assert.IsTrue(kit.Agents.Update(AgentTools.TombIdeProjectsId, static current => current with
 		{
 			Enabled = true,
 			Mode = AgentMode.FullControl,
-			AutoChoices = new Dictionary<string, bool> { ["wad.save"] = true }
+			AutoChoices = new Dictionary<string, bool> { ["project.build"] = true }
 		}).IsSaved);
 
 		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, [new AgentToolPermissions(kit.Controller.Tool, kit.Controller.Permissions)], static () => new LocalizationService(), copyText: static _ => true);
@@ -225,12 +225,12 @@ public class AgentBridgeTests
 
 		Assert.IsNull(page.Apply());
 
-		AgentToolSettings wadTool = kit.Agents.Get(AgentTools.WadToolId);
+		AgentToolSettings projects = kit.Agents.Get(AgentTools.TombIdeProjectsId);
 		AgentToolSettings tombIde = kit.Agents.Get(AgentTools.TombIdeId);
 
-		Assert.IsFalse(wadTool.Enabled);
-		Assert.AreEqual(AgentMode.Auto, wadTool.Mode);
-		Assert.AreEqual(0, wadTool.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
+		Assert.IsFalse(projects.Enabled);
+		Assert.AreEqual(AgentMode.Auto, projects.Mode);
+		Assert.AreEqual(0, projects.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
 		Assert.AreEqual(AgentMode.Auto, tombIde.Mode);
 		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GoTo }, tombIde.AutoChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
 	});

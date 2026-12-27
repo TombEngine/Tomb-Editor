@@ -42,7 +42,7 @@ public class AgentInstanceLookupTests
 
         Assert.IsNull(lookup.Find(Tool, Level("a.prj2")), "No tool runs.");
 
-        _registry.Publish(AgentInstance.OfCurrentProcess("wadtool.1", "wadtool", Level("a.prj2")));
+        _registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.1", "tombide-projects", Level("a.prj2")));
         _registry.Publish(AgentInstance.OfCurrentProcess("tombeditor.1", Tool, null));
         _registry.Publish(AgentInstance.OfCurrentProcess("tombeditor.2", Tool, Level("b.prj2")));
 

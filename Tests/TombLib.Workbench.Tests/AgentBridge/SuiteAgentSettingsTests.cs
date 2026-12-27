@@ -52,13 +52,13 @@ public class SuiteAgentSettingsTests
         using var store = Open();
         using var watching = Open();
 
-        Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = true }).IsSaved);
+        Assert.IsTrue(store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true }).IsSaved);
 
         string on = await File.ReadAllTextAsync(FilePath);
 
-        Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = false }).IsSaved);
+        Assert.IsTrue(store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = false }).IsSaved);
         watching.Reload();
-        Assert.IsFalse(watching.Get(AgentTools.WadToolId).Enabled);
+        Assert.IsFalse(watching.Get(AgentTools.TombIdeProjectsId).Enabled);
 
         var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -76,7 +76,7 @@ public class SuiteAgentSettingsTests
 
         await read.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
-        Assert.IsTrue(watching.Get(AgentTools.WadToolId).Enabled);
+        Assert.IsTrue(watching.Get(AgentTools.TombIdeProjectsId).Enabled);
     }
 
     [TestMethod]
@@ -84,24 +84,24 @@ public class SuiteAgentSettingsTests
     {
         using var store = Open();
 
-        Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = true }).IsSaved);
-        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
+        Assert.IsTrue(store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true }).IsSaved);
+        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.TombIdeProjectsId));
         Assert.AreEqual(AgentSwitchState.Off, store.ReadSwitch(AgentTools.TombIdeId), "Another tool is off.");
 
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.WadToolId), "A file in use is no answer.");
+            Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.TombIdeProjectsId), "A file in use is no answer.");
 
         string written = File.ReadAllText(FilePath);
 
         File.WriteAllText(FilePath, "{ not json");
-        Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.WadToolId), "A damaged file is no answer.");
+        Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.TombIdeProjectsId), "A damaged file is no answer.");
 
-        File.WriteAllText(FilePath, "{\"version\": 999, \"tools\": { \"wadtool\": { \"enabled\": true } } }");
-        Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.WadToolId), "A file of a newer version is not read.");
+        File.WriteAllText(FilePath, "{\"version\": 999, \"tools\": { \"tombide-projects\": { \"enabled\": true } } }");
+        Assert.AreEqual(AgentSwitchState.Unreadable, store.ReadSwitch(AgentTools.TombIdeProjectsId), "A file of a newer version is not read.");
 
         File.WriteAllText(FilePath, written);
-        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
-        Assert.IsTrue(store.Get(AgentTools.WadToolId).Enabled, "The fresh reads changed nothing in the store.");
+        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.TombIdeProjectsId));
+        Assert.IsTrue(store.Get(AgentTools.TombIdeProjectsId).Enabled, "The fresh reads changed nothing in the store.");
     }
 
     [TestMethod]
@@ -109,71 +109,74 @@ public class SuiteAgentSettingsTests
     {
         using var store = Open();
         using var other = Open();
-        var wadTool = new AgentToolSwitch(store, AgentTools.WadTool, CreatePermissions);
+        var projects = new AgentToolSwitch(store, AgentTools.TombIdeProjects, CreatePermissions);
         CommandDescriptor save = Action("file.save");
 
-        Assert.IsFalse(wadTool.IsAllowed(), "Off by default.");
-        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
+        Assert.IsFalse(projects.IsAllowed(), "Off by default.");
+        Assert.IsFalse(projects.RunsWithoutAsking(save));
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
-        Assert.IsTrue(wadTool.IsAllowed());
-        Assert.IsTrue(wadTool.RunsWithoutAsking(save));
-        Assert.IsTrue(wadTool.IsFullControl());
+        Assert.IsTrue(projects.IsAllowed());
+        Assert.IsTrue(projects.RunsWithoutAsking(save));
+        Assert.IsTrue(projects.IsFullControl());
 
         // Another process went back to Auto, which asks about saving, and this one has not read it yet: the file wins.
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Mode = AgentMode.Auto });
 
-        Assert.AreEqual(AgentMode.FullControl, store.Get(AgentTools.WadToolId).Mode, "This process has not heard of it.");
-        Assert.IsFalse(wadTool.RunsWithoutAsking(save), "The file says Auto, which asks about saving.");
-        Assert.IsFalse(wadTool.IsFullControl());
-        Assert.IsTrue(wadTool.IsAllowed());
+        Assert.AreEqual(AgentMode.FullControl, store.Get(AgentTools.TombIdeProjectsId).Mode, "This process has not heard of it.");
+        Assert.IsFalse(projects.RunsWithoutAsking(save), "The file says Auto, which asks about saving.");
+        Assert.IsFalse(projects.IsFullControl());
+        Assert.IsTrue(projects.IsAllowed());
 
         // This process says Auto and the file says Full control: the call asks too.
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.FullControl });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Mode = AgentMode.Auto });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Mode = AgentMode.FullControl });
 
-        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
-        Assert.IsFalse(wadTool.IsFullControl());
+        Assert.IsFalse(projects.RunsWithoutAsking(save));
+        Assert.IsFalse(projects.IsFullControl());
 
         // Another process turned the switch off: no call goes through.
         store.Reload();
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = false });
 
-        Assert.IsFalse(wadTool.IsAllowed());
-        Assert.IsFalse(wadTool.RunsWithoutAsking(save));
-        Assert.IsFalse(wadTool.IsFullControl());
+        Assert.IsFalse(projects.IsAllowed());
+        Assert.IsFalse(projects.RunsWithoutAsking(save));
+        Assert.IsFalse(projects.IsFullControl());
 
         // This process says off and the file says on: off.
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = false });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true });
 
-        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.WadToolId));
-        Assert.IsFalse(store.Get(AgentTools.WadToolId).Enabled, "This process has not read the file again.");
-        Assert.IsFalse(wadTool.IsAllowed());
+        Assert.AreEqual(AgentSwitchState.On, store.ReadSwitch(AgentTools.TombIdeProjectsId));
+        Assert.IsFalse(store.Get(AgentTools.TombIdeProjectsId).Enabled, "This process has not read the file again.");
+        Assert.IsFalse(projects.IsAllowed());
 
         // A file that cannot be read now never runs a call without a question.
         store.Reload();
-        Assert.IsTrue(wadTool.RunsWithoutAsking(save));
+        Assert.IsTrue(projects.RunsWithoutAsking(save));
 
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.IsFalse(wadTool.RunsWithoutAsking(save));
+            Assert.IsFalse(projects.RunsWithoutAsking(save));
     }
 
     [TestMethod]
     public void AWriteKeepsTheChoicesOfTheOtherToolsAndWhatALaterVersionWrote()
     {
+        // A tool that this version does not have.
+        const string OtherTool = "another";
+
         using var first = Open();
         using var second = Open();
 
-        _ = first.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        _ = first.Update(OtherTool, static current => current with { Enabled = true });
         _ = second.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
         // A later version added something that this one does not know.
         JsonObject root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
 
         root["futureSetting"] = "kept";
-        root["tools"]!["wadtool"]!["futureChoice"] = 7;
+        root["tools"]![OtherTool]!["futureChoice"] = 7;
         File.WriteAllText(FilePath, root.ToJsonString());
 
         first.Reload();
@@ -181,14 +184,14 @@ public class SuiteAgentSettingsTests
 
         using var fresh = Open();
 
-        Assert.IsTrue(fresh.Get(AgentTools.WadToolId).Enabled);
+        Assert.IsTrue(fresh.Get(OtherTool).Enabled);
         Assert.AreEqual(AgentMode.FullControl, fresh.Get(AgentTools.TombIdeProjectsId).Mode, "The write of the first store did not take back the choice of the second.");
         Assert.IsTrue(fresh.Get(AgentTools.TombIdeId).Enabled);
 
         JsonObject after = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
 
         Assert.AreEqual("kept", after["futureSetting"]?.GetValue<string>(), "A property of a later version survives the write.");
-        Assert.AreEqual(7, after["tools"]?["wadtool"]?["futureChoice"]?.GetValue<int>());
+        Assert.AreEqual(7, after["tools"]?[OtherTool]?["futureChoice"]?.GetValue<int>());
     }
 
     [TestMethod]
@@ -200,12 +203,12 @@ public class SuiteAgentSettingsTests
 
         Assert.IsNotNull(store.RejectionReason);
 
-        AgentSettingsWriteResult result = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        AgentSettingsWriteResult result = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true });
 
         Assert.IsFalse(result.IsSaved);
         Assert.IsFalse(string.IsNullOrWhiteSpace(result.Reason), "The user is told why.");
         Assert.AreEqual("{ not json", File.ReadAllText(FilePath), "The hand edit survives until the user fixes it.");
-        Assert.IsFalse(store.Get(AgentTools.WadToolId).Enabled, "Nothing changed in this process.");
+        Assert.IsFalse(store.Get(AgentTools.TombIdeProjectsId).Enabled, "Nothing changed in this process.");
     }
 
     [TestMethod]
@@ -216,7 +219,7 @@ public class SuiteAgentSettingsTests
 
         store.Changed += (_, _) => changes++;
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true });
         Assert.AreEqual(1, changes);
 
         store.Reload();
@@ -224,18 +227,18 @@ public class SuiteAgentSettingsTests
         Assert.AreEqual(1, changes, "A read that finds the same values raises nothing.");
 
         using (var other = Open())
-            _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.AskBeforeEveryEdit });
+            _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Mode = AgentMode.AskBeforeEveryEdit });
 
         store.ReloadIfReadable();
         Assert.AreEqual(2, changes);
-        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.WadToolId).Mode);
+        Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.TombIdeProjectsId).Mode);
 
         // A file that is in use for a moment changes nothing: the tools are not turned off until the next read.
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
             store.ReloadIfReadable();
 
         Assert.AreEqual(2, changes);
-        Assert.IsTrue(store.Get(AgentTools.WadToolId).Enabled);
+        Assert.IsTrue(store.Get(AgentTools.TombIdeProjectsId).Enabled);
     }
 
     [TestMethod]
@@ -302,15 +305,15 @@ public class SuiteAgentSettingsTests
         using var other = Open();
         CommandDescriptor undo = Action("edit.undo");
         CommandDescriptor insert = Action("edit.insert");
-        var tool = new AgentToolSwitch(store, AgentTools.WadTool, () => AgentPermissionSet.FromCatalog([insert, undo], ["edit.insert"], [], ["edit.undo"]));
+        var tool = new AgentToolSwitch(store, AgentTools.TombIdeProjects, () => AgentPermissionSet.FromCatalog([insert, undo], ["edit.insert"], [], ["edit.undo"]));
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
         Assert.IsTrue(tool.IsOpenFor("edit.undo"));
         Assert.IsTrue(tool.IsOpenBeforeGate(undo));
 
         // Another process went back to Auto, and this one has not read it yet: the file wins.
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.Auto });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Mode = AgentMode.Auto });
 
         Assert.IsFalse(tool.IsOpenFor("edit.undo"));
         Assert.IsFalse(tool.IsOpenBeforeGate(undo), "An agent does not see it.");
@@ -323,14 +326,14 @@ public class SuiteAgentSettingsTests
     {
         using var store = Open();
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
 
-        Assert.AreEqual("fullControl", JsonNode.Parse(File.ReadAllText(FilePath))?["tools"]?["wadtool"]?["mode"]?.GetValue<string>());
+        Assert.AreEqual("fullControl", JsonNode.Parse(File.ReadAllText(FilePath))?["tools"]?["tombide-projects"]?["mode"]?.GetValue<string>());
 
-        File.WriteAllText(FilePath, """{ "tools": { "wadtool": { "enabled": true }, "tombide": { "enabled": true, "mode": "everything" } } }""");
+        File.WriteAllText(FilePath, """{ "tools": { "tombide-projects": { "enabled": true }, "tombide": { "enabled": true, "mode": "everything" } } }""");
         store.Reload();
 
-        Assert.AreEqual(AgentMode.Auto, store.Get(AgentTools.WadToolId).Mode, "A tool without a mode is in Auto, the mode of a switch that was just turned on.");
+        Assert.AreEqual(AgentMode.Auto, store.Get(AgentTools.TombIdeProjectsId).Mode, "A tool without a mode is in Auto, the mode of a switch that was just turned on.");
         Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.Get(AgentTools.TombIdeId).Mode, "A mode this version does not know never runs more without a question.");
         Assert.AreEqual(AgentMode.AskBeforeEveryEdit, store.ReadFresh(AgentTools.TombIdeId)?.Mode);
     }
@@ -351,8 +354,8 @@ public class SuiteAgentSettingsTests
         JsonElement servers = document.RootElement.GetProperty("mcpServers");
 
         Assert.AreEqual(AgentTools.All.Count, servers.EnumerateObject().Count());
-        Assert.AreEqual(AgentBridgeOptions.DefaultRelayArgument, servers.GetProperty(AgentTools.WadToolId).GetProperty("args")[0].GetString());
-        StringAssert.Contains(text, "claude mcp add " + AgentTools.WadToolId + " -- \"", "A path with spaces is quoted on the command line.");
+        Assert.AreEqual(AgentBridgeOptions.DefaultRelayArgument, servers.GetProperty(AgentTools.TombIdeProjectsId).GetProperty("args")[0].GetString());
+        StringAssert.Contains(text, "claude mcp add " + AgentTools.TombIdeProjectsId + " -- \"", "A path with spaces is quoted on the command line.");
     }
 
     private SuiteAgentSettingsStore Open()

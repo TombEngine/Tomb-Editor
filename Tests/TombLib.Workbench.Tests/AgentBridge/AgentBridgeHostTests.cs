@@ -151,9 +151,9 @@ public class AgentBridgeHostTests
 
         try
         {
-            await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { Listing = new AgentInstanceListing(registry, AgentTools.WadToolId) });
+            await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { Listing = new AgentInstanceListing(registry, AgentTools.TombIdeProjectsId) });
 
-            kit.Host.Document = "/wads/cellar.wad2";
+            kit.Host.Document = "/projects/cellar";
 
             Assert.AreEqual(0, registry.List().Count, "A bridge that is off is not listed.");
 
@@ -162,15 +162,15 @@ public class AgentBridgeHostTests
             AgentInstance listed = registry.List().Single();
 
             Assert.AreEqual(kit.Name, listed.Bridge);
-            Assert.AreEqual(AgentTools.WadToolId, listed.ToolId);
-            Assert.AreEqual("/wads/cellar.wad2", listed.Document);
+            Assert.AreEqual(AgentTools.TombIdeProjectsId, listed.ToolId);
+            Assert.AreEqual("/projects/cellar", listed.Document);
 
-            kit.Host.Document = "/wads/attic.wad2";
+            kit.Host.Document = "/projects/attic";
 
-            Assert.AreEqual("/wads/attic.wad2", registry.List().Single().Document, "A change of the open file reaches the list at once.");
+            Assert.AreEqual("/projects/attic", registry.List().Single().Document, "A change of the open file reaches the list at once.");
 
             await kit.Host.StopAsync();
-            kit.Host.Document = "/wads/vault.wad2";
+            kit.Host.Document = "/projects/vault";
 
             Assert.AreEqual(0, registry.List().Count, "A stopped bridge leaves the list, and a change of the file while it is off lists nothing.");
         }

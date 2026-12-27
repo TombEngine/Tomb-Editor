@@ -49,20 +49,20 @@ public class AgentInstanceRegistryTests
 
         Assert.AreEqual(0, registry.List().Count, "A folder that does not exist lists nothing.");
 
-        registry.Publish(AgentInstance.OfCurrentProcess("wadtool.aaaaaa", AgentTools.WadToolId, "/wads/first.wad2"));
+        registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.aaaaaa", AgentTools.TombIdeProjectsId, "/projects/first"));
         registry.Publish(AgentInstance.OfCurrentProcess("tombeditor.bbbbbb", AgentTools.TombEditorId, null));
-        registry.Publish(AgentInstance.OfCurrentProcess("wadtool.aaaaaa", AgentTools.WadToolId, "/wads/second.wad2"));
+        registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.aaaaaa", AgentTools.TombIdeProjectsId, "/projects/second"));
 
         IReadOnlyList<AgentInstance> listed = registry.List();
 
         Assert.AreEqual(2, listed.Count, "A second publish of a bridge replaces its entry.");
-        Assert.AreEqual("/wads/second.wad2", listed.Single(instance => instance.Bridge == "wadtool.aaaaaa").Document);
+        Assert.AreEqual("/projects/second", listed.Single(instance => instance.Bridge == "tombide-projects.aaaaaa").Document);
         Assert.IsNull(listed.Single(instance => instance.Bridge == "tombeditor.bbbbbb").Document);
         Assert.IsTrue(listed.All(instance => instance.ProcessId == Environment.ProcessId));
         Assert.AreEqual(0, Directory.GetFiles(_folder, "*.tmp").Length, "Nothing is left of the writes aside.");
 
-        registry.Withdraw("wadtool.aaaaaa");
-        registry.Withdraw("wadtool.aaaaaa");
+        registry.Withdraw("tombide-projects.aaaaaa");
+        registry.Withdraw("tombide-projects.aaaaaa");
 
         Assert.AreEqual("tombeditor.bbbbbb", registry.List().Single().Bridge);
     }
@@ -74,12 +74,12 @@ public class AgentInstanceRegistryTests
         using var current = Process.GetCurrentProcess();
         DateTime started = current.StartTime.ToUniversalTime();
 
-        registry.Publish(new AgentInstance("wadtool.ended1", AgentTools.WadToolId, EndedProcessId, started, null));
-        registry.Publish(new AgentInstance("wadtool.reused", AgentTools.WadToolId, current.Id, started.AddHours(-1), null));
-        registry.Publish(new AgentInstance("wadtool.living", AgentTools.WadToolId, current.Id, started, null));
+        registry.Publish(new AgentInstance("tombide-projects.ended1", AgentTools.TombIdeProjectsId, EndedProcessId, started, null));
+        registry.Publish(new AgentInstance("tombide-projects.reused", AgentTools.TombIdeProjectsId, current.Id, started.AddHours(-1), null));
+        registry.Publish(new AgentInstance("tombide-projects.living", AgentTools.TombIdeProjectsId, current.Id, started, null));
 
-        Assert.AreEqual("wadtool.living", registry.List().Single().Bridge);
-        CollectionAssert.AreEqual(new[] { "wadtool.living.json" }, Directory.GetFiles(_folder).Select(Path.GetFileName).ToArray());
+        Assert.AreEqual("tombide-projects.living", registry.List().Single().Bridge);
+        CollectionAssert.AreEqual(new[] { "tombide-projects.living.json" }, Directory.GetFiles(_folder).Select(Path.GetFileName).ToArray());
     }
 
     [TestMethod]
@@ -87,26 +87,26 @@ public class AgentInstanceRegistryTests
     {
         var registry = new AgentInstanceRegistry(_folder);
 
-        registry.Publish(AgentInstance.OfCurrentProcess("wadtool.honest", AgentTools.WadToolId, null));
-        File.Copy(Path.Combine(_folder, "wadtool.honest.json"), Path.Combine(_folder, "tombide.forged.json"));
-        File.WriteAllText(Path.Combine(_folder, "wadtool.broken.json"), "{ not json");
+        registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.honest", AgentTools.TombIdeProjectsId, null));
+        File.Copy(Path.Combine(_folder, "tombide-projects.honest.json"), Path.Combine(_folder, "tombide.forged.json"));
+        File.WriteAllText(Path.Combine(_folder, "tombide-projects.broken.json"), "{ not json");
 
-        Assert.AreEqual("wadtool.honest", registry.List().Single().Bridge);
+        Assert.AreEqual("tombide-projects.honest", registry.List().Single().Bridge);
     }
 
     [TestMethod]
     public void TheTemporaryFileOfAWriteThatNeverFinished_IsDeletedOnceItIsOld_AndAWriteUnderWayIsLeftAlone()
     {
         var registry = new AgentInstanceRegistry(_folder);
-        string abandoned = Path.Combine(_folder, "wadtool.crashed.0123456789abcdef.tmp");
-        string underWay = Path.Combine(_folder, "wadtool.writing.0123456789abcdef.tmp");
+        string abandoned = Path.Combine(_folder, "tombide-projects.crashed.0123456789abcdef.tmp");
+        string underWay = Path.Combine(_folder, "tombide-projects.writing.0123456789abcdef.tmp");
 
-        registry.Publish(AgentInstance.OfCurrentProcess("wadtool.living", AgentTools.WadToolId, null));
+        registry.Publish(AgentInstance.OfCurrentProcess("tombide-projects.living", AgentTools.TombIdeProjectsId, null));
         File.WriteAllText(abandoned, "{}");
         File.WriteAllText(underWay, "{}");
         File.SetLastWriteTimeUtc(abandoned, DateTime.UtcNow.AddHours(-1));
 
-        Assert.AreEqual("wadtool.living", registry.List().Single().Bridge);
+        Assert.AreEqual("tombide-projects.living", registry.List().Single().Bridge);
         Assert.IsFalse(File.Exists(abandoned), "A process that ended in the middle of a write left the file, and nothing else removes it.");
         Assert.IsTrue(File.Exists(underWay), "A bridge that writes now moves its file over its entry in a moment.");
     }

@@ -28,9 +28,6 @@ public static class AgentTools
     /// <summary>The id of Tomb Editor.</summary>
     public const string TombEditorId = "tombeditor";
 
-    /// <summary>The id of WadTool.</summary>
-    public const string WadToolId = "wadtool";
-
     /// <summary>The id of TombIDE: the bridge of its Scripting Studio, which serves the scripts of the open project.</summary>
     public const string TombIdeId = "tombide";
 
@@ -43,9 +40,6 @@ public static class AgentTools
     /// <summary>Gets Tomb Editor.</summary>
     public static AgentTool TombEditor { get; } = new(TombEditorId, "Tomb Editor", "TombEditor.exe");
 
-    /// <summary>Gets WadTool.</summary>
-    public static AgentTool WadTool { get; } = new(WadToolId, "WadTool", "WadTool.exe");
-
     /// <summary>Gets TombIDE, the bridge of its Scripting Studio.</summary>
     public static AgentTool TombIde { get; } = new(TombIdeId, "TombIDE", "TombIDE.exe");
 
@@ -56,5 +50,5 @@ public static class AgentTools
     };
 
     /// <summary>Gets every tool of the suite.</summary>
-    public static IReadOnlyList<AgentTool> All { get; } = [TombEditor, WadTool, TombIde, TombIdeProjects];
+    public static IReadOnlyList<AgentTool> All { get; } = [TombEditor, TombIde, TombIdeProjects];
 }

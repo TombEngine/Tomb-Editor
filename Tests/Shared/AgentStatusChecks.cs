@@ -38,7 +38,7 @@ internal static class AgentStatusChecks
         services.AddSingleton(_ => new SuiteAgentSettingsStore(Path.Combine(folder, Guid.NewGuid().ToString("N") + ".json")));
         services.AddSingleton(static provider => new AgentToolSwitch(
             provider.GetRequiredService<SuiteAgentSettingsStore>(),
-            AgentTools.WadTool,
+            AgentTools.TombIdeProjects,
             () => AgentPermissionSet.FromCatalog(provider.GetRequiredService<CommandHost>().Catalog.Descriptors, [], [])));
         services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddWorkbenchCommands();

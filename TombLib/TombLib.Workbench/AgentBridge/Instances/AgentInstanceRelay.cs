@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.AgentBridge.Instances;
 
 /// <summary>
-/// The relay that an agent starts for one tool of the suite (<c>WadTool.exe --mcp-relay</c>): it speaks MCP with the agent over the standard streams and passes the messages on
+/// The relay that an agent starts for one tool of the suite (<c>TombIDE.exe --mcp-relay</c>): it speaks MCP with the agent over the standard streams and passes the messages on
 /// to the bridge of one running instance of the tool, which the agent can pick while the relay runs.
 /// </summary>
 /// <remarks>
