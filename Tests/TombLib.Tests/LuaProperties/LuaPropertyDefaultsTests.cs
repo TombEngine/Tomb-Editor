@@ -3,7 +3,7 @@ using TombLib.LuaProperties;
 namespace TombLib.Tests.LuaProperties;
 
 /// <summary>
-/// The one rule of the defaults of Lua properties that the property grid, the item properties panel and <c>objects.set-lua-properties</c> share: the default is the value of the
+/// The one rule of the defaults of Lua properties that the property grid and the item properties panel share: the default is the value of the
 /// wad2 object type, else the default of the catalog, else the default of the type; and a holder stores a value only when it differs from that default.
 /// </summary>
 [TestClass]

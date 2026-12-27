@@ -40,12 +40,6 @@ public partial class EngineAnswersTests
 
             return ((ImportedGeometryInstance)bench.Workspace.Selection.Object!).UseAlphaTestInsteadOfAlphaBlend;
         });
-        table.Ask("importedGeometry.edit alpha test", engine =>
-        {
-            ImportedGeometryInstance geometry = bench.Open(engine).Place(new ImportedGeometryInstance());
-
-            return bench.Command("importedGeometry.edit", new { geometry = bench.Target(geometry), alphaTest = true });
-        });
 
         AskAboutThePalette(table, bench);
 

@@ -84,13 +84,6 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Relight(IEnumerable<Room> rooms)
-    {
-        if (!_isDisposed)
-            Light([.. rooms.Distinct()]);
-    }
-
-    /// <inheritdoc/>
     public void FollowPreviewQuality()
     {
         if (_isDisposed)

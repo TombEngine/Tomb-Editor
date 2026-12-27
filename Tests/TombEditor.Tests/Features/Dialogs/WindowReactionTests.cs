@@ -17,7 +17,7 @@ using TombLib.WPF.Dialogs;
 namespace TombEditor.Tests.Features.Dialogs;
 
 /// <summary>
-/// What an open window does when the state changes under it, such as by an agent, an undo or a file that is loaded again: every property that its view model announces, every change of a list, and
+/// What an open window does when the state changes under it, such as by an undo or a file that is loaded again: every property that its view model announces, every change of a list, and
 /// the events that the change ends in, in their order. A window that listens twice, or no longer, changes the golden.
 /// </summary>
 [TestClass]

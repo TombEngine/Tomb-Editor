@@ -13,7 +13,7 @@ public sealed record TriggerMisread(string Problem, string Advice);
 
 /// <summary>
 /// The values of a trigger that the editor does not offer for the engine of the level, but that a level can have, as from another engine or from an older version of the editor. The compilers still write
-/// them, because the level may work with them. The compiler, the check of the level and the agent commands say the same about them.
+/// them, because the level may work with them. The compiler and the check of the level say the same about them.
 /// </summary>
 public static class TriggerMisreads
 {

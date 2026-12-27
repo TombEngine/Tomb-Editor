@@ -42,7 +42,6 @@ public class ProjectAgentBridgeTests
 		_ = host.Register(new ProjectSetupCommands(null!, null!, null!, null!, null!));
 		_ = host.Register(new EngineCommands(null!, null!, null!, null!, null!));
 		_ = host.Register(new PublishCommands(null!, null!, null!, null!));
-		_ = host.Register(new LevelEditorCommands(null!, null!, null!));
 
 		string[] ids = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
 

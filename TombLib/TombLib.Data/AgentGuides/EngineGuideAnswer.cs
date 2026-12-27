@@ -25,7 +25,7 @@ public sealed record EngineGuideAnswer(
     [property: Description("What the second part of the guide holds and how to read it, or null when there is none or it is the one answered.")] string? More)
 {
     /// <summary>The description of the argument that names another engine, for the commands that hand over a guide.</summary>
-    public const string EngineArgument = "The engine whose guide to read, for bringing a level from one engine to another: TombEngine, TR1X, TR2X, TR3X, TRNG or TRNGCE. Without it the engine that you work with.";
+    public const string EngineArgument = "The engine whose guide to read, for bringing a project from one engine to another: TombEngine, TR1X, TR2X, TR3X, TRNG or TRNGCE. Without it the engine that you work with.";
 
     /// <summary>The description of the argument that asks for the second part, for the commands that hand over a guide.</summary>
     public const string ScriptingArgument = "Whether to read the second part of the guide instead: scripting in depth, with worked setups. Only TRNG has one. False by default.";

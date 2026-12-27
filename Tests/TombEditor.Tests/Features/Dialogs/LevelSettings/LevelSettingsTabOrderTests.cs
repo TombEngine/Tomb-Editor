@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombEditor.Tests.Infrastructure;
-using TombLib.Workbench.Wpf.Controls;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
@@ -28,10 +27,6 @@ public class LevelSettingsTabOrderTests
 
                 tabs.SelectedIndex = page;
                 ShownView.Focus(cancel);
-
-                // The box of the notes has keys of its own.
-                if (ShownView.Find<AgentNotesBox>(view).Any())
-                    continue;
 
                 List<object> stops = [];
 

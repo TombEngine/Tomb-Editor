@@ -8,8 +8,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Theming.Wpf;
-using TombLib.Workbench.AgentBridge;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -23,10 +21,7 @@ namespace SoundTool.Services;
 public sealed class SoundToolDialogs(
     AppThemeService themes,
     ILocalizationService localization,
-    ISoundToolSettingsStore settings,
-    Func<AgentToolController> agents,
-    AgentBridgeUserRequest agentRequest,
-    IMessageService messages) : ISoundToolDialogs
+    ISoundToolSettingsStore settings) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -66,23 +61,9 @@ public sealed class SoundToolDialogs(
 
     public void ShowOptions()
     {
-        // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
-        // The bridge is read here, not in the constructor: it needs the command host, whose contributors need these dialogs.
-        AgentToolController controller = agents();
-        var agentOptions = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), agentRequest);
-        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), agents: agentOptions);
-        viewModel.Applied += (_, _) => ApplyOptions(viewModel);
+        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization));
+        viewModel.Applied += (_, _) => settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
         DialogHost.Show(viewModel, Owner);
-    }
-
-    // The agents live in the agent settings of the suite, which the page writes as the user's request: a write that failed leaves the agents as the file says, and the user
-    // is told why.
-    private void ApplyOptions(OptionsViewModel viewModel)
-    {
-        settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
-
-        if (viewModel.Agents?.Apply() is { } failure)
-            messages.ShowError(failure, localization["~TombLib.AgentSwitch.Caption"]);
     }
 
     public void ShowAbout()

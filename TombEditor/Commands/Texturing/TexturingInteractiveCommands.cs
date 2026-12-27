@@ -21,7 +21,7 @@ namespace TombEditor.Commands.Texturing;
 /// of the level. Both drivers of the characterization (the command table and the host) run these bodies, so they share one code path.
 /// </summary>
 /// <remarks>
-/// The texturing of faces is <see cref="FaceTexturing"/> and the texture files are <see cref="LevelTextureFiles"/>, which the 3D view, the texture panel and the agent cores use too. The
+/// The texturing of faces is <see cref="FaceTexturing"/> and the texture files are <see cref="LevelTextureFiles"/>, which the 3D view and the texture panel use too. The
 /// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives. The three settings of the opacity of the selected portal are of this type too, but the
 /// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their body is <see cref="PortalInteractiveCommands.SetOpacity"/>.
 /// </remarks>

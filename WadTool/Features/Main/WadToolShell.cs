@@ -9,7 +9,6 @@ using System.IO;
 using System.Linq;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using WadTool.Documents;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
@@ -36,8 +35,8 @@ public enum WadObjectKind
 }
 
 /// <summary>
-/// What the main window does for the user, apart from the window itself: the operations of its menus, buttons and trees, and the operations that the commands of an agent run
-/// without a dialog. The menus, the keys and the commands all call these methods.
+/// What the main window does for the user, apart from the window itself: the operations of its menus, buttons and trees. The menus, the keys and the commands all call
+/// these methods.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -68,7 +67,6 @@ public sealed class WadToolShell : IDisposable
     private readonly IWadWorkspace _workspace;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
-    private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
@@ -87,7 +85,6 @@ public sealed class WadToolShell : IDisposable
     /// </param>
     /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
-    /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
     public WadToolShell(
         WadToolSettingsSession settings,
         INotificationService notifications,
@@ -100,8 +97,7 @@ public sealed class WadToolShell : IDisposable
         IEditorLauncher editors,
         IWadWorkspace workspace,
         IReferenceLevelService referenceLevel,
-        IMessenger messenger,
-        UserRunActivity activity)
+        IMessenger messenger)
     {
         _settings = settings;
         _notifications = notifications;
@@ -115,7 +111,6 @@ public sealed class WadToolShell : IDisposable
         _workspace = workspace;
         _referenceLevel = referenceLevel;
         _messenger = messenger;
-        _activity = activity;
 
         _messenger.Register<WadToolShell, WadSessionChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
         _messenger.Register<WadToolShell, WadChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
@@ -146,11 +141,8 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
     /// <returns><see langword="false"/> when the user cancels, or asked for a save that did not happen (its file prompt was canceled or the write failed); otherwise <see langword="true"/>.</returns>
-    /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open.</remarks>
     public bool CanDiscardChanges()
     {
-        using var userRun = _activity.BeginUserRun();
-
         if (!CanSave || _workspace.Destination?.Wad is not { WadIsEmpty: false } wad)
             return true;
 
@@ -166,7 +158,7 @@ public sealed class WadToolShell : IDisposable
     public void NewWad()
     {
         if (CanDiscardChanges() && _filePrompts.PickNewWadGameVersion() is { } gameVersion)
-            _files.CreateNew(gameVersion, discardUnsavedChanges: true);
+            _files.CreateNew(gameVersion);
     }
 
     /// <summary>Opens a wad as the destination, after the user decided what happens to the unsaved changes of the old one.</summary>
@@ -330,11 +322,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
-    {
-        using var userRun = _activity.BeginUserRun();
-
-        RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(null));
-    }
+        => RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(null));
 
     /// <summary>Opens the editor of the animated textures.</summary>
     /// <remarks>
@@ -640,7 +628,7 @@ public sealed class WadToolShell : IDisposable
         {
             WadObjectOperations.RemoveObjects(wad, objects);
 
-            // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected (what an agent removes does not move the user's selection).
+            // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected.
             if (_workspace.MainSelection is { WadArea: WadArea.Destination } selection && objects.Contains(selection.Id))
                 _workspace.MainSelection = null;
 

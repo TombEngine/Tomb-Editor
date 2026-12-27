@@ -2,7 +2,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using TombEditor.Commands.Objects;
 using TombEditor.Objects;
 
 namespace TombEditor.Composition;
@@ -20,12 +19,9 @@ public static class TombEditorObjectsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorObjects(this IServiceCollection services)
     {
         services.TryAddScoped<GhostBlockPlacing>();
-        services.TryAddScoped<GhostBlockShapeEdit>();
         services.TryAddScoped<ObjectColors>();
         services.TryAddScoped<ObjectDeletion>();
-        services.TryAddScoped<ObjectLuaProperties>();
         services.TryAddScoped<ObjectPlacing>();
-        services.TryAddScoped<ObjectPropertyEdit>();
         services.TryAddScoped<ObjectRemoval>();
         services.TryAddScoped<ObjectSearch>();
         services.TryAddScoped<ObjectTransforms>();

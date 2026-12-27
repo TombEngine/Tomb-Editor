@@ -7,8 +7,8 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Sectors"/>, which the Sectors group claims (<see cref="SectorsCommandContributor"/>): their entries in the command table
-/// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed (<see cref="CommandRefusedException.ReportOn(INotificationService, System.Action)"/>). Every caller of an interactive id runs the body of its entry, so every path runs the same code.
+/// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="SectorServices"/>), and shows a refusal of the core as a toast
+/// (<see cref="CommandRefusedException.ReportOn(INotificationService, System.Action)"/>). Every caller of an interactive id runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <param name="arguments">Runs a core on the selected sectors.</param>
 /// <param name="ghostBlocks">The diagonals of ghost blocks, which the diagonal commands change when one is the last selection.</param>
@@ -44,7 +44,7 @@ internal sealed class SectorInteractiveCommands(SectorSelectionArguments argumen
     /// <summary>Sets the selected sectors to a floor, a ceiling or a wall.</summary>
     /// <param name="kind">What they are set to.</param>
     public void SetKind(SectorKind kind)
-        => arguments.Run((services, selected) => services.SetKind(new SetSectorKindArguments(selected.Room, selected.Area, kind, selected.Cells)));
+        => arguments.Run((services, selected) => services.SetKind(selected.Room, selected.Region, kind));
 
     /// <summary>Makes the selected sectors plain floors or ceilings, or takes the diagonal there off the selected ghost blocks when they are the last selection.</summary>
     /// <param name="kind">The floor or the ceiling.</param>
@@ -59,7 +59,7 @@ internal sealed class SectorInteractiveCommands(SectorSelectionArguments argumen
     /// <summary>Toggles a flag of the selected sectors.</summary>
     /// <param name="flag">The flag.</param>
     public void SetFlag(SectorFlag flag)
-        => arguments.Run((services, selected) => services.SetFlag(new SetSectorFlagArguments(selected.Room, selected.Area, flag, selected.Cells)));
+        => arguments.Run((services, selected) => services.ToggleFlag(selected.Room, selected.Region, flag));
 
     /// <summary>Sets or rotates a diagonal step or wall of the selected sectors, or of the selected ghost blocks when they are the last selection.</summary>
     /// <param name="target">The diagonal step.</param>
@@ -68,10 +68,10 @@ internal sealed class SectorInteractiveCommands(SectorSelectionArguments argumen
         if (ghostBlocks.IsTarget())
             ghostBlocks.Set(target);
         else
-            arguments.Run((services, selected) => services.SetDiagonal(new SetDiagonalArguments(selected.Room, selected.Area, target, selected.Cells)));
+            arguments.Run((services, selected) => services.SetDiagonal(selected.Room, selected.Region, target));
     }
 
     /// <summary>Toggles the forced solid floor of the selected sectors.</summary>
     public void ToggleForceFloorSolid()
-        => arguments.Run((services, selected) => services.ToggleForceFloorSolid(new SectorAreaArguments(selected.Room, selected.Area, selected.Cells)));
+        => arguments.Run((services, selected) => services.ToggleForceFloorSolid(selected.Room, selected.Region));
 }

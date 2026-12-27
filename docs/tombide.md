@@ -156,8 +156,6 @@ the two comes last (`DeferredStudioMount`).
   so that no level build, plugin, level, launcher or picture changes until it ends. The studio asks through its shell link before it builds the script
   (`IScriptingStudioShellLink.RefuseBuild`, answered by the session through `SessionBusyRequest`), also while a page runs an operation. Not covered: a script
   build that runs already when an operation starts, and a game that the user starts by hand meanwhile.
-  `levels.openInTombEditor` finds the editor window that has the level through the list of running instances (`AgentInstanceLookup`) and names it for the
-  `tombeditor` entry of the agent; it reads the agent switch of Tomb Editor and never changes it.
 
 ## The studio in TombIDE
 

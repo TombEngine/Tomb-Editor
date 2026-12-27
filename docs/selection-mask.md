@@ -1,37 +1,38 @@
 # Non-rectangular sector selection (cell mask + split halves) - design
 
-Scope: `SectorSelection` (TombEditor.Core/EditorState.cs:61-143) is a value struct: Start, End, Arrow; `Area`
-(get **and set**, 93-104) is the inclusive rectangle. Paths are relative to the repository root; line numbers are from when this was written.
-Status: the data model of section 2 without halves is built (`SectorRegion` in TombLib/TombLib.Data/LevelData/SectorRegion.cs,
-`SectorSelection.Region` and `Bounds`, `Area` removed), the sites of section 1 read the region with rectangle-identical behaviour,
-and the sector commands of the agents take `cells` (3.4). The masks of section 7 item 2 are built: the gestures of 3.3 (pure
-rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures`), the 2D grid fill and outline, the 3D mask
-(a storage buffer at binding 3 of the shared Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when
-`SelectionMasked` is set), the smooth edit of a shape (the ring of `SectorRegionRing`), the shape tools through
-`SectorRegionCorners`, and the status bar heights and count. A selection that splits into more than 256 rectangles is refused
-by the keys with a toast. The arrows on split sectors of section 5 are built with the placed, unstretched pictures of 5.3b: `SectorArrowEdit`
-(TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering) holds the
-per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture and its square, and RoomGeometry.hlsl fits it
-into that square (`LevelRenderer.SplitArrowFit` switches back to the whole-half mapping of 5.3a for comparison in tests only). Halves of section 7 item 3
-are built: `SectorPart` and `SectorCell` with the halves of `SectorRegion` (sparse, widened by every rectangle-shaped read),
-`SectorHalf.FromFace` and the per-tool rules (TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting
-`Rendering3D_SelectSplitSectorHalves`, the `WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half
-texturing (fill and group), the 2D grid triangles, and the 3D mask at one byte per sector (the half is decided per face in
-the vertex shader, not per fragment). Independent heights of halves are built too ([diagonal-halves.md](diagonal-halves.md)).
-Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
-area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
+Scope: `SectorSelection` (TombEditor.Core/EditorState.cs:61-143) is a value struct: Start, End, Arrow; `Area` (get **and
+set**, 93-104) is the inclusive rectangle. Paths are relative to the repository root; line numbers are from when this
+was written. Status: the data model of section 2 without halves is built (`SectorRegion` in
+TombLib/TombLib.Data/LevelData/SectorRegion.cs, `SectorSelection.Region` and `Bounds`, `Area` removed), the sites of
+section 1 read the region with rectangle-identical behaviour, and the services take the region. The masks of section 7
+item 2 are built: the gestures of 3.3 (pure rules in TombEditor.Core/Selection: `SectorRegionDrag`,
+`SectorSelectionGestures`), the 2D grid fill and outline, the 3D mask (a storage buffer at binding 3 of the shared
+Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when `SelectionMasked` is set), the smooth
+edit of a shape (the ring of `SectorRegionRing`), the shape tools through `SectorRegionCorners`, and the status bar
+heights and count. A selection that splits into more than 256 rectangles is refused by the keys with a toast. The arrows
+on split sectors of section 5 are built with the placed, unstretched pictures of 5.3b: `SectorArrowEdit`
+(TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering)
+holds the per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture and its square, and
+RoomGeometry.hlsl fits it into that square (`LevelRenderer.SplitArrowFit` switches back to the whole-half mapping of
+5.3a for comparison in tests only). Halves of section 7 item 3 are built: `SectorPart` and `SectorCell` with the halves
+of `SectorRegion` (sparse, widened by every rectangle-shaped read), `SectorHalf.FromFace` and the per-tool rules
+(TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting `Rendering3D_SelectSplitSectorHalves`, the
+`WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half texturing (fill and group), the 2D grid
+triangles, and the 3D mask at one byte per sector (the half is decided per face in the vertex shader, not per fragment).
+Independent heights of halves are built too ([diagonal-halves.md](diagonal-halves.md)). Goal: Ctrl-style add/remove
+(checkerboards), later circles/brushes, optional half-of-split-sector cells, area tools that shape over the bounds and
+apply only to selected cells. Rectangle stays the cheap common case.
 
 ## 1. Where the selection is used today (non-test), and what a mask means for each group
 
 **A. Per-sector edits** (each sector handled on its own; a mask = "iterate the cells")
 - Keyboard/menu geometry: GeometryInteractiveCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
-  SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs -> the edits of
-  TombEditor.Core/SectorEditing (SectorRegionRaise, SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid),
-  which were these methods of the retired `EditorActions.cs` when this was written:
-  EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit 691/704, SetDiagonal* 2788/2864/2940,
-  RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093, ToggleForceFloorSolid 3149,
-  SharpRandom 3416, AverageSectors 3431, GridWalls 3452/3531, FlattenRoomArea 3858 (height = room min/max, not
-  area), RealignToStepHeight 6323, ConvertAreaToQuads 6341.
+  SectorSelectionArguments.cs -> SectorServices.cs -> the edits of TombEditor.Core/SectorEditing (SectorRegionRaise,
+  SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid), which were these methods of the retired
+  `EditorActions.cs` when this was written: EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit
+  691/704, SetDiagonal* 2788/2864/2940, RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093,
+  ToggleForceFloorSolid 3149, SharpRandom 3416, AverageSectors 3431, GridWalls 3452/3531, FlattenRoomArea 3858 (height =
+  room min/max, not area), RealignToStepHeight 6323, ConvertAreaToQuads 6341.
 - Cut = flatten + set surfaces: Command.cs:706-711. Alt/Shift-click flip/rotate: Panel3DMouseUp.cs:24-40.
 - Textures: TexturizeAll 2352 (both triangles 2370-2385) from Command.cs:1260-1278 and Panel3DMouseDown.cs:194-205.
 - Brush-like tools constrained to the selection: ToolHandler.cs:358-366 (`Process` = Area.Contains).
@@ -40,12 +41,11 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
   (`GetAdjoiningRoomsFromArea(area)` in `SectorRegionRaise.RoomsTouched`) may keep using Bounds (a superset is harmless).
 
 **B. Area shape tools** (one shape over the area): ShapeGroup 611 (ramp, quarter/half pipe, bowl, pyramid),
-ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds' vertices), smooth drag
-(the smooth branch of `SectorRegionRaise.Apply`, TombEditor.Core/SectorEditing/SectorRegionRaise.cs: edge/corner
-arrow trims a row, then edits the ring around the rectangle),
-SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area; also TexturingServices.cs:166).
-Dispatch: Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the
-rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
+ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds' vertices), smooth drag (the smooth
+branch of `SectorRegionRaise.Apply`, TombEditor.Core/SectorEditing/SectorRegionRaise.cs: edge/corner arrow trims a row,
+then edits the ring around the rectangle), SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area). Dispatch:
+Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the rectangle and
+filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
 (TombLib/TombLib.Data/LevelData/Room.cs:621-660), which only changes the corners of sectors with `area.Contains`.
 - With a mask: compute over `Bounds`, replace that `area` filter by `region.Contains` -> one dome with holes
   (unselected sectors untouched; selected sectors next to a hole get a step). Smooth drag: the "ring" becomes
@@ -64,9 +64,9 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 - With a mask: see section 3 (refuse vs bounds, per operation).
 
 **D. Readers that only test membership** (mask-ready once they call `Contains`): SelectObjectsInArea 2530-2561,
-ObjectBrush/Actions.cs:40,147 (constraint rect), TriggerList/TriggerListViewModel.cs:119-122, context menu
-choice Panel3DMouseUp.cs:119-121, StatusBarViewModel.cs:107-125 (min/max height + "Size = w x h"),
-InteractiveCommandStates.cs:190-197 (`Valid`), setters NavigationServices.cs:58, FindTexturesWindowViewModel.cs:144,
+ObjectBrush/Actions.cs:40,147 (constraint rect), TriggerList/TriggerListViewModel.cs:119-122, context menu choice
+Panel3DMouseUp.cs:119-121, StatusBarViewModel.cs:107-125 (min/max height + "Size = w x h"),
+InteractiveCommandStates.cs:190-197 (`Valid`), setters FindTexturesWindowViewModel.cs:144,
 MaterialObjectWpfContextMenu.cs:181, `SelectFloorBelowObject`. Status bar should show bounds plus "N sectors".
 
 **E. Rendering**
@@ -80,11 +80,6 @@ MaterialObjectWpfContextMenu.cs:181, `SelectFloorBelowObject`. Status bar should
 **F. Picking and input**: Panel3DMouseDown.cs:60-80 (start), Panel3DMouseMove.cs:204-225 (drag sets End),
 Panel3DMouseUp.cs:22-74 (flip/rotate/arrow cycling), 84 (object rubber band); Panel2DGrid.Input.cs:410-421, 465-486.
 Modifier inventory in 4.1.
-
-**G. Agent commands**: every sector command takes `SectorRect Area` (Commands/SectorRect.cs; SectorCommandArguments.cs
-120-234; Flatten/Reset accept null = room minus border; GetSectorsArguments 240). SectorServices.Resolve 412-417
-turns it into RectangleInt2. The legacy wrappers build these records from the editor selection, so **keyboard Q/A
-also goes through `SectorRect`** - the mask must travel in the arguments (3.4), not only in the classes that edit.
 
 ## 2. Data model
 
@@ -202,12 +197,7 @@ leaves an unselected cell inside the bounds unchanged (4 below).
   Ctrl+Shift inside the selection (190-191, 214-215) - in that tool Ctrl+Shift only adds outside the selection.
 - Plain click/drag keeps replacing the selection; plain/Ctrl click inside keeps cycling edge/corner arrows.
 
-### 3.4 Agents
-Add optional `IReadOnlyList<SectorRect>? Cells` ("union of rectangles; Area is their bounds") to the sector argument
-records; the wrappers fill it from the region (checkerboards compress to 1x1 rectangles; <= 256 like GetSectors).
-Services build a `SectorRegion`; rectangle-only services refuse when Cells is not one rectangle. Halves for agents later.
-
-### 3.5 Rendering a mask
+### 3.4 Rendering a mask
 - 2D grid: fill selected cells, outline the region boundary, draw half cells as triangles.
 - 3D: bind a per-room R8 mask (texture or buffer, room-sized) and a `SelectionMasked` flag in the cbuffer; the vertex shader
   already has the sector x/z (RoomGeometry.hlsl:101) -> look up instead of the int4 test. Rectangle path unchanged when the
@@ -398,8 +388,8 @@ Last runs here: TombLib.Tests (net10.0) 457 pass / 99 fail pre-existing; TombEdi
 - TombEditor.Core.Tests: SectorSelection equality includes the region, `None`, `Bounds`, `ClampToRoom` on masks.
 
 ## 7. Phases and effort (one developer)
-1. Foundation, no behaviour change (1-1.5 d): SectorRegion + tests, Region on SectorSelection, remove `Area`, re-point every
-   site (section 1) with rectangle-identical behaviour, region-typed services, `Cells` on agent arguments.
+1. Foundation, no behaviour change (1-1.5 d): SectorRegion + tests, Region on SectorSelection, remove `Area`, re-point
+   every site (section 1) with rectangle-identical behaviour, region-typed services.
 2. Masks (3-4 d): 2D grid gestures and rendering, 3D Ctrl+Shift gestures + exact-modifier fixes, per-sector and shape tools on
    cells/predicate, refusals, status bar, 3D shader mask (needs Windows/Vulkan check of the .spv build and visuals).
 3. Halves (2-3 d): SectorPart, `FromFace`, setting + click/drag rule + widen command, Q/A via `diagonalStep`, half

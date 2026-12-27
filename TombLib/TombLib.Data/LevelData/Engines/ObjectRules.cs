@@ -6,7 +6,7 @@ using TombLib.Wad.Catalog;
 namespace TombLib.LevelData.Engines;
 
 /// <summary>
-/// What the moveables, static meshes, room sprites and portals of an engine can have. The property windows offer it, the commands check it, and the level compilers write a property only where
+/// What the moveables, static meshes, room sprites and portals of an engine can have. The property windows offer it, and the level compilers write a property only where
 /// the engine reads it.
 /// </summary>
 public sealed record ObjectRules

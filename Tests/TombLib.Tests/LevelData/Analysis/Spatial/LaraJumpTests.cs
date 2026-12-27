@@ -1,13 +1,12 @@
 using TestSupport;
 using TombLib.LevelData.Analysis.Spatial;
-using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Analysis.Spatial;
 
 /// <summary>
 /// The jumps of Lara are read again from the wad that ships with the editor, so the numbers cannot drift from her animations, and the heights and gaps that
-/// follow from them are those that the level-building guide gives.
+/// follow from them are pinned.
 /// </summary>
 [TestClass]
 public class LaraJumpTests

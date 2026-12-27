@@ -1,13 +1,8 @@
-using System.IO;
 using System.Numerics;
-using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
-using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombLib.Data.Tests.LevelData;
@@ -112,17 +107,6 @@ public class CrossingStepFacesTests
                 }
             }
         }
-    }
-
-    [TestMethod]
-    public void ATexturingRuleForWallsTakesTheFaces()
-    {
-        Room room = CreateLevel(crossing: true).Rooms[0]!;
-        var area = new RectangleInt2(s_step, s_step);
-
-        SectorFace[] faces = [.. FaceSelector.Select(room, area, new FaceRule(FaceSurfaces.All)).Select(static face => face.Face)];
-
-        CollectionAssert.IsSubsetOf(new[] { SectorFace.Wall_Diagonal_QA, SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS, SectorFace.Wall_Diagonal_WS_Reverse }, faces);
     }
 
     // The textured corners in the room.

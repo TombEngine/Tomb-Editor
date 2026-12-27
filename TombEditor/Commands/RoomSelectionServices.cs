@@ -1,20 +1,19 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Navigation;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.LevelData;
-using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Rooms commands that select rooms: the commands are about the selection, so they change it for the user and for an agent (see the remarks of <see cref="RoomServices"/>).
+/// The cores of the Rooms commands that select rooms (see <see cref="RoomServices"/>). They are no step of the undo history.
 /// </summary>
 /// <param name="session">The session of the level.</param>
 /// <param name="selection">The selection of the user.</param>
@@ -22,75 +21,41 @@ namespace TombEditor.Commands;
 /// <param name="matchingRooms">Selects the rooms that match.</param>
 public sealed class RoomSelectionServices(LevelSession session, ISelectionService selection, RoomNavigation navigation, MatchingRooms matchingRooms)
 {
-    private Level Level
-        => session.Level;
-
     /// <summary>Selects the rooms that are connected to rooms.</summary>
-    /// <param name="arguments">The arguments.</param>
-    public RoomsResult SelectConnected(RoomsArguments arguments)
-    {
-        navigation.SelectRooms(Level.GetConnectedRooms(RoomLookup.GetAll(Level, arguments.Rooms)).ToList());
-
-        return new RoomsResult(RoomLookup.GetSlots(Level, selection.Rooms));
-    }
+    /// <param name="rooms">The rooms.</param>
+    public void SelectConnected(IEnumerable<Room> rooms)
+        => navigation.SelectRooms(session.Level.GetConnectedRooms(rooms).ToList());
 
     /// <summary>Selects the rooms of a kind; the selection stays as it is when there are none.</summary>
-    /// <param name="arguments">The arguments.</param>
-    public RoomsResult SelectWhere(SelectRoomsWhereArguments arguments)
+    /// <param name="kind">The kind.</param>
+    public void SelectWhere(RoomSelectionKind kind)
     {
-        Func<Room, bool> isOfKind = arguments.Kind switch
+        Func<Room, bool> isOfKind = kind switch
         {
             RoomSelectionKind.Sky => static room => room.Properties.FlagHorizon,
             RoomSelectionKind.Water => static room => room.Properties.Type == RoomType.Water,
             RoomSelectionKind.Outside => static room => room.Properties.FlagOutside,
             RoomSelectionKind.Quicksand => static room => room.Properties.Type == RoomType.Quicksand,
-            _ => throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.")
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
         };
 
-        return new RoomsResult(RoomLookup.GetSlots(Level, matchingRooms.Select(isOfKind)));
-    }
-
-    /// <summary>Selects the rooms that have tags; the selection stays as it is when there are none.</summary>
-    /// <param name="arguments">The arguments.</param>
-    public RoomsResult SelectByTags(SelectRoomsByTagsArguments arguments)
-    {
-        if (arguments.Tags.Length == 0 || arguments.Tags.Any(string.IsNullOrWhiteSpace))
-            throw new CommandInvalidArgumentsException("Pass at least one tag, and no empty tag.");
-
-        // A tag that is named twice is one tag, or a room could never have all of them.
-        string[] tags = [.. arguments.Tags.Distinct(StringComparer.Ordinal)];
-
-        return new RoomsResult(RoomLookup.GetSlots(Level, matchingRooms.Select(room => RoomTags.Match(room.Properties.Tags, tags, arguments.All))));
+        matchingRooms.Select(isOfKind);
     }
 
     /// <summary>Selects the room that was selected before the current one.</summary>
-    public RoomResult SelectPrevious()
+    /// <exception cref="CommandRefusedException">There is none.</exception>
+    public void SelectPrevious()
     {
         Room previous = selection.PreviousRoom ?? throw new CommandRefusedException("There is no previous room specified or previous room was deleted.", PopupType.Info);
 
         navigation.SelectRoom(previous);
-
-        return new RoomResult(RoomLookup.GetSlot(Level, previous));
     }
 
     /// <summary>Selects the flip room of a room, or the base room of a flip room; nothing changes for a room that has no flip room.</summary>
-    /// <param name="arguments">The arguments.</param>
-    public RoomResult SwitchFlip(RoomArguments arguments)
+    /// <param name="room">The room.</param>
+    public void SwitchFlip(Room room)
     {
-        Room room = RoomLookup.Get(Level, arguments.Room);
-        Room? counterpart = null;
-
-        if (room.Alternated)
-        {
-            if (room.AlternateRoom is { } alternate && room != alternate)
-                counterpart = alternate;
-            else if (room.AlternateBaseRoom is { } baseRoom && room != baseRoom)
-                counterpart = baseRoom;
-        }
-
-        if (counterpart is not null && counterpart != selection.Room)
+        if (room.AlternateOpposite is { } counterpart && counterpart != selection.Room)
             selection.SelectRooms([counterpart]);
-
-        return new RoomResult(RoomLookup.GetSlot(Level, counterpart ?? room));
     }
 }

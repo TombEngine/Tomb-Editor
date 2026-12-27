@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Playability;
 using TombLib.LevelData.Triggers;
+using TombLib.NG;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
@@ -45,7 +46,7 @@ public sealed class TriggerCheck : ILevelCheck
     {
         foreach (TriggerInstance trigger in room.Triggers)
         {
-            if (!TriggerSlots.IsValid(settings, trigger))
+            if (!NgParameterInfo.TriggerIsValid(settings, trigger))
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, trigger.Area.Start,
                     $"The compiler leaves out the trigger '{trigger}': {settings.GameVersion} does not have its type or its target, or one of its values does not fit them.",

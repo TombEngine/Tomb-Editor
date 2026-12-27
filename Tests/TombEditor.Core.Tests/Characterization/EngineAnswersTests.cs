@@ -3,7 +3,6 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using TestSupport;
 using TombEditor.Documents;
-using TombEditor.Modes;
 using TombEditor.Rendering;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -12,7 +11,6 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
-using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -128,21 +126,6 @@ public sealed class EngineAnswersTests
             int horizon = device.Drawn.ToList().IndexOf("SkyboxInstance");
 
             return horizon < 0 ? "none" : SlotOf(device.Drawn[horizon - 1]);
-        });
-
-        table.Ask("look at the level: the slots that make the background of the horizon", static engine =>
-        {
-            var slots = new List<uint>();
-
-            for (uint slot = 0; slot < SlotCount; slot++)
-            {
-                Level level = NewLevel(engine, Wad(new WadMoveable(new WadMoveableId(slot))));
-
-                if (new LookRequest(level, default!, 1, 1, new LookOptions()).Background == Vector4.UnitW)
-                    slots.Add(slot);
-            }
-
-            return slots;
         });
 
         table.Ask("views: the slot whose meshes Lara has", static engine =>

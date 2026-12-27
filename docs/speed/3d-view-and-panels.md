@@ -104,15 +104,6 @@ and a few small texts are worked out again for each frame.
 - **Size:** small. **Risk:** very low. No test; write one with random points against the old method.
 - **Benchmark:** library code, can run here: random points inside and outside, three level sizes.
 
-### 8. Each picture for an agent (`view.look`) builds a renderer for the whole level
-- **User does:** lets an agent look at the level, often many times in a row.
-- **Where:** `TE/Commands/Navigation/LookServices.cs:81`, `Core/LevelLookRenderer.cs:55-69`: a new `LevelRenderer` for each picture, dropped after it.
-- **Why slow:** the same full atlas build as in finding 2, with all rooms and all wads, also for a picture of one room.
-- **Now (estimate):** 0.2 to 0.6 s for a usual level, 1 to 3 s for a large one; the editor stands still meanwhile. **After:** about 20 to 50 ms for the second and later pictures.
-- **Change:** keep one renderer for looks and drop it when the level changes (any change event) or after 30 seconds without a look.
-- **Size:** small to medium. **Risk:** the remarks in the class say why it is new each time: nobody tells it of changes. A missed event gives an old picture. Do it after finding 2.
-- **Benchmark:** fake device; two looks after each other at 100 and 1024 rooms.
-
 ### 9. Vulkan asks the driver for memory once for each room and object mesh
 - **User does:** opens or rebuilds a large level (each time of finding 2), changes between the geometry, texture and lighting mode.
 - **Where:** `Gfx/Backends/Vulkan/VkDevice.cs:545` `AllocMemory`, used by each `CreateBuffer` (line 813).
@@ -177,7 +168,6 @@ and a few small texts are worked out again for each frame.
 |---|---|---|
 | Texture panel keeps a second copy of each texture that was ever shown, until the list of textures changes; keep the last two | `TextureMapBase.cs:59,902` | 16 MB for a texture of 512 x 8192 |
 | Room meshes of all three modes stay on the graphics card once shown; drop those of other modes after some time | `LevelRenderer.cs:45` | about 50 MB for each mode at 100,000 sectors |
-| A look of an agent holds a second full atlas beside that of the view | `LevelLookRenderer.cs:62` | 64 MB for each layer |
 | Mesh undo of WadTool copies the whole mesh for each brush stroke (at most 30 steps) | `WadTool/Undo.cs:55` | about 1 MB a step at 10,000 vertices |
 
 ## Looked at and found fine

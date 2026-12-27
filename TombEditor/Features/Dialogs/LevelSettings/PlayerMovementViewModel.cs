@@ -190,7 +190,7 @@ public partial class PlayerMovementViewModel : ObservableObject
         OnPropertyChanged(nameof(Problems));
     }
 
-    // The values as the engine uses them, like rules.set-movement judges them: a level that is judged without crawling ignores the crawl height, so it is no problem there.
+    // The values as the engine uses them: a level that is judged without crawling ignores the crawl height, so it is no problem there.
     private IReadOnlyList<string> FindProblems()
         => MovementProfile.Of(_settings).FindProblems();
 

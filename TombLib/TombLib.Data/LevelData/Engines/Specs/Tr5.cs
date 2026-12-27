@@ -231,10 +231,6 @@ internal static class Tr5
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = false,
-            HasWaterZones = false,
-            PicksZoneByKind = true,
-            ReadsHumanZone = true,
-            FlyersSearchEveryBox = true
         }
     };
 }

@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using System.Linq;
 using TombEditor.Modes;
 using TombEditor.Objects;
@@ -19,19 +18,16 @@ namespace TombEditor.Commands.Objects;
 /// <param name="modes">The mode, the tool and the action of the editor.</param>
 /// <param name="picks">What the user picked: the texture, the items, the bookmark and the color.</param>
 /// <param name="objects">Makes the objects.</param>
-internal sealed class ObjectClickPlacement(ISelectionService selection, IModeService modes, IPickService picks, UserObjectServices objects)
+internal sealed class ObjectClickPlacement(ISelectionService selection, IModeService modes, IPickService picks, ObjectServices objects)
 {
     /// <summary>Starts the placement mode of the editor for a kind of object, as the Add commands do: the user then clicks a sector.</summary>
-    /// <param name="kind">The kind; not a moveable or a static mesh (see <see cref="BeginItemPlacement"/>).</param>
+    /// <param name="kind">The kind.</param>
     public void BeginPlacement(AddableObjectKind kind)
     {
-        if (kind is AddableObjectKind.Moveable or AddableObjectKind.Static)
-            throw new ArgumentOutOfRangeException(nameof(kind), kind, "An item is placed with BeginItemPlacement.");
-
         objects.EnsureCanAdd(kind);
 
         // A flyby camera follows the object that is selected when the user clicks.
-        modes.SetAction(new EditorActionPlace(false, (_, _) => objects.CreateAfter(kind, null, selection.Object)));
+        modes.SetAction(new EditorActionPlace(false, (_, _) => objects.CreateAfter(kind, selection.Object)));
     }
 
     /// <summary>Starts the placement mode of the editor for the item that is chosen in the item browser.</summary>

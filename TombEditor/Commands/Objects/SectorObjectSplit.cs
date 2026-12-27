@@ -1,6 +1,5 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -27,18 +26,6 @@ namespace TombEditor.Commands.Objects;
 /// <param name="settings">Gives the options of the user.</param>
 public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager history, ILevelDocument document, ISelectionService selection, IModeService modes, ISettings settings)
 {
-    /// <summary>Splits a sector based object at the border of an area that an agent gave: the area is checked against the room of the object first.</summary>
-    /// <param name="target">The object.</param>
-    /// <param name="area">The area, in the sectors of the room of the object.</param>
-    /// <returns>The new object: the piece inside the area.</returns>
-    /// <exception cref="CommandInvalidArgumentsException">The area is empty or not inside the room.</exception>
-    public SectorBasedObjectInstance Split(SectorBasedObjectInstance target, SectorRect area)
-    {
-        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-
-        return Split(target, area.ToArea(RoomLookup.GetSlot(session.Level, room), room));
-    }
-
     /// <summary>Splits a sector based object at the border of an area: the part inside the area becomes an object of its own.</summary>
     /// <param name="target">The object.</param>
     /// <param name="area">The area, in the sectors of the room of the object.</param>

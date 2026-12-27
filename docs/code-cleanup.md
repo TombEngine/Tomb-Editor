@@ -64,9 +64,9 @@ Risk = risk for users if it is rebuilt.
 | 40 | W/Wad2Loader.cs LoadMoveables 663-996, G/Importers/Metasequoia.cs | Long nested reading of a format; plain once the format is known. | 6 | 5 | good | M | high | LEAVE |
 | 41 | U/ImageC, NgParameterInfo, W/WadSounds, WadSample, AnimationPose, WadSoundPlayer (u except WadSample) | Classes with several jobs and old habits. | 5 | 5 | some | M | middling | WITH THE NEXT WORK THERE |
 | 42 | TWPF/Controls/TextureMapBase.cs, WadTreeView, TriggerParameterView, LocalizationService.WithKeysFor, AnimatedTexturesWindowViewModel (u except the search in WadTreeView) | Controls that hold rules, and calls that change more than their name tells. | 5 | 5 | some | S-M | small | WITH THE NEXT WORK THERE |
-| 43 | Twins: item and imported geometry browser, bump map and footstep windows, command contributors, agent registration and Program start of the apps (u) | Two or three near copies each. | 3 | 5 | some | S-M | small | WITH THE NEXT WORK THERE |
+| 43 | Twins: item and imported geometry browser, bump map and footstep windows, command contributors, Program start of the apps (u) | Two or three near copies each. | 3 | 5 | some | S-M | small | WITH THE NEXT WORK THERE |
 | 44 | WT/Features/Main/WadToolShell.cs, MainWindow, SkeletonEditor, MeshEditor, AnimCommandEditor (u), animation list and files; ST/ViewModels/MainViewModel.cs and the nine places of one sound (u) | Classes with several jobs; a new sound field needs nine edits. | 4 | 5 | some | M | small | WITH THE NEXT WORK THERE |
-| 45 | TE/Commands: LevelSetupServices, ObjectServices, TexturingServices (u); G/Exporters/Assimp.cs | Many operations in one class, or a new option in four places. | 3 | 5 | some | M | small | WITH THE NEXT WORK THERE |
+| 45 | TE/Commands: ObjectServices (u); G/Exporters/Assimp.cs | Many operations in one class, or a new option in four places. | 3 | 5 | some | M | small | WITH THE NEXT WORK THERE |
 | | **SLIGHT** | | | | | | | |
 | 46 | C/Structs.cs, Tr1.cs to Tr5.cs, TombEngine/Structs.cs, graphics backends | Near copies that follow the format of each game; backends keep a few calls nobody uses. | 4 | 4 | good | S | - | LEAVE |
 | 47 | TextureAnimations, TrngScrollingTextures, ParentTextureArea of the new packing | A lookup that also notes a use, done twice in Find. | 5 | 4 | good | S | - | LEAVE |

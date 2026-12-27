@@ -67,7 +67,6 @@ shaders do not (core-and-rendering 8). The rest is in the reports, each with the
 | # | What | Gain | Risk | Effort |
 |---|---|---|---|---|
 | 1 | One message box. Three ways to ask a question exist on two libraries; keep the one of the Toolkit and drop `CustomMessageBox.WPF` (across-structure 7, soundtool 13) | One look, and tests can answer every question. Two errors of part 1 came from the old one | medium | M to L |
-| 2 | Delete the 29 `I...Services` interfaces in `TombEditor/Commands` that have one class, one user and no test (across-structure 8) | 1,581 lines | low | M |
 | 3 | One way to write a file safely (part 2, first group) | Removes errors as well | low | M |
 | 5 | Let the command groups of Tomb Editor declare their commands themselves and take the old command table away (across-structure 9) | One table to learn instead of two | medium | L |
 | 6 | Delete dead code and texts that are left: about 290 unused texts, dead members (the four scouts, tombeditor-views 32, soundtool 28, compilers 33) | Safe and quick | none | S |
@@ -82,8 +81,8 @@ two texture managers of the compilers until somebody has to change them.
 
 ## 4. Over-engineered
 
-- The 29 interfaces above, and about 17 of the 45 interfaces in TombIDE.Core (across-structure 8, tombide 18).
-- Seven or eight files for a command group with one command (tombeditor-commands 30).
+- About 12 of the 17 interfaces in TombEditor.Core and about 17 of the 45 interfaces in TombIDE.Core (across-structure
+  8, tombide 18).
 - The graphics abstraction of the renderers promises about ten things that nothing uses (core-and-rendering 10 and 11).
 - `RenderScene` has about 50 fields and a constructor with about 48 parameters; a record would do (core-and-rendering 12).
 - Hand-written SIMD in `ImageC` and 57 optimization attributes in the renderers, which .NET does by itself now

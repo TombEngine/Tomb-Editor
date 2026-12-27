@@ -349,9 +349,10 @@ pictures, and the editor suggests compression above two pages. 5,000 faces are a
 
 A quarter of a click (64 units) is a guess that a game must confirm.
 
-**Undo with several authors, and agent commands.** A change is a list of places (room, sector, surface) with the old and the new record. That list is what a new undo library
-wants to know, and what a command answers. So each stroke is a function "room, stroke -> new records" in TombLib that the mouse and the commands share: `detail.divide`,
-`detail.sculpt`, `detail.set`, `paint.stroke`, `decal.set`, `brush.*`. Texture tools go through one function that lists all textures of a room with face, cell and layer.
+**Undo with several authors.** A change is a list of places (room, sector, surface) with the old and the new record.
+That list is what a new undo library wants to know. So each stroke is a function "room, stroke -> new records" in
+TombLib that the mouse and the menu commands share. Texture tools go through one function that lists all textures of a
+room with face, cell and layer.
 
 ## 9. Brushes
 

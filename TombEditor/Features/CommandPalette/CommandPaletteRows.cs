@@ -15,9 +15,8 @@ namespace TombEditor.Features.CommandPalette;
 /// <remarks>
 /// <para>
 /// The palette lists the commands of the command table (<c>CommandHandler.Commands</c>) and nothing else of the command host (<c>CommandHost</c>). The interactive commands carry the hotkeys, the menu
-/// rules and the behavior that the user knows. The host holds more: the cores that the command groups declare for agents (<c>rooms.add</c>, <c>objects.generate-lua-names</c>,
-/// <c>geometry.raise</c>) and the undo and redo of the host (<c>edit.undo</c>, <c>edit.redo</c>). Some of them take no arguments and so bind from the palette, but they duplicate an interactive command
-/// under another title, have no shortcut, show nothing, and report a refusal only as a run result, so they stay out. What the host cannot know is how the editor presents an interactive command: the menu
+/// rules and the behavior that the user knows. The host also holds the undo and redo of its history (<c>edit.undo</c>, <c>edit.redo</c>), which duplicate an interactive command under another title,
+/// have no shortcut and report a refusal only as a run result, so they stay out. What the host cannot know is how the editor presents an interactive command: the menu
 /// hides the commands that the engine of the level does not use (<see cref="InteractiveCommandStates.IsVisible"/>) and dims the ones that need a selection or a state that is not there
 /// (<see cref="InteractiveCommandStates.IsEnabled"/>). The palette is a surface of the same kind, so it follows both; a key still runs a dimmed command, as before (see <see cref="InteractiveCommandStates"/>).
 /// </para>

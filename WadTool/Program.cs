@@ -16,7 +16,6 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -49,10 +48,6 @@ internal static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-        // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
-        if (AgentBridgeRelay.TryRun(args, AgentTools.WadTool, SuiteUserData.AgentSettingsFile))
-            return;
 
         var initialEvents = new List<LogEventInfo>();
 
@@ -88,9 +83,8 @@ internal static class Program
         Run(application, provider, args, log);
         application.Shutdown();
 
-        // The container ends before the process does, and before the log, because the exit below skips the end of this scope: the agent bridge waits for its stop and withdraws
-        // this window from the list of the running instances. The message loop is over, so the disposal waits without the context of the UI thread. The settings are written
-        // at the close of the window already.
+        // The container ends before the process does, and before the log, because the exit below skips the end of this scope. The message
+        // loop is over, so the disposal waits without the context of the UI thread. The settings are written at the close of the window already.
         _ = provider.DisposeAtExit();
         log.Dispose();
 
@@ -123,17 +117,13 @@ internal static class Program
                 // The themes folder is read and watched once the window is up.
                 themes.StartWatching();
 
-                // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
-                _ = WadToolStartup.StartAsync(provider, mainWindow);
+                // The keys load without blocking the window; a failure is logged and the menus and buttons work.
+                _ = WadToolKeys.StartAsync(provider, mainWindow);
 
-                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait.
-                using (provider.GetRequiredService<UserRunActivity>().BeginUserRun())
-                {
-                    if (startup.ReferenceLevel is not null)
-                        provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
-                    if (startup.Wad is not null)
-                        provider.GetRequiredService<WadToolShell>().Load(WadArea.Destination, startup.Wad);
-                }
+                if (startup.ReferenceLevel is not null)
+                    provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
+                if (startup.Wad is not null)
+                    provider.GetRequiredService<WadToolShell>().Load(WadArea.Destination, startup.Wad);
             };
             application.Run(mainWindow);
         }

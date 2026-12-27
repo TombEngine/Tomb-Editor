@@ -54,20 +54,15 @@ Read only: nothing was built or run. "Proven" means proven from the source, and 
 - So Tomb Editor, WadTool and SoundTool show two styles of box. Findings 1 and 2 come from the old one. `docs/tomblib-architecture.md:237` notes the duplicate, but no lane has it.
 - Keep `IMessageBoxService`. First let `UserDialogs` and `MessageBoxService` call the Toolkit box, then move the callers, then drop `CustomMessageBox.WPF`, `MessageBoxEscapeHandler` and the overrides in `WPFInitializer.cs:69-121`. `DarkUI/DarkUI.WPF/DarkUI.WPF.csproj:17` references the package and does not use it. Risk medium (sync to async at the callers). Effort M to L.
 
-**8. 29 interfaces with one implementation, one user and no test** - over-engineered - none - proven - after
-- `TombEditor/Commands/**/I*Services.cs` (`IAgentSessionServices` to `IVolumeServices`), 1,581 lines. `Tests` never names one of them. Most have only their own contributor as user.
-- Suggestion: delete the interfaces and move their comments to the classes. A mechanical change. Risk low. Effort M.
-- Same question, one by one, for 12 of 17 interfaces in TombEditor.Core and 17 of 45 in TombIDE.Core; keep those that hide a file, a process or a clock.
+**8. Interfaces with one implementation, one user and no test** - over-engineered - none - proven - after
+- 12 of 17 interfaces in TombEditor.Core and 17 of 45 in TombIDE.Core, to be asked one by one; keep those that hide a
+  file, a process or a clock.
 - AGENTS.md has no rule on this. Add: "an interface needs a second implementation or a test double".
 
 **9. Tomb Editor wraps its old command table instead of replacing it** - over-engineered - none - proven - after
 - Path of one menu item: `EditorSurfaceBindings`/`SurfaceCommand` -> `CommandHost` -> descriptor from `InteractiveCommandDescriptors.Create` -> `CommandGroupContributor.Run` -> `InteractiveCommandDescriptors.Run` -> `CommandObj.Execute(CommandArgs)` from the static `CommandHandler` -> lambda in `*InteractiveCommands` -> `EditorActions` -> services.
 - Table, splitter (`CommandGroupClaim`), builder (`InteractiveCommandTable`), `CommandObj` and `CommandArgs` exist only for this wrapping.
 - Model to follow: `WadToolCommandContributor`, `SoundToolCommandContributor`: the contributor declares the descriptor directly. Do it group by group; the ids stay (saved shortcuts and tool bars). Risk medium. Effort L.
-
-**10. Two paths to the same change, one for the user and one for agents** - structure - minor - proven for lights - after
-- `LightInteractiveCommands.BeginPlacement` (then `EditorActions.PlaceLight`) and `LightServices.Add` both make a light. A rule that is added to one is missing in the other.
-- Suggestion: when a command group is touched, let `EditorActions` call the service. Risk low to medium. Effort L in all, S for each action.
 
 **11. Two JSON settings stores that are almost the same file** - inconsistent - none - proven - after
 - `WadTool` `WadToolSettingsStore` (447 lines) and `SoundTool` `SoundToolSettingsStore` (368 lines) differ in normalizing, upgrades and `Flush`. `IdeSettingsStore` (174) is a third, smaller one. `ConfigurationThemeStore` exists twice, a window placement type four times.
@@ -202,8 +197,6 @@ Wrong directions: none between projects. TombLib.WPF -> backends and Updates is 
 | TombIDE | Rename a level | 6: `LevelListViewModel.RenameCommand`, a `Func` set by the page, `LevelRenameFlow`, dialog, `LevelRenamer`, `ProjectDocumentWriter` | the `Func` property: give the list the flow directly |
 | TombIDE | Build a level | 4 to 5: command, `BuildOutputViewModel` job, `BuildService`, editor in batch mode | none; clean progress and cancel |
 | TombIDE | Change a setting | 2 to 3: view model, `IIdeSettingsStore.UpdateAsync(current => ...)` | none; the best of the four |
-
-The agent (MCP) code is about 45,000 to 50,000 lines, more than a tenth of the product and about a third of the TombEditor project. It is regular and tested, but it is the largest single cost of upkeep. If features are frozen, freeze the agent commands too.
 
 ## 4. AGENTS.md and the plans
 

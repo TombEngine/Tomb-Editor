@@ -4,8 +4,7 @@ Where the state of the program and of the open level is, how it is announced, an
 a test gets at it. No object has everything: each class names in its constructor the services that it uses. Paths are
 relative to the repository root.
 
-Related: [god-files.md](god-files.md) (how a command runs and where its logic goes), [agents.md](agents.md) (the rules
-of the agent commands).
+Related: [god-files.md](god-files.md) (how a command runs and where its logic goes).
 
 ## 1. The two lifetimes
 
@@ -19,14 +18,14 @@ of the agent commands).
 | the requests to the 3D view (`ICameraRequests`) and to the main window (`IShellCommands`) | the lighting of the rooms (`ILevelLighting`) and the statistics (`ILevelStatistics`) |
 | the colors of the sectors (`ISectorColoring`) | the way to rooms and objects (`RoomNavigation`) |
 | the autosave (`LevelAutoSave`) | the watcher of the level files (`LevelFileWatcher`) |
-| the command host, the command groups, the key bindings, the palette, the agent bridge | the classes that edit the level (`Rooms/`, `Objects/`, ...) and the services of the commands |
+| the command host, the command groups, the key bindings, the palette | the classes that edit the level (`Rooms/`, `Objects/`, ...) and the services of the commands |
 | the opener of levels (`ILevelOpener`), `DockPanels`, `ToolWindows` | `LevelWindows`, the dialogs that belong to one level |
 
 The state services are in `TombEditor.Core`, one folder per subject with the interface, the service and its messages;
 they need no WPF and have their tests in `Tests/TombEditor.Core.Tests`. What needs WPF or the undo history is in
 `TombEditor`. Everything is registered in `TombEditor/Composition`, one `AddTombEditor<Slice>` method per file, and in
 `TombEditorCoreServiceCollectionExtensions` for Core. `AddTombEditorState` is the state with all that changes it;
-`AddTombEditor` adds the settings files, the command host, the palette, the keys, the autosave and the agent bridge.
+`AddTombEditor` adds the settings files, the command host, the palette, the keys and the autosave.
 
 What a user copies implements `IClipboardData` and travels as bytes, because .NET has no binary serializer for other
 types; it belongs to no level.

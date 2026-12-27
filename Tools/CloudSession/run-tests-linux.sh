@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs built test projects on Linux for cloud sessions (docs/agents.md, AG-00). Temporary scaffolding: remove with AG-00.
+# Runs built test projects on Linux for cloud sessions (docs/linux-builds.md).
 #
 # The test projects target net10.0-windows and ask for the Microsoft.WindowsDesktop.App runtime, which Linux lacks.
 # Tests that never touch WPF still run without it. For each named project this script drops that runtime from the

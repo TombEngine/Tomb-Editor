@@ -40,7 +40,7 @@ public class UndoBridgeHostTests
 
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(legacy, out CommandDescriptor? former), legacy);
                 Assert.AreNotSame(descriptor, former, "The keys, the menu and the toolbar still name the interactive commands.");
-                Assert.AreEqual(CommandKind.Interactive, former.Kind, "No agent reaches an interactive id.");
+                Assert.AreEqual(CommandKind.Interactive, former.Kind);
             }
 
             Assert.AreEqual(TombEditorUndoContributor.UndoId, UndoCommandSet.UndoCommandId);
@@ -118,9 +118,8 @@ public class UndoBridgeHostTests
 
             Assert.IsFalse(workspace.Undo.UndoPossible);
 
-            // The runner of the agent bridge opens its groups through the host as well.
-            var agent = rig.Host.CreateRunner();
-            var result = agent.RunAsync(new CommandRunRequest("test.two")).GetAwaiter().GetResult();
+            // A runner of its own opens its groups through the host as well.
+            var result = rig.Host.CreateRunner().RunAsync(new CommandRunRequest("test.two")).GetAwaiter().GetResult();
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome);
             Assert.AreEqual(1, workspace.Undo.Bridge.History.UndoDescriptions.Count);
@@ -235,7 +234,7 @@ public class UndoBridgeHostTests
             cell.Set(1);
             workspace.Undo.Push(cell.Instance(0));
 
-            // An agent's undo that arrives while a command waits in a dialog: the host runs it beside the open command.
+            // An undo that arrives while a command waits in a dialog: the host runs it beside the open command.
             rig.Add("test.open", "Open a dialog...", () =>
             {
                 cell.Set(2);

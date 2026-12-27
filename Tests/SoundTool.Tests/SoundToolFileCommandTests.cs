@@ -14,8 +14,7 @@ using TombLib.LevelData.IO;
 namespace SoundTool.Tests;
 
 /// <summary>
-/// The commands that reach the files for agents: the catalog, the reference project and MAIN.SFX by full path, without a dialog, with the same rules as the menus and an argument
-/// instead of each question.
+/// The commands that reach files: the reference project, MAIN.SFX, the sample files of a sound, and a catalog that cannot be read.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -42,126 +41,71 @@ public class SoundToolFileCommandTests
     }
 
     [TestMethod]
-    public void ACatalogIsSavedAndOpenedByPath_AndUnsavedChangesAreNeverDroppedUnlessSaid()
+    public void AReferenceProjectIsLoaded_AndIsRememberedForTheNextStart()
     {
         StaUiThread.Run(() =>
         {
             using var host = new SoundToolTestHost();
-            string catalog = Path.Combine(_folder, "catalog.xml");
-            string other = Path.Combine(_folder, "other.xml");
-
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "DOOR"));
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogSave).Outcome, "A new catalog has no file to save to.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogSaveAs, new SaveCatalogAsArguments("catalog.xml")).Outcome, "A path is a full path.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogSaveAs, new SaveCatalogAsArguments(Path.Combine(_folder, "catalog.txt"))).Outcome, "A catalog is saved as XML.");
-
-            var saved = Read(Run(host, SoundToolCommandIds.CatalogSaveAs, new SaveCatalogAsArguments(catalog)));
-
-            Assert.AreEqual((catalog, false), (saved.File, saved.HasUnsavedChanges));
-            Assert.IsTrue(File.Exists(catalog));
-
-            File.WriteAllText(other, "<keep />");
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(6, "WIND"));
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogSaveAs, new SaveCatalogAsArguments(other)).Outcome, "Another file is replaced only with overwrite.");
-            Assert.AreEqual("<keep />", File.ReadAllText(other));
-            Assert.IsFalse(Read(Run(host, SoundToolCommandIds.CatalogSave)).HasUnsavedChanges, "The catalog is saved to its own file without being told.");
-
-            Assert.IsFalse(Read(Run(host, SoundToolCommandIds.CatalogNew)).Sounds.Any(), "A saved catalog is replaced without a question.");
-
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(9));
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogOpen, new OpenCatalogFileArguments(catalog)).Outcome, "Unsaved changes refuse an open.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogNew).Outcome, "Unsaved changes refuse a new catalog.");
-            CollectionAssert.AreEqual(new[] { 9 }, host.ViewModel.Sounds.Select(sound => sound.Id).ToArray(), "A refused command changed the catalog.");
-
-            var opened = Read(Run(host, SoundToolCommandIds.CatalogOpen, new OpenCatalogFileArguments(catalog, DiscardUnsavedChanges: true)));
-
-            Assert.AreEqual((catalog, false), (opened.File, opened.HasUnsavedChanges));
-            CollectionAssert.AreEqual(new[] { 5, 6 }, opened.Sounds.Select(sound => sound.Id).ToArray(), "The file holds what catalog.save wrote.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.CatalogOpen, new OpenCatalogFileArguments(Path.Combine(_folder, "missing.xml"))).Outcome);
-
-            Assert.AreEqual(0, host.Dialogs.Calls, "No dialog was asked.");
-            Assert.AreEqual(0, host.Messages.Calls, "No message was shown.");
-        });
-    }
-
-    [TestMethod]
-    public void AReferenceProjectIsLoadedByPath_AndAnswersWhereTheSamplesAreFound()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new SoundToolTestHost();
-            string samples = Path.Combine(_folder, "sounds");
             string project = Path.Combine(_folder, "reference.prj2");
-            var level = Level.CreateSimpleLevel(TRVersion.Game.TR3);
 
-            Directory.CreateDirectory(samples);
-            level.Settings.WadSoundPaths.Clear();
-            level.Settings.WadSoundPaths.Add(new WadSoundPath(samples));
-            Prj2Writer.SaveToPrj2(project, level);
+            Prj2Writer.SaveToPrj2(project, Level.CreateSimpleLevel(TRVersion.Game.TR3));
 
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.ReferenceOpen, new OpenReferenceArguments(Path.Combine(_folder, "missing.prj2"))).Outcome);
+            host.Dialogs.OpenPath = Path.Combine(_folder, "missing.prj2");
+            Run(host, SoundToolCommandIds.ReferenceLoad);
+
             Assert.IsFalse(host.ViewModel.HasReferenceLevel);
 
-            var result = Run(host, SoundToolCommandIds.ReferenceOpen, new OpenReferenceArguments(project));
-            var reference = result.ReadValue<ReferenceResult>() ?? throw new AssertFailedException("reference.open answered nothing: " + result.Message);
+            host.Dialogs.OpenPath = project;
+            Run(host, SoundToolCommandIds.ReferenceLoad);
 
-            Assert.AreEqual(project, reference.Path);
-            CollectionAssert.Contains(reference.SampleFolders.Select(Path.GetFullPath).ToArray(), Path.GetFullPath(samples));
             Assert.IsTrue(host.ViewModel.HasReferenceLevel);
             Assert.AreEqual(project, host.Settings.Current.ReferenceProject, "SoundTool loads it again at its next start.");
-            Assert.AreEqual(0, host.Dialogs.Calls + host.Messages.Calls, "Nobody was asked.");
+            Assert.AreEqual(0, host.Messages.Calls, "Nothing is wrong, so no message is shown.");
         });
     }
 
     [TestMethod]
-    public void MainSfxIsBuiltAndUnpackedByPath_AndAFileIsReplacedOnlyWhenSaid()
+    public void AMissingSampleIsToldAfterABuildOfMainSfx_AndTheUnpackWritesASilentFileForIt()
     {
         StaUiThread.Run(() =>
         {
             using var host = new SoundToolTestHost();
             string samples = Path.Combine(_folder, "samples");
             string unpacked = Path.Combine(_folder, "unpacked");
-            string sfx = Path.Combine(_folder, "MAIN.SFX");
             byte[] door = TestWaves.Create(22050, 4, 5, 6);
 
             Directory.CreateDirectory(samples);
             Directory.CreateDirectory(unpacked);
             File.WriteAllBytes(Path.Combine(samples, "door.wav"), door);
 
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", samples, sfx)).Outcome, "An empty catalog has nothing to build.");
+            Run(host, SoundToolCommandIds.SfxBuildTr3);
 
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(3, "DOOR"));
-            Run(host, SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(3, ["door", "lost"]));
-            Run(host, SoundToolCommandIds.SoundSetIncluded, new SoundSetIncludedArguments([3], true));
+            Assert.AreEqual(0, host.Dialogs.Calls, "An empty catalog has nothing to build, so no folder is asked for.");
 
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR4", samples, sfx)).Outcome, "Only TR2 and TR3 read MAIN.SFX.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", Path.Combine(_folder, "none"), sfx)).Outcome, "The sample folder exists.");
+            var sound = host.ViewModel.CreateSound(3, "DOOR");
 
-            var built = Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("tr3", samples, sfx)).ReadValue<SfxBuildResult>() ?? throw new AssertFailedException("sfx.build answered nothing.");
+            sound.Samples.Add(new SampleViewModel("door.wav"));
+            sound.Samples.Add(new SampleViewModel("lost.wav"));
+            sound.Indexed = true;
 
-            Assert.AreEqual((sfx, "TR3", 1, 2), (built.Path, built.GameVersion, built.Sounds, built.Samples));
-            Assert.AreEqual(1, built.MissingSampleCount);
-            CollectionAssert.AreEqual(new[] { "lost.wav" }, built.MissingSamples.ToArray(), "The sample that was not found is named.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", samples, sfx)).Outcome, "An existing file is replaced only with overwrite.");
-            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", samples, sfx, Overwrite: true)).Outcome);
+            host.Dialogs.FolderPath = samples;
+            host.Dialogs.SavePath = Path.Combine(_folder, "MAIN.SFX");
+            Run(host, SoundToolCommandIds.SfxBuildTr3);
 
-            var extracted = Run(host, SoundToolCommandIds.SfxExtract, new ExtractSfxArguments(sfx, unpacked)).ReadValue<SfxExtractResult>() ?? throw new AssertFailedException("sfx.extract answered nothing.");
+            StringAssert.Contains(host.Messages.Information[^1], "Some samples were not found");
 
-            Assert.AreEqual((unpacked, 1, 2), (extracted.Folder, extracted.Sounds, extracted.Samples));
+            host.Dialogs.OpenPath = host.Dialogs.SavePath;
+            host.Dialogs.FolderPath = unpacked;
+            Run(host, SoundToolCommandIds.SfxUnpack);
+
+            Assert.AreEqual(0, host.Messages.Errors.Count, string.Join(" | ", host.Messages.Errors));
             CollectionAssert.AreEqual(door, File.ReadAllBytes(Path.Combine(unpacked, "door.wav")));
             Assert.IsTrue(File.Exists(Path.Combine(unpacked, "lost.wav")), "The silent sample that the build wrote for the missing file comes back as a file.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxExtract, new ExtractSfxArguments(sfx, unpacked)).Outcome, "A sample file of the folder is replaced only with overwrite.");
-            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SfxExtract, new ExtractSfxArguments(sfx, unpacked, Overwrite: true)).Outcome);
-
-            Assert.AreEqual(0, host.Dialogs.Calls + host.Messages.Calls, "Nobody was asked.");
         });
     }
 
     [TestMethod]
-    public void SampleFilesAreAddedByPathAsBrowseAddsThem_AndTheAnswerNamesWhatTheReferenceProjectDoesNotFind()
+    public void BrowseNamesASampleByItsFile_SkipsANameThatTheSoundHas_AndWarnsAboutAFileOutsideTheSoundFolders()
     {
         StaUiThread.Run(() =>
         {
@@ -169,53 +113,26 @@ public class SoundToolFileCommandTests
             string samples = Path.Combine(_folder, "samples");
             string outside = Path.Combine(_folder, "outside");
             string door = Wave(samples, "door.wav");
-            string other = Wave(outside, "ONE.wav");
-            string creak = Wave(outside, "creak.wav");
-            string otherDoor = Wave(outside, "door.wav");
-            string text = Path.Combine(samples, "notes.txt");
-
-            File.WriteAllText(text, "not a sample");
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(4, "DOOR"));
-            Run(host, SoundToolCommandIds.SoundSetSamples, new SoundSamplesArguments(4, ["one.wav"]));
-
-            Refused(new AddSampleFilesArguments(4, []), "At least one file is named.");
-            Refused(new AddSampleFilesArguments(4, ["door.wav"]), "A path is a full path.");
-            Refused(new AddSampleFilesArguments(4, [door, text]), "A sample is a .wav file, and one bad file refuses the whole list.");
-            Refused(new AddSampleFilesArguments(4, [Path.Combine(samples, "missing.wav")]), "The file exists.");
-            Refused(new AddSampleFilesArguments(9, [door]), "The sound exists.");
-
-            var result = AddFiles(host, new AddSampleFilesArguments(4, [door, other, creak, otherDoor]));
-
-            CollectionAssert.AreEqual(new[] { "one.wav", "door.wav", "creak.wav" }, result.Sound.Samples.ToArray(), "The samples come after the ones that the sound has, named by their files.");
-            CollectionAssert.AreEqual(new[] { "door.wav", "creak.wav" }, result.Added.ToArray());
-            CollectionAssert.AreEqual(new[] { "ONE.wav", "door.wav" }, result.Skipped.ToArray(), "A name that the sound has, in any case, or that the list gave before is skipped.");
-            Assert.IsNull(result.NotInSampleFolders, "Without a reference project nothing can be said of the sample folders.");
-
+            string step = Wave(samples, "step.wav");
+            var sound = host.ViewModel.CreateSound(4, "DOOR");
             var level = Level.CreateSimpleLevel(TRVersion.Game.TR3);
 
+            sound.Samples.Add(new SampleViewModel("door.wav"));
             level.Settings.WadSoundPaths.Clear();
             level.Settings.WadSoundPaths.Add(new WadSoundPath(samples));
             host.ViewModel.SetReferenceLevel(level);
 
-            var again = AddFiles(host, new AddSampleFilesArguments(4, [door]));
+            host.Dialogs.SamplePaths = [door, step, Wave(outside, "STEP.wav")];
+            Run(host, SoundToolCommandIds.SampleBrowse);
 
-            Assert.AreEqual(0, again.Added.Count, "A file whose name the sound has adds nothing.");
-            CollectionAssert.AreEqual(new[] { "one.wav", "creak.wav" }, again.NotInSampleFolders?.ToArray(), "The samples that the sound folders of the reference project lack are named.");
+            CollectionAssert.AreEqual(new[] { "door.wav", "step.wav" }, sound.Samples.Select(sample => sample.FileName).ToArray(), "The names are compared without regard to case.");
+            Assert.AreEqual(0, host.Messages.Calls, "The sound folders of the reference project hold both samples.");
 
-            var created = Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "CREAK", [creak, creak]));
+            host.Dialogs.SamplePaths = [Wave(outside, "creak.wav")];
+            Run(host, SoundToolCommandIds.SampleBrowse);
 
-            Assert.AreEqual(new SoundSummary(5, "CREAK", 1, false), created.ReadValue<SoundSummary>(), "A new sound takes its sample files in the same step.");
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(6, null, [text])).Outcome, "A new sound takes .wav files only.");
-            Assert.IsFalse(host.ViewModel.Sounds.Any(sound => sound.Id == 6), "A refused sound is not created.");
-            Assert.AreEqual(0, host.Dialogs.Calls + host.Messages.Calls, "Nobody was asked.");
-
-            void Refused(AddSampleFilesArguments arguments, string message)
-            {
-                string[] before = [.. host.ViewModel.FindSound(4).Samples.Select(sample => sample.FileName)];
-
-                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SampleAddFiles, arguments).Outcome, message);
-                CollectionAssert.AreEqual(before, host.ViewModel.FindSound(4).Samples.Select(sample => sample.FileName).ToArray(), message + " Nothing changed.");
-            }
+            CollectionAssert.AreEqual(new[] { "door.wav", "step.wav", "creak.wav" }, sound.Samples.Select(sample => sample.FileName).ToArray());
+            StringAssert.Contains(host.Messages.Information.Single(), "outside the reference project");
         });
     }
 
@@ -228,12 +145,10 @@ public class SoundToolFileCommandTests
             string catalog = Path.Combine(_folder, "sounds.txt");
 
             File.WriteAllText(catalog, "LARA_NO: lara_no VOL90\n");
-            Run(host, SoundToolCommandIds.SoundCreate, new SoundCreateArguments(5, "DOOR"));
+            host.ViewModel.CreateSound(5, "DOOR");
 
             using (new FileStream(catalog, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                Assert.AreNotEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.CatalogOpen, new OpenCatalogFileArguments(catalog, DiscardUnsavedChanges: true)).Outcome);
-
                 // The question about the unsaved changes is answered with No.
                 Run(host, SoundToolCommandIds.FileOpen, new OpenCatalogArguments(catalog));
             }
@@ -252,16 +167,6 @@ public class SoundToolFileCommandTests
 
         return path;
     }
-
-    private static SampleFilesResult AddFiles(SoundToolTestHost host, AddSampleFilesArguments arguments)
-    {
-        var result = Run(host, SoundToolCommandIds.SampleAddFiles, arguments);
-
-        return result.ReadValue<SampleFilesResult>() ?? throw new AssertFailedException("sample.addFiles answered nothing: " + result.Outcome + " " + result.Message);
-    }
-
-    private static CatalogSummary Read(CommandRunResult result)
-        => result.ReadValue<CatalogSummary>() ?? throw new AssertFailedException("The command answered no catalog: " + result.Outcome + " " + result.Message);
 
     private static CommandRunResult Run(SoundToolTestHost host, string id)
         => host.Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();

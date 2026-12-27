@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
-using System.Text.Json;
 using TestSupport;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -9,11 +8,9 @@ using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Services;
-using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
-using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -28,29 +25,6 @@ public sealed partial class EngineAnswersTests
         table.Ask("animation command editor: the commands", engine => OfCommandEditor(bench, engine, static editor => editor.comboCommandType.Items));
         table.Ask("animation command editor: the conditions of a sound", engine => OfCommandEditor(bench, engine, static editor => editor.comboPlaySoundConditions.Items));
         table.Ask("animation command editor: the condition of a flip effect can be chosen", engine => OfCommandEditor(bench, engine, static editor => editor.comboFlipeffectConditions.IsEnabled));
-
-        foreach (WadAnimCommandType type in Enum.GetValues<WadAnimCommandType>())
-            table.Ask($"animation.setCommands: {type}", engine => SetCommand(bench, engine, new AnimCommandArgument(CommandNames.CamelName(type))));
-
-        foreach (WadSoundEnvironmentType condition in Enum.GetValues<WadSoundEnvironmentType>())
-            table.Ask($"animation.setCommands: a sound that plays in {condition}", engine => SetCommand(bench, engine, new AnimCommandArgument("playSound", SoundId: 1, Condition: CommandNames.CamelName(condition))));
-
-        foreach (WadFootstepFlipeffectCondition condition in Enum.GetValues<WadFootstepFlipeffectCondition>())
-            table.Ask($"animation.setCommands: an effect for {condition}", engine => SetCommand(bench, engine, new AnimCommandArgument("flipEffect", Effect: 32, Condition: CommandNames.CamelName(condition))));
-
-        table.Ask("animation.setStateChanges", engine => SetStateChange(bench, engine, new StateChangeArgument(2, 0, 0, 0, 0)));
-        table.Ask("animation.setStateChanges with nextHighFrame", engine => SetStateChange(bench, engine, new StateChangeArgument(2, 0, 0, 0, 0, NextHighFrame: 1)));
-        table.Ask("animation.setStateChanges with blendFrames", engine => SetStateChange(bench, engine, new StateChangeArgument(2, 0, 0, 0, 0, BlendFrames: 4)));
-        table.Ask("animation.setStateChanges with blendCurve", engine => SetStateChange(bench, engine, new StateChangeArgument(2, 0, 0, 0, 0, BlendCurve: new BlendCurveValue(0.0f, 0.0f, 1.0f, 1.0f))));
-
-        table.Ask("animation.setStateChanges: the highest frame that the next animation starts at, with nothing about a next high frame",
-            engine => Enumerable.Range(0, 200).Last(frame => SetStateChange(bench, engine, new StateChangeArgument(2, 0, 0, 0, frame)).Text == "accepted"));
-
-        foreach (string property in new[] { "nextHighFrame", "blendFrames", "blendCurve" })
-        {
-            table.Ask($"animation.get: tells {property}", engine => bench.Open(engine).Result(WadToolCommandIds.AnimationGet, new AnimationSourceArgument(s_moveable, 1),
-                result => result.GetProperty("stateChanges")[0].GetProperty(property).ValueKind != JsonValueKind.Null));
-        }
 
         table.Ask("state changes window: shows the next high frame and the blend", engine => OfAnimations(bench, engine, static (_, editor) =>
         {
@@ -98,15 +72,15 @@ public sealed partial class EngineAnswersTests
             }));
         }
 
-        table.Ask("animation.fix: the name that the catalog gives the first animation of Lara", engine => bench.Open(engine, WithLara).Result(WadToolCommandIds.AnimationFix,
-            new FixAnimationsArguments(new WadObjectIdArgument(WadObjectIdArgument.Moveable, 0), [0], [WadAnimationFix.Name]), _ => bench.Wad.Moveables[WadMoveableId.Lara].Animations[0].Name));
+        table.Ask("animation fixer: the name that the catalog gives the first animation of Lara", static engine =>
+        {
+            List<WadAnimation> animations = WadBench.NewWad(engine, WithLara).Moveables[WadMoveableId.Lara].Animations;
+
+            _ = WadAnimationFixer.Fix(animations, [0], [WadAnimationFix.Name], engine, WadMoveableId.Lara.TypeId);
+
+            return animations[0].Name;
+        });
     }
-
-    private static EngineAnswer SetCommand(WadBench bench, TRVersion.Game engine, AnimCommandArgument command)
-        => bench.Open(engine).Command(WadToolCommandIds.AnimationSetCommands, new SetAnimCommandsArguments(s_moveable, 0, [command]));
-
-    private static EngineAnswer SetStateChange(WadBench bench, TRVersion.Game engine, StateChangeArgument change)
-        => bench.Open(engine).Command(WadToolCommandIds.AnimationSetStateChanges, new SetStateChangesArguments(s_moveable, 0, [change]));
 
     private static object? OfCommandEditor(WadBench bench, TRVersion.Game engine, Func<AnimCommandEditor, object?> read)
         => OfAnimations(bench, engine, (_, animations) =>

@@ -6,8 +6,6 @@ using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
-using TombLib.Workbench.Wpf.Commands;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -22,37 +20,21 @@ internal static class HostRuns
     /// </summary>
     /// <param name="workspace">The workspace that the commands run on.</param>
     /// <param name="id">The id of the command.</param>
-    /// <param name="argumentsJson">The arguments as the JSON text of an agent, or <see langword="null"/> for none.</param>
-    /// <param name="configure">Adds registrations after the root of the editor, for example a command group of the test.</param>
-    /// <param name="messages">The message service of the container, or <see langword="null"/> for none. With one, the failure reporter of the editor is resolved before the run, so it
-    /// shows an error box (a call of this service) for every failed run of the runner of the surfaces.</param>
-    /// <param name="asAgent">Whether to run through the runner of an agent (<see cref="CommandHost.CreateRunner"/>), which the failure reporter does not watch, instead of the runner of the surfaces.</param>
     /// <returns>The result of the run.</returns>
-    public static CommandRunResult Run(Workspace workspace, string id, string? argumentsJson = null, Action<IServiceCollection>? configure = null, IMessageService? messages = null, bool asAgent = false)
+    public static CommandRunResult Run(Workspace workspace, string id)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
 
-        if (messages is not null)
-            services.AddSingleton(messages);
-
         // A command that opens or saves a level never writes the recent files of the user.
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddStateOf(workspace);
         services.AddTombEditor();
-        configure?.Invoke(services);
 
         using var provider = services.BuildServiceProvider();
 
-        var host = provider.GetRequiredService<CommandHost>();
-
-        if (messages is not null)
-            _ = provider.GetRequiredService<CommandFailureReporter>();
-
-        CommandRunRequest request = GroupHostRig.CreateRequest(id, argumentsJson);
-
-        return asAgent ? host.CreateRunner().RunAsync(request).GetAwaiter().GetResult() : host.RunAsync(request).GetAwaiter().GetResult();
+        return provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -60,10 +42,9 @@ internal static class HostRuns
     /// </summary>
     /// <param name="workspace">The workspace that the commands run on.</param>
     /// <param name="id">The id of the command.</param>
-    /// <param name="argumentsJson">The arguments as the JSON text of an agent, or <see langword="null"/> for none.</param>
-    public static void RunToCompletion(Workspace workspace, string id, string? argumentsJson = null)
+    public static void RunToCompletion(Workspace workspace, string id)
     {
-        CommandRunResult result = Run(workspace, id, argumentsJson);
+        CommandRunResult result = Run(workspace, id);
 
         if (result.Outcome != CommandRunOutcome.Completed)
             throw result.Exception ?? new InvalidOperationException(result.Outcome + ": " + result.Message);

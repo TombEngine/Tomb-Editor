@@ -62,14 +62,6 @@ internal static class MainSfxFile
         return new MainSfxBuild(included.Count, samples.Count, missing);
     }
 
-    /// <summary>Lists the sample files that an unpack writes: one for each sample of an included sound, in the folder.</summary>
-    /// <param name="sounds">The sounds of the catalog in the order of their ids.</param>
-    /// <param name="folder">The folder that gets the samples.</param>
-    /// <returns>The full paths, once each.</returns>
-    /// <exception cref="InvalidDataException">The name of a sample points outside the folder.</exception>
-    public static IReadOnlyList<string> ExtractionTargets(IReadOnlyList<WadSoundInfo> sounds, string folder)
-        => [.. sounds.Where(static sound => sound.Indexed).SelectMany(static sound => sound.Samples).Select(sample => Target(folder, sample.FileName)).Distinct(StringComparer.OrdinalIgnoreCase)];
-
     /// <summary>Unpacks a MAIN.SFX file into one sample file for each sample of the included sounds of the catalog it was built from.</summary>
     /// <param name="sounds">The sounds of the catalog in the order of their ids.</param>
     /// <param name="sfxFile">The MAIN.SFX file.</param>

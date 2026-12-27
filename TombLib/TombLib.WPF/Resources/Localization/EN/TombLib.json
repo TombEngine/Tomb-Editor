@@ -255,11 +255,11 @@
         "Switch": "Let agents work in {0}",
         "SwitchHint": "Off by default: while it is off, {0} does not listen. On, a local agent (an MCP client) can connect through a pipe of your Windows account only, never through the network. The switch is shared by every window of {0} and by the Agents page of TombIDE.",
         "Auto": "Auto (recommended)",
-        "AutoHint": "Queries and the edits you review or can undo run without asking, and so does an agent undoing its own steps in Tomb Editor. Saving, deleting and anything that touches your own steps still ask.",
+        "AutoHint": "Queries and the edits you review or can undo run without asking. Saving, deleting and anything that touches your own steps still ask.",
         "AskBeforeEveryEdit": "Ask before every edit",
         "AskBeforeEveryEditHint": "Queries run without asking. Every edit asks first; you can allow it once, for this session, or allow all listed commands for this session.",
         "FullControl": "Full control",
-        "FullControlHint": "Nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps. The status of the agent shows Full control in a warning color.",
+        "FullControlHint": "Nothing asks, including saving and deleting. The status of the agent shows Full control in a warning color.",
         "Advanced": "Advanced",
         "ServedElsewhere": "What Auto allows in {0} is customized in the options of {0}, which knows its commands.",
         "Recommended": "Recommended",
@@ -279,7 +279,7 @@
         "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an agent (Claude Code, Codex, Visual Studio Code and others)."
     },
     "AgentSuite": {
-        "Description": "Every tool of the suite can serve a local agent (an MCP client). Turn on the tools an agent may work in and choose how much it may do without asking. One Copy agent setup covers every tool."
+        "Description": "The tools on this page can serve a local agent (an MCP client). Turn on the tools an agent may work in and choose how much it may do without asking. One Copy agent setup covers every tool."
     },
     "AgentSwitch": {
         "Caption": "Agents",

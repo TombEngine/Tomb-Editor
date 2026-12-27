@@ -1,9 +1,8 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
-using TombLib.LevelData.Triggers;
+using TombLib.LevelData.Engines;
 using TombLib.NG;
-using TombLib.Wad;
 
 namespace TombLib.Data.Tests.LevelData;
 
@@ -29,12 +28,12 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutTriggers(EngineTable table)
     {
         table.Section("Triggers: what is offered");
-        table.AskEach("offered as the type of a trigger: {0}", Enum.GetValues<TriggerType>(), static (game, type) => TriggerSlots.TypesOf(SettingsOf(game)).Contains(type));
+        table.AskEach("offered as the type of a trigger: {0}", Enum.GetValues<TriggerType>(), static (game, type) => NgParameterInfo.GetTriggerTypeRange(SettingsOf(game)).Contains(type));
         table.AskEach("offered as the target of a trigger: {0}", Enum.GetValues<TriggerTargetType>(),
-            static (game, target) => TriggerSlots.TargetTypesOf(SettingsOf(game), TriggerType.Trigger).Contains(target));
-        table.Ask("offered as the target of a trigger: FlyByCamera, with flybys turned into cinematic frames", static game => TriggerSlots
-            .TargetTypesOf(SettingsOf(game, static settings => settings.TrxConvertFlybysToCinematicFrames = true), TriggerType.Trigger).Contains(TriggerTargetType.FlyByCamera));
-        table.Ask("targets offered for a trigger of the type ConditionNg", static game => string.Join(" ", TriggerSlots.TargetTypesOf(SettingsOf(game), TriggerType.ConditionNg)));
+            static (game, target) => NgParameterInfo.GetTargetTypeRange(SettingsOf(game), TriggerType.Trigger).Contains(target));
+        table.Ask("offered as the target of a trigger: FlyByCamera, with flybys turned into cinematic frames", static game => NgParameterInfo
+            .GetTargetTypeRange(SettingsOf(game, static settings => settings.TrxConvertFlybysToCinematicFrames = true), TriggerType.Trigger).Contains(TriggerTargetType.FlyByCamera));
+        table.Ask("targets offered for a trigger of the type ConditionNg", static game => string.Join(" ", NgParameterInfo.GetTargetTypeRange(SettingsOf(game), TriggerType.ConditionNg).Distinct()));
 
         table.Section("Triggers: what a value is picked from");
         table.AskEach("the target of a trigger with the target type {0}", Enum.GetValues<TriggerTargetType>(), static (game, target) => RangeOf(NgParameterInfo.GetTargetRange(SettingsOf(game), TriggerType.Trigger, target, s_zero, null)));
@@ -45,7 +44,7 @@ public partial class EngineRulesGoldenTests
             static (game, name) => CountRanges((type, target, number) => NgParameterInfo.GetExtraRange(SettingsOf(game), type, target, number, number, null, out _), name));
         table.AskEach("how many numbers of {0} have a target to pick from", s_numbered.Keys,
             static (game, name) => CountRanges((type, target, number) => NgParameterInfo.GetTargetRange(SettingsOf(game), type, target, number, null), name));
-        table.Ask("can a trigger belong to a plugin", static game => !TriggerSlots.For(SettingsOf(game), TriggerType.Trigger, TriggerTargetType.Object, null, s_zero, null).Plugin.IsUnused);
+        table.Ask("can a trigger belong to a plugin", static game => EngineSpec.Of(game).Triggers.HasPlugins);
         table.Ask("the timer of a flip effect trigger that has no flip effect yet",
             static game => RangeOf(NgParameterInfo.GetTimerRange(SettingsOf(game), TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null)));
 
@@ -132,12 +131,12 @@ public partial class EngineRulesGoldenTests
             {
                 var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = targetType, Target = target, Timer = new TriggerParameterUshort(timer), Extra = extra };
 
-                if (target is not null && TriggerSlots.IsValid(settings, trigger))
+                if (target is not null && NgParameterInfo.TriggerIsValid(settings, trigger))
                     return trigger;
 
                 trigger.Timer = null;
 
-                if (timer == 0 && TriggerSlots.IsValid(settings, trigger))
+                if (timer == 0 && NgParameterInfo.TriggerIsValid(settings, trigger))
                     return trigger;
             }
         }

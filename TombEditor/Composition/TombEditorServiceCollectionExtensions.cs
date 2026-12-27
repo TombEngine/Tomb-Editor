@@ -3,46 +3,23 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NLog.Extensions.Logging;
-using TombEditor.Agent;
 using TombEditor.Commands;
-using TombEditor.Commands.AgentSession;
-using TombEditor.Commands.Blueprints;
-using TombEditor.Commands.Building;
-using TombEditor.Commands.Cameras;
 using TombEditor.Commands.CopyPaste;
-using TombEditor.Commands.EnemyPathfinding;
-using TombEditor.Commands.FlipMaps;
-using TombEditor.Commands.ImportedGeometries;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
-using TombEditor.Commands.LevelGuide;
-using TombEditor.Commands.LevelStyle;
-using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.LevelSetup;
-using TombEditor.Commands.LightingAssistant;
 using TombEditor.Commands.Lights;
 using TombEditor.Commands.Modes;
 using TombEditor.Commands.Navigation;
 using TombEditor.Commands.Objects;
-using TombEditor.Commands.Placeables;
-using TombEditor.Commands.Playability;
-using TombEditor.Commands.Rules;
-using TombEditor.Commands.Seams;
 using TombEditor.Commands.Shell;
-using TombEditor.Commands.Spatial;
-using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
-using TombEditor.Commands.TexturingAssistant;
-using TombEditor.Commands.Triggers;
 using TombEditor.Commands.View;
 using TombEditor.Commands.Volumes;
 using TombEditor.FileWatching;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Viewport;
-using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
-using TombLib.Workbench.AgentBridge.Instances;
 
 namespace TombEditor.Composition;
 
@@ -53,12 +30,11 @@ public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the services of the program, per slice with one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
-    /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
+    /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette and the key bindings.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <param name="paletteRecentsFile">The full path of the file that keeps the commands that the palette ran last, or <see langword="null"/> for <c>TombEditorCommandPaletteRecents.json</c> beside the configuration; a test gives a file of its own.</param>
-    /// <param name="agentSettingsFile">The full path of the agent settings file of the suite, or <see langword="null"/> for the file of the user; a test gives a file of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -83,16 +59,11 @@ public static class TombEditorServiceCollectionExtensions
     /// <c>AddTombEditorViewport</c>, <see cref="AddTombEditorSectorColoring"/> and <c>AddTombEditorShell</c>) serve the whole program too; the 3D view and the main window
     /// attach themselves to the requests when they are made.
     /// </para>
-    /// <para>
-    /// The agent bridge (<see cref="TombEditorAgentServiceCollectionExtensions.AddTombEditorAgent"/>) is registered and starts nothing; <see cref="TombEditorAgentStartup.Start"/>, which the program
-    /// runs once the main window is up, starts it when the switch of Tomb Editor in the agent settings of the suite says so.
-    /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(
         this IServiceCollection services,
         string? keyBindingsFile = null,
-        string? paletteRecentsFile = null,
-        string? agentSettingsFile = null)
+        string? paletteRecentsFile = null)
     {
         services.AddLogging(static builder => builder.AddNLog());
 
@@ -104,8 +75,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()
             .AddTombEditorCommandPalette(paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile)
-            .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile)
-            .AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+            .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
     }
 
     /// <summary>
@@ -196,7 +166,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// A group declares the commands of the table that it claims, so every entry of the table is in the catalog once, through its group. <see cref="AddTombEditor"/> registers the groups with
-    /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands.
+    /// the rest of the program.
     /// </remarks>
     public static IServiceCollection AddTombEditorCommandGroups(this IServiceCollection services)
     {
@@ -213,93 +183,35 @@ public static class TombEditorServiceCollectionExtensions
         // Clipboard: Cut, Copy and Paste of the Edit menu, over the clipboard of the system.
         services.AddCommandGroup<ClipboardCommandContributor>();
 
-        // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
-        services.AddCommandGroup<LevelInfoCommandContributor>();
-
-        // Navigation: the focus that moves the selection and the camera of the user to what an agent works on, the look that draws the level offscreen for an agent, and the read of what the user sees.
+        // Navigation: the search and the widening of a half selection.
         services.AddCommandGroup<NavigationCommandContributor>();
 
-        // View: the camera commands and the drawing and picking options of the 3D view, under their interactive ids.
+        // View: the camera commands and the drawing and picking options of the 3D view.
         services.AddCommandGroup<ViewCommandContributor>();
 
-        // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite, under their interactive ids.
+        // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite.
         services.AddCommandGroup<ShellCommandContributor>();
 
-        // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way, under their interactive ids.
+        // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way.
         services.AddCommandGroup<ModesCommandContributor>();
 
-        // Level files: new, open and save of the level without a dialog.
+        // Level files: new, open, import and save, and the exports of the File menu.
         services.AddCommandGroup<LevelFilesCommandContributor>();
 
-        // Level build: the compile of the level without a window, its log, the level checks, and the compile that starts the game.
+        // Level build: the compile of the level, and the compile that starts the game.
         services.AddCommandGroup<LevelBuildCommandContributor>();
 
-        // Playability: the level played through from Lara's start, what she reaches and what stays shut.
-        services.AddCommandGroup<PlayabilityCommandContributor>();
-
-        // Space: the queries that read the level as space for Lara (a point, a sector, room connections, routes, jumps and lines of sight).
-        services.AddCommandGroup<SpatialCommandContributor>();
-
-        // Rules: the movement limits of Lara and the limits of the engine that the level is built against, and the edits of the movement limits.
-        services.AddCommandGroup<RulesCommandContributor>();
-
-        // Level guide: the guide for agents on building spaces that Lara can use and on lighting them, with the movement limits of the level filled in.
-        services.AddCommandGroup<LevelGuideCommandContributor>();
-
-        // Level style: the proportions of the level beside those of the sample levels of a design guide.
-        services.AddCommandGroup<LevelStyleCommandContributor>();
-
-        // Seams: the query that checks the room geometry for T-junctions, where vertex lighting jumps and cracks can show.
-        services.AddCommandGroup<SeamCommandContributor>();
-
-        // Text views: the queries that draw a room as text, a top-down map and a side section.
-        services.AddCommandGroup<TextViewCommandContributor>();
-
-        // Pathfinding: the queries that read the enemy pathfinding data of the level without a compile, kept until the level changes.
-        services.AddCommandGroup<PathfindingCommandContributor>();
-
-        // Blueprints: a room built or reshaped from the grids of a text map.
-        services.AddCommandGroup<BlueprintCommandContributor>();
-
-        // Texturing: the pictures of texture tiles, the texturing of faces and the level textures and animated texture sets.
+        // Texturing: the textures of the selected faces and the level textures.
         services.AddCommandGroup<TexturingCommandContributor>();
 
-        // Texturing assistant: the tile analysis of texture pages and the consistency check of the texturing of rooms, which reports and suggests and changes nothing.
-        services.AddCommandGroup<TexturingAssistantCommandContributor>();
-
-        // Lights: the edits of lights, of the ambient light and the sun of rooms, and the relight.
+        // Lights: the placement of lights and the ambient light of a room.
         services.AddCommandGroup<LightsCommandContributor>();
 
-        // Lighting assistant: the estimated light of rooms and the rooms that are too dark or flat.
-        services.AddCommandGroup<LightingAssistantCommandContributor>();
-
-        // Placeables: what the loaded wads offer to place, with the categories of the catalogs.
-        services.AddCommandGroup<PlaceablesCommandContributor>();
-
-        // Triggers: the trigger types and parameters that the game version offers, and the triggers that are added and changed.
-        services.AddCommandGroup<TriggersCommandContributor>();
-
-        // Volumes: the volumes and the event sets of a Tomb Engine level.
+        // Volumes: the event sets of the volumes and the global event sets.
         services.AddCommandGroup<VolumesCommandContributor>();
 
-        // Flip maps: the flip groups, their room pairs and the triggers that turn them on and off.
-        services.AddCommandGroup<FlipMapsCommandContributor>();
-
-        // Cameras: the cameras, the flyby cameras and their sequences, and the sinks.
-        services.AddCommandGroup<CamerasCommandContributor>();
-
-        // Imported geometry: the models of the level and the objects that place them.
-        services.AddCommandGroup<ImportedGeometryCommandContributor>();
-
-        // Level setup: the game version, paths and options of the level, and its wads and sound catalogs.
+        // Level setup: the wads and the sound catalogs of the level.
         services.AddCommandGroup<LevelSetupCommandContributor>();
-
-        // Building blocks: corridors, portals between rooms, doors with their triggers, stairs, slopes, pits and ledges, each one undo step.
-        services.AddCommandGroup<BuildingCommandContributor>();
-
-        // Agent session: what agents changed in this session, step by step, from the journal that the agent registrations keep.
-        services.AddSingleton<IAgentSessionServices, AgentSessionServices>();
-        services.AddCommandGroup<AgentSessionCommandContributor>();
 
         return services;
     }

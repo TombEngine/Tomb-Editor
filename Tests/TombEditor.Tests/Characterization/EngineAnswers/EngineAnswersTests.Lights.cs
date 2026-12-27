@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Lights;
@@ -19,23 +18,6 @@ public partial class EngineAnswersTests
 
         foreach (LightType type in Enum.GetValues<LightType>())
         {
-            object Added() => new { room = 0, x = 6, z = 2, type };
-
-            table.Ask($"lights.add {type}", engine => bench.Open(engine).Command("lights.add", Added()));
-            table.Ask($"lights.add {type}: baked into the rooms", engine => bench.Open(engine).Result("lights.add", Added(), static result => result.GetProperty("support").GetProperty("bakedIntoRooms").GetBoolean()));
-            table.Ask($"lights.add {type}: lights the moveables", engine => bench.Open(engine).Result("lights.add", Added(), static result => result.GetProperty("support").GetProperty("lightsMoveables").GetBoolean()));
-            table.Ask($"lights.add {type}: what the answer says about the light", engine => bench.Open(engine).Result("lights.add", Added(), static result => Texts(result.GetProperty("support").GetProperty("notes"))));
-            table.Ask($"lights.add {type} that casts dynamic shadows",
-                engine => bench.Open(engine).Command("lights.add", new { room = 0, x = 6, z = 2, type, settings = new { castsDynamicShadows = true } }));
-            table.Ask($"lights.add {type} with a color",
-                engine => bench.Open(engine).Command("lights.add", new { room = 0, x = 6, z = 2, type, settings = new { color = new { r = 0.5, g = 0.25, b = 1.0 } } }));
-            table.Ask($"lights.add {type} with a color: the color of the light", engine =>
-            {
-                EngineAnswer added = bench.Open(engine).Command("lights.add", new { room = 0, x = 6, z = 2, type, settings = new { color = new { r = 0.5, g = 0.25, b = 1.0 } } });
-
-                return added.Text == "accepted" ? Color(bench.Handles.Hall.Objects.OfType<LightInstance>().Last().Color) : added;
-            });
-
             table.Ask($"lighting panel, {type}: dynamic shadows enabled", engine => LightPanel(bench, engine, type, static panel => panel.CanCastDynamicShadows));
             table.Ask($"lighting panel, {type}: use for imported geometry enabled", engine => LightPanel(bench, engine, type, static panel => panel.CanIlluminateGeometry));
         }
@@ -68,16 +50,6 @@ public partial class EngineAnswersTests
             });
         }
 
-        table.Ask("lights.set-room-ambient of a red color", engine => bench.Open(engine).Command("lights.set-room-ambient", new { rooms = new[] { 0 }, color = Red }));
-        table.Ask("lights.set-room-ambient of a red color: converted to gray",
-            engine => bench.Open(engine).Result("lights.set-room-ambient", new { rooms = new[] { 0 }, color = Red }, static result => result.GetProperty("convertedToGray").GetBoolean()));
-        table.Ask("lights.set-room-ambient of a red color: the light of the room", engine =>
-        {
-            _ = bench.Open(engine).Command("lights.set-room-ambient", new { rooms = new[] { 0 }, color = Red });
-
-            return Color(bench.Handles.Hall.Properties.AmbientLight);
-        });
-
         table.Ask("ambient light of the room picked as red in the color picker", engine =>
         {
             _ = bench.Open(engine);
@@ -93,10 +65,7 @@ public partial class EngineAnswersTests
 
             return Color(bench.Handles.Hall.Properties.AmbientLight);
         });
-        table.Ask("lights.set-room-sun", engine => bench.Open(engine).Command("lights.set-room-sun", new { rooms = new[] { 0 }, settings = new { intensity = 0.5 } }));
     }
-
-    private static object Red { get; } = new { r = 1.5, g = 0.5, b = 0.5 };
 
     private static object? LightPanel(EngineBench bench, TRVersion.Game engine, LightType type, Func<LightingViewModel, object?> read)
         => Of(bench, opened =>
@@ -108,7 +77,4 @@ public partial class EngineAnswersTests
 
     private static string Color(Vector3 color)
         => FormattableString.Invariant($"{color.X:0.##} {color.Y:0.##} {color.Z:0.##}");
-
-    private static string[] Texts(JsonElement list)
-        => [.. list.EnumerateArray().Select(static item => item.ToString())];
 }

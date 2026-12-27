@@ -8,8 +8,6 @@ namespace TombEditor.Tests.Characterization.EngineAnswers;
 
 public partial class EngineAnswersTests
 {
-    private static readonly TriggerTargetType[] s_targetsWithANumber = [TriggerTargetType.FinishLevel, TriggerTargetType.PlayAudio, TriggerTargetType.FlipEffect, TriggerTargetType.Secret];
-
     private static void AskAboutTriggers(EngineTable table, EngineBench bench)
     {
         table.Section("Triggers");
@@ -36,38 +34,6 @@ public partial class EngineAnswersTests
             }
         });
 
-        table.Ask("triggers.options: the trigger types", engine => bench.Open(engine).Result("triggers.options", new { }, static result => Texts(result.GetProperty("types"))));
-
-        foreach (TriggerType type in new[] { TriggerType.Trigger, TriggerType.Heavy, TriggerType.ConditionNg })
-        {
-            table.Ask($"triggers.options: the target types of {type}",
-                engine => bench.Open(engine).Result("triggers.options", new { type }, static result => Texts(result.GetProperty("targetTypes"))));
-        }
-
-        foreach (TriggerType type in Enum.GetValues<TriggerType>())
-        {
-            table.Ask($"triggers.add of the type {type}", engine =>
-                bench.Open(engine).Command("triggers.add", new { room = 0, area = OneSector, type, targetType = "object", target = new { @object = bench.Target(bench.Handles.Door) } }));
-        }
-
-        foreach (TriggerTargetType targetType in s_targetsWithANumber)
-        {
-            table.Ask($"triggers.add with the target type {targetType}",
-                engine => bench.Open(engine).Command("triggers.add", new { room = 0, area = OneSector, type = "trigger", targetType, target = new { number = 1 } }));
-        }
-
-        table.Ask("triggers.add with a volume event", engine => bench.Open(engine).Command("triggers.add",
-            new { room = 0, area = OneSector, type = "trigger", targetType = "volumeEvent", target = new { text = "Trap events" }, timer = new { number = 0 } }));
-        table.Ask("triggers.add with a plugin", engine => bench.Open(engine).Command("triggers.add",
-            new { room = 0, area = OneSector, type = "trigger", targetType = "flipEffect", target = new { number = 1 }, plugin = new { number = 0 } }));
-        table.Ask("triggers.add gives a target without a script id one", engine =>
-        {
-            CameraInstance camera = bench.Open(engine).Place(new CameraInstance());
-
-            _ = bench.Command("triggers.add", new { room = 0, area = OneSector, type = "trigger", targetType = "camera", target = new { @object = bench.Target(camera) } });
-
-            return camera.ScriptId is not null;
-        });
         table.Ask("trigger window gives a target without a script id one", engine =>
         {
             CameraInstance camera = bench.Open(engine).Place(new CameraInstance());
@@ -109,6 +75,4 @@ public partial class EngineAnswersTests
             TriggerParameterString text => text.Value ?? string.Empty,
             _ => "the object"
         };
-
-    private static object OneSector { get; } = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 };
 }

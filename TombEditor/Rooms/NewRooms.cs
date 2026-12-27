@@ -28,10 +28,9 @@ public sealed class NewRooms(
     ISettings settings,
     RoomRebuild roomRebuild)
 {
-    /// <summary>Makes an empty room.</summary>
+    /// <summary>Makes an empty room and selects it.</summary>
     /// <param name="slot">The slot, which must be free.</param>
-    /// <param name="select">Whether to select the room.</param>
-    public void Make(int slot, bool select = true)
+    public void Make(int slot)
     {
         using var undo = new RoomStructureUndoInstance(history, []);
 
@@ -41,8 +40,7 @@ public sealed class NewRooms(
         session.Level.Rooms[slot] = room;
         document.AnnounceRoomListChange();
 
-        if (select)
-            navigation.SelectRoom(room);
+        navigation.SelectRoom(room);
 
         if (settings.Get(GeneralSettings.GridNewRoom))
             GridWalls(room, room.LocalArea);

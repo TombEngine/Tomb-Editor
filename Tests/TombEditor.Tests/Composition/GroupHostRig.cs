@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
-using System.Text.Json;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
 using TombEditor.Tests.Infrastructure;
@@ -64,30 +63,12 @@ internal sealed class GroupHostRig : IDisposable
     }
 
     /// <summary>
-    /// Runs a command by its id, with arguments as the JSON text of an agent.
+    /// Runs a command by its id.
     /// </summary>
     /// <param name="id">The id.</param>
-    /// <param name="argumentsJson">The arguments, or <see langword="null"/> for none.</param>
     /// <returns>How the run ended.</returns>
-    public CommandRunResult Run(string id, string? argumentsJson = null)
-        => Host.RunAsync(CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
-
-    /// <summary>
-    /// Makes the request of a run.
-    /// </summary>
-    /// <param name="id">The id.</param>
-    /// <param name="argumentsJson">The arguments, or <see langword="null"/> for none.</param>
-    /// <returns>The request.</returns>
-    public static CommandRunRequest CreateRequest(string id, string? argumentsJson)
-    {
-        if (argumentsJson is null)
-            return new CommandRunRequest(id);
-
-        // The request keeps a detached copy of the arguments, so the document can go.
-        using var document = JsonDocument.Parse(argumentsJson);
-
-        return new CommandRunRequest(id, document.RootElement);
-    }
+    public CommandRunResult Run(string id)
+        => Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();
 
     /// <inheritdoc/>
     public void Dispose()

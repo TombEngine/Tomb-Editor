@@ -144,4 +144,28 @@ public class RoomLightingInvalidationTests
 
         Assert.IsTrue(isSceneSensitiveToQuality, "The test scene must produce different results for different sample counts.");
     }
+
+    [TestMethod]
+    public void ALightInTheOpenHalfOfADiagonalWallIsBlockedByTheSector_UnlessTheGeometryDoesNotObstructIt()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        Sector sector = room.Sectors[3, 3];
+
+        sector.Type = SectorType.Wall;
+        sector.Floor.DiagonalSplit = sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        room.Rebuild(false);
+
+        // A third of the sector away from the corner xpZn, which is the open half; the bake takes the sector as a full wall.
+        var light = new LightInstance(LightType.Point) { Position = new Vector3(4096.0f - 341.0f, 512.0f, 3072.0f + 341.0f) };
+        var far = new Vector3(6144.0f, 0.0f, 6144.0f);
+
+        room.AddObject(level, light);
+
+        Assert.AreEqual(0.0f, RoomGeometry.GetRaytraceResult(room, light, far, false));
+
+        light.IsObstructedByRoomGeometry = false;
+
+        Assert.AreEqual(1.0f, RoomGeometry.GetRaytraceResult(room, light, far, false));
+    }
 }

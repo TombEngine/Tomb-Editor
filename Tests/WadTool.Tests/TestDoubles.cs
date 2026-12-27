@@ -8,7 +8,6 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Features.Main;
@@ -270,8 +269,8 @@ internal sealed class TestPreviewPanelFactory : IPreviewPanelFactory
 }
 
 /// <summary>
-/// The message boxes of the program with a count of the calls, for both services that show them (the one of the program and the one of the workbench, which the agent bridge
-/// uses). A strict instance fails on every call.
+/// The message boxes of the program with a count of the calls, for both services that show them (the one of the program and the one of the workbench).
+/// A strict instance fails on every call.
 /// </summary>
 internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
@@ -344,21 +343,5 @@ internal sealed class TestMessages : IMessageService, IMessageBoxService
 
         if (Strict)
             throw new InvalidOperationException("A message box was asked for.");
-    }
-}
-
-/// <summary>The question that asks the user before an agent runs a command, answered by the test; it records every question.</summary>
-internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
-{
-    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
-
-    public List<AgentApprovalRequest> Requests { get; } = [];
-
-    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-    {
-        lock (Requests)
-            Requests.Add(request);
-
-        return Task.FromResult(Decision);
     }
 }

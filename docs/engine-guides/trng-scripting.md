@@ -1,10 +1,10 @@
 # TRNG: scripting in depth
 
-This is the second part of the guide on TRNG, for a setup that needs more than a few simple script lines. The first
-part (the guide itself) explains the building blocks, the three values of a trigger and what the objects do; read it
-first. The facts come from the source of TRNG 1.3.1.0 and of the TR4 engine below it. Nothing here was tried in a
-running game: test each setup before you build on it. "Fnnn" is a flip effect, "Annn" an action, "Cnnn" a condition;
-`triggers.options` answers their names and values.
+This is the second part of the guide on TRNG, for a setup that needs more than a few simple script lines. The first part
+(the guide itself) explains the building blocks, the three values of a trigger and what the objects do; read it first.
+The facts come from the source of TRNG 1.3.1.0 and of the TR4 engine below it. Nothing here was tried in a running game:
+test each setup before you build on it. "Fnnn" is a flip effect, "Annn" an action, "Cnnn" a condition; the trigger
+window of Tomb Editor shows their names and values.
 
 ## Planning a setup
 
@@ -23,8 +23,8 @@ Choose the building block by the question "what starts it?":
 
 Build in this order, and test after each step:
 
-1. Place the objects. Give each object that the script names a script id (`objects.assign-script-id`). Check with a
-   plain trigger that the door, trap or enemy works at all.
+1. Place the objects. Give each object that the script names a script id. Check with a plain trigger that the door, trap
+   or enemy works at all.
 2. Write the `TriggerGroup` with only the effects. Start it from a test sector with F371.
 3. Add the conditions.
 4. Put the real start in place: sector, `GlobalTrigger` or `Organizer`.
@@ -355,7 +355,7 @@ halves join in the inventory without a trigger. For other pairs write `CombineIt
 ## Worked setups: doors, items and counting
 
 The numbers 57, 60 and so on are script ids of objects, 175 is the slot of the first puzzle item. Read the values for
-your own level from `triggers.options`.
+your own level.
 
 **A door that needs three things in any order.** On each of the three sectors: F234 with timer 64 (Local Byte Alfa1)
 and extra 0, 1 and 2. Each sector sets a bit of its own, so using one twice does no harm.
@@ -424,9 +424,8 @@ door again. The event comes once at 0, so the run can be tried again. Test: too 
 F127 starts it. The second text comes 4 seconds after the first, the door 6 seconds after that. Test: open the
 inventory in the middle. The organizer waits there; whether a track goes on is not proven here, try it in the game.
 
-**A keypad that picks one of several things.** A switch that is set up as a keypad (`placeables.describe` for
-`SWITCH_TYPE1`) gets the OCB 26384 (16384 + 10000). With a code above 9999 the keypad takes any single digit. The
-switch trigger of its sector performs F289 with timer 1.
+**A keypad that picks one of several things.** A switch that is set up as a keypad gets the OCB 26384 (16384 + 10000).
+With a code above 9999 the keypad takes any single digit. The switch trigger of its sector performs F289 with timer 1.
 
     Switch= 1, IGNORE, SWT_BASE_ZERO, 30, 31, 32
 

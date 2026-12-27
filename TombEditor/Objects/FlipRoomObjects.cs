@@ -13,7 +13,7 @@ namespace TombEditor.Objects;
 /// </summary>
 internal static class FlipRoomObjects
 {
-    /// <summary>What the user and the agent read when a flip room does not take an object.</summary>
+    /// <summary>What the user reads when a flip room does not take an object.</summary>
     public const string Refusal = "You can't add moveables to a flipped room.";
 
     /// <summary>Gets whether a room takes an object, or every object of a group.</summary>

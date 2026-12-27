@@ -63,10 +63,10 @@ not the engine of the level. The code that writes the data of TRX asks the same 
 - The groups of the engines (`Native`, `IsNG`, `IsTRX`) stay with the enumeration, and so does the choice of the engine that a level gets from its wads.
 - A file in a library below the specs, such as `TrCatalog` or `LuaPropertyCatalog`, cannot ask them. The guard test names the comparisons that stay there.
 - The engines of TombIDE are data already.
-- The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
-  (`EngineNames`): the refusals of dynamic shadows, of the scale of a static mesh, of the mirror of a portal and of the glide out of a camera. Other names and
-  messages for the user stay with the window, or beside their topic when the agent commands give them too (`LightNotes`, `FlybyFlagNames`). The spec holds the
-  facts they are chosen by.
+- The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists
+  them from the specs (`EngineNames`): the refusals of dynamic shadows, of the scale of a static mesh, of the mirror of
+  a portal and of the glide out of a camera. Other names and messages for the user stay with the window, or beside their
+  topic when more than one place gives them (`FlybyFlagNames`). The spec holds the facts they are chosen by.
 
 ## Where two places disagree
 

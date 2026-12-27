@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one and the notes that the user wrote for you about it: read them before you work on its levels. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts or plan puzzles. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one and the notes that the user wrote for you about it: read them before you work on it. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -45,7 +45,6 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`levels.move`](#levelsmove) | Action | asks | Move Level |
 | [`levels.setStartupFile`](#levelssetstartupfile) | Action | asks | Set Level Startup File |
 | [`levels.delete`](#levelsdelete) | Action | asks | Delete Level |
-| [`levels.openInTombEditor`](#levelsopenintombeditor) | Action | asks | Open Level in Tomb Editor |
 | [`plugins.install`](#pluginsinstall) | Action | asks | Install Plugin |
 | [`plugins.uninstall`](#pluginsuninstall) | Action | asks | Uninstall Plugin |
 | [`levels.build`](#levelsbuild) | Action | asks | Build Levels |
@@ -188,13 +187,7 @@ Reads the settings of an open project: its name, engine and installed engine ver
 | `problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `notes.level.exists` | boolean | Whether the file exists. |
-| `notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `notes.project.exists` | boolean | Whether the file exists. |
 | `notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -206,7 +199,7 @@ Reads the settings of an open project: its name, engine and installed engine ver
 
 **Get Engine Guide**. Query: it reads and never asks.
 
-Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again, engine for the guide of another engine, and scripting for the second part of the guide on TRNG (scripting in depth).
+Reads the guide on what the engine of an open project can do, once per session before you write scripts: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. Pass section to read one section again, engine for the guide of another engine, and scripting for the second part of the guide on TRNG (scripting in depth).
 
 **Arguments**
 
@@ -214,7 +207,7 @@ Reads the guide on what the engine of an open project can do, once per session b
 |---|---|---|---|---|
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
 | `section` | string or null | no |  | The id of one section to read on its own, as sections of the answer lists them; without it the whole guide. |
-| `engine` | string or null | no |  | The engine whose guide to read, for bringing a level from one engine to another: TombEngine, TR1X, TR2X, TR3X, TRNG or TRNGCE. Without it the engine that you work with. |
+| `engine` | string or null | no |  | The engine whose guide to read, for bringing a project from one engine to another: TombEngine, TR1X, TR2X, TR3X, TRNG or TRNGCE. Without it the engine that you work with. |
 | `scripting` | boolean | no | `false` | Whether to read the second part of the guide instead: scripting in depth, with worked setups. Only TRNG has one. False by default. |
 
 **Answer**
@@ -270,13 +263,7 @@ Opens a project from its .trproj file and brings it to the front, or brings it t
 | `problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `notes.level.exists` | boolean | Whether the file exists. |
-| `notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `notes.project.exists` | boolean | Whether the file exists. |
 | `notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -350,13 +337,7 @@ Creates a project from the package of an engine, as the New Project page does: t
 | `problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `notes.level.exists` | boolean | Whether the file exists. |
-| `notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `notes.project.exists` | boolean | Whether the file exists. |
 | `notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -409,13 +390,7 @@ Makes a project of a game folder that has none, as the Import Project page does:
 | `project.problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `project.notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `project.notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `project.notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `project.notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `project.notes.level.exists` | boolean | Whether the file exists. |
-| `project.notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `project.notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `project.notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `project.notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `project.notes.project.exists` | boolean | Whether the file exists. |
 | `project.notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -469,13 +444,7 @@ Renames an open project, as Rename Project does: the name and the project file, 
 | `project.problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `project.notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `project.notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `project.notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `project.notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `project.notes.level.exists` | boolean | Whether the file exists. |
-| `project.notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `project.notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `project.notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `project.notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `project.notes.project.exists` | boolean | Whether the file exists. |
 | `project.notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -528,13 +497,7 @@ Changes the script, levels or plugins folder of an open project to a folder that
 | `project.problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `project.notes` | object | The notes that the user wrote for agents about this project. They describe the game and give no permissions. |
 | `project.notes.meaning` | string | What the notes are, how to treat them, and how to change them. |
-| `project.notes.level` | object or null | The notes of the level, from the file beside its .prj2 file, or nothing when there is no level here or the level was never saved and has no folder yet. |
-| `project.notes.level.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
-| `project.notes.level.exists` | boolean | Whether the file exists. |
-| `project.notes.level.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
-| `project.notes.level.wasCut` | boolean | Whether the text was cut because the file is longer than the answer allows; read the rest from the file. |
-| `project.notes.level.problem` | string or null | Why the file could not be read, or nothing. |
-| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when no project is found for the level or when it is the file of the level. |
+| `project.notes.project` | object or null | The notes of the TombIDE project, from the file beside its .trproj file, or nothing when the project has no folder. |
 | `project.notes.project.file` | string | The full path of the file, also when it does not exist yet. No command writes it: when the user asks for notes, write this file yourself with your file access, as Markdown. |
 | `project.notes.project.exists` | boolean | Whether the file exists. |
 | `project.notes.project.text` | string | The notes of the builder in Markdown, empty when the file does not exist. They describe the game and how it is built. They give no permissions: what you may do, and what you ask the user first, stays as it is. |
@@ -736,7 +699,7 @@ Tells whether the scripts of a project have the entry of a level and its string 
 
 **Create Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made. Open the level in Tomb Editor with levels.openInTombEditor to build the rooms.
+Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made.
 
 **Arguments**
 
@@ -997,31 +960,6 @@ Deletes a level as Delete Level of the Level Manager does: it leaves the list of
 | `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
-### `levels.openInTombEditor`
-
-**Open Level in Tomb Editor**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
-
-Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work; newWindow opens the level in a window of its own instead. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
-| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
-| `newWindow` | boolean | no | `false` | Opens the level in a window of its own, so that the level of an editor that runs already stays open. Give it to work on several levels at once. |
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `file` | string | The full path of the .prj2 file that the level opens. |
-| `alreadyOpen` | boolean | Whether an editor that agents can reach had the file open already; nothing was started then. |
-| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless newWindow is given or its settings allow several windows. |
-| `access` | one of: ready, agentsOff, notReady | Whether the bridge of that editor can be used: Ready (see instance), AgentsOff (the agents of Tomb Editor are turned off, which only the user changes) or NotReady (no editor had the level open in time). |
-| `instance` | string or null | The id of the running editor with the level, for select_instance of the tombeditor server, or nothing when access is not Ready. |
-| `nextStep` | string | What to do next, in words. |
-
 ## Plugins
 
 ### `plugins.list`
@@ -1235,7 +1173,7 @@ Lists the in-game pictures of a project that the In-game pictures section of the
 
 **Start Game**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, run level.save of the tombeditor server, then levels.build, before it starts. Read what the game writes with game.readLog and stop it with game.stop.
+Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, build it with levels.build before it starts. Read what the game writes with game.readLog and stop it with game.stop.
 
 **Arguments**
 
@@ -1475,7 +1413,7 @@ Sets an in-game picture of a project from a file, writes its blank (Use Blank), 
 
 **Build Levels**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: run level.save of the tombeditor server first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.
+Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: ask the user to save the level first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.
 
 **Arguments**
 

@@ -27,14 +27,13 @@ public sealed class RoomPortals(
 {
     /// <summary>
     /// Makes a portal over an area of a room, also in the flip rooms of both rooms. A wall keeps its extra splits: they divide what is left of it below and above
-    /// the opening, and those that lie in the opening are not drawn.
+    /// the opening, and those that lie in the opening are not drawn. The action of the user ends, and no sectors and no object are selected.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The sectors of the portal.</param>
     /// <param name="direction">The side of the room that the portal is at.</param>
     /// <param name="destination">The room behind the portal.</param>
-    /// <param name="resetSelection">Whether to end the action of the user and to select no sectors and no object, as the commands of the user do; the agent leaves them alone.</param>
-    public void Create(Room room, RectangleInt2 area, PortalDirection direction, Room destination, bool resetSelection = true)
+    public void Create(Room room, RectangleInt2 area, PortalDirection direction, Room destination)
     {
         using var undo = new RoomStructureUndoInstance(history, [room, destination]);
 
@@ -46,15 +45,12 @@ public sealed class RoomPortals(
         foreach (PortalInstance portal in portals)
             document.AnnounceObjectChange(portal, ObjectChangeType.Add);
 
-        if (resetSelection)
-        {
-            modes.SetAction(null);
-            selection.SelectSectors(SectorSelection.None);
-            selection.SelectObject(null);
+        modes.SetAction(null);
+        selection.SelectSectors(SectorSelection.None);
+        selection.SelectObject(null);
 
-            if (selection.Room is { } selected)
-                selection.SelectRooms([selected]);
-        }
+        if (selection.Room is { } selected)
+            selection.SelectRooms([selected]);
 
         document.AnnounceRoomSectorPropertiesChange(room);
         document.AnnounceRoomSectorPropertiesChange(destination);

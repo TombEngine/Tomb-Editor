@@ -8,7 +8,7 @@ using TombLib.Utils;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The check of the operations that only work on a rectangle of sectors (a copy, a trigger, a portal, a new room), for a selection or an agent argument that can be any shape.
+/// The check of the operations that only work on a rectangle of sectors (a copy, a trigger, a portal, a new room), for a selection that can be any shape.
 /// </summary>
 public static class RectangularRegion
 {

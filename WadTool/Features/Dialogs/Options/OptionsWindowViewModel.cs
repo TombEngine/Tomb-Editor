@@ -9,7 +9,6 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -34,10 +33,9 @@ namespace WadTool.Features.Dialogs.Options
         private readonly WadToolSettingsSession _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
-        private readonly IMessageService? _messages;
 
         // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
-        // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back.
+        // the theme takes back what another window wrote), and a stale row must never write its old value back.
         private readonly Dictionary<OptionItem, object?> _shown = [];
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
@@ -48,12 +46,6 @@ namespace WadTool.Features.Dialogs.Options
         /// <summary>The page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
-        /// <summary>
-        /// The page of the "Agents" tab: the switch, the mode and what Auto allows of WadTool, which Apply and OK write to the agent settings of the suite, or
-        /// <see langword="null"/> when the window was opened without them (a test), which leaves the tab out.
-        /// </summary>
-        public AgentToolOptionsViewModel? Agents { get; }
-
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -62,14 +54,10 @@ namespace WadTool.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            AgentToolOptionsViewModel? agents = null,
-            IMessageService? messages = null,
             IFileTypesService? fileTypes = null)
         {
-            _messages = messages;
             _config = settings.Configuration;
             _settings = settings;
-            Agents = agents;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -132,9 +120,6 @@ namespace WadTool.Features.Dialogs.Options
 
             if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
-
-            if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.Agents))
-                Agents?.ResetToDefaults();
         }
 
         private async Task WriteAsync()
@@ -142,10 +127,6 @@ namespace WadTool.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
 
             WriteConfigFromItems();
-
-            // The agent settings live in the file of the suite. A write that failed leaves the agents as the file says, and the user is told why.
-            if (Agents?.Apply() is { } failure)
-                _messages?.ShowError(failure, "WadTool");
         }
 
         // Reflection get / set.
@@ -156,10 +137,10 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
-        // The picker keeps its own state and stores through the theme service, the page of the file types acts on the registry of the user when its button is pressed, and the
-        // agents live in the agent settings of the suite, so the reflection pass leaves their rows alone.
+        // The picker keeps its own state and stores through the theme service, and the page of the file types acts on the registry of the user when its button is pressed, so the
+        // reflection pass leaves their rows alone.
         private static bool IsConfigless(OptionItem item)
-            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes or OptionKind.Agents;
+            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes;
 
         private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
             => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => !IsConfigless(item));
@@ -345,14 +326,6 @@ namespace WadTool.Features.Dialogs.Options
                 Group(_localizationService["Group_FileTypes"],
                     FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
 
-            // Agents: the switch, the mode and what Auto allows of WadTool in the agent settings of the suite, which the other tools and TombIDE share.
-            if (Agents is not null)
-            {
-                Tabs.Add(Tab(_localizationService["Tab_Agents"],
-                    Group(_localizationService["Group_Agents"],
-                        AgentsRow(_localizationService["Opt_Agents"], Agents))));
-            }
-
             // Only keep options that actually exist on the configuration so reflection
             // read / write stays correct.
             foreach (var tab in Tabs)
@@ -387,9 +360,6 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem FileTypesRow(string label, FileTypesViewModel fileTypes)
             => new() { Kind = OptionKind.FileTypes, Label = label, FileTypes = fileTypes };
-
-        private static OptionItem AgentsRow(string label, AgentToolOptionsViewModel agents)
-            => new() { Kind = OptionKind.Agents, Label = label, Agents = agents };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
-using System.IO;
-using System.Text.Json;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Shell;
@@ -11,28 +9,22 @@ using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Shell;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Wpf.Commands;
-using TombLib.WPF;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The seam that the command groups share: a group claims the interactive ids of its commands and declares them itself, each id is in the catalog once, and the cores of a group are Actions that show
-/// nothing. The tests use stand-in groups over the commands of the Shell and View groups, in their place.
+/// The seam that the command groups share: a group claims the interactive ids of its commands and declares them itself, and each id is in the catalog once. The tests use stand-in groups over the commands of the Shell and View groups, in their place.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class CommandGroupSeamTests
 {
-    private static readonly string[] s_standInIds = ["standin.echo", "standin.refuse", "standin.invalid", "standin.fail"];
-
     [TestMethod]
     public void TheContainerOfTheCommandsHoldsTheOpenLevelOfTheEditor_AlsoAfterAnotherOneWasOpened()
     {
@@ -62,7 +54,7 @@ public class CommandGroupSeamTests
 
             Assert.IsTrue(claimed.Length > 10, "The stand-in claims the commands of the Shell group.");
             Assert.AreEqual(groupedIds.Length, groupedIds.Distinct(StringComparer.Ordinal).Count(), "No id is declared twice.");
-            CollectionAssert.AreEquivalent(plainIds.Concat(s_standInIds).ToArray(), groupedIds, "The group adds its cores and no interactive id.");
+            CollectionAssert.AreEquivalent(plainIds, groupedIds, "The group declares the ids that it claims and no other.");
             CollectionAssert.AreEquivalent(claimed, grouped.Services.GetServices<ICommandGroup>().OfType<StandInGroup>().Single().ClaimedIds.ToArray());
 
             foreach (string id in claimed)
@@ -80,7 +72,7 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndNoCoreIdIsRegisteredTwice()
+    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndTheGroupsDeclareWhatTheyClaim()
     {
         StaUiThread.Run(() =>
         {
@@ -90,15 +82,12 @@ public class CommandGroupSeamTests
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             string[] declared = [.. groups.OfType<ICommandContributor>().SelectMany(contributor => contributor.CreateCommands(rig.Host)).Select(static descriptor => descriptor.Id)];
-            string[] interactiveNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
-            string[] cores = [.. declared.Where(id => !claimed.Contains(id))];
 
             Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
-            Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
 
             CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same interactive id.");
-            CollectionAssert.AllItemsAreUnique(declared, "No id is declared twice: not a claim, not a core, and no core takes a claimed id.");
-            Assert.IsFalse(cores.Any(interactiveNames.Contains), "A core id is no interactive command name.");
+            CollectionAssert.AreEquivalent(claimed.Concat([TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId]).ToArray(), declared, "The groups declare the ids that they claim, each once, and the two of the undo list.");
+            CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Every command of the table is claimed by a group.");
         });
     }
 
@@ -119,39 +108,6 @@ public class CommandGroupSeamTests
 
             Assert.AreEqual(CommandRunOutcome.Completed, grouped.Run("ShowTriggerList").Outcome);
             CollectionAssert.AreEqual(new[] { "TriggerList" }, toggled);
-        });
-    }
-
-    [TestMethod]
-    public void TheCoresAreActionsThatTurnTheExceptionsOfTheStateIntoTheOutcomes()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var workspace = Workspace.Create();
-            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
-
-            foreach (string id in s_standInIds)
-            {
-                Assert.IsTrue(grouped.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
-                Assert.AreEqual(CommandKind.Action, descriptor.Kind, id);
-            }
-
-            CommandRunResult echo = grouped.Run("standin.echo", """{"value": 3}""");
-
-            Assert.AreEqual(CommandRunOutcome.Completed, echo.Outcome);
-            Assert.AreEqual(3, echo.ReadValue<StandInResult>()?.Value);
-
-            CommandRunResult refused = grouped.Run("standin.refuse", """{"value": 1}""");
-
-            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome, "A refusal of the state is the reason of an unavailable run.");
-            Assert.AreEqual("The state refused.", refused.Message);
-
-            CommandRunResult invalid = grouped.Run("standin.invalid", """{"value": 1}""");
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, invalid.Outcome);
-            Assert.AreEqual("Room 9 does not exist.", invalid.Message);
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, grouped.Run("standin.echo").Outcome, "A core with required arguments does not run without them.");
         });
     }
 
@@ -272,19 +228,7 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void TheEnglishFileHasABlockOfTextsForEachGroupOfTheLanes()
-    {
-        string file = Path.Combine(AppLocalization.FindFolder(), "EN", "TombEditor.json");
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
-
-        Assert.IsTrue(document.RootElement.TryGetProperty("Commands", out JsonElement commands), "The file has the block of the command texts.");
-
-        foreach (string group in new[] { "Geometry", "Sectors", "Rooms", "Objects" })
-            Assert.IsTrue(commands.TryGetProperty(group, out JsonElement block) && block.ValueKind == JsonValueKind.Object, "The block of the group " + group + " is in the file, so each group has its own block.");
-    }
-
-    [TestMethod]
-    public void AnInteractiveBodyThatCatchesTheRefusalOfACoreShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
+    public void AnInteractiveBodyThatCatchesARefusalShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
     {
         StaUiThread.Run(() =>
         {
@@ -321,47 +265,6 @@ public class CommandGroupSeamTests
         });
     }
 
-    [TestMethod]
-    public void AFailedRunOfTheSurfacesShowsABox_WhereTheRunOfAnAgentShowsNone()
-    {
-        // The negative control of the strict rig: the runner of the surfaces is watched by the failure reporter and the runner of an agent is not, so a core that fails shows nothing to an agent
-        // by design. Without this case the zero count of the strict rig could not tell a missing box from a box that was never possible.
-        StaUiThread.Run(() =>
-        {
-            using var workspace = Workspace.Create();
-            using var scope = new DialogServiceScope();
-
-            CommandRunResult surfaces = HostRuns.Run(workspace, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: false);
-
-            Assert.AreEqual(CommandRunOutcome.Failed, surfaces.Outcome);
-            Assert.AreEqual(1, scope.Calls, "The reporter showed the error box of the failed run.");
-
-            CommandRunResult agent = HostRuns.Run(workspace, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: true);
-
-            Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
-            Assert.AreEqual(1, scope.Calls, "The run of an agent shows no box.");
-        });
-    }
-
-    [TestMethod]
-    public void EveryCoreRunsWithStrictDialogs_AndShowsNothingWhetherItSucceedsOrFails()
-    {
-        // The strict harness: a window, a toast or a call of a dialog, message or picker service is counted (the services throw), and nothing may be counted.
-        var echo = StrictCoreRuns.Run(Characterization.Selection.InSectors, "standin.echo", """{"value": 4}""", AddStandIn);
-
-        Assert.AreEqual(CommandRunOutcome.Completed, echo.Result.Outcome);
-        echo.AssertShowedNothing("standin.echo");
-
-        foreach ((string id, CommandRunOutcome outcome) in new[] { ("standin.refuse", CommandRunOutcome.Unavailable), ("standin.invalid", CommandRunOutcome.InvalidArguments), ("standin.fail", CommandRunOutcome.Failed) })
-        {
-            var run = StrictCoreRuns.Run(Characterization.Selection.InSectors, id, """{"value": 4}""", AddStandIn);
-
-            Assert.AreEqual(outcome, run.Result.Outcome, id);
-            run.AssertShowedNothing(id);
-            Assert.IsFalse(run.ChangedLevel, id + " changed nothing.");
-        }
-    }
-
     private static void AddStandIn(IServiceCollection services)
     {
         RemoveGroup<ShellCommandContributor>(services);
@@ -382,32 +285,12 @@ public class CommandGroupSeamTests
         services.RemoveAt(index);
     }
 
-    /// <summary>The arguments of the cores of the stand-in group.</summary>
-    /// <param name="Value">A number.</param>
-    public sealed record StandInArguments(int Value);
-
-    /// <summary>The answer of the stand-in cores.</summary>
-    /// <param name="Value">The number that was sent.</param>
-    public sealed record StandInResult(int Value);
-
-    /// <summary>A group of the test: it claims the commands of the Shell group, in its place, and has four cores.</summary>
-    public sealed class StandInGroup(InteractiveCommandRunner runner, InteractiveCommandStates states, ILocalizationService? text = null)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), runner, states, text)
+    /// <summary>A group of the test: it claims the commands of the Shell group, in its place.</summary>
+    public sealed class StandInGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "standin";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "StandIn.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-        {
-            yield return Core<StandInArguments, StandInResult>("standin.echo", "StandIn.Echo", static arguments => new StandInResult(arguments.Value));
-            yield return Core<StandInArguments, StandInResult>("standin.refuse", "StandIn.Refuse", static _ => throw new CommandRefusedException("The state refused.", PopupType.Error));
-            yield return Core<StandInArguments, StandInResult>("standin.invalid", "StandIn.Invalid", static _ => throw new CommandInvalidArgumentsException("Room 9 does not exist."));
-            yield return Core<StandInArguments, StandInResult>("standin.fail", "StandIn.Fail", static _ => throw new InvalidOperationException("The outside world failed."));
-        }
     }
 
     /// <summary>
@@ -418,51 +301,29 @@ public class CommandGroupSeamTests
         : CommandGroupContributor(
             CommandGroupClaim.OfTypes(CommandType.View, CommandType.Windows, CommandType.Settings).Including([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds]).Excluding("DrawPortals"),
             runner,
-            states,
-            null)
+            states)
     {
         /// <inheritdoc/>
         public override string Contributor => "across";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Across.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
     /// <summary>A group of the test that claims a command that <see cref="StandInGroup"/> claims too.</summary>
     public sealed class RivalGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), runner, states, null)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "rival";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Rival.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
     /// <summary>A group of the test whose claim the test chooses.</summary>
     public sealed class BadClaimGroup(CommandGroupClaim claim, InteractiveCommandRunner runner, InteractiveCommandStates states)
-        : CommandGroupContributor(claim, runner, states, null)
+        : CommandGroupContributor(claim, runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "bad";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Bad.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
-    /// <summary>A contributor of the test with two interactive ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
+    /// <summary>A contributor of the test with two interactive ids: one body catches the refusal as the wrappers do, the other lets it escape.</summary>
     public sealed class RefusingInteractiveContributor(INotificationService notifications) : ICommandContributor
     {
         /// <inheritdoc/>

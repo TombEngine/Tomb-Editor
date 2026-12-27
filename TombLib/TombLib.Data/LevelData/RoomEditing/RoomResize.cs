@@ -84,9 +84,4 @@ public static class RoomResize
 /// <param name="East">The side of the higher X.</param>
 /// <param name="South">The side of the lower Z.</param>
 /// <param name="North">The side of the higher Z.</param>
-public readonly record struct RoomSides(int West, int East, int South, int North)
-{
-    /// <summary>Gets whether no side moves.</summary>
-    public bool IsNone
-        => West == 0 && East == 0 && South == 0 && North == 0;
-}
+public readonly record struct RoomSides(int West, int East, int South, int North);

@@ -77,8 +77,8 @@ public class RoomStructureStepUndoTests
 
         var before = LevelFingerprint.Of(level);
 
-        // The command that the menu runs: the core, which has one candidate here and so needs no destination.
-        workspace.Get<AgentSectorServices>().AddPortal(new AddPortalArguments(0, new SectorRect(5, 5, 6, 6)));
+        // One room can be behind the opening, so there is nothing to choose.
+        workspace.Get<SectorServices>().AddPortal(lower, new RectangleInt2(5, 5, 6, 6), null);
 
         var after = LevelFingerprint.Of(level);
 
@@ -122,7 +122,7 @@ public class RoomStructureStepUndoTests
         wall.SetFaceTexture(SectorFace.Wall_NegativeX_Floor2, texture);
         workspace.Selection.SelectRooms([room]);
 
-        workspace.Get<AgentSectorServices>().AddPortal(new AddPortalArguments(0, new SectorRect(wallX, wallZ, wallX, wallZ)));
+        workspace.Get<SectorServices>().AddPortal(room, new RectangleInt2(wallX, wallZ, wallX, wallZ), null);
 
         Assert.IsNotNull(wall.WallPortal, "The portal was not added.");
         Assert.AreEqual(512, wall.ExtraFloorSplits.Single().Max);

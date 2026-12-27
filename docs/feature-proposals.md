@@ -23,7 +23,6 @@ phases and a design that the owner approves first.
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
 | 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
-| 14 | Playing a level out of sight and without sound, for agents | small in the engine, medium in a library | scoped, open |
 
 ## 2. Export of animations and models
 
@@ -39,10 +38,10 @@ Collada, or without animations to OBJ, MQO and X3D (`Wad/ModelFiles` in TombLib.
 | Collada (`.dae`) | yes | no, Blender removed it |
 | 3DS | **no**, only the meshes | not tested |
 
-**Design (done).** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as tracks, 30 ticks
-per second. glTF is the recommended format, then FBX, then Collada. 3DS is left out, because it keeps neither the names nor the
-bones; OBJ, MQO and X3D take a model without animations. From the menu: the model, the selected animations or all of them; and
-the same for the agent command `model.export`.
+**Design (done).** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as
+tracks, 30 ticks per second. glTF is the recommended format, then FBX, then Collada. 3DS is left out, because it keeps
+neither the names nor the bones; OBJ, MQO and X3D take a model without animations. From the menu: the model, the
+selected animations or all of them.
 
 **What cannot be written:** state changes, animation commands and speeds have no place in these formats. The `.anim` files
 stay the format that keeps everything. The skin of TombEngine models (vertices weighted to bones) is a second step.
@@ -52,15 +51,15 @@ Blender and 3ds Max have to be tried by someone who has them.
 
 ## 3. A panel with the problems of the level
 
-The editor can already find out that Lara is missing, that a room cannot be reached, that a portal is bad, that a key does
-not open its door or that a room is too dark. **Only agents can see it**: `level.check`, `level.playability` and
-`lights.check` have no window.
+The editor can already find out that Lara is missing, that a room cannot be reached, that a portal is bad, that a key
+does not open its door. **Nobody can see it**: the checks (`LevelChecks`) and the analysis of whether a level can be
+finished (`PlayabilityAnalysis`) have tests and no window.
 
 **Design.** A dockable panel with one list: severity, room, message, suggestion. A double click selects the place. It runs
 on request and after a compile, not while editing. The checks stay where they are (`TombLib.Data/LevelData/Analysis`).
 
-**First:** put the seam warnings in order of size or leave them out of the default list. One level had 207 of them and no
-visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel like that would be closed and forgotten.
+**First:** put the seam warnings in order of size or leave them out of the default list. One level had 207 of them and
+no visible crack; a panel like that would be closed and forgotten.
 
 ## 4 and 5. Diagonal ghost blocks (#774)
 
@@ -156,7 +155,6 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
   all other levels keep their bytes. An older editor skips the chunk and says that it found data it does not know; saving there
   loses the groups.
 - Changing the groups is an undo step, hiding and showing is not. Copied objects stay in their groups within one level.
-- Agents get the groups as commands: list, create, add, remove, show and hide.
 
 **Questions for the owner:** should rooms go into the groups too, as Hammer does with everything in the map? And does the state
 "hidden" belong in the level, or only to the computer of the person who hid it?
@@ -226,39 +224,6 @@ the engines and not an estimate. Read in the sources so far:
   the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
 - Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
 
-## 14. Playing a level out of sight and without sound
-
-Scope only, nothing is built. An agent that plays a level should take neither the screen, the keyboard nor the speakers of the user. There are
-three places where this can live.
-
-**In the engine (the best place).** A start option such as `/background`: the window stays hidden and the game makes its sounds without playing
-them. It is the same on every system, needs no trick of the system, and nothing has to be put back after a crash.
-
-- Tomb Engine opens its window and reads its input through SDL 3 and has parts for Windows, Linux and macOS, so a hidden window is one flag. It
-  draws with DirectX 11 only, so it does not run on the other two without a layer such as Wine yet. Besides the flag it needs: the volume of the
-  whole output at 0 (`EnableSound` off is wrong, the sound functions then return at once and no trigger of a sound can be checked), no pause and
-  no locked input for a window that never has the focus (`HandleWindowFocusLost`), and pictures of a window that is not shown (untried). The
-  decision is the engine team's.
-- TRX has `--headless`: no window, no sound, the log names each music track, on all three systems. It works only together with `--test-replay`, a
-  file of recorded keys. A replay can hold expectations as well. Whether an agent can write such a file by hand is untried.
-
-**In a library of the Toolkit**, for games that cannot be changed (TRNG and the original engines). It is general: "run a program out of sight,
-silent, and end it with me". The packages `Nickelony.Toolkit.Subprocess` and `.Windows` already start programs and end them with their parent, so
-it would be a small package beside them, which says per system what it can do.
-
-| System | Out of sight | Silent |
-|---|---|---|
-| Windows | A desktop of its own (tried in more than 60 runs with Tomb Engine 2.0.2) | The mute of its audio session (tried) |
-| Linux | A display of its own (Xvfb; the window tests of this repository run that way) | A sound output that goes nowhere, set for this program alone (untried) |
-| macOS | No public way found | From 14.2 through an audio tap, which asks the user for the right to record sound (read, untried) |
-
-The games that would need it exist for Windows only.
-
-**In the hands of the agent**, with a guide and scripts. Works now on Windows, changes no program, and the agent can adapt it to its system.
-
-**Recommendation:** the guide now; the option in Tomb Engine when its team agrees, and `level.play` then only passes it on; the library only
-when agents often play TRNG levels. "Play from here" and "A picture from the game for agents" below gain from the same option.
-
 ## Other improvements for level designers
 
 From the open issues and from what is missing next to the ideas above.
@@ -267,17 +232,14 @@ From the open issues and from what is missing next to the ideas above.
 
 - **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
 - **Another object as a reference in the animation editor** (#1295). Medium.
-- **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents (`pathfinding.map`); the drawing is missing. Medium.
+- **Pathfinding boxes in the 3D view** (#884). The generator of the compiler (`PathfindingGenerator`) gives the boxes;
+  running it without a compile and the drawing are missing. Medium.
 
 **Starting the game:**
 
-- **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor and `level.play` already start TombEngine
-  straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
-  selected sector needs no change of the engine. Large value for every test of a level. Medium.
-- **A picture from the game for agents:** start the compiled level, put the camera at a place and answer the picture. An agent did this with a
-  script of its own in a copy of the game, because no picture of the editor shows the light, the fog and the sky as the player sees them.
-  It needs a place to start from (the item above), a small script that sets the camera, and a way for the game to write a picture and end.
-  Medium; the last part is a question for Tomb Engine.
+- **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor already starts TombEngine
+  straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled
+  with Lara at the selected sector needs no change of the engine. Large value for every test of a level. Medium.
 
 **After the refactor of `Room`:**
 

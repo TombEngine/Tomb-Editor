@@ -10,8 +10,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// The checks of a level: the list of every check (<see cref="All"/>) and the run of some or all of them.
 /// </summary>
 /// <remarks>
-/// A new check implements <see cref="ILevelCheck"/> and is added to <see cref="All"/>; the callers of <see cref="Run"/> (the agent commands of the editor among them) list and run it with
-/// no other change. The seam check stays the last one: it can find hundreds of places, which would push the other findings out of sight.
+/// A new check implements <see cref="ILevelCheck"/> and is added to <see cref="All"/>; the callers of <see cref="Run"/> list and run it with no other change. The seam check stays the last one: it can find hundreds of places, which would push the other findings out of sight.
 /// </remarks>
 public static class LevelChecks
 {

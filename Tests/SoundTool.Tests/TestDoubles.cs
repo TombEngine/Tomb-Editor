@@ -9,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
@@ -37,7 +36,7 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
 
 /// <summary>
 /// The dialogs of the program with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
-/// proves that a command of the kind Action or Query never opens a dialog.
+/// proves that a command of the kind Action never opens a dialog.
 /// </summary>
 internal sealed class TestDialogs : ISoundToolDialogs
 {
@@ -100,7 +99,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
 
 /// <summary>
 /// The message boxes of the program with the answer a test sets, and the texts that were shown, for both services that show them (the one of the program and the one of the
-/// workbench, which the agent bridge uses). A strict instance fails on every call.
+/// workbench). A strict instance fails on every call.
 /// </summary>
 internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
@@ -220,21 +219,5 @@ internal sealed class FakeSoundPlayer : ISoundPlayer
             throw StopFailure;
 
         Stops++;
-    }
-}
-
-/// <summary>The question that asks the user before an agent runs a command, answered by a test.</summary>
-internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
-{
-    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
-
-    public List<AgentApprovalRequest> Requests { get; } = [];
-
-    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-    {
-        lock (Requests)
-            Requests.Add(request);
-
-        return Task.FromResult(Decision);
     }
 }

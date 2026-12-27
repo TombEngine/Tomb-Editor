@@ -18,7 +18,6 @@ namespace TombEditor.Controls.Panel3D
         public void ResetCamera(bool forceNewCamera = false, Room? destRoom = null)
         {
             ExitFlyMode(centerCursor: false);
-            _pointerTrail.StopAiming();
             var room = destRoom ?? _selection.Value.Room;
 
             // Point the camera to the room's center, from a distance that fits the room.
@@ -44,31 +43,6 @@ namespace TombEditor.Controls.Panel3D
             else
             {
                 AnimateCamera(target, new Vector2(rotX, rotY), dist);
-            }
-        }
-
-        /// <summary>
-        /// Moves the camera to a point and a distance and keeps its angles, with the animation of camera relocations when the user turned it on. A camera preview stays as it is, because the
-        /// camera of the editor is not the one on the screen then.
-        /// </summary>
-        /// <param name="focus">Where the camera looks and from how far, in world units.</param>
-        public void FocusCamera(ViewFocus focus)
-        {
-            if (Camera is null || _viewport.CameraPreview != CameraPreviewType.None)
-                return;
-
-            ExitFlyMode(centerCursor: false);
-            _pointerTrail.StopAiming();
-
-            if (_settings.Get(ViewportSettings.AnimateCameraOnRelocation))
-            {
-                AnimateCamera(focus.Target, new Vector2(Camera.RotationX, Camera.RotationY), focus.Distance);
-            }
-            else
-            {
-                Camera.Target = focus.Target;
-                Camera.Distance = Math.Clamp(focus.Distance, Camera.MinDistance, Camera.MaxDistance);
-                Invalidate();
             }
         }
 

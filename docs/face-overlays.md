@@ -156,7 +156,7 @@ Known problems, with the answer that looks best today. The first five can change
 | The back side of a two-sided face | The overlay follows; each side needs its own turn in the compiler. |
 | Footstep sounds and bump maps | They come from the base. Moss that sounds like moss is a later wish. |
 | Old engines have few faces and texture infos | Each decal is one more face (about 2800 in a room). Count it in the statistics and warn before compiling. |
-| Tools that go over all textures: replace, remove, find, search untextured, export, agents, clean up | One function that lists every texture of a room with the name of its face and its layer. Tools use it instead of walking over sectors themselves. |
+| Tools that go over all textures: replace, remove, find, search untextured, export, clean up | One function that lists every texture of a room with the name of its face and its layer. Tools use it instead of walking over sectors themselves. |
 | Copied sectors store the face as one byte | Fine while `SectorFace` does not grow. Decals and cells get fields of their own. |
 
 ## What the refactor must leave behind

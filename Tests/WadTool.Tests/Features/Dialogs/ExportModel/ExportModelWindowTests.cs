@@ -1,11 +1,12 @@
 using System.IO;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.GeometryIO;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.ExportModel;
+using WadTool.Operations;
 using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Features.Dialogs.ExportModel;
@@ -54,18 +55,19 @@ public sealed class ExportModelWindowTests
 
             try
             {
-                string path = Path.Combine(folder, "lara.gltf");
+                // The dialog opens in the folder of the wad and proposes the name of the moveable.
+                editor.Editor.Wad.FileName = Path.Combine(folder, "test.wad2");
                 editor.Select(1);
 
                 using var window = new DialogAnswer<ExportModelWindowViewModel>(static dialog => dialog.ConfirmCommand.Execute(null));
-                using var file = new FileDialogAnswer(path);
+                using var file = FileDialogAnswer.WithProposal();
 
                 editor.Files.ExportModelCommand.Execute(null);
 
                 Assert.IsTrue(window.WasAsked && file.WasAsked);
-                StaUiThread.Wait(Task.Run(() => SpinWait.SpinUntil(() => File.Exists(Path.Combine(folder, "lara_0.png")), TimeSpan.FromSeconds(20))), TimeSpan.FromSeconds(30));
-                Assert.IsTrue(File.Exists(Path.Combine(folder, "lara_0.png")), "The model and its textures are written.");
-                Assert.AreEqual("Walk", WadTool.Operations.WadAnimationFiles.Read(path, null, null, 0).Animations.Single().Name);
+                StaUiThread.Wait(Task.Run(() => SpinWait.SpinUntil(() => File.Exists(Path.Combine(folder, "SKELETON_0.png")), TimeSpan.FromSeconds(20))), TimeSpan.FromSeconds(30));
+                CollectionAssert.IsSubsetOf(new[] { "SKELETON.gltf", "SKELETON_0.png" }, Directory.GetFiles(folder).Select(Path.GetFileName).ToArray(), "The model and its textures are written.");
+                Assert.AreEqual("Walk", WadAnimationFiles.ReadModelAnimations(Path.Combine(folder, "SKELETON.gltf"), IOSettingsPresets.AnimationSettingsPresets[0].Settings)!.Single().Name);
             }
             finally
             {

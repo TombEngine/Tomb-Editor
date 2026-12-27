@@ -4,7 +4,6 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
-using TombLib.LevelData;
 using TombLib.Wad;
 
 namespace TombLib.Graphics;
@@ -53,18 +52,6 @@ public sealed record MeasuredSize(
             WadMoveable moveable when moveable.Bones.Any(static bone => bone.Mesh.VertexPositions.Count > 0) => Of(Posed(moveable).Size * scale, laraHeight),
             _ => null
         };
-
-    /// <summary>Measures an imported model.</summary>
-    /// <param name="model">The model.</param>
-    /// <param name="scale">The scale that the model is placed with.</param>
-    /// <param name="laraHeight">How tall Lara stands, in world units: the headroom of the level, or <see cref="LaraHeight"/> where no level is known.</param>
-    /// <returns>The size, or <see langword="null"/> for a model that did not load or has no vertex.</returns>
-    public static MeasuredSize? OfModel(ImportedGeometry model, float scale = 1.0f, int laraHeight = LaraHeight)
-    {
-        BoundingBox[] boxes = [.. (model.LoadedModel?.Meshes ?? []).Where(static mesh => mesh.Vertices.Count > 0).Select(static mesh => mesh.BoundingBox)];
-
-        return boxes.Length > 0 ? Of(boxes.Aggregate(static (all, box) => all.Union(box)).Size * scale, laraHeight) : null;
-    }
 
     private static BoundingBox Posed(WadMoveable moveable)
     {

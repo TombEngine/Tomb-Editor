@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using TombEditor.Navigation;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -76,6 +75,9 @@ internal sealed class ObjectRenderer : IDisposable
 
     // The first of the materials that add light above 1.0.
     private const int BrightMaterial = 4;
+
+    // The far plane of the projection of the 3D view, in world units.
+    private const float CameraFarPlane = 1000000.0f;
 
     // Multiplies the colors of the vertices with white, so they stay as they are.
     private static readonly Vector4 s_litTint = new(Vector3.One, 0.0f);
@@ -184,7 +186,7 @@ internal sealed class ObjectRenderer : IDisposable
         // The horizon stands around the camera and is drawn without depth, so its scale does not show. It only has to
         // keep every face between the near plane and the far plane.
         float reach = mesh.Bounds.Center.Length() + mesh.Bounds.Radius;
-        float scale = MathF.Min(128.0f, LookCamera.MaxDistance * 0.9f / reach);
+        float scale = MathF.Min(128.0f, CameraFarPlane * 0.9f / reach);
         var model = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(camPos);
         var inst = new InstanceData
         {

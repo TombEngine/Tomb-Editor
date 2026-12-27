@@ -27,7 +27,6 @@ public class ProjectNotesTests
 			string file = Path.Combine(harness.Project.Root, "AGENTS.md");
 			AgentNotesAnswer before = Read(harness);
 
-			Assert.IsNull(before.Level);
 			Assert.AreEqual(new AgentNotesText(file, false, string.Empty, false, null), before.Project);
 			StringAssert.Contains(before.Meaning, "give no permissions");
 

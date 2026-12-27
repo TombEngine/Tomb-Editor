@@ -1,7 +1,6 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.GeometryIO;
-using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
@@ -43,21 +42,23 @@ public sealed class MoveableFileTests
         Assert.AreEqual(moveable.Animations.Count, result.AnimationCount);
         Assert.AreEqual(0, result.SkippedAnimations.Count);
 
-        var read = AnimationFile.Read(path, FindAnimationPreset(preset == 0 ? "normal scale" : "original TR scale"), 0).Animations;
+        var settings = FindAnimationPreset(preset == 0 ? "normal scale" : "original TR scale");
+        var model = BaseGeometryImporter.CreateForFile(path, settings, null).ImportFromFile(path);
+        List<WadAnimation> read = [.. ModelAxes.CorrectIfAsked(model.Animations, settings).Select(AnimationFile.FromModel)];
 
         // The Collada importer of Assimp puts the name of the first animation before every name.
         if (extension == "dae")
-            read = [.. read.Select(static entry => entry with { Name = entry.Name["Turns_".Length..] })];
+            read.ForEach(static animation => animation.Name = animation.Name["Turns_".Length..]);
 
-        CollectionAssert.AreEquivalent(new[] { "Turns", "Slow", "One frame", "Turns (2)" }, read.Select(static entry => entry.Name).ToArray());
+        CollectionAssert.AreEquivalent(new[] { "Turns", "Slow", "One frame", "Turns (2)" }, read.Select(static animation => animation.Name).ToArray());
 
-        AssertSameKeyFrames(moveable.Animations[0], read.Single(static entry => entry.Name == "Turns").Animation);
-        AssertSameKeyFrames(moveable.Animations[1], read.Single(static entry => entry.Name == "Slow").Animation);
-        AssertSameKeyFrames(moveable.Animations[3], read.Single(static entry => entry.Name == "Turns (2)").Animation);
+        AssertSameKeyFrames(moveable.Animations[0], read.Single(static animation => animation.Name == "Turns"));
+        AssertSameKeyFrames(moveable.Animations[1], read.Single(static animation => animation.Name == "Slow"));
+        AssertSameKeyFrames(moveable.Animations[3], read.Single(static animation => animation.Name == "Turns (2)"));
 
         // A single key frame is written twice, because no program takes an animation without a length.
         var single = moveable.Animations[2].KeyFrames[0];
-        AssertSameKeyFrames(new WadAnimation { KeyFrames = { single, single } }, read.Single(static entry => entry.Name == "One frame").Animation);
+        AssertSameKeyFrames(new WadAnimation { KeyFrames = { single, single } }, read.Single(static animation => animation.Name == "One frame"));
     }
 
     [TestMethod]

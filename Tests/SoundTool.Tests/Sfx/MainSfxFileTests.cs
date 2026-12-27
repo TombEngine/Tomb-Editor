@@ -63,10 +63,6 @@ public class MainSfxFileTests
         Assert.AreEqual((2, 3), (extracted.Sounds, extracted.Samples));
         CollectionAssert.AreEqual(step, File.ReadAllBytes(Path.Combine(unpacked, "step.wav")));
         CollectionAssert.AreEqual(door, File.ReadAllBytes(Path.Combine(unpacked, "door.wav")));
-        CollectionAssert.AreEquivalent(
-            new[] { Path.Combine(unpacked, "step.wav"), Path.Combine(unpacked, "door.wav") },
-            MainSfxFile.ExtractionTargets(sounds, unpacked).ToArray(),
-            "The targets are the samples of the included sounds, once each.");
     }
 
     [TestMethod]
@@ -93,7 +89,8 @@ public class MainSfxFileTests
 
         Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([Sound(0, true, "door.wav", "more.wav")], sfx, unpacked), "The catalog has more samples than the file.");
         Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([], sfx, unpacked), "The file has more samples than the catalog.");
-        Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.ExtractionTargets([Sound(0, true, Path.Combine("..", "outside.wav"))], unpacked));
+        Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([Sound(0, true, Path.Combine("..", "outside.wav"))], sfx, unpacked), "The name of the sample leaves the folder.");
+        Assert.IsFalse(File.Exists(Path.Combine(_folder, "outside.wav")));
         Assert.ThrowsException<ArgumentException>(() => MainSfxFile.Write([Sound(0, true, "door.wav")], TRVersion.Game.TR4, Path.Combine(_folder, "samples"), sfx), "TR4 reads no MAIN.SFX.");
     }
 

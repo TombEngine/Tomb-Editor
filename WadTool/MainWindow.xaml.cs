@@ -12,12 +12,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
-using TombLib.Graphics;
 using TombLib.Icons;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Wad;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
@@ -73,9 +70,7 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolCommandBindings commands,
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
-        IPreviewPanelFactory previewFactory,
-        AgentSwitchViewModel agentSwitch,
-        AgentStatusViewModel agentStatus)
+        IPreviewPanelFactory previewFactory)
     {
         _workspace = workspace;
         _referenceLevel = referenceLevel;
@@ -89,8 +84,6 @@ public partial class MainWindow : Window, IWadToolWindow
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
-        AgentSwitch = agentSwitch;
-        AgentStatus = agentStatus;
         slot.Window = this;
 
         InitializeComponent();
@@ -173,12 +166,6 @@ public partial class MainWindow : Window, IWadToolWindow
 
     /// <summary>Gets the shortcuts that the menus show.</summary>
     public ShortcutTexts Shortcuts { get; }
-
-    /// <summary>Gets the master switch of the agents of WadTool for the Tools menu.</summary>
-    public AgentSwitchViewModel AgentSwitch { get; }
-
-    /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
-    public AgentStatusViewModel AgentStatus { get; }
 
     private ContextMenu BuildMoveableContextMenu()
     {

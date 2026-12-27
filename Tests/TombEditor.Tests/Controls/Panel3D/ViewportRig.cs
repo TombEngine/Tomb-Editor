@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using TombEditor.Commands;
 using TombEditor.Features.DockableViews;
 using TombEditor.Sessions;
@@ -22,15 +23,24 @@ internal static class ViewportRig
     public static LevelPanel CreatePanel(SurfaceRig rig, Action<ObjectInstance, IWindowOwner?>? editObject = null)
         => TestPanels.Of(rig.Workspace, new Windows(rig.Provider.GetRequiredService<ILevelSessionHost>(), editObject)).CreateViewport();
 
-    /// <summary>Shows a view in a window beside the screen.</summary>
+    /// <summary>
+    /// Shows a view in a window beside the screen. How far a drag moves the camera depends on the size of the view, so the view has the same size in pixels on every machine: the window has no frame, whose
+    /// width differs from system to system, and the scale of the screen is taken out.
+    /// </summary>
     /// <param name="panel">The view.</param>
-    /// <param name="size">The width and the height of the window.</param>
+    /// <param name="size">The width and the height of the view, in pixels.</param>
     /// <returns>What closes the window.</returns>
-    public static IDisposable Show(LevelPanel panel, double size = 640.0)
+    public static IDisposable Show(LevelPanel panel, int size = 634)
     {
-        var window = new Window { Content = panel, Width = size, Height = size, Left = -10000, ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+        var window = new Window { Content = panel, Width = size, Height = size, Left = -10000, ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize };
 
         window.Show();
+
+        DpiScale scale = VisualTreeHelper.GetDpi(window);
+
+        (window.Width, window.Height) = (size / scale.DpiScaleX, size / scale.DpiScaleY);
+        window.UpdateLayout();
+        Assert.AreEqual(new System.Drawing.Size(size, size), panel.ClientSize, "The size of the view.");
 
         return new Shown(window);
     }

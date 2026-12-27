@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using TombEditor.Commands.Texturing;
 using TombEditor.Documents;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -15,7 +13,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
@@ -23,8 +20,8 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Texturing;
 
 /// <summary>
-/// The texturing of faces in the editor: what the Fill, Group, Brush, Pencil and Grid paint tools, the Texture floor, Texture ceiling and Texture walls commands, the clearing of
-/// textures and the agent cores of texturing (<see cref="TexturingServices"/>) do to the faces of a room.
+/// The texturing of faces in the editor: what the Fill, Group, Brush, Pencil and Grid paint tools, the Texture floor, Texture ceiling and Texture walls commands, and the clearing of
+/// textures do to the faces of a room.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -165,13 +162,9 @@ public sealed class FaceTexturing(
     /// <param name="face">The face.</param>
     /// <param name="texture">The texture.</param>
     /// <param name="autocorrectCeiling">Whether a texture on a ceiling face is mirrored first, which makes it read as it does on a floor.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <returns><see langword="true"/> when the face changed.</returns>
-    public bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true, FaceTexturingOptions? options = null)
+    public bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
     {
-        bool uvFixer = options?.UvFixer ?? modes.Tool.TextureUVFixer;
-        bool warn = options?.WarnAboutAttributes ?? true;
-
         // Callers that push their own undo step switch the room before this point. Only callers that disabled
         // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
         if (ShouldAutoSwitchToSkybox(room, texture))
@@ -183,7 +176,7 @@ public sealed class FaceTexturing(
         Sector sector = room.GetSector(pos);
         bool wasDoubleSided = sector.GetFaceTexture(face).DoubleSided;
 
-        if (!FaceTextureFit.TryFit(room, pos, face, texture, uvFixer, autocorrectCeiling, out TextureArea processedTexture))
+        if (!FaceTextureFit.TryFit(room, pos, face, texture, modes.Tool.TextureUVFixer, autocorrectCeiling, out TextureArea processedTexture))
             return false;
 
         // Try to apply texture (returns false if same texture is already applied)
@@ -193,8 +186,7 @@ public sealed class FaceTexturing(
         if (textureApplied)
         {
             TextureArea currentTexture = sector.GetFaceTexture(face);
-            if (warn)
-                CheckTextureAttributes(room, pos, face, currentTexture);
+            CheckTextureAttributes(room, pos, face, currentTexture);
             room.RoomGeometry?.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
         }
 
@@ -490,9 +482,8 @@ public sealed class FaceTexturing(
     /// <param name="subdivisions">The number of further sectors that share the width of the texture.</param>
     /// <param name="iteration">Which part of the width this sector takes, from 0.</param>
     /// <param name="overrideHeights">The lowest and the highest point that the texture spans, or <see langword="null"/> for the faces of this side.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <param name="rows">The row of the texture that each face takes instead of a part by its height, or <see langword="null"/> for the heights.</param>
-    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
+    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, WallPieceRows? rows = null)
     {
         if (subdivisions < 0 || iteration < 0)
             subdivisions = 0;
@@ -589,7 +580,7 @@ public sealed class FaceTexturing(
                 }
             }
 
-            ApplyTextureToFace(room, pos, segment.Key, processedTexture, options: options);
+            ApplyTextureToFace(room, pos, segment.Key, processedTexture);
         }
     }
 
@@ -604,9 +595,8 @@ public sealed class FaceTexturing(
     /// <param name="subdivideWalls">Whether each wall sector takes the whole texture instead of a part of it.</param>
     /// <param name="unifyHeight">Whether the walls share the height of the highest and the lowest wall of the area.</param>
     /// <param name="disableUndo">Whether the caller pushed the undo step itself.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <param name="rows">The rows of the texture that the pieces of the walls take, whatever their heights are, or <see langword="null"/> to stretch the texture over the height of the walls.</param>
-    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
+    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, WallPieceRows? rows = null)
     {
         if (!disableUndo)
             PushTextureUndo(room, texture);
@@ -632,16 +622,16 @@ public sealed class FaceTexturing(
                     {
                         case Direction.PositiveZ:
                         case Direction.NegativeZ:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, rows);
                             break;
 
                         case Direction.PositiveX:
                         case Direction.NegativeX:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, rows);
                             break;
 
                         case Direction.Diagonal:
-                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, options: options, rows: rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, rows: rows);
                             break;
                     }
                 }
@@ -667,7 +657,7 @@ public sealed class FaceTexturing(
                     foreach (SectorFace face in ceiling ? s_ceilingTriangles : s_floorTriangles)
                     {
                         if (SectorHalf.TexturesFace(room.Sectors[x, z], part, face))
-                            ApplyTextureToFace(room, new VectorInt2(x, z), face, currentTexture, !ceiling, options);
+                            ApplyTextureToFace(room, new VectorInt2(x, z), face, currentTexture, !ceiling);
                     }
                 }
             }

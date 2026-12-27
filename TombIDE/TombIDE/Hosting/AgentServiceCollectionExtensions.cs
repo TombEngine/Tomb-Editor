@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using TombIDE.Agent;
 using TombIDE.Core.Launching;
-using TombIDE.Core.LevelManager;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombLib.Workbench.AgentBridge;
@@ -33,13 +31,6 @@ public static class AgentServiceCollectionExtensions
 	public static IServiceCollection AddTombIdeAgent(this IServiceCollection services)
 	{
 		services.AddSingleton<IGameStopper, GameStopper>();
-		services.AddSingleton<LevelEditorLauncher>();
-		services.AddSingleton(static provider =>
-		{
-			SuiteAgentSettingsStore settings = provider.GetRequiredService<StudioContainers>().AgentSettings;
-
-			return new AgentInstanceLookup(AgentInstanceRegistry.BesideSettingsFile(settings.FilePath), settings.ReadSwitch, provider.GetRequiredService<TimeProvider>());
-		});
 
 		services.AddCommandContributor<ProjectCommands>();
 		services.AddCommandContributor<LevelCommands>();
@@ -50,7 +41,6 @@ public static class AgentServiceCollectionExtensions
 		services.AddCommandContributor<ProjectSetupCommands>();
 		services.AddCommandContributor<EngineCommands>();
 		services.AddCommandContributor<PublishCommands>();
-		services.AddCommandContributor<LevelEditorCommands>();
 
 		// The store of the agent settings is the one that every studio shares, so the Options window of a studio and this bridge never write each other's changes away.
 		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.

@@ -79,7 +79,7 @@ public class SeamCheckTests
         Assert.AreEqual(SectorEdge.XnZp, step.Corner);
         CollectionAssert.AreEqual(new[] { 256 }, step.Heights.ToArray());
         StringAssert.Contains(step.SuggestedFix, "floor subdivision");
-        StringAssert.Contains(step.SuggestedFix, "xnZp corner (arrow cornerNW of geometry.raise) at 1 click,", "The fix names the corner as the answer does and the arrow that raises it.");
+        StringAssert.Contains(step.SuggestedFix, "xnZp corner at 1 click,", "The fix names the corner.");
     }
 
     [TestMethod]

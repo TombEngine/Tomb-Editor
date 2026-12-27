@@ -11,9 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
-    <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
-    <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
     <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" />
   </ItemGroup>
 

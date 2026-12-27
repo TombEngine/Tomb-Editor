@@ -2,7 +2,6 @@
 
 using Nickelony.Toolkit.MessageBox;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Documents;
 using TombEditor.Notifications;
@@ -18,7 +17,7 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The interactive commands of the type <see cref="CommandType.Rooms"/>: their entries in the command table (<see cref="AddTo"/>), and the wrappers that their bodies call. A wrapper reads the selection of
-/// the user, calls the core (<see cref="RoomServices"/>), and shows a refusal of the core as the toast that the old command showed. Every caller of an interactive id (the menu, the keys, the host) runs
+/// the user, calls the core (<see cref="RoomServices"/>), and shows a refusal of the core as a toast. Every caller of an interactive id (the menu, the keys, the host) runs
 /// the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
@@ -32,7 +31,8 @@ namespace TombEditor.Commands;
 /// <param name="document">The document of the level, which has the step height.</param>
 /// <param name="lockedRooms">Stops a move of locked rooms.</param>
 /// <param name="rooms">The cores that make and move rooms, which select what they made.</param>
-/// <param name="shapes">The cores that split rooms.</param>
+/// <param name="splitting">Splits rooms.</param>
+/// <param name="names">Renames rooms.</param>
 /// <param name="properties">The cores that change the properties of rooms.</param>
 /// <param name="selecting">The cores that select rooms.</param>
 /// <param name="askToUnlock">Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).</param>
@@ -41,8 +41,9 @@ internal sealed class RoomInteractiveCommands(
     INotificationService notifications,
     ILevelDocument document,
     LockedRooms lockedRooms,
-    UserRoomServices rooms,
-    RoomShapeServices shapes,
+    RoomServices rooms,
+    RoomSplitting splitting,
+    RoomNames names,
     RoomPropertyServices properties,
     RoomSelectionServices selecting,
     Func<string, MessageBoxOutcome>? askToUnlock = null)
@@ -80,12 +81,12 @@ internal sealed class RoomInteractiveCommands(
         table.Add("HideRoom", "Hide room", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Hidden));
         table.Add("SplitRoom", "Split room", CommandType.Rooms, static (rooms, args) => rooms.Split(args.Window));
         table.Add("CropRoom", "Crop room...", CommandType.Rooms, cropRoom);
-        table.Add("NewRoomUp", "New room up", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Up));
-        table.Add("NewRoomDown", "New room down", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Down));
-        table.Add("NewRoomLeft", "New room left", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Left));
-        table.Add("NewRoomRight", "New room right", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Right));
-        table.Add("NewRoomFront", "New room front", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Front));
-        table.Add("NewRoomBack", "New room back", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(RoomSide.Back));
+        table.Add("NewRoomUp", "New room up", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.Ceiling));
+        table.Add("NewRoomDown", "New room down", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.Floor));
+        table.Add("NewRoomLeft", "New room left", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallNegativeX));
+        table.Add("NewRoomRight", "New room right", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallPositiveX));
+        table.Add("NewRoomFront", "New room front", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallPositiveZ));
+        table.Add("NewRoomBack", "New room back", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallNegativeZ));
         table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.MergeSelected(args.Window));
         table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.ExportSelected(args.Window));
         table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.Import(args.Window));
@@ -121,7 +122,7 @@ internal sealed class RoomInteractiveCommands(
 
     /// <summary>Adds a new room in the first free slot.</summary>
     public void Add()
-        => CommandRefusedException.ReportOn(notifications, () => rooms.Add(new AddRoomArguments()));
+        => CommandRefusedException.ReportOn(notifications, () => rooms.Add());
 
     /// <summary>Moves the selected rooms, with their flip rooms. A locked room asks whether to unlock the rooms and go on; undo takes the move back first, and then locks the rooms again.</summary>
     /// <param name="delta">The distance: sectors on X and Z, units on Y.</param>
@@ -134,7 +135,7 @@ internal sealed class RoomInteractiveCommands(
         if (lockedRooms.StopMove([.. selection.Rooms.SelectMany(static room => room.Versions).Distinct()], askToUnlock ?? (static question => AskToUnlock(null, question))))
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => rooms.Move(new MoveRoomsArguments(GetSlots(selection.Rooms), delta.X, delta.Y, delta.Z)));
+        CommandRefusedException.ReportOn(notifications, () => rooms.Move(selection.Rooms, delta));
     }
 
     /// <summary>Moves the selected rooms up by steps of the step height of the editor.</summary>
@@ -148,12 +149,12 @@ internal sealed class RoomInteractiveCommands(
         if (selection.Room is not { } room)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => rooms.Duplicate(new RoomArguments(properties.GetSlot(room))));
+        CommandRefusedException.ReportOn(notifications, () => rooms.Duplicate(room));
     }
 
     /// <summary>Selects the rooms that are connected to the selected rooms.</summary>
     public void SelectConnected()
-        => CommandRefusedException.ReportOn(notifications, () => selecting.SelectConnected(new RoomsArguments(GetSlots(selection.Rooms))));
+        => selecting.SelectConnected(selection.Rooms);
 
     /// <summary>Toggles a flag of the selected room.</summary>
     /// <param name="flag">The flag.</param>
@@ -162,7 +163,7 @@ internal sealed class RoomInteractiveCommands(
         if (selection.Room is not { } room)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => properties.SetFlag(new SetRoomFlagArguments(properties.GetSlot(room), flag)));
+        CommandRefusedException.ReportOn(notifications, () => properties.ToggleFlag(room, flag));
     }
 
     /// <summary>Asks for a name for the selected room and renames it.</summary>
@@ -177,7 +178,7 @@ internal sealed class RoomInteractiveCommands(
         if (name is null)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => properties.Rename(new RenameRoomArguments(properties.GetSlot(room), name)));
+        names.Rename(room, name);
     }
 
     /// <summary>Splits the selected sectors, with one sector more around them, off the selected room.</summary>
@@ -199,13 +200,13 @@ internal sealed class RoomInteractiveCommands(
                 if (area.X0 > area.X1 || area.Y0 > area.Y1)
                     throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
 
-                shapes.Split(new SplitRoomArguments(properties.GetSlot(room), SectorRect.From(area)));
+                splitting.Split(room, area);
             });
     }
 
     /// <summary>Creates a room next to the selected room, at the selected sectors.</summary>
-    /// <param name="side">Where the new room is.</param>
-    public void CreateAdjoining(RoomSide side)
+    /// <param name="direction">The side of the room where the new room is.</param>
+    public void CreateAdjoining(PortalDirection direction)
     {
         if (selection.Room is not { } room)
             return;
@@ -219,28 +220,25 @@ internal sealed class RoomInteractiveCommands(
                 if (!sectors.Empty && !sectors.Valid)
                     throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
-                SectorRect? area = null;
-
                 if (!sectors.Empty)
                 {
                     RectangularRegion.Require(sectors.Region, "Creating an adjoining room");
 
-                    // The old command moved a selection that sticks out of the room into the room (the selection of an older room size) the way the room does for this side,
-                    // and the core takes a rectangle inside the room.
-                    SectorSelection clamped = sectors.ClampToRoom(room, PortalInstance.GetDirection(RoomServices.ToPortalDirection(side)))
+                    // A selection that sticks out of the room (the selection of an older room size) is moved into the room the way the room does for this side.
+                    SectorSelection clamped = sectors.ClampToRoom(room, PortalInstance.GetDirection(direction))
                         ?? throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
-                    area = SectorRect.From(clamped.Bounds);
+                    sectors = new SectorSelection { Region = clamped.Bounds };
                 }
 
-                rooms.CreateAdjoining(new CreateAdjoiningRoomArguments(properties.GetSlot(room), side, area));
+                rooms.CreateAdjoining(room, direction, sectors);
             });
     }
 
     /// <summary>Selects the rooms of a kind.</summary>
     /// <param name="kind">The kind.</param>
     public void SelectWhere(RoomSelectionKind kind)
-        => CommandRefusedException.ReportOn(notifications, () => selecting.SelectWhere(new SelectRoomsWhereArguments(kind)));
+        => selecting.SelectWhere(kind);
 
     /// <summary>Selects the flip room of the selected room, or the base room when a flip room is selected.</summary>
     public void SwitchFlip()
@@ -248,9 +246,6 @@ internal sealed class RoomInteractiveCommands(
         if (selection.Room is not { } room)
             return;
 
-        CommandRefusedException.ReportOn(notifications, () => selecting.SwitchFlip(new RoomArguments(properties.GetSlot(room))));
+        selecting.SwitchFlip(room);
     }
-
-    private int[] GetSlots(IEnumerable<Room> selected)
-        => [.. selected.Select(properties.GetSlot)];
 }

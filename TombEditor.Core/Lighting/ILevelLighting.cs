@@ -19,10 +19,6 @@ public interface ILevelLighting
     /// <param name="rooms">The rooms.</param>
     void UpdateRooms(IEnumerable<Room> rooms);
 
-    /// <summary>Lights rooms now, each once, whatever the mode, as the lighting mode does: the views show it at once. It changes no level data.</summary>
-    /// <param name="rooms">The rooms.</param>
-    void Relight(IEnumerable<Room> rooms);
-
     /// <summary>
     /// Follows the quality of the light preview of the settings: when it differs from the quality that the rooms were last lit at, every room of the level is updated as by
     /// <see cref="UpdateRooms"/>. The quality of the session starts as the one of the settings when the session started.

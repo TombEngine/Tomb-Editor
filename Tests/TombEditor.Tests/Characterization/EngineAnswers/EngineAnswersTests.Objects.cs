@@ -25,16 +25,11 @@ public partial class EngineAnswersTests
         ("sphere volume", static () => new SphereVolumeInstance()), ("memo", static () => new MemoInstance())
     ];
 
-    private static readonly string[] s_addedKinds = ["camera", "flybyCamera", "sprite", "sink", "memo", "ghostBlock", "soundSource", "boxVolume", "sphereVolume", "moveable", "static"];
-
     private static readonly RectangleInt2 s_oneSector = new(6, 2, 6, 2);
 
     private static void AskAboutObjects(EngineTable table, EngineBench bench)
     {
         table.Section("Objects");
-
-        foreach (string kind in s_addedKinds)
-            table.Ask($"objects.add {kind}", engine => bench.Open(engine, static settings => AddItems(settings)).Command("objects.add", new { room = 0, x = 6, z = 2, kind, itemId = ItemOf(kind) }));
 
         foreach ((string name, Func<ObjectInstance> create) in s_objects)
         {
@@ -56,7 +51,6 @@ public partial class EngineAnswersTests
         table.Ask("Edit object: portal", engine => bench.Open(engine).Do(() => bench.Workspace.Get<ObjectWindows>().Edit(bench.Handles.WallPortal, null)));
 
         AskAboutObjectNames(table, bench);
-        AskAboutObjectProperties(table, bench);
         AskAboutObjectWindows(table, bench);
         AskAboutObjectColors(table, bench);
     }
@@ -81,87 +75,10 @@ public partial class EngineAnswersTests
 
                 return bench.Do(() => bench.Workspace.Get<ObjectInteractiveCommands>().Rename(instance, null));
             });
-
-            table.Ask($"objects.rename: {name}", engine =>
-            {
-                var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
-
-                return bench.Command("objects.rename", new { target = bench.Target(instance), name = "a_name" });
-            });
-
-            table.Ask($"objects.assign-script-id: {name}", engine =>
-            {
-                var instance = bench.Open(engine).Place((PositionBasedObjectInstance)create());
-
-                return bench.Command("objects.assign-script-id", new { target = bench.Target(instance) });
-            });
         }
 
-        table.Ask("objects.generate-lua-names", engine => bench.Open(engine).Command("objects.generate-lua-names"));
         table.Ask("script id or Lua name in a copied room: moveable", engine => Identity(CopyOfTheHall(bench.Open(engine)).Objects.OfType<MoveableInstance>().First()));
         table.Ask("script id or Lua name in a copied room: static mesh", engine => Identity(CopyOfTheHall(bench.Open(engine)).Objects.OfType<StaticInstance>().First()));
-    }
-
-    private static void AskAboutObjectProperties(EngineTable table, EngineBench bench)
-    {
-        void Edit(string question, Func<PositionBasedObjectInstance> create, Func<object, object> arguments)
-            => table.Ask(question, engine =>
-            {
-                var instance = bench.Open(engine).Place(create());
-
-                return bench.Command("objects.edit", arguments(bench.Target(instance)));
-            });
-
-        MoveableInstance Moveable() => new() { WadObjectId = new WadMoveableId(10) };
-        StaticInstance Static() => new() { WadObjectId = new WadStaticId(3) };
-
-        Edit("objects.edit OCB of a moveable", Moveable, static target => new { target, ocb = 7 });
-        Edit("objects.edit OCB of a static mesh", Static, static target => new { target, ocb = 7 });
-        Edit("objects.edit NG flags of a static mesh", Static, static target => new { target, ngFlags = new { burnLara = true } });
-        Edit("objects.edit clear body of a moveable", Moveable, static target => new { target, clearBody = true });
-        Edit("objects.edit scale of a static mesh", Static, static target => new { target, scale = 2.0 });
-        Edit("objects.edit color of a moveable", Moveable, static target => new { target, color = new { r = 0.5, g = 0.25, b = 1.0 } });
-        Edit("objects.edit color of a static mesh", Static, static target => new { target, color = new { r = 0.5, g = 0.25, b = 1.0 } });
-        Edit("objects.edit sequence of a room sprite", static () => new SpriteInstance(), static target => new { target, spriteSequence = 0 });
-
-        table.Ask("objects.edit mirror of a portal", engine =>
-        {
-            _ = bench.Open(engine);
-
-            return bench.Command("objects.edit", new { target = bench.Target(bench.Handles.WallPortal), mirror = true });
-        });
-
-        foreach (string axis in new[] { "x", "roll" })
-        {
-            table.Ask($"objects.rotate a moveable around {axis}", engine =>
-            {
-                var instance = bench.Open(engine).Place(Moveable());
-
-                return bench.Command("objects.rotate", new { target = bench.Target(instance), axis, degrees = 45 });
-            });
-        }
-
-        table.Ask("objects.replace static meshes with an OCB", engine => bench.Open(engine, static settings => AddItems(settings)).Command("objects.replace", new { kind = "static", from = 3, to = 4, ocb = 4 }));
-        table.Ask("objects.replace moveables with an OCB", engine => bench.Open(engine, static settings => AddItems(settings)).Command("objects.replace", new { kind = "moveable", from = 10, to = 11, ocb = 4 }));
-
-        foreach ((string name, Func<PositionBasedObjectInstance> create) in new (string, Func<PositionBasedObjectInstance>)[] { ("moveable", Moveable), ("static mesh", Static) })
-        {
-            table.Ask($"objects.get-lua-properties: {name}", engine =>
-            {
-                var instance = bench.Open(engine).Place(create());
-
-                return bench.Command("objects.get-lua-properties", new { target = bench.Target(instance) });
-            });
-        }
-
-        foreach (string type in new[] { "boxVolume", "sphereVolume" })
-        {
-            table.Ask($"volumes.add {type}", engine =>
-                bench.Open(engine).Command("volumes.add", new { room = 0, x = 6, z = 2, shape = type == "boxVolume" ? "box" : "sphere" }));
-        }
-
-        table.Ask("eventSets.add a volume event set", engine => bench.Open(engine).Command("eventSets.add", new { kind = "volume", name = "New set" }));
-        table.Ask("eventSets.add a global event set", engine => bench.Open(engine).Command("eventSets.add", new { kind = "global", name = "New set" }));
     }
 
     private static void AskAboutObjectWindows(EngineTable table, EngineBench bench)
@@ -225,10 +142,6 @@ public partial class EngineAnswersTests
 
                     return browser.AllItems.Single(static item => item.Category == AssetCategory.Statics).EffectiveCategories.Contains("Shatterable");
                 });
-
-                table.Ask($"placeables.list: static mesh {slot} is shatterable, with the flag of the wad {wad}",
-                    engine => bench.Open(engine, settings => settings.AddStatic(slot, shatter: shatter)).Result("placeables.list", new { category = "shatterable" },
-                        static result => result.GetProperty("total").GetInt32() > 0));
             }
         }
     }
@@ -277,20 +190,4 @@ public partial class EngineAnswersTests
 
         return bench.Level.ExistingRooms.Single(static room => room.Name.StartsWith("Hall", StringComparison.Ordinal) && room.Name.EndsWith("(Copy)", StringComparison.Ordinal));
     }
-
-    private static void AddItems(LevelSettings settings)
-    {
-        settings.AddMoveable(10);
-        settings.AddMoveable(11);
-        settings.AddStatic(3);
-        settings.AddStatic(4);
-    }
-
-    private static int? ItemOf(string kind)
-        => kind switch
-        {
-            "moveable" => 10,
-            "static" => 3,
-            _ => null
-        };
 }

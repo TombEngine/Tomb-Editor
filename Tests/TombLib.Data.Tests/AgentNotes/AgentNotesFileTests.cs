@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text;
 using TombLib.AgentNotes;
 
@@ -28,22 +27,6 @@ public class AgentNotesFileTests
         Assert.IsNull(AgentNotesFile.PathBeside(string.Empty), "never saved");
         Assert.IsNull(AgentNotesFile.PathBeside("Level.prj2"), "a path without a folder");
         Assert.IsNull(AgentNotesFile.PathBeside(Path.Combine(_folder, "Missing", "Level.prj2")), "a folder that is gone");
-    }
-
-    [TestMethod]
-    [DataRow("Engine", true)]
-    [DataRow("", true)]
-    [DataRow("Engine/Data", false)]
-    [DataRow("Engine/", true)]
-    public void AProjectIsFoundInTheGameDirectoryAndDirectlyAboveIt(string gameDirectory, bool isFound)
-    {
-        string project = Write("Game.trproj", "{}");
-
-        Directory.CreateDirectory(Path.Combine(_folder, "Engine", "Data"));
-
-        Assert.AreEqual(isFound ? project : null, AgentNotesFile.FindProjectFile(Path.Combine(_folder, gameDirectory)));
-        Assert.IsNull(AgentNotesFile.FindProjectFile(null));
-        Assert.IsNull(AgentNotesFile.FindProjectFile("Engine"));
     }
 
     [TestMethod]

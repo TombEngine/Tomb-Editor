@@ -6,7 +6,6 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
-using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.LevelFiles;
 
@@ -31,7 +30,7 @@ internal sealed class OpenLevelMark : IDisposable
     /// <returns><see langword="true"/> when another window has the file open.</returns>
     public static bool IsOpenInAnotherWindow(string path, string? ownPath)
     {
-        if (AgentFilePaths.AreSameFile(path, ownPath))
+        if (IsSameFile(path, ownPath))
             return false;
 
         try
@@ -82,6 +81,11 @@ internal sealed class OpenLevelMark : IDisposable
     /// <inheritdoc/>
     public void Dispose()
         => Set(null);
+
+    // Compares the names as the file system of the platform does.
+    private static bool IsSameFile(string first, string? second)
+        => second is not null && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     // The name of a system object holds no backslash and has a limited length, so the path itself is no name.
     private static string GetName(string path)

@@ -4,9 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
-using TombLib.LevelData.Texturing;
 
 namespace TombLib.Tests.LevelData.Analysis;
 
@@ -268,12 +266,10 @@ public class SurfaceShapeTests
 
             Sector.SlopeCalculationMode rule = room.Room.Level.Settings.Engine.Sectors.SlideRule;
             SurfaceTriangles triangles = SurfaceTriangles.Of(room.Room, 1, 1, floor: true)!;
-            int steepFaces = FaceSelector.Select(room.Room, new RectangleInt2(1, 1, 1, 1), new FaceRule(FaceSurfaces.Floor, FaceSlope.Steep)).Count;
 
             Assert.AreEqual(slides, room.Room.Sectors[1, 1].Floor.HasSlope(rule), $"{game}: the surface.");
             Assert.AreEqual(slides, MovementRules.IsSlope(new RoomCell(room.Room, 1, 1)), $"{game}: the routes of Lara.");
             Assert.AreEqual(slides, triangles.First.IsSteep && triangles.Second.IsSteep, $"{game}: the triangles.");
-            Assert.AreEqual(slides, steepFaces > 0, $"{game}: the steep faces to texture.");
         }
     }
 }

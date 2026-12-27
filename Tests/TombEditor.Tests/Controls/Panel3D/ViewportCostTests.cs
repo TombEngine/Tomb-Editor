@@ -243,7 +243,7 @@ public sealed class ViewportCostTests
 
             _panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
             _panel.UpdateDisplayedCamera();
-            _ = _panel.Read();
+            _panel.CollectVisibleRooms();
         }
 
         private void Send(uint message, nint buttons, nint position)

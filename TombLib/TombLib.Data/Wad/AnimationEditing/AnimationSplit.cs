@@ -29,8 +29,8 @@ public static class AnimationSplit
     /// <param name="keyFrame">The key frame of the split, neither the first nor the last one.</param>
     /// <param name="second">A copy of <paramref name="animation"/> that shares no command and no dispatch with it; it becomes the second part.</param>
     /// <remarks>
-    /// The position and jump commands and the others without a frame run when an animation ends, so they go to the second part. Neither part leads to the other yet: the first part keeps the
-    /// next animation that it had (<see cref="Link"/>).
+    /// The position and jump commands and the others without a frame run when an animation ends, so they go to the second part. Neither part leads to the other: the first part keeps the
+    /// next animation that it had.
     /// </remarks>
     public static void Divide(WadAnimation animation, int keyFrame, WadAnimation second)
     {
@@ -80,17 +80,6 @@ public static class AnimationSplit
 
         _ = animation.StateChanges.RemoveAll(static change => change.Dispatches.Count == 0);
         _ = second.StateChanges.RemoveAll(static change => change.Dispatches.Count == 0);
-    }
-
-    /// <summary>Makes the first part of a split lead to the second part, so the two play as the animation did.</summary>
-    /// <param name="first">The first part.</param>
-    /// <param name="secondIndex">The index of the second part.</param>
-    /// <remarks>The second part starts at its second game frame, because its first one is the last one of the first part, and nothing is blended between the two.</remarks>
-    public static void Link(WadAnimation first, int secondIndex)
-    {
-        first.NextAnimation = (ushort)secondIndex;
-        first.NextFrame = 1;
-        first.BlendFrameCount = 0;
     }
 
     /// <summary>Moves the links of an animation that lead to a frame after the split to the second part.</summary>

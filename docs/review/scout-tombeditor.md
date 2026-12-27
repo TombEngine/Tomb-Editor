@@ -15,8 +15,9 @@ Cleanups in TombEditor and TombEditor.Core, best value first. Nothing was change
 6. (Done: the event that was never raised is gone.)
 7. **Other dead members** - TEC/Rendering/RenderScene.cs:213 (`TexturingMode`), TEC/Navigation/LookCamera.cs:37 (`DefaultFieldOfViewDegrees`), TE/Controls/Panel3D/Panel3DPicking.cs:27 (`BelongsToCeiling`), EventSetEditor/NodeGraphModels.cs:98 (`HasArguments`), ArgumentDataProvider.cs:82 (`IsListType`), TE/KeyboardLayout.cs:26,32 (two constants), TE/TombLauncher.cs:147 (`SW_HIDE`).
    Delete. ~10 lines. Risk none: each name occurs only at its declaration. Small.
-8. **Portal side names written three times** - TE/Commands/Blueprints/BlueprintServices.cs:239; TombLib/TombLib.Data/LevelData/Analysis/Checks/PortalCheck.cs:140; same folder's ../TextViews/PortalLetters.cs:98 (`DescribeSide`, already public).
-   Call `PortalLetters.DescribeSide`. ~22 lines. Risk none: identical strings. Small.
+8. **Portal side names written three times** - TombLib/TombLib.Data/LevelData/Analysis/Checks/PortalCheck.cs:140; same
+   folder's ../TextViews/PortalLetters.cs:98 (`DescribeSide`, already public). Call `PortalLetters.DescribeSide`. ~22
+   lines. Risk none: identical strings. Small.
 9. **Color packing copied between renderers** - `PackRgba`: TEC/Rendering/EditorGeometryRenderer.cs:1233, ServiceObjectRenderer.cs:862, SpriteRenderer.cs:312; `Rgb`: EditorGeometryRenderer.cs:1224, ServiceObjectRenderer.cs:623; `PackUNorm16`: ObjectRenderer.cs:749, LevelRenderer.cs:166.
    One internal static class. ~35 lines. Risk none if the rounding stays as is. Small.
 10. **Growable dynamic vertex buffer written several times** - `AllocVb` in TEC/Rendering/SpriteRenderer.cs (~79) and EditorGeometryRenderer.cs (~142, plus `AllocTriVb`); TombLib/TombLib.Rendering.Graphics/Text/TextRenderer.cs (~82).
@@ -29,8 +30,6 @@ Cleanups in TombEditor and TombEditor.Core, best value first. Nothing was change
     One shared helper; also drop the WinForms-era "WideUpwardDiagonal" comment (DepthBar.cs:730). ~25 lines. Risk none: identical settings. Small.
 14. **Own frozen-brush helpers where `BrushHelpers` has them** - TE/Features/Dialogs/TextureRemap/TextureRemapMapView.cs:201-215.
     Use `TombLib.WPF.BrushHelpers.CreateFrozenBrush/CreateFrozenPen`. ~14 lines. Risk none (MainTextureMapView.cs:110 sets `LineJoin`, so leave it). Small.
-15. **Command helpers copied** - `ToPng`: TE/Commands/Texturing/TexturingServices.cs:828, Commands/Navigation/LookServices.cs:216; `ToColor`: Commands/Lights/LightServices.cs:253, Commands/Objects/ObjectDetailsReader.cs:242.
-    One copy each. ~12 lines. Risk none: identical bodies. Small.
 16. **Flyby forwarders** - TE/Features/FlybyTimeline/Sequence/FlybySequenceHelper.cs:25 (`GetCameras`), 189 (`TryResolveCutTargetIndex`) only call `TEC/FlybyPath.cs`.
     Call `FlybyPath` directly (about 10 call sites). ~15 lines. Risk none. Small.
 17. **The runtime already has it** - TE/TombLauncher.cs:105 `IsWindows` switch (the app targets net10.0-windows: delete the check); ObjectBrush/Helper.cs:662 `ShuffleList` (use `Random.Shuffle` with `CollectionsMarshal.AsSpan`).

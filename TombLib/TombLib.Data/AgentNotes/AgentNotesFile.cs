@@ -41,22 +41,6 @@ public static class AgentNotesFile
     }
 
     /// <summary>
-    /// Finds the TombIDE project that a level belongs to, by the game directory of the level. A project has its game in the folder of its project file or directly under it, so only these
-    /// two places are looked at.
-    /// </summary>
-    /// <param name="gameDirectory">The full path of the game directory of the level.</param>
-    /// <returns>The path of the project file, or <see langword="null"/> when there is none.</returns>
-    public static string? FindProjectFile(string? gameDirectory)
-    {
-        if (string.IsNullOrEmpty(gameDirectory) || !Path.IsPathRooted(gameDirectory))
-            return null;
-
-        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
-
-        return FirstFile(folder, ProjectFiles) ?? FirstFile(Path.GetDirectoryName(folder), ProjectFiles);
-    }
-
-    /// <summary>
     /// Reads the notes for an answer to an agent. A file that is missing or cannot be read is part of the answer.
     /// </summary>
     /// <param name="path">The path of the notes.</param>

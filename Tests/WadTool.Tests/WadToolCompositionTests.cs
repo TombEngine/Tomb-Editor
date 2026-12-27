@@ -52,9 +52,7 @@ public class WadToolCompositionTests
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(
             WadToolSettingsSession.CreateDetached(new Configuration()),
-            Path.Combine(folder, "WadToolKeyBindings.json"),
-            "t" + Guid.NewGuid().ToString("N")[..20],
-            Path.Combine(folder, "AgentSettings.json"));
+            Path.Combine(folder, "WadToolKeyBindings.json"));
 
         // A service that is made by its constructor and takes something that nobody registered, or a service of the root that takes a scoped service, throws here.
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

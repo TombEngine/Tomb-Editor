@@ -24,9 +24,9 @@ public static class ProjectAgentDefinition
 	public const string Instructions =
 		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; "
 		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
-		+ "settings of one and the notes that the user wrote for you about it: read them before you work on its levels. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts or plan puzzles. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
+		+ "settings of one and the notes that the user wrote for you about it: read them before you work on it. project.getEngineGuide answers what the engine of a project can do: read it before you write scripts. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
 		+ "Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. "
-		+ "levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game "
+		+ "Build the levels with levels.build and the script with project.buildScript, start the game "
 		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon "
 		+ "and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the "
 		+ "splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder "
@@ -67,7 +67,6 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.MoveLevel,
 		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
-		AgentCommandIds.OpenLevelInTombEditor,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,
@@ -84,7 +83,7 @@ public static class ProjectAgentDefinition
 
 	/// <summary>
 	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new or imported project, a rename, its folders, its engine, its release archive, levels, their order and the .prj2 file they open, script entries, plugins, the logs, the builds, which save
-	/// pending work first, and the launcher, its icon, its splash screen and the in-game pictures) start and stop the game, or open a level in Tomb Editor, whose running window it may replace the level of.
+	/// pending work first, and the launcher, its icon, its splash screen and the in-game pictures) or start and stop the game.
 	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } =
 	[
@@ -102,7 +101,6 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.MoveLevel,
 		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
-		AgentCommandIds.OpenLevelInTombEditor,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,

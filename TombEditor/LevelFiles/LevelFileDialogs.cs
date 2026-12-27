@@ -27,7 +27,7 @@ namespace TombEditor.LevelFiles;
 
 /// <summary>
 /// Creates, opens, imports, converts and saves the level of the editor for the user: it asks about unsaved changes, lets the user choose the file and shows the progress. What happens to the level and to its file is the
-/// work of <see cref="LevelFileServices"/>, which the commands of an agent use too. The dialogs live as long as the program, because their methods replace the level, and ask for the open one at each use.
+/// work of <see cref="LevelFileServices"/>. The dialogs live as long as the program, because their methods replace the level, and ask for the open one at each use.
 /// </summary>
 /// <param name="files">Creates, opens and saves the level after the questions.</param>
 /// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>

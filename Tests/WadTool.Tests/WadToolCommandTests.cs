@@ -25,7 +25,7 @@ namespace WadTool.Tests;
 [DoNotParallelize]
 public class WadToolCommandTests
 {
-    // The id, the kind, the key of the title and whether a key can run it, of each command. A change of a kind is deliberate: it changes what an agent may run.
+    // The id, the kind, the key of the title and whether a key can run it, of each command. A change of a kind is deliberate: a command that is not Interactive never waits for an answer.
     private static readonly (string Id, CommandKind Kind, string TitleKey, bool HasKeyScope)[] s_commands =
     [
         (WadToolCommandIds.FileNew, CommandKind.Interactive, "FileNew", true),
@@ -49,76 +49,11 @@ public class WadToolCommandTests
         (WadToolCommandIds.ObjectDelete, CommandKind.Interactive, "ObjectDelete", true),
         (WadToolCommandIds.ObjectCopyFromSource, CommandKind.Interactive, "ObjectCopyFromSource", true),
         (WadToolCommandIds.ObjectCopyFromSourceToSlot, CommandKind.Interactive, "ObjectCopyFromSourceToSlot", true),
-        (WadToolCommandIds.ObjectRemove, CommandKind.Action, "ObjectRemove", false),
-        (WadToolCommandIds.ObjectAssignId, CommandKind.Action, "ObjectAssignId", false),
         (WadToolCommandIds.LightingToVertexColors, CommandKind.Action, "LightingToVertexColors", false),
         (WadToolCommandIds.LightingToNormals, CommandKind.Action, "LightingToNormals", false),
         (WadToolCommandIds.UvToTiled, CommandKind.Action, "UvToTiled", false),
         (WadToolCommandIds.UvToUvMapped, CommandKind.Action, "UvToUvMapped", false),
         (WadToolCommandIds.TexturesConsolidate, CommandKind.Action, "TexturesConsolidate", false),
-        (WadToolCommandIds.WadInfo, CommandKind.Query, "WadInfo", false),
-        (WadToolCommandIds.ObjectsList, CommandKind.Query, "ObjectsList", false),
-        (WadToolCommandIds.ObjectGet, CommandKind.Query, "ObjectGet", false),
-        (WadToolCommandIds.TexturesList, CommandKind.Query, "TexturesList", false),
-        (WadToolCommandIds.AnimationsList, CommandKind.Query, "AnimationsList", false),
-        (WadToolCommandIds.AnimationGet, CommandKind.Query, "AnimationGet", false),
-        (WadToolCommandIds.SpritesList, CommandKind.Query, "SpritesList", false),
-        (WadToolCommandIds.WadValidate, CommandKind.Query, "WadValidate", false),
-        (WadToolCommandIds.SpriteAdd, CommandKind.Action, "SpriteAdd", false),
-        (WadToolCommandIds.SpriteReplace, CommandKind.Action, "SpriteReplace", false),
-        (WadToolCommandIds.SpriteRemove, CommandKind.Action, "SpriteRemove", false),
-        (WadToolCommandIds.SpriteAlign, CommandKind.Action, "SpriteAlign", false),
-        (WadToolCommandIds.WadNew, CommandKind.Action, "WadNew", false),
-        (WadToolCommandIds.WadOpen, CommandKind.Action, "WadOpen", false),
-        (WadToolCommandIds.WadSave, CommandKind.Action, "WadSave", false),
-        (WadToolCommandIds.ObjectCreate, CommandKind.Action, "ObjectCreate", false),
-        (WadToolCommandIds.ObjectCopy, CommandKind.Action, "ObjectCopy", false),
-        (WadToolCommandIds.ObjectSetLuaProperties, CommandKind.Action, "ObjectSetLuaProperties", false),
-        (WadToolCommandIds.StaticImport, CommandKind.Action, "StaticImport", false),
-        (WadToolCommandIds.StaticSetProperties, CommandKind.Action, "StaticSetProperties", false),
-        (WadToolCommandIds.MeshImport, CommandKind.Action, "MeshImport", false),
-        (WadToolCommandIds.MeshExport, CommandKind.Action, "MeshExport", false),
-        (WadToolCommandIds.ModelExport, CommandKind.Action, "ModelExport", false),
-        (WadToolCommandIds.ModelResize, CommandKind.Action, "ModelResize", false),
-        (WadToolCommandIds.TextureReplace, CommandKind.Action, "TextureReplace", false),
-        (WadToolCommandIds.TextureExport, CommandKind.Action, "TextureExport", false),
-        (WadToolCommandIds.AnimationAdd, CommandKind.Action, "AnimationAdd", false),
-        (WadToolCommandIds.AnimationDelete, CommandKind.Action, "AnimationDelete", false),
-        (WadToolCommandIds.AnimationSetProperties, CommandKind.Action, "AnimationSetProperties", false),
-        (WadToolCommandIds.AnimationSetStateChanges, CommandKind.Action, "AnimationSetStateChanges", false),
-        (WadToolCommandIds.AnimationSetCommands, CommandKind.Action, "AnimationSetCommands", false),
-        (WadToolCommandIds.AnimationFileList, CommandKind.Query, "AnimationFileList", false),
-        (WadToolCommandIds.AnimationImport, CommandKind.Action, "AnimationImport", false),
-        (WadToolCommandIds.AnimationImportBatch, CommandKind.Action, "AnimationImportBatch", false),
-        (WadToolCommandIds.AnimationExport, CommandKind.Action, "AnimationExport", false),
-        (WadToolCommandIds.AnimationGetFrames, CommandKind.Query, "AnimationGetFrames", false),
-        (WadToolCommandIds.AnimationSetFrames, CommandKind.Action, "AnimationSetFrames", false),
-        (WadToolCommandIds.AnimationInsertFrames, CommandKind.Action, "AnimationInsertFrames", false),
-        (WadToolCommandIds.AnimationDeleteFrames, CommandKind.Action, "AnimationDeleteFrames", false),
-        (WadToolCommandIds.AnimationInterpolateFrames, CommandKind.Action, "AnimationInterpolateFrames", false),
-        (WadToolCommandIds.AnimationResample, CommandKind.Action, "AnimationResample", false),
-        (WadToolCommandIds.AnimationMirror, CommandKind.Action, "AnimationMirror", false),
-        (WadToolCommandIds.AnimationReverse, CommandKind.Action, "AnimationReverse", false),
-        (WadToolCommandIds.AnimationSplit, CommandKind.Action, "AnimationSplit", false),
-        (WadToolCommandIds.AnimationFix, CommandKind.Action, "AnimationFix", false),
-        (WadToolCommandIds.AnimationSetBoundingBoxes, CommandKind.Action, "AnimationSetBoundingBoxes", false),
-        (WadToolCommandIds.SkeletonSetBones, CommandKind.Action, "SkeletonSetBones", false),
-        (WadToolCommandIds.SkeletonAddBone, CommandKind.Action, "SkeletonAddBone", false),
-        (WadToolCommandIds.SkeletonRemoveBone, CommandKind.Action, "SkeletonRemoveBone", false),
-        (WadToolCommandIds.SkeletonMoveBone, CommandKind.Action, "SkeletonMoveBone", false),
-        (WadToolCommandIds.StaticSetLights, CommandKind.Action, "StaticSetLights", false),
-        (WadToolCommandIds.MeshGetFaces, CommandKind.Query, "MeshGetFaces", false),
-        (WadToolCommandIds.MeshGetVertices, CommandKind.Query, "MeshGetVertices", false),
-        (WadToolCommandIds.MeshSetFaces, CommandKind.Action, "MeshSetFaces", false),
-        (WadToolCommandIds.MeshSetVertices, CommandKind.Action, "MeshSetVertices", false),
-        (WadToolCommandIds.MeshSetProperties, CommandKind.Action, "MeshSetProperties", false),
-        (WadToolCommandIds.WadConvertToTombEngine, CommandKind.Action, "WadConvertToTombEngine", false),
-        (WadToolCommandIds.AnimatedSetsList, CommandKind.Query, "AnimatedSetsList", false),
-        (WadToolCommandIds.AnimatedSetsAdd, CommandKind.Action, "AnimatedSetsAdd", false),
-        (WadToolCommandIds.AnimatedSetsEdit, CommandKind.Action, "AnimatedSetsEdit", false),
-        (WadToolCommandIds.AnimatedSetsRemove, CommandKind.Action, "AnimatedSetsRemove", false),
-        (WadToolCommandIds.ReferenceSounds, CommandKind.Query, "ReferenceSounds", false),
-        (WadToolCommandIds.ReferenceOpen, CommandKind.Action, "ReferenceOpen", false),
         (WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", true),
         (WadToolCommandIds.ToolsMeshEditor, CommandKind.Interactive, "ToolsMeshEditor", true),
         (WadToolCommandIds.ToolsItemProperties, CommandKind.Interactive, "ToolsItemProperties", true),
@@ -164,7 +99,7 @@ public class WadToolCommandTests
                 Assert.IsFalse(descriptor.Category!.StartsWith("Category", StringComparison.Ordinal), id + " has the key of its category and not the text.");
 
                 if (kind is not CommandKind.Interactive)
-                    Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Description), id + " is for agents and has no description.");
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Description), id + " has no description.");
             }
         });
     }
@@ -178,22 +113,15 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
-            // (the steps, the barriers and the refusals, which the history tests read through the history), and the refusals of the agent bridge.
+            // (the steps, the barriers and the refusals, which the history tests read through the history).
             string[] textsOfOtherParts =
             [
                 "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationModelSelected", "NoDestinationSelection",
-                "EditUndoNext", "EditRedoNext", "UndoAgentRun", "MenuEdit",
+                "EditUndoNext", "EditRedoNext", "MenuEdit",
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
-                "StepSetLuaProperties", "StepSetStaticProperties", "StepImportStatic", "StepImportMesh", "StepReplaceTexture",
-                "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation", "StepResizeModel", "StepImportAnimations",
-                "StepSetKeyFrames", "StepInsertKeyFrames", "StepDeleteKeyFrames", "StepInterpolateKeyFrames", "StepResampleAnimation",
-                "StepMirrorAnimation", "StepReverseAnimation", "StepSplitAnimation", "StepFixAnimations", "StepSetBoundingBoxes",
-                "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites", "StepAlignSprites",
-                "StepSetBones", "StepAddBone", "StepRemoveBone", "StepMoveBone", "StepSetStaticLights", "StepSetFaces", "StepSetVertices", "StepSetMeshProperties",
-                "StepAddAnimatedSet", "StepEditAnimatedSet", "StepRemoveAnimatedSets", "StepEditAnimatedTextures",
+                "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
-                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
-                "AgentBusy", "AgentClosed"
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures"
             ];
 
             foreach (string key in textsOfOtherParts)
@@ -384,10 +312,9 @@ public class WadToolCommandTests
                 using var host = new WadToolTestHost();
 
                 var result = Run(host, WadToolCommandIds.FileOpenDestination, new OpenWadArguments(file));
-                var summary = result.ReadValue<WadSummary>();
 
                 Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
-                Assert.IsTrue(summary?.Loaded);
+                Assert.IsTrue(result.ReadValue<bool>(), "The result tells that a wad is open.");
                 Assert.AreEqual(file, host.Wads.Destination.FileName);
                 CollectionAssert.AreEqual(new[] { file }, host.Session.RecentFiles.ToArray());
                 Assert.AreEqual(0, host.Dialogs.Calls, "No unsaved changes and a path: the user was not asked.");

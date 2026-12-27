@@ -92,7 +92,7 @@ internal sealed class MainObjectView(PanelItemPreview panel) : IObjectPreview
 
         _create = null;
 
-        // An agent can select another object while the dialog is open.
+        // Another object can be selected while the preview is made.
         if (create() is { } preview && IsSameSlot(preview))
             panel.CurrentObject = GetShown(preview);
     }

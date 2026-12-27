@@ -152,9 +152,6 @@ public static class AgentCommandIds
 	/// <summary>Removes the script entry and the string of a level.</summary>
 	public const string RemoveLevelScript = "levels.removeScript";
 
-	/// <summary>Opens a level in Tomb Editor and finds the agent bridge of that window.</summary>
-	public const string OpenLevelInTombEditor = "levels.openInTombEditor";
-
 	/// <summary>Removes a level from the list of a project and sends its folder to the recycle bin.</summary>
 	public const string DeleteLevel = "levels.delete";
 

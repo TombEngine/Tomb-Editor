@@ -25,7 +25,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="placing">Places objects.</param>
-/// <param name="objects">Makes objects, for the user.</param>
+/// <param name="objects">Makes objects.</param>
 /// <param name="clicks">Starts the placement of an object by a click.</param>
 internal sealed class ObjectPlacementCommands(
     LevelSession session,
@@ -34,7 +34,7 @@ internal sealed class ObjectPlacementCommands(
     INotificationService notifications,
     EditorUndoManager history,
     ObjectPlacing placing,
-    UserObjectServices objects,
+    ObjectServices objects,
     ObjectClickPlacement clicks)
 {
     /// <summary>

@@ -14,17 +14,12 @@ using TombLib.WPF.Services.Abstract;
 namespace SoundTool.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every command run (of the menus, the keys and the agents) one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every command run (of the menus and the keys) one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: <see cref="UndoCommandSet.BeginGroup"/> opens a group for every run of a command
-/// that changes state, on the runner of the host and on the runner that the agent bridge creates with <see cref="CommandHost.CreateRunner"/>, because both open their groups through the host.
-/// <see cref="UndoCommandSet.Attach"/> tells the runner of the host to read the titles and the availability of the two commands again when the history changes.
-/// </para>
-/// <para>
-/// A batch of the agent bridge (the <c>run_batch</c> tool) opens one step for all its runs through <see cref="UndoCommandSet.BeginBatch(string)"/>, which the host takes as a batch source:
-/// the group of each run joins it, so the batch is one step, which the runner keeps or takes back whole. The two undo commands open no group, so a batch that holds one ends before it runs.
+/// that changes state. <see cref="UndoCommandSet.Attach"/> tells the runner of the host to read the titles and the availability of the two commands again when the history changes.
 /// </para>
 /// <para>
 /// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): while a text input has the focus (see <see cref="SoundEditingFocus"/>) the key belongs to the text box, which has an undo of its own.
@@ -61,7 +56,6 @@ public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingC
             throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
 
         host.AddUndoGroupSource(_undo.BeginGroup);
-        host.AddBatchUndoSource(_undo.BeginBatch);
         _undo.Attach(host.Runner);
 
         return [.. _undo.Commands.Select(Localize)];
