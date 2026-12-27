@@ -7,9 +7,9 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// The options of one extension on the page of the extensions.
 /// </summary>
 /// <param name="Extension">The extension.</param>
-/// <param name="Rows">Its options, in its order.</param>
-public sealed record ExtensionOptionGroup(RunningExtension Extension, IReadOnlyList<ExtensionOptionRow> Rows)
+/// <param name="Form">Its options.</param>
+public sealed record ExtensionOptionGroup(RunningExtension Extension, ExtensionOptionForm Form)
 {
-    /// <summary>Gets the title of the group.</summary>
-    public string Title => Extension.Manifest.Name;
+    /// <summary>Gets the rows of its options, in the order of the extension.</summary>
+    public IReadOnlyList<ExtensionOptionRow> Rows => Form.Rows;
 }

@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.Extensions;
 using TombLib.WPF.Dialogs;
 
@@ -17,17 +16,22 @@ public sealed partial class CommandValuesViewModel : DialogViewModel
     public CommandValuesViewModel(ExtensionCommand command, IReadOnlyDictionary<string, object> shown)
     {
         Title = command.Title;
-        Rows = [.. command.Values.Select(ExtensionOptionRow.Create)];
+        Form = new ExtensionOptionForm(command.Values);
 
         foreach (ExtensionOptionRow row in Rows)
         {
             if (shown.TryGetValue(row.Option.Name, out object? value))
                 row.Value = value;
         }
+
+        Form.LoadEntries();
     }
 
+    /// <summary>Gets the values as the window shows them.</summary>
+    public ExtensionOptionForm Form { get; }
+
     /// <summary>Gets the values, in the order of the command.</summary>
-    public IReadOnlyList<ExtensionOptionRow> Rows { get; }
+    public IReadOnlyList<ExtensionOptionRow> Rows => Form.Rows;
 
     [RelayCommand]
     private void Confirm()

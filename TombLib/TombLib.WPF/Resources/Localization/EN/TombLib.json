@@ -325,7 +325,16 @@
         "OpenFolder": "Open extensions folder",
         "OpenFolderFailed": "The extensions folder could not be opened: {0}",
         "Refresh": "Refresh",
+        "TurnedOn": "Turned on",
+        "TurnOn": "Turn on {0}",
+        "NoOptions": "This extension has no options.",
+        "OptionsWhileRunning": "The options of this extension are shown here while it runs.",
         "NeedsRestart": "The change takes effect the next time {0} starts.",
         "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}"
+    },
+    "CheckList": {
+        "SelectAll": "Select all",
+        "SelectNone": "Select none",
+        "EntriesFailed": "The entries could not be listed"
     }
 }

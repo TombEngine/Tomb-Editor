@@ -11,5 +11,9 @@ public partial class ExtensionsView : UserControl
     /// Initializes a new instance of the <see cref="ExtensionsView"/> class.
     /// </summary>
     public ExtensionsView()
-        => InitializeComponent();
+    {
+        InitializeComponent();
+
+        Loaded += (_, _) => (DataContext as ExtensionsViewModel)?.Options.LoadEntries();
+    }
 }

@@ -8,7 +8,12 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions.Hosting;
@@ -339,6 +344,85 @@ public class WadToolExtensionTests
             Assert.AreEqual("True", stored.ExtensionOptions[id + "/Loud"]);
 
             options.OnClosed();
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void EachExtensionIsASectionOfThePage_WithItsSwitchInTheHeadingAndItsOptionsInside()
+        => StaUiThread.Run(static () =>
+        {
+            const string Exporter = """
+                public sealed class Entry : IExtension
+                {
+                    private static readonly OptionSection s_advanced = new("Advanced");
+                    private static readonly SwitchOption s_afterSave = new("afterSave", "Export after each save") { Description = "Writes the files again whenever you save the wad." };
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Add(s_afterSave);
+                        registration.Add(new FileOption("folder", "Folder", FileOptionKind.Folder) { Description = "Without a folder, the files are written beside the wad.", EnabledBy = s_afterSave });
+                        registration.Add(new ChoiceOption("existing", "When the file exists", "ask",
+                        [
+                            new("ask", "Ask"),
+                            new("keep", "Keep it") { Description = "The new file gets a number." },
+                            new("replace", "Replace it") { Description = "The old file is lost." }
+                        ]) { Style = ChoiceStyle.Buttons });
+                        registration.Add(new CheckListOption("exported", "Objects to export", () => Entries("Room {0}", 16)) { Section = s_advanced });
+                        registration.Add(new NumberOption("scale", "Scale", 1, 0.1, 100) { Decimals = 1, Section = s_advanced });
+                        registration.Add(new ChoiceOption("format", "Format", "obj", [new("obj", "OBJ") { Description = "Without animations." }, new("gltf", "glTF")]) { Section = s_advanced });
+                    }
+
+                    private static CheckListEntry[] Entries(string title, int count)
+                        => Array.ConvertAll(new int[count], _ => new CheckListEntry("entry" + count, string.Format(title, count--)));
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            string id = folder.AddForBothEditors("Exporter", SuiteUserData.WadTool, Exporter);
+            folder.AddForBothEditors("Other", SuiteUserData.WadTool, OneCommand);
+            using WadToolTestHost host = Create(folder, id);
+            ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
+            var window = new Window { Content = new ExtensionsView { DataContext = page }, Width = 480, SizeToContent = SizeToContent.Height, ShowInTaskbar = false };
+
+            try
+            {
+                window.Show();
+                Settle();
+
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Other Button, Turn on Other CheckBox, Open extensions folder Button, Refresh Button", Describe());
+
+                page.Items[0].IsOpen = true;
+                Settle();
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Export after each save CheckBox, Ask RadioButton, Keep it RadioButton, Replace it RadioButton, Advanced Button, Other Button", Describe(8), "The folder is gray, and the section is closed.");
+
+                page.Options.Groups.Single().Form.Sections.Single(static section => section.HasHeading).IsOpen = true;
+                Settle();
+                Assert.AreEqual("Advanced Button, Select all Button, Select none Button, Search Edit, Room 16 CheckBox", Describe(5, skip: 6));
+
+                Assert.IsTrue(FindControls().Single(static control => AutomationProperties.GetName(control) == "Room 16").Focus());
+                ((UIElement)Keyboard.FocusedElement).MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                Assert.AreEqual("Scale", AutomationProperties.GetName(FindParentWithName((DependencyObject)Keyboard.FocusedElement)), "The whole list is one stop of the Tab key.");
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            string Describe(int count = 100, int skip = 0)
+                => string.Join(", ", FindControls().Skip(skip).Take(count).Select(UIElementAutomationPeer.CreatePeerForElement).Select(static peer => $"{peer.GetName()} {peer.GetAutomationControlType()}"));
+
+            // What the Tab key can reach, in its order.
+            IEnumerable<Control> FindControls()
+                => Descend(window).OfType<Control>().Where(static control => control is ButtonBase or TextBox && control is { Focusable: true, IsVisible: true, IsEnabled: true, TemplatedParent: null or ContentPresenter });
+
+            static DependencyObject FindParentWithName(DependencyObject element)
+                => AutomationProperties.GetName(element).Length > 0 ? element : FindParentWithName(VisualTreeHelper.GetParent(element));
+
+            static IEnumerable<DependencyObject> Descend(DependencyObject parent)
+                => Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(parent)).Select(i => VisualTreeHelper.GetChild(parent, i)).SelectMany(static child => Descend(child).Prepend(child));
+
+            static void Settle()
+                => Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
         });
 
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)

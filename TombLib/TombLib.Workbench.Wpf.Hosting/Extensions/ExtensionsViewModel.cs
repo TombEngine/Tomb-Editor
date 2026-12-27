@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// The page "Extensions" of the options: the extensions in the folder of the extensions, and which of them are turned on.
+/// The page "Extensions" of the options: the extensions in the folder of the extensions, which of them are turned on, and the options of the ones that run.
 /// </summary>
 /// <remarks>
 /// The switches are stored with the other options, by OK and Apply. They count from the next start on, which the page says as soon as they differ from what the program started with.
@@ -115,6 +115,9 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
     private void Load()
     {
+        // The user finds the same sections open after a refresh.
+        Dictionary<string, bool> wasOpen = Items.ToDictionary(static item => item.Folder, static item => item.IsOpen);
+
         foreach (ExtensionItemViewModel item in Items)
             item.PropertyChanged -= HandleItemChanged;
 
@@ -122,7 +125,10 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
         foreach (FoundExtension extension in _host.Found)
         {
-            var item = new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), _text);
+            ExtensionItemViewModel item = CreateItem(extension);
+
+            if (wasOpen.TryGetValue(extension.Folder, out bool isOpen))
+                item.IsOpen = isOpen || item.HasProblem;
 
             item.PropertyChanged += HandleItemChanged;
             Items.Add(item);
@@ -130,6 +136,14 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(NeedsRestart));
+    }
+
+    private ExtensionItemViewModel CreateItem(FoundExtension extension)
+    {
+        RunningExtension? running = _host.Running.FirstOrDefault(candidate => candidate.Folder == extension.Folder);
+        ExtensionOptionForm? options = Options.Groups.FirstOrDefault(group => group.Extension == running)?.Form;
+
+        return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text);
     }
 
     // An extension that failed is turned off, and the page keeps the reason until the next start.

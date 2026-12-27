@@ -1,22 +1,31 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using System.Collections.Generic;
-using System.Linq;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// One option of an extension on the page of the extensions. Each kind of option has a row of its own, which the page shows with its own control.
+/// One option of an extension on the page of the extensions, or one value of a command. Each kind of option has a row of its own, which is shown with its own control.
 /// </summary>
 /// <param name="option">The option.</param>
 public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObject
 {
+    private SwitchOptionRow? _switch;
+
     /// <summary>Gets the option.</summary>
     public ExtensionOption Option => option;
 
     /// <summary>Gets the title of the option.</summary>
     public string Title => option.Title;
+
+    /// <summary>Gets what the option says about itself; empty when it says nothing.</summary>
+    public string Description => option.Description;
+
+    /// <summary>Gets a value indicating whether the option hangs on a switch, below which it is indented.</summary>
+    public bool HasSwitch => _switch is not null;
+
+    /// <summary>Gets a value indicating whether the option has an effect: its switch is on and has an effect itself.</summary>
+    public bool IsEnabled => _switch is null or { IsOn: true, IsEnabled: true };
 
     /// <summary>Gets or sets the value that the row shows, in the type of the option.</summary>
     public abstract object Value { get; set; }
@@ -32,7 +41,9 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
         {
             SwitchOption item => new SwitchOptionRow(item),
             NumberOption item => new NumberOptionRow(item),
+            ChoiceOption { Style: ChoiceStyle.Buttons } item => new ChoiceButtonsRow(item),
             ChoiceOption item => new ChoiceOptionRow(item),
+            CheckListOption item => new CheckListOptionRow(item),
             FileOption item => new FileOptionRow(item),
             _ => new TextOptionRow(option)
         };
@@ -40,6 +51,21 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
         row.Value = ExtensionOptionValues.GetDefault(option);
 
         return row;
+    }
+
+    /// <summary>
+    /// Lets the row be gray while a switch is off (<see cref="ExtensionOption.EnabledBy"/>).
+    /// </summary>
+    /// <param name="switchRow">The row of the switch, which lives as long as this one.</param>
+    internal void EnableBy(SwitchOptionRow switchRow)
+    {
+        _switch = switchRow;
+
+        switchRow.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SwitchOptionRow.IsOn) or nameof(IsEnabled))
+                OnPropertyChanged(nameof(IsEnabled));
+        };
     }
 }
 
@@ -77,18 +103,4 @@ public sealed partial class TextOptionRow(ExtensionOption option) : ExtensionOpt
 
     /// <inheritdoc />
     public override object Value { get => Text; set => Text = (string)value; }
-}
-
-/// <summary>The row of an option with one of several values.</summary>
-/// <param name="option">The option.</param>
-public sealed partial class ChoiceOptionRow(ChoiceOption option) : ExtensionOptionRow(option)
-{
-    [ObservableProperty]
-    private OptionChoice _selected = option.Choices[0];
-
-    /// <summary>Gets the values that the user can choose.</summary>
-    public IReadOnlyList<OptionChoice> Choices { get; } = option.Choices;
-
-    /// <inheritdoc />
-    public override object Value { get => Selected.Value; set => Selected = Choices.First(choice => choice.Value.Equals(value)); }
 }

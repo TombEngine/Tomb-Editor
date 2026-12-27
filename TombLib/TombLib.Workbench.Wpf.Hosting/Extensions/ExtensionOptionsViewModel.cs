@@ -15,8 +15,15 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
     [
         .. running
             .Where(static extension => extension.Options.Count > 0)
-            .Select(static extension => new ExtensionOptionGroup(extension, [.. extension.Options.Select(ExtensionOptionRow.Create)]))
+            .Select(static extension => new ExtensionOptionGroup(extension, new ExtensionOptionForm(extension.Options)))
     ];
+
+    /// <summary>Asks the extensions for the entries of their check lists, each time the page is shown.</summary>
+    public void LoadEntries()
+    {
+        foreach (ExtensionOptionGroup group in Groups)
+            group.Form.LoadEntries();
+    }
 
     /// <summary>
     /// Shows the stored values.

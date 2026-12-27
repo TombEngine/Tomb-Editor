@@ -19,10 +19,15 @@
     </dialogs:DialogView.Resources>
 
     <spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="{StaticResource Metric_MediumThicknessWidth}">
-        <ItemsControl
+        <ScrollViewer
+            MaxHeight="600"
             Focusable="False"
-            IsTabStop="False"
-            ItemsSource="{Binding Rows}" />
+            VerticalScrollBarVisibility="Auto">
+            <ContentControl
+                Content="{Binding Form}"
+                Focusable="False"
+                IsTabStop="False" />
+        </ScrollViewer>
 
         <controls:DialogFooter Margin="0">
             <Button

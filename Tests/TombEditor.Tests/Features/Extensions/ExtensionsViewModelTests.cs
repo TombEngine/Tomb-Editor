@@ -50,6 +50,8 @@ public sealed class ExtensionsViewModelTests
 
         Assert.AreEqual("Broken", item.Name);
         Assert.IsTrue(item.HasProblem);
+        Assert.IsTrue(item.IsOpen, "The reason is in sight.");
+        Assert.IsFalse(item.HasOptionsNote);
         Assert.IsFalse(item.CanSwitch);
     }
 
@@ -64,7 +66,14 @@ public sealed class ExtensionsViewModelTests
         rig.Add("First", "\"author\": \"Someone\"");
         page.RefreshCommand.Execute(null);
 
-        Assert.AreEqual("First", page.Items.Single().Name);
+        ExtensionItemViewModel item = page.Items.Single();
+        Assert.AreEqual(("First", false, true), (item.Name, item.IsOpen, item.HasOptionsNote));
+
+        item.IsOpen = true;
+        rig.Add("Second", "\"author\": \"Someone\"");
+        page.RefreshCommand.Execute(null);
+
+        CollectionAssert.AreEqual(new[] { ("First", true), ("Second", false) }, page.Items.Select(static item => (item.Name, item.IsOpen)).ToArray(), "The page keeps what the user opened.");
     }
 
     private sealed class Rig : IDisposable

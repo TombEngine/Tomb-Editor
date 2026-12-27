@@ -16,8 +16,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/TombLib.Workbench.Wpf.Hosting;component/Extensions/ExtensionOptionRows.xaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -32,33 +30,69 @@
             TextWrapping="Wrap"
             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisConverter}}" />
 
-        <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl
+            Focusable="False"
+            IsTabStop="False"
+            ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type local:ExtensionItemViewModel}">
-                    <CheckBox
-                        Margin="0,4"
-                        HorizontalContentAlignment="Stretch"
-                        AutomationProperties.Name="{Binding Name}"
-                        IsChecked="{Binding IsTurnedOn, Mode=TwoWay}"
-                        IsEnabled="{Binding CanSwitch}"
-                        ToolTip="{Binding Folder}"
-                        ToolTipService.ShowOnDisabled="True">
-                        <StackPanel>
-                            <TextBlock TextWrapping="Wrap">
-                                <Run FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" />
-                                <Run Text="{Binding Details, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock
-                                Style="{StaticResource MutedText}"
-                                Text="{Binding Description}"
-                                TextWrapping="Wrap"
-                                Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisConverter}}" />
-                            <controls:InfoBar
-                                Message="{Binding Problem}"
-                                Severity="Warning"
-                                Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisConverter}}" />
-                        </StackPanel>
-                    </CheckBox>
+                    <StackPanel>
+                        <!--  The heading opens the section, and the switch in it turns the extension on. They are two stops of the Tab key, in this order.  -->
+                        <controls:SectionHeader Padding="{StaticResource Metric_SmallThickness_Right}">
+                            <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                                <spaced:SpacedGrid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </spaced:SpacedGrid.ColumnDefinitions>
+                                <ToggleButton
+                                    AutomationProperties.HelpText="{Binding Details}"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    BorderThickness="0"
+                                    IsChecked="{Binding IsOpen, Mode=TwoWay}"
+                                    Style="{StaticResource GroupHeaderToggle}"
+                                    ToolTip="{Binding Folder}">
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" />
+                                        <Run Foreground="{DynamicResource Brush_Text_Muted}" Text="{Binding Details, Mode=OneWay}" />
+                                    </TextBlock>
+                                </ToggleButton>
+                                <CheckBox
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding SwitchText}"
+                                    Content="{tomb:Localize TurnedOn}"
+                                    IsChecked="{Binding IsTurnedOn, Mode=TwoWay}"
+                                    IsEnabled="{Binding CanSwitch}" />
+                            </spaced:SpacedGrid>
+                        </controls:SectionHeader>
+
+                        <Border Padding="{StaticResource Metric_MediumThickness}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisConverter}}">
+                            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                                <TextBlock
+                                    Style="{StaticResource MutedText}"
+                                    Text="{Binding Description}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisConverter}}" />
+                                <controls:InfoBar
+                                    Message="{Binding Problem}"
+                                    Severity="Warning"
+                                    Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisConverter}}" />
+                                <TextBlock
+                                    Text="{Binding OptionsNote}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding HasOptionsNote, Converter={StaticResource BoolToVisConverter}}" />
+                                <ContentControl
+                                    Content="{Binding Options}"
+                                    Focusable="False"
+                                    IsTabStop="False" />
+                            </spaced:SpacedStackPanel>
+                        </Border>
+                    </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -77,15 +111,5 @@
             Message="{Binding RestartNotice}"
             Severity="Information"
             Visibility="{Binding NeedsRestart, Converter={StaticResource BoolToVisConverter}}" />
-
-        <ItemsControl ItemsSource="{Binding Options.Groups}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type local:ExtensionOptionGroup}">
-                    <GroupBox Header="{Binding Title}">
-                        <ItemsControl ItemsSource="{Binding Rows}" />
-                    </GroupBox>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
     </spaced:SpacedStackPanel>
 </UserControl>
