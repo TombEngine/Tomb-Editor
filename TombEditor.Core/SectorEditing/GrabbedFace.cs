@@ -35,7 +35,7 @@ public sealed class GrabbedFace
     public SectorFace Face { get; private set; }
 
     /// <summary>Gets whether the face belongs to the floor instead of the ceiling.</summary>
-    public bool BelongsToFloor => Face.IsFloor() || Face.IsFloorWall();
+    public bool BelongsToFloor => Face.IsOnFloor();
 
     private Sector Sector => _room.GetSectorTry(_position.X, _position.Y);
 
