@@ -154,13 +154,8 @@ internal static class RoomWalls
         };
     }
 
-    private static SectorWallData Heights(Room room, VectorInt2 position, Direction side) => side switch
-    {
-        Direction.PositiveZ => room.GetPositiveZWallData(position.X, position.Y, normalize: false),
-        Direction.PositiveX => room.GetPositiveXWallData(position.X, position.Y, normalize: false),
-        Direction.NegativeZ => room.GetNegativeZWallData(position.X, position.Y, normalize: false),
-        _ => room.GetNegativeXWallData(position.X, position.Y, normalize: false)
-    };
+    private static SectorWallData Heights(Room room, VectorInt2 position, Direction side)
+        => room.GetWallData(position.X, position.Y, side, normalize: false);
 
     private static Direction Opposite(Direction side) => side switch
     {

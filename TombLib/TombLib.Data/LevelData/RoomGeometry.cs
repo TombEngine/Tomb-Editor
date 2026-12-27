@@ -810,10 +810,10 @@ namespace TombLib.LevelData
 
             SectorWallData wallData = faceDirection switch
             {
-                FaceDirection.PositiveZ => room.GetPositiveZWallData(x, z, normalize),
-                FaceDirection.NegativeZ => room.GetNegativeZWallData(x, z, normalize),
-                FaceDirection.PositiveX => room.GetPositiveXWallData(x, z, normalize),
-                FaceDirection.NegativeX => room.GetNegativeXWallData(x, z, normalize),
+                FaceDirection.PositiveZ => room.GetWallData(x, z, Direction.PositiveZ, normalize),
+                FaceDirection.NegativeZ => room.GetWallData(x, z, Direction.NegativeZ, normalize),
+                FaceDirection.PositiveX => room.GetWallData(x, z, Direction.PositiveX, normalize),
+                FaceDirection.NegativeX => room.GetWallData(x, z, Direction.NegativeX, normalize),
                 FaceDirection.DiagonalFloor => room.GetDiagonalWallData(x, z, isDiagonalCeiling: false, normalize),
                 FaceDirection.DiagonalCeiling => room.GetDiagonalWallData(x, z, isDiagonalCeiling: true, normalize),
                 _ => throw new NotSupportedException($"Face direction '{faceDirection}' is not supported for vertical faces.")

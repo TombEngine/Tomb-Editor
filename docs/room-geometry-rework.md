@@ -1,6 +1,6 @@
 # The rework of `Room`, `Sector` and `RoomGeometry`
 
-The detailed design of the rework; nothing is built. The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
+The detailed design of the rework. Done so far: the stored results, and one method for the walls of all directions (section 7). The plan for the rework **and** the features is [geometry-plan.md](geometry-plan.md): the order, the reasons, and what is stored for sculpting and painting.
 This document says what the three classes should look like, so that the features fit in without another rework. More about the features:
 [face-overlays.md](face-overlays.md) (decals), [detail-geometry.md](detail-geometry.md) (facts for sculpting), [freeform-geometry.md](freeform-geometry.md) (brushes),
 [seam-repair.md](seam-repair.md) and [diagonal-halves.md](diagonal-halves.md). Line numbers are those of December 2026.
@@ -44,7 +44,6 @@ shape follows it.
 | `GetFaceTextures()` hands out the dictionary itself, and about 15 files loop over it in their own way | Decals would have to be added to each loop |
 | The content of a sector is copied field by field in `Clone`, `ReplaceGeometry`, `Transform`, the clipboard, and the reader and writer of `.prj2` | One forgotten place loses data without a message |
 | `ReplaceGeometry` hands over the split objects themselves instead of copies | No fault is known, because every source is used once today. It is a trap for the next tool |
-| Four nearly equal methods build the walls of the four directions (`RoomExtensionMethods.cs`) | Each fix has to be made four times |
 | `Room` (2032 lines) also holds portal rules, slope checks, height tools, split and resize, and copying of level settings | Hard to find anything |
 
 ## 4. The new shape
@@ -182,8 +181,8 @@ The plan calls them R0 to R6.
 
 | # | Step | For | Size |
 |---|---|---|---|
-| 0 | More stored results first: the whole face list of a room that has everything (order, corners, textures, light), compiled levels for a classic engine and TombEngine, timings, the field test of section 4.3 | safety | medium |
-| 1 | One method for the walls of all directions | tidy | small |
+| 0 | More stored results first: the whole face list of a room that has everything (order, corners, textures, light), compiled levels for a classic engine and TombEngine, timings, the field test of section 4.3 (done) | safety | medium |
+| 1 | One method for the walls of all directions (done: `RoomExtensionMethods.GetWallData`) | tidy | small |
 | 2 | Take light and picking out of `RoomGeometry`, only moving code | tidy | small |
 | 3 | `RoomFace` and `FaceId`; move the readers over in groups: compilers, export, texturing and picking, checks, 3D view. Each reader says `Plain` or `Drawn`. The old lists go away at the end | **features** | large |
 | 4 | The default texture as a step of its own | **features** | small |
