@@ -1877,6 +1877,11 @@ namespace TombLib.LevelData
         public IEnumerable<SectorVerticalPart> GetValidFloorSplitsForSector(int x, int z)
         {
             Sector sector = Sectors[x, z];
+
+            // Most sectors have none, and the neighbors take time.
+            if (sector.ExtraFloorSplits.Count == 0)
+                yield break;
+
             int lowestNeighborFloor = Math.Min(GetLowestNeighborFloor(x, z), PortalNeighbors.GetLowestFloor(this, x, z));
             int splitsOfStep = sector.Floor.CountSplitsOfStep(sector.ExtraFloorSplits, isFloor: true, (long)lowestNeighborFloor - Position.Y);
             int coveredSplits = PortalNeighbors.CountCoveredSplits(this, x, z, isFloor: true);
@@ -1932,6 +1937,11 @@ namespace TombLib.LevelData
         public IEnumerable<SectorVerticalPart> GetValidCeilingSplitsForSector(int x, int z)
         {
             Sector sector = Sectors[x, z];
+
+            // Most sectors have none, and the neighbors take time.
+            if (sector.ExtraCeilingSplits.Count == 0)
+                yield break;
+
             int highestNeighborCeiling = Math.Max(GetHighestNeighborCeiling(x, z), PortalNeighbors.GetHighestCeiling(this, x, z));
             int splitsOfStep = sector.Ceiling.CountSplitsOfStep(sector.ExtraCeilingSplits, isFloor: false, (long)highestNeighborCeiling - Position.Y);
             int coveredSplits = PortalNeighbors.CountCoveredSplits(this, x, z, isFloor: false);
