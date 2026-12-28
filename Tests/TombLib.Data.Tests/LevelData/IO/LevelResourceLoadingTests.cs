@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using TestSupport;
 using TombLib.GeometryIO;
@@ -85,6 +86,43 @@ public class LevelResourceLoadingTests
 
         foreach (string file in Directory.GetFiles(_folder))
             using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+    }
+
+    [TestMethod]
+    public void ACancelledLoadingThatNobodyWaitedForLeavesNoForgottenError()
+    {
+        using var cancel = new CancellationTokenSource();
+        bool isForgotten = false;
+
+        cancel.Cancel();
+
+        // The event is one for the whole program, and other tests run beside this one.
+        void Watch(object? sender, UnobservedTaskExceptionEventArgs e)
+            => isForgotten |= e.Exception.Flatten().InnerExceptions.OfType<OperationCanceledException>().Any(exception => exception.CancellationToken == cancel.Token);
+
+        TaskScheduler.UnobservedTaskException += Watch;
+
+        try
+        {
+            StartAndDispose(cancel.Token);
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= Watch;
+        }
+
+        Assert.IsFalse(isForgotten);
+    }
+
+    // A call of its own, so that nothing holds the loading when the garbage is collected.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StartAndDispose(CancellationToken cancelToken)
+    {
+        using var loading = new LevelResourceLoading(new LevelSettings(), cancelToken);
+        loading.Start();
     }
 
     private static int GetHeight(int texture) => 512 * (texture + 1);

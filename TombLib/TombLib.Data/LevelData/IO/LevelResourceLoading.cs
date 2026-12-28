@@ -84,7 +84,12 @@ internal sealed class LevelResourceLoading : IDisposable
 
     /// <summary>Waits until no file is open any more, also after an error or a cancellation, which <see cref="Wait"/> tells.</summary>
     public void Dispose()
-        => ((IAsyncResult)_loading).AsyncWaitHandle.WaitOne();
+    {
+        ((IAsyncResult)_loading).AsyncWaitHandle.WaitOne();
+
+        // An opening that ended early never calls Wait. An error that nobody has read would be reported as a forgotten one later.
+        _ = _loading.Exception;
+    }
 
     private void Add<TResource>(IEnumerable<KeyValuePair<TResource, string>> resources, Action<TResource, string> load)
     {
