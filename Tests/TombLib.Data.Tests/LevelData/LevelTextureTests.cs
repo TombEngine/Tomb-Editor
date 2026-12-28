@@ -1,4 +1,5 @@
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombLib.Data.Tests.LevelData;
 
@@ -40,5 +41,33 @@ public class LevelTextureTests
         second.BumpPath = "bump.png";
 
         Assert.IsTrue(first.Equals(second));
+    }
+
+    [TestMethod]
+    public void OnlyATextureFromAFileHasAPalette_AndItsCopiesShareIt()
+    {
+        if (!OperatingSystem.IsWindows())
+            Assert.Inconclusive("The palette is calculated with a bitmap of Windows.");
+
+        string file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
+        ImageC picture = ImageC.CreateNew(64, 64);
+
+        picture.Fill(new ColorC(10, 200, 30));
+        picture.SaveToFile(file);
+
+        try
+        {
+            var texture = new LevelTexture(new LevelSettings(), file);
+            var copy = (LevelTexture)texture.Clone();
+
+            Assert.AreEqual(0, picture.Palette.Count);
+            Assert.AreEqual(0, new LevelTexture().Image.Palette.Count);
+            Assert.AreNotEqual(0, copy.Image.Palette.Count);
+            Assert.AreSame(texture.Image.Palette, copy.Image.Palette);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 }

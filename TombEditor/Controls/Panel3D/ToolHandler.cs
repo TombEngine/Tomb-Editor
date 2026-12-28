@@ -340,6 +340,16 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
+            /// <summary>Ends a drag whose level was closed, and lets go of its room.</summary>
+            public void ForgetRoom()
+            {
+                Engaged = false;
+                Dragged = false;
+                ReferencePicking = null!;
+                ReferenceRoom = null!;
+                _heightsBeforeDrag = null;
+            }
+
             public bool Process(int x, int y)
             {
                 SectorSelection sectors = _parent._selection.Value.Sectors;

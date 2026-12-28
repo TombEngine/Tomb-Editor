@@ -249,10 +249,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             ReportProgress(90, "Writing texture data...");
 
-            WriteAtlas(writer, _textureInfoManager.RoomsAtlas);
-            WriteAtlas(writer, _textureInfoManager.MoveablesAtlas);
-            WriteAtlas(writer, _textureInfoManager.StaticsAtlas);
-            WriteAtlas(writer, _textureInfoManager.AnimatedAtlas);
+            List<TombEngineAtlas>[] groups = [_textureInfoManager.RoomsAtlas, _textureInfoManager.MoveablesAtlas, _textureInfoManager.StaticsAtlas, _textureInfoManager.AnimatedAtlas];
+
+            // The library that compresses textures uses all threads for each picture already.
+            PictureEncodingQueue encodedPictures = _level.Settings.CompressTextures
+                ? null
+                : new PictureEncodingQueue([.. groups.SelectMany(group => group).SelectMany(PicturesOf), .. _spritesTexturesPages], static picture => picture.EncodePngFast());
+
+            foreach (List<TombEngineAtlas> group in groups)
+                WriteAtlas(writer, group, encodedPictures);
 
             // Sprites textures
             writer.Write(_spritesTexturesPages.Count);
@@ -261,42 +266,31 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				writer.Write(atlas.Width);
 				writer.Write(atlas.Height);
 
-				WriteImageFast(writer, atlas, DXGI_FORMAT.BC3_UNORM);
+				WriteImageFast(writer, atlas, DXGI_FORMAT.BC3_UNORM, encodedPictures);
             }
 
             // Sky texture
             var sky = GetSkyTexture();
 			writer.Write(sky.Width);
 			writer.Write(sky.Height);
-			WriteImageFast(writer, sky, DXGI_FORMAT.BC3_UNORM);
+			WriteImageFast(writer, sky, DXGI_FORMAT.BC3_UNORM, null);
 		}
 
-        void WriteImageFast(BinaryWriterEx writer, ImageC image, DXGI_FORMAT compressionFormat)
+        // The pictures of an atlas in the order in which they are written.
+        private static IEnumerable<ImageC> PicturesOf(TombEngineAtlas atlas)
+            => new[] { atlas.ColorMap, atlas.NormalMap, atlas.ORSHMap, atlas.EmissiveMap }.OfType<ImageC>();
+
+        // The next picture of the queue has to be the one to write. Without a queue, the picture is encoded here.
+        void WriteImageFast(BinaryWriterEx writer, ImageC image, DXGI_FORMAT compressionFormat, PictureEncodingQueue encodedPictures)
         {
-			var stream = writer.BaseStream;
-			long lenPos = stream.Position;
-			writer.Write(0); // Placeholder
-			long startPos = stream.Position;
+            byte[] data = encodedPictures?.TakeNext()
+                ?? (_level.Settings.CompressTextures ? GetCompressedTexture(image, compressionFormat) : image.EncodePngFast());
 
-			if (_level.Settings.CompressTextures)
-			{
-                writer.Write(GetCompressedTexture(image, compressionFormat));
-			}
-			else
-			{
-				image.SavePngToStreamFast(stream);
-			}
+            writer.Write(data.Length);
+            writer.Write(data);
+        }
 
-			long endPos = stream.Position;
-			int len = checked((int)(endPos - startPos));
-
-			long cur = endPos;
-			stream.Position = lenPos;
-			writer.Write(len);
-			stream.Position = cur;
-		}
-
-        void WriteAtlas(BinaryWriterEx writer, List<TombEngineAtlas> atlasList)
+        void WriteAtlas(BinaryWriterEx writer, List<TombEngineAtlas> atlasList, PictureEncodingQueue encodedPictures)
         {
             writer.Write(atlasList.Count);
             foreach (var atlas in atlasList)
@@ -304,24 +298,24 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 writer.Write(atlas.ColorMap.Width);
                 writer.Write(atlas.ColorMap.Height);
 
-                WriteImageFast(writer, atlas.ColorMap, DXGI_FORMAT.BC3_UNORM);
+                WriteImageFast(writer, atlas.ColorMap, DXGI_FORMAT.BC3_UNORM, encodedPictures);
 
                 writer.Write(atlas.NormalMap is not null);
                 if (atlas.NormalMap is not null)
                 {
-                    WriteImageFast(writer, atlas.NormalMap.Value, DXGI_FORMAT.BC5_UNORM);
+                    WriteImageFast(writer, atlas.NormalMap.Value, DXGI_FORMAT.BC5_UNORM, encodedPictures);
                 }
 
                 writer.Write(atlas.ORSHMap is not null);
                 if (atlas.ORSHMap is not null)
                 {
-                    WriteImageFast(writer, atlas.ORSHMap.Value, DXGI_FORMAT.BC3_UNORM);
+                    WriteImageFast(writer, atlas.ORSHMap.Value, DXGI_FORMAT.BC3_UNORM, encodedPictures);
                 }
 
                 writer.Write(atlas.EmissiveMap is not null);
                 if (atlas.EmissiveMap is not null)
                 {
-                    WriteImageFast(writer, atlas.EmissiveMap.Value, DXGI_FORMAT.BC3_UNORM);
+                    WriteImageFast(writer, atlas.EmissiveMap.Value, DXGI_FORMAT.BC3_UNORM, encodedPictures);
                 }
             }
         }

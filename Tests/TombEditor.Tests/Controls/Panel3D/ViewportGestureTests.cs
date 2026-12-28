@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -67,6 +68,37 @@ public sealed class ViewportGestureTests
         Assert.AreEqual(first, second, "The view works on the level that is open.");
         Assert.AreEqual(firstLevel, script.DescribeLevel(kept), "The first level is left alone.");
     });
+
+    [TestMethod]
+    public void TheViewLetsGoOfALevelThatWasUsedWithEveryGesture() => StaUiThread.Run(static () =>
+    {
+        using var script = new Script();
+        WeakReference closed = UseLevel(script);
+
+        script.OpenAnotherLevel();
+
+        // The menus and the bindings let go when the queued work is done.
+        for (int pass = 0; pass < 10 && closed.IsAlive; pass++)
+        {
+            SurfaceRig.PumpUntilIdle();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.IsFalse(closed.IsAlive);
+    });
+
+    // No local of the test may hold the level, so this is a call of its own.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference UseLevel(Script script)
+    {
+        // The rig keeps the first one.
+        script.OpenAnotherLevel();
+        script.Run();
+        script.LeaveMenuOpen();
+
+        return new WeakReference(script.Workspace.Level);
+    }
 
     private sealed class Script : IDisposable
     {
@@ -603,6 +635,14 @@ public sealed class ViewportGestureTests
 
             menu.IsOpen = false;
             _menu.SetValue(_panel, null);
+        }
+
+        // As when the next level is opened with a key while the menu of a sector is still the last one.
+        public void LeaveMenuOpen()
+        {
+            Press(RightDown, 2, At(3, 3), RightUp);
+            SurfaceRig.PumpUntilIdle();
+            Assert.IsNotNull(_menu.GetValue(_panel));
         }
 
         private void UndoAll()

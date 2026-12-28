@@ -977,15 +977,23 @@ namespace TombLib.LevelData
             return AutoStaticMeshMerges.FirstOrDefault(e => e.meshId == staticMeshId.TypeId);
         }
 
-        public List<int> SelectedAndMissingSounds => SelectedSounds.Where(item => !GlobalSoundMap.Any(entry => entry.Id == item)).ToList();
+        public List<int> SelectedAndMissingSounds
+        {
+            get
+            {
+                HashSet<int> known = GlobalSoundMap.Select(sound => sound.Id).ToHashSet();
+                return SelectedSounds.Where(id => !known.Contains(id)).ToList();
+            }
+        }
 
         public List<int> SelectedAndAvailableSounds
         {
             get
             {
                 var paths = GetRecursiveListOfSoundPaths();
-                return SelectedSounds.Where(item => GlobalSoundMap
-                                     .Any(entry => entry.Id == item && entry.Samples.Count > 0 && entry.SampleCount(this, paths) > 0)).ToList();
+                Dictionary<int, WadSoundInfo> sounds = GlobalSoundMap.ToDictionary(sound => sound.Id);
+
+                return SelectedSounds.Where(id => sounds.TryGetValue(id, out WadSoundInfo sound) && sound.Samples.Count > 0 && sound.SampleCount(this, paths) > 0).ToList();
             }
         }
 

@@ -27,6 +27,9 @@ public sealed class PathfindingGenerator
     private readonly Dictionary<BoxKey, int> _boxIndexes = [];
     private readonly List<PathfindingOverlap> _overlaps = [];
 
+    // The boxes that a search for the reachable ones has found.
+    private bool[] _found = [];
+
     // The state of a floor probe.
     private Room _room;
     private bool _flipped;
@@ -423,10 +426,9 @@ public sealed class PathfindingGenerator
 
         int average = _rules.Average(xnZp + xpZp + xpZn + xnZn);
         int floor = average + _rules.Height(room.Position.Y);
-        int ceiling = _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
         bool waterRoom = room.Properties.Type == RoomType.Water;
 
-        if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(ceiling, average, floor) is WaterSurface waterSurface)
+        if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(Ceiling(room, sector), average, floor) is WaterSurface waterSurface)
         {
             Room roomAbove = InState(sector.CeilingPortal.AdjoiningRoom);
 
@@ -462,6 +464,9 @@ public sealed class PathfindingGenerator
 
         _monkey = _rules.SupportsMonkeySwings && (sector.Flags & SectorFlags.Monkey) != 0;
         return floor;
+
+        int Ceiling(Room room, Sector sector)
+            => _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
     }
 
     // Finds the sector whose floor enemies stand on at a world sector: the sector in the room of the probe, or behind the wall portal on it (which
@@ -575,10 +580,13 @@ public sealed class PathfindingGenerator
             }
         }
 
+        var grid = new PathfindingBoxGrid(_boxes);
+
         for (int i = 0; i < _boxes.Count; i++)
         {
             PathfindingBox box = _boxes[i];
             int count = _overlaps.Count;
+            IReadOnlyList<int> near = grid.GetNear(box);
 
             box.OverlapIndex = PathfindingBox.NoOverlaps;
 
@@ -586,7 +594,7 @@ public sealed class PathfindingGenerator
             {
                 _flipped = false;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     if (i != j && _boxes[j].Unflipped && CheckOverlap(box, _boxes[j]) && !AddOverlap(i, j))
                         return;
@@ -597,7 +605,7 @@ public sealed class PathfindingGenerator
             {
                 _flipped = true;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     PathfindingBox other = _boxes[j];
 
@@ -782,6 +790,8 @@ public sealed class PathfindingGenerator
     {
         int[][][] zones = NewZones(_rules, _boxes.Count);
 
+        _found = new bool[_boxes.Count];
+
         for (int flip = 0; flip < 2; flip++)
         {
             for (int zone = 0; zone < _rules.ZoneCount; zone++)
@@ -817,6 +827,7 @@ public sealed class PathfindingGenerator
         var stack = new Stack<int>();
         PathfindingBox startBox = _boxes[start];
 
+        Array.Clear(_found);
         stack.Push(start);
 
         while (stack.Count > 0)
@@ -840,13 +851,12 @@ public sealed class PathfindingGenerator
 
                 last = overlap.End;
 
-                if (!(flipped ? to.Flipped : to.Unflipped) || !_rules.CanCross(zone, startBox, from, overlap, to) || stack.Contains(overlap.Box))
+                if (!(flipped ? to.Flipped : to.Unflipped) || !_rules.CanCross(zone, startBox, from, overlap, to) || _found[overlap.Box])
                     continue;
 
-                if (!reachable.Contains(overlap.Box))
-                    stack.Push(overlap.Box);
-
+                stack.Push(overlap.Box);
                 reachable.Add(overlap.Box);
+                _found[overlap.Box] = true;
             }
         }
 

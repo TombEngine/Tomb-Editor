@@ -71,6 +71,7 @@ internal partial class Panel3D
     private void OnLevelOpened()
     {
         InvalidateLevel();
+        ForgetClosedLevel();
 
         // Stop camera animation if level is changing
         ExitFlyMode(centerCursor: false);
@@ -78,6 +79,19 @@ internal partial class Panel3D
 
         if (_viewport.CameraPreview != CameraPreviewType.None)
             ToggleCameraPreview(false);
+    }
+
+    // The view stays while levels come and go. A room, or the menu of an object, would keep the closed level with all of its wads and textures in memory.
+    private void ForgetClosedLevel()
+    {
+        _toolHandler.ForgetRoom();
+        _brushCursorPosition = null;
+        _brushCursorRoom = null;
+
+        if (_currentWpfContextMenu is not null)
+            _currentWpfContextMenu.IsOpen = false;
+
+        _currentWpfContextMenu = null;
     }
 
     private void OnRoomGeometryChanged(Room room)

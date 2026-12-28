@@ -498,11 +498,14 @@ namespace TombLib.LevelData
             var limit = Settings.Engine.LimitOf(Limit.RoomSafeCount);
 
             // Don't sort anything if option is disabled or room count is less than limit
-            if (!Settings.RearrangeVerticalRooms || ExistingRooms.Count < limit)
+            List<Room> existingRooms = ExistingRooms;
+            if (!Settings.RearrangeVerticalRooms || existingRooms.Count < limit)
                 return Rooms;
 
+            HashSet<Room> verticallyConnectedRooms = VerticallyConnectedRooms.ToHashSet();
+
             // Count last index of vertically connected room and sort only if it goes beyond limit
-            var lastIndex = ExistingRooms.IndexOf(r => r == ExistingRooms.LastOrDefault(rm => rm.Portals.Any(p => p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)));
+            var lastIndex = existingRooms.FindLastIndex(verticallyConnectedRooms.Contains);
             if (lastIndex < limit)
             {
                 // If no any room gets beyond the limit, don't sort anything
@@ -511,15 +514,15 @@ namespace TombLib.LevelData
             else
             {
                 // Warn user if last vertically connected room index is beyond limit
-                progressReporter?.ReportInfo("Level has " + ExistingRooms.Count + " rooms. Vertically connected rooms were sorted.");
+                progressReporter?.ReportInfo("Level has " + existingRooms.Count + " rooms. Vertically connected rooms were sorted.");
             }
 
             // Warn user if portal count is beyond absolute limit
-            if (VerticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
-                progressReporter?.ReportWarn("Level contains " + VerticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
+            if (verticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
+                progressReporter?.ReportWarn("Level contains " + verticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
 
             // Put all vertically connected rooms to the beginning of the list
-            return Rooms.OrderBy(r => !VerticallyConnectedRooms.Contains(r)).ToArray();
+            return Rooms.OrderBy(r => !verticallyConnectedRooms.Contains(r)).ToArray();
         }
 
         public void RemoveTextures(Predicate<LevelTexture> askIfTextureToRemove)
