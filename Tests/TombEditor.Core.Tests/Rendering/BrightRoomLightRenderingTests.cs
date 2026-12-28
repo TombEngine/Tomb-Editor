@@ -163,8 +163,8 @@ public sealed class BrightRoomLightRenderingTests
     {
         Room room = level.Rooms[0];
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = light[i % 3];
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = light[i % 3];
 
         renderer.InvalidateRoomLighting(room);
 

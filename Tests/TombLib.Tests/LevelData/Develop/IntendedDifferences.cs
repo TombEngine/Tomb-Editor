@@ -50,6 +50,7 @@ internal static class IntendedDifferences
     /// <summary>Gets the edits of rooms (by the name in the golden) that leave something else behind, with the reasons.</summary>
     public static IReadOnlyDictionary<string, string> RoomOperations { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["answers about sectors"] = "Extra splits behind a portal that cover a split of the portal wall were left out of the saved level when nothing is seen of them, and the covered split came up instead. They are saved now.",
         ["join heights that cross"] = "Extra splits of a wall stayed behind when a repair moved the floor or the ceiling away from them. They move along now.",
         ["add splits that are level with the floor and the ceiling in a corner"] = "A wall was drawn twice in one place where a split adds nothing to it. It is drawn once now.",
         ["mirror sectors"] = MirrorReason,

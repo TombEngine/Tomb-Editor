@@ -12,5 +12,5 @@ namespace TombEditor.Controls.Panel3D.Gestures;
 internal readonly record struct PointedSector(VectorInt2 Position, SectorFace Face)
 {
     /// <summary>Gets whether the pointer is over the floor or a wall that belongs to it, instead of the ceiling.</summary>
-    public bool BelongsToFloor => Face.IsFloor() || Face.IsFloorWall();
+    public bool BelongsToFloor => Face.IsOnFloor();
 }

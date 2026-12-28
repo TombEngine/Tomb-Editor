@@ -149,7 +149,7 @@ public sealed class LevelSpace
     /// <param name="v">The fraction on Z, 0 to 1.</param>
     /// <returns>The sector below, or <see langword="null"/> when the floor is solid there.</returns>
     public RoomCell? Below(RoomCell cell, float u, float v)
-        => IsOpen(cell.Room.GetFloorRoomConnectionInfo(new VectorInt2(cell.X, cell.Z), true), u, v) ? Across(cell, cell.Sector.FloorPortal) : null;
+        => IsOpen(PortalConnections.OfFloor(cell.Room, new VectorInt2(cell.X, cell.Z), true), u, v) ? Across(cell, cell.Sector.FloorPortal) : null;
 
     /// <summary>Gets the sector above a point of a sector, when the ceiling there is an open portal.</summary>
     /// <param name="cell">The sector.</param>
@@ -157,19 +157,19 @@ public sealed class LevelSpace
     /// <param name="v">The fraction on Z, 0 to 1.</param>
     /// <returns>The sector above, or <see langword="null"/> when the ceiling is solid there.</returns>
     public RoomCell? Above(RoomCell cell, float u, float v)
-        => IsOpen(cell.Room.GetCeilingRoomConnectionInfo(new VectorInt2(cell.X, cell.Z), true), u, v) ? Across(cell, cell.Sector.CeilingPortal) : null;
+        => IsOpen(PortalConnections.OfCeiling(cell.Room, new VectorInt2(cell.X, cell.Z), true), u, v) ? Across(cell, cell.Sector.CeilingPortal) : null;
 
     /// <summary>Gets the sector below a sector whose whole floor is an open portal.</summary>
     /// <param name="cell">The sector.</param>
     /// <returns>The sector below, or <see langword="null"/> when any of the floor is solid.</returns>
     public RoomCell? BelowWhole(RoomCell cell)
-        => IsWhollyOpen(cell.Room.GetFloorRoomConnectionInfo(new VectorInt2(cell.X, cell.Z), true)) ? Across(cell, cell.Sector.FloorPortal) : null;
+        => IsWhollyOpen(PortalConnections.OfFloor(cell.Room, new VectorInt2(cell.X, cell.Z), true)) ? Across(cell, cell.Sector.FloorPortal) : null;
 
     /// <summary>Gets the sector above a sector whose whole ceiling is an open portal.</summary>
     /// <param name="cell">The sector.</param>
     /// <returns>The sector above, or <see langword="null"/> when any of the ceiling is solid.</returns>
     public RoomCell? AboveWhole(RoomCell cell)
-        => IsWhollyOpen(cell.Room.GetCeilingRoomConnectionInfo(new VectorInt2(cell.X, cell.Z), true)) ? Across(cell, cell.Sector.CeilingPortal) : null;
+        => IsWhollyOpen(PortalConnections.OfCeiling(cell.Room, new VectorInt2(cell.X, cell.Z), true)) ? Across(cell, cell.Sector.CeilingPortal) : null;
 
     /// <summary>
     /// Finds the sector of a column that holds a height at a point: from a sector, down through open floor portals or up through open ceiling portals.
@@ -318,18 +318,18 @@ public sealed class LevelSpace
         return current;
     }
 
-    private static bool IsOpen(Room.RoomConnectionInfo connection, float u, float v) => connection.TraversableType switch
+    private static bool IsOpen(RoomConnectionInfo connection, float u, float v) => connection.TraversableType switch
     {
-        Room.RoomConnectionType.NoPortal => false,
-        Room.RoomConnectionType.FullPortal => true,
-        Room.RoomConnectionType.TriangularPortalXnZp => SurfaceShape.IsOnSideOf(SectorEdge.XnZp, u, v),
-        Room.RoomConnectionType.TriangularPortalXpZp => SurfaceShape.IsOnSideOf(SectorEdge.XpZp, u, v),
-        Room.RoomConnectionType.TriangularPortalXpZn => SurfaceShape.IsOnSideOf(SectorEdge.XpZn, u, v),
+        RoomConnectionType.NoPortal => false,
+        RoomConnectionType.FullPortal => true,
+        RoomConnectionType.TriangularPortalXnZp => SurfaceShape.IsOnSideOf(SectorEdge.XnZp, u, v),
+        RoomConnectionType.TriangularPortalXpZp => SurfaceShape.IsOnSideOf(SectorEdge.XpZp, u, v),
+        RoomConnectionType.TriangularPortalXpZn => SurfaceShape.IsOnSideOf(SectorEdge.XpZn, u, v),
         _ => SurfaceShape.IsOnSideOf(SectorEdge.XnZn, u, v)
     };
 
-    private static bool IsWhollyOpen(Room.RoomConnectionInfo connection)
-        => connection.TraversableType == Room.RoomConnectionType.FullPortal;
+    private static bool IsWhollyOpen(RoomConnectionInfo connection)
+        => connection.TraversableType == RoomConnectionType.FullPortal;
 
     private RoomCell? Across(RoomCell cell, PortalInstance? portal)
     {

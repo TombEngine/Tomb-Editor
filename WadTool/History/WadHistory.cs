@@ -27,7 +27,7 @@ namespace WadTool.History;
 /// </para>
 /// <para>
 /// A command that changes the wad takes the state of what it will touch with <see cref="Begin"/> and records one step with <see cref="WadChange.Commit"/> when something changed. The
-/// command host opens a group for every run, so all the steps of one run are one step of the history with the title of the command.
+/// command host opens a group for every run of a command of WadTool, so all the steps of one run are one step of the history with the title of the command.
 /// </para>
 /// <para>
 /// The history and the unsaved mark of the document state of the wad follow each other: a change that the history records makes it dirty, an undo back to the saved point makes it
@@ -142,6 +142,36 @@ public sealed class WadHistory : IDisposable
         return Finish(change, operation);
     }
 
+    /// <summary>Runs a change that is made whole or not at all: when it throws, what it did is put back and no step is recorded.</summary>
+    /// <param name="description">The text of the step, when the change is not part of a run that names it.</param>
+    /// <param name="operation">The change. It tells nobody of what it does.</param>
+    /// <param name="announce">Tells the program of the change (<see cref="WadDocumentState.NotifyChanged"/>), when there is one.</param>
+    /// <param name="meshes">The meshes that the change can change in place.</param>
+    /// <param name="parts">What the change can touch of those meshes.</param>
+    /// <param name="owner">
+    /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
+    /// nothing else came after it: no other step, no undo or redo, and no save.
+    /// </param>
+    /// <returns><see langword="true"/> when a step was recorded or joined; <see langword="false"/> when the wad is as it was before.</returns>
+    public bool RunWhole(
+        string description, Action operation, Action announce, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.None, object? owner = null)
+    {
+        using var change = new WadChange(this, _session.Wad, description, meshes, parts);
+
+        try
+        {
+            operation();
+        }
+        catch
+        {
+            change.TakeBack();
+
+            throw;
+        }
+
+        return change.Commit(announce, owner);
+    }
+
     /// <summary>Records the step of an editor that changed the animated texture sets in place. The history is free for other changes while the editor runs.</summary>
     /// <param name="step">The key of the text of the step.</param>
     /// <param name="before">Copies of the sets that the wad had before the editor ran.</param>
@@ -205,8 +235,12 @@ public sealed class WadHistory : IDisposable
     internal void EndRecording()
         => _recording--;
 
-    internal void Record(WadChangeEntry entry)
-        => History.Record(entry);
+    // The history lets the newest step take the entry over (WadChangeEntry.TryMerge), but not across an undo, a redo, a barrier or a save.
+    internal void Record(WadChangeEntry entry, object? owner = null)
+    {
+        entry.Owner = owner;
+        History.Record(entry);
+    }
 
     // The step has put the objects back; the trees and the previews learn of it as of every change, and the selected object follows.
     internal void AfterApply()

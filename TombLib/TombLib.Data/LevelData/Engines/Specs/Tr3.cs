@@ -55,6 +55,7 @@ internal static class Tr3
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -147,6 +148,7 @@ internal static class Tr3
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr3,
             HasStaticOcb = false,
             HasStaticScale = false,

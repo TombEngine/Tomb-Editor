@@ -27,6 +27,7 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.Extensions;
 using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Features.FlybyTimeline.UI;
@@ -195,7 +196,7 @@ internal sealed class DockPanels
     /// <summary>Attaches the tool palette of the 3D view.</summary>
     /// <param name="view">The palette.</param>
     public void Attach(ToolboxView view)
-        => view.Attach(Create<ToolboxViewModel>(), Create<GridPaintWpfContextMenu>());
+        => view.Attach(Create<ToolboxViewModel>(), Create<GridPaintWpfContextMenu>(), _services.GetService<ExtensionToolbarButtons>()?.CreateTools() ?? []);
 
     /// <summary>Attaches the toolbox of the object brush.</summary>
     /// <param name="view">The toolbox.</param>
@@ -224,7 +225,7 @@ internal sealed class DockPanels
     /// <summary>Attaches the toolbar.</summary>
     /// <param name="view">The toolbar.</param>
     public void Attach(EditorToolbarView view)
-        => view.Attach(Get<ISettings>(), Get<ViewMessages>(), Get<ICurrent<LevelWindows>>());
+        => view.Attach(Get<ISettings>(), Get<ViewMessages>(), Get<ICurrent<LevelWindows>>(), Get<ExtensionToolbarButtons>());
 
     /// <summary>Attaches the 2D map.</summary>
     /// <param name="map">The map.</param>

@@ -121,7 +121,7 @@ namespace TombLib.LevelData
 
         public EventSet? EventSet { get; set; }
 
-        public override void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public override void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         {
             base.CopyDependentLevelSettings(args);
 

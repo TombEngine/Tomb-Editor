@@ -88,7 +88,7 @@ public sealed class WholeClicksCheck : ILevelCheck
     {
         var position = new VectorInt2(x, z);
 
-        if (room.Sectors[x, z].IsFullWall || (floor ? room.GetFloorRoomConnectionInfo(position) : room.GetCeilingRoomConnectionInfo(position)).AnyType == Room.RoomConnectionType.FullPortal)
+        if (room.Sectors[x, z].IsFullWall || (floor ? PortalConnections.OfFloor(room, position) : PortalConnections.OfCeiling(room, position)).AnyType == RoomConnectionType.FullPortal)
             return true;
 
         SectorSurface surface = floor ? room.Sectors[x, z].Floor : room.Sectors[x, z].Ceiling;

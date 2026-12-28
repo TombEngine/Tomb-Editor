@@ -107,7 +107,6 @@ public sealed class ObjectServices(LevelSession session, EditorUndoManager histo
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
 
                 room.AddObject(session.Level, ghost);
-                document.AnnounceObjectChange(ghost, ObjectChangeType.Add);
                 added.Add(ghost);
             }
         }
@@ -115,8 +114,12 @@ public sealed class ObjectServices(LevelSession session, EditorUndoManager histo
         if (added.Count == 0)
             throw new CommandRefusedException("No ghost blocks were added. " + WhyNoneFits(hasGhostBlocks, hasFullWalls), PopupType.Warning);
 
-        document.AnnounceRoomSectorPropertiesChange(room);
         history.PushGhostBlockCreated(added);
+
+        foreach (GhostBlockInstance ghost in added)
+            document.AnnounceObjectChange(ghost, ObjectChangeType.Add);
+
+        document.AnnounceRoomSectorPropertiesChange(room);
     }
 
     private static string WhyNoneFits(bool hasGhostBlocks, bool hasFullWalls)

@@ -6,6 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using TombLib.LevelData.Lighting;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -78,6 +80,29 @@ namespace TombLib.LevelData
             result.Tags = new List<string>(Tags);
             return result;
         }
+
+        /// <summary>Takes over all values of other properties. The tags are a list of its own.</summary>
+        /// <param name="source">The properties to copy.</param>
+        public void CopyFrom(RoomProperties source)
+        {
+            AmbientLight = source.AmbientLight;
+            Type = source.Type;
+            TypeStrength = source.TypeStrength;
+            LightEffect = source.LightEffect;
+            LightEffectStrength = source.LightEffectStrength;
+            LightInterpolationMode = source.LightInterpolationMode;
+            FlagDamage = source.FlagDamage;
+            FlagCold = source.FlagCold;
+            FlagHorizon = source.FlagHorizon;
+            FlagOutside = source.FlagOutside;
+            FlagExcludeFromPathFinding = source.FlagExcludeFromPathFinding;
+            FlagNoLensflare = source.FlagNoLensflare;
+            FlagNoCaustics = source.FlagNoCaustics;
+            Reverberation = source.Reverberation;
+            Locked = source.Locked;
+            Hidden = source.Hidden;
+            Tags = new List<string>(source.Tags);
+        }
     }
 
     public enum RoundingMethod
@@ -125,7 +150,7 @@ namespace TombLib.LevelData
         public string Name { get; set; }
         public RoomProperties Properties { get; set; }
         public VectorInt3 Position { get; set; }
-        public Sector[,] Sectors { get; private set; }
+        public Sector[,] Sectors { get; internal set; }
 
         private List<PositionBasedObjectInstance> _objects = new List<PositionBasedObjectInstance>();
 
@@ -134,7 +159,26 @@ namespace TombLib.LevelData
         public short AlternateGroup { get; set; } = -1;
 
         // Internal data structures
-        public RoomGeometry RoomGeometry { get; } = new RoomGeometry();
+        /// <summary>
+        /// Gets the faces that the sectors give. Code about heights, portals, slopes and the 2D map reads them.
+        /// </summary>
+        public RoomFaces Plain { get; } = new();
+
+        /// <summary>
+        /// Gets the faces that are seen. Code that shows, picks, textures, lights, exports, counts or compiles faces reads them. They are those of <see cref="Plain"/>.
+        /// </summary>
+        public RoomFaces Drawn => Plain;
+
+        /// <summary>
+        /// Gets what bakes the lights of the room into the colors of <see cref="Drawn"/>.
+        /// </summary>
+        public RoomLight RoomLight { get; }
+
+        /// <summary>
+        /// Gets what finds the face of <see cref="Drawn"/> that a ray hits.
+        /// </summary>
+        public RoomPicker RoomPicker { get; }
+
         public bool PendingRelight { get; private set; } = true;
 
         private IEnumerable<PortalInstance> _portalsCache;
@@ -143,234 +187,16 @@ namespace TombLib.LevelData
         {
             Name = name;
             Level = level;
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
             Properties = new RoomProperties() { AmbientLight = ambientLight };
-            Resize(null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
+            RoomArea.Resize(this, null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
             Rebuild(relight: true, highQualityLighting: true);
         }
 
         public Room(Level level, VectorInt2 sectorSize, Vector3 ambientLight, string name = "Unnamed", int ceiling = DefaultHeight)
             : this(level, sectorSize.X, sectorSize.Y, ambientLight, name, ceiling)
         { }
-
-        // Usually it's highly recommended to call FixupNeighborPortals afterwards, to fix neighboring portals.
-        public void Resize(Level level, RectangleInt2 area, int floor = 0, int ceiling = DefaultHeight, bool? useFloor = false)
-        {
-            int numXSectors = area.Width + 1;
-            int numZSectors = area.Height + 1;
-            VectorInt2 offset = area.Start;
-
-            if (numXSectors < 3 || numZSectors < 3)
-                throw new ArgumentOutOfRangeException(nameof(area), area, "Provided area for resizing the room is too small. The area must span at least 3 sectors in X and Z dimension.");
-
-            // Remove sector based objects if there are any
-            var sectorObjects = Sectors != null ? SectorObjects.ToList() : new List<SectorBasedObjectInstance>();
-            foreach (var instance in sectorObjects)
-                RemoveObjectAndSingularPortalAndKeepAlive(level, instance);
-
-            // Build new sectors
-            Sector[,] newSectors = new Sector[numXSectors, numZSectors];
-            for (int x = 0; x < numXSectors; x++)
-                for (int z = 0; z < numZSectors; z++)
-                {
-                    VectorInt2 oldSectorVec = new VectorInt2(x, z) + offset;
-                    Sector oldSector = GetSectorTry(oldSectorVec);
-                    newSectors[x, z] = oldSector ?? new Sector(floor, ceiling);
-
-                    if (oldSector == null || (useFloor.HasValue && newSectors[x, z].Type == SectorType.BorderWall))
-                        newSectors[x, z].Type = !useFloor.HasValue || useFloor.Value ? SectorType.Floor : SectorType.Wall;
-
-                    if (!useFloor.HasValue)
-                    {
-                        // The whole floor and the whole ceiling move, with both halves of a diagonal split and every corner of the extra splits.
-                        oldSector.Floor.Offset(floor);
-                        oldSector.Ceiling.Offset(ceiling);
-
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                        {
-                            foreach (SectorSplit split in oldSector.ExtraFloorSplits)
-                                split.SetEdge(edge, split.GetEdge(edge) + floor);
-
-                            foreach (SectorSplit split in oldSector.ExtraCeilingSplits)
-                                split.SetEdge(edge, split.GetEdge(edge) + ceiling);
-                        }
-                    }
-
-                    if (x == 0 || z == 0 || x == numXSectors - 1 || z == numZSectors - 1)
-                    {
-                        newSectors[x, z].Type = SectorType.BorderWall;
-                        newSectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                        newSectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                    }
-                }
-
-            // Update data structures
-            Sectors = newSectors;
-
-            // Move objects
-            SectorPos = SectorPos + offset;
-            foreach (var instance in _objects)
-                instance.Position -= new Vector3(offset.X * Level.SectorSizeUnit, 0, offset.Y * Level.SectorSizeUnit);
-
-            // Add sector based objects again
-            foreach (var instance in sectorObjects)
-                AddObjectAndSingularPortalCutSectors(level, area, instance);
-        }
-
-        // Usually it's highly recommended to call FixupNeighborPortals on both rooms afterwards, to fix neighboring portals.
-        public Room Split(Level level, RectangleInt2 area, Room alternateOppositeSplitRoom = null)
-        {
-            var newRoom = Clone(level, instance => !(instance is PositionBasedObjectInstance) && !(instance is PortalInstance));
-            newRoom.Name = "Room split from " + Name;
-            newRoom.Resize(level, area);
-
-            // Setup alternate rooms
-            newRoom.AlternateGroup = AlternateGroup;
-            if (alternateOppositeSplitRoom != null)
-                if (AlternateRoom != null)
-                {
-                    alternateOppositeSplitRoom.AlternateBaseRoom = newRoom;
-                    newRoom.AlternateRoom = alternateOppositeSplitRoom;
-                }
-                else if (AlternateBaseRoom != null)
-                {
-                    alternateOppositeSplitRoom.AlternateRoom = newRoom;
-                    newRoom.AlternateBaseRoom = alternateOppositeSplitRoom;
-                }
-
-            // Detect if the room was split by a straight line
-            // If this is the case, resize the original room
-            List<PortalInstance> portals = Portals.ToList();
-            if (area.X0 == 0 && area.Y0 == 0 && area.X1 == NumXSectors - 1 && area.Y1 < NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X0, area.Y1 - 1, area.X1, NumZSectors - 1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, 0, area.X1 - 1, 0), PortalDirection.WallNegativeZ, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, newRoom.NumZSectors - 1, area.X1 - 1, newRoom.NumZSectors - 1), PortalDirection.WallPositiveZ, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.Z < Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 == 0 && area.Y0 == 0 && area.X1 < NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X1 - 1, area.Y0, NumXSectors - 1, area.Y1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(0, area.Y0 + 1, 0, area.Y1 - 1), PortalDirection.WallNegativeX, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(newRoom.NumXSectors - 1, area.Y0 + 1, newRoom.NumXSectors - 1, area.Y1 - 1), PortalDirection.WallPositiveX, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X < Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 == 0 && area.Y0 > 0 && area.X1 == NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(area.X0, 0, area.X1, area.Y0 + 1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, NumZSectors - 1, area.X1 - 1, NumZSectors - 1), PortalDirection.WallPositiveZ, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(area.X0 + 1, 0, area.X1 - 1, 0), PortalDirection.WallNegativeZ, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.Z > (NumZSectors - 1) * Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else if (area.X0 > 0 && area.Y0 == 0 && area.X1 == NumXSectors - 1 && area.Y1 == NumZSectors - 1)
-            {
-                Resize(level, new RectangleInt2(0, area.Y0, area.X0 + 1, area.Y1));
-                AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(NumXSectors - 1, area.Y0 + 1, NumXSectors - 1, area.Y1 - 1), PortalDirection.WallPositiveX, newRoom));
-                newRoom.AddObjectAndSingularPortal(level, new PortalInstance(new RectangleInt2(0, area.Y0 + 1, 0, area.Y1 - 1), PortalDirection.WallNegativeX, this));
-
-                // Move objects
-                foreach (PortalInstance portal in portals)
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X > (NumXSectors - 1) * Level.SectorSizeUnit)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-            else
-            {
-                // Resize area
-                for (int z = area.Y0 + 1; z < area.Y1; ++z)
-                    for (int x = area.X0 + 1; x < area.X1; ++x)
-                    {
-                        // A full wall: with the diagonal split of a step or a diagonal wall, half of the sector would stay open.
-                        Sector sector = Sectors[x, z];
-                        sector.Type = SectorType.Wall;
-                        sector.Floor.DiagonalSplit = DiagonalSplit.None;
-                        sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
-                        sector.Floor.JoinStepHalf();
-                        sector.Ceiling.JoinStepHalf();
-                    }
-
-                // Move objects
-                Vector2 start = (area.Start + new Vector2(1, 1)) * Level.SectorSizeUnit;
-                Vector2 end = (area.End - new Vector2(0, 0)) * Level.SectorSizeUnit;
-                foreach (PortalInstance portal in portals)
-                {
-                    RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
-                    RectangleInt2 validPortalArea = portal.GetValidArea(area);
-                    foreach (PortalInstance splitPortal in portal.SplitIntoRectangles(pos => !validPortalArea.Contains(pos), new VectorInt2()))
-                        AddObjectAndSingularPortal(level, splitPortal);
-                    newRoom.AddObjectAndSingularPortalCutSectors(level, area, portal);
-                }
-                foreach (PositionBasedObjectInstance instance in Objects.ToList())
-                    if (instance.Position.X > start.X && instance.Position.Z > start.Y &&
-                        instance.Position.X < end.X && instance.Position.Z < end.Y)
-                        newRoom.MoveObjectFrom(level, this, instance);
-            }
-
-            newRoom.Rebuild(relight: true, highQualityLighting: true);
-            Rebuild(relight: true, highQualityLighting: true);
-            return newRoom;
-        }
-
-        public Room Clone(Level level, Predicate<ObjectInstance> decideToCopy, bool fullCopy = false)
-        {
-            // Copy most variables
-            var result = new Room(level, NumXSectors, NumZSectors, Properties.AmbientLight);
-            result.Position = Position;
-            if (!fullCopy)
-            {
-                result.AlternateBaseRoom = null;
-                result.AlternateRoom = null;
-                result.AlternateGroup = -1;
-            }
-
-            // Copy properties
-            result.Properties = Properties.Clone();
-
-            // Copy sectors
-            result.Sectors = new Sector[NumXSectors, NumZSectors];
-            for (int z = 0; z < NumZSectors; ++z)
-                for (int x = 0; x < NumXSectors; ++x)
-                    result.Sectors[x, z] = Sectors[x, z].Clone();
-
-            if (decideToCopy != null)
-            {
-                // Copy objects
-                result._objects = new List<PositionBasedObjectInstance>();
-                foreach (var instance in AnyObjects)
-                    if (decideToCopy(instance))
-                    {
-                        var copy = instance.Clone();
-                        result.AddObjectAndSingularPortal(level, copy);
-                        if (copy is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
-                            scripted.AllocateNewScriptId();
-                    }
-            }
-
-            return result;
-        }
-
-        public Room Clone(Level level)
-        {
-            return Clone(level, instance => !(instance is PortalInstance));
-        }
 
         /// <summary>
         /// This methode should be invoked after the object was added to a room and the object will go out of scope.
@@ -600,7 +426,7 @@ namespace TombLib.LevelData
             if (result.Sector?.FloorPortal == null)
                 return result;
             // We must also check if floor portal is solid or not
-            if (!result.Sector.FloorPortal.IsTraversable || GetFloorRoomConnectionInfo(pos, true).TraversableType != RoomConnectionType.FullPortal)
+            if (!result.Sector.FloorPortal.IsTraversable || PortalConnections.OfFloor(this, pos, true).TraversableType != RoomConnectionType.FullPortal)
                 return result;
 
             Room adjoiningRoom = result.Sector.FloorPortal.AdjoiningRoom;
@@ -628,285 +454,6 @@ namespace TombLib.LevelData
             return new RoomSectorPair { Room = adjoiningRoom, Sector = sector2, SectorPosition = adjoiningSectorCoordinate };
         }
         public RoomSectorPair GetSectorTryThroughPortal(int x, int z) => GetSectorTryThroughPortal(new VectorInt2(x, z));
-
-        public void ModifyHeightThroughPortal(int x, int z, SectorVerticalPart vertical, int increment, RectangleInt2 area)
-        {
-            if (x <= 0 || z <= 0 || x >= NumXSectors || z >= NumZSectors)
-                return;
-
-            if (area.Contains(new VectorInt2(x, z)))
-            {
-                if (vertical.IsOnFloor() && Sectors[x, z].Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsOnCeiling() && Sectors[x, z].Ceiling.DiagonalSplit == DiagonalSplit.None)
-                {
-                    ChangeSectorHeight(x, z, vertical, SectorEdge.XnZn, increment);
-                    Sectors[x, z].FixHeights(vertical);
-                }
-            }
-            if (area.Contains(new VectorInt2(x - 1, z)))
-            {
-                var adjacentLeftSector = GetSectorTry(x - 1, z);
-                if (adjacentLeftSector != null && (vertical.IsOnFloor() && adjacentLeftSector.Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsOnCeiling() && adjacentLeftSector.Ceiling.DiagonalSplit == DiagonalSplit.None))
-                {
-                    ChangeSectorHeight(x - 1, z, vertical, SectorEdge.XpZn, increment);
-                    adjacentLeftSector.FixHeights(vertical);
-                }
-            }
-            if (area.Contains(new VectorInt2(x, z - 1)))
-            {
-                var adjacentBottomSector = GetSectorTry(x, z - 1);
-                if (adjacentBottomSector != null && (vertical.IsOnFloor() && adjacentBottomSector.Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsOnCeiling() && adjacentBottomSector.Ceiling.DiagonalSplit == DiagonalSplit.None))
-                {
-                    ChangeSectorHeight(x, z - 1, vertical, SectorEdge.XnZp, increment);
-                    adjacentBottomSector.FixHeights(vertical);
-                }
-            }
-            if (area.Contains(new VectorInt2(x - 1, z - 1)))
-            {
-                var adjacentBottomLeftSector = GetSectorTry(x - 1, z - 1);
-                if (adjacentBottomLeftSector != null && (vertical.IsOnFloor() && adjacentBottomLeftSector.Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsOnCeiling() && adjacentBottomLeftSector.Ceiling.DiagonalSplit == DiagonalSplit.None))
-                {
-                    ChangeSectorHeight(x - 1, z - 1, vertical, SectorEdge.XpZp, increment);
-                    adjacentBottomLeftSector.FixHeights(vertical);
-                }
-            }
-        }
-
-        public bool IsIllegalSlope(int x, int z)
-        {
-            Sector sector = GetSectorTry(x, z);
-            Sector.SlopeCalculationMode slideRule = Level.Settings.Engine.Sectors.SlideRule;
-
-            if (Properties.Type == RoomType.Water || sector == null || sector.IsAnyWall || !sector.Floor.HasSlope(slideRule))
-                return false;
-
-            const int lowestPassableHeight = 4 * Level.FullClickHeight;
-            const int lowestPassableStep = 2 * Level.FullClickHeight;  // Lara still can bug out of 2-click step heights
-
-            var normals = sector.GetFloorTriangleNormals();
-            var slopeDirections = sector.GetFloorTriangleSlopeDirections(slideRule);
-
-            if (slopeDirections[0] != Direction.None && slopeDirections[1] != Direction.None &&
-                slopeDirections[0] != slopeDirections[1])
-            {
-                var diff = normals[0] - normals[1];
-                if (Math.Atan2(diff.X, diff.Z) < 0)
-                    return true;
-            }
-
-            // Main illegal slope calculation takes two adjacent corner heights (heightsToCheck[0-1]) from lookup sector
-            // and looks if they are higher than any slope's lower heights (heightsToCompare[0-1]). Also it checks if
-            // lookup sector's adjacent ceiling heights (heightsToCheck[2-3]) is lower than minimum passable height.
-            // If lookup sector contains floor or ceiling diagonal splits, resolve algorithm is diverted (look further).
-
-            bool slopeIsIllegal = false;
-
-            for (int i = 0; i < 2; i++)
-            {
-                if (slopeIsIllegal)
-                    continue;
-
-                RoomSectorPair lookupSector;
-                SectorEdge[] heightsToCompare;
-                SectorEdge[] heightsToCheck;
-
-                switch (slopeDirections[i])
-                {
-                    case Direction.PositiveZ:
-                        lookupSector = GetSectorTryThroughPortal(x, z + 1);
-                        heightsToCompare = new SectorEdge[2] { SectorEdge.XnZp, SectorEdge.XpZp };
-                        heightsToCheck = new SectorEdge[2] { SectorEdge.XnZn, SectorEdge.XpZn };
-                        break;
-
-                    case Direction.NegativeZ:
-                        lookupSector = GetSectorTryThroughPortal(x, z - 1);
-                        heightsToCompare = new SectorEdge[2] { SectorEdge.XpZn, SectorEdge.XnZn };
-                        heightsToCheck = new SectorEdge[2] { SectorEdge.XpZp, SectorEdge.XnZp };
-                        break;
-
-                    // We only need to override east and west diagonal split HeightsToCompare[1] cases, because
-                    // slanted diagonal splits are always 45 degrees, hence these are only two slide directions possible.
-
-                    case Direction.PositiveX:
-                        lookupSector = GetSectorTryThroughPortal(x + 1, z);
-                        heightsToCompare = new SectorEdge[2] { SectorEdge.XpZp, sector.Floor.DiagonalSplit == DiagonalSplit.XnZp ? SectorEdge.XpZp : SectorEdge.XpZn };
-                        heightsToCheck = new SectorEdge[2] { SectorEdge.XnZp, SectorEdge.XnZn };
-                        break;
-
-                    case Direction.NegativeX:
-                        lookupSector = GetSectorTryThroughPortal(x - 1, z);
-                        heightsToCompare = new SectorEdge[2] { SectorEdge.XnZn, sector.Floor.DiagonalSplit == DiagonalSplit.XpZn ? SectorEdge.XnZn : SectorEdge.XnZp };
-                        heightsToCheck = new SectorEdge[2] { SectorEdge.XpZn, SectorEdge.XpZp };
-                        break;
-                    default:
-                        continue;
-                }
-
-                // Diagonal split resolver
-
-                if (lookupSector.Sector.IsAnyWall && lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.None)
-                {
-                    // If lookup sector contains non-diagonal wall, we mark slope as illegal in any case.
-
-                    slopeIsIllegal = true;
-                    continue;
-                }
-                else if (lookupSector.Sector.Floor.DiagonalSplit != DiagonalSplit.None)
-                {
-                    // If lookup sector has diagonal splits...
-                    // For floor diagonal steps and diagonal walls, only steps/walls that are facing away
-                    // from split are always treated as potentially illegal, because steps facing towards
-                    // split are resolved by engine position corrector nicely.
-
-                    // Since in Tomb Editor diagonal steps are made that way so only single corner height
-                    // is used for setting step height, we copy one of lookup sector's heightsToCheck to
-                    // another.
-
-                    switch (slopeDirections[i])
-                    {
-                        case Direction.PositiveZ:
-                            if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZn ||
-                                lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZn)
-                            {
-                                if (lookupSector.Sector.IsAnyWall)
-                                {
-                                    slopeIsIllegal = true;
-                                    continue;
-                                }
-                            }
-                            else if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZp)
-                                heightsToCheck[0] = SectorEdge.XpZn;
-                            else
-                                heightsToCheck[1] = SectorEdge.XnZn;
-                            break;
-                        case Direction.PositiveX:
-                            if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZn ||
-                                lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZp)
-                            {
-                                if (lookupSector.Sector.IsAnyWall)
-                                {
-                                    slopeIsIllegal = true;
-                                    continue;
-                                }
-                            }
-                            else if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZp)
-                                heightsToCheck[0] = SectorEdge.XnZn;
-                            else
-                                heightsToCheck[1] = SectorEdge.XnZp;
-                            break;
-                        case Direction.NegativeZ:
-                            if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZp ||
-                                lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZp)
-                            {
-                                if (lookupSector.Sector.IsAnyWall)
-                                {
-                                    slopeIsIllegal = true;
-                                    continue;
-                                }
-                            }
-                            else if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZn)
-                                heightsToCheck[0] = SectorEdge.XnZp;
-                            else
-                                heightsToCheck[1] = SectorEdge.XpZp;
-                            break;
-                        case Direction.NegativeX:
-                            if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZp ||
-                                lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZn)
-                            {
-                                if (lookupSector.Sector.IsAnyWall)
-                                {
-                                    slopeIsIllegal = true;
-                                    continue;
-                                }
-                            }
-                            else if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZn)
-                                heightsToCheck[0] = SectorEdge.XpZp;
-                            else
-                                heightsToCheck[1] = SectorEdge.XpZn;
-                            break;
-                    }
-                }
-
-                int heightAdjust = Position.Y - lookupSector.Room.Position.Y;
-                int absoluteLowestPassableHeight = lowestPassableHeight + heightAdjust;
-                int absoluteLowestPassableStep = lowestPassableStep + heightAdjust;
-
-                // Main comparer
-
-                if (lookupSector.Sector.FloorPortal == null)
-                {
-                    if (lookupSector.Sector.Floor.GetHeight(heightsToCheck[0]) - sector.Floor.GetHeight(heightsToCompare[0]) > absoluteLowestPassableStep ||
-                        lookupSector.Sector.Floor.GetHeight(heightsToCheck[1]) - sector.Floor.GetHeight(heightsToCompare[1]) > absoluteLowestPassableStep)
-                        slopeIsIllegal = true;
-                    else
-                    {
-                        var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(slideRule);
-
-                        for (int j = 0; j < 2; j++)
-                        {
-                            // If both current and lookup sector triangle split direction is the same, ignore far opposite triangles.
-                            // FIXME: works only for normal sectors. Diagonal steps are broken!
-
-                            if (!sector.Floor.IsQuad && !lookupSector.Sector.Floor.IsQuad)
-                            {
-                                var sectorSplitDirection = sector.Floor.DiagonalSplit == DiagonalSplit.None ? sector.Floor.SplitDirectionIsXEqualsZ : (int)sector.Floor.DiagonalSplit % 2 != 0;
-                                var lookupSplitDirection = lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.None ? lookupSector.Sector.Floor.SplitDirectionIsXEqualsZ : (int)lookupSector.Sector.Floor.DiagonalSplit % 2 != 0;
-
-                                if (sectorSplitDirection == lookupSplitDirection)
-                                {
-                                    if (sector.Floor.DiagonalSplit != DiagonalSplit.None && lookupSector.Sector.Floor.DiagonalSplit != DiagonalSplit.None)
-                                        continue;
-
-                                    if (sectorSplitDirection)
-                                    {
-                                        if ((slopeDirections[i] == Direction.PositiveZ || slopeDirections[i] == Direction.NegativeX) && i == 0 && j == 1 ||
-                                            (slopeDirections[i] == Direction.PositiveX || slopeDirections[i] == Direction.NegativeZ) && i == 1 && j == 0)
-                                            continue;
-                                    }
-                                    else
-                                    {
-                                        if (slopeDirections[i] < Direction.NegativeZ && i == 1 && j == 0 ||
-                                            slopeDirections[i] >= Direction.NegativeZ && i == 0 && j == 1)
-                                            continue;
-                                    }
-                                }
-                            }
-
-                            // This code is needed to get REAL triangle index for diagonal step cases, because for some reason, triangle indices are inverted in this case.
-
-                            var realTriangleIndex = j;
-
-                            if (lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XpZn || lookupSector.Sector.Floor.DiagonalSplit == DiagonalSplit.XnZp)
-                                realTriangleIndex = realTriangleIndex == 0 ? 1 : 0;
-
-                            // Triangle is considered illegal only if its lowest point lies lower than lowest passable step height compared to opposite triangle minimum point.
-                            // Triangle is NOT considered illegal, if its slide direction is perpendicular to opposite triangle slide direction.
-
-                            var heightDifference = sector.GetTriangleMinimumFloorPoint(i) - (lookupSector.Sector.GetTriangleMinimumFloorPoint(realTriangleIndex) - heightAdjust);
-
-                            if (heightsToCheck[0] != heightsToCheck[1] && heightDifference <= lowestPassableStep || // Ordinary cases
-                                heightsToCheck[0] == heightsToCheck[1] && heightDifference <= 0 && heightDifference > -lowestPassableStep)  // Diagonal step cases
-                            {
-
-                                if (lookupSectorSlopeDirections[j] != Direction.None && lookupSectorSlopeDirections[j] != slopeDirections[i])
-                                    if ((int)lookupSectorSlopeDirections[j] % 2 == (int)slopeDirections[i] % 2)
-                                        slopeIsIllegal = true;
-                            }
-                        }
-                    }
-                }
-
-                if (lookupSector.Sector.CeilingPortal == null)
-                {
-                    if (lookupSector.Sector.Ceiling.GetHeight(heightsToCheck[0]) - sector.Floor.GetHeight(heightsToCompare[0]) < absoluteLowestPassableHeight ||
-                        lookupSector.Sector.Ceiling.GetHeight(heightsToCheck[1]) - sector.Floor.GetHeight(heightsToCompare[1]) < absoluteLowestPassableHeight ||
-                        lookupSector.Sector.Ceiling.GetHeight(heightsToCheck[0]) - lookupSector.Sector.Floor.GetHeight(heightsToCheck[0]) < lowestPassableHeight ||
-                        lookupSector.Sector.Ceiling.GetHeight(heightsToCheck[1]) - lookupSector.Sector.Floor.GetHeight(heightsToCheck[1]) < lowestPassableHeight)
-                        slopeIsIllegal = true;
-                }
-            }
-
-            return slopeIsIllegal;
-        }
 
         public bool IsAnyPortal(PortalDirection direction, RectangleInt2 area)
         {
@@ -949,58 +496,58 @@ namespace TombLib.LevelData
 
         public bool IsFaceDefined(int x, int z, SectorFace face)
         {
-            return RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face)).Count != 0;
+            return Plain.Contains(new FaceId(x, z, face));
         }
 
         public float GetFaceHighestPoint(int x, int z, SectorFace face)
         {
-            var range = RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
             float max = float.NegativeInfinity;
-            for (int i = 0; i < range.Count; ++i)
-                max = Math.Max(RoomGeometry.VertexPositions[i + range.Start].Y, max);
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Max(Plain.Positions[i + found.FirstVertex].Y, max);
             return max;
         }
 
         public float GetFaceLowestPoint(int x, int z, SectorFace face)
         {
-            var range = RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
             float max = float.PositiveInfinity;
-            for (int i = 0; i < range.Count; ++i)
-                max = Math.Min(RoomGeometry.VertexPositions[i + range.Start].Y, max);
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Min(Plain.Positions[i + found.FirstVertex].Y, max);
             return max;
         }
 
         public FaceShape GetFaceShape(int x, int z, SectorFace face)
         {
-            switch (RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face)).Count)
-            {
-                case 3:
-                    return FaceShape.Triangle;
-                case 6:
-                    return FaceShape.Quad;
-                default:
-                    return FaceShape.Unknown;
-            }
+            return Plain.TryGet(new FaceId(x, z, face), out RoomFace found) ? found.Shape : FaceShape.Unknown;
         }
 
+        /// <summary>
+        /// Builds the faces after a change of the sectors or the portals. Faces without a texture get the default texture of the level (<see cref="DefaultTextures"/>), which changes the sectors.
+        /// </summary>
+        /// <param name="relight">Whether to light the faces now. Otherwise the light waits (<see cref="PendingRelight"/>).</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
         public void Rebuild(bool relight, bool highQualityLighting = false)
         {
-            RoomGeometry.Build(this);
+            new RoomFaceBuilder(Plain).Build(this);
+            DefaultTextures.Fill(this);
             InvalidateLighting();
 
             if (relight)
                 RebuildLighting(highQualityLighting);
         }
 
+        /// <summary>Builds the faces and leaves the level as it is, so that faces without a texture stay so. <see cref="Rebuild"/> is the way after an edit.</summary>
+        /// <param name="useLegacyCode">Whether the walls get the faces that the first editors gave them, for the import of their projects.</param>
         public void BuildGeometry(bool useLegacyCode = false)
         {
-            RoomGeometry.Build(this, useLegacyCode);
+            new RoomFaceBuilder(Plain).Build(this, useLegacyCode);
             InvalidateLighting();
         }
 
         public void RebuildLighting(bool highQualityLighting)
         {
-            RoomGeometry.Relight(this, highQualityLighting);
+            RoomLight.Relight(this, highQualityLighting);
             PendingRelight = false;
         }
 
@@ -1026,31 +573,6 @@ namespace TombLib.LevelData
         }
 
 		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
-		public int GetHighestNeighborCeiling(int x, int z)
-        {
-            RoomSectorPair p1 = GetSectorTryThroughPortal(x - 1, z),
-                p2 = GetSectorTryThroughPortal(x + 1, z),
-                p3 = GetSectorTryThroughPortal(x, z - 1),
-                p4 = GetSectorTryThroughPortal(x, z + 1);
-
-            int max = int.MinValue;
-
-            if (p1.Sector is not null && (p1.Sector.Type == SectorType.Floor || (p1.Sector.Type == SectorType.Wall && p1.Sector.Ceiling.DiagonalSplit != DiagonalSplit.None)))
-                max = Math.Max(max, p1.Sector.Ceiling.Max + p1.Room.Position.Y);
-
-            if (p2.Sector is not null && (p2.Sector.Type == SectorType.Floor || (p2.Sector.Type == SectorType.Wall && p2.Sector.Ceiling.DiagonalSplit != DiagonalSplit.None)))
-                max = Math.Max(max, p2.Sector.Ceiling.Max + p2.Room.Position.Y);
-
-            if (p3.Sector is not null && (p3.Sector.Type == SectorType.Floor || (p3.Sector.Type == SectorType.Wall && p3.Sector.Ceiling.DiagonalSplit != DiagonalSplit.None)))
-                max = Math.Max(max, p3.Sector.Ceiling.Max + p3.Room.Position.Y);
-
-            if (p4.Sector is not null && (p4.Sector.Type == SectorType.Floor || (p4.Sector.Type == SectorType.Wall && p4.Sector.Ceiling.DiagonalSplit != DiagonalSplit.None)))
-                max = Math.Max(max, p4.Sector.Ceiling.Max + p4.Room.Position.Y);
-
-            return max;
-        }
-
-		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
 		public int GetHighestCorner()
         {
             return GetHighestCorner(new RectangleInt2(1, 1, NumXSectors - 2, NumZSectors - 2));
@@ -1068,31 +590,6 @@ namespace TombLib.LevelData
                         min = Math.Min(min, Sectors[x, z].Floor.Min);
 
             return min == int.MaxValue ? 0 : min;
-        }
-
-		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
-		public int GetLowestNeighborFloor(int x, int z)
-        {
-            RoomSectorPair p1 = GetSectorTryThroughPortal(x - 1, z),
-                p2 = GetSectorTryThroughPortal(x + 1, z),
-                p3 = GetSectorTryThroughPortal(x, z - 1),
-                p4 = GetSectorTryThroughPortal(x, z + 1);
-
-            int min = int.MaxValue;
-
-            if (p1.Sector is not null && (p1.Sector.Type == SectorType.Floor || (p1.Sector.Type == SectorType.Wall && p1.Sector.Floor.DiagonalSplit != DiagonalSplit.None)))
-                min = Math.Min(min, p1.Sector.Floor.Min + p1.Room.Position.Y);
-
-            if (p2.Sector is not null && (p2.Sector.Type == SectorType.Floor || (p2.Sector.Type == SectorType.Wall && p2.Sector.Floor.DiagonalSplit != DiagonalSplit.None)))
-                min = Math.Min(min, p2.Sector.Floor.Min + p2.Room.Position.Y);
-
-            if (p3.Sector is not null && (p3.Sector.Type == SectorType.Floor || (p3.Sector.Type == SectorType.Wall && p3.Sector.Floor.DiagonalSplit != DiagonalSplit.None)))
-                min = Math.Min(min, p3.Sector.Floor.Min + p3.Room.Position.Y);
-
-            if (p4.Sector is not null && (p4.Sector.Type == SectorType.Floor || (p4.Sector.Type == SectorType.Wall && p4.Sector.Floor.DiagonalSplit != DiagonalSplit.None)))
-                min = Math.Min(min, p4.Sector.Floor.Min + p4.Room.Position.Y);
-
-            return min;
         }
 
 		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
@@ -1179,40 +676,6 @@ namespace TombLib.LevelData
                 instance.Position -= new Vector3(0, lowest, 0);
         }
 
-        public static bool RemoveOutsidePortals(Level level, IEnumerable<Room> rooms, Func<IReadOnlyList<PortalInstance>, bool> beforeRemovePortals)
-        {
-            HashSet<Room> roomLookup = new HashSet<Room>(rooms);
-
-            List<PortalInstance> portalsToRemove = new List<PortalInstance>();
-            foreach (Room room in roomLookup)
-                foreach (PortalInstance portal in room.Portals)
-                    if (!roomLookup.Contains(portal.AdjoiningRoom))
-                        portalsToRemove.Add(portal);
-
-            if (portalsToRemove.Count == 0)
-                return true;
-            if (!beforeRemovePortals(portalsToRemove))
-                return false;
-
-            foreach (PortalInstance instance in portalsToRemove)
-                if (instance.Room != null)
-                    instance.Room.RemoveObject(level, instance);
-            return true;
-        }
-
-        private bool AddObjectAndSingularPortalCutSectors(Level level, RectangleInt2 newArea, SectorBasedObjectInstance instance)
-        {
-            // Determine area
-            RectangleInt2 instanceNewAreaConstraint = instance.GetValidArea(newArea);
-            if (!instance.Area.Intersects(instanceNewAreaConstraint))
-                return false;
-            RectangleInt2 instanceNewArea = instance.Area.Intersect(instanceNewAreaConstraint) - newArea.Start;
-
-            // Add object
-            AddObjectAndSingularPortal(level, instance.Clone(instanceNewArea));
-            return true;
-        }
-
         public ObjectInstance AddObjectAndSingularPortal(Level level, ObjectInstance instance)
         {
             if (instance is PositionBasedObjectInstance)
@@ -1279,36 +742,46 @@ namespace TombLib.LevelData
         public IEnumerable<ObjectInstance> AddObject(Level level, ObjectInstance instance)
         {
             // Add portals and opposite portals
-            var portal = instance as PortalInstance;
-            if (portal != null)
-            {
-                RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-                var oppositePortal = new PortalInstance(oppositeArea, PortalInstance.GetOppositeDirection(portal.Direction), this);
-
-                // Add portals
-                var addedObjects = new List<ObjectInstance>();
-                try
-                {
-                    addedObjects.Add(AddObjectAndSingularPortal(level, portal));
-                    if (AlternateOpposite != null)
-                        addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
-
-                    addedObjects.Add(portal.AdjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
-                    if (portal.AdjoiningRoom.AlternateOpposite != null)
-                        addedObjects.Add(portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
-                }
-                catch
-                {
-                    foreach (ObjectInstance instanceToRemove in addedObjects)
-                        instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
-                    throw;
-                }
-                return addedObjects;
-            }
+            if (instance is PortalInstance portal)
+                return AddPortals(level, portal, new PortalInstance(portal.Area, PortalInstance.GetOppositeDirection(portal.Direction), this));
 
             // Add normal object
             AddObjectAndSingularPortal(level, instance);
             return new[] { instance };
+        }
+
+        /// <summary>
+        /// Adds a portal with the one on its other side, and copies of both to the flip rooms of the two rooms. When one of them has no place, none is added.
+        /// </summary>
+        /// <param name="level">The level of the room.</param>
+        /// <param name="portal">The portal of this room, with its sectors.</param>
+        /// <param name="oppositePortal">The portal of the room behind it, which gets its sectors here.</param>
+        /// <returns>The portals that were added.</returns>
+        public IReadOnlyList<ObjectInstance> AddPortals(Level level, PortalInstance portal, PortalInstance oppositePortal)
+        {
+            Room adjoiningRoom = portal.AdjoiningRoom;
+
+            oppositePortal.Area = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - adjoiningRoom.SectorPos);
+
+            var addedObjects = new List<ObjectInstance>();
+            try
+            {
+                addedObjects.Add(AddObjectAndSingularPortal(level, portal));
+                if (AlternateOpposite != null)
+                    addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
+
+                addedObjects.Add(adjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
+                if (adjoiningRoom.AlternateOpposite != null)
+                    addedObjects.Add(adjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
+            }
+            catch
+            {
+                foreach (ObjectInstance instanceToRemove in addedObjects)
+                    instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
+                throw;
+            }
+
+            return addedObjects;
         }
 
         public IEnumerable<ObjectInstance> RemoveObjectAndKeepAlive(Level level, ObjectInstance instance)
@@ -1351,514 +824,42 @@ namespace TombLib.LevelData
             AddObject(level, instance);
         }
 
-        // Fixes portals in neighboring rooms to match those in the current room.
-        // This will preserve properties of the portals, i.e. the opacity.
-        public static void FixupNeighborPortals(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms)
-        {
-            // Required base room
-            List<Room> newRooms = newRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
-            List<Room> oldRooms = oldRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
-
-            // Add other certainly relevant rooms
-            foreach (Room room in newRooms)
-                relevantRooms.Add(room);
-            foreach (var relevantRoom in relevantRooms.ToArray())
-                if (relevantRoom.AlternateOpposite != null)
-                    relevantRooms.Add(relevantRoom.AlternateOpposite);
-
-            // Remove old portals from those rooms
-            var oldPortals = new List<KeyValuePair<Room, PortalInstance>>();
-            foreach (Room relevantRoom in relevantRooms)
-                if (!newRooms.Contains(relevantRoom) && !newRooms.Contains(relevantRoom.AlternateOpposite))
-                    foreach (PortalInstance portal in relevantRoom.Portals.ToList())
-                        if (oldRooms.Contains(portal.AdjoiningRoom))
-                        {
-                            relevantRoom.RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
-                            oldPortals.Add(new KeyValuePair<Room, PortalInstance>(relevantRoom, portal));
-                        }
-
-            // A helper function
-            Func<Room, Room, PortalInstance, PortalInstance> findBestMatch = (room, roomForWhichToFindMatch, portal) =>
-            {
-                RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + room.SectorPos;
-                PortalDirection oppositeDirection = PortalInstance.GetOppositeDirection(portal.Direction);
-
-                // Find portal that is closest to the needed spot
-                int bestMatchArea = 0;
-                PortalInstance bestMatch = null;
-                foreach (var oldPortal in oldPortals)
-                    if (oldPortal.Key == roomForWhichToFindMatch &&
-                        oldPortal.Value.Direction == oppositeDirection &&
-                        oldPortal.Value.Area.Intersects(oppositeArea - oldPortal.Key.SectorPos))
-                    {
-                        RectangleInt2 area = oldPortal.Value.Area.Intersect(oppositeArea - oldPortal.Key.SectorPos);
-                        int newMatchArea = (area.Width + 1) * (area.Height + 1);
-                        if (newMatchArea > bestMatchArea)
-                        {
-                            bestMatchArea = newMatchArea;
-                            bestMatch = oldPortal.Value;
-                        }
-                    }
-                if (bestMatch != null)
-                {
-                    bestMatch.AdjoiningRoom = room;
-                    return (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
-                }
-                return new PortalInstance(oppositeArea - portal.AdjoiningRoom.SectorPos, PortalInstance.GetOppositeDirection(portal.Direction), room);
-            };
-
-            // Add new portals where necessary
-            foreach (Room room in newRooms)
-                foreach (PortalInstance portal in room.Portals)
-                    if (!newRooms.Contains(portal.AdjoiningRoom))
-                    {
-                        var newPortal = findBestMatch(room, portal.AdjoiningRoom, portal);
-                        if (newPortal.IsValid(portal.AdjoiningRoom))
-                        {
-                            portal.AdjoiningRoom.AddObjectAndSingularPortal(level, newPortal);
-                            relevantRooms.Add(portal.AdjoiningRoom);
-                        }
-                        if (portal.AdjoiningRoom.AlternateOpposite != null)
-                        {
-                            newPortal = findBestMatch(room, portal.AdjoiningRoom.AlternateOpposite, portal);
-                            if (newPortal.IsValid(portal.AdjoiningRoom.AlternateOpposite))
-                            {
-                                portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, newPortal);
-                                relevantRooms.Add(portal.AdjoiningRoom.AlternateOpposite);
-                            }
-                        }
-                    }
-
-            // Cleanup
-            foreach (var oldPortal in oldPortals)
-                oldPortal.Value.Delete();
-        }
-
-        public enum RoomConnectionType
-        {
-            NoPortal,
-            TriangularPortalXnZn,
-            TriangularPortalXpZn,
-            TriangularPortalXnZp,
-            TriangularPortalXpZp,
-            FullPortal
-        }
-
-        public static RoomConnectionType Combine(RoomConnectionType first, RoomConnectionType second)
-        {
-            if (first == second || first == RoomConnectionType.FullPortal)
-                return second;
-            else
-                return RoomConnectionType.NoPortal;
-        }
-
-        public struct RoomConnectionInfo
-        {
-            public PortalInstance Portal { get; }
-            public RoomConnectionType AnyType { get; }
-
-            public RoomConnectionInfo(PortalInstance portal, RoomConnectionType anyType)
-            {
-                Portal = portal;
-                AnyType = anyType;
-            }
-
-            ///<summary>Gives how the sector visually appears regarding portals</summary>
-            public RoomConnectionType VisualType => (Portal?.HasTexturedFaces ?? true) ? RoomConnectionType.NoPortal : AnyType;
-            ///<summary>Gives how the sector geometrically behaves regarding portals</summary>
-            public RoomConnectionType TraversableType => (Portal?.IsTraversable ?? false) ? AnyType : RoomConnectionType.NoPortal;
-
-            public bool IsTriangularPortal => !(TraversableType == RoomConnectionType.FullPortal || TraversableType == RoomConnectionType.NoPortal);
-        }
-
-        public static IEnumerable<KeyValuePair<Room, Room>> GetPossibleAlternateRoomPairs(Room firstRoom, Room secondRoom, bool lookingFromSecond = false)
-        {
-            if (firstRoom.AlternateOpposite == null)
-            {
-                if (secondRoom.AlternateOpposite == null)
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                else
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom.AlternateOpposite);
-                }
-            }
-            else
-            {
-                if (secondRoom.AlternateOpposite == null)
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom);
-                }
-                else if (firstRoom.AlternateGroup == secondRoom.AlternateGroup)
-                {
-                    bool isAlternateCurrently = lookingFromSecond ? secondRoom.AlternateBaseRoom != null : firstRoom.AlternateBaseRoom != null;
-                    if (isAlternateCurrently)
-                        yield return new KeyValuePair<Room, Room>(firstRoom.AlternateRoom ?? firstRoom, secondRoom.AlternateRoom ?? secondRoom);
-                    else
-                        yield return new KeyValuePair<Room, Room>(firstRoom.AlternateBaseRoom ?? firstRoom, secondRoom.AlternateBaseRoom ?? secondRoom);
-                }
-                else
-                {
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom);
-                    yield return new KeyValuePair<Room, Room>(firstRoom, secondRoom.AlternateOpposite);
-                    yield return new KeyValuePair<Room, Room>(firstRoom.AlternateOpposite, secondRoom.AlternateOpposite);
-                }
-            }
-        }
-
-        public static RoomConnectionType CalculateRoomConnectionTypeWithoutAlternates(Room roomBelow, Room roomAbove, Sector sectorBelow, Sector sectorAbove, bool includeGhostBlock = false)
-        {
-            // Evaluate force floor solid
-            if (sectorAbove.ForceFloorSolid)
-                return RoomConnectionType.NoPortal;
-
-            PortalSide above = PortalSide.Of(sectorAbove, floor: true, includeGhostBlock);
-            PortalSide below = PortalSide.Of(sectorBelow, floor: false, includeGhostBlock);
-
-            // Check walls
-            if (above.IsWall && above.DiagonalSplit == DiagonalSplit.None)
-                return RoomConnectionType.NoPortal;
-            if (below.IsWall && below.DiagonalSplit == DiagonalSplit.None)
-                return RoomConnectionType.NoPortal;
-            if (below.IsWall && above.IsWall && above.DiagonalSplit != below.DiagonalSplit)
-                return RoomConnectionType.NoPortal;
-
-            bool isMoved = includeGhostBlock && (sectorBelow.GhostBlock?.ValidCeiling == true || sectorAbove.GhostBlock?.ValidFloor == true);
-
-            bool isCrossing = HasCrossingStep(sectorBelow, floor: false) || HasCrossingStep(sectorAbove, floor: true);
-
-            if (!isMoved && !isCrossing)
-                return MatchPortalSurfaces(roomBelow, roomAbove, below, above, sectorBelow.Ceiling, sectorAbove.Floor);
-
-            var result = RoomConnectionType.NoPortal;
-
-            foreach (SectorSurface ceilingBelow in GetPortalSurfaces(sectorBelow, floor: false, includeGhostBlock, isCrossing))
-            {
-                foreach (SectorSurface floorAbove in GetPortalSurfaces(sectorAbove, floor: true, includeGhostBlock, isCrossing))
-                {
-                    RoomConnectionType connection = MatchPortalSurfaces(roomBelow, roomAbove, below, above, ceilingBelow, floorAbove);
-
-                    // Two different triangles are the whole portal: opposite steps that meet with both of their halves.
-                    if (result == RoomConnectionType.NoPortal)
-                        result = connection;
-                    else if (connection != RoomConnectionType.NoPortal && connection != result)
-                        return RoomConnectionType.FullPortal;
-                }
-            }
-
-            return result;
-        }
-
-        // How the floor or the ceiling at a portal is cut, and whether the sector is a wall there: as it is drawn, or as a ghost block with a diagonal of its own cuts it in the collision.
-        private readonly record struct PortalSide(DiagonalSplit DiagonalSplit, bool SplitXEqualsZ, bool IsWall)
-        {
-            public static PortalSide Of(Sector sector, bool floor, bool includeGhostBlock)
-            {
-                bool isCutByGhostBlock = includeGhostBlock && sector.GhostBlock?.HasActingDiagonal(floor) == true;
-                SectorSurface surface = isCutByGhostBlock ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
-
-                return new(surface.DiagonalSplit, surface.SplitDirectionIsXEqualsZWithDiagonalSplit, isCutByGhostBlock ? sector.HasCollisionWall : sector.IsAnyWall);
-            }
-        }
-
-        // Gets whether the halves of a drawn diagonal step cross or meet at one end, so that neither of them is the nearest to the other side of a portal along the whole diagonal.
-        private static bool HasCrossingStep(Sector sector, bool floor)
-            => !sector.IsAnyWall && (floor ? sector.Floor : sector.Ceiling).HasReverseWall(floor);
-
-        // Gets the surfaces of a sector that can meet the sector on the other side of a portal when the halves of a step cross there or a ghost block moves the collision. The halves of a
-        // diagonal split come one by one, because heights of both together can meet the other side while neither half does.
-        private static IEnumerable<SectorSurface> GetPortalSurfaces(Sector sector, bool floor, bool includeGhostBlock, bool isCrossing)
-        {
-            GhostBlockInstance ghostBlock = includeGhostBlock ? sector.GhostBlock : null;
-            SectorSurface collision = ghostBlock is not null ? sector.GetCollisionSurface(floor) : floor ? sector.Floor : sector.Ceiling;
-
-            if (collision.DiagonalSplit == DiagonalSplit.None)
-            {
-                yield return collision;
-                yield break;
-            }
-
-            // Neither of two halves that cross is the nearer one, and the halves that a ghost block cuts have no corners in common, so each of them meets the other side for itself.
-            if (isCrossing || ghostBlock?.HasActingDiagonal(floor) == true)
-            {
-                if (!sector.IsAnyWall && ghostBlock?.ActsAsWallHalf != true)
-                    yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
-
-                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
-                yield break;
-            }
-
-            bool isMoved = floor ? ghostBlock?.ValidFloor == true : ghostBlock?.ValidCeiling == true;
-
-            // The handles of a ghost block on a diagonal step sit on the four stored corners, so a ghost block that brings all of them to the plane of a portal opens
-            // the whole portal, whatever that makes of the step half.
-            if (isMoved && !sector.IsAnyWall)
-                yield return new SectorSurface { XnZp = collision.XnZp, XpZp = collision.XpZp, XpZn = collision.XpZn, XnZn = collision.XnZn };
-
-            // Without a ghost block of its own, a sector meets the other side only with the half that comes nearest to it, as in a drawn portal: a ghost block that
-            // brings the other side to the raised half of a step leaves the floor there closed.
-            if (!isMoved && !sector.IsAnyWall && IsNearestHalf(SurfaceHalf.Main))
-                yield return GetHalf(SurfaceHalf.Main, collision.DiagonalSplit.GetApex());
-
-            if (isMoved || IsNearestHalf(SurfaceHalf.Step))
-                yield return GetHalf(SurfaceHalf.Step, collision.DiagonalSplit.GetMainCorner());
-
-            bool IsNearestHalf(SurfaceHalf half)
-            {
-                (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = collision.DiagonalSplit.GetDiagonalCorners();
-                return IsNearest(atLowXEnd) && IsNearest(atHighXEnd);
-
-                bool IsNearest(SectorEdge corner)
-                    => collision.GetHeight(corner, half) == (floor ? collision.GetActualMin(corner) : collision.GetActualMax(corner));
-            }
-
-            // A half does not have the corner of the other half, so nothing may match there, not even a half on the other side.
-            SectorSurface GetHalf(SurfaceHalf half, SectorEdge missingCorner)
-            {
-                var surface = new SectorSurface();
-
-                for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
-                    surface.SetHeight(corner, corner == missingCorner ? (floor ? int.MaxValue / 2 : int.MinValue / 2) : collision.GetHeight(corner, half));
-
-                return surface;
-            }
-        }
-
-        // Gets where the ceiling of the room below and the floor of the room above meet, as they are drawn or with their ghost blocks.
-        private static RoomConnectionType MatchPortalSurfaces(Room roomBelow, Room roomAbove, PortalSide below, PortalSide above, SectorSurface ceilingBelow, SectorSurface floorAbove)
-        {
-            // Gather split data
-            bool belowSplitXEqualsZ = below.SplitXEqualsZ;
-            bool aboveSplitXEqualsZ = above.SplitXEqualsZ;
-            bool isAnyWall = above.IsWall || below.IsWall;
-
-            bool belowIsQuad = ceilingBelow.IsQuad;
-            bool aboveIsQuad = floorAbove.IsQuad;
-
-            // Check where the geometry matches to create a portal
-            if (belowIsQuad || aboveIsQuad || belowSplitXEqualsZ == aboveSplitXEqualsZ)
-            {
-                DiagonalSplit diagonalSplit = above.DiagonalSplit != DiagonalSplit.None ? above.DiagonalSplit : below.DiagonalSplit;
-                bool splitXEqualsZ = belowIsQuad ? aboveSplitXEqualsZ : belowSplitXEqualsZ;
-
-                bool matchesAtXnYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZn);
-                bool matchesAtXpYn = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZn) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZn);
-                bool matchesAtXnYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XnZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XnZp);
-                bool matchesAtXpYp = roomBelow.Position.Y + ceilingBelow.GetActualMax(SectorEdge.XpZp) == roomAbove.Position.Y + floorAbove.GetActualMin(SectorEdge.XpZp);
-
-                if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && !isAnyWall)
-                    return RoomConnectionType.FullPortal;
-                if ((belowIsQuad || belowSplitXEqualsZ) && (aboveIsQuad || splitXEqualsZ))
-                { // Try to make a triangular portal split which is parallel to X=Z
-                    if (matchesAtXnYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XpZn || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXnZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZp || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXpZn;
-                }
-                if ((belowIsQuad || !belowSplitXEqualsZ) && (aboveIsQuad || !splitXEqualsZ))
-                { // Try to make a triangular portal split which is perpendicular to X=Z
-                    if (matchesAtXpYn && matchesAtXnYp && matchesAtXpYp && (diagonalSplit == DiagonalSplit.XnZn || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXpZp;
-                    if (matchesAtXnYn && matchesAtXpYn && matchesAtXnYp && (diagonalSplit == DiagonalSplit.XpZp || !isAnyWall))
-                        return RoomConnectionType.TriangularPortalXnZn;
-                }
-            }
-            return RoomConnectionType.NoPortal;
-        }
-
-        public static RoomConnectionType CalculateRoomConnectionType(Room roomBelow, Room roomAbove, VectorInt2 posBelow, VectorInt2 posAbove, bool lookingFromAbove, bool includeGhostBlock = false)
-        {
-            // Checkout all possible alternate room combinations and combine the results
-            RoomConnectionType result = RoomConnectionType.FullPortal;
-            foreach (var roomPair in GetPossibleAlternateRoomPairs(roomBelow, roomAbove, lookingFromAbove))
-                result = Combine(result,
-                    CalculateRoomConnectionTypeWithoutAlternates(roomPair.Key, roomPair.Value,
-                        roomPair.Key.GetSector(posBelow), roomPair.Value.GetSector(posAbove), includeGhostBlock));
-            return result;
-        }
-
-        public RoomConnectionInfo GetFloorRoomConnectionInfo(VectorInt2 pos, bool includeGhostBlock = false)
-        {
-            Sector sector = GetSector(pos);
-            if (sector.FloorPortal != null)
-            {
-                Room adjoiningRoom = sector.FloorPortal.AdjoiningRoom;
-                VectorInt2 adjoiningPos = pos + (SectorPos - adjoiningRoom.SectorPos);
-                Sector adjoiningSector = adjoiningRoom.GetSectorTry(adjoiningPos);
-                if (adjoiningSector?.CeilingPortal != null)
-                    return new RoomConnectionInfo(sector.FloorPortal, CalculateRoomConnectionType(adjoiningRoom, this, adjoiningPos, pos, true, includeGhostBlock));
-            }
-            return new RoomConnectionInfo();
-        }
-
-        public RoomConnectionInfo GetCeilingRoomConnectionInfo(VectorInt2 pos, bool includeGhostBlock = false)
-        {
-            Sector sector = GetSector(pos);
-            if (sector.CeilingPortal != null)
-            {
-                Room adjoiningRoom = sector.CeilingPortal.AdjoiningRoom;
-                VectorInt2 adjoiningPos = pos + (SectorPos - adjoiningRoom.SectorPos);
-                Sector adjoiningSector = adjoiningRoom.GetSectorTry(adjoiningPos);
-                if (adjoiningSector?.FloorPortal != null)
-                    return new RoomConnectionInfo(sector.CeilingPortal, CalculateRoomConnectionType(this, adjoiningRoom, pos, adjoiningPos, false, includeGhostBlock));
-            }
-            return new RoomConnectionInfo();
-        }
-
+        /// <summary>
+        /// Builds the geometry of this room and of the rooms that a change of its sectors reaches (<see cref="GetRoomsReachedFrom"/>).
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <param name="relight">Whether to light the rooms now.</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
         public void SmartBuildGeometry(RectangleInt2 area, bool relight, bool highQualityLighting = false)
-        {
-            area = area.Inflate(1); // Add margin
+            => Parallel.ForEach(GetRoomsReachedFrom(area), room => room.Rebuild(relight, highQualityLighting));
 
-            // Update adjoining rooms
-            var roomsToProcess = new List<Room> { this };
-            var areaToProcess = new List<RectangleInt2> { area };
-            foreach (var portal in Portals)
+        /// <summary>
+        /// Gets the rooms whose geometry a change of sectors reaches: this one, those behind the portals in and beside the sectors, and the flip rooms of both.
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <returns>The rooms, each once and this one first.</returns>
+        public IReadOnlyList<Room> GetRoomsReachedFrom(RectangleInt2 area)
+        {
+            area = area.Inflate(1); // The walls of the sectors beside them change too.
+
+            List<Room> rooms = [this];
+
+            foreach (PortalInstance portal in Portals)
             {
                 if (!portal.Area.Intersects(area))
-                    continue; // This portal is irrelavant since no changes happend in its area
+                    continue;
 
-                RectangleInt2 portalArea = portal.Area.Intersect(area);
-                RectangleInt2 otherRoomPortalArea = PortalInstance.GetOppositePortalArea(portal.Direction, portalArea) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-
-                // Find all related rooms or alternate rooms around the portals
-                foreach (var roomPairs in GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
+                foreach (KeyValuePair<Room, Room> pair in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
                 {
-                    // Add itself if necessary
-                    int thisRoomIndex = roomsToProcess.IndexOf(roomPairs.Key);
-                    if (thisRoomIndex == -1)
+                    foreach (Room room in (ReadOnlySpan<Room>)[pair.Key, pair.Value])
                     {
-                        roomsToProcess.Add(roomPairs.Key);
-                        areaToProcess.Add(area);
+                        if (!rooms.Contains(room))
+                            rooms.Add(room);
                     }
-                    else
-                        areaToProcess[thisRoomIndex] = areaToProcess[thisRoomIndex].Union(area);
-
-                    // Add other if necessary
-                    int adjoiningRoomIndex = roomsToProcess.IndexOf(roomPairs.Value);
-                    if (adjoiningRoomIndex == -1)
-                    {
-                        roomsToProcess.Add(roomPairs.Value);
-                        areaToProcess.Add(otherRoomPortalArea);
-                    }
-                    else
-                        areaToProcess[adjoiningRoomIndex] = areaToProcess[adjoiningRoomIndex].Union(otherRoomPortalArea);
                 }
             }
-            System.Diagnostics.Debug.Assert(roomsToProcess.Count == areaToProcess.Count);
 
-            // Update the collected stuff now
-            Parallel.For(0, roomsToProcess.Count, index =>
-            {
-                roomsToProcess[index].Rebuild(relight, highQualityLighting);
-            });
-        }
-
-        public class CopyDependentLevelSettingsArgs
-        {
-            public LevelSettings DestinationLevelSettings { get; }
-            public LevelSettings SourceLevelSettings { get; }
-            public bool UnifyData { get; }
-            private Dictionary<ushort, ushort> FlyBySequenceReassociation { get; } = new Dictionary<ushort, ushort>();
-            private readonly HashSet<ushort> UsedFlyBySequences = new HashSet<ushort>();
-            public CopyDependentLevelSettingsArgs(IEnumerable<ObjectInstance> oldInstances, LevelSettings destinationLevelSettings, LevelSettings sourceLevelSettings, bool unifyData)
-            {
-                DestinationLevelSettings = destinationLevelSettings;
-                SourceLevelSettings = sourceLevelSettings;
-                UnifyData = unifyData;
-
-                if (oldInstances != null)
-                    foreach (var flyBys in oldInstances.OfType<FlybyCameraInstance>())
-                        UsedFlyBySequences.Add(flyBys.Sequence);
-            }
-
-            public ushort ReassociateFlyBySequence(ushort sequenceId)
-            {
-                // Is that sequence already assigned to a new sequence Id?
-                ushort result;
-                if (FlyBySequenceReassociation.TryGetValue(sequenceId, out result))
-                    return result;
-
-                // Find unused sequence ID; the lowest one is also the best for an engine that has few of them
-                if (!UsedFlyBySequences.Contains(sequenceId) && sequenceId <= DestinationLevelSettings.Engine.Cameras.MaxFlybySequence)
-                    result = sequenceId;
-                else
-                {
-                    result = 0;
-                    while (UsedFlyBySequences.Contains(result))
-                        result = checked((ushort)(result + 1));
-                }
-
-                // Assign and return ID
-                UsedFlyBySequences.Add(result);
-                FlyBySequenceReassociation.Add(sequenceId, result);
-                return result;
-            }
-        }
-
-        public void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
-        {
-            foreach (ObjectInstance instance in AnyObjects)
-                instance.CopyDependentLevelSettings(args);
-
-            if (args.DestinationLevelSettings.Textures.Count == 0)
-            {
-                args.DestinationLevelSettings.Textures.AddRange(args.SourceLevelSettings.Textures);
-                args.DestinationLevelSettings.AnimatedTextureSets.AddRange(args.SourceLevelSettings.AnimatedTextureSets);
-            }
-            else if (args.UnifyData)
-            {
-                // The textures that came new to the destination, until the animated sets that show them are copied.
-                var newTextures = new Queue<LevelTexture>();
-                var copiedSets = new HashSet<AnimatedTextureSet>(ReferenceEqualityComparer.Instance);
-                Cache<LevelTexture, LevelTexture> TextureRemap = null;
-                TextureRemap = new Cache<LevelTexture, LevelTexture>(32,
-                    sourceTexture =>
-                    {
-                        foreach (LevelTexture destinationTexture in args.DestinationLevelSettings.Textures)
-                            if (destinationTexture == sourceTexture || destinationTexture.Equals(sourceTexture))
-                                return destinationTexture;
-
-                        // Copy the texture
-                        args.DestinationLevelSettings.Textures.Add(sourceTexture);
-                        newTextures.Enqueue(sourceTexture);
-                        return sourceTexture;
-                    });
-
-                for (int z = 0; z < NumZSectors; ++z)
-                    for (int x = 0; x < NumXSectors; ++x)
-                    {
-                        Sector sector = Sectors[x, z];
-                        foreach (SectorFace face in sector.GetFaceTextures().Keys)
-                        {
-                            TextureArea textureArea = sector.GetFaceTexture(face);
-                            var sourceTexture = textureArea.Texture as LevelTexture;
-                            if (sourceTexture != null)
-                            {
-                                textureArea.Texture = TextureRemap[sourceTexture]; // Remap source texture to destination texture.
-
-                                // Copy animated texture sets. A set can bring further textures, which other sets show.
-                                while (newTextures.TryDequeue(out LevelTexture newTexture))
-                                {
-                                    var setsToCopy = args.SourceLevelSettings.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture == newTexture));
-                                    foreach (AnimatedTextureSet setToCopy in setsToCopy)
-                                    {
-                                        if (!copiedSets.Add(setToCopy))
-                                            continue;
-
-                                        AnimatedTextureSet newSet = setToCopy.Clone();
-                                        foreach (AnimatedTextureFrame frame in newSet.Frames)
-                                            frame.Texture = TextureRemap[(LevelTexture)frame.Texture]; // Remap source textures to destination textures.
-                                        args.DestinationLevelSettings.AnimatedTextureSets.Add(newSet);
-                                    }
-                                }
-
-                                sector.SetFaceTexture(face, textureArea);
-                            }
-                        }
-                    }
-            }
+            return rooms;
         }
 
         public HashSet<Texture> GetTextures()
@@ -1872,251 +873,6 @@ namespace TombLib.LevelData
                         result.Add(sector.GetFaceTexture(face).Texture);
                 }
             return result;
-        }
-
-        /// <summary>
-        /// The extra floor splits of a sector that are saved: those that reach above the lowest floor beside it. A sector with a wall portal keeps all of them, because
-        /// the wall below its opening is drawn with them.
-        /// </summary>
-        public IEnumerable<SectorVerticalPart> GetValidFloorSplitsForSector(int x, int z)
-        {
-            Sector sector = Sectors[x, z];
-            int lowestNeighborFloor = GetLowestNeighborFloor(x, z);
-
-            for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-            {
-                if (sector.WallPortal is not null || sector.ExtraFloorSplits[i].Max + Position.Y > lowestNeighborFloor)
-                    yield return SectorVerticalPartExtensions.GetExtraFloorSplit(i);
-            }
-        }
-
-        public bool IsFloorSplitInVoid(SectorVerticalPart vertical, int x, int z, out int lowestNeighborFloor)
-        {
-            Room targetRoom = this;
-            Sector targetSector = Sectors[x, z];
-
-            if (targetSector.WallPortal != null)
-            {
-                RoomSectorPair pair = GetSectorTryThroughPortal(x, z);
-
-                if (pair.Room != this)
-                {
-                    targetRoom = pair.Room;
-                    targetSector = pair.Sector;
-                }
-            }
-
-            int relativeLowestNeighborFloor = GetLowestNeighborFloor(x, z);
-            lowestNeighborFloor = relativeLowestNeighborFloor - targetRoom.Position.Y;
-
-            if (vertical is SectorVerticalPart.QA)
-            {
-                bool isInVoid = targetSector.Floor.Max + targetRoom.Position.Y <= relativeLowestNeighborFloor;
-                return isInVoid;
-            }
-            else
-            {
-                SectorSplit split = targetSector.ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
-
-                if (split is null)
-                    return true;
-
-                bool isInVoid = split.Max + targetRoom.Position.Y <= relativeLowestNeighborFloor;
-                return isInVoid;
-            }
-        }
-
-        /// <summary>
-        /// The extra ceiling splits of a sector that are saved: those that reach below the highest ceiling beside it. A sector with a wall portal keeps all of them,
-        /// because the wall above its opening is drawn with them.
-        /// </summary>
-        public IEnumerable<SectorVerticalPart> GetValidCeilingSplitsForSector(int x, int z)
-        {
-            Sector sector = Sectors[x, z];
-            int highestNeighborCeiling = GetHighestNeighborCeiling(x, z);
-
-            for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-            {
-                if (sector.WallPortal is not null || sector.ExtraCeilingSplits[i].Min + Position.Y < highestNeighborCeiling)
-                    yield return SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
-            }
-        }
-
-        public bool IsCeilingSplitInVoid(SectorVerticalPart vertical, int x, int z, out int highestNeighborCeiling)
-        {
-            Room targetRoom = this;
-            Sector targetSector = Sectors[x, z];
-
-            if (targetSector.WallPortal != null)
-            {
-                RoomSectorPair pair = GetSectorTryThroughPortal(x, z);
-
-                if (pair.Room != this)
-                {
-                    targetRoom = pair.Room;
-                    targetSector = pair.Sector;
-                }
-            }
-
-            int relativeHighestNeighborCeiling = GetHighestNeighborCeiling(x, z);
-            highestNeighborCeiling = relativeHighestNeighborCeiling - targetRoom.Position.Y;
-
-            if (vertical is SectorVerticalPart.WS)
-            {
-                bool isInVoid = targetSector.Ceiling.Min + targetRoom.Position.Y >= relativeHighestNeighborCeiling;
-                return isInVoid;
-            }
-            else
-            {
-                SectorSplit split = targetSector.ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
-
-                if (split is null)
-                    return true;
-
-                bool isInVoid = split.Min + targetRoom.Position.Y >= relativeHighestNeighborCeiling;
-                return isInVoid;
-            }
-        }
-
-        public void ChangeSectorHeight(int x, int z, SectorVerticalPart vertical, SectorEdge edge, int increment)
-        {
-            if (increment == 0)
-                return;
-
-            Sector sector = Sectors[x, z];
-
-            // Check if split doesn't exist and is a valid next split
-            if (vertical.IsExtraSplit() && !sector.SplitExists(vertical) && sector.IsValidNextSplit(vertical))
-            {
-                // Create the new split if applicable
-
-                if (vertical.IsExtraFloorSplit())
-                {
-                    if (sector.ExtraFloorSplits.Count == 0)
-                    {
-                        if (IsFloorSplitInVoid(SectorVerticalPart.QA, x, z, out int lowestNeightborFloor))
-                            return;
-
-                        sector.ExtraFloorSplits.Add(new SectorSplit(lowestNeightborFloor));
-                    }
-                    else
-                    {
-                        SectorVerticalPart lastVerical = SectorVerticalPartExtensions.GetExtraFloorSplit(sector.ExtraFloorSplits.Count - 1);
-
-                        if (IsFloorSplitInVoid(lastVerical, x, z, out int lowestNeightborFloor))
-                            return;
-
-                        sector.ExtraFloorSplits.Add(new SectorSplit(lowestNeightborFloor));
-                    }
-                }
-                else if (vertical.IsExtraCeilingSplit())
-                {
-                    if (sector.ExtraCeilingSplits.Count == 0)
-                    {
-                        if (IsCeilingSplitInVoid(SectorVerticalPart.WS, x, z, out int highestNeighborCeiling))
-                            return;
-
-                        sector.ExtraCeilingSplits.Add(new SectorSplit(highestNeighborCeiling));
-                    }
-                    else
-                    {
-                        SectorVerticalPart lastVerical = SectorVerticalPartExtensions.GetExtraCeilingSplit(sector.ExtraCeilingSplits.Count - 1);
-
-                        if (IsCeilingSplitInVoid(lastVerical, x, z, out int highestNeighborCeiling))
-                            return;
-
-                        sector.ExtraCeilingSplits.Add(new SectorSplit(highestNeighborCeiling));
-                    }
-                }
-            }
-
-            sector.SetHeight(vertical, edge, sector.GetHeight(vertical, edge) + increment);
-        }
-
-        public void RaiseSector(int x, int z, SectorVerticalPart vertical, int increment, bool diagonalStep = false)
-        {
-            Sector sector = Sectors[x, z];
-            DiagonalSplit split = vertical.IsOnFloor() ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
-
-            if (diagonalStep)
-            {
-                switch (split)
-                {
-                    case DiagonalSplit.XpZn:
-                        ChangeSectorHeight(x, z, vertical, SectorEdge.XnZp, increment);
-                        break;
-                    case DiagonalSplit.XnZn:
-                        ChangeSectorHeight(x, z, vertical, SectorEdge.XpZp, increment);
-                        break;
-                    case DiagonalSplit.XnZp:
-                        ChangeSectorHeight(x, z, vertical, SectorEdge.XpZn, increment);
-                        break;
-                    case DiagonalSplit.XpZp:
-                        ChangeSectorHeight(x, z, vertical, SectorEdge.XnZn, increment);
-                        break;
-                }
-            }
-            else
-            {
-                for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                {
-                    if ((edge == SectorEdge.XnZp && split == DiagonalSplit.XpZn) ||
-                        (edge == SectorEdge.XnZn && split == DiagonalSplit.XpZp) ||
-                        (edge == SectorEdge.XpZn && split == DiagonalSplit.XnZp) ||
-                        (edge == SectorEdge.XpZp && split == DiagonalSplit.XnZn))
-                        continue;
-
-                    ChangeSectorHeight(x, z, vertical, edge, increment);
-                }
-            }
-        }
-
-        public void RaiseSectorStepWise(int x, int z, SectorVerticalPart vertical, bool diagonalStep, int increment, bool autoSwitch = false)
-        {
-            Sector sector = Sectors[x, z];
-            DiagonalSplit split = vertical.IsOnFloor() ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
-
-            if (split != DiagonalSplit.None)
-            {
-                bool stepIsLimited = increment != 0 && increment > 0 == (vertical.IsOnCeiling() ^ diagonalStep);
-
-                if (stepIsLimited && !sector.IsAnyWall && vertical is SectorVerticalPart.QA or SectorVerticalPart.WS)
-                {
-                    RaiseTowardOtherHalf(sector, x, z, vertical, diagonalStep, increment, autoSwitch);
-                    return;
-                }
-
-                if ((split == DiagonalSplit.XpZn && sector.GetHeight(vertical, SectorEdge.XnZp) == sector.GetHeight(vertical, SectorEdge.XpZp) && stepIsLimited) ||
-                    (split == DiagonalSplit.XnZn && sector.GetHeight(vertical, SectorEdge.XpZp) == sector.GetHeight(vertical, SectorEdge.XpZn) && stepIsLimited) ||
-                    (split == DiagonalSplit.XnZp && sector.GetHeight(vertical, SectorEdge.XpZn) == sector.GetHeight(vertical, SectorEdge.XnZn) && stepIsLimited) ||
-                    (split == DiagonalSplit.XpZp && sector.GetHeight(vertical, SectorEdge.XnZn) == sector.GetHeight(vertical, SectorEdge.XnZp) && stepIsLimited))
-                {
-                    if (!autoSwitch)
-                        return;
-
-                    RaiseSector(x, z, vertical, increment, !diagonalStep);
-                }
-            }
-
-            RaiseSector(x, z, vertical, increment, diagonalStep);
-        }
-
-        // Moves one half of a diagonal step toward the other half, until they have met at both ends of the diagonal: past that the step would be turned round. The drag tool turns it there.
-        private void RaiseTowardOtherHalf(Sector sector, int x, int z, SectorVerticalPart vertical, bool diagonalStep, int increment, bool autoSwitch)
-        {
-            bool isFloor = vertical.IsOnFloor();
-            (int atLowXEnd, int atHighXEnd) = (isFloor ? sector.Floor : sector.Ceiling).GetStepDepth(isFloor);
-            int distance = Math.Max(atLowXEnd, atHighXEnd);
-
-            if (distance > 0)
-            {
-                RaiseSector(x, z, vertical, Math.Sign(increment) * Math.Min(Math.Abs(increment), distance), diagonalStep);
-            }
-            else if (autoSwitch)
-            {
-                sector.Transform(new RectTransformation { QuadrantRotation = 2 }, isFloor);
-                RaiseSector(x, z, vertical, increment, !diagonalStep);
-            }
         }
 
         bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;

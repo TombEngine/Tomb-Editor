@@ -1,18 +1,22 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using TombEditor.Documents;
+using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Undo;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Commands.LevelFiles;
 
@@ -25,15 +29,23 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="sessions">Gives the level that is open.</param>
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>
+/// <param name="undo">The undo history of the open level.</param>
+/// <param name="log">Notes the saves of the open level.</param>
+/// <param name="messenger">Tells the program of a save.</param>
 /// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
+/// <param name="missingExtensions">Words the warning about data of extensions that do not run, or <see langword="null"/> without extensions.</param>
 public sealed class LevelFileServices(
     ILevelOpener opener,
     ILevelSessionHost sessions,
     ISettings settings,
     ICurrent<ILevelDocument> document,
+    ICurrent<EditorUndoManager> undo,
+    ICurrent<LevelHistoryLog> log,
+    IMessenger messenger,
     ICurrent<NewRooms> newRooms,
-    IRecentLevelFiles recent)
+    IRecentLevelFiles recent,
+    MissingExtensionNotice? missingExtensions = null)
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
@@ -98,7 +110,7 @@ public sealed class LevelFileServices(
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, a level with a damaged file misses the parts that could not be read, and one with data of extensions that do not run names them. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         BuildLighting(level);
@@ -111,7 +123,12 @@ public sealed class LevelFileServices(
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
 
-        return level.HasDamagedData ? [DamagedWarning] : [];
+        List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
+
+        if (missingExtensions?.Describe(path, level.ExtensionParts) is { } missing)
+            warnings.Add(missing);
+
+        return warnings;
     }
 
     /// <summary>
@@ -180,7 +197,11 @@ public sealed class LevelFileServices(
             document.Value.AnnounceFileName();
         }
 
+        // The file has what a tool that still works has changed so far, so that is a step before the save and not taken back any more.
+        undo.Value.Bridge.ReleaseHeld();
+        log.Value.Add(LevelHistoryKind.Saved, path);
         document.Value.MarkSaved();
+        messenger.Send<LevelSavedMessage>();
     }
 
     private void BuildLighting(Level level)

@@ -1,0 +1,64 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.Wad;
+using WadTool.ExtensionHosting;
+using WadTool.Extensions;
+using WadTool.Selection;
+using WadTool.Sessions;
+using WadTool.Tests.Infrastructure;
+
+namespace WadTool.Tests.ExtensionHosting;
+
+/// <summary>
+/// What the extensions learn about the selection in the lists of the open wads.
+/// </summary>
+[TestClass]
+public sealed class SelectedWadObjectsTests
+{
+    [TestMethod]
+    public void EachListTellsItsSelection_AndSeveralChangesAreOneNotice()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        var dispatcher = new QueueingDispatcher();
+        using var selection = new SelectedWadObjects(workspace, services.GetRequiredService<IMessenger>(), new ExtensionNotices(new SilentMessages()), dispatcher);
+        var heard = new List<string>();
+
+        selection.Changed += place => heard.Add($"{place}: {selection.Get(place).Count}");
+
+        WadSession destination = workspace.Open(WadArea.Destination, new Wad2());
+        WadSession source = workspace.Open(WadArea.Source, new Wad2());
+        dispatcher.RunPosted();
+        heard.Clear();
+
+        WadTreeSelection.Of(destination).Set([new WadStaticId(5)]);
+        WadTreeSelection.Of(destination).Set([new WadMoveableId(7), new WadStaticId(5)]);
+        Assert.AreEqual(0, heard.Count);
+        dispatcher.RunPosted();
+        AssertHeard("Destination: 2");
+        CollectionAssert.AreEqual(new[] { new WadSlot(WadObjectKind.Moveable, 7), new WadSlot(WadObjectKind.Static, 5) }, selection.Get(WadPlace.Destination).ToArray());
+        Assert.AreEqual(0, selection.Get(WadPlace.Source).Count);
+
+        WadTreeSelection.Of(source).Set([new WadSpriteSequenceId(463)]);
+        dispatcher.RunPosted();
+        AssertHeard("Source: 1");
+
+        workspace.Close(WadArea.Destination);
+        dispatcher.RunPosted();
+        AssertHeard("Destination: 0");
+
+        void AssertHeard(string expected)
+        {
+            Assert.AreEqual(expected, string.Join(", ", heard));
+            heard.Clear();
+        }
+    }
+
+    private sealed class SilentMessages : IExtensionMessages
+    {
+        public void Show(string text, MessageKind kind = MessageKind.Information)
+        { }
+    }
+}

@@ -29,7 +29,7 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
   two context menus. The copy writes **all** level settings, because `FilterLevelSettings` is not set (line 63).
 - Why slow: a paste reads a small level from memory with `IgnoreWads = true` only. So it loads **every level texture from
   disk** (with its palette, see 3), **every imported geometry** (one after another, see 6) and every sound catalog of the
-  level. Then `CopyDependentLevelSettings` finds that the level already has them and drops the new copies.
+  level. Then `DependentLevelSettings.Copy` finds that the level already has them and drops the new copies.
 - Now: est. close to the time that opening the level needs for textures + models: 1-3 s with some 2048 x 2048 textures, 10 s
   and more with hundreds of models. For each paste, on the UI thread.
 - After: est. < 0.1 s when everything is already in the level (the normal case). Factor 10 to 100.

@@ -17,6 +17,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Statistics;
+using TombEditor.Undo;
 using TombEditor.Viewport;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.Workbench.DependencyInjection;
@@ -155,6 +156,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// <summary>
     /// Registers the level document: the opener of levels (one for the program, <see cref="ILevelOpener"/>), which every path that replaces the level takes, and the document of
     /// each level (one per level session, <see cref="ILevelDocument"/>), which holds whether the level has unsaved changes and applies new level settings.
+    /// The notes of what happened to each level (<see cref="LevelHistoryLog"/>) are beside it.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the level session services, the mode service, the requests to the 3D view and the lighting of
@@ -166,6 +168,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddSingleton<ILevelOpener, LevelOpener>();
         services.TryAddScoped<ILevelDocument, LevelDocument>();
+        services.TryAddScoped<LevelHistoryLog>();
 
         return services;
     }

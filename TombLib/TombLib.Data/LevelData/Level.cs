@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombLib.IO;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -38,6 +40,11 @@ namespace TombLib.LevelData
         /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
         /// </summary>
         public string? RepairMessage { get; set; }
+
+        /// <summary>
+        /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 #nullable restore
 
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
@@ -284,12 +291,15 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Points the triggers of every room that hold one of the given rooms through their target, timer or extra at the room that replaces
-        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. Returns the rooms that
-        /// hold a trigger that changed.
+        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. What the extensions keep
+        /// follows too. Returns the rooms that hold a trigger that changed.
         /// </summary>
         public List<Room> ReplaceRoomReferences(IReadOnlyDictionary<Room, Room> replacements)
         {
             var changed = new HashSet<Room>();
+
+            foreach (var (old, current) in replacements)
+                ExtensionParts = ExtensionParts.Follow(old, current);
 
             foreach (var room in Rooms)
             {
@@ -381,9 +391,9 @@ namespace TombLib.LevelData
             LevelSettings newSettings = applyLevelSettings == null ? Settings : Settings.Clone();
             newSettings.Textures = Settings.Textures.ToList(); // Make sure the same references are used.
             newSettings.ImportedGeometries = Settings.ImportedGeometries.ToList();
-            var copyInstance = new Room.CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
+            var copyInstance = new CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
             foreach (Room room in otherRooms)
-                room.CopyDependentLevelSettings(copyInstance);
+                DependentLevelSettings.Copy(room, copyInstance);
             applyLevelSettings?.Invoke(newSettings);
 
             // The objects are new here, so they bring no ID that the game does not use.
@@ -410,8 +420,8 @@ namespace TombLib.LevelData
 
                 // Create room
                 var newSize = transformation.QuadrantRotation % 2 == 0 ? oldRoom.SectorSize : new VectorInt2(oldRoom.NumZSectors, oldRoom.NumXSectors);
-                var newRoom = oldRoom.Clone(this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
-                newRoom.Resize(this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
+                var newRoom = RoomCopy.Create(oldRoom, this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
+                RoomArea.Resize(newRoom, this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
 
                 // The new room takes the place of the old one. Both rooms of a flip pair are transformed, so each keeps the group that the triggers flip it with.
                 newRoom.Name = oldRoom.Name;
@@ -431,7 +441,7 @@ namespace TombLib.LevelData
                         VectorInt2 newSectorPosition = transformation.Transform(new VectorInt2(x, z), oldRoom.SectorSize);
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y] = oldRoom.Sectors[x, z].Clone();
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y].Transform(transformation, null,
-                            oldFace => oldRoom.GetFaceShape(x, z, oldFace), oldFace => oldRoom.RoomGeometry.IsCutAlongXEqualsZ(x, z, oldFace));
+                            oldFace => oldRoom.GetFaceShape(x, z, oldFace), oldFace => oldRoom.Plain.IsCutAlongXEqualsZ(x, z, oldFace));
                     }
                 newRooms[i] = newRoom;
             }

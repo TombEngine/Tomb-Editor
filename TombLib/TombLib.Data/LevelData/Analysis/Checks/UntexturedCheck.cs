@@ -77,7 +77,7 @@ public sealed class UntexturedCheck : ILevelCheck
         var blank = new List<(VectorInt2 Sector, SectorFace Face)>();
         int textured = 0;
 
-        foreach (SectorFaceIdentity identity in room.RoomGeometry.VertexRangeLookup.Keys)
+        foreach (SectorFaceIdentity identity in SectorFacesOf(room))
         {
             TextureArea texture = room.Sectors[identity.Position.X, identity.Position.Y].GetFaceTexture(identity.Face);
 
@@ -123,6 +123,16 @@ public sealed class UntexturedCheck : ILevelCheck
         return findings;
     }
 
+    // The texture of a face is one of its sector.
+    private static IEnumerable<SectorFaceIdentity> SectorFacesOf(Room room)
+    {
+        foreach (RoomFace face in room.Drawn.SortedFaces)
+        {
+            if (face.Id.TryGetSector(out SectorFaceIdentity identity))
+                yield return identity;
+        }
+    }
+
     private static IEnumerable<LevelFinding> FacesWithTheDefaultTexture(IEnumerable<Room> rooms, TextureArea defaultTexture)
     {
         if (defaultTexture.Texture is null || PlaceholderTexture.IsIn(defaultTexture))
@@ -132,8 +142,8 @@ public sealed class UntexturedCheck : ILevelCheck
 
         foreach (Room room in rooms)
         {
-            int all = room.RoomGeometry.VertexRangeLookup.Count;
-            int withDefault = room.RoomGeometry.VertexRangeLookup.Keys.Count(face => room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face) == defaultTexture);
+            int all = SectorFacesOf(room).Count();
+            int withDefault = SectorFacesOf(room).Count(face => room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face) == defaultTexture);
 
             // Where it is the look of the room, it was chosen.
             if (withDefault > 0 && withDefault * 2 < all)
@@ -161,7 +171,7 @@ public sealed class UntexturedCheck : ILevelCheck
         switch (identity.Face)
         {
             case SectorFace.Floor or SectorFace.Floor_Triangle2:
-                if (room.GetFloorRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                if (PortalConnections.OfFloor(room, position).AnyType != RoomConnectionType.FullPortal)
                     return false;
 
                 portal = sector.FloorPortal;
@@ -169,7 +179,7 @@ public sealed class UntexturedCheck : ILevelCheck
                 break;
 
             case SectorFace.Ceiling or SectorFace.Ceiling_Triangle2:
-                if (room.GetCeilingRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.FullPortal)
+                if (PortalConnections.OfCeiling(room, position).AnyType != RoomConnectionType.FullPortal)
                     return false;
 
                 portal = sector.CeilingPortal;
@@ -213,7 +223,7 @@ public sealed class UntexturedCheck : ILevelCheck
         if (there.X < 0 || there.Y < 0 || there.X >= other.NumXSectors || there.Y >= other.NumZSectors)
             return false;
 
-        SectorFace[] drawn = [.. others.Where(face => other.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(there.X, there.Y, face)))];
+        SectorFace[] drawn = [.. others.Where(face => other.Drawn.Contains(new FaceId(there.X, there.Y, face)))];
 
         return drawn.Length > 0 && drawn.All(face => other.Sectors[there.X, there.Y].GetFaceTexture(face) is { Texture: not null, DoubleSided: true, TextureIsInvisible: false });
     }

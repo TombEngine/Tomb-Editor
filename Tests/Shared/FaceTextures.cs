@@ -28,7 +28,7 @@ internal static class FaceTextures
 
         foreach (Room room in level.ExistingRooms)
         {
-            foreach (SectorFaceIdentity face in room.RoomGeometry.VertexRangeLookup.Keys)
+            foreach (SectorFaceIdentity face in room.Drawn.SectorFaces())
                 room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, texture);
         }
 

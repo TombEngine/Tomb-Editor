@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using TombEditor.ExtensionHosting;
 using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Text;
@@ -51,7 +52,7 @@ namespace TombEditor.Controls.Panel3D
             if (ShowRoomNames)
                 foreach (Room room in rooms)
                 {
-                    if (room?.RoomGeometry == null) continue;
+                    if (room is null) continue;
                     labels.Add(TextLabel.World(room.Name, _visibility.GetWorldCenter(room),
                                                _textWhite, overlay, _alignCenter));
                 }
@@ -105,7 +106,23 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
+            // --- Texts of extensions ----------------------------------------
+            if (_marks.Labels.Count > 0)
+                AddMarkLabels(labels, rooms, overlay);
+
             return labels;
+        }
+
+        private void AddMarkLabels(List<TextLabel> labels, ReadOnlySpan<Room> rooms, bool overlay)
+        {
+            foreach (Room room in rooms)
+            {
+                if (room is null || !_marks.Labels.TryGetValue(room, out List<LevelMarks.PlacedLabel>? marks))
+                    continue;
+
+                foreach (LevelMarks.PlacedLabel mark in marks)
+                    labels.Add(TextLabel.World(mark.Text, room.WorldPos + mark.Position, mark.Color, overlay, _alignTopLeft, _objectTagOffset));
+            }
         }
 
         private void AddCardinalDirections(List<TextLabel> labels, Room room, bool overlay)

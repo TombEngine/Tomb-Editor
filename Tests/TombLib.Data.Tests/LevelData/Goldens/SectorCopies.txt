@@ -1,0 +1,40 @@
+copy a sector: n=300 fnv=d9a6035088faa13a
+a new sector takes over the geometry: n=300 fnv=d9a6035088faa13a
+a sector takes over the geometry of another: n=300 fnv=4753998b5d53c24e
+a sector takes over the geometry in a level that lacks a texture: n=300 fnv=c559720e70e5e138
+a border wall takes over the geometry: n=300 fnv=baab7099d25d05de
+copy a mirrored sector: n=300 fnv=666f9f83f0cc18e0
+a new sector takes over the geometry of a mirrored one: n=300 fnv=666f9f83f0cc18e0
+an edit is taken back: n=300 fnv=23c6adb0737ddd8e
+turn 90 degrees a room: n=300 fnv=4c5a92b40c79e16e
+turn 90 degrees the floors: n=300 fnv=dfd22ab7b026babd
+turn 90 degrees the ceilings: n=300 fnv=245f0926e060e118
+turn 180 degrees a room: n=300 fnv=57f7f9b5c015d615
+turn 180 degrees the floors: n=300 fnv=9a8bf2d08a9c3e0d
+turn 180 degrees the ceilings: n=300 fnv=5b6a4023f467d6dd
+turn 270 degrees a room: n=300 fnv=f1d581bb952769c1
+turn 270 degrees the floors: n=300 fnv=ba73c39dc7f910a6
+turn 270 degrees the ceilings: n=300 fnv=ebe36bd6c38fba87
+mirror and turn 0 degrees a room: n=300 fnv=c60cb19ac3313396
+mirror and turn 0 degrees the floors: n=300 fnv=3f8453c95ae539b7
+mirror and turn 0 degrees the ceilings: n=300 fnv=3187a465e4a88ad5
+mirror and turn 90 degrees a room: n=300 fnv=b9895c1b3e86ce14
+mirror and turn 90 degrees the floors: n=300 fnv=2e102e9c1e5dc374
+mirror and turn 90 degrees the ceilings: n=300 fnv=7f138195cc8310b9
+mirror and turn 180 degrees a room: n=300 fnv=3ea7c98ca78a362f
+mirror and turn 180 degrees the floors: n=300 fnv=d02ad205391c1b86
+mirror and turn 180 degrees the ceilings: n=300 fnv=f98adb9a08525f38
+mirror and turn 270 degrees a room: n=300 fnv=d06ff2599a5e96c7
+mirror and turn 270 degrees the floors: n=300 fnv=1afe6d9be68cac4b
+mirror and turn 270 degrees the ceilings: n=300 fnv=9751611d05b51ffc
+copy a room: n=300 fnv=d9a6035088faa13a
+copy a room as its flip room: n=300 fnv=d9a6035088faa13a
+resize a room to <1, 1> to <3, 4>: n=144 fnv=97d0382cc2aee3e1
+resize a room to <-1, 0> to <5, 4>: n=420 fnv=2d68cabe3094af82
+split a room at <0, 0> to <2, 4>: n=420 fnv=90113ccbf99124ce
+split a room at <2, 0> to <4, 4>: n=420 fnv=f00a697373d1626f
+split a room at <0, 0> to <4, 2>: n=420 fnv=7a535f9a2d256af9
+split a room at <0, 2> to <4, 4>: n=420 fnv=c78ec0cc3bfccb2b
+split a room at <1, 1> to <3, 3>: n=408 fnv=669b1370fd58806c
+a change of rooms is taken back: n=300 fnv=d9a6035088faa13a
+save and load a level: n=600 fnv=bb8d6bc99533dc48

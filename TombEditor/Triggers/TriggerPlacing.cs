@@ -24,10 +24,14 @@ public sealed class TriggerPlacing(LevelSession session, ILevelDocument document
         {
             trigger.Area = area;
             room.AddObject(session.Level, trigger);
-            document.AnnounceObjectChange(trigger, ObjectChangeType.Add);
         }
 
-        document.AnnounceRoomSectorPropertiesChange(room);
+        // First of all, because a listener can fail, and the step is what takes the triggers back.
         history.PushSectorObjectCreated([.. triggers]);
+
+        foreach (TriggerInstance trigger in triggers)
+            document.AnnounceObjectChange(trigger, ObjectChangeType.Add);
+
+        document.AnnounceRoomSectorPropertiesChange(room);
     }
 }

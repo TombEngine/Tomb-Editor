@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Windows;
+using TestSupport;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Infrastructure;
@@ -8,6 +9,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.Tests;
 
@@ -29,6 +31,20 @@ public class ClipboardDataTests
 
         Assert.AreEqual((2, 1), (copy.Width, copy.Height));
         Assert.AreEqual(room.Sectors[2, 3].Floor, copy.GetSectors([])[0, 0].Floor);
+    }
+
+    // Every field is read by reflection, so a new one that the clipboard does not know fails here. The links to portals, triggers and ghost blocks are not copied.
+    [TestMethod]
+    public void ACopiedSectorHasEveryFieldOfItsShapeAndTheOrderOfItsTextures()
+    {
+        var level = new Level();
+        var texture = new PathTexture(level.Settings, "textures/sector.png");
+        var room = new Room(level, 6, 6, Vector3.Zero);
+        room.Sectors[2, 3] = SectorFields.CreateFull(texture);
+
+        Sector copy = ThroughBytes(new SectorsClipboardData(room, new RectangleInt2(2, 3, 2, 3))).GetSectors([texture])[0, 0];
+
+        CollectionAssert.AreEqual(SectorFields.Read(room.Sectors[2, 3], links: false).ToList(), SectorFields.Read(copy, links: false).ToList());
     }
 
     [TestMethod]
@@ -261,5 +277,17 @@ public class ClipboardDataTests
         level.Rooms[1] = room;
 
         return room;
+    }
+
+    // A texture whose picture has the name of its file, by which the clipboard finds it again, without there being a file.
+    private sealed class PathTexture : LevelTexture
+    {
+        public PathTexture(LevelSettings settings, string path)
+            : base(settings, path)
+        {
+            ImageC image = ImageC.CreateNew(256, 256);
+            image.FileName = path;
+            Image = image;
+        }
     }
 }

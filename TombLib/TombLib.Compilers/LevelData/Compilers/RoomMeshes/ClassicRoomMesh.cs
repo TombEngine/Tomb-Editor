@@ -10,7 +10,6 @@ using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -58,18 +57,12 @@ internal sealed class ClassicRoomMesh
     {
         var merger = new RoomVertexMerger<tr_room_vertex>(_room, Vertices, ClassicRoomGeometryRules.Instance);
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
         {
-            ushort vertex0 = (ushort)merger.GetOrAdd(face.Corner0, 0);
-            ushort vertex1 = (ushort)merger.GetOrAdd(face.Corner1, 1);
-            ushort vertex2 = (ushort)merger.GetOrAdd(face.Corner2, 2);
-
-            ushort[] vertices = face.Shape == FaceShape.Quad
-                ? [vertex0, vertex1, vertex2, (ushort)merger.GetOrAdd(face.Corner3, 3)]
-                : [vertex0, vertex1, vertex2];
+            ushort[] vertices = Array.ConvertAll(merger.GetOrAdd(face.Face), static vertex => (ushort)vertex);
 
             if (_format.HasColorInRoomVertices)
-                SetNormal(face, vertices);
+                SetNormal(face.Face, vertices);
 
             AddFace(vertices, face.FrontTexture, face.BackTexture);
         }
@@ -101,11 +94,11 @@ internal sealed class ClassicRoomMesh
     }
 
     // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
-    private void SetNormal(RoomGeometryFace face, ushort[] vertices)
+    private void SetNormal(in RoomFace face, ushort[] vertices)
     {
-        IReadOnlyList<Vector3> positions = _room.RoomGeometry.VertexPositions;
-        Vector3 origin = positions[face.GeometryStart];
-        Vector3 normal = Vector3.Normalize(Vector3.Cross(positions[face.GeometryStart + 1] - origin, positions[face.GeometryStart + 2] - origin));
+        IReadOnlyList<Vector3> positions = _room.Drawn.Positions;
+        Vector3 origin = positions[face.FirstVertex];
+        Vector3 normal = Vector3.Normalize(Vector3.Cross(positions[face.FirstVertex + 1] - origin, positions[face.FirstVertex + 2] - origin));
 
         foreach (ushort index in vertices)
         {

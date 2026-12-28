@@ -47,9 +47,9 @@ public static class DiagonalStepIssues
         if (issue == DiagonalStepIssue.None)
             return issue;
 
-        Room.RoomConnectionInfo connection = floor ? room.GetFloorRoomConnectionInfo(position, true) : room.GetCeilingRoomConnectionInfo(position, true);
+        RoomConnectionInfo connection = floor ? PortalConnections.OfFloor(room, position, true) : PortalConnections.OfCeiling(room, position, true);
 
-        return connection.TraversableType == Room.RoomConnectionType.FullPortal ? DiagonalStepIssue.None : issue;
+        return connection.TraversableType == RoomConnectionType.FullPortal ? DiagonalStepIssue.None : issue;
     }
 
     /// <summary>Finds what the collision of an engine gets wrong on a floor or a ceiling that is no wall and no opening.</summary>

@@ -10,7 +10,7 @@ namespace TombLib.LevelData.Engines;
 
 /// <summary>What the lights of a room do in an engine.</summary>
 /// <remarks>
-/// A light can be baked into the vertex colors of the rooms, and the game can get it for its moveables. The baked light comes from <see cref="RoomGeometry"/>, which the compilers of every
+/// A light can be baked into the vertex colors of the rooms, and the game can get it for its moveables. The baked light comes from <see cref="RoomLight"/>, which the compilers of every
 /// engine run (<c>Room.RebuildLighting</c>) for the types of <see cref="LightTypeTraits.IsBaked"/>. The lights for moveables are what the compiler writes into the rooms.
 /// </remarks>
 public sealed record LightRules

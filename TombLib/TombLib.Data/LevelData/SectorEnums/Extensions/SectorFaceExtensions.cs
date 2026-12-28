@@ -309,6 +309,10 @@ public static class SectorFaceExtensions
 	public static bool IsCeiling(this SectorFace face)
 		=> face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
 
+	/// <summary>Gets whether a face is a floor or a wall that belongs to one, instead of the middle of a wall or a face of the ceiling.</summary>
+	public static bool IsOnFloor(this SectorFace face)
+		=> face.IsFloor() || face.IsFloorWall();
+
 	public static bool IsExtraFloorSplit(this SectorFace face)
 		=> face.GetVertical()?.IsExtraFloorSplit() == true;
 

@@ -50,7 +50,7 @@ public sealed class ThinStepsCheck : ILevelCheck
 
     private static LevelFinding? Check(Room room)
     {
-        VectorInt2[] sectors = [.. room.RoomGeometry.VertexRangeLookup.Where(entry => IsThinStep(room, entry.Key, entry.Value)).Select(static entry => entry.Key.Position).Distinct()];
+        VectorInt2[] sectors = [.. FindThinSteps(room).Distinct()];
 
         if (sectors.Length == 0)
             return null;
@@ -58,8 +58,17 @@ public sealed class ThinStepsCheck : ILevelCheck
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level);
     }
 
+    private static IEnumerable<VectorInt2> FindThinSteps(Room room)
+    {
+        foreach (RoomFace step in room.Plain.SortedFaces)
+        {
+            if (step.Id.TryGetSector(out SectorFaceIdentity face) && IsThinStep(room, face, step))
+                yield return face.Position;
+        }
+    }
+
     // The step between two floors is the lowest wall face of the higher sector. It is a triangle where the floors meet at one corner.
-    private static bool IsThinStep(Room room, SectorFaceIdentity face, VertexRange vertices)
+    private static bool IsThinStep(Room room, SectorFaceIdentity face, RoomFace step)
     {
         VectorInt2? beside = face.Face switch
         {
@@ -70,7 +79,7 @@ public sealed class ThinStepsCheck : ILevelCheck
             _ => null
         };
 
-        if (beside is not { } offset || vertices.Count != 3)
+        if (beside is not { } offset || step.Shape != FaceShape.Triangle)
             return false;
 
         VectorInt2 other = face.Position + offset;
@@ -79,7 +88,7 @@ public sealed class ThinStepsCheck : ILevelCheck
             || room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face).Texture is TextureInvisible)
             return false;
 
-        float[] heights = [.. Enumerable.Range(vertices.Start, vertices.Count).Select(index => room.RoomGeometry.VertexPositions[index].Y)];
+        float[] heights = [.. Enumerable.Range(step.FirstVertex, step.VertexCount).Select(vertex => room.Plain.Positions[vertex].Y)];
 
         return heights.Max() - heights.Min() < LowestStep;
     }

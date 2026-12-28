@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core.Build;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -201,4 +202,19 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		ShellCommandIds.LevelMoveDown => List.MoveDownCommand,
 		_ => null
 	};
+
+	/// <inheritdoc/>
+	public async Task<ShellCommandStop?> GetStartedWork(string commandId)
+	{
+		if (commandId is not (ShellCommandIds.LevelRebuild or ShellCommandIds.LevelRebuildAll))
+			return null;
+
+		return await Build.WhenIdleAsync() switch
+		{
+			null => ShellCommandStop.CannotRun,
+			{ IsSuccess: true } => null,
+			{ Outcome: BuildOutcome.Canceled } => new ShellCommandStop(_services.Text["TombIDE.Shell.LevelManager.Build.Canceled"], IsCanceled: true),
+			_ => new ShellCommandStop(_services.Text["TombIDE.Shell.LevelManager.Build.NotBuilt"])
+		};
+	}
 }

@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Theming;
 
@@ -24,7 +25,10 @@ namespace WadTool.Features.Dialogs.Options
         ThemePicker,
 
         /// <summary>The page of the file types of the suite; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
-        FileTypes
+        FileTypes,
+
+        /// <summary>The page of the extensions; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
+        Extensions
     }
 
     /// <summary>
@@ -43,6 +47,9 @@ namespace WadTool.Features.Dialogs.Options
 
         /// <summary>The page that a <see cref="OptionKind.FileTypes"/> row shows.</summary>
         public FileTypesViewModel? FileTypes { get; init; }
+
+        /// <summary>The page that a <see cref="OptionKind.Extensions"/> row shows.</summary>
+        public ExtensionsViewModel? Extensions { get; init; }
 
         // Numeric metadata.
         public double Minimum { get; init; }

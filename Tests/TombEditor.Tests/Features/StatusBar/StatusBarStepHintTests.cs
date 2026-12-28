@@ -1,3 +1,4 @@
+using System.Numerics;
 using TombEditor.Documents;
 using TombEditor.Features.StatusBar;
 using TombEditor.Rooms;
@@ -107,6 +108,27 @@ public class StatusBarStepHintTests
             workspace.Selection.SelectObject(null);
 
             Assert.IsFalse(bar.HasStepHint);
+        });
+    }
+
+    [TestMethod]
+    public void TheHintFollowsASelectedGhostBlockInARoomThatIsNotSelected()
+    {
+        WithBar(TRVersion.Game.TR2, static (workspace, bar) =>
+        {
+            var other = new Room(workspace.Level, 10, 10, Vector3.One);
+            workspace.Level.AssignRoomToFree(other);
+            var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(3, 3) };
+            other.AddObject(workspace.Level, ghostBlock);
+            workspace.Selection.SelectObject(ghostBlock);
+
+            Assert.AreNotSame(other, workspace.Selection.Room);
+            Assert.IsFalse(bar.HasStepHint, "The ghost block has no diagonal.");
+
+            ghostBlock.SetDiagonalWall();
+            workspace.Document.AnnounceRoomSectorPropertiesChange(other);
+
+            Assert.IsTrue(bar.HasStepHint);
         });
     }
 

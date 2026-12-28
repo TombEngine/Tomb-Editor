@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using TombLib.IO;
 
 namespace TombLib.LevelData;
 
@@ -13,7 +14,7 @@ namespace TombLib.LevelData;
 /// create/delete, split sector object) can change, and writes it back into the SAME objects.
 /// </summary>
 /// <remarks>
-/// The snapshot keeps the slots of the rooms involved, the script ID table and the field values of every room and
+/// The snapshot keeps the slots of the rooms involved, the script ID table, what the extensions keep and the field values of every room and
 /// object involved. <see cref="Restore"/> writes those values back into the same objects, so every other reference to a
 /// room or an object (older undo entries, selections) stays valid.
 /// The primary rooms are the requested rooms and their flip rooms. They are recorded in full: room properties, every
@@ -60,7 +61,9 @@ public sealed class RoomStructureSnapshot
     // Fields that are not snapshotted. A rebuilt field is left alone, a reset field is set back to its default value.
     private static readonly (Type Owner, string Name, bool Reset)[] s_skippedFields =
     [
-        (typeof(Room), nameof(Room.RoomGeometry), false), // Rebuilt by Room.Rebuild.
+        (typeof(Room), nameof(Room.Plain), false), // Rebuilt by Room.Rebuild.
+        (typeof(Room), nameof(Room.RoomLight), false), // Compares the room with what it was last lit from.
+        (typeof(Room), nameof(Room.RoomPicker), false), // Notices the rebuild of the faces.
         (typeof(Room), nameof(Room.PendingRelight), false), // Set by the rebuild.
         (typeof(Room), "_portalsCache", true) // Only used by the level compiler, which fills it first.
     ];
@@ -69,6 +72,7 @@ public sealed class RoomStructureSnapshot
 
     private readonly List<(int Index, Room Room)> _closureSlots;
     private readonly IHasScriptID[] _scriptIds;
+    private readonly ExtensionParts _extensionParts;
     private readonly List<ObjectState> _states;
     private readonly List<SectorLinks> _sectorLinks;
     private readonly HashSet<object> _capturedObjects;
@@ -96,6 +100,7 @@ public sealed class RoomStructureSnapshot
         _slotRooms = [.. level.Rooms.OfType<Room>()];
         _closureSlots = [.. rooms.Select(room => (Index: Array.IndexOf(level.Rooms, room), Room: room)).Where(entry => entry.Index >= 0)];
         _scriptIds = level.GlobalScriptingIdsTable.Capture();
+        _extensionParts = level.ExtensionParts;
         _capturedLuaNames = [.. capturedObjects.OfType<IHasLuaName>().Select(instance => instance.LuaName).Where(name => !string.IsNullOrEmpty(name))];
         _sharedLuaNames = FindSharedLuaNames();
     }
@@ -211,6 +216,7 @@ public sealed class RoomStructureSnapshot
         foreach (var sector in room.Sectors)
         {
             add(sector);
+            add(sector.Looks);
 
             foreach (var split in sector.ExtraFloorSplits)
                 add(split);
@@ -302,6 +308,9 @@ public sealed class RoomStructureSnapshot
 
         foreach (var links in _sectorLinks)
             links.Restore();
+
+        // The operation can have made them mean other rooms and objects.
+        Level.ExtensionParts = _extensionParts;
 
         // An entry held by an object outside the snapshot rooms is left alone, and only captured objects are written back.
         Level.GlobalScriptingIdsTable.Restore(

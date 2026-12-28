@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 
 namespace TombEditor.Rooms;
 
@@ -35,17 +37,10 @@ public sealed class RoomCropping(
     {
         using var undo = new RoomStructureUndoInstance(history, [room]);
 
-        HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
+        IReadOnlySet<Room> changed = Resize(session.Level, room, area, useFloor);
 
-        if (room.AlternateOpposite is { } flipRoom)
-            flipRoom.Resize(session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
-
-        room.Resize(session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
-        Room.FixupNeighborPortals(session.Level, [room], [room], ref changed);
         Parallel.ForEach(changed, roomRebuild.Rebuild);
-
-        if ((selection.Room == room || selection.Room == room.AlternateOpposite) && selection.Sectors.Valid)
-            KeepSelectedSectors(area);
+        KeepSelectedSectors(room, area);
 
         foreach (Room changedRoom in changed)
         {
@@ -56,8 +51,34 @@ public sealed class RoomCropping(
         undo.Push();
     }
 
-    private void KeepSelectedSectors(RectangleInt2 area)
+    /// <summary>Gives a room and its flip room the size of an area and cuts the portals of the neighbors, without building a room, an undo step or a message.</summary>
+    /// <param name="level">The level of the room.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="area">The area that the room keeps, in its present sectors and with the border walls.</param>
+    /// <param name="useFloor">Whether a side that grows continues the floor and the ceiling; otherwise the new sectors are walls.</param>
+    /// <param name="replaced">Hears of each portal, trigger and ghost block that a copy takes the place of, first the old one.</param>
+    /// <returns>The rooms to build.</returns>
+    internal static IReadOnlySet<Room> Resize(Level level, Room room, RectangleInt2 area, bool useFloor, Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
+        HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
+
+        if (room.AlternateOpposite is { } flipRoom)
+            RoomArea.Resize(flipRoom, level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor, replaced);
+
+        RoomArea.Resize(room, level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor, replaced);
+        NeighborPortals.Fixup(level, [room], [room], ref changed, replaced);
+
+        return changed;
+    }
+
+    /// <summary>Keeps the selected sectors of a room that got the size of an area on their place in the level.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="area">The area, in the sectors that the room had before.</param>
+    internal void KeepSelectedSectors(Room room, RectangleInt2 area)
+    {
+        if ((selection.Room != room && selection.Room != room.AlternateOpposite) || !selection.Sectors.Valid)
+            return;
+
         SectorSelection sectors = selection.Sectors;
         SectorRegion kept = sectors.Region.Intersect(area).Translate(-area.Start);
 

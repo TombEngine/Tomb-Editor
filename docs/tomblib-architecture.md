@@ -458,7 +458,7 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
   The geometry is float arithmetic and square roots only; the relight of a spot or sun light also calls `Math.Cos`
   and `Math.Sin` (C runtime), so the colors of a room with such a light are the part to confirm on Windows. The dump
   writes negative zero as zero: its sign follows the order of the operations, not the geometry.
-- `RoomGeometry.Build(room, useLegacyCode: true)` throws `ArgumentOutOfRangeException` for a sector without an extra
+- `RoomFaceBuilder.Build(room, useLegacyCode: true)` throws `ArgumentOutOfRangeException` for a sector without an extra
   floor split (`LegacyWallGeometry` reads `ExtraFloorSplits[0]`). Only the PRJ import calls it, and a PRJ sector always
   has one; the G3 legacy golden gives every sector the splits a PRJ import would.
 - G7 found no nondeterminism, but what the decoders read differs. `ImageC.FromStream` throws `NotImplementedException`
@@ -704,8 +704,8 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 3. **Floor data and collision** (`FloorData.cs` and `TombEngine/FloorData.cs`): share how a sector is read (its shape,
    its splits and portals) and the plane math. The encoders stay per engine: the classic floor data words and the
    TombEngine collision planes and materials are different formats.
-   Status: done (CS-3). `Collision/RoomSectorShape` reads the floor and ceiling of a sector for both compilers (and the
-   TRX triangulation), with `SectorShapeRules` naming the two differences: the height unit (clicks or world units) and
+   Status: done (CS-3). `RoomSectorShape` (now in `LevelData/SectorCollision/` of `TombLib.Data`) reads the floor and ceiling of a
+   sector for both compilers (and the TRX triangulation), with `SectorShapeRules` naming the two differences: the height unit (clicks or world units) and
    the step half of a diagonal step (a step per diagonal corner for TombEngine; one step for both corners, the walkable
    half of a diagonal wall and the approximated sloped step for the classic encoding). TombEngine's plane math is on the
    shared shape; the classic encoder writes corner values and offsets, not planes, so it has no plane math to share.

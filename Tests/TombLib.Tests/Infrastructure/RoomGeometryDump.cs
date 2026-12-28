@@ -11,7 +11,7 @@ using TombLib.Utils;
 namespace TombLib.Tests.Infrastructure;
 
 /// <summary>
-/// A deterministic text form of the geometry that <see cref="RoomGeometry"/> builds for the rooms of a level: every face of the vertex range lookup
+/// A deterministic text form of the geometry of the rooms of a level (<see cref="RoomFaces"/>): every face in the order of the names
 /// with its shape and its triangles (positions, the normal that the lighting uses, editor UVs and texture), the colors of the vertices by position,
 /// and the counts that <see cref="RoomGeometryStatisticsExtensions.GetGeometryStatistics"/> gives. Floats are written so that they read back to the same value.
 /// </summary>
@@ -40,7 +40,7 @@ internal static class RoomGeometryDump
     /// <param name="room">The room, with its geometry built.</param>
     public static void AppendRoom(StringBuilder text, int slot, Room room)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
 
         room.GetGeometryStatistics(out int statisticVertices, out int statisticFaces);
 
@@ -49,18 +49,18 @@ internal static class RoomGeometryDump
             .Append(" position=").Append(Invariant.I(room.Position.X)).Append(',').Append(Invariant.I(room.Position.Y)).Append(',').Append(Invariant.I(room.Position.Z))
             .AppendLine(" ==");
         text.Append("statistics: vertices=").Append(statisticVertices).Append(" faces=").Append(statisticFaces).AppendLine();
-        text.Append("geometry: vertices=").Append(geometry.VertexPositions.Count)
-            .Append(" triangles=").Append(geometry.TriangleSectorInfo.Count)
-            .Append(" double-sided=").Append(geometry.DoubleSidedTriangleCount)
-            .Append(" positions=").Append(geometry.SharedVertices.Count)
-            .Append(" faces=").Append(geometry.VertexRangeLookup.Count).AppendLine();
+        text.Append("geometry: vertices=").Append(faces.Positions.Count)
+            .Append(" triangles=").Append(faces.GetTriangles().Count())
+            .Append(" double-sided=").Append(faces.GetTriangles().Count(triangle => faces.TextureOf(triangle.Face).DoubleSided))
+            .Append(" positions=").Append(faces.SharedVertices.Count)
+            .Append(" faces=").Append(faces.Faces.Count).AppendLine();
 
-        AppendUncoveredVertices(text, geometry);
+        AppendUncoveredVertices(text, faces);
 
-        foreach (KeyValuePair<SectorFaceIdentity, VertexRange> entry in geometry.VertexRangeLookup)
-            AppendFace(text, room, entry.Key, entry.Value);
+        foreach (RoomFace face in faces.SortedFaces)
+            AppendFace(text, room, face);
 
-        AppendColors(text, geometry);
+        AppendColors(text, faces);
         text.AppendLine();
     }
 
@@ -78,39 +78,37 @@ internal static class RoomGeometryDump
     private static string R(Vector2 value)
         => "(" + R(value.X) + "," + R(value.Y) + ")";
 
-    private static void AppendFace(StringBuilder text, Room room, SectorFaceIdentity identity, VertexRange range)
+    private static void AppendFace(StringBuilder text, Room room, RoomFace face)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
+
+        if (!face.Id.TryGetSector(out SectorFaceIdentity identity))
+            throw new NotSupportedException($"The text form has no line for {face.Id}, which belongs to no sector.");
+
         FaceShape shape = room.GetFaceShape(identity.Position.X, identity.Position.Y, identity.Face);
 
         text.Append(identity.Position.X).Append(',').Append(identity.Position.Y).Append(' ').Append(identity.Face)
-            .Append(' ').Append(shape).Append(" start=").Append(range.Start).Append(" count=").Append(range.Count).AppendLine();
+            .Append(' ').Append(shape).Append(" start=").Append(face.FirstVertex).Append(" count=").Append(face.VertexCount).AppendLine();
 
-        for (int vertex = range.Start; vertex + 2 < range.Start + range.Count; vertex += 3)
+        for (int vertex = face.FirstVertex; vertex + 2 < face.FirstVertex + face.VertexCount; vertex += 3)
         {
-            Vector3 p0 = geometry.VertexPositions[vertex];
-            Vector3 p1 = geometry.VertexPositions[vertex + 1];
-            Vector3 p2 = geometry.VertexPositions[vertex + 2];
+            Vector3 p0 = faces.Positions[vertex];
+            Vector3 p1 = faces.Positions[vertex + 1];
+            Vector3 p2 = faces.Positions[vertex + 2];
 
             // The normal that the lighting of the room computes for the triangle.
             Vector3 normal = Vector3.Normalize(Vector3.Cross(p1 - p0, p2 - p0));
 
             text.Append("  p=").Append(R(p0)).Append(R(p1)).Append(R(p2))
                 .Append(" n=").Append(R(normal))
-                .Append(" uv=").Append(R(geometry.VertexEditorUVs[vertex])).Append(R(geometry.VertexEditorUVs[vertex + 1])).Append(R(geometry.VertexEditorUVs[vertex + 2]));
+                .Append(" uv=").Append(R(faces.EditorCoordinates[vertex])).Append(R(faces.EditorCoordinates[vertex + 1])).Append(R(faces.EditorCoordinates[vertex + 2]));
 
-            int triangle = vertex / 3;
-            SectorFaceIdentity info = geometry.TriangleSectorInfo[triangle];
-
-            if (info != identity)
-                text.Append(" info=").Append(info.Position.X).Append(',').Append(info.Position.Y).Append(' ').Append(info.Face);
-
-            AppendTexture(text, room.Level, geometry.TriangleTextureAreas[triangle]);
+            AppendTexture(text, room.Level, faces.TextureOfTriangle(face, vertex));
             text.AppendLine();
         }
 
-        if (range.Count % 3 != 0)
-            text.Append("  ").Append(range.Count % 3).AppendLine(" vertices left over");
+        if (face.VertexCount % 3 != 0)
+            text.Append("  ").Append(face.VertexCount % 3).AppendLine(" vertices left over");
     }
 
     private static void AppendTexture(StringBuilder text, Level level, TextureArea area)
@@ -134,15 +132,12 @@ internal static class RoomGeometryDump
             text.Append(" double-sided");
     }
 
-    private static void AppendUncoveredVertices(StringBuilder text, RoomGeometry geometry)
+    private static void AppendUncoveredVertices(StringBuilder text, RoomFaces faces)
     {
-        var covered = new bool[geometry.VertexPositions.Count];
+        var covered = new bool[faces.Positions.Count];
 
-        foreach (VertexRange range in geometry.VertexRangeLookup.Values)
-        {
-            for (int i = range.Start; i < range.Start + range.Count; i++)
-                covered[i] = true;
-        }
+        foreach (RoomFace face in faces.Faces)
+            covered.AsSpan(face.FirstVertex, face.VertexCount).Fill(true);
 
         int uncovered = covered.Count(isCovered => !isCovered);
 
@@ -152,13 +147,13 @@ internal static class RoomGeometryDump
 
     // The relight gives every vertex at one position the same color, so the colors are written once per position, in the order of the positions;
     // a position whose vertices differ lists every color it has.
-    private static void AppendColors(StringBuilder text, RoomGeometry geometry)
+    private static void AppendColors(StringBuilder text, RoomFaces faces)
     {
         text.AppendLine("colors:");
 
-        foreach (Vector3 position in geometry.SharedVertices.Keys.OrderBy(p => p.X).ThenBy(p => p.Y).ThenBy(p => p.Z))
+        foreach (Vector3 position in faces.SharedVertices.Keys.OrderBy(p => p.X).ThenBy(p => p.Y).ThenBy(p => p.Z))
         {
-            IEnumerable<Vector3> colors = geometry.SharedVertices[position].Select(vertex => geometry.VertexColors[vertex]).Distinct();
+            IEnumerable<Vector3> colors = faces.SharedVertices[position].Select(vertex => faces.Colors[vertex]).Distinct();
 
             text.Append("  ").Append(R(position)).Append(' ').AppendJoin(' ', colors.Select(R)).AppendLine();
         }

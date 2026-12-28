@@ -15,6 +15,7 @@ using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Tests.Infrastructure;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
@@ -313,7 +314,7 @@ public class KeyBindingMigrationsTests
 
 			string shellFile = Path.Combine(configs, "ShellKeyBindings.json");
 			var shellKeys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), shellFile, overridesStore: new ShellKeyBindingOverrideStore(shellFile));
-			var sources = new ShellShortcutSources(() => shellKeys, () => parts.Shell.Commands, () => studios, shell.GetRequiredService<ILocalizationService>());
+			var sources = new ShellShortcutSources(() => shellKeys, () => parts.Shell.Commands, () => new ExtensionCommands([]), () => studios, shell.GetRequiredService<ILocalizationService>());
 
 			return new StudioRun(shell, studios, sources);
 		}

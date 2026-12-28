@@ -6,6 +6,7 @@ using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Sessions;
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.LevelProblems;
 
@@ -13,7 +14,6 @@ namespace TombEditor.LevelProblems;
 public sealed class LevelProblemList : ILevelProblemList, IDisposable
 {
     private readonly LevelSession _session;
-    private readonly ILevelDocument _document;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
 
@@ -23,19 +23,17 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="LevelProblemList"/> class, with a level that was not checked yet.</summary>
     /// <param name="session">The level session, whose level is checked.</param>
-    /// <param name="document">The document of the session, which tells when the level changes.</param>
     /// <param name="checks">The checks that a run makes, in their order.</param>
-    /// <param name="messenger">The messenger of the program, on which the changes of the list are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes of the level are heard and those of the list are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which they are announced; without one, they are announced on the thread of the change.</param>
-    public LevelProblemList(LevelSession session, ILevelDocument document, IEnumerable<ILevelCheck> checks, IMessenger messenger, IUiDispatcher? dispatcher = null)
+    public LevelProblemList(LevelSession session, IEnumerable<ILevelCheck> checks, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {
         _session = session;
-        _document = document;
         _messenger = messenger;
         Checks = [.. checks];
         _dispatcher = dispatcher;
 
-        _document.Changed += HandleChange;
+        _messenger.RegisterInSession<LevelProblemList, LevelChangedMessage>(this, session, static (list, _) => list.HandleChange());
     }
 
     /// <inheritdoc/>
@@ -68,7 +66,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
-        _document.Changed -= HandleChange;
+        _messenger.UnregisterAll(this);
     }
 
     // A drag changes the level many times a second, so only the change that makes the list outdated is announced.

@@ -166,18 +166,7 @@ public sealed class ProjectRenameFlow
 	{
 		string newFile = result.Project.FilePath;
 
-		// Ordinal: a rename that changes only the case of the file or the folder is followed too, so that the list shows the new spelling.
-		if (!string.Equals(oldFile, newFile, StringComparison.Ordinal))
-		{
-			try
-			{
-				_ = await _recents.ReplaceAsync(oldFile, newFile);
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				s_logger.Warn(exception, "The list of projects could not follow the renamed project {0}.", newFile);
-			}
-		}
+		await _recents.FollowRenameAsync(oldFile, newFile);
 
 		_status.Report(result.OldFileLeftBehind is { } left
 			? _text.Format("TombIDE.Shell.Rename.Project.DoneLeftBehind", oldName, result.Project.Name, left)

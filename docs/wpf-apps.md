@@ -46,6 +46,30 @@ that exposes its commands to an agent. `AddAgentToolController` registers what t
 `AgentStatusIndicator` element in the status bar shows the connected agent and its Stop. Its height, gaps and visibility
 live in that control and nowhere else.
 
+**Extensions.** Tomb Editor, WadTool, SoundTool and TombIDE start the extensions of the user before the main window is made (`ExtensionStartup`). `TombLib.Extensions` is what every extension builds
+against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
+the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
+extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
+`MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
+extension.
+
+**Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `IWadEdit.SetOwnData`), both as
+`ExtensionData`: a version that the extension chooses, and bytes. It is changed as a part of an edit, so an undo takes it back with the rest, and each extension reaches only its own part, by the id of its description file.
+How it is stored is in `docs/tomblib.md`. Rules that follow from it:
+
+- **The data belongs to the file.** Rooms and objects that are copied elsewhere leave it behind, it stays when rooms or objects are deleted, and it does not follow a changed slot of a wad. A conversion to TombEngine
+  takes it along as it is, although the slots are other ones then. The extension copes with all of that itself.
+- **Rooms and objects of a level** have other ids when it is opened again. So the data of a level comes with a list of rooms and one of objects (`ChangeOwnData.Rooms` and `Objects`), and its bytes name them by their place in
+  the list. The list holds the instances while the level is open and the numbers of the file in the file, so it stays right without the extension too. A deleted one is `null`, and an undo of the delete brings it back.
+  Where the editor puts another instance in the place of a room, a portal or a trigger, it says so (`ExtensionParts.Follow`): turning and mirroring, merging, cutting with a room, and splitting (the data then
+  means one of the pieces). A copy, and an object that was cut and
+  pasted, is another one, and so is a trigger or a ghost block that ends up in the new room when a room is split. A wad needs no such list, because an object there is its slot.
+- **An extension that does not run** (not installed, turned off, failed) loses nothing: its part is written back byte for byte, but for the numbers in these lists. `MissingExtensionNotice` names it when the level or the destination wad opens, once for each file in
+  a run of the program. Nothing warns where the file is not edited: a source wad, a reference level, a wad of a level, a batch build, TombIDE and SoundTool.
+- **Older programs.** Tomb Editor 2.0.2 opens a level with such data only read-only, but its autosave writes backups without the data. WadTool 2.0.2 warns that the wad is of a newer version and saves it without the data when the user
+  goes on; Tomb Editor 2.0.2 warns the same when such a wad is added to a level, uses it, and leaves the file as it is. TombIDE 2.0.2 changes the game settings in the levels of a project that it imports or opens, and writes them without the data and without a warning. A file without such data is no different from before.
+
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
 (`PaletteCommands`), the same as in TombIDE. The palette lists the interactive command table (`CommandHandler.Commands`) with the shortcut

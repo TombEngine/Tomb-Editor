@@ -17,6 +17,7 @@ the files it needs (`<Compile Include="..\Shared\Characterization\..." Link="...
 | `LevelBuilder.cs`, `RoomBuilder.cs` | Build a level in code: rooms, sector shapes, portals, flip rooms, ghost blocks and objects. |
 | `RandomRooms.cs` | Small rooms with random sectors that follow the height rules of the editor: slopes, extra splits, walls, diagonal walls and diagonal steps, the same for the same seed. |
 | `SectorText.cs` | The heights and the shape of a sector in clicks, for the message of a failed test. |
+| `SectorFields.cs` | Every field of a sector and of what it owns as text, read by reflection, and a sector in which none of them has its usual value. |
 | `FixtureLevel.cs` | The fixture level of the editor tests, built with `LevelBuilder`: the TombEngine level, or its legacy rooms and objects in any other game version. |
 | `PathfindingLevels.cs` | Small levels for the enemy pathfinding goldens: steps, slopes, diagonal splits, jumps, water, monkey swings, portals, flip rooms, ghost blocks and the no-pathfinding flags. |
 | `CompiledPathfinding.cs` | Runs the level compiler of a level's engine up to its pathfinding data (by reflection, no wads or game folder needed) and dumps the boxes, overlaps, zones and sector boxes as text. |

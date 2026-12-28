@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.Test;
@@ -132,11 +133,11 @@ public class RoomLightingInvalidationTests
                 var position = new Vector3(x, 0.0f, z);
 
                 level.Settings.OverrideIndividualLightQualitySettings = false;
-                var individualQuality = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: true);
-                var singleSample = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: false);
+                var individualQuality = LightObstruction.GetRaytraceResult(room, light, position, highQuality: true);
+                var singleSample = LightObstruction.GetRaytraceResult(room, light, position, highQuality: false);
 
                 level.Settings.OverrideIndividualLightQualitySettings = true;
-                var overriddenQuality = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: true);
+                var overriddenQuality = LightObstruction.GetRaytraceResult(room, light, position, highQuality: true);
 
                 Assert.AreEqual(individualQuality, overriddenQuality, $"Override changed the result at {position}.");
                 isSceneSensitiveToQuality |= individualQuality != singleSample;
@@ -162,10 +163,10 @@ public class RoomLightingInvalidationTests
 
         room.AddObject(level, light);
 
-        Assert.AreEqual(0.0f, RoomGeometry.GetRaytraceResult(room, light, far, false));
+        Assert.AreEqual(0.0f, LightObstruction.GetRaytraceResult(room, light, far, false));
 
         light.IsObstructedByRoomGeometry = false;
 
-        Assert.AreEqual(1.0f, RoomGeometry.GetRaytraceResult(room, light, far, false));
+        Assert.AreEqual(1.0f, LightObstruction.GetRaytraceResult(room, light, far, false));
     }
 }

@@ -8,6 +8,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Documents;
 
@@ -43,9 +44,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         _messenger = messenger;
         _dispatcher = dispatcher;
     }
-
-    /// <inheritdoc/>
-    public event Action? Changed;
 
     /// <inheritdoc/>
     public Level Level => _session.Level;
@@ -179,6 +177,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         }
 
         if (value)
-            Changed?.Invoke();
+            _messenger.SendThroughSession(new LevelChangedMessage(), _session);
     }
 }

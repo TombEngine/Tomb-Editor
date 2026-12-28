@@ -137,10 +137,10 @@ and a few small texts are worked out again for each frame.
 ## Memory, sorted by what a user feels
 
 ### M1. The old level can stay in memory after a new one is opened
-- **Where:** `TE/Controls/Panel3D/ToolHandler.cs:39,349` (`Disengage` does not clear `ReferenceRoom`), `Panel3DObjectBrush.cs:33,68` (`_brushCursorRoom` is never cleared),
+- **Where:** `TE/Controls/Panel3D/Panel3DObjectBrush.cs:33,68` (`_brushCursorRoom` is never cleared),
   `Core/LevelRenderer.cs:82,551` (`_selectionMaskRoom`, not cleared by `InvalidateAllRooms`).
-- **What:** one room leads to its level, and the level to all rooms, settings, textures and wads. After any use of a tool these fields hold the old level until the tool is used again in the new one.
-- **Size:** the whole old level: 100 MB to over 1 GB with big wads, while the new level is loaded too. **Cure:** set the three fields to null at `LevelChangedEvent`. A few lines, low risk (check the reads of `ReferenceRoom` in `Panel3DMouseMove.cs:78,132`).
+- **What:** one room leads to its level, and the level to all rooms, settings, textures and wads. After the object brush or a selection with a shape these fields hold the old level until the same is done again in the new one.
+- **Size:** the whole old level: 100 MB to over 1 GB with big wads, while the new level is loaded too. **Cure:** set both fields to null when the level changes. A few lines, low risk.
 - **Not proved:** the undo history or other panels could hold it too. **To measure:** a `WeakReference` to the old level after a full collection, with these fields set and not set.
 
 ### M2. About 128 MB stay reserved after the first picture of a level

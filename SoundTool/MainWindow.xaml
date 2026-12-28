@@ -47,6 +47,8 @@
                 <MenuItem Header="{tomb:Localize IndexAll}" Command="{Binding Commands[sound.includeAll], ElementName=Root}" />
                 <MenuItem Header="{tomb:Localize UnindexAll}" Command="{Binding Commands[sound.excludeAll], ElementName=Root}" />
             </MenuItem>
+            <!--  Filled by the code; hidden while no extension has a command.  -->
+            <MenuItem x:Name="ExtensionsMenuItem" Header="{tomb:Localize Extensions}" />
             <MenuItem Header="{tomb:Localize Help}"><MenuItem Header="{tomb:Localize About}" Command="{Binding Commands[help.about], ElementName=Root}" /></MenuItem>
         </Menu>
         <StatusBar DockPanel.Dock="Bottom">

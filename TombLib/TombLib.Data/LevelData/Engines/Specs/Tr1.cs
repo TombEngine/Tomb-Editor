@@ -56,6 +56,7 @@ internal static class Tr1
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -140,6 +141,7 @@ internal static class Tr1
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [2],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,

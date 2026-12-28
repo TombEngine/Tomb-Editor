@@ -20,7 +20,7 @@ namespace TombEditor.Controls.Panel3D
             ISelectionService selection = _selection.Value;
             EditorToolType tool = _modes.Tool.Tool;
 
-            if (_modes.Mode == EditorMode.Geometry && !_gizmoEnabled && !_objectPlaced)
+            if (_modes.Mode == EditorMode.Geometry && _modes.Tool.ExtensionTool is null && !_gizmoEnabled && !_objectPlaced)
             {
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
                 if (newSectorPicking != null && _gesture is not SteppedDragGesture { HasMoved: true })
@@ -58,9 +58,14 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid)
-            if (_gizmoEnabled && selection.Object is GhostBlockInstance)
-                _document.Value.AnnounceRoomSectorPropertiesChange(selection.Room!);
+            AnnounceDraggedGhostBlock();
+        }
+
+        // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid). Its room need not be the selected one.
+        private void AnnounceDraggedGhostBlock()
+        {
+            if (_gizmoEnabled && _selection.Value.Object is GhostBlockInstance { Room: { } ghostRoom })
+                _document.Value.AnnounceRoomSectorPropertiesChange(ghostRoom);
         }
 
         private void OnMouseButtonUpRight(Point location)

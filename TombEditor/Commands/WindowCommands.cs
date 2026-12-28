@@ -5,8 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using TombEditor.Features.CommandPalette;
+using TombEditor.Features.Extensions;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.WPF.Services.Abstract;
 
@@ -17,6 +20,9 @@ namespace TombEditor.Commands;
 /// <param name="relay">Tells the menus and the toolbar when a rule can have another answer.</param>
 /// <param name="keys">Brings the keys to life.</param>
 /// <param name="palette">Opens the command palette.</param>
+/// <param name="extensions">Fills the menu of the extensions.</param>
+/// <param name="surfaces">Gives the command that an item of that menu runs.</param>
+/// <param name="extensionStates">Has the toolbar follow the state of the commands of the extensions.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="commands">The commands of the host. The menu and the buttons run commands through it.</param>
 /// <param name="text">The texts of the program.</param>
@@ -25,6 +31,9 @@ internal sealed class WindowCommands(
     CommandStateRelay relay,
     TombEditorKeys keys,
     CommandPaletteLauncher palette,
+    ExtensionsMenu extensions,
+    EditorSurfaceBindings surfaces,
+    ExtensionStateNotices extensionStates,
     ShortcutTexts shortcuts,
     HostCommands commands,
     ILocalizationService text)
@@ -37,6 +46,7 @@ internal sealed class WindowCommands(
     {
         _paletteBar = new CommandPaletteBar(shortcuts, commands[CommandPaletteCommand.Name], text);
         relay.Attach();
+        extensionStates.Attach();
 
         return _paletteBar.Box;
     }
@@ -71,6 +81,11 @@ internal sealed class WindowCommands(
     public void AttachPalette(Window window, Func<double> getTop)
         => palette.Attach(window, getTop);
 
+    /// <summary>Adds the commands of the extensions to their menu.</summary>
+    /// <param name="menu">The menu, which is empty.</param>
+    public void FillExtensionsMenu(MenuItem menu)
+        => extensions.Fill(menu, id => surfaces.GetCommand(id, CommandSurface.Menu));
+
     /// <summary>Opens the command palette.</summary>
     public void ShowPalette()
         => palette.Show();
@@ -78,6 +93,7 @@ internal sealed class WindowCommands(
     /// <summary>Ends what <see cref="Start"/>, <see cref="ShowState"/> and <see cref="AttachPalette"/> began, when the window closes.</summary>
     public void Stop()
     {
+        extensionStates.Detach();
         relay.Detach();
         states.PanelShown = null;
         palette.Detach();

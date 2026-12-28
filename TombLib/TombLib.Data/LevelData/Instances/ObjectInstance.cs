@@ -130,7 +130,7 @@ namespace TombLib.LevelData
 
         public virtual bool CopyToAlternateRooms => true;
 
-        public virtual void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public virtual void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         { }
 
         bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;
@@ -477,14 +477,13 @@ namespace TombLib.LevelData
         }
 
         public bool SupportsLuaName()
-        {
-            if (Room?.Level == null)
-                return false;
+            => Room?.Level != null && SupportsLuaName(Room.Level.Settings.Engine.Objects);
 
-            ObjectRules rules = Room.Level.Settings.Engine.Objects;
-
-            return rules.HasLuaNamesOnEveryObject || (rules.HasLuaNames && this is MoveableInstance);
-        }
+        /// <summary>Tells whether the object has a Lua name in an engine, also when it is in no room yet.</summary>
+        /// <param name="rules">The rules of the engine for objects.</param>
+        /// <returns><see langword="true"/> when it has one.</returns>
+        public bool SupportsLuaName(ObjectRules rules)
+            => rules.HasLuaNamesOnEveryObject || (rules.HasLuaNames && this is MoveableInstance);
 
         public bool CanSetLuaName(string newName)
         {
@@ -522,6 +521,13 @@ namespace TombLib.LevelData
     public static class ColorableExtensions
     {
         public static bool CanBeColored(this ObjectInstance obj)
+            => obj.CanBeColored(obj?.Room?.Level?.Settings);
+
+        /// <summary>Tells whether an object can have a color of its own in a level, also one that is in no room yet.</summary>
+        /// <param name="obj">The object.</param>
+        /// <param name="settings">The settings of the level.</param>
+        /// <returns><see langword="true"/> when the engine shows the color.</returns>
+        public static bool CanBeColored(this ObjectInstance obj, LevelSettings settings)
         {
             if (obj is IColorable)
             {
@@ -532,39 +538,39 @@ namespace TombLib.LevelData
 
                 if (obj is MoveableInstance)
                 {
-                    if (obj.Room.Level.Settings.Engine.Objects.HasTintOnEveryMesh)
+                    if (settings.Engine.Objects.HasTintOnEveryMesh)
                         return true;
 
-                    var model = obj.Room.Level.Settings.WadTryGetMoveable((obj as MoveableInstance).WadObjectId);
+                    var model = settings.WadTryGetMoveable((obj as MoveableInstance).WadObjectId);
                     if (model == null || !model.Meshes.Any(m => m.LightingType != Wad.WadMeshLightingType.Normals))
                         changeColor = false;
 
                     // HACK: Guess the pickups that are sprites by getting substitute ID.
 
-                    if (obj.Room.Level.Settings.Engine.Objects.HasSpritePickups)
+                    if (settings.Engine.Objects.HasSpritePickups)
                     {
                         var id = (obj as MoveableInstance).WadObjectId.TypeId;
-                        var subId = TrCatalog.GetSubstituteID(obj.Room.Level.Settings.GameVersion, id);
+                        var subId = TrCatalog.GetSubstituteID(settings.GameVersion, id);
                         if (id != subId)
                             changeColor = true;
                     }
                 }
                 else if (obj is StaticInstance)
                 {
-                    if (obj.Room.Level.Settings.Engine.Objects.HasTintOnEveryMesh)
+                    if (settings.Engine.Objects.HasTintOnEveryMesh)
                         return true;
 
-                    var mesh = obj.Room.Level.Settings.WadTryGetStatic((obj as StaticInstance).WadObjectId);
+                    var mesh = settings.WadTryGetStatic((obj as StaticInstance).WadObjectId);
                     if (mesh == null || mesh.Mesh.LightingType == Wad.WadMeshLightingType.Normals)
                         changeColor = false;
                 }
-                else if (obj is LightInstance && (obj as LightInstance).Type == LightType.FogBulb && !obj.Room.Level.Settings.Engine.Lights.HasFogBulbColor)
+                else if (obj is LightInstance && (obj as LightInstance).Type == LightType.FogBulb && !settings.Engine.Lights.HasFogBulbColor)
                 {
                     changeColor = false;
                 }
                 else if (obj is ObjectGroup)
                 {
-                    changeColor = (obj as ObjectGroup).Any(o => o.CanBeColored());
+                    changeColor = (obj as ObjectGroup).Any(o => o.CanBeColored(settings));
                 }
 
                 return changeColor;

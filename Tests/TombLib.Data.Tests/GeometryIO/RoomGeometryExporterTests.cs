@@ -120,8 +120,8 @@ public sealed class RoomGeometryExporterTests
         // A color of its own for each vertex, so that the golden shows which one goes where.
         foreach (Room room in level.ExistingRooms)
         {
-            for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-                room.RoomGeometry.VertexColors[i] = new Vector3(i / 100, i / 10 % 10, i % 10) / 10.0f;
+            for (int i = 0; i < room.Drawn.Colors.Count; i++)
+                room.Drawn.ColorSpan[i] = new Vector3(i / 100, i / 10 % 10, i % 10) / 10.0f;
         }
 
         return level;
