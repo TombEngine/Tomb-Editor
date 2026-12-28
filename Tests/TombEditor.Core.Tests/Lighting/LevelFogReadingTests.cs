@@ -84,6 +84,22 @@ public sealed class LevelFogReadingTests
         Assert.AreEqual(LevelFogSource.NotScripted, closed.Fog?.Source);
     }
 
+    [TestMethod]
+    public void AnotherFileNameOfTheLevelIsReadAtOnce()
+    {
+        using var rig = new Rig();
+        rig.WriteScript(end: 9);
+        rig.Level.Settings.LevelFilePath = Path.Combine(Path.GetTempPath(), "old.prj2");
+        rig.Level.Settings.GameLevelFilePath = "$(GameDirectory)/data/$(LevelName).tr2";
+        rig.Switch(ViewportSettings.ShowDistanceFog, true);
+        rig.WaitFor(() => rig.Reading.Fog?.Source == LevelFogSource.NoLevel);
+
+        // Saving the level in another file does this.
+        rig.Level.Settings.LevelFilePath = Path.Combine(Path.GetTempPath(), "first.prj2");
+        rig.Messenger.SendThroughSession(new LevelFileNameChangedMessage(), rig.Host.Current);
+        rig.WaitForEnd(9);
+    }
+
     private sealed class Rig : IDisposable
     {
         private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory();

@@ -44,6 +44,7 @@ public sealed class LevelFogReading : ILevelFogReading, IDisposable
 
         _messenger.RegisterInSession<LevelFogReading, LevelSettingsAppliedMessage>(this, session, static (reading, _) => reading.Read());
         _messenger.RegisterInSession<LevelFogReading, GameVersionChangedMessage>(this, session, static (reading, _) => reading.Read());
+        _messenger.RegisterInSession<LevelFogReading, LevelFileNameChangedMessage>(this, session, static (reading, _) => reading.Read());
         _messenger.RegisterInSession<LevelFogReading, ShellActivatedMessage>(this, session, static (reading, _) => reading.Read());
         _bulbSubscription = settings.Subscribe(ViewportSettings.ShowFogBulbs, _ => Read());
         _distanceSubscription = settings.Subscribe(ViewportSettings.ShowDistanceFog, _ => Read());
