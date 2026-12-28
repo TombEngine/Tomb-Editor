@@ -5,6 +5,12 @@ engine: `TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/PathfindingGe
 in `ClassicPathfindingRules.cs` (TR1 to TR5, TRNG and TRX) and `TombEnginePathfindingRules.cs` next to it. The
 compilers turn the result into the level format in `Compilers/Pathfinding.cs` and `Compilers/TombEngine/Pathfinding.cs`.
 
+The same generator runs without a compile (`Pathfinding/Preview/`): `PathfindingPreview.Build` takes the rooms in the
+order the compiler of the engine numbers them, so its boxes, overlaps and zones are the ones the level file gets (a test
+holds it to the output of the compiler for every golden level and game version). `PathfindingPreviewCache` keeps the
+result until something the generator reads changes (`PathfindingInputStamp`): an input that is added to the generator
+belongs in the stamp too.
+
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
 existing levels, so it is a deliberate change of its own. The golden tests in
