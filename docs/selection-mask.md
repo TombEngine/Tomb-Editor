@@ -35,7 +35,7 @@ apply only to selected cells. Rectangle stays the cheap common case.
   room min/max, not area), RealignToStepHeight 6323, ConvertAreaToQuads 6341.
 - Cut = flatten + set surfaces: Command.cs:706-711. Alt/Shift-click flip/rotate: Panel3DMouseUp.cs:24-40.
 - Textures: TexturizeAll 2352 (both triangles 2370-2385) from Command.cs:1260-1278 and Panel3DMouseDown.cs:194-205.
-- Brush-like tools constrained to the selection: ToolHandler.cs:358-366 (`Process` = Area.Contains).
+- Brush-like tools constrained to the selection: `SectorStrokeGesture` (its `TryTake` asks `Region.Contains`).
 - Ghost blocks: Command.cs:1887 -> ObjectServices.cs:296-315 (one ghost block per sector).
 - With a mask: correct as soon as the loop walks cells instead of the rectangle. Undo pushes
   (`GetAdjoiningRoomsFromArea(area)` in `SectorRegionRaise.RoomsTouched`) may keep using Bounds (a superset is harmless).
@@ -173,7 +173,7 @@ write `TryGetRectangle` (refuse) or `.Bounds` (explicit, greppable). Unit tests 
 leaves an unselected cell inside the bounds unchanged (4 below).
 
 ### 3.2 Phase-1 call sites
-- Group A: loops over `region.Cells` / `SectorsWidened()`; `Process` (ToolHandler.cs:360) uses `Contains`.
+- Group A: loops over `region.Cells` / `SectorsWidened()`; `SectorStrokeGesture` uses `Contains`.
 - Group B: `ChangeGridPoint(..., Func<int,int,bool> selected)` overload (keep rect overload); ShapeGroup,
   ApplyHeightmap, SmoothRandom compute over `Bounds`, write through the predicate; SmoothArea/AverageSectors per cell;
   TexturizeGroup computes UVs over `Bounds`, applies to cells.
