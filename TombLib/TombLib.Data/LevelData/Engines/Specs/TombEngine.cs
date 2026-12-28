@@ -235,6 +235,10 @@ internal static class TombEngine
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = true,
+            HasWaterZones = true,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
         }
     };
 }

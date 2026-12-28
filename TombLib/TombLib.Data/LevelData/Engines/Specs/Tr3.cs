@@ -238,6 +238,10 @@ internal static class Tr3
             UsesMonkeySwings = true,
             UsesJumps = false,
             HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
         }
     };
 }

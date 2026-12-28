@@ -231,6 +231,10 @@ internal static class Tr2
             UsesMonkeySwings = false,
             UsesJumps = false,
             HasSlopeBoxes = true,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = false,
         }
     };
 }

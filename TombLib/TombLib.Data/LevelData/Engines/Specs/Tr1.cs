@@ -232,6 +232,10 @@ internal static class Tr1
             UsesMonkeySwings = false,
             UsesJumps = false,
             HasSlopeBoxes = true,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = false,
+            FlyersSearchEveryBox = false,
         }
     };
 }

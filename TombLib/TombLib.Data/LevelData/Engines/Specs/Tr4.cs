@@ -250,6 +250,10 @@ internal static class Tr4
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
         }
     };
 }
