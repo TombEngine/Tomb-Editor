@@ -325,6 +325,7 @@ scale of a static mesh whose own scale is 2          | 1         | 1         | 1
 scale of a static mesh whose OCB asks for 2          | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 2         | 2         | 1
 rotation about X that a moveable keeps of 30 degrees | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
 roll that a moveable keeps of 30 degrees             | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
+slot of the teeth spikes that the OCB turns          | none      | none      | none      | 132       | 117       | none      | none      | none      | 132       | 132       | none
 
 == Objects: names ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 can it have a Lua name: moveable                              | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
