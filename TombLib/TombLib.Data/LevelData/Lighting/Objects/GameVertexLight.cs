@@ -29,11 +29,11 @@ public sealed class GameVertexLight : VertexLight
     // Another state of the room that gives the object the same light is remembered, so the lights are chosen only once for it.
     private RoomGameLights _roomLights;
 
-    private GameVertexLight(PositionBasedObjectInstance instance, WadMoveableId? moveable, Vector3 tint, LitModel model, RoomGameLights roomLights, EngineSpec engine)
+    private GameVertexLight(Matrix4x4 transform, Matrix4x4 rotation, WadMoveableId? moveable, Vector3 tint, LitModel model, RoomGameLights roomLights, EngineSpec engine)
     {
         _model = model;
-        _transform = instance.ObjectMatrix;
-        _rotation = instance.RotationMatrix;
+        _transform = transform;
+        _rotation = rotation;
         _tint = tint;
         _place = new ObjectPlace(_transform.Translation, Vector3.Transform(model.Center, _transform), moveable);
         _mixesColors = engine.Objects.MixesTintWithRoomLight;
@@ -58,7 +58,7 @@ public sealed class GameVertexLight : VertexLight
         if (!engine.Objects.MixesTintWithRoomLight && instance.Color != Vector3.One && instance.CanBeColored())
             return null;
 
-        return new GameVertexLight(instance, instance.WadObjectId, instance.Color, model, roomLights, engine);
+        return new GameVertexLight(instance.GameObjectMatrix, instance.GameRotationMatrix, instance.WadObjectId, instance.Color, model, roomLights, engine);
     }
 
     /// <summary>Gives the light of a static mesh, and <see langword="null"/> when the game does not light it.</summary>
@@ -67,7 +67,7 @@ public sealed class GameVertexLight : VertexLight
     /// <param name="roomLights">The lights for its room.</param>
     public static GameVertexLight? OfStatic(StaticInstance instance, LitModel model, RoomGameLights roomLights)
         => roomLights.Lighting.LightsStaticMeshes && model.Parts.Any(static part => part.IsLitByNormals)
-            ? new GameVertexLight(instance, null, instance.Color, model, roomLights, instance.Room.Level.Settings.Engine)
+            ? new GameVertexLight(instance.ObjectMatrix, instance.RotationMatrix, null, instance.Color, model, roomLights, instance.Room.Level.Settings.Engine)
             : null;
 
     /// <inheritdoc/>

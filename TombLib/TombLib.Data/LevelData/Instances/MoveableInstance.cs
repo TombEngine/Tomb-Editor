@@ -32,6 +32,24 @@ namespace TombLib.LevelData
         }
         private float _roll = 0.0f;
 
+        /// <summary>Gets the rotation in which the game shows the moveable. It is another one than that of the object only for teeth spikes, which the classic games turn by their OCB.</summary>
+        public Matrix4x4 GameRotationMatrix => IsTurnedByOcb ? TeethSpikes.FromOcb(Ocb).GetRotation(this.GetRotationYRadians()) : RotationMatrix;
+
+        /// <summary>Gets the matrix that puts the model of the moveable where the game shows it. See <see cref="GameRotationMatrix"/>.</summary>
+        public Matrix4x4 GameObjectMatrix
+        {
+            get
+            {
+                if (!IsTurnedByOcb)
+                    return ObjectMatrix;
+
+                TeethSpikes spikes = TeethSpikes.FromOcb(Ocb);
+                return spikes.GetRotation(this.GetRotationYRadians()) * Matrix4x4.CreateTranslation(spikes.Offset) * WorldPositionMatrix;
+            }
+        }
+
+        private bool IsTurnedByOcb => Room?.Level?.Settings.Engine.Objects.TeethSpikesSlot == WadObjectId.TypeId;
+
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
 
         public override ObjectInstance Clone()

@@ -126,7 +126,7 @@ namespace TombEditor.Controls.Panel3D
                         }
 
                         float nearest = result?.Distance ?? float.PositiveInfinity;
-                        if (_wadGeometry.TryPick(moveable, settings, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
+                        if (_wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else if (instance is StaticInstance staticInstance)
