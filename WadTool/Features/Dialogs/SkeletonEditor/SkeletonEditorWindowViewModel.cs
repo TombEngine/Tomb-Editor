@@ -778,7 +778,8 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
     public override bool CanClose()
     {
-        if (DialogResult == true || GetState().Equals(_openedState))
+        // A bone that was moved away and back left copies of the meshes with weights.
+        if (DialogResult == true || (_openedState is not null && GetState().HasSameContent(_openedState)))
             return true;
 
         var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],

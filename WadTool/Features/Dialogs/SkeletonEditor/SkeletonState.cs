@@ -27,6 +27,17 @@ internal sealed class SkeletonState(IReadOnlyList<SkeletonState.Bone> bones, Wad
     public bool Equals(SkeletonState? other)
         => other is not null && Skin == other.Skin && Bones.SequenceEqual(other.Bones);
 
+    /// <summary>Tells whether another state would be saved the same. Unlike <see cref="Equals(SkeletonState)"/>, which undo steps need, it takes two meshes with equal content for one.</summary>
+    /// <param name="other">The other state.</param>
+    /// <returns><see langword="true"/> when nothing differs.</returns>
+    public bool HasSameContent(SkeletonState other)
+        => IsSameMesh(Skin, other.Skin) && Bones.Count == other.Bones.Count
+            && Bones.Zip(other.Bones).All(static pair => pair.First with { Mesh = pair.Second.Mesh } == pair.Second && IsSameMesh(pair.First.Mesh, pair.Second.Mesh));
+
+    // The content is read only for two objects, which keeps the usual case quick.
+    private static bool IsSameMesh(WadMesh? first, WadMesh? second)
+        => first == second || (first is not null && second is not null && first.HasSameContent(second));
+
     /// <inheritdoc/>
     public override bool Equals(object? obj)
         => Equals(obj as SkeletonState);

@@ -96,6 +96,37 @@ public sealed class SkeletonEditorWeightsTests
         });
     }
 
+    [TestMethod]
+    public void ABoneMovedAwayAndBackLeavesNothingToSave_ButOneMovedAwayDoes()
+    {
+        RunWithWeights((host, editor, panel) =>
+        {
+            WadMesh skin = editor.WorkingMoveable.Skin!;
+
+            EditBone(host, editor, panel, 1, "down");
+            Assert.IsNotNull(CloseWithCancel(editor));
+
+            EditBone(host, editor, panel, 2, "up");
+            Assert.AreNotSame(skin, editor.WorkingMoveable.Skin);
+            Assert.IsNull(CloseWithCancel(editor));
+
+            EditBone(host, editor, panel, 1, "add");
+            Assert.IsNotNull(CloseWithCancel(editor));
+
+            Delete(editor, panel.Skeleton[2]);
+            Assert.IsNull(CloseWithCancel(editor));
+        });
+    }
+
+    // Returns the question about unsaved changes, or null when none came.
+    private static string? CloseWithCancel(SkeletonEditorWindowViewModel editor)
+    {
+        using var answer = new MessageBoxAnswer("Cancel");
+        editor.CanClose();
+
+        return answer.Text;
+    }
+
     private static string DescribeNumbers(SkeletonEditorWindowViewModel editor, PanelRenderingSkeleton panel)
         => string.Join(Environment.NewLine, panel.Skeleton.Select(static node => node.Bone.Mesh).Append(editor.WorkingMoveable.Skin!)
             .Select(static mesh => mesh.Name + ": " + string.Join(" | ", mesh.VertexWeights.Select(static weight => string.Join(' ', weight.Index) + " " + string.Join(' ', weight.Weight)))));
