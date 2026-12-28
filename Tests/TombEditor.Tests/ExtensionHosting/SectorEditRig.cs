@@ -133,7 +133,8 @@ internal sealed class SectorEditRig : IDisposable
         => $"{surface.DiagonalSplit} {(surface.DiagonalSplit != DiagonalSplit.None || surface.IsQuad ? null : surface.SplitDirectionIsXEqualsZ)} {string.Join(' ', Enumerable.Range(0, 4).Select(corner => surface.GetHeight((SectorEdge)corner)))} " +
             $"{(surface.DiagonalSplit == DiagonalSplit.None ? null : surface.GetStepDiagonal())} {string.Join(' ', splits.Select(static split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn)))}";
 
-    private static string Draw(Room room)
+    /// <summary>Gets what a room draws: each face with its corners and its texture.</summary>
+    public static string Draw(Room room)
     {
         var text = new StringBuilder(room.Name);
 
