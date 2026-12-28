@@ -40,6 +40,9 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	// The files that an edit of the host is renaming.
 	private readonly Dictionary<string, object?> _renamed = new(StringComparer.OrdinalIgnoreCase);
 
+	// The files of the edit that is being made.
+	private HashSet<string>? _writing;
+
 	private ScriptEditorView? _active;
 
 	/// <summary>
@@ -150,6 +153,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		foreach (string path in renamed)
 			_renamed[path] = edit.Origin;
 
+		HashSet<string> writing = new(StringComparer.OrdinalIgnoreCase);
 		StudioScriptEditReport report;
 		IReadOnlyList<string> changed;
 
@@ -161,6 +165,10 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		{
 			foreach (string path in renamed)
 				_ = _renamed.Remove(path);
+
+			// The next edit can have begun already.
+			if (ReferenceEquals(_writing, writing))
+				_writing = null;
 		}
 
 		// A file that a tab shows told of its change by itself.
@@ -175,6 +183,9 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		// The change that follows a write names who made it.
 		void NoteWrite(string path, string? text)
 		{
+			_writing = writing;
+			_ = writing.Add(path);
+
 			if (text is null || edit.Origin is not { } origin)
 				_ = _written.Remove(path);
 			else
@@ -258,8 +269,9 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		if (e.DocumentUri.LocalPath is not { } path || !IsScriptFile(path))
 			return;
 
-		// A text that somebody changed after the edit is not in the list any more. A save of the user can have more in it than the edit, whose own saves are those of the program.
-		object? origin = e.Origin == DocumentSaveOrigin.Program && _written.TryGetValue(path, out (long Revision, object Origin) written) ? written.Origin : null;
+		// The own saves of an edit are those that the program makes while the edit is being made. A later one can have more in it than the edit.
+		bool isOfTheEdit = e.Origin == DocumentSaveOrigin.Program && _writing?.Contains(path) == true;
+		object? origin = isOfTheEdit && _written.TryGetValue(path, out (long Revision, object Origin) written) ? written.Origin : null;
 
 		Saved?.Invoke(this, new StudioScriptEventArgs(path, origin));
 	}

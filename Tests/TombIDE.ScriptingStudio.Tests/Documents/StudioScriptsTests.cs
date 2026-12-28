@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
@@ -159,6 +160,14 @@ public class StudioScriptsTests
 		saved.Clear();
 		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!)).Succeeded);
 		CollectionAssert.AreEqual(new (string, object?)[] { ("Script.txt", null) }, saved, "What the user typed is saved with the edit.");
+
+		// A file that no tab shows is still saved by the program when the user renames something in it.
+		saved.Clear();
+
+		var rename = new TextDocumentEdit(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "English.txt")), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 6)), "Palace")]);
+
+		Assert.IsTrue((await documents.ApplyEditAsync(new WorkspaceEdit([rename]), "Rename symbol", saveOpenCleanDocuments: true)).Succeeded);
+		CollectionAssert.AreEqual(new (string, object?)[] { ("English.txt", null) }, saved, "The edit before is over.");
 
 		static StudioReplaceText Replace(string file, int line, int from)
 			=> new(file, new TextPositionRange(new TextPosition(line, from), new TextPosition(line, from + 5)), "Temple");
