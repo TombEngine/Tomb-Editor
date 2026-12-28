@@ -239,7 +239,7 @@ internal static class TombEngine
             PicksZoneByKind = true,
             ReadsHumanZone = true,
             FlyersSearchEveryBox = true,
-            Movements = EnemyMovementTables.None
+            Movements = EnemyMovementTables.OfTombEngine
         }
     };
 }
