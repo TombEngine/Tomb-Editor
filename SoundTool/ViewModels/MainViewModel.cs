@@ -67,6 +67,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
     public Action? CommitInput { get; set; }
 
+    /// <summary>Gets or sets what does the same for something that comes while the user types: a text that is no number yet stays as it is.</summary>
+    public Action? CommitFinishedInput { get; set; }
+
     /// <summary>Gets or sets the action that searches at once for a text that is still typed in the search box.</summary>
     public Action? ApplySearch { get; set; }
 

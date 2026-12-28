@@ -48,7 +48,7 @@ internal sealed class SoundEdits(
             return Refuse(reason);
 
         // A number that is still being typed is a step of the user, and it comes before this one.
-        viewModel.CommitInput?.Invoke();
+        viewModel.CommitFinishedInput?.Invoke();
 
         if (edit.ExpectedRevision is { } expected && expected != catalog.Revision)
             return Refuse(text["~SoundTool.SoundEdits.CatalogChanged"]);

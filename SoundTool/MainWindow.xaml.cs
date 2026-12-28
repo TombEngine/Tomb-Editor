@@ -59,6 +59,7 @@ public partial class MainWindow : Window
 
         viewModel.ApplySearch = SearchField.ApplySearchText;
         viewModel.CommitInput = TypedNumber.Commit;
+        viewModel.CommitFinishedInput = TypedNumber.CommitFinished;
         TypedNumber.CommitWithoutKeyboard(this);
 
         Closing += WindowClosing;

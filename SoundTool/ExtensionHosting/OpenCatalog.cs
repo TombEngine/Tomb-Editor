@@ -17,6 +17,7 @@ namespace SoundTool.ExtensionHosting;
 public sealed class OpenCatalog : IOpenCatalog
 {
     private readonly MainViewModel _viewModel;
+    private readonly ExtensionRuns _runs;
     private readonly IUiDispatcher? _dispatcher;
 
     private long _revision;
@@ -26,10 +27,12 @@ public sealed class OpenCatalog : IOpenCatalog
     /// </summary>
     /// <param name="viewModel">Holds the open catalog.</param>
     /// <param name="notices">Calls the extensions.</param>
+    /// <param name="runs">Knows whether a command of an extension reads.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenCatalog(MainViewModel viewModel, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    public OpenCatalog(MainViewModel viewModel, ExtensionNotices notices, ExtensionRuns runs, IUiDispatcher? dispatcher = null)
     {
         _viewModel = viewModel;
+        _runs = runs;
         _dispatcher = dispatcher;
 
         var queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
@@ -73,10 +76,20 @@ public sealed class OpenCatalog : IOpenCatalog
     {
         var catalog = new SoundCatalog([], Revision);
 
-        _dispatcher.RunOnUiThread(() => catalog = new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
+        // The UI thread need not know who asked it.
+        bool isCommand = _runs.Current is not null;
+
+        _dispatcher.RunOnUiThread(() =>
         {
-            FileName = _viewModel.CurrentArchive,
-            HasUnsavedChanges = _viewModel.IsDirty
+            // A key can start a command while a number is typed, and the user means the number that the box shows. What reads by itself meanwhile does not cut into the typing.
+            if (isCommand)
+                _viewModel.CommitFinishedInput?.Invoke();
+
+            catalog = new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
+            {
+                FileName = _viewModel.CurrentArchive,
+                HasUnsavedChanges = _viewModel.IsDirty
+            };
         });
 
         return catalog;

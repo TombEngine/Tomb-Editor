@@ -499,6 +499,94 @@ public class SoundToolCatalogExtensionTests
             }
         });
 
+    [TestMethod]
+    [DataRow("Quieter", "Typing: Applied 25")]
+    [DataRow("Rename", "Typing: Applied 50")]
+    [Timeout(60000)]
+    public void ACommandThatIsStartedWhileANumberIsTyped_WorksWithThatNumber(string command, string expected)
+        => StaUiThread.Run(() =>
+        {
+            const string Code = """
+                registration.Add(new ExtensionCommand("Quieter", "Quieter", async _ =>
+                {
+                    SoundCatalog content = catalog.Read();
+                    var selected = selection.Get();
+
+                    Show(await edits.ApplyAsync(new SoundEdit("Halve", [.. content.Sounds.Where(sound => selected.Contains(sound.Id)).Select(sound => new SetSound(sound with { Volume = sound.Volume / 2 }))]) { ExpectedRevision = content.Revision }));
+                }));
+                registration.Add(new ExtensionCommand("Rename", "Rename", async _ => Show(await edits.ApplyAsync(new SoundEdit("Rename", [.. catalog.Read().Sounds.Select(sound => new SetSound(sound with { Name = sound.Name.ToLowerInvariant() }))])))));
+
+                void Show(SoundEditOutcome outcome)
+                    => messages.Show(outcome.Kind + " " + outcome.Reason + catalog.Read().Sounds[3].Volume);
+                """;
+
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder, Add(folder, "Typing", Code));
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
+            List<string> shown = Listen(host);
+            MainWindow window = Show(host);
+
+            try
+            {
+                TextBox volume = Focus(window, nameof(SoundInfoViewModel.Volume));
+                int steps = history.UndoDescriptions.Count;
+
+                volume.Text = "50";
+                Assert.AreEqual(100, catalog.Read().Sounds[3].Volume, "What reads by itself does not cut into the typing.");
+
+                // A key of an extension starts its command this way, and the keyboard stays in the box.
+                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(id => id.EndsWith("." + command, StringComparison.Ordinal)));
+                WaitUntil(() => shown.Count > 0);
+
+                Assert.IsTrue(volume.IsKeyboardFocused);
+                Assert.AreEqual(expected, shown.Single());
+                Assert.AreEqual(steps + 2, history.UndoDescriptions.Count, "The number of the user is a step of its own.");
+
+                host.Host.Start("edit.undo");
+                Assert.AreEqual(("FOUR", 50), (host.ViewModel.FindSound(4).Name, host.ViewModel.FindSound(4).Volume));
+                host.Host.Start("edit.undo");
+                Assert.AreEqual(100, host.ViewModel.FindSound(4).Volume);
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnEditWhileANumberIsHalfTyped_LeavesTheText_AndAWholeNumberIsAStepOfTheUser()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder);
+            MainWindow window = Show(host);
+
+            try
+            {
+                TextBox pitch = Focus(window, nameof(SoundInfoViewModel.PitchFactor));
+
+                foreach (string text in new[] { "-", "" })
+                {
+                    pitch.Text = text;
+                    Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" + text })).Kind);
+                    Assert.AreEqual(SoundEditOutcomeKind.Refused, Apply(host, new DeleteSound(99)).Kind);
+                    Assert.AreEqual((text, 0), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
+                }
+
+                pitch.Text = "-20";
+                Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new DeleteSound(1)).Kind);
+                Assert.AreEqual(("-20", -20), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
     private static MainWindow Show(SoundToolTestHost host)
     {
         MainWindow window = host.Provider.GetRequiredService<MainWindow>();
@@ -518,6 +606,29 @@ public class SoundToolCatalogExtensionTests
     {
         host.Messages.Answer = 0;
         window.Close();
+    }
+
+    private static TextBox Focus(MainWindow window, string property)
+    {
+        NumericUpDown box = Descendants(window).OfType<NumericUpDown>().Single(box => box.GetBindingExpression(NumericUpDown.ValueProperty)?.ParentBinding.Path.Path == property);
+
+        _ = Keyboard.Focus(box.TextBox);
+        Assert.IsTrue(box.TextBox!.IsKeyboardFocused);
+
+        return box.TextBox;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+            yield return child;
+
+            foreach (DependencyObject below in Descendants(child))
+                yield return below;
+        }
     }
 
     private static string Add(ExtensionFolder folder, string name, string code)

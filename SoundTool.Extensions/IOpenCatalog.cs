@@ -29,6 +29,9 @@ public interface IOpenCatalog
     /// <summary>
     /// Reads the open catalog as the user sees it, with the changes that are not saved yet.
     /// </summary>
+    /// <remarks>
+    /// A command that a key starts while the user types a number reads that number, which becomes a change of the user. A read outside of a command, such as after a notice, leaves the typing alone.
+    /// </remarks>
     /// <returns>A copy of what the catalog holds now. It is empty when the user has not opened one.</returns>
     SoundCatalog Read();
 }
