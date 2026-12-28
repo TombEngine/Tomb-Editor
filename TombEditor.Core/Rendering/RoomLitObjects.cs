@@ -8,13 +8,14 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Wad;
 
 namespace TombEditor.Rendering;
 
 /// <summary>
-/// The light of the objects that the game draws as a part of their room (<see cref="ObjectVertexLight"/>), kept for the frames of a view. When something changes that the light of an
-/// object depends on, the object keeps its old light until the new one is ready. The work is done between the frames, a few milliseconds before each, because nobody may change the
+/// The light of the objects that the lights of the rooms light, kept for the frames of a view: those that the game draws as a part of their room (<see cref="ObjectVertexLight"/>), and
+/// those that it lights while it runs (<see cref="GameVertexLight"/>). When something changes that the light of an object depends on, the object keeps its old light until the new one is ready. The work is done between the frames, a few milliseconds before each, because nobody may change the
 /// level while it is read.
 /// </summary>
 /// <param name="timePerFrame">The time that a frame may take for the light. At least one step of the work is done in each frame.</param>
@@ -30,6 +31,7 @@ internal sealed class RoomLitObjects(TimeSpan timePerFrame)
 
     private readonly Dictionary<ObjectInstance, LitObject> _objects = new(ReferenceEqualityComparer.Instance);
     private readonly ConditionalWeakTable<Room, RoomLight> _rooms = [];
+    private readonly GameLightCollector _gameLights = new();
 
     private long _frame;
     private long _frameStart;
@@ -45,6 +47,7 @@ internal sealed class RoomLitObjects(TimeSpan timePerFrame)
     public IReadOnlyList<ObjectInstance> BeginFrame(bool isUnlimited)
     {
         _frame++;
+        _gameLights.BeginFrame();
         _frameStart = Stopwatch.GetTimestamp();
         _isUnlimited = isUnlimited;
         _hasWorked = false;
@@ -64,18 +67,31 @@ internal sealed class RoomLitObjects(TimeSpan timePerFrame)
         return forgotten ?? [];
     }
 
-    /// <summary>Gets the light of a static mesh that is merged into its room.</summary>
+    /// <summary>Gets the light of a static mesh that is merged into its room, or that the game lights.</summary>
     /// <param name="instance">The static mesh.</param>
-    /// <param name="mesh">Its mesh.</param>
+    /// <param name="model">Its mesh.</param>
     /// <returns>The light, or <see langword="null"/> when there is none or none yet.</returns>
-    public ObjectColors? Get(StaticInstance instance, WadMesh mesh)
+    public ObjectColors? Get(StaticInstance instance, LitModel model)
     {
-        // Most static meshes are not merged, and they should not cost a look at their room.
-        if (instance.Room.Level.Settings.GetStaticMergeEntry(instance.WadObjectId) is null)
-            return null;
+        LevelSettings settings = instance.Room.Level.Settings;
+        VertexLight? light = null;
 
-        return ObjectVertexLight.OfStatic(instance, mesh, LightOf(instance.Room)) is { } light ? Get(instance, light) : null;
+        // Most static meshes have no light of the room lights, and they should not cost a look at their room.
+        if (settings.GetStaticMergeEntry(instance.WadObjectId) is not null)
+            light = ObjectVertexLight.OfStatic(instance, model.Parts[0].Mesh, LightOf(instance.Room));
+
+        if (light is null && settings.Engine.Lights.ObjectLighting.LightsStaticMeshes)
+            light = GameVertexLight.OfStatic(instance, model, _gameLights.Of(instance.Room));
+
+        return light is null ? null : Get(instance, light);
     }
+
+    /// <summary>Gets the light of a moveable.</summary>
+    /// <param name="instance">The moveable.</param>
+    /// <param name="model">Its meshes.</param>
+    /// <returns>The light, or <see langword="null"/> when there is none or none yet.</returns>
+    public ObjectColors? Get(MoveableInstance instance, LitModel model)
+        => GameVertexLight.OfMoveable(instance, model, _gameLights.Of(instance.Room)) is { } light ? Get(instance, light) : null;
 
     /// <summary>Gets the light of imported geometry that gets the light of the room lights.</summary>
     /// <param name="instance">The geometry.</param>
@@ -94,10 +110,11 @@ internal sealed class RoomLitObjects(TimeSpan timePerFrame)
     {
         _objects.Clear();
         _rooms.Clear();
+        _gameLights.Clear();
         IsUnfinished = false;
     }
 
-    private ObjectColors? Get(ObjectInstance instance, ObjectVertexLight light)
+    private ObjectColors? Get(ObjectInstance instance, VertexLight light)
     {
         if (!_objects.TryGetValue(instance, out LitObject? known))
             _objects.Add(instance, known = new LitObject());
@@ -180,7 +197,7 @@ internal sealed class RoomLitObjects(TimeSpan timePerFrame)
     /// <summary>The light of each vertex of an object.</summary>
     /// <param name="Light">Where the colors come from.</param>
     /// <param name="Colors">The colors, where 1.0 shows a texture as it is.</param>
-    internal sealed record ObjectColors(ObjectVertexLight Light, Vector3[] Colors);
+    internal sealed record ObjectColors(VertexLight Light, Vector3[] Colors);
 
     private sealed class LitObject
     {

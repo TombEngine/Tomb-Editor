@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -24,6 +25,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     private readonly IUiDispatcher? _dispatcher;
 
     private volatile bool _hasUnsavedChanges;
+    private int _changeNumber;
     private bool _isDisposed;
 
     /// <summary>
@@ -48,6 +50,9 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
     /// <inheritdoc/>
     public bool HasUnsavedChanges => _hasUnsavedChanges;
+
+    /// <inheritdoc/>
+    public int ChangeNumber => Volatile.Read(ref _changeNumber);
 
     /// <inheritdoc/>
     public bool IsPreciseGeometryAllowed
@@ -162,6 +167,8 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     {
         if (_isDisposed)
             return;
+
+        Interlocked.Increment(ref _changeNumber);
 
         if (value != _hasUnsavedChanges)
         {

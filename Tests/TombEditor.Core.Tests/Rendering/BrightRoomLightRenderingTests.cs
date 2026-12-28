@@ -113,7 +113,53 @@ public sealed class BrightRoomLightRenderingTests
         AssertNoValidationErrors(device);
     }
 
-    private static (float Middle, (float Left, float Right) Halves) Draw(Level level, OffscreenSurface surface, LevelRenderer renderer, Vector3[] light, RectangleInt2? highlight = null)
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    [DataRow(TRVersion.Game.TR4, 1.0f)]
+    [DataRow(TRVersion.Game.TR4, 1.875f)]
+    [DataRow(TRVersion.Game.TombEngine, 1.0f)]
+    [DataRow(TRVersion.Game.TombEngine, 1.875f)]
+    public void ASelectionShowsOnAWhiteFace(TRVersion.Game version, float light)
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        Level level = CreateFloor(version, 255, 255, BlendMode.Normal, doubleSided: false);
+        var sector = new RectangleInt2(3, 3, 3, 3);
+
+        // The selection is red, and the brightness is the one of the blue channel.
+        Assert.AreEqual(255.0f, Draw(level, surface, renderer, [new(light), new(light), new(light)]).Middle);
+        Assert.AreEqual(0.9f * 255.0f, Draw(level, surface, renderer, [new(light), new(light), new(light)], selection: sector).Middle, 1.0f);
+        Assert.AreEqual(0.9f * 255.0f, Draw(level, surface, renderer, [new(light), new(light), new(light)], sector, sector).Middle, 1.0f);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ASelectionLeavesTheBrightLightOfADarkFace(TRVersion.Game version)
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        Level level = CreateFloor(version, 64, 64, BlendMode.Normal, doubleSided: false);
+        Vector3[] light = [new(1.5f), new(1.5f), new(1.5f)];
+
+        // The selection is red, and the brightness is the one of the blue channel.
+        Assert.AreEqual(Draw(level, surface, renderer, light).Middle, Draw(level, surface, renderer, light, selection: new RectangleInt2(3, 3, 3, 3)).Middle, 1.0f);
+        AssertNoValidationErrors(device);
+    }
+
+    private static (float Middle, (float Left, float Right) Halves) Draw(Level level, OffscreenSurface surface, LevelRenderer renderer, Vector3[] light, RectangleInt2? highlight = null, RectangleInt2? selection = null)
     {
         Room room = level.Rooms[0];
 
@@ -127,7 +173,7 @@ public sealed class BrightRoomLightRenderingTests
         Matrix4x4 projection = Matrix4x4.CreateLookAtLeftHanded(target + (Vector3.UnitY * 512.0f), target, Vector3.UnitZ)
             * Matrix4x4.CreateOrthographicLeftHanded(1024, 1024, 1, 1024);
         var scene = new RenderScene(level, camera, new System.Drawing.Size(ImageSize, ImageSize), projection, room,
-            default, highlight ?? new RectangleInt2(-1, -1, -1, -1), default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            selection ?? new RectangleInt2(-1, -1, -1, -1), highlight ?? new RectangleInt2(-1, -1, -1, -1), default, new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(1.0f, 0.0f, 0.0f, 1.0f) }), false, false, false, false,
             false, false, false, false, false, false, false, EditorMode.Lighting, 1.5f / 1024.0f);
 
         byte[] picture = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));

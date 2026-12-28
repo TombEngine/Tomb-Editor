@@ -1809,7 +1809,9 @@ namespace TombLib.LevelData
             }
             else if (args.UnifyData)
             {
-                bool LookForAnimatedSets = false;
+                // The textures that came new to the destination, until the animated sets that show them are copied.
+                var newTextures = new Queue<LevelTexture>();
+                var copiedSets = new HashSet<AnimatedTextureSet>(ReferenceEqualityComparer.Instance);
                 Cache<LevelTexture, LevelTexture> TextureRemap = null;
                 TextureRemap = new Cache<LevelTexture, LevelTexture>(32,
                     sourceTexture =>
@@ -1820,7 +1822,7 @@ namespace TombLib.LevelData
 
                         // Copy the texture
                         args.DestinationLevelSettings.Textures.Add(sourceTexture);
-                        LookForAnimatedSets = true;
+                        newTextures.Enqueue(sourceTexture);
                         return sourceTexture;
                     });
 
@@ -1835,19 +1837,23 @@ namespace TombLib.LevelData
                             if (sourceTexture != null)
                             {
                                 textureArea.Texture = TextureRemap[sourceTexture]; // Remap source texture to destination texture.
-                                if (LookForAnimatedSets)
+
+                                // Copy animated texture sets. A set can bring further textures, which other sets show.
+                                while (newTextures.TryDequeue(out LevelTexture newTexture))
                                 {
-                                    // Copy animated texture sets
-                                    var setsToCopy = args.SourceLevelSettings.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture == sourceTexture));
+                                    var setsToCopy = args.SourceLevelSettings.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture == newTexture));
                                     foreach (AnimatedTextureSet setToCopy in setsToCopy)
                                     {
+                                        if (!copiedSets.Add(setToCopy))
+                                            continue;
+
                                         AnimatedTextureSet newSet = setToCopy.Clone();
                                         foreach (AnimatedTextureFrame frame in newSet.Frames)
                                             frame.Texture = TextureRemap[(LevelTexture)frame.Texture]; // Remap source textures to destination textures.
                                         args.DestinationLevelSettings.AnimatedTextureSets.Add(newSet);
                                     }
-                                    LookForAnimatedSets = false;
                                 }
+
                                 sector.SetFaceTexture(face, textureArea);
                             }
                         }

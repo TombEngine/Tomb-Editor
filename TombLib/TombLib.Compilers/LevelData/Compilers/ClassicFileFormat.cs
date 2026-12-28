@@ -16,9 +16,6 @@ internal sealed record ClassicFileFormat
     /// <summary>Gets a value indicating whether the light of a whole room is one gray value, rather than a color of 24 bits.</summary>
     public required bool HasGrayRoomLight { get; init; }
 
-    /// <summary>Gets the highest intensity of a light in a room, where 8191 is an intensity of 1. Most engines read a signed word, so that a higher one turns negative there.</summary>
-    public required ushort MaxLightIntensity { get; init; }
-
     /// <summary>Gets the room flag that stands for quicksand. TR3 has it where the later files have the flag that turns the lens flare off.</summary>
     public required short QuicksandRoomFlag { get; init; }
 
@@ -123,7 +120,6 @@ internal sealed record ClassicFileFormat
     {
         IsTrng = false,
         HasGrayRoomLight = true,
-        MaxLightIntensity = (ushort)short.MaxValue,
         QuicksandRoomFlag = 0x0080,
         HasLightStrengthInRoomVertices = false,
         HasNoMovementFlagInRoomVertices = false,
@@ -161,7 +157,6 @@ internal sealed record ClassicFileFormat
     {
         IsTrng = false,
         HasGrayRoomLight = true,
-        MaxLightIntensity = (ushort)short.MaxValue,
         QuicksandRoomFlag = 0x0080,
         HasLightStrengthInRoomVertices = true,
         HasNoMovementFlagInRoomVertices = true,
@@ -199,7 +194,6 @@ internal sealed record ClassicFileFormat
     {
         IsTrng = false,
         HasGrayRoomLight = true,
-        MaxLightIntensity = ushort.MaxValue,
         QuicksandRoomFlag = 0x0080,
         HasLightStrengthInRoomVertices = false,
         HasNoMovementFlagInRoomVertices = true,
@@ -237,7 +231,6 @@ internal sealed record ClassicFileFormat
     {
         IsTrng = false,
         HasGrayRoomLight = false,
-        MaxLightIntensity = (ushort)short.MaxValue,
         QuicksandRoomFlag = 0x0004,
         HasLightStrengthInRoomVertices = false,
         HasNoMovementFlagInRoomVertices = false,
@@ -276,7 +269,6 @@ internal sealed record ClassicFileFormat
     {
         IsTrng = false,
         HasGrayRoomLight = false,
-        MaxLightIntensity = ushort.MaxValue,
         QuicksandRoomFlag = 0x0004,
         HasLightStrengthInRoomVertices = false,
         HasNoMovementFlagInRoomVertices = false,
