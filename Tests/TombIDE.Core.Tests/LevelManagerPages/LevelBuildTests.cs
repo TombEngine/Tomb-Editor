@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using TombIDE.Core.Build;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.LevelManager;
@@ -426,5 +427,56 @@ public class LevelBuildTests
 		await page.Build.WhenIdleAsync();
 
 		Assert.AreEqual(1, _parts.Builder.Requests.Count);
+	}
+
+	[TestMethod]
+	public async Task ChosenLevelsAreBuiltTogether_AndTheEndIsTold()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		List<LevelsBuiltMessage> told = [];
+
+		session.Messenger.Register<LevelsBuiltMessage>(this, (_, message) => told.Add(message));
+
+		string[] folders = [Row(page, "Salt Cellar").Level.Directory, Row(page, "Moss Garden").Level.Directory];
+		BuildResult result = await page.Build.BuildLevelsAsync(folders);
+
+		Assert.AreEqual(BuildOutcome.Succeeded, result.Outcome);
+		Assert.AreEqual(1, _parts.Builder.Requests.Count, "Tomb Editor starts once for all of them.");
+		CollectionAssert.AreEquivalent(folders, _parts.Builder.Requests[0].Levels.Select(static level => level.Directory).ToArray());
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(1, told.Count);
+		Assert.AreSame(session.Session, told[0].Session);
+		Assert.AreSame(result, told[0].Result);
+
+		Assert.AreEqual(BuildOutcome.NothingToBuild, (await page.Build.BuildLevelsAsync(["No level"])).Outcome);
+	}
+
+	[TestMethod]
+	public async Task ACallerCancelsItsOwnBuild_AndNoOtherOne()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		List<LevelsBuiltMessage> told = [];
+
+		session.Messenger.Register<LevelsBuiltMessage>(this, (_, message) => told.Add(message));
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		using var cancellation = new CancellationTokenSource();
+
+		Task<BuildResult> running = page.Build.BuildLevelAsync(Row(page, "Moss Garden"));
+		Task<BuildResult> waiting = page.Build.BuildLevelsAsync([Row(page, "Salt Cellar").Level.Directory], cancellation.Token);
+
+		cancellation.Cancel();
+		_parts.Builder.Gate.SetResult();
+
+		Assert.AreEqual(BuildOutcome.Succeeded, (await running).Outcome);
+		Assert.AreEqual(BuildOutcome.Canceled, (await waiting).Outcome);
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(LevelBuildState.None, Row(page, "Salt Cellar").BuildState);
+		Assert.AreEqual(1, told.Count, "The other build never ran.");
 	}
 }

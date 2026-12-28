@@ -2094,6 +2094,7 @@
 			},
 			"Heading": {
 				"RebuildAll": "Re-build All Levels",
+				"RebuildSome": "Re-build Levels",
 				"Publish": "Publish...",
 				"DeleteLogs": "Delete Logs..."
 			},
