@@ -86,7 +86,12 @@ internal sealed class TestDialogs : ISoundToolDialogs
         return Prompts.Dequeue();
     }
 
-    public void ShowOptions() => Count();
+    public bool ShowOptions()
+    {
+        Count();
+
+        return true;
+    }
     public void ShowAbout() => Count();
     public void Close() => Count();
 

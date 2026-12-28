@@ -176,7 +176,7 @@ public class SoundToolActionTests
 
         sound.Samples.Add(new SampleViewModel("one.wav"));
         host.ViewModel.SelectedSounds = [sound];
-        host.ViewModel.SetReferenceLevel(new Level());
+        host.ViewModel.SetReferenceLevel(new Level { Settings = { LevelFilePath = "Reference.prj2" } });
 
         return sound;
     }

@@ -190,12 +190,23 @@ public sealed class WadHistory : IDisposable
     /// <param name="barrier">The key of the text of the barrier in the localization file of the commands: what the operation is.</param>
     /// <param name="operation">The operation.</param>
     public void RunUnrecorded(string barrier, Action operation)
+        => RunUnrecorded(barrier, () =>
+        {
+            operation();
+
+            return true;
+        });
+
+    /// <inheritdoc cref="RunUnrecorded(string, Action)"/>
+    /// <typeparam name="T">What the operation returns.</typeparam>
+    /// <returns>What the operation returned.</returns>
+    public T RunUnrecorded<T>(string barrier, Func<T> operation)
     {
         int marks = _unsavedMarks;
 
         try
         {
-            operation();
+            return operation();
         }
         finally
         {

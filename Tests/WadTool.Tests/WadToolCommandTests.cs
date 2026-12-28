@@ -135,7 +135,8 @@ public class WadToolCommandTests
                 "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
-                "ExtensionEditRunning", "ExtensionEditWindowOpen"
+                "ExtensionEditRunning", "ExtensionEditWindowOpen", "ExtensionEditWadChanged", "ExtensionEditFailed", "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
+                "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath"
             ];
 
             foreach (string key in textsOfOtherParts)
@@ -274,7 +275,8 @@ public class WadToolCommandTests
 
             var result = Run(host, WadToolCommandIds.FileNew);
 
-            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, result.Message);
+            Assert.IsInstanceOfType(result.Exception, typeof(OperationCanceledException));
             CollectionAssert.AreEqual(new[] { "AskToSaveChanges" }, host.Dialogs.Requests.ToArray(), "The user was asked, and cancelled.");
             Assert.AreSame(wad, host.Wads.Destination, "The open wad stays.");
         });

@@ -70,6 +70,62 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AFileCommandOfWadTool_TellsAnExtensionHowItEnded()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using var host = new WadToolTestHost();
+            string file = Path.Combine(folder.Path, "saved.wad2");
+            string broken = Path.Combine(folder.Path, "broken.wad2");
+            var commands = host.Provider.GetRequiredService<IProgramCommands>();
+
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            File.WriteAllText(broken, "This is no wad.");
+            host.Wads.Destination = WadFixture.Create();
+
+            Assert.AreEqual(CommandOutcomeKind.Cancelled, Run(WadToolCommandIds.FileSaveAs).Kind);
+
+            host.Dialogs.SavePath = Path.Combine(folder.Path, "missing", "saved.wad2");
+            AssertHasReason(CommandOutcomeKind.Failed, Run(WadToolCommandIds.FileSaveAs));
+
+            host.Dialogs.SavePath = file;
+            Assert.AreEqual(CommandOutcomeKind.Done, Run(WadToolCommandIds.FileSaveAs).Kind);
+            Assert.IsTrue(File.Exists(file));
+
+            Assert.AreEqual(CommandOutcomeKind.Cancelled, Run(WadToolCommandIds.FileOpenDestination).Kind);
+            AssertHasReason(CommandOutcomeKind.Failed, Open(broken));
+            Assert.AreEqual(file, host.Wads.Destination.FileName);
+
+            int calls = host.Dialogs.Calls;
+
+            Assert.AreEqual(CommandOutcomeKind.Done, Open(file).Kind);
+            Assert.AreEqual(calls, host.Dialogs.Calls, "A command with its value asks nothing.");
+            CollectionAssert.AreEqual(
+                new[] { "file.openDestination path", "file.openSource path", "reference.load path" },
+                commands.GetAll().Where(static command => command.Values.Count > 0).Select(static command => command.Id + " " + command.Values.Single().Name).Order().ToArray());
+
+            CommandOutcome Open(string path)
+                => Run(WadToolCommandIds.FileOpenDestination, new Dictionary<string, object> { ["path"] = path });
+
+            CommandOutcome Run(string id, IReadOnlyDictionary<string, object>? values = null)
+            {
+                Task<CommandOutcome> run = commands.RunAsync(id, values);
+
+                while (!run.IsCompleted)
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+                return run.Result;
+            }
+
+            static void AssertHasReason(CommandOutcomeKind kind, CommandOutcome outcome)
+            {
+                Assert.AreEqual(kind, outcome.Kind, outcome.Reason);
+                Assert.IsFalse(string.IsNullOrEmpty(outcome.Reason));
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionForBothEditors_HasItsCommandsInTheMenuAndUnderFreeKeys()
         => StaUiThread.Run(static () =>
         {

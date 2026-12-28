@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using TombLib.Extensions.Hosting;
 using TombLib.Services;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -74,10 +75,12 @@ public sealed class WadToolDialogs : IWadToolDialogs
         => _slot.Window?.Window.Close();
 
     /// <inheritdoc />
-    public void ShowOptions()
+    public bool ShowOptions()
     {
-        DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: new ExtensionsViewModel(_extensions, _program)), _slot.Window?.Window);
+        bool isAccepted = DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: new ExtensionsViewModel(_extensions, _program)), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
+
+        return isAccepted;
     }
 
     /// <inheritdoc />
@@ -99,23 +102,24 @@ public sealed class WadToolDialogs : IWadToolDialogs
     }
 
     /// <inheritdoc />
-    public void ExportModel()
+    public CommandEnd ExportModel()
     {
-        if (_workspace.MainSelection is { Id: WadMoveableId id } selection && _workspace.Get(selection.WadArea)?.Wad is { } wad && wad.Moveables.TryGetValue(id, out var moveable))
-            ModelFilePrompts.Export(wad, moveable, [], _settings.Configuration, _notifications, Owner);
+        return _workspace.MainSelection is { Id: WadMoveableId id } selection && _workspace.Get(selection.WadArea)?.Wad is { } wad && wad.Moveables.TryGetValue(id, out var moveable)
+            ? ModelFilePrompts.Export(wad, moveable, [], _settings.Configuration, _notifications, Owner)
+            : CommandEnd.NotPossible("No moveable is selected.");
     }
 
     /// <inheritdoc />
-    public void ResizeModel()
+    public CommandEnd ResizeModel()
     {
         if (_workspace.MainSelection is not { WadArea: WadArea.Destination, Id: var id } || _workspace.Destination?.Wad is not { } wad || wad.TryGet(id) is not { } wadObject)
-            return;
+            return CommandEnd.NotPossible("No model of the destination wad is selected.");
 
         var preview = _slot.Window?.ObjectPreview;
 
         try
         {
-            DialogHost.Show(new ResizeModelWindowViewModel(wad, wadObject, (factors, movement) => _models.Resize(id, factors, movement), new LocalizationService(), preview), Owner);
+            return CommandEnd.FromWindow(DialogHost.Show(new ResizeModelWindowViewModel(wad, wadObject, (factors, movement) => _models.Resize(id, factors, movement), new LocalizationService(), preview), Owner));
         }
         finally
         {

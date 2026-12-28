@@ -28,6 +28,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace SoundTool.Tests;
@@ -880,7 +881,7 @@ public class SoundToolCatalogExtensionTests
     private static string Save(SoundToolTestHost host, ExtensionFolder folder, string name)
     {
         host.Dialogs.SavePath = Path.Combine(folder.Path, name);
-        Assert.AreEqual(SaveResult.Saved, host.ViewModel.SaveAs());
+        Assert.AreEqual(CommandEnd.Done, host.ViewModel.SaveAs());
 
         return File.ReadAllText(host.Dialogs.SavePath);
     }

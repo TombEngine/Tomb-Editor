@@ -161,7 +161,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             KeyScope.Global);
 
         // Exit closes the window, which asks about unsaved changes.
-        yield return new(Interactive(WadToolCommandIds.FileExit, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
+        yield return new(Command(WadToolCommandIds.FileExit, CommandKind.Interactive, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
 
         // The reference level. Loading asks for a file (with a path it asks nothing, but the command stays Interactive for every run); unloading needs no one.
         yield return new(CreateLoadReference(), KeyScope.Global, static primary => [primary.Stroke(KeyCode.O, KeyModifiers.Alt)]);
@@ -230,10 +230,10 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
         // Tools and help are dialogs. Converting saves a file that the user names, and opens it.
         yield return new(
-            Interactive(WadToolCommandIds.ToolsAnimatedTextures, "ToolsAnimatedTextures", "CategoryTools", _shell.ShowAnimatedTextures, NeedsDestination),
+            Command(WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", "CategoryTools", _shell.ShowAnimatedTextures, NeedsDestination),
             KeyScope.Global);
 
-        yield return new(Interactive(WadToolCommandIds.ToolsMeshEditor, "ToolsMeshEditor", "CategoryTools", _shell.ShowMeshEditor, NeedsDestination), KeyScope.Global);
+        yield return new(Command(WadToolCommandIds.ToolsMeshEditor, CommandKind.Interactive, "ToolsMeshEditor", "CategoryTools", _shell.ShowMeshEditor, NeedsDestination), KeyScope.Global);
 
         yield return new(
             Interactive(WadToolCommandIds.ToolsItemProperties, "ToolsItemProperties", "CategoryTools", () => _shell.EditProperties(focusSelected: false), NeedsDestination),
@@ -244,18 +244,18 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             KeyScope.Global);
 
         yield return new(Interactive(WadToolCommandIds.ToolsOptions, "ToolsOptions", "CategoryTools", _shell.ShowOptions), KeyScope.Global);
-        yield return new(Interactive(WadToolCommandIds.HelpAbout, "HelpAbout", "CategoryHelp", _shell.ShowAbout), KeyScope.Global);
+        yield return new(Command(WadToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout", "CategoryHelp", _shell.ShowAbout), KeyScope.Global);
     }
 
     // The result tells whether a wad is open after the run.
-    private CommandDescriptor CreateOpen(string id, string titleKey, Action<string?> open)
+    private CommandDescriptor CreateOpen(string id, string titleKey, Func<string?, CommandEnd> open)
     {
         return CommandDescriptor.Create<OpenWadArguments, bool>(
                 id,
                 CommandKind.Interactive,
                 (arguments, _, _) =>
                 {
-                    open(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
+                    open(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path).EndRun();
 
                     return Task.FromResult(_workspace.Get(id == WadToolCommandIds.FileOpenSource ? WadArea.Source : WadArea.Destination) is not null);
                 })
@@ -271,7 +271,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
                 CommandKind.Interactive,
                 (arguments, _, _) =>
                 {
-                    _shell.LoadReference(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
+                    _shell.LoadReference(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path).EndRun();
 
                     return Task.FromResult(_referenceLevel.Level is not null);
                 })
@@ -314,8 +314,9 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return [.. ids.Select(static id => id.ToId())];
     }
 
-    private CommandDescriptor Interactive(string id, string titleKey, string categoryKey, Action run, Func<string?>? getUnavailableReason = null)
-        => Command(id, CommandKind.Interactive, titleKey, categoryKey, run, getUnavailableReason);
+    // The user knows how the command ended. An extension that runs it learns it from how the run ended.
+    private CommandDescriptor Interactive(string id, string titleKey, string categoryKey, Func<CommandEnd> run, Func<string?>? getUnavailableReason = null)
+        => Command(id, CommandKind.Interactive, titleKey, categoryKey, () => run().EndRun(), getUnavailableReason);
 
     private CommandDescriptor Command(string id, CommandKind kind, string titleKey, string categoryKey, Action run, Func<string?>? getUnavailableReason = null)
     {

@@ -309,7 +309,7 @@ public sealed class WadEditsTests
                 }
             });
 
-            LuaPropertiesLaunch.EditLuaProperties(host.Workspace.Destination, host.Notifications, host.Dialogs.Owner);
+            LuaPropertiesLaunch.EditLuaProperties(host.Workspace.Destination, host.Dialogs.Owner);
 
             Assert.IsTrue(dialog.WasAsked);
             Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Close the window that is open over the main window of WadTool first." }, outcome);

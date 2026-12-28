@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using TombLib.Services;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 
 namespace WadTool.Services;
 
@@ -26,7 +27,8 @@ public interface IWadToolDialogs
     void RequestClose();
 
     /// <summary>Shows the dialog of the options.</summary>
-    void ShowOptions();
+    /// <returns>Whether the user accepted it.</returns>
+    bool ShowOptions();
 
     /// <summary>Shows the About window.</summary>
     void ShowAbout();
@@ -35,8 +37,10 @@ public interface IWadToolDialogs
     void ShowAnimatedTextures();
 
     /// <summary>Asks how and where to write the selected moveable to a 3D file, and writes it.</summary>
-    void ExportModel();
+    /// <returns>How it ended; the file is written after that.</returns>
+    CommandEnd ExportModel();
 
     /// <summary>Asks for the factors of the selected moveable or static of the destination, and resizes it.</summary>
-    void ResizeModel();
+    /// <returns>How it ended.</returns>
+    CommandEnd ResizeModel();
 }

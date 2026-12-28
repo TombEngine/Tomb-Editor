@@ -61,11 +61,13 @@ public sealed class SoundToolDialogs(
     public string? Prompt(string title, string label, string value = "")
         => InputBox.Show(Owner, title, label, value);
 
-    public void ShowOptions()
+    public bool ShowOptions()
     {
         var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), extensions: createExtensionsPage());
         viewModel.Applied += (_, _) => settings.Update(viewModel.WriteTo);
-        DialogHost.Show(viewModel, Owner);
+        bool isAccepted = DialogHost.Show(viewModel, Owner);
+
+        return isAccepted;
     }
 
     public void ShowAbout()
