@@ -33,6 +33,11 @@ internal partial class Panel3D
     {
         bool allRooms = tool.Tool.AllRooms;
         ToolShape? shape = tool.Shape;
+
+        // The tool can have lost its patch since the last move of the pointer.
+        if (shape is not SectorPatch)
+            HighlightPatch(SectorSelection.None);
+
         Ray ray = GetRay(location.X, location.Y);
         PickingResult? picking = PickForTool(tool.Tool, ray, allRooms || _settings.Get(ViewportSettings.SelectObjectsInAnyRoom));
 
@@ -77,14 +82,19 @@ internal partial class Panel3D
         _shownToolShape = shape;
 
         ToolPoint? point = shape is null ? null : PickToolPoint(tool.Tool, shape, location);
-        SectorSelection block = shape is SectorPatch patch && point is not null ? SectorPatchGesture.GetBlock(patch, point, point) : SectorSelection.None;
-        ISelectionService selection = _selection.Value;
 
-        if (selection.HighlightedSectors != block)
-            selection.HighlightSectors(block);
+        HighlightPatch(shape is SectorPatch patch && point is not null ? SectorPatchGesture.GetBlock(patch, point, point) : SectorSelection.None);
 
         if (isChanged || (shape is FloorBrush && point is not null))
             Invalidate();
+    }
+
+    private void HighlightPatch(SectorSelection sectors)
+    {
+        ISelectionService selection = _selection.Value;
+
+        if (selection.HighlightedSectors != sectors)
+            selection.HighlightSectors(sectors);
     }
 
     // The brush of the stroke that runs, or of the chosen tool.

@@ -178,7 +178,13 @@ public sealed class ViewportToolShapeTests
             view.Move(2, 1, buttons: 0);
             Assert.AreEqual(SectorSelection.None, view.Highlight);
 
+            // A press without a move before it.
+            view.Tools.SetShape("Stamp", new SectorPatch(2, 2));
+            view.Move(4, 4, buttons: 0);
+            Assert.AreEqual(Block(4, 4, 5, 5), view.Highlight);
+            view.Tools.SetShape("Stamp", null);
             view.Press(4, 4);
+            Assert.AreEqual(SectorSelection.None, view.Highlight);
             view.Release(4, 4);
             view.WaitForWork();
             CollectionAssert.AreEqual(new SectorArea?[] { new SectorArea(1, 1, 2, 2), null }, points.Select(static point => point.Area).ToArray());
