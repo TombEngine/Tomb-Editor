@@ -1,6 +1,5 @@
 #nullable enable
 
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +15,6 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public static class LevelChecks
 {
-    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private static readonly FindingFormat s_checkFailed = new("CheckFailed", "This check failed, so its problems are not in the list: {0}");
 
     /// <summary>Gets every check, in the order in which they run.</summary>
@@ -70,8 +68,7 @@ public static class LevelChecks
             }
             catch (Exception exception) when (!cancellation.IsCancellationRequested)
             {
-                s_logger.Error(exception, "The level check {0} failed.", check.Id);
-                findings.Add(new LevelFinding(check.Id, LevelFindingSeverity.Warning, null, null, s_checkFailed.With(exception.Message), null));
+                findings.Add(new LevelFinding(check.Id, LevelFindingSeverity.Warning, null, null, s_checkFailed.With($"{exception.GetType().Name}: {exception.Message}"), null));
             }
         }
 

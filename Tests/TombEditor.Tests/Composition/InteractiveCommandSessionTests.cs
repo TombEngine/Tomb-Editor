@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Numerics;
 using System.Text.RegularExpressions;
@@ -5,11 +6,14 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Composition;
 using TombEditor.Navigation;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
@@ -29,7 +33,12 @@ public sealed class InteractiveCommandSessionTests
         Assert.IsTrue(named.Contains(typeof(RoomInteractiveCommands)), "A family is read.");
         Assert.IsTrue(named.Contains(typeof(ClipboardInteractiveCommands)) && named.Contains(typeof(ObjectDeletionCommands)), "The classes of single entries are read.");
 
-        using Workspace workspace = Workspace.Create();
+        using ServiceProvider provider = new ServiceCollection()
+            .AddSingleton(TestSettings.Create())
+            .AddSingleton<ILocalizationService>(new LocalizationService())
+            .AddTombEditorState()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var workspace = new Workspace(provider, Level.CreateSimpleLevel());
         var sessions = workspace.Get<ILevelSessionHost>();
         IServiceProvider services = sessions.Current!.Services;
 
