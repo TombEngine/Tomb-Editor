@@ -1,16 +1,26 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
+using System.Windows;
+using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Commands.Objects;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Rooms;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Undo;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -182,7 +192,6 @@ public sealed class CommandUndoTests
     public void WhileACommandOfTheEditorGoesOn_NoOtherOneRunsForAnExtension()
         => Run(static work =>
         {
-            var commands = work.Rig.Provider.GetRequiredService<IProgramCommands>();
             Level level = work.Rig.Workspace.Level;
             int rooms = level.ExistingRooms.Count;
 
@@ -196,14 +205,48 @@ public sealed class CommandUndoTests
             Assert.AreEqual(rooms + 1, level.ExistingRooms.Count);
 
             CommandOutcome RunCommand()
+                => work.RunForAnExtension("AddNewRoom");
+        });
+
+    // A double click opens the window of an object without a command. An undo of the extension could take the object out of the level under it.
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhileTheWindowOfAnObjectIsOpen_NoCommandOfTheEditorRunsForAnExtension()
+        => Run(static work =>
+        {
+            using var scope = new DialogServiceScope();
+            using ServiceProvider provider = new ServiceCollection()
+                .AddDialogHost(EditorDialogCatalog.Register)
+                .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
+                .AddSingleton(scope.Messages)
+                .BuildServiceProvider();
+
+            ServiceLocator.Configure(provider);
+            work.RenameByHand("Hand");
+
+            var memo = new MemoInstance();
+            CommandOutcome? outcome = null;
+            work.Room.AddObject(work.Rig.Workspace.Level, memo);
+
+            // The window blocks the code that opens it.
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(() =>
             {
-                Task<CommandOutcome> run = Task.Run(() => commands.RunAsync("AddNewRoom"));
+                try
+                {
+                    outcome = work.RunForAnExtension("Undo");
+                }
+                finally
+                {
+                    Application.Current.Windows.OfType<Window>().Single(static window => ShownView.Find<MemoWindow>(window).Any()).Close();
+                }
+            }, DispatcherPriority.ApplicationIdle);
+            work.Rig.Workspace.Get<ObjectWindowEditing>().Edit<MemoWindowViewModel>(memo, null);
 
-                while (!run.IsCompleted)
-                    SurfaceRig.Pump();
+            Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window first."), outcome);
+            Assert.AreEqual("Hand", work.Room.Name);
 
-                return run.GetAwaiter().GetResult();
-            }
+            Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
+            Assert.AreEqual(work.NameBefore, work.Room.Name);
         });
 
     // An extension that hears of the change answers with an edit of its own, while the command goes on.
@@ -277,6 +320,18 @@ public sealed class CommandUndoTests
 
         public void Do(Action work)
             => _command.Do(work);
+
+        /// <summary>Runs a command of the editor as an extension does, from another thread.</summary>
+        public CommandOutcome RunForAnExtension(string id)
+        {
+            var commands = Rig.Provider.GetRequiredService<IProgramCommands>();
+            Task<CommandOutcome> run = Task.Run(() => commands.RunAsync(id));
+
+            while (!run.IsCompleted)
+                SurfaceRig.Pump();
+
+            return run.GetAwaiter().GetResult();
+        }
 
         public void RenameByHand(string name)
             => Rig.Workspace.Get<RoomNames>().Rename(Room, name);

@@ -12,9 +12,11 @@ using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
 using WadTool.Extensions;
+using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.ExtensionHosting;
 
@@ -181,6 +183,37 @@ public sealed class WadEditsTests
             Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination));
             Assert.AreEqual(CommandOutcomeKind.Done, Undo(host).Kind);
             Assert.AreNotEqual(before, WadTextDump.Dump(host.Wads.Destination));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhileTheLuaPropertiesAreOpen_NoCommandOfTheProgramRunsForAnExtension()
+        => StaUiThread.Run(static () =>
+        {
+            using var host = new WadToolTestHost(realDialogs: true);
+            using var services = new LocatedServices(host.Provider);
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            host.RemoveObjects(new WadStaticId(6));
+
+            CommandOutcome? outcome = null;
+            using var dialog = new DialogAnswer<LuaPropertiesWindowViewModel>(dialog =>
+            {
+                try
+                {
+                    outcome = Undo(host);
+                }
+                finally
+                {
+                    dialog.CancelCommand.Execute(null);
+                }
+            });
+
+            LuaPropertiesLaunch.EditLuaProperties(host.Workspace.Destination, host.Notifications, host.Dialogs.Owner);
+
+            Assert.IsTrue(dialog.WasAsked);
+            Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window of WadTool first."), outcome);
+            Assert.AreEqual(CommandOutcomeKind.Done, Undo(host).Kind);
         });
 
     private static CommandOutcome Undo(WadToolTestHost host)
