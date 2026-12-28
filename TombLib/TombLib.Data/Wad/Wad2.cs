@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad.Tr4Wad;
@@ -32,6 +33,11 @@ namespace TombLib.Wad
         /// Whether parts of the file that this wad was read from could not be read. They are missing from the wad, so a save over the file loses them for good.
         /// </summary>
         public bool HasDamagedData { get; set; }
+
+        /// <summary>
+        /// What extensions keep in the wad file, also those that are not installed. It belongs to the file: an object that is copied into another wad takes none of it along.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 
         public WadSounds Sounds { get; set; }
 

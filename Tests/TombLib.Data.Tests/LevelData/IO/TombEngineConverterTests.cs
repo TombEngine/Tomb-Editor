@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using TestSupport;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -111,6 +112,25 @@ public class TombEngineConverterTests
     }
 
     // The load and save items need the stopwatch of the reference wad, also when a vehicle has taken its own objects from there before.
+    [TestMethod]
+    public void WhatExtensionsKeepGoesAlongWithTheLevelAndItsWads()
+    {
+        Wad2 wad = CreateMainWad();
+        Level level = CreateLevel(TRVersion.Game.TR4, wad);
+        string wadPath = Path.Combine(_folder, "wad0.wad2");
+
+        wad.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.credits", "Credits", 2, new byte[] { 1, 2 }));
+        level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Room Notes", 1, new byte[] { 3 }));
+
+        Wad2Writer.SaveToFile(wad, wadPath);
+        level.Settings.Wads.Add(new ReferencedWad(level.Settings, wadPath));
+
+        Level converted = Load(TombEngineConverter.Start(Save(level), new CollectingProgressReporter(), CancellationToken.None));
+
+        CollectionAssert.AreEqual(new byte[] { 3 }, converted.ExtensionParts.Find("sample.notes")?.Content.ToArray());
+        CollectionAssert.AreEqual(new byte[] { 1, 2 }, converted.Settings.Wads[0].Wad.ExtensionParts.Find("sample.credits")?.Content.ToArray());
+    }
+
     [TestMethod]
     public void AProjectWithVehiclesIsConvertedAsTheGoldenSays()
     {

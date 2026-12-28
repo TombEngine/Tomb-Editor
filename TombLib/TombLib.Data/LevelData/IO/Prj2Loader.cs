@@ -60,6 +60,11 @@ namespace TombLib.LevelData.IO
                     }
                     else if (LoadRooms(chunkIO, id, level, levelSettingsIds, progressReporter, cancelToken))
                         return true;
+                    else if (id == Prj2Chunks.ExtensionData)
+                    {
+                        level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize);
+                        return true;
+                    }
                     return false;
                 });
 

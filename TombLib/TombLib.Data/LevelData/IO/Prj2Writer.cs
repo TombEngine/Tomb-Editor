@@ -62,6 +62,11 @@ namespace TombLib.LevelData.IO
 
                 // Write rooms
                 WriteRooms(chunkIO, rooms, levelSettingIds, level);
+
+                // What extensions keep belongs to the file. It comes last, so a file that was cut off in it has all of the level.
+                if (filter is null)
+                    level.ExtensionParts.Write(chunkIO, Prj2Chunks.ExtensionData);
+
                 chunkIO.WriteChunkEnd();
             }
         }

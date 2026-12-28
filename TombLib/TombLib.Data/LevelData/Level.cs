@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombLib.IO;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -39,6 +40,11 @@ namespace TombLib.LevelData
         /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
         /// </summary>
         public string? RepairMessage { get; set; }
+
+        /// <summary>
+        /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 #nullable restore
 
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
