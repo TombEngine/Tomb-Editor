@@ -1872,9 +1872,8 @@ direction turned around, for the light and the bump maps on them.
    neither side is black or lit from the wrong side. A static that is merged into the room and has double-sided faces looks right from both sides as well.
 3. A large level for Tomb Engine and one for TR4 or TRNG that an earlier version compiled: both compile without a new warning, the file of the Tomb Engine level is at most some
    percent larger, and a walk through a few rooms shows no hole, no missing wall and no wrong light.
-4. "Animate textures" (View menu, and a button of the toolbar beside the slide directions; a toolbar of an older version gets it through "Customize..." in
-   its context menu) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored face and a triangle too, at about the speed and in the direction of the game. Compare one
-   waterfall with the game: the direction counts, not the exact speed.
+4. "Animate textures" (View menu, and "Draw effects" in the toolbar) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored
+   face and a triangle too, at about the speed and in the direction of the game. Compare one waterfall with the game: the direction counts, not the exact speed.
    - The Task Manager shows no load of the editor while another program is in front, while the window is minimized, in the 2D map, and while the
      camera looks at a wall without an animated face. The textures go on as soon as the editor is back in front.
    - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
@@ -1913,4 +1912,5 @@ direction turned around, for the light and the bump maps on them.
     - Tomb Engine with `level.fog = Flow.Fog(...)` in `Gameflow.lua`.
     - Change the values in the script, for TR4 and TRNG also build it, and come back to the editor: the view shows the new ones. Rename the script: a line at the top of the view says that it was not found.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
-    Their entries and the View menu always show the same. A toolbar of an older version keeps its buttons; "Customize..." in its context menu offers the new one.
+    Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
+    buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.

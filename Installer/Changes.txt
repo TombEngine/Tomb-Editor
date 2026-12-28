@@ -30,6 +30,7 @@ Please note:
  * Delete in the 2D map now deletes the selected object of the selected room first, and only deletes rooms when there is none.
  * Each key now runs only one command. Your shortcuts are taken over, and you are told about those that could not be kept.
  * The command palette replaces the menu search box. A shortcut that you set for the menu search now opens the palette.
+ * The main toolbar of Tomb Editor starts with the new default buttons. If you customized yours, set it up again (right-click, "Customize...").
  * Panel arrangements, highlight color and brightness options are not taken over. Themes replace the two options, and saved layouts keep their names.
  * Objects, sectors and rooms cannot be copied between a window of this version and a window of an older version.
  * Script editor shortcuts changed: F7 or Ctrl+Shift+B builds (no longer F9), F3 finds next. A "Classic TombIDE keys" preset brings back F9, F12 and the bookmark keys.
@@ -77,7 +78,7 @@ Tomb Editor - new features:
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
- * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...", and a toolbar that you changed or that an earlier version saved stays as it is.
+ * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
