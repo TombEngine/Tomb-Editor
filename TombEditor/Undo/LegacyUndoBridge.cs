@@ -175,6 +175,9 @@ public sealed class LegacyUndoBridge
     /// </summary>
     public string? NextRedoDescription => History.NextRedoDescription;
 
+    /// <summary>Gets the title of the command whose run is open, or <see langword="null"/> when none is.</summary>
+    internal string? OpenRunTitle => _run?.Title;
+
     /// <summary>Gets a value indicating whether a step is being undone or redone.</summary>
     internal bool IsPlaying => _playing > 0;
 
