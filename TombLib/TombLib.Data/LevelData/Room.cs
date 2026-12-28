@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -1869,13 +1870,13 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// The extra floor splits of a sector that are saved: those that reach above the lowest floor beside it, and those that cut a wall of its own diagonal step
-        /// all the same. A sector with a wall portal keeps all of them, because the wall below its opening is drawn with them.
+        /// The extra floor splits of a sector that are saved: those that reach above the lowest floor beside it, also in the flip room behind a portal, and those that cut
+        /// a wall of its own diagonal step all the same. A sector with a wall portal keeps all of them, because the wall below its opening is drawn with them.
         /// </summary>
         public IEnumerable<SectorVerticalPart> GetValidFloorSplitsForSector(int x, int z)
         {
             Sector sector = Sectors[x, z];
-            int lowestNeighborFloor = GetLowestNeighborFloor(x, z);
+            int lowestNeighborFloor = Math.Min(GetLowestNeighborFloor(x, z), PortalNeighbors.GetLowestFloor(this, x, z));
             int splitsOfStep = sector.Floor.CountSplitsOfStep(sector.ExtraFloorSplits, isFloor: true, (long)lowestNeighborFloor - Position.Y);
 
             for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
@@ -1922,13 +1923,13 @@ namespace TombLib.LevelData
         }
 
         /// <summary>
-        /// The extra ceiling splits of a sector that are saved: those that reach below the highest ceiling beside it, and those that cut a wall of its own diagonal
-        /// step all the same. A sector with a wall portal keeps all of them, because the wall above its opening is drawn with them.
+        /// The extra ceiling splits of a sector that are saved: those that reach below the highest ceiling beside it, also in the flip room behind a portal, and those that cut
+        /// a wall of its own diagonal step all the same. A sector with a wall portal keeps all of them, because the wall above its opening is drawn with them.
         /// </summary>
         public IEnumerable<SectorVerticalPart> GetValidCeilingSplitsForSector(int x, int z)
         {
             Sector sector = Sectors[x, z];
-            int highestNeighborCeiling = GetHighestNeighborCeiling(x, z);
+            int highestNeighborCeiling = Math.Max(GetHighestNeighborCeiling(x, z), PortalNeighbors.GetHighestCeiling(this, x, z));
             int splitsOfStep = sector.Ceiling.CountSplitsOfStep(sector.ExtraCeilingSplits, isFloor: false, (long)highestNeighborCeiling - Position.Y);
 
             for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)

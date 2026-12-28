@@ -179,11 +179,13 @@ public class Prj2StepWallsTests
         }
     }
 
-    // The same beside a portal, where the splits and the heights of the room behind it count, also for the flip rooms of both rooms.
+    // The same beside a portal, where the splits and the heights of the room behind it count, also when one of the rooms or both have a flip room.
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void EveryShapeComesBackBesideAPortal(bool isFlipped)
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public void EveryShapeComesBackBesideAPortal(bool isLeftFlipped, bool isRightFlipped)
     {
         const int Levels = 300;
 
@@ -192,15 +194,21 @@ public class Prj2StepWallsTests
 
         for (int i = 0; i < Levels; i++)
         {
+            bool hasSteps = i % 2 == 0;
+            bool isAlongX = random.Next(2) == 0;
+            const int Last = RandomRooms.Size - 1;
+
             var builder = new LevelBuilder(TRVersion.Game.TombEngine);
             Room left = shapes.Create(builder.Level, 0, 0);
-            Room right = shapes.Create(builder.Level, RandomRooms.Size - 2, 0);
+            Room right = isAlongX ? shapes.Create(builder.Level, Last - 1, 0) : shapes.Create(builder.Level, 0, Last - 1);
             right.Position += new VectorInt3(0, random.Next(-2, 3) * Click, 0);
 
             foreach (Room room in new[] { left, right })
-                ShapeByHand(room, random);
+                Shape(room, hasSteps);
 
-            left.AddObject(builder.Level, new PortalInstance(new RectangleInt2(RandomRooms.Size - 1, 1, RandomRooms.Size - 1, RandomRooms.Size - 2), PortalDirection.WallPositiveX, right));
+            left.AddObject(builder.Level, isAlongX
+                ? new PortalInstance(new RectangleInt2(Last, 1, Last, Last - 1), PortalDirection.WallPositiveX, right)
+                : new PortalInstance(new RectangleInt2(1, Last, Last - 1, Last), PortalDirection.WallPositiveZ, right));
 
             // The sectors of the portal have no splits of their own: those behind the portal are drawn there.
             foreach (Sector sector in new[] { left, right }.SelectMany(static room => room.Sectors.Cast<Sector>()).Where(static sector => sector.WallPortal is not null))
@@ -209,21 +217,36 @@ public class Prj2StepWallsTests
                 sector.ExtraCeilingSplits.Clear();
             }
 
-            if (isFlipped)
+            foreach ((Room room, bool isFlipped) in new[] { (left, isLeftFlipped), (right, isRightFlipped) })
             {
-                foreach (Room room in new[] { left, right })
-                {
-                    room.BuildGeometry();
-                    Room flipped = builder.AddFlipRoom(room, 1).Room;
+                if (!isFlipped)
+                    continue;
 
-                    foreach (Sector sector in Inside(flipped))
-                        shapes.Shape(sector);
+                room.BuildGeometry();
+                Room flipped = builder.AddFlipRoom(room, 1).Room;
 
-                    ShapeByHand(flipped, random);
-                }
+                foreach (Sector sector in Inside(flipped))
+                    shapes.Shape(sector);
+
+                Shape(flipped, hasSteps);
             }
 
             AssertTheFacesComeBack(builder.Build(), $"Level {i}");
+        }
+
+        void Shape(Room room, bool hasSteps)
+        {
+            if (!hasSteps)
+            {
+                foreach (Sector sector in Inside(room))
+                {
+                    sector.Floor.DiagonalSplit = sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
+                    sector.Floor.JoinStepHalf();
+                    sector.Ceiling.JoinStepHalf();
+                }
+            }
+
+            ShapeByHand(room, random);
         }
     }
 
