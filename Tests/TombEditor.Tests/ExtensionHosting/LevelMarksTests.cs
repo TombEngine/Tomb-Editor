@@ -1,9 +1,12 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 using System.Numerics;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Settings;
 using TombEditor.Tests.Controls.Panel3D;
+using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
@@ -33,13 +36,13 @@ public sealed class LevelMarksTests
         Assert.AreEqual(0, GetTexts(view).Length);
 
         // From the threads of the extensions.
-        Task shown = Task.Run(() =>
+        _ = Task.Run(() =>
         {
             marks.ShowLabels([new LevelLabel(room, place, "door_1") { Color = s_red }, new LevelLabel(new RoomId(-1), place, "nowhere"), new LevelLabel(room, place, string.Empty)]);
             other.ShowLabels([new LevelLabel(room, Vector3.Zero, "other")]);
         });
 
-        view.WaitUntil(() => shown.IsCompleted, "The texts.");
+        view.WaitUntil(() => GetTexts(view).Length == 2, "The texts.");
 
         TextLabel[] texts = GetTexts(view);
 
@@ -105,6 +108,95 @@ public sealed class LevelMarksTests
             marks.ShowLabels([new LevelLabel(room, Vector3.Zero, "door")]);
             marks.ShowSectors([new SectorMark(room, new SectorArea(1, 1, 1, 1), s_red)]);
         }
+    });
+
+    // An extension may show marks while it holds something that the UI thread waits for.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void WhileTheUserInterfaceIsBusy_NoCallWaits_AndOnlyTheLastOneIsSeen() => WithTools([], view =>
+    {
+        ILevelMarks marks = view.CreateMarks();
+        RoomId room = view.IdOf(view.Room);
+        var messenger = view.Rig.Provider.GetRequiredService<IMessenger>();
+        int changes = 0;
+
+        messenger.Register<LevelLabelsChangedMessage>(this, (_, _) => changes++);
+        ShowFromAnotherThread();
+        Assert.AreEqual(0, GetTexts(view).Length);
+        Assert.IsNull(view.Coloring.FindMark);
+
+        view.WaitUntil(() => changes > 0, "The marks.");
+        SurfaceRig.Pump();
+        Assert.AreEqual("door 99", GetTexts(view).Single().Text);
+        Assert.AreEqual(1, changes);
+        Assert.AreEqual(new Vector4(s_red, 1.0f), GetColor(view, 1, 1), "The texts do not take the place of the colors.");
+
+        // What the UI thread shows itself is newer.
+        ShowFromAnotherThread();
+        marks.Clear();
+        SurfaceRig.Pump();
+        Assert.AreEqual(0, GetTexts(view).Length);
+        Assert.IsNull(view.Coloring.FindMark);
+
+        ShowFromAnotherThread();
+        view.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+        SurfaceRig.Pump();
+        Assert.AreEqual(0, GetTexts(view).Length, "The room is of the level before.");
+        Assert.IsNull(view.Coloring.FindMark);
+
+        void ShowFromAnotherThread()
+            => Assert.IsTrue(Task.Run(() =>
+            {
+                marks.ShowSectors([new SectorMark(room, new SectorArea(1, 1, 1, 1), s_red)]);
+
+                for (int number = 0; number < 100; number++)
+                    marks.ShowLabels([new LevelLabel(room, Vector3.Zero, "door " + number)]);
+            }).Wait(Patience / 4));
+    });
+
+    // A frame may take 16 ms, and the texts are a small part of it.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ThousandsOfTexts_CostAFrameLittleTimeAndNoMemory() => WithTools([], view =>
+    {
+        const int Count = 5000;
+        const int Frames = 100;
+
+        RoomId room = view.IdOf(view.Room);
+        LevelLabel[] labels = [.. Enumerable.Range(0, Count).Select(number => new LevelLabel(room, new Vector3(number), "door " + number))];
+        ILevelMarks marks = view.CreateMarks();
+        long before = GC.GetTotalMemory(forceFullCollection: true);
+
+        marks.ShowLabels(labels);
+
+        long kept = GC.GetTotalMemory(forceFullCollection: true) - before;
+
+        Assert.AreEqual(Count, GetTexts(view).Length);
+
+        // The first ones may still compile and grow the list.
+        for (int frame = 0; frame < Frames; frame++)
+            view.Panel.BuildSceneLabels(view.Panel.CollectVisibleRooms(), out _);
+
+        List<double> times = [];
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            long start = Stopwatch.GetTimestamp();
+
+            view.Panel.BuildSceneLabels(view.Panel.CollectVisibleRooms(), out _);
+            times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+
+        allocated = (GC.GetAllocatedBytesForCurrentThread() - allocated) / Frames;
+
+        double time = times.Order().ElementAt(times.Count / 2);
+
+        Console.WriteLine($"{Count} texts: {time:F2} ms and {allocated} bytes for the labels of a frame, {kept / 1024} KB kept");
+        Assert.IsTrue(time < 8.0, $"The labels of a frame take {time:F2} ms.");
+        Assert.IsTrue(allocated < 1024, $"The labels of a frame take {allocated} bytes.");
+        Assert.IsTrue(kept < Count * 200, $"The view keeps {kept} bytes.");
+        GC.KeepAlive(labels);
     });
 
     [TestMethod]

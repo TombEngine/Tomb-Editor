@@ -8,7 +8,8 @@ namespace TombEditor.Extensions;
 /// are not saved and undo does not know them.
 /// </summary>
 /// <remarks>
-/// Each extension has marks of its own. They stay until the extension changes them or another level opens. All members can be called from any thread.
+/// Each extension has marks of its own. They stay until the extension changes them or another level opens. All members can be called from any thread and wait for nothing: a call from another thread than
+/// the one of the user interface is seen a moment later. Of several calls that come quickly one after the other, only the last one may be seen.
 /// </remarks>
 public interface ILevelMarks
 {
@@ -17,8 +18,8 @@ public interface ILevelMarks
     void ShowLabels(IReadOnlyList<LevelLabel> labels);
 
     /// <summary>
-    /// Colors sectors in place of those that the extension colored before. The color takes the place of the usual one on the floors and ceilings of the geometry mode and in the 2D grid of the room. Where
-    /// several marks lie on a sector, the last one counts.
+    /// Colors sectors in place of those that the extension colored before. The color takes the place of the usual one on the floors and ceilings of the geometry mode, in the 2D grid of the room, and in the
+    /// preview of the window that resizes a room. Where several marks lie on a sector, the last one counts.
     /// </summary>
     /// <param name="sectors">The marks. One in a room that the level does not have is left out, and so is what reaches out of its room.</param>
     void ShowSectors(IReadOnlyList<SectorMark> sectors);

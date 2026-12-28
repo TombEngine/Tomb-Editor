@@ -12,7 +12,6 @@ using TombEditor.Sessions;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -62,14 +61,34 @@ internal sealed class LevelMarks : IDisposable
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
-    private void Run(ExtensionMarks marks, Action change)
-        => _dispatcher.RunOnUiThread(() =>
-        {
-            if (!_extensions.Contains(marks))
-                _extensions.Add(marks);
+    // On the UI thread, with what an extension has shown last.
+    private void Apply(ExtensionMarks marks, LevelLabel[]? labels, SectorMark[]? sectors)
+    {
+        if (!_extensions.Contains(marks))
+            _extensions.Add(marks);
 
-            change();
-        });
+        if (labels is not null)
+        {
+            Dictionary<RoomId, Room> rooms = labels.Length > 0 ? GetRooms() : [];
+
+            marks.Labels =
+            [
+                .. labels
+                    .Where(label => rooms.ContainsKey(label.Room))
+                    .Select(label => (rooms[label.Room], new PlacedLabel(label.PositionInRoom, label.Text, label.Color is { } color ? new Vector4(color, 1.0f) : s_white)))
+            ];
+
+            UpdateLabels();
+        }
+
+        if (sectors is not null)
+        {
+            Dictionary<RoomId, Room> rooms = sectors.Length > 0 ? GetRooms() : [];
+
+            marks.Sectors = [.. sectors.Where(mark => rooms.ContainsKey(mark.Room)).Select(mark => (rooms[mark.Room], GetArea(rooms[mark.Room], mark.Area), new Vector4(mark.Color, 1.0f)))];
+            UpdateSectors();
+        }
+    }
 
     private void ClearAll()
     {
@@ -120,65 +139,72 @@ internal sealed class LevelMarks : IDisposable
     private Dictionary<RoomId, Room> GetRooms()
         => _sessions.Current?.Level.ExistingRooms.ToDictionary(_ids.GetId) ?? [];
 
+    private static RectangleInt2 GetArea(Room room, SectorArea area)
+    {
+        long endX = Math.Min((long)area.X + area.Width, room.NumXSectors) - 1;
+        long endZ = Math.Min((long)area.Z + area.Length, room.NumZSectors) - 1;
+
+        return new RectangleInt2(Math.Max(area.X, 0), Math.Max(area.Z, 0), (int)Math.Max(endX, -1), (int)Math.Max(endZ, -1));
+    }
+
     /// <summary>A text in a room.</summary>
     /// <param name="Position">The place in the room.</param>
     /// <param name="Text">The text.</param>
     /// <param name="Color">The color.</param>
     internal readonly record struct PlacedLabel(Vector3 Position, string Text, Vector4 Color);
 
+    // An extension can call from a thread that the UI thread waits for, so no call waits for the UI thread. It comes to the marks when it can, and finds only what was shown last.
     private sealed class ExtensionMarks(LevelMarks owner) : ILevelMarks
     {
+        private readonly object _lock = new();
+
+        // What was shown and is not applied yet, or null when that did not change.
+        private LevelLabel[]? _newLabels;
+        private SectorMark[]? _newSectors;
+
         public IReadOnlyList<(Room Room, PlacedLabel Label)> Labels { get; set; } = [];
 
         public IReadOnlyList<(Room Room, RectangleInt2 Area, Vector4 Color)> Sectors { get; set; } = [];
 
         public void ShowLabels(IReadOnlyList<LevelLabel> labels)
-        {
-            LevelLabel[] shown = [.. labels.Where(static label => !string.IsNullOrEmpty(label.Text))];
-
-            owner.Run(this, () =>
-            {
-                Dictionary<RoomId, Room> rooms = shown.Length > 0 ? owner.GetRooms() : [];
-
-                Labels =
-                [
-                    .. shown
-                        .Where(label => rooms.ContainsKey(label.Room))
-                        .Select(label => (rooms[label.Room], new PlacedLabel(label.PositionInRoom, label.Text, label.Color is { } color ? new Vector4(color, 1.0f) : s_white)))
-                ];
-
-                owner.UpdateLabels();
-            });
-        }
+            => Show([.. labels.Where(static label => !string.IsNullOrEmpty(label.Text))], null);
 
         public void ShowSectors(IReadOnlyList<SectorMark> sectors)
-        {
-            SectorMark[] shown = [.. sectors];
-
-            owner.Run(this, () =>
-            {
-                Dictionary<RoomId, Room> rooms = shown.Length > 0 ? owner.GetRooms() : [];
-
-                Sectors = [.. shown.Where(mark => rooms.ContainsKey(mark.Room)).Select(mark => (rooms[mark.Room], GetArea(rooms[mark.Room], mark.Area), new Vector4(mark.Color, 1.0f)))];
-                owner.UpdateSectors();
-            });
-        }
+            => Show(null, [.. sectors]);
 
         public void Clear()
-            => owner.Run(this, () =>
-            {
-                Labels = [];
-                Sectors = [];
-                owner.UpdateLabels();
-                owner.UpdateSectors();
-            });
+            => Show([], []);
 
-        private static RectangleInt2 GetArea(Room room, SectorArea area)
+        private void Show(LevelLabel[]? labels, SectorMark[]? sectors)
         {
-            long endX = Math.Min((long)area.X + area.Width, room.NumXSectors) - 1;
-            long endZ = Math.Min((long)area.Z + area.Length, room.NumZSectors) - 1;
+            bool isPosted;
 
-            return new RectangleInt2(Math.Max(area.X, 0), Math.Max(area.Z, 0), (int)Math.Max(endX, -1), (int)Math.Max(endZ, -1));
+            lock (_lock)
+            {
+                isPosted = _newLabels is not null || _newSectors is not null;
+                _newLabels = labels ?? _newLabels;
+                _newSectors = sectors ?? _newSectors;
+            }
+
+            if (owner._dispatcher is not { } dispatcher || dispatcher.CheckAccess())
+                Apply();
+            else if (!isPosted)
+                dispatcher.Post(Apply);
+        }
+
+        private void Apply()
+        {
+            LevelLabel[]? labels;
+            SectorMark[]? sectors;
+
+            lock (_lock)
+            {
+                (labels, sectors) = (_newLabels, _newSectors);
+                _newLabels = null;
+                _newSectors = null;
+            }
+
+            owner.Apply(this, labels, sectors);
         }
     }
 }
