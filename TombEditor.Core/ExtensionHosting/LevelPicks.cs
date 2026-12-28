@@ -11,7 +11,6 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Threading;
 
@@ -67,7 +66,7 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
 
     /// <inheritdoc />
     public PickedTexture? Texture
-        => Read(static (settings, picks) => CreateTexture(settings, picks.Texture), null);
+        => Read(static (settings, picks) => new LevelTextures(settings).Create(picks.Texture), null);
 
     /// <inheritdoc />
     public IReadOnlyList<PickedItem> Items
@@ -75,7 +74,7 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
 
     /// <inheritdoc />
     public void PickTexture(PickedTexture? texture)
-        => Change((settings, picks) => picks.SelectTexture(FindTexture(settings, texture)));
+        => Change((settings, picks) => picks.SelectTexture(new LevelTextures(settings).Find(texture)));
 
     /// <inheritdoc />
     public void PickItems(IReadOnlyList<PickedItem> items)
@@ -86,51 +85,6 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
-
-    private static PickedTexture? CreateTexture(LevelSettings settings, TextureArea area)
-    {
-        if (area.Texture is null)
-            return null;
-
-        if (area.TextureIsInvisible)
-            return new PickedTexture((string?)null);
-
-        return new PickedTexture(area.Texture is LevelTexture texture ? settings.MakeAbsolute(texture.Path) : area.Texture.AbsolutePath)
-        {
-            Corner1 = area.TexCoord0,
-            Corner2 = area.TexCoord1,
-            Corner3 = area.TexCoord2,
-            Corner4 = area.TexCoord3,
-            Blend = area.BlendMode.ToString(),
-            IsDoubleSided = area.DoubleSided
-        };
-    }
-
-    private static TextureArea FindTexture(LevelSettings settings, PickedTexture? texture)
-    {
-        if (texture is null)
-            return TextureArea.None;
-
-        if (texture.File is null)
-            return TextureArea.Invisible;
-
-        if (!Enum.TryParse(texture.Blend, out BlendMode blend) || !Enum.IsDefined(blend))
-            throw new ArgumentException($"There is no blend mode \"{texture.Blend}\".", nameof(texture));
-
-        LevelTexture found = settings.Textures.FirstOrDefault(candidate => candidate.IsAvailable && IsFile(settings, candidate.Path, texture.File))
-            ?? throw new ArgumentException($"The level has no texture \"{texture.File}\" that is loaded.", nameof(texture));
-
-        return new TextureArea
-        {
-            Texture = found,
-            TexCoord0 = texture.Corner1,
-            TexCoord1 = texture.Corner2,
-            TexCoord2 = texture.Corner3,
-            TexCoord3 = texture.Corner4,
-            BlendMode = blend,
-            DoubleSided = texture.IsDoubleSided
-        };
-    }
 
     private static PickedItem? CreateItem(LevelSettings settings, IWadObject item) => item switch
     {
@@ -144,7 +98,7 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
         IWadObject? found = item switch
         {
             { GeometryFile: { } file } => settings.ImportedGeometries
-                .Where(geometry => IsFile(settings, geometry.Info.Path, file))
+                .Where(geometry => LevelTextures.IsFile(settings, geometry.Info.Path, file))
                 .OrderByDescending(geometry => geometry.Info.Name == item.Name)
                 .FirstOrDefault(),
             { Slot: { Kind: WadObjectKind.Moveable, Number: var number } } => settings.WadTryGetMoveable(new WadMoveableId(number)),
@@ -154,9 +108,6 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
 
         return found ?? throw new ArgumentException($"The level has no item \"{item.GeometryFile ?? item.Slot?.ToString() ?? item.Name}\" to place.", nameof(item));
     }
-
-    private static bool IsFile(LevelSettings settings, string? path, string file)
-        => !string.IsNullOrEmpty(path) && string.Equals(settings.MakeAbsolute(path), file, StringComparison.OrdinalIgnoreCase);
 
     private T Read<T>(Func<LevelSettings, IPickService, T> read, T fallback)
     {

@@ -44,9 +44,16 @@ public sealed class LevelReader(LevelIds ids)
 
     private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
     {
+        IEnumerable<LevelFile> textures = settings.Textures.Where(static texture => !string.IsNullOrEmpty(texture.Path))
+            .Select(texture => new LevelFile(LevelFileKind.Texture, settings.MakeAbsolute(texture.Path))
+            {
+                Problem = texture.LoadException?.Message,
+                Width = texture.IsAvailable ? texture.Image.Width : null,
+                Height = texture.IsAvailable ? texture.Image.Height : null
+            });
+
         (LevelFileKind Kind, string? Path, string? Problem)[] files =
         [
-            .. settings.Textures.Select(static texture => (LevelFileKind.Texture, texture.Path, texture.LoadException?.Message)),
             .. settings.Wads.Select(static wad => (LevelFileKind.Wad, wad.Path, wad.LoadException?.Message)),
             .. settings.SoundCatalogs.Select(static catalog => (LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException?.Message)),
             .. settings.ImportedGeometries.Select(static geometry => (LevelFileKind.ImportedGeometry, geometry.Info.Path, geometry.LoadException?.Message)),
@@ -55,7 +62,7 @@ public sealed class LevelReader(LevelIds ids)
             (LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath, null)
         ];
 
-        return files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem });
+        return textures.Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
     }
 
     /// <summary>

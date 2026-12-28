@@ -30,6 +30,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.TryAddSingleton<LevelIds>();
         services.TryAddSingleton<LevelReader>();
+        services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
         services.TryAddSingleton<ILevelSelection, LevelSelection>();
         services.TryAddSingleton<IUserActivity, UserActivity>();

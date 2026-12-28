@@ -18,6 +18,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly ILevelSessionHost _sessions;
     private readonly ICurrent<ILevelDocument> _document;
     private readonly LevelReader _reader;
+    private readonly SectorReader _sectors;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
     private readonly NoticeQueue<Notice> _queue;
@@ -30,14 +31,17 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <param name="sessions">Gives the current session.</param>
     /// <param name="document">Knows whether the open level has unsaved changes.</param>
     /// <param name="reader">Copies the level.</param>
+    /// <param name="sectors">Copies the sectors of its rooms.</param>
     /// <param name="messenger">The messenger of the program.</param>
     /// <param name="notices">Calls the extensions.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, IMessenger messenger, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, IMessenger messenger, ExtensionNotices notices,
+        IUiDispatcher? dispatcher = null)
     {
         _sessions = sessions;
         _document = document;
         _reader = reader;
+        _sectors = sectors;
         _messenger = messenger;
         _dispatcher = dispatcher;
         _queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
@@ -79,6 +83,20 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         {
             if (_sessions.Current is { } session)
                 content = _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision);
+        });
+
+        return content;
+    }
+
+    /// <inheritdoc />
+    public RoomSectors? ReadSectors(RoomId room)
+    {
+        RoomSectors? content = null;
+
+        _dispatcher.RunOnUiThread(() =>
+        {
+            if (_sessions.Current is { } session)
+                content = _sectors.Read(session.Level, room, Revision);
         });
 
         return content;
