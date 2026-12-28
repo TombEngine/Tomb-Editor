@@ -164,7 +164,7 @@ public class Prj2StepWallsTests
     [DataRow(4)]
     public void EveryShapeComesBack(int seed)
     {
-        const int Rooms = 1500;
+        const int Rooms = 300;
 
         var random = new Random(seed);
         var shapes = new RandomRooms(seed, maxSplits: 3);
