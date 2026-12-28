@@ -30,6 +30,11 @@ public class TeethSpikesTests
                 Vector3 shown = Vector3.Transform(s_pointOfModel, spikes.GameObjectMatrix);
 
                 Assert.IsTrue(Vector3.Distance(expected, shown) < 0.1f, $"OCB {ocb}, rotation {rotationY}: {expected} in the game, {shown} here.");
+
+                Vector3 expectedForLight = PlaceAsInTheGame(s_pointOfModel, spikes.WorldPosition, ocb, rotationY, isForLight: true);
+                Vector3 forLight = spikes.GetGameLightCenter(s_pointOfModel);
+
+                Assert.IsTrue(Vector3.Distance(expectedForLight, forLight) < 0.1f, $"The point for the lights, OCB {ocb}, rotation {rotationY}: {expectedForLight} in the game, {forLight} here.");
             }
         }
     }
@@ -61,6 +66,7 @@ public class TeethSpikesTests
 
         Assert.AreEqual(moveable.ObjectMatrix, moveable.GameObjectMatrix);
         Assert.AreEqual(moveable.RotationMatrix, moveable.GameRotationMatrix);
+        Assert.AreEqual(Vector3.Transform(s_pointOfModel, moveable.ObjectMatrix), moveable.GetGameLightCenter(s_pointOfModel));
     }
 
     [TestMethod]
@@ -87,7 +93,8 @@ public class TeethSpikesTests
         });
 
     // What the game does, in its own coordinates, where Y points down: it changes the place and the angles when the level starts, and draws with a rotation about X, one about Z and one about Y.
-    private static Vector3 PlaceAsInTheGame(Vector3 point, Vector3 position, int ocb, float rotationY)
+    // For the point that the lights reach, the order is Y, X and Z.
+    private static Vector3 PlaceAsInTheGame(Vector3 point, Vector3 position, int ocb, float rotationY, bool isForLight = false)
     {
         int[] angles = [-0x8000, -0x6000, -0x4000, -0x2000, 0, 0x2000, 0x4000, 0x6000];
         int[] sides = [0, 0, 0x200, 0, 0, 0, -0x200, 0];
@@ -111,10 +118,19 @@ public class TeethSpikesTests
         }
 
         double px = point.X, py = -point.Y, pz = point.Z;
-        (px, pz) = (px * Math.Cos(angleY) + pz * Math.Sin(angleY), pz * Math.Cos(angleY) - px * Math.Sin(angleY));
+
+        if (!isForLight)
+            TurnAboutY();
+
         (px, py) = (px * Math.Cos(angleZ) - py * Math.Sin(angleZ), px * Math.Sin(angleZ) + py * Math.Cos(angleZ));
         (py, pz) = (py * Math.Cos(angleX) - pz * Math.Sin(angleX), py * Math.Sin(angleX) + pz * Math.Cos(angleX));
 
+        if (isForLight)
+            TurnAboutY();
+
         return new Vector3((float)(x + px), (float)-(y + py), (float)(z + pz));
+
+        void TurnAboutY()
+            => (px, pz) = (px * Math.Cos(angleY) + pz * Math.Sin(angleY), pz * Math.Cos(angleY) - px * Math.Sin(angleY));
     }
 }

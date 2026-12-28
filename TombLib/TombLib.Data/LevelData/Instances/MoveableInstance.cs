@@ -48,6 +48,18 @@ namespace TombLib.LevelData
             }
         }
 
+        /// <summary>Gets the point for which the game measures how far the lights are. For teeth spikes it is not quite the middle of what the game shows (<see cref="GameObjectMatrix"/>).</summary>
+        /// <param name="center">The middle of the model.</param>
+        /// <returns>The point in the level.</returns>
+        public Vector3 GetGameLightCenter(Vector3 center)
+        {
+            if (!IsTurnedByOcb)
+                return Vector3.Transform(center, ObjectMatrix);
+
+            TeethSpikes spikes = TeethSpikes.FromOcb(Ocb);
+            return Vector3.Transform(center, spikes.GetRotationForLight(this.GetRotationYRadians())) + spikes.Offset + WorldPosition;
+        }
+
         private bool IsTurnedByOcb => Room?.Level?.Settings.Engine.Objects.TeethSpikesSlot == WadObjectId.TypeId;
 
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();

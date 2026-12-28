@@ -46,4 +46,16 @@ internal readonly record struct TeethSpikes(float Angle, bool TurnsAboutX, Vecto
             ? Matrix4x4.CreateRotationY(MathF.PI / 2.0f) * Matrix4x4.CreateRotationX(angle)
             : Matrix4x4.CreateRotationY(rotationY) * Matrix4x4.CreateRotationZ(angle);
     }
+
+    /// <summary>Gets the rotation with which the game finds the point of the spikes that the lights reach. It turns them about the same axes as <see cref="GetRotation"/>, but in the other order.</summary>
+    /// <param name="rotationY">The rotation of the object about Y in radians.</param>
+    /// <returns>The rotation.</returns>
+    public Matrix4x4 GetRotationForLight(float rotationY)
+    {
+        float angle = -Angle * MathF.PI / 180.0f;
+
+        return TurnsAboutX
+            ? Matrix4x4.CreateRotationX(angle) * Matrix4x4.CreateRotationY(MathF.PI / 2.0f)
+            : Matrix4x4.CreateRotationZ(angle) * Matrix4x4.CreateRotationY(rotationY);
+    }
 }
