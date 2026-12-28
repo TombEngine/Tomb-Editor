@@ -246,6 +246,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 mesh.AddMergedStatics();
 
             mesh.AddImportedGeometry();
+            mesh.AddAddedFaces();
             return mesh;
         }
 

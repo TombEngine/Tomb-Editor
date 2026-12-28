@@ -22,6 +22,8 @@ public sealed class RoomGeometryStatistics
     private readonly List<tr_room_vertex> _vertices = [];
     private readonly List<WadMesh> _mergedMeshes = [];
     private readonly List<(ImportedGeometryInstance Instance, ImportedGeometry.Model Model)> _importedGeometry = [];
+    private readonly List<tr_room_vertex[]> _addedFaces = [];
+    private readonly RoomVertexMerger<tr_room_vertex> _merger;
     private readonly LevelSettings _settings;
     private readonly bool _hasFaceForEachSide;
     private readonly float _roomHeight;
@@ -32,6 +34,7 @@ public sealed class RoomGeometryStatistics
         _settings = room.Level.Settings;
         _hasFaceForEachSide = _settings.Engine.Textures.HasFaceForEachSide;
         _roomHeight = room.WorldPos.Y;
+        _merger = new RoomVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance);
 
         AddRoomFaces(room);
         FindMeshes(room);
@@ -53,22 +56,30 @@ public sealed class RoomGeometryStatistics
         foreach ((ImportedGeometryInstance instance, ImportedGeometry.Model model) in _importedGeometry)
             AddImportedGeometry(instance, model);
 
+        foreach (tr_room_vertex[] face in _addedFaces)
+            _merger.GetOrAdd(face);
+
         return (_vertices.Count, _faces);
     }
 
     private void AddRoomFaces(Room room)
     {
-        var roomVertexMerger = new RoomVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance);
-
         foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
         {
             var copyFace = _hasFaceForEachSide && face.Texture.DoubleSided;
 
-            roomVertexMerger.GetOrAdd(face.Face);
+            _merger.GetOrAdd(face.Face);
             _faces++;
 
             if (copyFace)
                 _faces++;
+        }
+
+        // The compiler adds these faces after the meshes, whose vertices do not join theirs.
+        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, GetMaxTexCoordSpan(room.Level), ClassicRoomGeometryRules.Instance, reporter: null))
+        {
+            _addedFaces.Add(_merger.CreateVertices(face));
+            _faces += _hasFaceForEachSide && face.FrontTexture.DoubleSided ? 2 : 1;
         }
     }
 

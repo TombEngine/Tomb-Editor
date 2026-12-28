@@ -319,6 +319,7 @@ namespace TombLib.LevelData.Compilers
                 mesh.AddMergedStatics();
 
             mesh.AddImportedGeometry();
+            mesh.AddAddedFaces(laterVertices: _fileEngine.Objects.HasRoomSprites ? room.Objects.OfType<SpriteInstance>().Count() : 0);
             return mesh;
         }
 
@@ -328,8 +329,11 @@ namespace TombLib.LevelData.Compilers
             int faceCount = mesh.Quads.Count + mesh.Triangles.Count;
 
             if (faceCount > maxFaceCount)
-                _progressReporter.ReportWarn("Room '" + room.Name + "' has " + faceCount + " polygons, while limit is around " + maxFaceCount + ". Try to unmerge statics or remove some imported geometry objects.");
+                _progressReporter.ReportWarn("Room '" + room.Name + "' has " + faceCount + " polygons, while limit is around " + maxFaceCount + ". Try to unmerge statics or remove some imported geometry objects." + NoteOfAddedFaces(room));
         }
+
+        private static string NoteOfAddedFaces(Room room)
+            => room.Added?.Faces.Count is > 0 and int count ? " Extensions added " + count + " faces to it." : string.Empty;
 
         // Converts the sprites of a room and adds a vertex for each of them.
         private List<tr_room_sprite> ConvertSprites(Room room, List<tr_room_vertex> vertices)
@@ -375,7 +379,7 @@ namespace TombLib.LevelData.Compilers
             string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
 
             _progressReporter.ReportWarn("Room '" + room.Name + "' has " + mesh.Vertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
-                ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
+                ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + NoteOfAddedFaces(room) + moreVertices);
         }
 
         private void ConvertStatics(Room room, tr_room newRoom)

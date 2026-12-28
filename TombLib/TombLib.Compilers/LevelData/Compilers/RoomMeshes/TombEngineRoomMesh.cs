@@ -26,6 +26,7 @@ internal sealed class TombEngineRoomMesh
     private readonly TombEngineRoomTextures _textures;
     private readonly TombEngineRoomNormals _normals;
     private readonly IProgressReporter _progressReporter;
+    private readonly RoomVertexMerger<TombEngineVertex> _merger;
 
     /// <summary>Initializes a new instance of the <see cref="TombEngineRoomMesh"/> class, without vertices and faces.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -39,6 +40,7 @@ internal sealed class TombEngineRoomMesh
         _textures = textures;
         _normals = normals;
         _progressReporter = progressReporter;
+        _merger = new RoomVertexMerger<TombEngineVertex>(room, Vertices, TombEngineRoomGeometryRules.Instance);
     }
 
     /// <summary>Gets the vertices.</summary>
@@ -50,11 +52,9 @@ internal sealed class TombEngineRoomMesh
     /// <summary>Adds the faces of the sectors.</summary>
     public void AddOwnFaces()
     {
-        var merger = new RoomVertexMerger<TombEngineVertex>(_room, Vertices, TombEngineRoomGeometryRules.Instance);
-
         foreach (WrittenRoomFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
         {
-            int[] vertices = merger.GetOrAdd(face.Face);
+            int[] vertices = _merger.GetOrAdd(face.Face);
             bool isTriangle = face.IsTriangle;
 
             BlendMode blendMode = _textures.BlendModeOf(face.Texture);
@@ -104,6 +104,28 @@ internal sealed class TombEngineRoomMesh
 
             if (!geometry.SharpEdges)
                 importedVertices.SmoothAcrossColors(firstVertex, _normals.SmoothedFaces);
+        }
+    }
+
+    /// <summary>
+    /// Adds the faces that extensions added to the sectors. The smooth ones count for the normals of their vertices as the faces of the sectors do, so both go over into each other without an edge.
+    /// </summary>
+    public void AddAddedFaces()
+    {
+        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(_room, _settings.Engine.Textures.MaxFaceSpan, TombEngineRoomGeometryRules.Instance, _progressReporter))
+        {
+            int[] vertices = _merger.GetOrAdd(face);
+            BlendMode blendMode = _textures.BlendModeOf(face.FrontTexture);
+            int material = _textures.MaterialOf(face.FrontTexture.Texture);
+            FaceTexture texture = _textures.Add(face.FrontTexture, face.IsTriangle, blendMode);
+
+            bool isFlat = !face.Face.Group.IsSmooth;
+
+            TombEnginePolygon front = AddFace(vertices, texture, blendMode, material, isFlat);
+            _normals.AddAddedFace(front, Vertices, isFlat);
+
+            if (face.FrontTexture.DoubleSided)
+                AddBackFace(front, vertices, _textures.Add(face.BackTexture, face.IsTriangle, blendMode), blendMode, material);
         }
     }
 
@@ -263,11 +285,14 @@ internal sealed class TombEngineRoomMesh
     private Vector3 LevelPositionOf(Vector3 position)
         => new(position.X, -(position.Y + _room.WorldPos.Y), position.Z);
 
-    // Adds a face that counts for the normals of its vertices.
-    private TombEnginePolygon AddFace(int[] vertices, FaceTexture texture, BlendMode blendMode, int material)
+    // Adds a face. It counts for the normals of its vertices unless it is flat.
+    private TombEnginePolygon AddFace(int[] vertices, FaceTexture texture, BlendMode blendMode, int material, bool isFlat = false)
     {
         TombEnginePolygon polygon = PolygonOf(vertices, texture, blendMode, material);
         Polygons.Add(polygon);
+
+        if (isFlat)
+            return polygon;
 
         foreach (int index in vertices)
             Vertices[index].NormalHelpers.Add(new NormalHelper(polygon));
