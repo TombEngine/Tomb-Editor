@@ -21,13 +21,18 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <param name="documents">The documents of the project.</param>
 /// <param name="files">Says which files can be changed.</param>
 /// <param name="logger">The logger.</param>
-internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILogger<ScriptEditing> logger) : IDisposable
+internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILogger<ScriptEditing> logger) : IStudioStopStep
 {
 	// How long an edit that failed waits for another program to let go of a new file.
 	private static readonly TimeSpan s_newFileWait = TimeSpan.FromSeconds(5);
 
 	// An edit is planned with the texts that the one before it leaves.
 	private readonly SemaphoreSlim _gate = new(1, 1);
+
+	private bool _isClosed;
+
+	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Load;
 
 	/// <summary>
 	/// Makes an edit.
@@ -44,6 +49,9 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 		try
 		{
+			if (_isClosed)
+				return (new StudioScriptEditReport(StudioScriptEditProblem.Closed), []);
+
 			ScriptEditPlan plan = await planner.PlanAsync(cancellationToken).ConfigureAwait(true);
 
 			if (plan.Refusal is { } refusal)
@@ -77,9 +85,18 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		}
 	}
 
-	/// <inheritdoc/>
-	public void Dispose()
-		=> _gate.Dispose();
+	/// <summary>
+	/// Waits for the edit that is being made, before the documents go. Those that wait behind it, and any later one, are refused.
+	/// </summary>
+	/// <param name="cancellationToken">Not used, because half an edit is worse than a late stop.</param>
+	/// <returns>A task that ends with the edit.</returns>
+	public async Task StopAsync(CancellationToken cancellationToken)
+	{
+		_isClosed = true;
+
+		await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(true);
+		_ = _gate.Release();
+	}
 
 	private async Task<StudioScriptEditReport> MakeAsync(string title, ScriptEditPlan plan)
 	{

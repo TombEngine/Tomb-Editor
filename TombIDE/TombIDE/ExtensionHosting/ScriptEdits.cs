@@ -52,6 +52,9 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 		if (report.Problem == StudioScriptEditProblem.None)
 			return new ScriptEditOutcome(report.IsChanged ? OutcomeKind.Done : OutcomeKind.Unchanged);
 
+		if (report.Problem == StudioScriptEditProblem.Closed)
+			return Refuse(RefusalKind.NothingOpen, text.Format("TombIDE.Shell.Extensions.NoScriptEditor", session.Name));
+
 		return Refuse(ToRefusal(report.Problem), Describe(report)) with { RefusedChange = report.Change };
 	}
 

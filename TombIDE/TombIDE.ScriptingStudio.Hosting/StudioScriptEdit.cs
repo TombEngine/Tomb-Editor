@@ -78,6 +78,9 @@ public enum StudioScriptEditProblem
 	/// <summary>Nothing.</summary>
 	None,
 
+	/// <summary>The studio stops, because the project is closed or a folder of it is moved.</summary>
+	Closed,
+
 	/// <summary>The path names no script file: it is outside the script folder, belongs to the studio or a tool, or the studio has no language for it.</summary>
 	NoScript,
 

@@ -433,6 +433,34 @@ public class StudioScriptEditTests
 		CollectionAssert.AreEqual(new[] { "French.txt", "Script.txt" }, Kept(studio), "The user is not asked about a file that no tab shows.");
 	});
 
+	[TestMethod]
+	public void EditsThatWaitWhenTheStudioStops_AreRefused() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness studio = await StartWithManyAsync();
+
+		await CloseAllAsync(studio);
+
+		StudioScripts scripts = Scripts(studio);
+		Task<StudioScriptEditReport> first = EditAsync(studio, [.. Enumerable.Range(0, Many).Select(static index => new StudioReplaceText(NameOf(index), At(1, 0, 5), "Temple"))]);
+		Task<StudioScriptEditReport> second = EditAsync(studio, new StudioSetText("Index.txt", "; changed\r\n"));
+		string root = await studio.StopAsync();
+
+		try
+		{
+			StudioScriptEditReport[] reports = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10));
+
+			Assert.IsTrue(reports[0].IsChanged, "The edit that had begun is made completely: " + reports[0]);
+			Assert.IsTrue(Enumerable.Range(0, Many).All(index => ReadFile(studio, NameOf(index)).Contains("Temple", StringComparison.Ordinal)));
+			Assert.AreEqual(StudioScriptEditProblem.Closed, reports[1].Problem);
+			Assert.AreEqual("; index\r\n", ReadFile(studio, "Index.txt"));
+			Assert.AreEqual(StudioScriptEditProblem.Closed, (await scripts.EditAsync(new StudioScriptEdit("Late", [new StudioSetText("Index.txt", "x")]))).Problem);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	});
+
 	private static string[] Kept(StudioHarness studio)
 		=> [.. Documents(studio).Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath)!).Order(StringComparer.Ordinal)];
 
