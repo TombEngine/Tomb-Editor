@@ -10,6 +10,7 @@ using TombEditor.Extensions;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Undo;
@@ -17,8 +18,10 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Features.ColorPicker;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -214,40 +217,64 @@ public sealed class CommandUndoTests
     public void WhileTheWindowOfAnObjectIsOpen_NoCommandOfTheEditorRunsForAnExtension()
         => Run(static work =>
         {
-            using var scope = new DialogServiceScope();
-            using ServiceProvider provider = new ServiceCollection()
-                .AddDialogHost(EditorDialogCatalog.Register)
-                .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
-                .AddSingleton(scope.Messages)
-                .BuildServiceProvider();
-
-            ServiceLocator.Configure(provider);
             work.RenameByHand("Hand");
-
             var memo = new MemoInstance();
-            CommandOutcome? outcome = null;
             work.Room.AddObject(work.Rig.Workspace.Level, memo);
 
-            // The window blocks the code that opens it.
-            _ = Dispatcher.CurrentDispatcher.BeginInvoke(() =>
-            {
-                try
-                {
-                    outcome = work.RunForAnExtension("Undo");
-                }
-                finally
-                {
-                    Application.Current.Windows.OfType<Window>().Single(static window => ShownView.Find<MemoWindow>(window).Any()).Close();
-                }
-            }, DispatcherPriority.ApplicationIdle);
-            work.Rig.Workspace.Get<ObjectWindowEditing>().Edit<MemoWindowViewModel>(memo, null);
-
-            Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window first."), outcome);
-            Assert.AreEqual("Hand", work.Room.Name);
-
-            Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
+            AssertUndoWaitsForTheWindow<MemoWindow>(work, () => work.Rig.Workspace.Get<ObjectWindowEditing>().Edit<MemoWindowViewModel>(memo, null));
             Assert.AreEqual(work.NameBefore, work.Room.Name);
         });
+
+    // The color picker belongs to no level. A color for a light that is gone would throw.
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void WhileTheColorPickerOfAnObjectIsOpen_NoCommandOfTheEditorRunsForAnExtension(bool isLight)
+        => Run(work =>
+        {
+            PositionBasedObjectInstance colored = isLight ? new LightInstance(LightType.Point) : new StaticInstance { WadObjectId = new WadStaticId(0) };
+            work.Room.AddObject(work.Rig.Workspace.Level, colored);
+            work.Rig.Workspace.Undo.PushObjectCreated(colored);
+            work.Rig.Workspace.Get<ISelectionService>().SelectObject(colored);
+
+            AssertUndoWaitsForTheWindow<ColorPickerWindow>(work, () => work.Rig.Workspace.Get<ObjectWindows>().Edit(colored, null));
+            Assert.IsNull(colored.Room);
+        });
+
+    // Undoes for an extension while the window is open, which changes nothing, and after it.
+    private static void AssertUndoWaitsForTheWindow<TView>(Work work, Action open)
+        where TView : DependencyObject
+    {
+        using var scope = new DialogServiceScope();
+        using ServiceProvider provider = new ServiceCollection()
+            .AddSingleton(work.Rig.Provider.GetRequiredService<DialogHost>())
+            .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
+            .AddSingleton(scope.Messages)
+            .AddSingleton<IColorPickerService>(static _ => new ColorPickerService())
+            .BuildServiceProvider();
+
+        ServiceLocator.Configure(provider);
+
+        CommandOutcome? outcome = null;
+
+        // The window blocks the code that opens it.
+        _ = Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+        {
+            try
+            {
+                outcome = work.RunForAnExtension("Undo");
+            }
+            finally
+            {
+                Application.Current.Windows.OfType<Window>().Single(static window => ShownView.Find<TView>(window).Any()).Close();
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        open();
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window first."), outcome);
+        Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
+    }
 
     // An extension that hears of the change answers with an edit of its own, while the command goes on.
     [TestMethod]

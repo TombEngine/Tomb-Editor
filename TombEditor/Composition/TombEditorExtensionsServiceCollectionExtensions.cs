@@ -6,11 +6,13 @@ using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
+using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Composition;
@@ -57,7 +59,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
-        services.TryAddSingleton<IProgramActivity, OpenCommand>();
+        services.TryAddSingleton<IProgramActivity>(static provider => new OpenCommand(
+            provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>()));
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();
 
