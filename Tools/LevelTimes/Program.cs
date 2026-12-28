@@ -8,41 +8,46 @@ internal static class Program
     private const string Usage = """
         LevelTimes run <level.prj2> [<output file> [<report file>]]
         LevelTimes open <level.prj2> [<report file>]
-        LevelTimes compare <old program folder> <new program folder> <level.prj2> [<pairs>]
-        LevelTimes compare-open <old program folder> <new program folder> <level.prj2> [<pairs>]
+        LevelTimes compare <old program folder> <new program folder> <level.prj2> [<pairs> [<result file>]]
+        LevelTimes compare-open <old program folder> <new program folder> <level.prj2> [<pairs> [<result file>]]
         LevelTimes generate <folder> TRNG|TombEngine large|middle
         """;
 
     private static int Main(string[] args)
     {
-        using var cancel = new CancellationTokenSource();
-
-        // Ctrl+C reaches the programs that a comparison started too. This one goes on until it has cleaned up.
-        Console.CancelKeyPress += (_, e) =>
-        {
-            e.Cancel = true;
-            cancel.Cancel();
-        };
+        using var cancellation = new Cancellation();
 
         try
         {
-            return Run(args, cancel.Token);
+            return Run(args, cancellation.Token);
         }
         catch (OperationCanceledException)
         {
-            Console.Error.WriteLine("Cancelled.");
+            PrintError("Cancelled.");
             return 2;
         }
         catch (InvalidOperationException exception)
         {
-            Console.Error.WriteLine(exception.Message);
+            PrintError(exception.Message);
             return 2;
         }
         catch (Exception exception)
         {
             // Caught, so that everything that a run has to clean up is cleaned up.
-            Console.Error.WriteLine(exception);
+            PrintError(exception.ToString());
             return 2;
+        }
+    }
+
+    private static void PrintError(string message)
+    {
+        try
+        {
+            Console.Error.WriteLine(message);
+        }
+        catch (IOException)
+        {
+            // The window is closed.
         }
     }
 
@@ -58,9 +63,13 @@ internal static class Program
                 Open(Path.GetFullPath(level), rest, cancelToken);
                 return 0;
 
-            case ["compare" or "compare-open", string oldFolder, string newFolder, string level, .. { Length: <= 1 } rest]:
-                int pairs = rest.Length > 0 ? int.Parse(rest[0]) : 5;
-                return PairedRuns.Compare(oldFolder, newFolder, Path.GetFullPath(level), pairs, onlyOpening: args[0] == "compare-open", cancelToken) ? 0 : 1;
+            case ["compare" or "compare-open", string oldFolder, string newFolder, string level, .. { Length: <= 2 } rest]:
+                int pairs = 5;
+
+                if (rest.Length > 0 && !(int.TryParse(rest[0], out pairs) && pairs > 0))
+                    throw new InvalidOperationException($"The number of pairs has to be 1 or more, and not {rest[0]}.");
+
+                return PairedRuns.Compare(oldFolder, newFolder, Path.GetFullPath(level), pairs, rest.ElementAtOrDefault(1), onlyOpening: args[0] == "compare-open", cancelToken) ? 0 : 1;
 
             case ["generate", string folder, string version, "large" or "middle"]:
                 string path = GeneratedLevel.Write(Path.GetFullPath(folder), Enum.Parse<TRVersion.Game>(version), isLarge: args[3] == "large");

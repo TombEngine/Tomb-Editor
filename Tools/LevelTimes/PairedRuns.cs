@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -17,20 +18,23 @@ internal static class PairedRuns
     /// <param name="newFolder">The folder of the program built with the new libraries.</param>
     /// <param name="levelPath">The path of the .prj2 file.</param>
     /// <param name="pairs">The number of pairs that count. One more pair runs before them, so that both sides find the files in the memory of the system.</param>
+    /// <param name="resultPath">The path of the text file for the result, which must not exist, or <see langword="null"/> for one beside the level.</param>
     /// <param name="onlyOpening">Whether the level is only opened and not built, so that there is no level file to compare.</param>
     /// <param name="cancelToken">Ends the comparison.</param>
     /// <returns><see langword="true"/> when every level file and every list of messages is the same.</returns>
-    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs, bool onlyOpening, CancellationToken cancelToken)
+    public static bool Compare(string oldFolder, string newFolder, string levelPath, int pairs, string? resultPath, bool onlyOpening, CancellationToken cancelToken)
     {
         if (onlyOpening && !(CanOpen(oldFolder) && CanOpen(newFolder)))
             throw new InvalidOperationException("One of the two programs is too old to open a level without building it. Use compare, which measures the opening too.");
 
-        Console.WriteLine($"Computer: {RuntimeInformation.OSDescription}, {Environment.ProcessorCount} processors, {LevelReport.Megabytes(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes):F0} MB, .NET {Environment.Version}");
-        Console.WriteLine($"Old: {GetVersion(oldFolder)}");
-        Console.WriteLine($"New: {GetVersion(newFolder)}");
-        Console.WriteLine($"Level: {Path.GetFileName(levelPath)}, pairs: {pairs}");
-
         using KeptScripts? scripts = onlyOpening ? null : KeptScripts.Of(LevelRun.ReadSettings(levelPath), Console.Error);
+        using ResultFile result = ResultFile.Create(resultPath, levelPath, onlyOpening ? ".open-times" : ".times");
+
+        result.WriteLine($"Computer: {RuntimeInformation.OSDescription}, {Environment.ProcessorCount} processors, {LevelReport.Megabytes(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes):F0} MB, .NET {Environment.Version}");
+        result.WriteLine($"Old: {GetVersion(oldFolder)}");
+        result.WriteLine($"New: {GetVersion(newFolder)}");
+        result.WriteLine($"Level: {Path.GetFileName(levelPath)}, pairs: {pairs}");
+
         DirectoryInfo work = Directory.CreateTempSubdirectory("level-times-");
 
         try
@@ -48,7 +52,7 @@ internal static class PairedRuns
                 {
                     string? output = onlyOpening ? null : Path.Combine(work.FullName, "level.out");
                     cancelToken.ThrowIfCancellationRequested();
-                    LevelReport report = Run(isNew ? newFolder : oldFolder, levelPath, output, Path.Combine(work.FullName, "report.txt"));
+                    LevelReport report = Run(isNew ? newFolder : oldFolder, levelPath, output, Path.Combine(work.FullName, "report.txt"), cancelToken);
                     byte[] file = output is null ? [] : FileWithoutMachine(output);
 
                     expected ??= file;
@@ -72,14 +76,17 @@ internal static class PairedRuns
 
             same &= otherMessages is null;
 
-            Print(oldReports, newReports);
-            Console.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
+            Print(result, oldReports, newReports);
+            result.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
 
             if (differentFiles is not null)
-                Console.WriteLine($"Two level files that differ are in {differentFiles}.");
+                result.WriteLine($"Two level files that differ are in {differentFiles}.");
 
             if (otherMessages is not null)
-                PrintDifference(expectedMessages, otherMessages);
+                PrintDifference(result, expectedMessages, otherMessages);
+
+            result.Keep();
+            Console.WriteLine($"The result is in {result.Path}.");
 
             return same;
         }
@@ -89,17 +96,35 @@ internal static class PairedRuns
         }
     }
 
-    private static LevelReport Run(string folder, string levelPath, string? output, string reportPath)
+    private static LevelReport Run(string folder, string levelPath, string? output, string reportPath, CancellationToken cancelToken)
     {
         using Process process = Start(folder, output is null ? ["open", levelPath, reportPath] : ["run", levelPath, output, reportPath], showErrors: true);
 
-        process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
+        // There may be little time to clean up, and the program has nothing of its own to put back.
+        using (cancelToken.Register(() => End(process)))
+        {
+            process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+        }
+
+        cancelToken.ThrowIfCancellationRequested();
 
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"The program in {folder} ended with {process.ExitCode}.");
 
         return LevelReport.Read(reportPath);
+    }
+
+    private static void End(Process process)
+    {
+        try
+        {
+            process.Kill();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        {
+            // It ends by itself in this moment. An error here would end this program before it has cleaned up.
+        }
     }
 
     // The first run is one of the old program.
@@ -152,15 +177,15 @@ internal static class PairedRuns
     private static string[] MessagesOf(LevelReport report)
         => [.. report.Messages.Where(message => message != StepNames.Waiting)];
 
-    private static void PrintDifference(string[] expected, string[] messages)
+    private static void PrintDifference(ResultFile result, string[] expected, string[] messages)
     {
         int first = 0;
 
         while (first < expected.Length && first < messages.Length && expected[first] == messages[first])
             first++;
 
-        Console.WriteLine($"The first message that differs, in an old run: {expected.ElementAtOrDefault(first) ?? "none"}");
-        Console.WriteLine($"In another run: {messages.ElementAtOrDefault(first) ?? "none"}");
+        result.WriteLine($"The first message that differs, in an old run: {expected.ElementAtOrDefault(first) ?? "none"}");
+        result.WriteLine($"In another run: {messages.ElementAtOrDefault(first) ?? "none"}");
     }
 
     private static byte[] FileWithoutMachine(string path)
@@ -173,10 +198,10 @@ internal static class PairedRuns
         return file;
     }
 
-    private static void Print(List<LevelReport> oldReports, List<LevelReport> newReports)
+    private static void Print(ResultFile result, List<LevelReport> oldReports, List<LevelReport> newReports)
     {
-        Console.WriteLine($"{"Median",-36}{"Seconds",19}{"Processor",19}{"Allocated MB",19}");
-        Console.WriteLine($"{string.Empty,-36}{"old",10}{"new",9}{"old",10}{"new",9}{"old",10}{"new",9}");
+        result.WriteLine($"{"Median",-36}{"Seconds",19}{"Processor",19}{"Allocated MB",19}");
+        result.WriteLine($"{string.Empty,-36}{"old",10}{"new",9}{"old",10}{"new",9}{"old",10}{"new",9}");
 
         foreach (string step in oldReports[0].Steps.Concat(newReports[0].Steps).Select(step => step.Name).Distinct())
             PrintLine(step, report => report.Steps.Where(other => other.Name == step));
@@ -188,7 +213,7 @@ internal static class PairedRuns
         {
             double Peak(List<LevelReport> reports) => LevelReport.Megabytes(Median(reports, report => report.Peaks.First(peak => peak.Phase == phase).Bytes));
 
-            Console.WriteLine($"Peak memory after {phase}, MB: {Peak(oldReports):F0} old, {Peak(newReports):F0} new");
+            result.WriteLine($"Peak memory after {phase}, MB: {Peak(oldReports):F0} old, {Peak(newReports):F0} new");
         }
 
         void PrintLine(string name, Func<LevelReport, IEnumerable<(string Name, StepCost Cost)>> steps)
@@ -199,7 +224,7 @@ internal static class PairedRuns
             string Side(List<LevelReport> reports, string format, Func<StepCost, double> value)
                 => Median(reports, report => steps(report).Sum(step => value(step.Cost))).ToString(format);
 
-            Console.WriteLine($"{name,-36}{Both("F3", cost => cost.Seconds)}{Both("F3", cost => cost.ProcessorSeconds)}{Both("F1", cost => LevelReport.Megabytes(cost.AllocatedBytes))}");
+            result.WriteLine($"{name,-36}{Both("F3", cost => cost.Seconds)}{Both("F3", cost => cost.ProcessorSeconds)}{Both("F1", cost => LevelReport.Megabytes(cost.AllocatedBytes))}");
         }
     }
 

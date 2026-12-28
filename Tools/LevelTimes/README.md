@@ -6,8 +6,8 @@ peak memory of the process. It works on Windows and on Linux, with any level.
 ```text
 LevelTimes run <level.prj2> [<output file> [<report file>]]
 LevelTimes open <level.prj2> [<report file>]
-LevelTimes compare <old program folder> <new program folder> <level.prj2> [<pairs>]
-LevelTimes compare-open <old program folder> <new program folder> <level.prj2> [<pairs>]
+LevelTimes compare <old program folder> <new program folder> <level.prj2> [<pairs> [<result file>]]
+LevelTimes compare-open <old program folder> <new program folder> <level.prj2> [<pairs> [<result file>]]
 LevelTimes generate <folder> TRNG|TombEngine large|middle
 ```
 
@@ -20,13 +20,21 @@ Build it in Release: `dotnet build Tools/LevelTimes -c Release -p:Platform=x64`.
   ends with 1 when anything differs. Two level files that differ are kept in the folder for temporary files, in `level-times-different-...`, which the last lines name. The step `Build: Sounds` is nearly all conversion of samples. (A TombEngine file holds a number of the computer that is another one in each process; it is left out.)
 - **compare-open** compares only the opening. Both programs must know `open`, so neither can be older than that command; `compare` measures the opening too. There is no file to compare then, only the messages of the loader. Most of an opening is work that the program does for the first time, so each
   opening needs a process of its own, as here.
+- Both write their result to the console and to a text file: the one that is named, or one beside the level with the name of the level, `level.times.txt` or `level.open-times.txt` (then `level.times-2.txt`
+  and so on). The last line on the console names it. No result replaces another file.
 - **generate** writes a level from fixed formulas. It has the size of a big custom level, but the mix of work in it is a guess: a number from it has to say "generated level". The large
   level has 155 rooms, 12 textures, 100,000 polygons in 3 wads and 800 samples; the middle one about a third.
 
 A TombEngine build empties the folder `Scripts/Engine/NodeCatalogs` of the game and copies its node scripts there. **run** and **compare** copy the files of that folder aside and put them back at the end,
-also after an error or Ctrl+C. The copies lie in the folder for temporary files, in `level-times-scripts-...`, and the name is printed at the start. When a file cannot be put back, the others still are, and
-the program names the file and the folder with the copies, which stays. It stays too when the program is killed; the scripts of the last build are in the game folder then. Nothing else in the project is
-written. While one **run** or **compare** works with a game folder, another one with the same folder ends with a message before it changes anything.
+also after an error, Ctrl+C or a request of the system to end. The copies lie in the folder for temporary files (`%TEMP%` on Windows), in `level-times-scripts-...`, and the name is printed at the start.
+When a file cannot be put back, the others still are, and the program names the file and the folder with the copies, which stays.
+
+A program that is ended by force puts nothing back: from the Task Manager, by a loss of power, and often also by closing its window, since Windows gives it only a few seconds. Do not redirect its output with
+`>` or `|` in PowerShell either, which then ends it by force at Ctrl+C. The scripts of the last build are in the game folder afterwards, and the files as they were in the folder with the copies. The next **run**
+or **compare** with the same game folder says so, names both folders and what to do, and ends before it changes anything.
+
+Besides the node scripts and the result, nothing in the project is written. While one **run** or **compare** works with a game folder, another one with the same folder ends with a message before it changes
+anything.
 
 The loader reads the wads, textures, sound catalogs and imported geometry while it reads the rooms, so their work is in the steps of the rooms. What is not read by then is the step `Open: Rest of the files`.
 An older program reads one kind after the other and has a step for each, so compare the lines `Open, all`.
@@ -48,35 +56,39 @@ measured. Both need Git and the .NET SDK 10.
 3. In PowerShell, in an empty folder, build both programs and copy them out of the clone:
 
    ```text
-   git clone <address of the repository> clone
+   git clone https://github.com/TombEngine/Tomb-Editor.git clone
    cd clone
 
    git checkout 3c03f909c
    dotnet build Tools/LevelTimes -c Release -p:Platform=x64
    Copy-Item -Recurse Tools/LevelTimes/bin/x64/Release/net10.0 ../old
 
-   git checkout <the commit to measure>
+   git checkout claude/speed
    dotnet build Tools/LevelTimes -c Release -p:Platform=x64
    Copy-Item -Recurse Tools/LevelTimes/bin/x64/Release/net10.0 ../new
 
    cd ..
    ```
 
-4. See how long one run takes, and whether the level builds at all:
+   `claude/speed` is the branch to measure; the result names its commit.
+4. See whether the level builds at all:
 
    ```text
    dotnet new/LevelTimes.dll run "C:/copy/level.prj2"
    ```
 
    For a TombEngine level the first line names the folder of the node scripts. It has to lie in the copy. Never start the program in `old` by itself: it does not put the node scripts back. Step 5 does.
-
-5. Compare the two. One command measures the opening and the building, each step on its own:
+5. Compare the two with one pair. One command measures the opening and the building, each step on its own:
 
    ```text
-   dotnet new/LevelTimes.dll compare old new "C:/copy/level.prj2" 5 > level.txt
+   dotnet new/LevelTimes.dll compare old new "C:/copy/level.prj2" 1
    ```
 
-   The number of pairs is the last number. Each pair runs both programs once, and one more pair runs before them. Take 5 when the old program needs less than a minute, 3 when it needs a few minutes, and 1 above
-   ten minutes. Do nothing else on the computer meanwhile.
-6. Keep `level.txt` of each level. It names the computer, both commits and the level, has the table, and says below it whether the level files and messages of all runs were the same. Add the numbers of
-   rooms, wads and textures of the level, and the virus scanner. When it says that something differs, keep the two level files too, from the folder that is named below.
+   The last number is the number of pairs. Each pair runs both programs once, and one more pair, the warm-up, runs before them. The line `warm-up, old` says how long the old program takes for the level. Below a
+   minute, compare again with 5 pairs instead of 1; below ten minutes, again with 3; above that, one pair is enough. Do nothing else on the computer meanwhile, and do not close the window: that can end the program by
+   force, see above. Ctrl+C stops it and puts everything back.
+6. Do steps 2, 4 and 5 for each level. Send back:
+   - the text files `level.times.txt`, `level.times-2.txt` and so on, which lie beside the copied level. Each names the computer, both commits and the level, has the table, and says below it whether the level
+     files and messages of all runs were the same;
+   - the numbers of rooms, wads and textures of each level, and the name of the virus scanner;
+   - only when a text file says `DIFFERENT`: the two level files from the folder that it names in the next line.
