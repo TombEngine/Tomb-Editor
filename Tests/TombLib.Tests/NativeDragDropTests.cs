@@ -15,6 +15,9 @@ namespace TombLib.Test;
 [TestClass]
 public class NativeDragDropTests
 {
+    private const uint KeyDown = 0x0100;
+    private const nint Escape = 0x1B;
+
     [TestMethod]
     public void AcceptedManagedPayloadSurvivesEnterOverAndDrop()
     {
@@ -184,6 +187,8 @@ public class NativeDragDropTests
         var dragged = new object();
         var data = new DataObject("EditorObject", dragged);
 
+        // Windows asks whether the drag goes on only after a message of the mouse or the keyboard.
+        Assert.IsTrue(PostMessage(panel.Handle, KeyDown, Escape, 1));
         Assert.AreEqual(TransferEffects.None, panel.DoDragDrop(new WpfDataTransfer(data), TransferEffects.Copy));
 
         return (data, new WeakReference(dragged));
@@ -310,6 +315,9 @@ public class NativeDragDropTests
     [DllImport("shell32.dll")]
     private static extern int SHCreateDataObject(IntPtr folder, uint count, IntPtr items, IntPtr inner,
         ref Guid interfaceId, [MarshalAs(UnmanagedType.Interface)] out ComDataObject data);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 
     [DllImport("ole32.dll")]
     private static extern void ReleaseStgMedium(ref STGMEDIUM medium);
