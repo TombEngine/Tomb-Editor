@@ -141,6 +141,7 @@ internal static class Tr2
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [3, 6, 7, 8],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr2,
             HasStaticOcb = false,
             HasStaticScale = false,
