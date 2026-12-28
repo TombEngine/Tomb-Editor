@@ -16,7 +16,7 @@ namespace TombIDE.Core.Tests.Shell;
 public class ShellCommandRunnersTests
 {
 	// The commands that start no work which goes on after them: they show something, or start a program. A command with work of its own has to be an asynchronous one, or its end and its failure are
-	// lost. So look at the command before its id is added here.
+	// lost. So look at the command before its id is added here. An asynchronous command that starts work without waiting for it is not noticed: such work belongs into GetStartedWork.
 	private static readonly string[] s_immediate =
 	[
 		GameCommandIds.EditSplashBars,
