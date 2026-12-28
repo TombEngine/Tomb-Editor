@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Reflection;
@@ -46,13 +47,14 @@ public sealed class ViewportFogNoteTests
     });
 
     [TestMethod]
-    [DataRow(false, DisplayName = "The main window")]
-    [DataRow(true, DisplayName = "A 3D view in a window of its own")]
-    public void TheScriptIsReadAgainWhenTheUserComesBackToTheWindow(bool isPoppedOut) => StaUiThread.Run(() =>
+    [DataRow(null, DisplayName = "The main window")]
+    [DataRow("view3D", DisplayName = "A 3D view in a window of its own")]
+    [DataRow("texturePanel", DisplayName = "A tool panel in a window of its own")]
+    public void TheScriptIsReadAgainWhenTheUserComesBackToTheWindow(string? floating) => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
         DirectoryInfo folder = Directory.CreateTempSubdirectory();
-        Window window = isPoppedOut ? PopOut(rig.Window, "view3D") : rig.Window;
+        Window window = floating is null ? rig.Window : PopOut(rig.Window, floating);
 
         try
         {
@@ -72,7 +74,7 @@ public sealed class ViewportFogNoteTests
         }
         finally
         {
-            if (isPoppedOut)
+            if (floating is not null)
                 window.Close();
 
             folder.Delete(true);
@@ -81,9 +83,15 @@ public sealed class ViewportFogNoteTests
 
     private static Window PopOut(MainWindow mainWindow, string contentId)
     {
-        mainWindow.PopOutEditorDocument(contentId);
+        LayoutAnchorable? panel = mainWindow.dockManager.Layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(panel => panel.ContentId == contentId);
+
+        if (panel is null)
+            mainWindow.PopOutEditorDocument(contentId);
+        else
+            mainWindow.dockManager.CreateFloatingWindow(panel, false).Show();
+
         UiPump.Flush();
-        return mainWindow.editorDockManager.FloatingWindows.Single();
+        return (panel is null ? mainWindow.editorDockManager : mainWindow.dockManager).FloatingWindows.Single();
     }
 
     private static string GetText(LevelPanel panel, Level level)

@@ -1,5 +1,6 @@
 #nullable enable
 
+using AvalonDock;
 using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.WPF.AvalonDock;
 using System;
@@ -40,8 +41,9 @@ internal partial class MainWindow
             AddClipboardFormatListener(handle);
         };
 
-        // A view that was popped out has a window of its own, by which the user can come back to the program too.
-        _ = DockFloatingWindows.Observe(editorDockManager, window => window.Activated += (_, _) => AnnounceActivation());
+        // A view or a tool panel that was popped out has a window of its own, by which the user can come back to the program too.
+        foreach (DockingManager manager in new[] { dockManager, editorDockManager })
+            _ = DockFloatingWindows.Observe(manager, window => window.Activated += (_, _) => AnnounceActivation());
     }
 
     protected override void OnActivated(EventArgs e)
