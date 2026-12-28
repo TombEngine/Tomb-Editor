@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Lighting;
@@ -52,7 +53,7 @@ internal sealed class ImportedVertexLight : ObjectVertexLight
     }
 
     // The classic compiler joins the corners at one place whatever their light is, and keeps the light of the first.
-    public override void Join(Span<Vector3> light, ObjectVertexLight? earlier)
+    public override void Join(Span<Vector3> light, VertexLight? earlier)
     {
         if (!_isJoined)
             return;

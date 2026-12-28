@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Lighting;
+using TombLib.LevelData.Lighting.Objects;
 
 namespace TombLib.LevelData.Engines;
 
@@ -14,10 +15,22 @@ namespace TombLib.LevelData.Engines;
 /// </remarks>
 public sealed record LightRules
 {
+    /// <summary>The number that stands for the intensity 1.0 in the level files that have it as a whole number.</summary>
+    public const int FileIntensityOfOne = 8191;
+
     /// <summary>
     /// Gets the types that the game gets for its moveables when <see cref="LightInstance.IsDynamicallyUsed"/> is on. The compiler drops the other types. No engine gets effect lights.
     /// </summary>
     public required IReadOnlyList<LightType> MoveableLights { get; init; }
+
+    /// <summary>Gets how the game lights its moveables, and some of its static meshes, with those lights.</summary>
+    public required ObjectLighting ObjectLighting { get; init; }
+
+    /// <summary>
+    /// Gets the highest intensity that the compiler writes for the moveables, where <see cref="FileIntensityOfOne"/> is 1.0, and <see langword="null"/> when the level file has it as a real number.
+    /// Most engines read a signed word, so that a higher one turns negative there.
+    /// </summary>
+    public required ushort? MaxFileIntensity { get; init; }
 
     /// <summary>Gets the types that can cast dynamic shadows.</summary>
     public required IReadOnlyList<LightType> DynamicShadowCasters { get; init; }

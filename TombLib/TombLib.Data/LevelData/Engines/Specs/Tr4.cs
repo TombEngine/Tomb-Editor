@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -75,6 +76,9 @@ internal static class Tr4
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            // GAME_PIECE1. The creatures and the vehicles have the slots below it.
+            ObjectLighting = new Tr4ObjectLighting(firstProp: 108),
+            MaxFileIntensity = (ushort)short.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Bits15,
