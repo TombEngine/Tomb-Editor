@@ -44,7 +44,8 @@ internal static class Trng
 
         Fog = Tr4.Spec.Fog with
         {
-            MaxVisibleBulbs = 32
+            MaxVisibleBulbs = 32,
+            Script = FogScript.TrngScript
         },
 
         Cameras = Tr4.Spec.Cameras with

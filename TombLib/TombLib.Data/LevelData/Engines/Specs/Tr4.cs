@@ -97,7 +97,7 @@ internal static class Tr4
             DistanceFormula = DistanceFogFormula.FadesByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
             HasBulbsOrDistanceColor = true,
-            Script = FogScript.ScriptDat
+            Script = FogScript.Tr4Script
         },
 
         Cameras = new()
