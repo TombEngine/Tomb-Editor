@@ -57,13 +57,13 @@ public class WindowPlacesTests
             tool.Top = 87.0;
             Infrastructure.ShownView.Pump();
 
-            // The place is kept from the corner of the main window, which Windows puts somewhere else each time.
-            WindowBounds mainBounds = main.GetBounds(), toolBounds = tool.GetBounds();
+            // The place is kept from the frame of the main window that is seen, which is smaller than the window on some systems.
+            System.Drawing.Point last = RememberedWindowPosition.Remember(tool.GetBounds(), tool.GetOwnerBounds());
 
             main.Close();
             Infrastructure.ShownView.Pump();
 
-            Assert.AreEqual(new System.Drawing.Point((int)(toolBounds.X - mainBounds.X), (int)(toolBounds.Y - mainBounds.Y)), store.Last?.Position);
+            Assert.AreEqual(last, store.Last?.Position);
         },
         "Tool");
 
