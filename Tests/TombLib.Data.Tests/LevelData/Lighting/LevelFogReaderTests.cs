@@ -29,6 +29,28 @@ public sealed class LevelFogReaderTests
         }
         """;
 
+    private const string Lua = """
+        -- first.fog = Flow.Fog(Color.new(9, 9, 9), 9, 9)
+        first = Level.new()
+        first.levelFile = "Data\\First.ten"
+        first.fog = Flow.Fog(Color.new(255, 0, 51), 2, 12.5)
+        second = TEN.Flow.Level()
+        second.fog = TEN.Flow.Fog.new(TEN.Color(0, 0, 0, 255), -1, 5)
+        second.levelFile = 'Data/second.ten'
+        level = Level.new()
+        level.levelFile = "Data\\plain.ten"
+        level = Level.new()
+        level.levelFile = "Data\\none.ten"
+        level.fog = Flow.Fog(Color.new(1, 2, 3), 0, 0)
+        level = Level.new()
+        level.levelFile = "Data\\computed.ten"
+        level.fog = Flow.Fog(mist, 1, 5 * 2)
+        level = Level.new()
+        level.levelFile = "Data\\changed.ten"
+        level.fog = Flow.Fog(Color.new(1, 2, 3), 1, 5)
+        level.fog.maxDistance = far
+        """;
+
     [TestMethod]
     [DataRow("first", 5.0f, 9.0f, "0 0.5 1", DisplayName = "The entry of the level")]
     [DataRow("SECOND", 30.0f, 30.0f, "1 0.5019608 0", DisplayName = "The entry, then the whole game, then the engine; the start is not behind the end")]
@@ -66,9 +88,22 @@ public sealed class LevelFogReaderTests
     }
 
     [TestMethod]
+    public void TheGameFlowOfTombEngine()
+    {
+        Assert.AreEqual(new LevelFog { Source = LevelFogSource.Script, Color = new Vector3(1.0f, 0.0f, 0.2f), Range = (2.0f, 12.5f) }, ReadLua("first"));
+        Assert.AreEqual(new LevelFog { Source = LevelFogSource.Script, Color = Vector3.Zero, Range = (-1.0f, 5.0f) }, ReadLua("second"));
+        Assert.AreEqual(new LevelFog { Source = LevelFogSource.Script }, ReadLua("plain"));
+        Assert.AreEqual(new LevelFog { Source = LevelFogSource.Script }, ReadLua("none"));
+        Assert.AreEqual(LevelFogSource.NotPlain, ReadLua("computed").Source);
+        Assert.AreEqual(LevelFogSource.NotPlain, ReadLua("changed").Source);
+        Assert.AreEqual(LevelFogSource.NoLevel, ReadLua("third").Source);
+    }
+
+    [TestMethod]
     [DataRow("TR1.zip", TRVersion.Game.TR1X, "title")]
     [DataRow("TR2X.zip", TRVersion.Game.TR2X, "title")]
     [DataRow("TR3X.zip", TRVersion.Game.TR3X, "level1")]
+    [DataRow("TEN.zip", TRVersion.Game.TombEngine, "title")]
     public void TheScriptsOfNewProjects(string preset, TRVersion.Game version, string level)
     {
         using var folder = new GameFolder();
@@ -78,7 +113,7 @@ public sealed class LevelFogReaderTests
 
         Assert.AreEqual(LevelFogSource.Script, fog.Source);
         Assert.IsNull(fog.Color);
-        Assert.AreEqual((22.0f, 30.0f), fog.Range);
+        Assert.AreEqual(version == TRVersion.Game.TombEngine ? null : (22.0f, 30.0f), fog.Range);
     }
 
     [TestMethod]
@@ -87,7 +122,7 @@ public sealed class LevelFogReaderTests
         foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
         {
             using var folder = new GameFolder();
-            LevelFogSource missing = EngineSpec.Of(version).Fog.Script is FogScript.None or FogScript.TombEngineGameFlow ? LevelFogSource.NotScripted : LevelFogSource.NoScript;
+            LevelFogSource missing = EngineSpec.Of(version).Fog.Script == FogScript.None ? LevelFogSource.NotScripted : LevelFogSource.NoScript;
 
             Assert.AreEqual(missing, folder.Read(version, "a").Source, version.ToString());
             Assert.AreEqual(missing, LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, string.Empty, string.Empty, string.Empty)).Source, version.ToString());
@@ -136,6 +171,13 @@ public sealed class LevelFogReaderTests
         using var folder = new GameFolder();
         folder.Write(path, text);
         return folder.Read(version, level);
+    }
+
+    private static LevelFog ReadLua(string level)
+    {
+        using var folder = new GameFolder();
+        folder.Write("Scripts/Gameflow.lua", Lua);
+        return folder.Read(TRVersion.Game.TombEngine, level);
     }
 
     private sealed class GameFolder : IDisposable

@@ -28,6 +28,7 @@ public static class LevelFogReader
             {
                 FogScript.Tr4Script or FogScript.TrngScript => ReadFirst(query, FindFiles(query.ExecutableDirectory, "script.dat", s_anyCase), ReadScriptDat),
                 FogScript.TrxGameFlow => ReadFirst(query, s_trxFolders.SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below)), ReadTrx),
+                FogScript.TombEngineGameFlow => ReadFirst(query, FindFiles(Path.Combine(query.GameDirectory, "Scripts"), "Gameflow.lua", s_anyCase), ReadTombEngine),
                 _ => new LevelFog { Source = LevelFogSource.NotScripted }
             };
         }
@@ -61,6 +62,9 @@ public static class LevelFogReader
 
     private static LevelFog ReadTrx(LevelFogQuery query, string file)
         => TrxGameFlowFog.Read(File.ReadAllText(file), query);
+
+    private static LevelFog ReadTombEngine(LevelFogQuery query, string file)
+        => TombEngineGameFlowFog.Read(File.ReadAllText(file), query);
 
     private static IEnumerable<string> FindFiles(string folder, string pattern, EnumerationOptions options)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, pattern, options).Order(StringComparer.OrdinalIgnoreCase) : [];
