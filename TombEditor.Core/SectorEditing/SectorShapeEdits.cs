@@ -61,8 +61,7 @@ public static class SectorShapeEdits
             }
             else
             {
-                SplitAtExtremeCorner(ref surface, highest: !ceiling);
-                surface.JoinStepHalf();
+                SplitAt(ref surface, surface.GetSplitAtExtremeCorner(highest: !ceiling));
                 surface.SplitDirectionToggled = false;
                 FixHeightsAs(sector, SectorType.Floor);
             }
@@ -84,32 +83,30 @@ public static class SectorShapeEdits
             if (sector.Type == SectorType.BorderWall)
                 continue;
 
-            if (sector.Floor.DiagonalSplit != DiagonalSplit.None)
-            {
-                if (sector.Type == SectorType.Wall)
-                {
-                    sector.Transform(s_quarterTurn, null);
-                }
-                else
-                {
-                    if (sector.Ceiling.DiagonalSplit != sector.Floor.DiagonalSplit)
-                        sector.Ceiling.JoinStepHalf();
-
-                    sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                    FixHeightsAs(sector, SectorType.Wall);
-                }
-            }
+            if (sector.IsDiagonalWall)
+                sector.Transform(s_quarterTurn, null);
             else
-            {
-                SplitAtExtremeCorner(ref sector.Floor, highest: true);
-                sector.Floor.JoinStepHalf();
-                sector.Ceiling.JoinStepHalf();
-                sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-                FixHeightsAs(sector, SectorType.Wall);
-            }
-
-            sector.Type = SectorType.Wall;
+                MakeDiagonalWall(sector);
         }
+    }
+
+    /// <summary>
+    /// Makes a sector a diagonal wall along the step of its floor, at the highest floor corner when the floor has no step.
+    /// </summary>
+    /// <param name="sector">The sector, which is neither a border wall nor a diagonal wall.</param>
+    public static void MakeDiagonalWall(Sector sector)
+    {
+        if (sector.Floor.DiagonalSplit == DiagonalSplit.None)
+        {
+            SplitAt(ref sector.Floor, sector.Floor.GetSplitAtExtremeCorner(highest: true));
+            sector.Ceiling.JoinStepHalf();
+        }
+
+        if (sector.Ceiling.DiagonalSplit != sector.Floor.DiagonalSplit)
+            sector.Ceiling.JoinStepHalf();
+
+        sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
+        FixHeightsAs(sector, SectorType.Wall);
     }
 
     /// <summary>Makes the sectors of a region walls without diagonal steps. Border walls stay.</summary>
@@ -119,15 +116,18 @@ public static class SectorShapeEdits
     {
         foreach (Sector sector in SectorsOf(room, region))
         {
-            if (sector.Type == SectorType.BorderWall)
-                continue;
-
-            sector.Type = SectorType.Wall;
-            sector.Floor.DiagonalSplit = DiagonalSplit.None;
-            sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
-            sector.Floor.JoinStepHalf();
-            sector.Ceiling.JoinStepHalf();
+            if (sector.Type != SectorType.BorderWall)
+                MakeWall(sector);
         }
+    }
+
+    /// <summary>Makes a sector a wall without diagonal steps.</summary>
+    /// <param name="sector">The sector, which is no border wall.</param>
+    public static void MakeWall(Sector sector)
+    {
+        sector.Type = SectorType.Wall;
+        TakeStepOff(ref sector.Floor);
+        TakeStepOff(ref sector.Ceiling);
     }
 
     /// <summary>Makes the sectors of a region floor sectors and takes the diagonal step off their floor or their ceiling. Border walls stay.</summary>
@@ -154,12 +154,14 @@ public static class SectorShapeEdits
             if (both || ceiling)
                 TakeStepOff(ref sector.Ceiling);
         }
+    }
 
-        static void TakeStepOff(ref SectorSurface surface)
-        {
-            surface.DiagonalSplit = DiagonalSplit.None;
-            surface.JoinStepHalf();
-        }
+    /// <summary>Takes the diagonal step off a surface, whose corners keep their heights.</summary>
+    /// <param name="surface">The surface.</param>
+    public static void TakeStepOff(ref SectorSurface surface)
+    {
+        surface.DiagonalSplit = DiagonalSplit.None;
+        surface.JoinStepHalf();
     }
 
     /// <summary>
@@ -199,15 +201,17 @@ public static class SectorShapeEdits
     }
 
     /// <summary>
-    /// Splits a surface that has no diagonal step at its highest or its lowest corner: the two corners beside it take its height and the split is named after it. Among corners of the same
-    /// height the first of XnZp, XpZp, XpZn and XnZn wins.
+    /// Gives a surface a diagonal step with a flat step half: the two corners beside the one that the split is named after take its height.
     /// </summary>
-    private static void SplitAtExtremeCorner(ref SectorSurface surface, bool highest)
+    /// <param name="surface">The surface.</param>
+    /// <param name="split">The split.</param>
+    public static void SplitAt(ref SectorSurface surface, DiagonalSplit split)
     {
-        surface.DiagonalSplit = surface.GetSplitAtExtremeCorner(highest);
-        int height = surface.GetHeight(surface.DiagonalSplit.GetMainCorner());
-        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
+        int height = surface.GetHeight(split.GetMainCorner());
+        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = split.GetDiagonalCorners();
 
+        surface.DiagonalSplit = split;
+        surface.JoinStepHalf();
         surface.SetHeight(atLowXEnd, height);
         surface.SetHeight(atHighXEnd, height);
     }
