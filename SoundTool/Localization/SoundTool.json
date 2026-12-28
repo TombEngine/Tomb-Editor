@@ -22,6 +22,13 @@
   "ChangeId": {
     "Title": "Change sound info ID", "Label": "New ID of sound info #{0} ({1}):", "Invalid": "Insert a valid non-negative sound ID.", "Taken": "The ID {0} is already assigned to the sound info {1}. Change the ID of that sound info or delete it first."
   },
+  "SoundEdits": {
+    "CatalogChanged": "The catalog has changed since it was read.", "Failed": "The change failed: {0}", "NoChange": "There is no such change.",
+    "SoundGone": "No sound info has the ID {0}.", "SoundUnclear": "Several sound infos have the ID {0}. Change the ID of one of them first.", "SoundTwice": "The sound info {0} is named by two changes.",
+    "NegativeId": "The ID of a sound info cannot be negative.", "IdTaken": "Another sound info would have the ID {0} too.",
+    "VolumeRange": "The volume of a sound info is from {0} to {1}.", "PitchRange": "The pitch of a sound info is from {0} to {1}.", "RangeRange": "The range of a sound info is from {0} to {1} sectors.", "ChanceRange": "The chance of a sound info is from {0} to {1}.",
+    "NoLoop": "There is no such mode of a sound info.", "WrongText": "A name cannot have line breaks and other control characters.", "SampleNameEmpty": "A sample needs a file name."
+  },
   "Undo": {
     "EditProperty": "Edit {0}", "EditCatalog": "Change catalog",
     "PropertyName": "name", "PropertyVolume": "volume", "PropertyPitchFactor": "pitch", "PropertyRangeInSectors": "range", "PropertyChance": "chance", "PropertyRandomizeVolume": "volume randomization", "PropertyRandomizePitch": "pitch randomization", "PropertyDisablePanning": "3D positioning", "PropertyGlobal": "global", "PropertyIndexed": "inclusion for MAIN.SFX", "PropertyLoopBehaviour": "mode"

@@ -21,7 +21,7 @@ namespace SoundTool.Composition;
 public static class SoundToolExtensionsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the host of the extensions with the services of SoundTool and what they learn about the open catalog, their commands, their menu and their page in the options. The host finds and
+    /// Registers the host of the extensions with the services of SoundTool and what they do with the open catalog, their commands, their menu and their page in the options. The host finds and
     /// starts nothing by itself: the program does both before the main window is made.
     /// </summary>
     /// <param name="services">The service collection, with the view model of the main window, the settings, the command host and the contributors of the commands.</param>
@@ -38,6 +38,9 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenCatalog>()));
         services.TryAddSingleton<ISoundSelection, SoundSelection>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISoundSelection>()));
+        services.TryAddSingleton<SoundEditCheck>();
+        services.TryAddSingleton<ISoundEdits, SoundEdits>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISoundEdits>()));
         services.AddSingleton<SoundToolExtensionMessages>();
         services.TryAddSingleton<IExtensionMessages>(static provider => provider.GetRequiredService<SoundToolExtensionMessages>());
         services.TryAddSingleton<IExtensionSettings, SoundToolExtensionSettings>();

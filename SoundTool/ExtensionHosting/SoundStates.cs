@@ -2,11 +2,13 @@
 
 using SoundTool.Extensions;
 using SoundTool.Undo;
+using System.Linq;
+using TombLib.Wad;
 
 namespace SoundTool.ExtensionHosting;
 
 /// <summary>
-/// Copies sounds for the extensions.
+/// Copies sounds between what the extensions see and what the program holds.
 /// </summary>
 internal static class SoundStates
 {
@@ -28,4 +30,22 @@ internal static class SoundStates
         Loop = (SoundLoop)state.LoopBehaviour,
         Samples = [.. state.Samples]
     };
+
+    /// <summary>Makes the sound that the program holds.</summary>
+    /// <param name="sound">The sound of an extension.</param>
+    /// <returns>A copy.</returns>
+    public static SoundState ToState(this CatalogSound sound) => new(
+        sound.Id,
+        sound.Name,
+        sound.Volume,
+        sound.Pitch,
+        sound.Range,
+        sound.Chance,
+        sound.RandomVolume,
+        sound.RandomPitch,
+        sound.DisablePanning,
+        sound.Global,
+        sound.Indexed,
+        checked((WadSoundLoopBehaviour)sound.Loop),
+        [.. sound.Samples]);
 }

@@ -1,5 +1,6 @@
 #nullable enable
 
+using SoundTool.Undo;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Linq;
 namespace SoundTool.ViewModels;
 
 /// <summary>
-/// What the parts of the program that follow the catalog hear of it.
+/// What the parts of the program that follow the catalog hear of it, and the change of many sounds at once that they can make.
 /// </summary>
 public partial class MainViewModel
 {
@@ -40,6 +41,43 @@ public partial class MainViewModel
     /// <summary>Gets the selected sounds that the list shows, which a command for them takes: the ones of the list, or else the one whose values the window shows.</summary>
     public IReadOnlyList<SoundInfoViewModel> ChosenSounds
         => [.. (SelectedSounds.Count > 0 ? SelectedSounds : SelectedSound is { } selected ? [selected] : []).Where(ShownSounds.IsShown)];
+
+    /// <summary>
+    /// Changes many sounds at once, completely or not at all, as one step of the history. The selection stays on the sound that it is on, or goes on as after a delete.
+    /// </summary>
+    /// <param name="description">The text of the step.</param>
+    /// <param name="kept">The new states of the sounds, in the order of <see cref="Sounds"/>, with <see langword="null"/> for a sound that goes.</param>
+    /// <param name="added">The new sounds.</param>
+    /// <param name="mergeKey">The step joins the one before it when both have the same key. <see langword="null"/> never joins.</param>
+    /// <returns><see langword="false"/> when the catalog was already like that.</returns>
+    internal bool ApplyChange(string description, IReadOnlyList<SoundState?> kept, IReadOnlyList<SoundState> added, object? mergeKey)
+    {
+        SoundInfoViewModel[] gone = [.. Sounds.Where((_, index) => kept[index] is null)];
+        SoundInfoViewModel? selected = SelectedSound is null ? null : FindSelectionWithout(gone);
+
+        CatalogState before = CaptureCatalog();
+        var after = new CatalogState([.. kept.OfType<SoundState>(), .. added], selected is null ? null : kept[Sounds.IndexOf(selected)]?.Id);
+
+        if (after.Equals(before))
+            return false;
+
+        AbandonPropertyEdit();
+
+        using var capture = _history.BeginCapture(CreateCaptureRequest(description, mergeKey));
+
+        try
+        {
+            ApplyCatalog(after);
+        }
+        catch
+        {
+            ApplyCatalog(before);
+
+            throw;
+        }
+
+        return capture.Commit();
+    }
 
     // A catalog that is opened takes the place of the sounds one by one, which is no change of a catalog.
     private void Replace(Action replace)

@@ -7,8 +7,7 @@ namespace SoundTool.Extensions;
 /// </summary>
 /// <remarks>
 /// The events are raised on the UI thread, shortly after what they tell. Several changes in a row can be one notice, but typing a name still gives many of them: read the catalog when its content is
-/// needed, not at each notice. An extension changes the sounds through the commands of the program
-/// (<see cref="TombLib.Extensions.IProgramCommands"/>). A change of the file itself shows only when the user opens it again.
+/// needed, not at each notice. <see cref="ISoundEdits"/> changes the sounds. A change of the file itself shows only when the user opens it again.
 /// </remarks>
 public interface IOpenCatalog
 {
