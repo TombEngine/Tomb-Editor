@@ -291,12 +291,15 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Points the triggers of every room that hold one of the given rooms through their target, timer or extra at the room that replaces
-        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. Returns the rooms that
-        /// hold a trigger that changed.
+        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. What the extensions keep
+        /// follows too. Returns the rooms that hold a trigger that changed.
         /// </summary>
         public List<Room> ReplaceRoomReferences(IReadOnlyDictionary<Room, Room> replacements)
         {
             var changed = new HashSet<Room>();
+
+            foreach (var (old, current) in replacements)
+                ExtensionParts.Follow(old, current);
 
             foreach (var room in Rooms)
             {

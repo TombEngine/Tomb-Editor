@@ -10,19 +10,23 @@ using System.Text;
 namespace TombLib.IO;
 
 /// <summary>
-/// What the extensions keep in a level file or a wad file: the section of the file with one part for each of them. It does not change; a changed one takes its place.
+/// What the extensions keep in a level file or a wad file: the section of the file with one part for each of them. A changed one takes its place, so it can be kept for an undo.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The section is a list of chunks with an end mark, as everything in these files. A part is a chunk with the id and the name of the extension, the version and the bytes, and what a later version adds comes after them.
+/// The section is a list of chunks with an end mark, as everything in these files. A part is a chunk with the id and the name of the extension, the version, the bytes, and the numbers of the rooms and the objects that
+/// the bytes name. What a later version adds comes after them.
 /// </para>
 /// <para>
-/// Each part is written back with the very bytes that it was read with. So nothing is lost of an extension that is not there, of a chunk or a value that a later version of the programs added, and of what is damaged:
-/// where the list cannot be read on, the rest of the section stays as it is behind the parts.
+/// Each part is written back with the very bytes that it was read with, but for the numbers of rooms and objects, which are the ones of the new file. So nothing is lost of an extension that is not there, of a chunk or a
+/// value that a later version of the programs added, and of what is damaged: where the list cannot be read on, the rest of the section stays as it is behind the parts.
 /// </para>
 /// </remarks>
 public sealed class ExtensionParts
 {
+    // The number of a room or an object that the level does not have any more.
+    private const int Gone = -1;
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private static readonly byte[] s_partId = "ExtensionPart"u8.ToArray();
 
@@ -48,8 +52,10 @@ public sealed class ExtensionParts
     /// <summary>Reads the section.</summary>
     /// <param name="chunkIO">The reader, at the content of the section.</param>
     /// <param name="size">The size of the content.</param>
+    /// <param name="findRoom">Finds the room with a number of the file, or <see langword="null"/> for a wad.</param>
+    /// <param name="findObject">Finds the object with a number of the file, or <see langword="null"/> for a wad.</param>
     /// <returns>The parts.</returns>
-    public static ExtensionParts Read(ChunkReader chunkIO, long size)
+    public static ExtensionParts Read(ChunkReader chunkIO, long size, Func<long, object?>? findRoom = null, Func<long, object?>? findObject = null)
     {
         Stream stream = chunkIO.Raw.BaseStream;
         long left = stream.Length - stream.Position;
@@ -61,22 +67,37 @@ public sealed class ExtensionParts
             size = left;
         }
 
-        return Parse(chunkIO.ReadChunkArrayOfBytes(checked((int)size)));
+        return Parse(chunkIO.ReadChunkArrayOfBytes(checked((int)size)), findRoom, findObject);
     }
 
     /// <summary>Writes the section, unless there is nothing in it.</summary>
     /// <param name="chunkIO">The writer, between two chunks of the file.</param>
     /// <param name="section">The chunk of the section, which each kind of file has its own one for.</param>
-    public void Write(ChunkWriter chunkIO, ChunkId section)
+    /// <param name="findNumber">Finds the number that a room or an object has in the file, or <see langword="null"/> for one that is not in it.</param>
+    public void Write(ChunkWriter chunkIO, ChunkId section, Func<object, int?>? findNumber = null)
     {
         if (IsEmpty)
             return;
 
-        section.ToStream(chunkIO.Raw);
-        LEB128.Write(chunkIO.Raw, _entries.Sum(static entry => (long)entry.Bytes.Count) + _rest.Count);
+        List<ArraySegment<byte>> pieces = [.. _entries.SelectMany(entry => entry.GetBytes(findNumber ?? (static _ => null))), _rest];
 
-        foreach (ArraySegment<byte> bytes in _entries.Select(static entry => entry.Bytes).Append(_rest))
+        section.ToStream(chunkIO.Raw);
+        LEB128.Write(chunkIO.Raw, pieces.Sum(static bytes => (long)bytes.Count));
+
+        foreach (ArraySegment<byte> bytes in pieces)
             chunkIO.Raw.Write(bytes.Array ?? [], bytes.Offset, bytes.Count);
+    }
+
+    /// <summary>Lets the references to a room or an object mean the one that takes its place in the level.</summary>
+    /// <param name="old">The room or the object.</param>
+    /// <param name="current">The other one.</param>
+    public void Follow(object old, object current)
+    {
+        foreach (ExtensionPart part in Parts)
+        {
+            foreach (ExtensionReference reference in part.Rooms.Concat(part.Objects))
+                reference.Follow(old, current);
+        }
     }
 
     /// <summary>Looks for the part of an extension.</summary>
@@ -90,7 +111,8 @@ public sealed class ExtensionParts
     /// <returns>The parts with the new one, or the same ones when the extension keeps this already.</returns>
     public ExtensionParts With(ExtensionPart part)
     {
-        if (Find(part.Id) is { } old && old.Version == part.Version && old.Content.Span.SequenceEqual(part.Content.Span))
+        if (Find(part.Id) is { } old && old.Version == part.Version && old.Content.Span.SequenceEqual(part.Content.Span)
+            && old.Rooms.SequenceEqual(part.Rooms) && old.Objects.SequenceEqual(part.Objects))
             return this;
 
         List<Entry> entries = [.. _entries];
@@ -103,7 +125,7 @@ public sealed class ExtensionParts
             entries[place] = added;
 
         // Another program can have written an id twice.
-        entries.RemoveAll(entry => entry != added && IsOf(entry.Part, part.Id));
+        entries.RemoveAll(entry => !ReferenceEquals(entry, added) && IsOf(entry.Part, part.Id));
 
         return new(entries, _rest);
     }
@@ -118,12 +140,12 @@ public sealed class ExtensionParts
     /// <param name="others">The parts that came of these by a change, or the other way round.</param>
     /// <returns>The number of bytes.</returns>
     public long GetSizeWithout(ExtensionParts others)
-        => _entries.Except(others._entries).Sum(static entry => (long)entry.Bytes.Count);
+        => _entries.Except(others._entries).Sum(static entry => (long)Math.Max(entry.Chunk.Count, entry.Head.Count));
 
     private static bool IsOf(ExtensionPart? part, string id)
         => string.Equals(part?.Id, id, StringComparison.OrdinalIgnoreCase);
 
-    private static ExtensionParts Parse(byte[] section)
+    private static ExtensionParts Parse(byte[] section, Func<long, object?>? findRoom, Func<long, object?>? findObject)
     {
         List<Entry> entries = [];
         var cursor = new Cursor(section, 0, section.Length);
@@ -133,9 +155,10 @@ public sealed class ExtensionParts
         {
             while (cursor.ReadBlock() is { Count: > 0 } id)
             {
-                ArraySegment<byte> content = cursor.ReadBlock();
+                ArraySegment<byte> payload = cursor.ReadBlock();
+                var chunk = new ArraySegment<byte>(section, start, cursor.Position - start);
 
-                entries.Add(new Entry(new ArraySegment<byte>(section, start, cursor.Position - start), id.AsSpan().SequenceEqual(s_partId) ? ReadPart(content) : null));
+                entries.Add(id.AsSpan().SequenceEqual(s_partId) && ReadPart(section, payload, findRoom, findObject) is { } entry ? entry with { Chunk = chunk } : new Entry { Chunk = chunk });
                 start = cursor.Position;
             }
         }
@@ -147,16 +170,19 @@ public sealed class ExtensionParts
         return new(entries, new ArraySegment<byte>(section, start, section.Length - start));
     }
 
-    private static ExtensionPart? ReadPart(ArraySegment<byte> chunk)
+    private static Entry? ReadPart(byte[] section, ArraySegment<byte> payload, Func<long, object?>? findRoom, Func<long, object?>? findObject)
     {
-        var cursor = new Cursor(chunk.Array ?? [], chunk.Offset, chunk.Offset + chunk.Count);
+        int end = payload.Offset + payload.Count;
+        var cursor = new Cursor(section, payload.Offset, end);
 
         try
         {
-            string id = Encoding.UTF8.GetString(cursor.ReadBlock());
-            string name = Encoding.UTF8.GetString(cursor.ReadBlock());
+            var part = new ExtensionPart(Encoding.UTF8.GetString(cursor.ReadBlock()), Encoding.UTF8.GetString(cursor.ReadBlock()), cursor.ReadNumber(), cursor.ReadBlock());
+            var head = new ArraySegment<byte>(section, payload.Offset, cursor.Position - payload.Offset);
 
-            return new ExtensionPart(id, name, cursor.ReadNumber(), cursor.ReadBlock());
+            part = part with { Rooms = ReadReferences(cursor, findRoom), Objects = ReadReferences(cursor, findObject) };
+
+            return new Entry { Part = part, Head = head, Tail = new ArraySegment<byte>(section, cursor.Position, end - cursor.Position) };
         }
         catch (Exception exception) when (exception is EndOfStreamException or InvalidDataException)
         {
@@ -165,9 +191,27 @@ public sealed class ExtensionParts
         }
     }
 
+    private static List<ExtensionReference> ReadReferences(Cursor cursor, Func<long, object?>? find)
+    {
+        List<ExtensionReference> references = [];
+        int count = cursor.ReadNumber();
+
+        if (count < 0)
+            throw new InvalidDataException("A list is shorter than nothing.");
+
+        for (int i = 0; i < count; i++)
+        {
+            int number = cursor.ReadNumber();
+
+            references.Add(new ExtensionReference(find?.Invoke(number)));
+        }
+
+        return references;
+    }
+
     private static Entry CreateEntry(ExtensionPart part)
     {
-        byte[] head = Build(writer =>
+        byte[] start = Build(writer =>
         {
             WriteBlock(writer, Encoding.UTF8.GetBytes(part.Id));
             WriteBlock(writer, Encoding.UTF8.GetBytes(part.Name));
@@ -175,18 +219,9 @@ public sealed class ExtensionParts
             LEB128.Write(writer, part.Content.Length);
         });
 
-        byte[] chunk =
-        [
-            .. Build(writer =>
-            {
-                WriteBlock(writer, s_partId);
-                LEB128.Write(writer, (long)head.Length + part.Content.Length);
-            }),
-            .. head,
-            .. part.Content.Span
-        ];
+        byte[] head = [.. start, .. part.Content.Span];
 
-        return new Entry(chunk, part with { Content = chunk.AsMemory(chunk.Length - part.Content.Length) });
+        return new Entry { Part = part with { Content = head.AsMemory(start.Length) }, Head = head };
     }
 
     private static byte[] Build(Action<BinaryWriterFast> write)
@@ -206,12 +241,45 @@ public sealed class ExtensionParts
         writer.Write(bytes);
     }
 
-    /// <summary>A chunk of the section as it is in the file, and the part that it holds, or <see langword="null"/> for one that cannot be read.</summary>
-    private sealed class Entry(ArraySegment<byte> bytes, ExtensionPart? part)
+    /// <summary>A chunk of the section.</summary>
+    private sealed record Entry
     {
-        public ArraySegment<byte> Bytes { get; } = bytes;
+        /// <summary>Gets the chunk as it was read, or nothing for a part that was made since.</summary>
+        public ArraySegment<byte> Chunk { get; init; } = ArraySegment<byte>.Empty;
 
-        public ExtensionPart? Part { get; } = part;
+        /// <summary>Gets the part, or <see langword="null"/> when the chunk is another one or damaged.</summary>
+        public ExtensionPart? Part { get; init; }
+
+        /// <summary>Gets what is before the numbers of the rooms in the part.</summary>
+        public ArraySegment<byte> Head { get; init; } = ArraySegment<byte>.Empty;
+
+        /// <summary>Gets what is behind the numbers of the objects in the part.</summary>
+        public ArraySegment<byte> Tail { get; init; } = ArraySegment<byte>.Empty;
+
+        public IReadOnlyList<ArraySegment<byte>> GetBytes(Func<object, int?> findNumber)
+        {
+            if (Part is null || (Chunk.Count > 0 && Part.Rooms.Count == 0 && Part.Objects.Count == 0))
+                return [Chunk];
+
+            byte[] numbers = Build(writer =>
+            {
+                foreach (IReadOnlyList<ExtensionReference> references in new[] { Part.Rooms, Part.Objects })
+                {
+                    LEB128.Write(writer, references.Count);
+
+                    foreach (ExtensionReference reference in references)
+                        LEB128.Write(writer, reference.Find<object>(instance => findNumber(instance) is not null) is { } instance ? findNumber(instance) ?? Gone : Gone);
+                }
+            });
+
+            byte[] start = Build(writer =>
+            {
+                WriteBlock(writer, s_partId);
+                LEB128.Write(writer, (long)Head.Count + numbers.Length + Tail.Count);
+            });
+
+            return [start, Head, numbers, Tail];
+        }
     }
 
     /// <summary>Reads numbers and blocks of bytes, which have their length before them, and never past the end.</summary>

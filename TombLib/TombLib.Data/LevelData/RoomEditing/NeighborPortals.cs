@@ -68,6 +68,7 @@ public static class NeighborPortals
             {
                 bestMatch.AdjoiningRoom = room;
                 var copy = (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
+                level.ExtensionParts.Follow(bestMatch, copy);
                 replaced?.Invoke(bestMatch, copy);
                 return copy;
             }
