@@ -7,7 +7,13 @@ namespace TombEditor.Extensions;
 /// Names an object while the editor runs, also after it was deleted and the delete undone. The number says nothing else, is not saved with the level and is never given twice.
 /// </summary>
 /// <param name="Number">The number.</param>
-public readonly record struct ObjectId(long Number);
+public readonly record struct ObjectId(long Number)
+{
+    /// <summary>Makes an id for an object, a portal or a trigger that an edit adds, so that the other changes of the edit can name it. It can be used on any thread.</summary>
+    /// <returns>The id. It is the one of the object once the edit was applied, and names nothing until then.</returns>
+    public static ObjectId CreateNew()
+        => new(NewIds.Next());
+}
 
 /// <summary>
 /// The kinds of objects in a level. A later version can add some.
@@ -130,4 +136,7 @@ public sealed record LevelObject
 
     /// <summary>Gets the room that a portal leads to, or that a trigger works on.</summary>
     public RoomId? TargetRoom { get; init; }
+
+    /// <summary>Gets what a portal has besides its sectors and its target.</summary>
+    public LevelPortal? Portal { get; init; }
 }

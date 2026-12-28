@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Documents;
+using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Sessions;
@@ -18,8 +19,17 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the rooms of changed lights again.</param>
+/// <param name="ids">Numbers the objects.</param>
+/// <param name="rooms">Adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="sectors">Makes the changes of sectors.</param>
-internal sealed class LevelEditSteps(LevelSession session, ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, SectorChangeSteps sectors)
+internal sealed class LevelEditSteps(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ILevelLighting lighting,
+    LevelIds ids,
+    RoomEditSteps rooms,
+    SectorChangeSteps sectors)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -30,6 +40,10 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
         => history.RunWhole(title, () =>
         {
             HashSet<Room> unlit = [];
+            List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
+
+            // The copies of rooms are made before anything else changes, and the places of objects are those in the moved rooms.
+            IReadOnlySet<Room> unbuilt = rooms.Run(plan.Structure, plan.Copied);
 
             // The deleted objects go first, because the others can get their names and script ids.
             Delete(plan.Deletions, unlit);
@@ -38,12 +52,31 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             Add(plan.Additions, unlit);
             Change(plan.Rooms);
 
+            // What the edit takes out of a room is out of it now.
+            rooms.Delete(plan.Structure);
+
             // A build lights its room with the lights that are there then, so it comes after them.
-            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.MissingFaces));
+            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.MissingFaces, unbuilt.Where(static room => room.ExistsInLevel).ToHashSet()));
+            unlit.RemoveWhere(static room => !room.ExistsInLevel);
 
             if (unlit.Count > 0)
                 lighting.UpdateRooms(unlit);
+
+            FindDeleted(before, plan);
         }, owner);
+
+    // A copy that took the place of an object that was cut has its id.
+    private void FindDeleted(List<ObjectInstance> before, LevelEditPlan plan)
+    {
+        if (before.Count == 0)
+            return;
+
+        HashSet<ObjectId> left = [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(ids.GetId)];
+
+        plan.Copied.RemoveAll(copy => !left.Contains(copy.Copy));
+        left.UnionWith(plan.Deletions.Concat<ObjectInstance>(plan.Structure.NamedPortals).Select(ids.GetId));
+        plan.AlsoDeleted.AddRange(before.Select(ids.GetId).Distinct().Where(id => !left.Contains(id)));
+    }
 
     private void Delete(List<PositionBasedObjectInstance> objects, HashSet<Room> unlit)
     {
@@ -177,7 +210,7 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
 
         foreach (RoomChangePlan change in rooms)
         {
-            if (change.Name is null && change.Tags is null)
+            if (change is { Name: null, Tags: null, IsLocked: null, FlipMap: null })
                 continue;
 
             changed.Add(change.Room);
@@ -188,10 +221,22 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
                 change.Room.Name = name;
             }
 
-            if (change.Tags is { } tags)
-            {
+            if (change.Tags is not null || change.IsLocked is not null)
                 steps.Add(new RoomPropertyUndoInstance(history, change.Room));
+
+            if (change.Tags is { } tags)
                 change.Room.Properties.Tags = tags;
+
+            if (change.IsLocked is { } isLocked)
+                change.Room.Properties.Locked = isLocked;
+
+            if (change.FlipMap is { } flipMap)
+            {
+                Room other = change.Room.AlternateOpposite;
+
+                steps.Add(new AlternateGroupUndoInstance(history, change.Room, other));
+                change.Room.AlternateGroup = other.AlternateGroup = flipMap;
+                changed.Add(other);
             }
         }
 

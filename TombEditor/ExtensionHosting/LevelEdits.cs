@@ -62,12 +62,15 @@ internal sealed class LevelEdits(
         {
             LevelEditPlan plan = check.Value.Check(edit);
 
-            if (!steps.Value.Run(run?.Title ?? edit.Title, plan, run))
+            if (!Run(run?.Title ?? edit.Title, plan, run))
                 return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
 
             return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision)
             {
-                Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))],
+                Added = [.. plan.Added.Values.Select(ids.GetId)],
+                AddedRooms = [.. plan.AddedRooms.Values.Select(ids.GetId)],
+                Copied = plan.Copied,
+                AlsoDeleted = plan.AlsoDeleted,
                 MissingFaces = plan.MissingFaces
             };
         }
@@ -80,6 +83,25 @@ internal sealed class LevelEdits(
             s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
 
             return CreateRefusal(refusals.Describe("Failed", exception.Message));
+        }
+    }
+
+    // The new rooms and objects have their ids while the steps run, and lose them when these fail.
+    private bool Run(string title, LevelEditPlan plan, ExtensionRun? run)
+    {
+        foreach ((object target, long number) in plan.NewNumbers)
+            ids.Give(target, number);
+
+        try
+        {
+            return steps.Value.Run(title, plan, run);
+        }
+        catch
+        {
+            foreach ((object target, long number) in plan.NewNumbers)
+                ids.TakeBack(target, number);
+
+            throw;
         }
     }
 

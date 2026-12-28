@@ -22,17 +22,18 @@ internal sealed class SectorChangeCheck(LevelSession session, FaceTextureCheck t
     /// <summary>Checks a change. The level does not change.</summary>
     /// <param name="change">The change.</param>
     /// <param name="room">The room.</param>
+    /// <param name="resized">The room as it is after the edit but for the changes of sectors: a copy when it gets another size, and otherwise the room itself.</param>
     /// <param name="files">The textures of the level, which all changes of an edit share.</param>
     /// <returns>What to do.</returns>
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
-    public SectorChangePlan Check(ChangeSector change, Room room, LevelTextures files)
+    public SectorChangePlan Check(ChangeSector change, Room room, Room resized, LevelTextures files)
     {
-        if (room.CoordinateInvalid(change.X, change.Z))
-            throw refusals.Create("SectorOutside", room.NumXSectors, room.NumZSectors);
+        if (resized.CoordinateInvalid(change.X, change.Z))
+            throw refusals.Create("SectorOutside", resized.NumXSectors, resized.NumZSectors);
 
-        Sector sector = room.Sectors[change.X, change.Z];
+        Sector sector = resized.Sectors[change.X, change.Z];
         Sector shape = CreateShape(change, sector);
-        List<FaceTexturePlan> faces = change.Textures is null ? [] : textures.Check(change.Textures, room, new VectorInt2(change.X, change.Z), files);
+        List<FaceTexturePlan> faces = change.Textures is null ? [] : textures.Check(change.Textures, resized, new VectorInt2(change.X, change.Z), files);
 
         return new SectorChangePlan(room, new VectorInt2(change.X, change.Z), shape.HasSameShape(sector) ? null : shape, faces);
     }

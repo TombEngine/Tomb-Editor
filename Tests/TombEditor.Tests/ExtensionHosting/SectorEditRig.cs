@@ -109,6 +109,18 @@ internal sealed class SectorEditRig : IDisposable
         return string.Join(Environment.NewLine, Level.ExistingRooms.Select(Draw).Concat(shapes).Append(Base.Save().Length.ToString()));
     }
 
+    /// <summary>Compares what two levels show (<see cref="Show"/>), and tells the first part that differs.</summary>
+    public static void AssertSame(string expected, string actual, string message)
+    {
+        foreach ((string First, string Second) line in expected.Split(Environment.NewLine).Zip(actual.Split(Environment.NewLine)))
+        {
+            foreach ((string First, string Second) part in line.First.Split('|').Zip(line.Second.Split('|')))
+                Assert.AreEqual(part.First, part.Second, message);
+        }
+
+        Assert.AreEqual(expected.Length, actual.Length, message);
+    }
+
     public void Rebuild()
     {
         foreach (Room room in Level.ExistingRooms)

@@ -719,36 +719,46 @@ namespace TombLib.LevelData
         public IEnumerable<ObjectInstance> AddObject(Level level, ObjectInstance instance)
         {
             // Add portals and opposite portals
-            var portal = instance as PortalInstance;
-            if (portal != null)
-            {
-                RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-                var oppositePortal = new PortalInstance(oppositeArea, PortalInstance.GetOppositeDirection(portal.Direction), this);
-
-                // Add portals
-                var addedObjects = new List<ObjectInstance>();
-                try
-                {
-                    addedObjects.Add(AddObjectAndSingularPortal(level, portal));
-                    if (AlternateOpposite != null)
-                        addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
-
-                    addedObjects.Add(portal.AdjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
-                    if (portal.AdjoiningRoom.AlternateOpposite != null)
-                        addedObjects.Add(portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
-                }
-                catch
-                {
-                    foreach (ObjectInstance instanceToRemove in addedObjects)
-                        instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
-                    throw;
-                }
-                return addedObjects;
-            }
+            if (instance is PortalInstance portal)
+                return AddPortals(level, portal, new PortalInstance(portal.Area, PortalInstance.GetOppositeDirection(portal.Direction), this));
 
             // Add normal object
             AddObjectAndSingularPortal(level, instance);
             return new[] { instance };
+        }
+
+        /// <summary>
+        /// Adds a portal with the one on its other side, and copies of both to the flip rooms of the two rooms. When one of them has no place, none is added.
+        /// </summary>
+        /// <param name="level">The level of the room.</param>
+        /// <param name="portal">The portal of this room, with its sectors.</param>
+        /// <param name="oppositePortal">The portal of the room behind it, which gets its sectors here.</param>
+        /// <returns>The portals that were added.</returns>
+        public IReadOnlyList<ObjectInstance> AddPortals(Level level, PortalInstance portal, PortalInstance oppositePortal)
+        {
+            Room adjoiningRoom = portal.AdjoiningRoom;
+
+            oppositePortal.Area = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - adjoiningRoom.SectorPos);
+
+            var addedObjects = new List<ObjectInstance>();
+            try
+            {
+                addedObjects.Add(AddObjectAndSingularPortal(level, portal));
+                if (AlternateOpposite != null)
+                    addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
+
+                addedObjects.Add(adjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
+                if (adjoiningRoom.AlternateOpposite != null)
+                    addedObjects.Add(adjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
+            }
+            catch
+            {
+                foreach (ObjectInstance instanceToRemove in addedObjects)
+                    instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
+                throw;
+            }
+
+            return addedObjects;
         }
 
         public IEnumerable<ObjectInstance> RemoveObjectAndKeepAlive(Level level, ObjectInstance instance)
