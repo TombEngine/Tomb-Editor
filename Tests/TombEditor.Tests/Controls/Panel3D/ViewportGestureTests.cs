@@ -1,11 +1,13 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -57,6 +59,8 @@ public sealed class ViewportGestureTests
     private const uint MiddleUp = 0x0208;
     private const uint Wheel = 0x020A;
 
+    private static readonly TimeSpan s_timeToLetGo = TimeSpan.FromSeconds(10);
+
     private static readonly string s_goldens = Path.Combine(Golden.RepositoryRoot, "Tests", "TombEditor.Tests", "Characterization", "Goldens");
 
     [TestMethod]
@@ -102,8 +106,8 @@ public sealed class ViewportGestureTests
 
         script.OpenAnotherLevel();
 
-        // The menus and the bindings let go when the queued work is done.
-        for (int pass = 0; pass < 10 && closed.IsAlive; pass++)
+        // The menus and the bindings let go when the queued work is done, and a menu that fades out only after some time.
+        for (var time = Stopwatch.StartNew(); closed.IsAlive && time.Elapsed < s_timeToLetGo; Thread.Sleep(20))
         {
             SurfaceRig.PumpUntilIdle();
             GC.Collect();
