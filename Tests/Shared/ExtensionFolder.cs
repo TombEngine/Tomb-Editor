@@ -25,6 +25,30 @@ internal sealed class ExtensionFolder : IDisposable
         }
         """;
 
+    /// <summary>The source of an extension whose command shows <see cref="EnginesAnswer"/> when the program knows the engines.</summary>
+    public const string EnginesCode = """
+        public sealed class Entry(IEngineCatalog engines, IExtensionMessages messages) : IExtension
+        {
+            public void Register(IExtensionRegistration registration)
+                => registration.Add(new ExtensionCommand("Ask", "Ask", _ =>
+                {
+                    string answer = "";
+
+                    foreach (EngineInfo engine in engines.Engines)
+                    {
+                        if (engine.Name is "TR1" or "TR4" or "TR5")
+                            answer += engine.Name + "=" + engine.MaxRooms + " ";
+                    }
+
+                    messages.Show(answer + engines.GetSlots("TR4")[0].Name);
+                    return Task.CompletedTask;
+                }));
+        }
+        """;
+
+    /// <summary>What the command of <see cref="EnginesCode"/> shows: the most rooms of three engines and the name of the first slot of one.</summary>
+    public const string EnginesAnswer = "TR1=1024 TR4=1023 TR5=1023 LARA";
+
     /// <summary>The name of the program that the description files name.</summary>
     public const string Program = "TestProgram";
 

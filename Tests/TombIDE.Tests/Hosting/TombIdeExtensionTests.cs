@@ -22,7 +22,9 @@ using TombIDE.Tests.Views;
 using TombIDE.Views;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad.Catalog;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
@@ -223,15 +225,41 @@ public class TombIdeExtensionTests
 	public void AnExtensionForEveryProgramLearnsTheEngines_AndTheProgramTellsWhenItIsBusy() => WpfTestHost.Run(() =>
 	{
 		using var folder = new ExtensionFolder();
-		string id = folder.AddFor(["TombEditor", "TombIDE"], "Engines", "TombIDE",
-			"public sealed class Entry(IEngineCatalog engines) : IExtension { public void Register(IExtensionRegistration registration) => _ = engines.ToString(); }");
+		string id = folder.AddFor(["TombEditor", "TombIDE"], "Engines", "TombIDE", ExtensionFolder.EnginesCode);
 		using var ide = new Ide(folder, id);
+		string before = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0);
 
 		_ = ide.Start();
 
 		Assert.AreEqual(1, ide.Get<ExtensionHost>().Running.Count, ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
 		Assert.IsNull(ide.Get<IProgramActivity>().GetBusyReason());
+		Assert.AreEqual(before, TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), "The start does not wait for the catalogs of the engines.");
+
+		StatusBarViewModel status = ide.Get<StatusBarViewModel>();
+
+		((MenuItem)ide.FillMenu().Items[0]!).Command.Execute(null);
+		WpfTestHost.WaitUntil(() => ide.Messages.Errors.Count > 0 || status.Message.Contains("LARA"), "the answer of the engines");
+		Assert.AreEqual(string.Empty, string.Join(";", ide.Messages.Errors));
+		StringAssert.Contains(status.Message, ExtensionFolder.EnginesAnswer);
 	});
+
+	[TestMethod]
+	public void SeveralExtensionsAskForTheEnginesAtTheSameTime()
+	{
+		int[] rooms = new int[8];
+		int[] slots = new int[8];
+
+		_ = Parallel.For(0, rooms.Length, index =>
+		{
+			var engines = new TombLib.Extensions.GameData.EngineCatalog();
+
+			slots[index] = engines.GetSlots("TombEngine").Count;
+			rooms[index] = engines.Engines.Single(static engine => engine.Name == "TR5").MaxRooms ?? 0;
+		});
+
+		Assert.AreEqual(1023, rooms.Distinct().Single());
+		Assert.IsTrue(slots.Distinct().Single() > 0);
+	}
 
 	[TestMethod]
 	[Timeout(120000)]
