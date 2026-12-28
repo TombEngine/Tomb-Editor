@@ -16,9 +16,10 @@ namespace SoundTool.Extensions;
 public interface ISampleFiles
 {
     /// <summary>
-    /// Raised on the UI thread after the user chose another reference project, read the same one again, or took it away. A sample file that comes or goes raises nothing.
+    /// Raised on the UI thread after the user chose another reference project, read the same one again, or took it away (<see cref="TombLib.Extensions.IProgram"/> says how handlers work). A sample file that comes or goes raises
+    /// nothing.
     /// </summary>
-    event Action ReferenceChanged;
+    event Func<ReferenceNotice, Task> ReferenceChanged;
 
     /// <summary>
     /// Finds samples in the folders of the reference project, on a thread in the background.

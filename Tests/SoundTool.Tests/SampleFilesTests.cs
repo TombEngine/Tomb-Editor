@@ -92,14 +92,22 @@ public class SampleFilesTests
             string level = Save(folder, "level.prj2", "First");
             string empty = Save(folder, "empty.prj2", "Gone");
             int notices = 0;
+            string? reference = null;
 
-            files.ReferenceChanged += () => notices++;
+            files.ReferenceChanged += notice =>
+            {
+                notices++;
+                reference = notice.ReferenceProject;
+
+                return Task.CompletedTask;
+            };
 
             Assert.IsNull(Wait(files.FindAsync(["one.wav"])));
 
             host.ViewModel.LoadReference(level);
             Settle();
             Assert.AreEqual((1, file), (notices, Wait(files.FindAsync(["one.wav"]))!.Files["one.wav"]));
+            Assert.AreEqual(level, reference);
 
             host.ViewModel.CreateSound(1, "ONE");
             host.ViewModel.New();
@@ -115,7 +123,7 @@ public class SampleFilesTests
 
             host.ViewModel.UnloadReference();
             Settle();
-            Assert.AreEqual(3, notices);
+            Assert.AreEqual((3, null), (notices, reference));
             Assert.IsNull(Wait(files.FindAsync(["one.wav"])));
         });
 

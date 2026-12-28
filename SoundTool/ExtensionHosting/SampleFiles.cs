@@ -36,13 +36,13 @@ public sealed class SampleFiles : ISampleFiles
         _dispatcher = dispatcher;
 
         // There is one kind of notice, so what it carries counts for nothing.
-        var queue = new NoticeQueue<bool>(dispatcher, _ => notices.Raise(ReferenceChanged, static handler => handler()));
+        var queue = new NoticeQueue<bool>(dispatcher, (_, _) => notices.Raise(ReferenceChanged, new ReferenceNotice(GetReference())));
 
         viewModel.ReferenceLevelChanged += () => queue.Add(true);
     }
 
     /// <inheritdoc />
-    public event Action? ReferenceChanged;
+    public event Func<ReferenceNotice, Task>? ReferenceChanged;
 
     /// <inheritdoc />
     public async Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default)
@@ -65,6 +65,12 @@ public sealed class SampleFiles : ISampleFiles
         return settings is null ? null : await Task.Run(() => Find(settings, asked, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
+    private static string GetProject(LevelSettings settings)
+        => Path.GetFullPath(settings.LevelFilePath);
+
+    private string? GetReference()
+        => _viewModel.ReferenceLevel?.Settings is { } settings ? GetProject(settings) : null;
+
     private static SampleSearch Find(LevelSettings settings, string[] names, CancellationToken cancellationToken)
     {
         List<string> folders = settings.GetRecursiveListOfSoundPaths();
@@ -76,6 +82,6 @@ public sealed class SampleFiles : ISampleFiles
             files.Add(name, WadSounds.TryGetSamplePath(folders, name) is { } file ? Path.GetFullPath(file) : null);
         }
 
-        return new SampleSearch(Path.GetFullPath(settings.LevelFilePath), [.. folders.Select(Path.GetFullPath)], files);
+        return new SampleSearch(GetProject(settings), [.. folders.Select(Path.GetFullPath)], files);
     }
 }

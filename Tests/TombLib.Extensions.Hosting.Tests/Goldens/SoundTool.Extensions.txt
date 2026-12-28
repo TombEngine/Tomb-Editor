@@ -46,7 +46,7 @@ public interface SoundTool.Extensions.IOpenCatalog
 
 public interface SoundTool.Extensions.ISampleFiles
     Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default(CancellationToken))
-    event Action ReferenceChanged
+    event Func<ReferenceNotice, Task> ReferenceChanged
 
 public interface SoundTool.Extensions.ISoundEdits
     Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
@@ -54,6 +54,10 @@ public interface SoundTool.Extensions.ISoundEdits
 public interface SoundTool.Extensions.ISoundSelection
     event Func<SoundSelectionNotice, Task> Changed
     IReadOnlyList<int> Get()
+
+public sealed record SoundTool.Extensions.ReferenceNotice
+    public ReferenceNotice(string? ReferenceProject)
+    public string? ReferenceProject { get; init; }
 
 public sealed record SoundTool.Extensions.SampleSearch
     public SampleSearch(string ReferenceProject, IReadOnlyList<string> Folders, IReadOnlyDictionary<string, string?> Files)
