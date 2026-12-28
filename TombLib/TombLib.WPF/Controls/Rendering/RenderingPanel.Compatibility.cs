@@ -9,7 +9,6 @@ using System.Windows.Threading;
 using TombLib.Input;
 using TombLib.Services;
 using TombLib.WPF.Input;
-using WpfDragDrop = System.Windows.DragDrop;
 using WpfDragDropEffects = System.Windows.DragDropEffects;
 using WpfDragEventArgs = System.Windows.DragEventArgs;
 using WpfPoint = System.Windows.Point;
@@ -68,7 +67,7 @@ public partial class RenderingPanel : IWindowOwner
 
     /// <summary>Starts an OLE drag operation using WPF's native data transfer.</summary>
     public TransferEffects DoDragDrop(object data, TransferEffects allowedEffects)
-        => (TransferEffects)WpfDragDrop.DoDragDrop(this, data is WpfDataTransfer transfer ? transfer.Data : data, (WpfDragDropEffects)allowedEffects);
+        => (TransferEffects)DragOperation.Run(this, data is WpfDataTransfer transfer ? transfer.Data : data, (WpfDragDropEffects)allowedEffects);
 
     protected virtual void OnPreviewKeyDown(PreviewEditorKeyEventArgs e) { }
     protected virtual void OnLostFocus(EventArgs e) { }

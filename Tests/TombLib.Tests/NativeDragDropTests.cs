@@ -1,12 +1,14 @@
 using ComDataObject = System.Runtime.InteropServices.ComTypes.IDataObject;
 using System;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Windows;
 using System.Windows.Interop;
 using TombLib.Input;
 using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Input;
 
 namespace TombLib.Test;
 
@@ -146,6 +148,45 @@ public class NativeDragDropTests
                 Marshal.FinalReleaseComObject(data);
             }
         });
+    }
+
+    /// <summary>Windows can hold the data object of a drag long after the drag, as this test does, and the dragged object often holds a whole level.</summary>
+    [TestMethod]
+    public void ADragThatHasEndedHoldsNothingOfWhatWasDragged()
+    {
+        StaTest.Run(() => {
+            using var panel = new DropProbePanel { AllowDrop = true };
+            using var source = CreateSource(panel);
+            int asked = 0;
+
+            panel.QueryContinueDrag += (_, e) =>
+            {
+                asked++;
+                (e.Action, e.Handled) = (DragAction.Cancel, true);
+            };
+
+            (DataObject data, WeakReference dragged) = DragNewObject(panel);
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Assert.AreNotEqual(0, asked, "The object was dragged.");
+            Assert.IsFalse(dragged.IsAlive);
+            GC.KeepAlive(data);
+        });
+    }
+
+    // No local of the test may hold the dragged object, so this is a call of its own.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (DataObject Data, WeakReference Dragged) DragNewObject(RenderingPanel panel)
+    {
+        var dragged = new object();
+        var data = new DataObject("EditorObject", dragged);
+
+        Assert.AreEqual(TransferEffects.None, panel.DoDragDrop(new WpfDataTransfer(data), TransferEffects.Copy));
+
+        return (data, new WeakReference(dragged));
     }
 
     private static void VerifyFileDrop(ComDataObject data, string[] expectedFiles)

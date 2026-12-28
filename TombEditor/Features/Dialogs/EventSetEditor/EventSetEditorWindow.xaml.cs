@@ -10,6 +10,7 @@ using DarkUI.WPF.Extensions;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
@@ -164,7 +165,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             var node = _dragCandidate;
             _dragCandidate = null;
-            DragDrop.DoDragDrop(setsTree, new DataObject(typeof(SetTreeNode), node), DragDropEffects.Move);
+            DragOperation.Run(setsTree, new DataObject(typeof(SetTreeNode), node), DragDropEffects.Move);
             ShowDropLine(null);
         }
 
