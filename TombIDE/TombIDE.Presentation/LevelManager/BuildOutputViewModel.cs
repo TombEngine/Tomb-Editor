@@ -64,6 +64,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	private readonly Task _heightLoaded;
 
 	private Task _worker = Task.CompletedTask;
+	private Task<BuildResult?> _lastRebuild = Task.FromResult<BuildResult?>(null);
 	private CancellationTokenSource? _cancellation;
 	private bool _isVisible;
 	private bool _isBuilding;
@@ -246,11 +247,19 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		=> _heightSaved;
 
 	/// <summary>
-	/// Gets a task that ends when every build that was asked for is done; a build that is asked for afterwards is not waited for.
+	/// Gets a task that ends when every build that was asked for is done.
 	/// </summary>
-	/// <returns>The task.</returns>
-	public Task WhenIdleAsync()
-		=> _worker;
+	/// <returns>
+	/// The result of the build that <see cref="RebuildLevelAsync"/> or <see cref="RebuildAllAsync"/> asked for last before this call, or <see langword="null"/> when the last call started none.
+	/// </returns>
+	public async Task<BuildResult?> WhenIdleAsync()
+	{
+		Task<BuildResult?> rebuild = _lastRebuild;
+
+		await _worker;
+
+		return await rebuild;
+	}
 
 	/// <summary>
 	/// Builds one level again, or queues it behind the build that runs. The task ends when the build is queued, so that Re-build Level of another level can be asked for meanwhile.
@@ -259,8 +268,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// <returns>A task that ends when the build is started or queued.</returns>
 	public Task RebuildLevelAsync(LevelRowViewModel row)
 	{
-		if (!row.IsBuilding && !RefuseWhileBusy())
-			_ = BuildLevelAsync(row);
+		_lastRebuild = !row.IsBuilding && !RefuseWhileBusy() ? FollowAsync(BuildLevelAsync(row)) : Task.FromResult<BuildResult?>(null);
 
 		return Task.CompletedTask;
 	}
@@ -271,11 +279,13 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// <returns>A task that ends when the build is started.</returns>
 	public Task RebuildAllAsync()
 	{
-		if (!_isBuilding && !RefuseWhileBusy())
-			_ = BuildAllAsync();
+		_lastRebuild = !_isBuilding && !RefuseWhileBusy() ? FollowAsync(BuildAllAsync()) : Task.FromResult<BuildResult?>(null);
 
 		return Task.CompletedTask;
 	}
+
+	private static async Task<BuildResult?> FollowAsync(Task<BuildResult> build)
+		=> await build;
 
 	// The build writes into the engine folder, which an operation without a page (an engine update of an agent) may be replacing.
 	private bool RefuseWhileBusy()

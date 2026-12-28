@@ -8,6 +8,9 @@ using System.Windows;
 using System.Windows.Interop;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 
 namespace TombIDE.Views;
@@ -20,6 +23,7 @@ public partial class ShellWindow : Window
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly WindowCloseGate _closeGate;
+	private readonly TitleBarView _titleBar;
 
 	private IntPtr _dialogOwner;
 
@@ -37,7 +41,9 @@ public partial class ShellWindow : Window
 		DataContext = shell;
 
 		// The content of the title bar is not in the logical tree of the window, so it is given its own data context.
-		WindowOptions.SetTitleBarContent(this, new TitleBarView { DataContext = shell.TitleBar });
+		_titleBar = new TitleBarView { DataContext = shell.TitleBar };
+
+		WindowOptions.SetTitleBarContent(this, _titleBar);
 
 		// The close prompt of the studios is asynchronous, so the first close is canceled and the window closes again once the shell agreed. The question is the shell's (the review and the
 		// studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards. The end of the Windows session skips the question when nothing is unsaved.
@@ -78,6 +84,14 @@ public partial class ShellWindow : Window
 
 	/// <summary>Gets the status of the agent bridges, which the status bar shows.</summary>
 	public AgentStatusList AgentStatuses { get; }
+
+	/// <summary>
+	/// Puts the commands of the extensions into the menu of the title bar, which stays hidden when there are none.
+	/// </summary>
+	/// <param name="menu">Fills the menu.</param>
+	/// <param name="host">Runs the commands.</param>
+	public void ShowExtensionCommands(ExtensionsMenu menu, CommandHost host)
+		=> menu.Fill(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
 
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{

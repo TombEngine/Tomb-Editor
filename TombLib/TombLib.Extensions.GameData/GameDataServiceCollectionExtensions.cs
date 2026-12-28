@@ -5,7 +5,7 @@ using TombLib.Extensions.Hosting;
 namespace TombLib.Extensions.GameData;
 
 /// <summary>
-/// Registers the services for extensions that the programs for levels and wads share.
+/// Registers the services for extensions that know the engines of the games.
 /// </summary>
 public static class GameDataServiceCollectionExtensions
 {

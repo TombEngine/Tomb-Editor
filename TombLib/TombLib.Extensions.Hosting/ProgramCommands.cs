@@ -19,9 +19,10 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="logger">Takes the runs that failed.</param>
 /// <param name="runs">Knows the work that may change nothing, or <see langword="null"/> when there is none.</param>
 /// <param name="activity">Tells whether the program is busy, or <see langword="null"/> when it never is.</param>
+/// <param name="offersCommand">Tells whether the extensions see the command of the program with an id, or <see langword="null"/> when they see them all.</param>
 public sealed class ProgramCommands(
     ExtensionProgram program, Func<CommandHost> getHost, Func<ExtensionCommands> getExtensionCommands, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null,
-    IProgramActivity? activity = null) : IProgramCommands
+    IProgramActivity? activity = null, Func<string, bool>? offersCommand = null) : IProgramCommands
 {
     // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
     // It asks on the UI thread, in the turn that starts the command, so nothing can begin in between.
@@ -29,13 +30,16 @@ public sealed class ProgramCommands(
 
     /// <inheritdoc />
     public IReadOnlyList<ProgramCommand> GetAll()
-        => [.. GetHost().Catalog.Descriptors.Where(static command => command.BindsWithoutArguments).Select(Describe)];
+        => [.. GetHost().Catalog.Descriptors.Where(command => command.BindsWithoutArguments && IsOffered(command.Id)).Select(Describe)];
 
     /// <inheritdoc />
     public async Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
     {
         CommandHost host = GetHost();
         JsonElement? arguments = null;
+
+        if (!IsOffered(id))
+            return new CommandOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
 
         // The commands of the extensions change the open file through the services of the program, which ask the same.
         if (runs?.Current is { IsReadOnly: true } run && !ExtensionCommands.IsExtensionCommand(id))
@@ -54,6 +58,10 @@ public sealed class ProgramCommands(
         if (result.Exception is ProgramBusyException busy)
             return new CommandOutcome(CommandOutcomeKind.Unavailable, busy.Message);
 
+        // A command that the user cancelled in its own dialog says so with this cause. The runner itself knows only a cancel of the whole run.
+        if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: OperationCanceledException })
+            return new CommandOutcome(CommandOutcomeKind.Cancelled, result.Message ?? string.Empty);
+
         if (result.Outcome is CommandRunOutcome.Failed)
             logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
 
@@ -66,6 +74,9 @@ public sealed class ProgramCommands(
     // The command of an extension changes the open file through services that ask by themselves, and through this one.
     private static IDisposable? AskWhetherBusy(CommandDescriptor command, IProgramActivity? activity)
         => !ExtensionCommands.IsExtensionCommand(command.Id) && activity?.GetBusyReason() is { } reason ? throw new ProgramBusyException(reason) : null;
+
+    private bool IsOffered(string id)
+        => offersCommand is null || ExtensionCommands.IsExtensionCommand(id) || offersCommand(id);
 
     private ProgramCommand Describe(CommandDescriptor command)
         => new(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty) { Values = getExtensionCommands().Find(command.Id)?.Command.Values ?? [] };

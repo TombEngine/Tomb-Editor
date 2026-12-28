@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -10,10 +11,13 @@ namespace TombLib.Extensions.GameData;
 /// <summary>
 /// Tells extensions about the engines, from the specs and the catalogs of the engines.
 /// </summary>
+/// <remarks>
+/// TombIDE needs the catalogs for nothing else, so it does not load them at its start: they are loaded when an extension asks for the first time. The other programs have loaded them by then.
+/// </remarks>
 public sealed class EngineCatalog : IEngineCatalog
 {
-    private readonly Lazy<Dictionary<string, EngineSpec>> _specs = new(static () => EngineSpec.All.ToDictionary(static spec => GetName(spec.Version)));
-    private readonly Lazy<IReadOnlyList<EngineInfo>> _engines = new(static () => [.. EngineSpec.All.Select(CreateInfo)]);
+    private readonly Lazy<Dictionary<string, EngineSpec>> _specs = new(static () => LoadSpecs().ToDictionary(static spec => GetName(spec.Version)));
+    private readonly Lazy<IReadOnlyList<EngineInfo>> _engines = new(static () => [.. LoadSpecs().Select(CreateInfo)]);
 
     /// <inheritdoc />
     public IReadOnlyList<EngineInfo> Engines => _engines.Value;
@@ -39,6 +43,15 @@ public sealed class EngineCatalog : IEngineCatalog
     /// <returns>The name, which extensions compare with, so it does not change.</returns>
     public static string GetName(TRVersion.Game version)
         => version.ToString();
+
+    private static IEnumerable<EngineSpec> LoadSpecs()
+    {
+        // Without the files every answer would be wrong, so the question fails and says why.
+        _ = DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, static message => throw new DirectoryNotFoundException(message));
+        TrCatalog.EnsureLoaded(DefaultPaths.EngineCatalogsDirectory);
+
+        return EngineSpec.All;
+    }
 
     private static EngineInfo CreateInfo(EngineSpec spec) => new(GetName(spec.Version), spec.Name)
     {

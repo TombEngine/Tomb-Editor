@@ -135,19 +135,23 @@ public partial class MainViewModel : ObservableObject
         Run(() => Load(filename));
     }
 
-    public void Save() => SaveArchive(_currentArchive);
+    /// <summary>Saves the catalog to its file, and asks for one when it has none.</summary>
+    /// <returns>How it ended.</returns>
+    public SaveResult Save() => SaveArchive(_currentArchive);
 
-    public void SaveAs() => SaveArchive(null);
+    /// <summary>Asks for a file and saves the catalog to it.</summary>
+    /// <returns>How it ended.</returns>
+    public SaveResult SaveAs() => SaveArchive(null);
 
-    private bool SaveArchive(string? filename)
+    private SaveResult SaveArchive(string? filename)
     {
         CommitInput?.Invoke();
 
         filename ??= _dialogs.SaveFile("Save sound catalog to XML", "XML sound catalog|*.xml", _currentArchive);
         if (filename is null)
-            return false;
+            return SaveResult.Cancelled;
 
-        return Run(() => WriteArchive(filename));
+        return Run(() => WriteArchive(filename)) ? SaveResult.Saved : SaveResult.Failed;
     }
 
     private void WriteArchive(string filename)
@@ -540,7 +544,7 @@ public partial class MainViewModel : ObservableObject
             return true;
 
         var result = _messages.ShowConfirmation("Save changes to the current catalog?", "Unsaved changes", 1, 0, -1, 1);
-        return result == 0 || result == 1 && SaveArchive(_currentArchive);
+        return result == 0 || result == 1 && SaveArchive(_currentArchive) is SaveResult.Saved;
     }
 
     private WadSounds CreateArchive()

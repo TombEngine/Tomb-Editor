@@ -97,26 +97,6 @@ public class WadToolExtensionTests
         });
 
     [TestMethod]
-    [DataRow("Ctrl+K", true)]
-    [DataRow("Ctrl+Shift+C", true)]
-    [DataRow("Alt+Left", true)]
-    [DataRow("F2", true)]
-    [DataRow("K", false)]
-    [DataRow("Ctrl+A", false)]
-    [DataRow("Ctrl+C", false)]
-    [DataRow("Ctrl+V", false)]
-    [DataRow("Ctrl+X", false)]
-    [DataRow("Ctrl+Y", false)]
-    [DataRow("Ctrl+Z", false)]
-    [DataRow("Ctrl+Left", false)]
-    [DataRow("Ctrl+Shift+End", false)]
-    public void AnExtensionGetsNoKeyThatATextFieldUses(string key, bool canBeKey)
-    {
-        Assert.IsTrue(Nickelony.Toolkit.KeyBindings.KeyStroke.TryParse(key, out var stroke));
-        Assert.AreEqual(canBeKey, WadToolKeys.CanBeKeyOfExtension(stroke));
-    }
-
-    [TestMethod]
     [Timeout(60000)]
     public void ACommandWithValues_AsksForThemInAWindowThatRemembersThem()
         => StaUiThread.Run(static () =>

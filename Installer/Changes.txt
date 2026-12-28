@@ -242,7 +242,7 @@ Tomb Editor - TombEngine and TRX:
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
 
 WadTool:
- * Added extensions, as in Tomb Editor. Both programs use the same folder, and one extension can serve both. Each program has its own list of the extensions that are turned on.
+ * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -286,11 +286,14 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
 
 TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
+ * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
+   keyboard shortcuts. They are something else than the plugins of a TRNG project.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
  * Added a way to open the game log from the Game page and the Command Center.

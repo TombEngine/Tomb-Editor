@@ -24,6 +24,8 @@ public interface IProgramCommands
     /// <remarks>
     /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy, for example while a level is built or an object is
     /// open in an editor of its own, and always in work that may only read, such as the work before a build.
+    /// The commands of the program may also be refused while the extension shows a window of its own that blocks the program, so close such a window before a command is run, or show one that
+    /// does not block.
     /// </remarks>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
     /// <param name="values">

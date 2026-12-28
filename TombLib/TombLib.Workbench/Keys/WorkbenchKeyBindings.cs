@@ -424,6 +424,9 @@ public sealed partial class WorkbenchKeyBindings
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
 
+        var keyRules = bindings
+            .Where(static binding => binding.AreKeysAvailable is not null)
+            .ToDictionary(static binding => binding.CommandId, static binding => binding.AreKeysAvailable!, StringComparer.Ordinal);
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
@@ -443,11 +446,14 @@ public sealed partial class WorkbenchKeyBindings
         // A tier consumes a stroke only for the commands that can run, which the dispatcher also asks for the first stroke of a chord.
         var chain = new KeyBindingDispatcherChain(
         [
-            new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => editorFocus.IsEditorFocused && host.CanRun(commandId), host.Start)),
-            new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && host.CanRun(commandId), host.Start))
+            new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => editorFocus.IsEditorFocused && CanRun(commandId), host.Start)),
+            new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && CanRun(commandId), host.Start))
         ]);
 
         return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, store, rejection, serviceLog, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
+
+        bool CanRun(string commandId)
+            => (!keyRules.TryGetValue(commandId, out Func<bool>? areKeysAvailable) || areKeysAvailable()) && host.CanRun(commandId);
     }
 
     // A file the service rejects, such as one of another schema version or with two commands on one chord, or that is not valid JSON, leaves

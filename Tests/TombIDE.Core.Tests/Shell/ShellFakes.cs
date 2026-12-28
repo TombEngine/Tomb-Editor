@@ -1083,6 +1083,20 @@ internal sealed class InMemoryShortcutBindings : IShortcutTexts, IShortcutEditor
 	}
 }
 
+/// <summary>Notes who asked for the dialog of the extensions.</summary>
+internal sealed class FakeExtensionsEditor : IExtensionsEditor
+{
+	/// <summary>The owner of each opening of the dialog, in order.</summary>
+	public List<INotifyPropertyChanged> Opened { get; } = [];
+
+	public Task ShowAsync(INotifyPropertyChanged owner)
+	{
+		Opened.Add(owner);
+
+		return Task.CompletedTask;
+	}
+}
+
 /// <summary>A launcher update that the test controls: it reports the status that the test sets, and may wait for the test.</summary>
 internal sealed class FakeLauncherUpdater : ILauncherUpdater
 {

@@ -525,6 +525,40 @@
 					Background="{DynamicResource Brush_Border}" />
 			</spaced:SpacedStackPanel>
 
+			<!--  The commands of the extensions, which the window fills in: the menu is only there while an extension has a command.  -->
+			<Menu
+				VerticalAlignment="Center"
+				Background="Transparent"
+				BorderThickness="0"
+				IsMainMenu="False"
+				Visibility="{Binding Visibility, ElementName=ExtensionsMenuItem}"
+				WindowChrome.IsHitTestVisibleInChrome="True">
+				<MenuItem
+					x:Name="ExtensionsMenuItem"
+					Height="{StaticResource Metric_InputControl_Height}"
+					AutomationProperties.AutomationId="ExtensionsMenu"
+					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.TitleBar.Extensions}"
+					Background="Transparent"
+					Visibility="Collapsed">
+					<MenuItem.Style>
+						<Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="{x:Type MenuItem}">
+							<Setter Property="Foreground" Value="{Binding Path=(darkUI:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
+						</Style>
+					</MenuItem.Style>
+					<MenuItem.Header>
+						<TextBlock
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.TitleBar.Extensions}">
+							<TextBlock.Style>
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Setter Property="Foreground" Value="{Binding Path=(darkUI:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</MenuItem.Header>
+				</MenuItem>
+			</Menu>
+
 			<ToggleButton
 				x:Name="HelpButton"
 				AutomationProperties.AutomationId="Help"
@@ -557,6 +591,9 @@
 								<Image Source="{Binding Source=General/keyboard, Converter={StaticResource IconImage}}" />
 							</MenuItem.Icon>
 						</MenuItem>
+						<MenuItem
+							Command="{Binding PlacementTarget.DataContext.ShowExtensionsCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+							Header="{loc:Localize ~TombIDE.Shell.TitleBar.ShowExtensions}" />
 						<MenuItem
 							Command="{Binding PlacementTarget.DataContext.AboutCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
 							Header="{loc:Localize ~TombIDE.Shell.TitleBar.About}">

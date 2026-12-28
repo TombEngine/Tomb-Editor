@@ -14,6 +14,7 @@ describes the layers, the rules that keep them apart, and the main parts. The th
 | `TombIDE.Presentation` | view models for every slice on CommunityToolkit.Mvvm; no WPF types, so a second UI could reuse them | `TombIDE.Core` only |
 | `TombIDE` | the application: `Program`, the DI composition, the views, the studio adapter | both layers below, the shared WPF libraries (DarkUI.WPF, TombLib.WPF, TombLib.Theming.Wpf, TombLib.Icons, TombLib.Updates), the workbench libraries, the studio and its hosting contract |
 | `TombIDE.ScriptingStudio`, `.Hosting` | the script editor and its hosting contract | see `docs/scripting-studio.md` |
+| `TombIDE.Extensions` | what an extension can use in TombIDE alone; no UI and nothing of the program | `TombLib.Extensions` |
 | `TombIDE.REGSVR` | a small COM registration helper | |
 
 "UI-free" is a property of the sources and references, not of the target framework: Core and Presentation target the same Windows
@@ -31,7 +32,7 @@ files, the sources as syntax and the compiled assemblies:
 
 Everything is in vertical slices that appear as matching folders in Core and Presentation (and the views in the application): `StartPage`,
 `ProjectSetup`, `LevelManager`, `PluginManager`, `Publish`, `EngineUpdate`, `Shell` and `Game`. A slice adds its registrations to
-`AddTombIdeCore`, `AddTombIdeStudio` or `AddTombIdeShell` (`TombIdeServiceCollectionExtensions`), which build on the services that `WPFInitializer` registers
+`AddTombIdeCore`, `AddTombIdeStudio` or `AddTombIdeShell` (`TombIdeServiceCollectionExtensions`; the extensions have `AddTombIdeExtensions`), which build on the services that `WPFInitializer` registers
 (dialogs, message box, localization, theme). The container is built with `ValidateOnBuild`, with no generic host.
 
 ## Engines and packages
@@ -80,7 +81,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Title bar.** The logo button opens the project switcher (start page, open projects with their state, recent projects, create, open, import,
   close project, exit). It carries the Launch Game button, the project folder button, the Command Center box and Back and Forward over the session's
   navigation history (50 entries; nearby places in one document merge; going somewhere new drops Forward; an entry that cannot be shown is skipped),
-  and a Help menu (updates, About, keyboard shortcuts).
+  and a Help menu (updates, About, keyboard shortcuts, extensions). The menu Extensions before it is there while an extension has a command.
 - **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `project ` searches the open and
   recent projects, `?` lists the modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that
   also feeds the key bindings.
@@ -96,6 +97,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Keys.** The default shell keys are one table (`ShellShortcuts`); the user's changes are kept in `ShellKeyBindings.json` in the configuration folder
   and edited in a shortcuts dialog that refuses a key another command has. A command that cannot run lets its key fall through to the focused control.
   Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
+- **Extensions.** They add commands to TombIDE itself, as in the other programs (`docs/wpf-apps.md`), and are no plugins of a project. Help > Extensions turns them on (`ExtensionsDialogViewModel`);
+  the choice is in `IdeSettings.json`. Their keys are with those of the shell, and in the Scripting Studio they get only what the studio lets through (`StudioKeyGate`). Of the commands of the host
+  they see the ones of `ShellCommandCatalog`. `IOpenProject` names the project file in front. `--no-extensions` starts without them; a relaunch does not hand the switch on.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
 **Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the
