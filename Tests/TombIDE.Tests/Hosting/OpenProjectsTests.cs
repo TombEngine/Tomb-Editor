@@ -257,6 +257,24 @@ public class OpenProjectsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void NoProjectIsOpenedWhileTombIdeCloses() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		string next = _parts.CreateProject("Second");
+		ProjectOutcome? outcome = null;
+
+		// An extension that works on one project after another opens the next one when it hears that the last one closed.
+		projects.Closed += _ => outcome = WpfTestHost.Await(projects.OpenAsync(next));
+		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
+
+		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()));
+		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome?.Kind);
+		StringAssert.Contains(outcome!.Reason, "ProgramCloses");
+		Assert.AreEqual(0, projects.GetAll().Count);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void ACanceledCallDoesNothing_AndACanceledWaitLeavesTheProjectOpen() => WpfTestHost.Run(() =>
 	{
 		OpenProjects projects = CreateProjects();

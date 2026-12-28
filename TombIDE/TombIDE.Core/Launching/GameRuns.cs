@@ -12,8 +12,7 @@ namespace TombIDE.Core.Launching;
 /// </summary>
 /// <remarks>
 /// The launcher of a project starts the engine and may end at once. Windows keeps the id of the program that started another one, also when it ended, and it gives no other program the id of one that is
-/// still held here, so the engine can be told by it. An engine is not found when
-/// yet another program that has ended stood between the two. Every member can be used on any thread.
+/// still held here, so the engine can be told by it. An engine is not found when yet another program, which has ended, stood between the two. Every member can be used on any thread.
 /// </remarks>
 public sealed class GameRuns : IDisposable
 {

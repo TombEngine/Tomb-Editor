@@ -29,6 +29,10 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 		if (GetWindowReason() is { } window)
 			return new ProjectOutcome(ProjectOutcomeKind.Refused, window);
 
+		// TombIDE ends when the projects that were open have closed, and one more would hold it up or end without its question.
+		if (shell.IsClosingAll)
+			return new ProjectOutcome(ProjectOutcomeKind.Refused, text["TombIDE.Shell.Extensions.ProgramCloses"]);
+
 		// Another project in front would hide the page that works.
 		if (shell.ActiveSession is null && !shell.StartPage.CanLeave)
 			return new ProjectOutcome(ProjectOutcomeKind.Refused, text["TombIDE.Shell.Extensions.PageWorks"]);

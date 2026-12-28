@@ -2032,6 +2032,7 @@
 			"Closing": "The project {0} is being closed.",
 			"KeptOpen": "The project {0} was not closed.",
 			"NotOpen": "The project is not open any more.",
+			"ProgramCloses": "TombIDE is being closed.",
 			"NotStartedHere": "The game of {0} was started without TombIDE and is not stopped.",
 			"StopFailed": "These programs could not be stopped: {0}"
 		},
