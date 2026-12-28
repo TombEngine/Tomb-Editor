@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TestSupport;
+using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.SkeletonEditor;
@@ -80,7 +81,7 @@ public sealed class SkeletonEditorWeightsTests
             other.Bones.Add(new WadBone { Name = "Root", Mesh = opened.Bones[1].Mesh });
             wad.Moveables.Add(other.Id, other);
 
-            string[] before = [.. opened.Meshes.Append(opened.Skin).Select(static mesh => mesh!.Hash.ToString())];
+            Hash[] before = [.. opened.Meshes.Append(opened.Skin!).Select(static mesh => mesh.Hash)];
 
             EditBone(host, editor, panel, 0, "add");
             EditBone(host, editor, panel, 2, "up");
@@ -89,7 +90,7 @@ public sealed class SkeletonEditorWeightsTests
             using (var answer = new MessageBoxAnswer(save ? "Yes" : "No"))
                 editor.CancelCommand.Execute(null);
 
-            CollectionAssert.AreEqual(before, opened.Meshes.Append(opened.Skin).Select(static mesh => mesh!.Hash.ToString()).ToArray());
+            CollectionAssert.AreEqual(before, opened.Meshes.Append(opened.Skin!).Select(static mesh => mesh.Hash).ToArray());
             Assert.AreSame(opened.Skin, other.Skin);
             Assert.AreEqual(!save, ReferenceEquals(opened, wad.Moveables[ChainId]));
         });

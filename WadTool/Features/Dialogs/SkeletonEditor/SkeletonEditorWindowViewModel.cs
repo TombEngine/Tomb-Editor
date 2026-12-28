@@ -24,6 +24,7 @@ using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -490,8 +491,26 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
     private void ReplaceExistingBone(WadMesh mesh, WadMeshBoneNode node)
     {
+        var oldMeshes = GetMeshes();
+
         ReplaceMesh(mesh, node);
         _history.Commit();
+
+        if (DescribeOldBoxes(oldMeshes) is { } warning)
+            Notifications.Notify(warning, PopupType.Warning);
+    }
+
+    private List<WadMesh> GetMeshes()
+        => _bones.ConvertAll(static node => node.Bone.Mesh);
+
+    private string? DescribeOldBoxes(IReadOnlyList<WadMesh> oldMeshes)
+    {
+        // The moveable gets its bones only when the editor saves.
+        var edited = new WadMoveable(_moveable.Id);
+        edited.Bones.AddRange(_bones.Select(static node => node.Bone));
+        edited.Animations.AddRange(_moveable.Animations);
+
+        return AnimationBoxFit.Describe(_wad, edited, oldMeshes);
     }
 
     private void ReplaceMesh(WadMesh mesh, WadMeshBoneNode node)
@@ -666,24 +685,32 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
         }
 
-        int meshCount;
+        ReplaceMeshes(meshes);
+    }
+
+    // Internal for the tests, which have no file dialog and no import window.
+    internal void ReplaceMeshes(IReadOnlyList<WadMesh> meshes)
+    {
+        int meshCount = Math.Min(meshes.Count, _bones.Count);
+        string? problem = null;
+
         if (meshes.Count > _bones.Count)
-        {
-            meshCount = _bones.Count;
-            Notifications.Notify("Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.", PopupType.Error);
-        }
+            problem = "Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.";
         else if (meshes.Count < _bones.Count)
-        {
-            meshCount = meshes.Count;
-            Notifications.Notify("Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.", PopupType.Error);
-        }
-        else
-            meshCount = _bones.Count;
+            problem = "Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.";
+
+        var oldMeshes = GetMeshes();
 
         for (int i = 0; i < meshCount; i++)
             ReplaceMesh(meshes[i], _bones[i]);
 
         _history.Commit();
+
+        // The window shows one message at a time, so both go into one.
+        string message = string.Join("\n\n", new[] { problem, DescribeOldBoxes(oldMeshes) }.OfType<string>());
+
+        if (message.Length > 0)
+            Notifications.Notify(message, problem is null ? PopupType.Warning : PopupType.Error);
     }
 
     [RelayCommand]

@@ -261,6 +261,7 @@ WadTool:
  * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.
  * Changed the animation editor, whose panels can now be docked and arranged.
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
+ * Added a warning when the collision boxes of animations no longer fit after a mesh was replaced or imported.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
  * Changed copying a single object that TombEngine does not have into a TEN wad, which now asks for a slot instead of taking that of another object.
