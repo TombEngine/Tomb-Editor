@@ -18,7 +18,7 @@ namespace TombEditor
         // Stands for a face that is no half of a floor or a ceiling.
         private const byte NoHalf = byte.MaxValue;
 
-        // Stands for a texture without a file by which it could be found again, such as one whose picture could not be loaded.
+        // Stands for a texture without the name of a file by which it could be found again.
         private static readonly TextureArea s_unknownTexture = new() { TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY };
 
         private readonly byte[] _data;
