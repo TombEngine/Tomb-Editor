@@ -109,8 +109,7 @@ float4 GetFogOfBulbs(float3 position, bool endless)
 // The color of a face in the fog.
 //   texel: the color of the texture
 //   light: the light of the face, of which what is above 1.0 is added as a share
-//   depth: the distance straight ahead
-float3 ShadeInFog(float3 texel, float3 light, float3 position, float depth, int faceKind)
+float3 ShadeInFog(float3 texel, float3 light, float3 position, int faceKind)
 {
     float4 bulbs = GetFogOfBulbs(position, false);
     bool hidesInBulbs = FogBulbFormula == FadesAroundLineOfSight;
@@ -119,8 +118,9 @@ float3 ShadeInFog(float3 texel, float3 light, float3 position, float depth, int 
 
     if (FogDistanceFormula != 0)
     {
-        bool byDepth = FogDistanceFormula <= FadesByDepth;
-        hidden = saturate(((byDepth ? depth : distance(position, FogEye)) - FogStart) / max(FogEnd - FogStart, 1.0));
+        // The distance straight ahead comes from the matrix, because not every driver gives it with the position on the screen.
+        float reached = FogDistanceFormula <= FadesByDepth ? dot(ViewProjection[3], float4(position, 1.0)) : distance(position, FogEye);
+        hidden = saturate((reached - FogStart) / max(FogEnd - FogStart, 1.0));
 
         if (FogDistanceFormula == LowersLightByDepth)
         {

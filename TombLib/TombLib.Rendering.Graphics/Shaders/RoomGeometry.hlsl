@@ -339,7 +339,7 @@ float4 ps_main(VsOut input) : SV_Target
             if ((input.Layer & OnlyAddsLightOut) != 0u)
                 faceKind = input.Color.a * 255.0 > 15.5 ? AdditiveLightFace : LightFace;
 
-            rgb = ShadeInFog(sampled.rgb, input.Color.rgb, input.WorldPosition, input.PositionCS.w, faceKind);
+            rgb = ShadeInFog(sampled.rgb, input.Color.rgb, input.WorldPosition, faceKind);
         }
 
         outColor = float4(rgb * texA, texA);
